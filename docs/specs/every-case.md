@@ -55,8 +55,9 @@ take. It finds what follows in this way, which is not all that is true.
 - **Not zero, and equal.** Given `x != y`, `(x - y)**2 > 0`. What is given as equal may be put in for either
   side: given `x == y + 1`, `x**2 == y**2 + 2 * y + 1`.
 - **Squares.** A sum that is a square is found by completing the square, as in `(x + y + z)**2 + 1 > 0`.
-- **Three at once.** A product of three given things, none a single name, is not tried. Given `x >= y`,
-  `show((x - y)**3 >= 0)` is refused, and `show((x - y)**3 >= 0, using=[(x - y)**2 >= 0])` is not.
+- **Three at once.** The search itself multiplies two given things, none a single name, and no more. Given
+  `x >= y`, a product of three such as `(x - y)**3 >= 0` is found by bigger term by term below, which shows
+  each factor and then each partial product. A sign that is known only of a whole product is not tried.
 - **Bigger term by term.** When a claim `x <= y` is refused, the search reads how the two sides were written
   and tries what Lean's `gcongr` does. Sums are larger if their parts are, products if their factors are and
   none is below zero, so are powers and roots, and a quotient is larger if its top is larger and its bottom is
