@@ -4,6 +4,7 @@ import copy
 import json
 from collections.abc import Iterator
 from textwrap import dedent
+from typing import Any
 
 import pytest
 
@@ -28,7 +29,7 @@ a, b, c, d, e, f = (unknown(n) for n in "abcdef")
 UP = "a >= 0, a <= b, c >= 0, c <= d, e >= 0, e <= f"
 
 
-def proofs(known: str, claim: str) -> dict:
+def proofs(known: str, claim: str) -> dict[str, Any]:
     """The written proofs of a program with one theorem, after the checker has taken them."""
     source = f"@theorem\ndef it():\n    with given({known}):\n        return {claim}\n"
     result = check(dedent(HEAD) + source, "monotone.chem.py")
@@ -131,26 +132,26 @@ def test_a_claim_that_is_not_larger_part_by_part_is_refused(known: str, claim: s
 # --- A written proof that is broken is refused. ---
 
 
-def _broken(data: dict, change: object) -> list[str]:
+def _broken(data: dict[str, Any], change: object) -> list[str]:
     broken = copy.deepcopy(data)
     change(broken["statements"][0])  # type: ignore[operator]
     return certificates.check(broken).problems
 
 
 @pytest.fixture
-def written() -> dict:
+def written() -> dict[str, Any]:
     return proofs(UP, "show((a + c) * (c + e) * (e + a) <= (b + d) * (d + f) * (f + b))")
 
 
-def test_a_step_that_was_left_out_is_refused(written: dict) -> None:
-    def change(statement: dict) -> None:
+def test_a_step_that_was_left_out_is_refused(written: dict[str, Any]) -> None:
+    def change(statement: dict[str, Any]) -> None:
         del statement["proofs"][0][0]
 
     assert _broken(written, change)
 
 
-def test_a_step_that_says_something_else_is_refused(written: dict) -> None:
-    def change(statement: dict) -> None:
+def test_a_step_that_says_something_else_is_refused(written: dict[str, Any]) -> None:
+    def change(statement: dict[str, Any]) -> None:
         for step in statement["proofs"][0]:
             if step[0] == "given":
                 step[2] = [["1", [[0, 1]]], ["-1", [[2, 1]]], ["1", []]]
@@ -159,16 +160,16 @@ def test_a_step_that_says_something_else_is_refused(written: dict) -> None:
     assert _broken(written, change)
 
 
-def test_a_part_with_another_number_is_refused(written: dict) -> None:
-    def change(statement: dict) -> None:
+def test_a_part_with_another_number_is_refused(written: dict[str, Any]) -> None:
+    def change(statement: dict[str, Any]) -> None:
         last = [step for step in statement["proofs"][0] if step[0] == "sum"][-1]
         last[3][0][0] = "2"
 
     assert _broken(written, change)
 
 
-def test_a_claim_turned_round_is_refused(written: dict) -> None:
-    def change(statement: dict) -> None:
+def test_a_claim_turned_round_is_refused(written: dict[str, Any]) -> None:
+    def change(statement: dict[str, Any]) -> None:
         statement["always"] = [
             [kind, [[f"-{c}" if c[0] != "-" else c[1:], m] for c, m in p]]
             for kind, p in statement["always"]
@@ -177,8 +178,8 @@ def test_a_claim_turned_round_is_refused(written: dict) -> None:
     assert _broken(written, change)
 
 
-def test_a_given_that_was_dropped_is_refused(written: dict) -> None:
-    def change(statement: dict) -> None:
+def test_a_given_that_was_dropped_is_refused(written: dict[str, Any]) -> None:
+    def change(statement: dict[str, Any]) -> None:
         statement["given"] = []
 
     assert _broken(written, change)

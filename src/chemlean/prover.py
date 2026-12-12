@@ -1729,7 +1729,8 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
             # more, so that no proof is lost or made slower by the facts that are added.
             from chemlean.monotone import term_by_term  # It builds on this module.
 
-            proof = term_by_term(claim, hints) and claim.proof(hints)
+            if term_by_term(claim, hints):
+                proof = claim.proof(hints)
         if not proof:
             raise _not_shown(claim)
     finally:

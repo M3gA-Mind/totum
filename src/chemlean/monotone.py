@@ -108,7 +108,7 @@ def _flat(one: Unknown) -> tuple[Fraction, list[_Factor]]:
 
 
 _Got = Claim | bool
-"""What a step found: the claim that says it, once it is given, or True if it needs none, or False."""
+"""What a step found: the claim that says it once given, True if it needs none, or False."""
 
 
 def _facts(*got: _Got) -> list[Claim]:
@@ -226,9 +226,13 @@ class _Search:
             low.append((1, zero))
         while len(high) < len(low):
             high.append((1, zero))
-        if len(low) == 1 and len(high) == 1 and low[0][0] == high[0][0] == 1:
-            if low[0][1] is small and high[0][1] is big:
-                return False  # Nothing is smaller than what was asked.
+        if (
+            len(low) == len(high) == 1
+            and low[0][0] == high[0][0] == 1
+            and low[0][1] is small
+            and high[0][1] is big
+        ):
+            return False  # Nothing is smaller than what was asked.
         pairs = self.paired(low, high)
         if pairs is None:
             return False
@@ -394,10 +398,10 @@ class _Search:
             return False
         terms = _terms(one)
         if len(terms) > 1:
-            got = [self.signed(sign, term, depth + 1, strict) for sign, term in terms]
-            if not all(got):
+            signs = [self.signed(sign, term, depth + 1, strict) for sign, term in terms]
+            if not all(signs):
                 return False
-            return self.at_most(zero, one, strict, because=_facts(*got)) or False
+            return self.at_most(zero, one, strict, because=_facts(*signs)) or False
         size, factors = _flat(one)
         if size <= 0 or not factors or (len(factors) == 1 and factors[0][1] is one):
             return False
