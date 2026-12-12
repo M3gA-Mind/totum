@@ -2,8 +2,8 @@
 
 The prover adds up facts that are given, each times a product of names, and tries up to four facts
 multiplied. That does not find `(b + d)**3 * (f + d)**3 >= (a + c)**3 * (e + c)**3`, which a person
-sees at once: each sum is larger, and none is below zero. Bigger term by term reads how the two sides were written,
-shows each part by itself, and gives those parts to the proof. Each one is shown as any claim is,
+sees at once: each sum is larger, and none is below zero. Bigger term by term reads how the two
+sides were written, shows each part by itself, and gives those parts to the proof. Each one is shown as any claim is,
 and the second checker takes them as it takes a claim that `using` shows first.
 """
 
