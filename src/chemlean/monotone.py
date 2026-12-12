@@ -30,6 +30,8 @@ from chemlean.prover import (
 
 _STEPS = 80
 """The most claims that one search tries to show. A wrong guess should not run for long."""
+_LONG = 2
+"""The most long searches that may fail for one claim. A failing one is the slowest kind."""
 _DEEP = 12
 """The most that shapes inside shapes are followed."""
 _POWER = 12
@@ -122,6 +124,7 @@ class _Search:
         self.strict = strict
         self.hints = hints
         self.tries = 0
+        self.failed_long = 0
         self.known: dict[tuple[_Key, bool], Claim] = {}
 
     # --- What can be shown outright. ---
@@ -143,7 +146,7 @@ class _Search:
         divides, a division may need what else is given, and so all of it stays.
         """
         self.tries += 1
-        if self.tries > _STEPS:
+        if self.tries > _STEPS or (not quickly and self.failed_long >= _LONG):
             return None
         before = _now.given[:]
         if because is not None and not claim.of.below:
@@ -155,6 +158,7 @@ class _Search:
         finally:
             _now.given[:] = before
         if proof is None:
+            self.failed_long += not quickly
             return None
         for one in before:
             if _is_the_same(claim, one):
