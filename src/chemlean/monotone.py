@@ -20,7 +20,6 @@ from chemlean.polynomials import ONE, Polynomial
 from chemlean.prover import (
     _PLAIN,
     Claim,
-    Polynomial as _Polynomial,  # noqa: F401
     Unknown,
     _formula,
     _key,

@@ -1720,7 +1720,13 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
     before = len(_now.given)
     try:
-        proof = claim.proof(_help_from(using, sys._getframe(1).f_code))
+        hints = _help_from(using, sys._getframe(1).f_code)
+        proof = claim.proof(hints, quickly=True)
+        if not proof:
+            from chemlean.monotone import term_by_term  # It builds on this module.
+
+            term_by_term(claim, hints)
+            proof = claim.proof(hints)
         if not proof:
             raise _not_shown(claim)
     finally:
