@@ -22,6 +22,8 @@ from chemlean.polynomials import ONE, Polynomial
 from chemlean.prover import (
     _PLAIN,
     Claim,
+    Proof,
+    Sum,
     Unknown,
     _formula,
     _key,
@@ -42,16 +44,27 @@ _Factor = tuple[bool, Unknown]
 """A formula, and whether it is one over that, as in a product of quotients."""
 
 
-def term_by_term(claim: Claim, hints: "list[Polynomial] | None" = None) -> int:
-    """Show smaller claims that a large one rests on, and give them. How many were given."""
+def term_by_term(claim: Claim, hints: "list[Polynomial] | None" = None) -> Proof | None:
+    """Show smaller claims that a large one rests on, give them, and prove the large one from them.
+
+    The proof is the one that adds up a single fact, which is the claim as the last part showed it.
+    The search is not asked again: with all that was given, it may be too wide to find that fact.
+    """
     if claim.sides is None or claim.kind not in (">", ">="):
-        return 0
+        return None
     big, small = claim.sides
-    before = len(_now.given)
     search = _Search(claim.kind == ">", hints or [])
     with contextlib.suppress(ChemError, RecursionError):
         search.le(small, big, 0)  # What was shown before an error stays, and it is true.
-    return len(_now.given) - before
+    goal = _written_out(claim.of.top)
+    for one in reversed(_now.given):
+        if one.shown_by is None or _written_out(one.of.top) != goal:
+            continue
+        if one.kind == claim.kind or (one.kind == ">" and claim.kind == ">="):
+            [fact] = one.facts()
+            whole = Sum(goal, claim.kind == ">", [(Fraction(1), (fact,), ())])
+            return Proof(claim, tuple(_now.given), False, (whole,))
+    return None
 
 
 def _number(one: Unknown) -> Fraction | None:
