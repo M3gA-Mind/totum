@@ -1721,21 +1721,13 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
     before = len(_now.given)
     try:
         hints = _help_from(using, sys._getframe(1).f_code)
-        proof = claim.proof(hints, quickly=True)
+        proof = claim.proof(hints)
         if not proof:
+            # What is shown without help stays as it was found. Only a claim that is refused gets
+            # more, so that no proof is lost or made slower by the facts that are added.
             from chemlean.monotone import term_by_term  # It builds on this module.
 
-            steps = term_by_term(claim, hints)
-            proof = steps and claim.proof(hints, quickly=True)
-            if not proof:
-                # More facts make a long search wider, and so slower or shorter of reach. So the
-                # long search runs as it always did, and then once more with these.
-                found = _now.given[len(_now.given) - steps :]
-                del _now.given[len(_now.given) - steps :]
-                proof = claim.proof(hints)
-                if not proof and steps:
-                    _now.given.extend(found)
-                    proof = claim.proof(hints)
+            proof = term_by_term(claim, hints) and claim.proof(hints)
         if not proof:
             raise _not_shown(claim)
     finally:
