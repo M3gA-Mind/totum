@@ -57,6 +57,13 @@ take. It finds what follows in this way, which is not all that is true.
 - **Squares.** A sum that is a square is found by completing the square, as in `(x + y + z)**2 + 1 > 0`.
 - **Three at once.** A product of three given things, none a single name, is not tried. Given `x >= y`,
   `show((x - y)**3 >= 0)` is refused, and `show((x - y)**3 >= 0, using=[(x - y)**2 >= 0])` is not.
+- **Bigger term by term.** When a claim `x <= y` is refused, the search reads how the two sides were written
+  and tries what Lean's `gcongr` does. Sums are larger if their parts are, products if their factors are and
+  none is below zero, so are powers and roots, and a quotient is larger if its top is larger and its bottom is
+  smaller and above zero. From `a >= 0`, `a <= b`, `c >= 0`, `c <= d`, `e >= 0` and `e <= f`, it shows
+  `(a + c) * (c + e) * (e + a) <= (b + d) * (d + f) * (f + b)`. Each part is a claim of its own, shown by the
+  same search, and then given, as if it stood in `using=[...]`. So the written proof has no new rule.
+  [ADR 31](../adr/0031-bigger-term-by-term.md) says why, and where it stops.
 - **A case first.** Before a long search, 400 cases are tried, and a claim that fails in one is refused with
   it. If none drawn at random fits, some are read from what is given: a number between the two ends that it
   leaves a name, and a name worked out from what it is equal to. So `P2 * V2 == n * R * T` can be given beside
