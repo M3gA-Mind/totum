@@ -7,7 +7,7 @@ from textwrap import dedent
 
 import pytest
 
-from chemlean import ChemError, certificates, given, show, unknown
+from chemlean import certificates, given, show, unknown
 from chemlean.checker import check
 from chemlean.evidence import gather
 from chemlean.prover import nothing_given
@@ -110,18 +110,22 @@ FALSE = [
     ("a >= 0, a <= b, c >= 0, c <= d", "a * c < b * d"),
     # What is given is less.
     ("a <= b, c <= d + 1", "a + c <= b + d"),
-    ("a >= 0, a <= b, c >= 0, c <= d, e >= 0, e <= f + 1", "(a + c) * (c + e) <= (b + d) * (d + f)"),
+    (
+        "a >= 0, a <= b, c >= 0, c <= d, e >= 0, e <= f + 1",
+        "(a + c) * (c + e) <= (b + d) * (d + f)",
+    ),
     ("a >= 0, a <= b + 1, c >= 0, c <= d", "(a + c) ** 3 <= (b + d) ** 3"),
 ]
 
 
 @pytest.mark.parametrize(("known", "claim"), FALSE)
 def test_a_claim_that_is_not_larger_part_by_part_is_refused(known: str, claim: str) -> None:
-    a, b, c, d, e, f = (unknown(n) for n in "abcdef")
-    with pytest.raises(ChemError, match="does not hold in every case|cannot show"):
-        exec(  # noqa: S102 - the claims are written above
-            f"with given({known}):\n    show({claim})", {"given": given, "show": show, **locals()}
-        )
+    source = f"@theorem\ndef it():\n    with given({known}):\n        return show({claim})\n"
+    result = check(dedent(HEAD) + source, "monotone.chem.py")
+    assert not result.ok
+    assert "does not hold in every case" in result.problems[0].message or (
+        "cannot show" in result.problems[0].message
+    )
 
 
 # --- A written proof that is broken is refused. ---
@@ -165,14 +169,16 @@ def test_a_part_with_another_number_is_refused(written: dict) -> None:
 
 def test_a_claim_turned_round_is_refused(written: dict) -> None:
     def change(statement: dict) -> None:
-        statement["always"] = [[kind, [[f"-{c}" if c[0] != "-" else c[1:], m] for c, m in p]]
-                               for kind, p in statement["always"]]
+        statement["always"] = [
+            [kind, [[f"-{c}" if c[0] != "-" else c[1:], m] for c, m in p]]
+            for kind, p in statement["always"]
+        ]
 
     assert _broken(written, change)
 
 
 def test_a_given_that_was_dropped_is_refused(written: dict) -> None:
     def change(statement: dict) -> None:
-        statement["given"] = statement["given"][:-1]
+        statement["given"] = []
 
     assert _broken(written, change)

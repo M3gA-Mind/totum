@@ -282,7 +282,9 @@ class Unknown(OwnArithmetic):
         both = self.never_negative and value.never_negative
         everywhere = self.everywhere and value.everywhere
         pieces = _times(self.pieces, value.pieces)
-        product = Unknown(_multiply(self.top, value.top), below, dimension, both, pieces, everywhere)
+        product = Unknown(
+            _multiply(self.top, value.top), below, dimension, both, pieces, everywhere
+        )
         product.shape = ("*", self, value)
         return product
 
