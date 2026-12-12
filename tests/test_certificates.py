@@ -808,3 +808,103 @@ def test_says_which_proof_could_not_be_written(
     program.write_text(dedent(HEAD) + JOINED, encoding="utf-8")
     assert chemlean(["--proofs", str(tmp_path / "proofs.json"), str(program)]) == 1
     assert "error: the proof of whole: a part is missing" in capsys.readouterr().err
+
+
+# --- An induction that rests on earlier ones. ---
+
+BOUNCES = """
+top, rise, way = unknown("top", "m", above=0), unknown("h", "m"), unknown("way", "m")
+bounce, dropped = [(rise, x * rise), (way, way + 2 * rise)], [(rise, x * top), (way, top)]
+
+@theorem
+def floor():
+    with given(x >= 0, x < 1):
+        return repeats(bounce, start=dropped, keeps=[rise >= 0])
+
+@theorem
+def budget():
+    with given(x >= 0, x < 1):
+        return repeats(bounce, start=dropped, keeps=[(1 - x) * way + 2 * rise == top * (1 + x)])
+
+@theorem
+def most():
+    with given(x >= 0, x < 1):
+        return repeats(
+            bounce, start=dropped, keeps=[(1 - x) * way <= top * (1 + x)], using=[floor, budget]
+        )
+"""
+
+
+def kept_steps(data: dict[str, Any]) -> list[list[Any]]:
+    """The steps of the last statement that keep what an earlier induction keeps."""
+    proofs = data["statements"][-1]["proofs"]
+    return [step for proof in proofs for step in proof["steps"] if step[0] == "kept"]
+
+
+def test_takes_an_induction_that_rests_on_earlier_ones() -> None:
+    data = written(BOUNCES, theorem="most")
+    assert [one["rule"] for one in data["statements"]] == ["repeats"] * 3
+    assert {step[3] for step in kept_steps(data)} == {"now"}
+    assert words(certificates.check(data))[-1] == (
+        "so, after any number of steps: x * way + x * top - way + top >= 0"
+    )
+
+
+def test_refuses_what_an_earlier_induction_keeps_at_another_state() -> None:
+    data = written(BOUNCES, theorem="most")
+    for step in kept_steps(data):
+        step[3] = "next"
+    assert why(data) == "most: the parts do not add up to the goal"
+    for step in kept_steps(data):
+        step[3] = "later"
+    assert why(data) == "most: a step is at the start, now, or next"
+
+
+def test_refuses_a_state_after_a_step_where_there_is_no_step() -> None:
+    data = written(BOUNCES, theorem="most")
+    step = kept_steps(data)[0]
+    data["statements"][-1]["proofs"][0]["steps"].insert(0, step)
+    assert why(data) == "most: only a step has a state now and next"
+
+
+def test_refuses_an_earlier_induction_with_other_names() -> None:
+    data = written(BOUNCES, theorem="most")
+    first = kept_steps(data)[0]
+    statement = data["statements"][first[1]]
+    changing = [atom for atom, _ in statement["after"]]
+    fixed = next(n for n in range(len(statement["atoms"])) if n not in changing)
+    first[4][changing[0]], first[4][fixed] = first[4][fixed], first[4][changing[0]]
+    assert why(data) == "most: what changes there does not change here"
+
+
+def test_refuses_an_earlier_induction_over_other_steps() -> None:
+    data = written(BOUNCES, theorem="most")
+    statement = data["statements"][-1]
+    statement["after"][0], statement["after"][1] = statement["after"][1], statement["after"][0]
+    statement["after"][0][0], statement["after"][1][0] = (
+        statement["after"][1][0],
+        statement["after"][0][0],
+    )
+    assert why(data) == "most: the steps there are not those here"
+
+
+def test_refuses_what_is_needed_after_what_is_kept() -> None:
+    """What an induction takes at a step could rest on what it keeps after that step."""
+    data = written(BOUNCES, theorem="most")
+    steps = next(
+        p["steps"]
+        for p in data["statements"][-1]["proofs"][1:]
+        if any(s[0] == "kept" for s in p["steps"])
+    )
+    at = next(n for n, step in enumerate(steps) if step[0] == "kept")
+    later = next(step for step in steps[at + 1 :] if step[0] == "kept")
+    (later[5] or later[6])[0] = at
+    assert why(data) == "most: what is needed rests on what is kept"
+
+
+def test_refuses_an_earlier_induction_outside_of_one() -> None:
+    data = written(BOUNCES + "\n@theorem\ndef plain():\n    return show(x**2 >= 0)\n")
+    step = kept_steps(written(BOUNCES, theorem="most"))[0]
+    numbers = next(one for one in data["statements"] if one["rule"] == "numbers")
+    numbers["proofs"][0].insert(0, step)
+    assert "an earlier induction is kept only in a proof by induction" in why(data)

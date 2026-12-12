@@ -185,7 +185,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
 | `@theorem` | checks that a function returns `True`; call it inside another claim to use it there |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](sorry.md) |
-| `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `settles(formula, rates, at, within, never_below)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps)` | proofs [for every case](every-case.md); an `if` on unknowns [takes cases](cases.md) |
+| `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)` | proofs [for every case](every-case.md), and after any number of steps; an `if` on unknowns [takes cases](cases.md) |
 | `kept(rates)`, `rising(rates, during)`, `reasons(rates, always, start)` | [searches](discovery.md) for what a motion never changes, and for why something lasts |
 | `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](orbits.md) every motion from a box to a goal, with a bound on each error; `reaches` shows it, while `arrival` only gives the bounds, which show nothing until they are passed to `reaches` |
 | `assert x == y` | checks one line, without a name |

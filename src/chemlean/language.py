@@ -225,7 +225,7 @@ class Theorem(Usable):
     statement: str
     evidence: Evidence
     shown: tuple[object, ...] = field(default=(), compare=False, repr=False)
-    """What `show`, `lasts`, `happens`, `settles`, and `joined` showed in it, to build on."""
+    """What `show`, `lasts`, `gronwall`, `happens`, `settles`, `joined` showed in it."""
 
     def __call__(self) -> bool:
         """Use this theorem as a step of another claim."""

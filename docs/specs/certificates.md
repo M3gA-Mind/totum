@@ -70,6 +70,7 @@ number.
 | `factors`, P, facts | that P is not zero, as it is a product of what is not |
 | `square`, fact | that the square of what is not zero is above it |
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
+| `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
@@ -84,6 +85,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
 | `settles` | that the formula is never beyond its `bound`, and that it never turns back, with `falls` for which way it goes. The `margin` has to be above 0, and it and the limit may be in nothing that is assumed |
+| `each_n` | each claim of `always` from `given`, `each`, and `large`, with no unknown of `varies` in `given` or `always`. Each claim of `large` is `grows * a + b >= 0`, with `a` and `b` of unknowns outside `varies`, and `a > 0` among `given`, or a constant above 0 |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
 | `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
@@ -117,6 +119,17 @@ proof may use what is taken for true of it. So `w is where v settles`, as the ch
 the theorem is not about any other `w`. If a theorem shows several things, each is printed by itself, and `w` in one may
 be another number than `w` in the next. The prover refuses such a theorem.
 
+**One induction that rests on another.** A `kept` step names, for each atom of the earlier statement, the unknown
+here that it is. The checker asks that each unknown that changes there changes here, from the same start by the same
+step, and that what is fixed there is fixed here. Then it works out the claim at the start, now, or next by itself.
+`given` are the facts that show what the earlier one was given, and `each`, at a step, what it takes at every step.
+All of those have to come before the first `kept` fact of the proof, so that none rests on what is kept. Only an
+earlier statement whose steps and claims are polynomials in unknowns can be kept. See
+[one induction that rests on others](every-case.md#one-induction-that-rests-on-others).
+
+**Gronwall.** `gronwall` has no rule of its own. It writes a `lasts` with the rates `E' = K E` and `W' = c E`, so the
+checker works out their changes, and prints them: `E changes at the rate E * K`. [How it is built](growth.md).
+
 ## Using another prover
 
 Nothing in the file is special to Chemlean or to Python, so a program in another language can check it. The step
@@ -137,6 +150,8 @@ authors.
 - For `reaches`, we changed another 196,000. It took 60,885, of which 6,077 said something else than before. We followed
   motions from each of those boxes in small steps, and all came to the goal. The same test found false statements among
   those that were refused.
+- Facts that are products of given facts ([ADR 32](../adr/0032-multiply-the-given-facts.md)) are written as a step
+  `sum` with one part. We broke 356 such steps in the proofs of eight claims, in six ways, and all were refused.
 - An earlier version was caught in this way. It took `repeats` from a start that has no value, such as the root
   of a number below zero.
 - A review found what these changes did not: a goal that `joined` took over from another theorem was not asked to

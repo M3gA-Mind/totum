@@ -4,7 +4,7 @@ import itertools
 import re
 from collections.abc import Iterator
 from fractions import Fraction
-from textwrap import dedent
+from textwrap import dedent, indent
 from threading import Thread
 from typing import Any
 
@@ -519,6 +519,144 @@ def test_steps_that_cannot_happen_are_refused() -> None:
         repeats([(x, x + c)], [(x, 0)], keeps=[x >= 0], new=[c], each=[c > 0, c < 0])
 
 
+INVARIANTS = """
+from chemlean import *
+top, r = unknown("top", "m", above=0), unknown("r")
+h, way, c = unknown("h", "m"), unknown("way", "m"), unknown("c", "m")
+bounce = [(h, r * h), (way, way + 2 * h)]
+dropped = [(h, r * top), (way, top)]
+
+@theorem
+def floor():
+    with given(r >= 0, r < 1):
+        return repeats(bounce, start=dropped, keeps=[h >= 0])
+
+@theorem
+def budget():
+    with given(r >= 0, r < 1):
+        return repeats(bounce, start=dropped, keeps=[(1 - r) * way + 2 * h == top * (1 + r)])
+
+@theorem
+def shrinks():
+    with given(r >= 0):
+        return repeats([(h, r * h)], [(h, top)], keeps=[h >= 0])
+"""
+
+
+def invariant_problems(body: str) -> list[str]:
+    """What is wrong with a theorem `it`, written after the two invariants of a bouncing ball."""
+    result = check(dedent(INVARIANTS) + "\n@theorem\ndef it():\n" + indent(dedent(body), "    "))
+    return [problem.message for problem in result.problems]
+
+
+def test_an_invariant_rests_on_earlier_ones_over_the_same_steps() -> None:
+    """The way never goes past the sum, as it is the sum less what is left, and that is not < 0."""
+    claim = "keeps=[(1 - r) * way <= top * (1 + r)]"
+    assert (
+        invariant_problems(f"""
+        with given(r >= 0, r < 1):
+            return repeats(bounce, start=dropped, {claim}, using=[floor, budget])
+        """)
+        == []
+    )
+    [alone] = invariant_problems(f"""
+        with given(r >= 0, r < 1):
+            return repeats(bounce, start=dropped, {claim})
+        """)
+    assert "is not kept by every step: it fails after" in alone
+
+
+def test_a_step_that_does_not_keep_the_invariant_is_refused() -> None:
+    """A rise that can fall below the floor at a step, as h - top can, is refused with a case."""
+    x = unknown("x", "m")
+    one = quantity("1 m")
+    with (
+        given(x >= 0),
+        pytest.raises(ChemError, match=r"'x >= 0' is not kept by every step: it fails after x = "),
+    ):
+        repeats([(x, x - one)], [(x, 2 * one)], keeps=[x >= 0])
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        (
+            "return repeats([(h, h / 2), (way, way + 2 * h)], dropped, keeps=[h >= 0], "
+            "using=[floor])",
+            "theorem 'floor' does not fit these steps: h does not start or change here as it does",
+        ),
+        (
+            "return repeats([(h, r * h)], [(h, r * top)], keeps=[h >= 0], using=[floor])",
+            "theorem 'floor' does not fit these steps: way changes there, and not here",
+        ),
+        (
+            "return repeats([(h, r * h)], [(h, top)], keeps=[h >= 0], new=[r], each=[r >= 0], "
+            "using=[shrinks])",
+            "theorem 'shrinks' does not fit these steps: r is fixed there, and changes here",
+        ),
+        (
+            "return repeats(bounce, dropped, keeps=[h >= 0], using=[floor.where([(r, r / 2)])])",
+            "holds after any number of steps, so use it as it is, without `where`",
+        ),
+        (
+            "return repeats(bounce, dropped, keeps=[h >= 0], using=[floor])",
+            "cannot show 'r >= 0' here, and the induction that is used needs it; it fails for",
+        ),
+        (
+            "with given(top > 0):\n    return show(h >= 0, using=[floor])",
+            "holds after any number of steps, and not for every number. Use it in `repeats`",
+        ),
+    ],
+)
+def test_an_earlier_invariant_has_to_fit(body: str, message: str) -> None:
+    [problem] = invariant_problems(body)
+    assert message in problem
+
+
+def test_an_earlier_invariant_has_to_be_plain() -> None:
+    program = """
+        @theorem
+        def rooted():
+            with given(r >= 0, r < 1):
+                return repeats(bounce, dropped, keeps=[h >= 0, sqrt(top**2 + h**2) >= h])
+
+        @theorem
+        def it():
+            with given(r >= 0, r < 1):
+                return repeats(bounce, dropped, keeps=[h >= 0], using=[rooted])
+    """
+    result = check(dedent(INVARIANTS) + dedent(program))
+    [problem] = [problem.message for problem in result.problems]
+    assert "has a root or divides by an unknown, which is not yet allowed" in problem
+
+
+def test_what_an_earlier_invariant_takes_at_each_step_is_shown_here() -> None:
+    """Its `each` is shown from what is known before the step: c >= 0, from c >= h and h >= 0."""
+    program = """
+        @theorem
+        def climbs():
+            return repeats([(way, way + c)], [(way, 0)], keeps=[way >= 0], new=[c], each=[c >= 0])
+
+        @theorem
+        def careful():
+            return repeats(
+                [(way, way + c), (h, h)], [(way, 0), (h, 0)], keeps=[h >= 0, 2 * way >= 0],
+                new=[c], each=[c >= h], using=[climbs],
+            )
+
+        @theorem
+        def careless():
+            return repeats(
+                [(way, way + c), (h, h)], [(way, 0), (h, 0)], keeps=[h >= 0, 2 * way >= 0],
+                new=[c], using=[climbs],
+            )
+    """
+    result = check(dedent(INVARIANTS) + dedent(program))
+    [problem] = [problem.message for problem in result.problems]
+    assert "cannot show 'c >= 0' here, and the induction that is used needs it" in problem
+    assert "careful" not in problem
+
+
 def test_steps_that_are_not_complete_are_refused() -> None:
     x, y, far = unknown("x"), unknown("y"), unknown("far", "m")
     cases: tuple[Any, ...] = (
@@ -1021,13 +1159,13 @@ def test_what_is_known_at_the_start_only_is_refused_once_it_has_a_rate() -> None
 
 
 def test_a_helper_can_show_that_something_happens() -> None:
-    """The fall is - (v + k)^3, a product of three given things, and the search stops at two."""
+    """The fall is - (v + k)^5, a product of five given things, and the search stops at four."""
     x, pace, least = unknown("x"), unknown("v"), unknown("k", above=0)
 
     def ask(using: list[object]) -> bool:
         return happens(
             x <= 0,
-            [(x, (pace + least) ** 3 - least), (pace, unknown("a"))],
+            [(x, (pace + least) ** 5 - least), (pace, unknown("a"))],
             counts_down=x,
             by=least,
             throughout=[pace <= -least],
@@ -1036,7 +1174,7 @@ def test_a_helper_can_show_that_something_happens() -> None:
 
     with pytest.raises(ChemError, match="may fall more slowly"):
         ask([])
-    assert ask([(pace + least) ** 2 >= 0])
+    assert ask([(pace + least) ** 4 >= 0])
 
 
 def test_a_state_that_is_hard_to_find_can_be_named_for_what_happens() -> None:

@@ -679,6 +679,20 @@ class Use:
 
 
 @dataclass(frozen=True, eq=False)
+class Kept:
+    """A claim is what an earlier induction over the same steps keeps, at one state of them.
+
+    `at` is "start", or "now" for the state before a step, or "next" for the one after it.
+    """
+
+    shown: "Shown"
+    which: int
+    at: str
+    needs: "tuple[Proof, ...]"
+    """Of each claim that it was given, then, but at the start, of each that it takes at a step."""
+
+
+@dataclass(frozen=True, eq=False)
 class Proof:
     """Why a claim is so, if all in `given` is."""
 
@@ -851,7 +865,98 @@ def _found(
         parts = _searched({}, True, hints, [against, *near], sorted(wider))
         if parts is not None:
             return Sum(goal, strict, parts, against)
+    return _found_by_products(goal, strict, hints, known, against)
+
+
+_PRODUCTS = 160
+"""The most facts that products of given facts add to one search."""
+_FACTORS = 10
+"""The most given facts that are multiplied together, the ones nearest the goal first."""
+
+
+def _found_by_products(
+    goal: Polynomial,
+    strict: bool,
+    hints: Sequence[Polynomial],
+    known: list[_Fact],
+    against: _Fact,
+) -> Sum | None:
+    """The same search, with the products of given facts as more facts, and the squares as hints.
+
+    This is the last try, after all else failed. Only hints are added: each product is a fact with
+    a proof of its own, which is a part made of the facts that it is the product of. So whatever
+    is found adds up as any other proof does, and nothing is taken to be so without it.
+    """
+    direct = _products(goal, known)
+    squares = [*hints, goal, *(fact.of for fact in _nearest(goal, known)[:_FACTORS])]
+    if direct:
+        parts = _searched(goal, strict, squares, [*known, *direct], sorted(goal), quick=True)
+        if parts is not None:
+            return Sum(goal, strict, parts)
+    # Suppose that it is not so: then the negation is one more fact to multiply with.
+    negated = _products(goal, [against, *known])
+    if negated:
+        start = sorted(set(goal).union(*(fact.of for fact in known)))
+        wide = [against, *known, *negated]
+        parts = _searched({}, True, squares, wide, start, quick=True)
+        if parts is not None:
+            return Sum(goal, strict, parts, against)
     return None
+
+
+def _nearest(goal: Polynomial, known: list[_Fact]) -> list[_Fact]:
+    """The facts that are about more than a name's sign, those about the goal's names first."""
+    names = {name.number for name in _names_in(goal)}
+    many = [fact for fact in known if fact.of and not _is_a_sign(fact)]
+    unique = {_key(fact.of): fact for fact in reversed(many)}
+    return sorted(
+        unique.values(),
+        key=lambda fact: (
+            -len(names & {name.number for name in _names_in(fact.of)}),
+            len(fact.of),
+        ),
+    )
+
+
+def _is_a_sign(fact: _Fact) -> bool:
+    """Whether the fact says no more than that a name is above zero, or below it."""
+    monomial = next(iter(fact.of), ONE)
+    return len(fact.of) == 1 and len(monomial) == 1 and monomial[0][1] == 1
+
+
+def _products(goal: Polynomial, known: list[_Fact]) -> list[_Fact]:
+    """Facts that say that a product of two to four given facts is above zero, or not below it.
+
+    A product of strict facts is strict. Those of more than the degree of the goal are left out,
+    as the search multiplies only by names after this. Each fact has the part that it is as its
+    proof, so it is as sure as the facts that it is made of.
+    """
+    factors = _nearest(goal, known)[:_FACTORS]
+    reach = max(_degree(goal), max((_degree(fact.of) for fact in factors), default=0))
+    made: list[_Fact] = []
+    seen = {_key(fact.of) for fact in known}
+
+    def multiply(*of: _Fact) -> _Fact | None:
+        poly = _written_out(_expanded((Fraction(1), of, ())))
+        if not poly or _degree(poly) > reach or _key(poly) in seen:
+            return None
+        seen.add(_key(poly))
+        strict = all(fact.strict for fact in of)
+        part: _Part = (Fraction(1), of, ())
+        return _Fact(poly, strict, Sum(poly, strict, [part]))
+
+    pairs: list[_Fact] = []
+    for left, right in itertools.combinations_with_replacement(factors, 2):
+        if (one := multiply(left, right)) is not None:
+            pairs.append(one)
+    made += pairs
+    for left, right in itertools.product(factors, pairs):
+        if len(made) < _PRODUCTS and (one := multiply(left, right)) is not None:
+            made.append(one)
+    for left, right in itertools.combinations_with_replacement(pairs, 2):
+        if len(made) < _PRODUCTS and (one := multiply(left, right)) is not None:
+            made.append(one)
+    return made[:_PRODUCTS]
 
 
 _SHARES = 120
@@ -1256,7 +1361,7 @@ class Claim:
         """Claim that `of` is `kind` zero. `sides` is for one that compares two formulas: the
         larger one, then the smaller. `monotone.py` reads them, and nothing else does."""
         self.of, self.kind, self.sides = of, kind, sides
-        self.shown_by: Proof | Use | None = None
+        self.shown_by: Proof | Use | Kept | None = None
         """Why it may be used, if it is not assumed but follows from what was given before it."""
         self.same_as: Claim | None = None
         self._parts: Polynomial | None = None
@@ -1277,7 +1382,7 @@ class Claim:
             facts.append(_Fact(add({}, top, -1), False, FromClaim(self, split, True)))
         return facts
 
-    def once_shown(self, by: "Proof | Use") -> "Claim":
+    def once_shown(self, by: "Proof | Use | Kept") -> "Claim":
         """The same claim, to be given to what comes next, with why it is so."""
         known = Claim(self.of, self.kind)
         known.shown_by, known.same_as = by, self
@@ -1962,6 +2067,23 @@ def lasts(
     The evidence of the theorem says what has to be true at the start, what is assumed, and which
     unknowns are taken to be fixed.
     """
+    return _lasts(
+        sys._getframe(1).f_code, rates, always, never_falls, throughout, using, example, events, so
+    )
+
+
+def _lasts(
+    caller: CodeType,
+    rates: object,
+    always: Sequence[object],
+    never_falls: Sequence[object] = (),
+    throughout: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+    events: Sequence[object] = (),
+    so: Sequence[object] = (),
+) -> bool:
+    """`lasts`, for the theorem that `caller` is in: a rule that is built on it asks in its name."""
     changing = _rates(rates)
     strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
     if any(c.kind != ">" for c in strict) or any(c.kind != ">=" for c in weak):
@@ -1979,7 +2101,6 @@ def lasts(
     # So is what follows at each moment.
     seen = [claim.of for claim in [*nature, *follows]]
     seen += [part for one in jumps for part in [*one.steps.values(), *(c.of for c in one.when)]]
-    caller = sys._getframe(1).f_code
     assume(starts, caller)
     was_moving = _now.moving
     before = _now.given[:]
@@ -2087,6 +2208,101 @@ def lasts(
         )
     )
     return True
+
+
+def gronwall(
+    formula: object,
+    rates: object,
+    grows_by: object,
+    adds: object,
+    starts_below: object,
+    growth: object,
+    total: object,
+    always: Sequence[object] = (),
+    never_falls: Sequence[object] = (),
+    throughout: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show that a formula grows at most as Gronwall's inequality says, if it starts below a number.
+
+    Say `g` is the formula. At every moment `g' <= K g + c`, with `K = grows_by` and `c = adds`,
+    both fixed. Then, if `g` starts below `a = starts_below`, it stays below `a E + W`. `E` is
+    `growth` and `W` is `total`: two unknowns that this gives the rates `E' = K E` and `W' = c E`.
+    With `E = 1` and `W = 0` at the start, `E` is e^(K t) and `W` is (c / K) (e^(K t) - 1), or c t
+    if K is 0. So `g(t) < a e^(K t) + (c / K) (e^(K t) - 1)`, which is the bound of Gronwall (1919)
+    and of Lean's `gronwallBound`. Nothing here divides by K, and K may be 0.
+
+    `g' <= K g + c` is not told to this rule. The rates of `rates` give the change of `g`, and
+    what makes it at most `K g + c` is shown from `throughout` and `using`, as `lasts` shows any
+    rest: a bound on a force, or that a law is Lipschitz.
+
+    **Why it is sound.** It is `lasts`, and the second checker takes it as that. In `E' = K E` and
+    `W' = c E`, `c (E - 1) - K W` has the change 0, so it is kept, which `never_falls` has for
+    both directions. Take `p = a E + W - g`. Its change is
+    `K p + (K g + c - g') - (c (E - 1) - K W)`. The first part is `K` times `p`, which is what
+    rule 2a of `lasts` asks, with a share that is fixed. The rest is at least 0 by `throughout`
+    and by the kept claim. So `p`, which is above 0 at the start, never gets to 0: `p e^(-K t)`
+    does not fall. This is the proof of Gronwall, with `E` for the exponential in place of a
+    function that the prover does not have. **Nothing needs K or c to be above 0**, nor g to be:
+    the bound holds for any fixed numbers.
+
+    What it does not say. That `E` is e^(K t) rests on `E = 1` and `W = 0` at the start, which is
+    for you to show, in `joined`, and on a linear equation having one answer, which is not shown
+    here. The bound is strict: for `g <= a` at the start, take `a` a little more. It says nothing
+    for a `K`, `c`, or `a` that changes, so one with a rate is refused, and so is a formula in
+    which an unknown has one.
+
+    `always`, `never_falls`, `using`, and `example` are as in `lasts`, for what else is needed.
+    """
+    changing = _rates(rates)
+    made = {"formula": formula, "grows_by": grows_by, "adds": adds, "starts_below": starts_below}
+    mine: dict[str, Unknown] = {}
+    for word, value in made.items():
+        found = _formula(value)
+        if found is None:
+            raise ChemError(f"`{word}` takes a formula or a number, not {value!r}")
+        mine[word] = found
+    for word in ("grows_by", "adds", "starts_below"):
+        if _mentions(mine[word], changing):
+            raise ChemError(
+                f"`{word}` has to be fixed, for the bound to be e^(K t) and not another function: "
+                f"'{mine[word]}' has an unknown in it that has a rate"
+            )
+    ours: list[Unknown] = []
+    for word, one in (("growth", growth), ("total", total)):
+        name = _alone(one) if isinstance(one, Unknown) else None
+        if name is None or not isinstance(one, Unknown):
+            raise ChemError(f'`{word}` is one unknown of its own, such as unknown("E")')
+        if name.number in changing:
+            raise ChemError(f"`{word}` gets its rate here, so it cannot have one in `rates`")
+        ours.append(one)
+    e, s = ours
+    if _alone(e) is _alone(s):
+        raise ChemError("`growth` and `total` are two unknowns")
+    claims = [
+        *_as_claims(always, "always"),
+        *_as_claims(never_falls, "never_falls"),
+        *_as_claims(throughout, "throughout"),
+        *_as_claims(using, "using"),
+    ]
+    numbers = {name.number for name in (_alone(e), _alone(s)) if name is not None}
+    if any(_mentions(one, numbers) for one in [*mine.values(), *(c.of for c in claims)]):
+        raise ChemError(
+            f"'{e}' and '{s}' are made here, so nothing else can be about them: "
+            "leave them out of the formula, of the numbers, and of what is given"
+        )
+    k, c, a, g = mine["grows_by"], mine["adds"], mine["starts_below"], mine["formula"]
+    kept = c * (e - 1) - k * s
+    return _lasts(
+        sys._getframe(1).f_code,
+        [*(list(rates) if isinstance(rates, list | tuple) else [rates]), (e, k * e), (s, c * e)],
+        [*always, a * e + s - g > 0],
+        [kept >= 0, -kept >= 0, *never_falls],
+        throughout,
+        using,
+        example,
+    )
 
 
 @dataclass(frozen=True, eq=False)
@@ -2632,6 +2848,145 @@ def _proof_with(claim: Claim, helpers: Sequence[Claim]) -> Proof | None:
     return claim.proof()
 
 
+# --- For each n, and an n that is large enough. ---
+
+
+def for_each_n(
+    count: object,
+    claim: object,
+    each: Sequence[object],
+    large: Sequence[object],
+    varying: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show a claim from what is true for each n, with one n that is large enough.
+
+    A number that is at most `c / 2^n` for each n is at most 0. Here `count` is the number `2^n`,
+    `each` is what is true for each n, and `large` says how large `count` has to be:
+
+        if G > 0:
+            for_each_n(count, G <= 0, each=[G * count <= c], large=[G * count - 2 * c >= 0])
+        else:
+            show(G <= 0)
+
+    `each` is true for each n, in numbers that may be other numbers for each n. `count` is one of
+    them, and `varying=[...]` names the others, such as the n-th term of a row. All else stands
+    for one number, which is the same for each n, as `claim` and what is given do.
+
+    `large` is a claim of the first degree in `count`, `count * a + b >= 0`, with `a` and `b` made
+    of numbers that do not change with n, such as `G * count - 2 * c >= 0`. It has to be given that
+    `a` is above 0, as in `G > 0` above. Then `count >= -b / a` is enough. There is such an n, as
+    2^n passes every number (Archimedes). Where `a` may be 0 or below, there may be none, and
+    so that is asked for. Taking cases at an `if` gives the other side.
+
+    The claim is shown from all of `given`, `each`, and `large`, as `show` does: for the n that is
+    large enough. It cannot be about what changes with n. A theorem that used this cannot be used
+    by another, as there is no claim about one number to give it. It has to be shown again, in
+    one that says what it takes for each n. A case that meets `given` and `each` is looked for, so
+    that a row is possible, and `example=[...]` names one. **That is no proof that there is a
+    row for each n.** If there is none, the claim is true and says nothing, as with `given`.
+    """
+    caller = sys._getframe(1).f_code
+    grown = _new_number(count, "count")
+    if grown.dimension != _PLAIN:
+        raise ChemError(f"{grown.text} counts, so make it without a unit")
+    others = [_new_number(one, "varying") for one in _listed(varying, "varying", "unknowns")]
+    changing = {grown.number, *(name.number for name in others)}
+    if not isinstance(claim, Claim):
+        raise ChemError(f"for_each_n takes a comparison of unknowns, such as x > 0, not {claim!r}")
+    each_n, large_n = _as_claims(each, "each"), _as_claims(large, "large")
+    if not each_n:
+        raise ChemError("say what is true for each n, as in each=[x <= c]")
+    if not large_n:
+        raise ChemError("say how large it has to be, as in large=[n * a - b >= 0]")
+    rest = _now.given[:]
+    for one in (claim, *rest):
+        if _mentions(one.of, changing):
+            raise ChemError(
+                f"'{one}' is about a number that changes with n. The claim, and what is given, "
+                "have to be about numbers that are the same for each n"
+            )
+    _large_from_some_n(grown, large_n, rest, changing)
+    before = len(_now.given)
+    try:
+        _now.given.extend(each_n)
+        _require_values(each_n)
+        if not _has_a_case(_as_claims(example, "example")):
+            raise ChemError(
+                "no case was found in which what is given and each of `each` are true, so there "
+                "may be no row. If there is one, name it with example=[x == 2, ...]"
+            )
+        _now.given.extend(large_n)
+        _require_values(large_n)
+        proof = claim.proof(_help_from(using, caller))
+        if not proof:
+            raise _not_shown(claim)
+    finally:
+        del _now.given[before:]
+    assume([f"for each n: '{one}'" for one in each_n], caller)
+    keep_shown(
+        Shown(
+            "each_n",
+            given=tuple(rest),
+            always=(claim,),
+            proofs=(proof,),
+            each=tuple(each_n),
+            large=tuple(large_n),
+            varies=frozenset(changing),
+            grows=grown.number,
+        )
+    )
+    return True
+
+
+def _require_values(claims: Sequence[Claim]) -> None:
+    for claim in claims:
+        if not _is_defined(claim.of):
+            raise ChemError(f"'{claim}' may divide by zero, so give what rules that out")
+
+
+def _large_from_some_n(
+    grown: _Name, large: Sequence[Claim], given: Sequence[Claim], changing: Container[int]
+) -> None:
+    """Each claim of `large` is true from some n on: of the first degree, with a sign given."""
+    for claim in large:
+        if claim.kind not in (">", ">="):
+            raise ChemError(f"`large` takes claims with >= or >, and not '{claim}'")
+        value = claim.of
+        names = _all_names_in(value.top)
+        if value.below or any(
+            name.square is not None or name.inverse is not None for name in names
+        ):
+            raise ChemError(f"'{claim}' has to be sums and products of unknowns, with no division")
+        slope: dict[Monomial, Fraction] = {}
+        rest: dict[Monomial, Fraction] = {}
+        for monomial, number in value.top.items():
+            powers = dict(monomial)
+            power = powers.pop(grown.number, 0)
+            if power > 1:
+                raise ChemError(
+                    f"'{claim}' has to be of the first degree in {grown.text}, as in n * a + b"
+                )
+            (slope if power else rest)[tuple(sorted(powers.items()))] = number
+        if any(name.number in changing for name in _all_names_in(slope, rest)):
+            raise ChemError(f"'{claim}' is about what changes with n, apart from {grown.text}")
+        constant_sign = set(slope) <= {ONE} and slope.get(ONE, Fraction(0)) > 0
+        if not constant_sign and not any(
+            one.kind == ">" and not one.of.below and not _written_out(add(one.of.top, slope, -1))
+            for one in given
+        ):
+            need = _with_dimension(slope, value)
+            raise ChemError(
+                f"what multiplies {grown.text} in '{claim}' has to be given above 0, or there may "
+                f"be no {grown.text} that is large enough: give '{need} > 0'"
+            )
+
+
+def _with_dimension(top: Polynomial, like: Unknown) -> Unknown:
+    return Unknown(top, {}, like.dimension)
+
+
 # --- What was shown, for other theorems to build on. ---
 
 
@@ -2678,6 +3033,14 @@ class Shown:
     settling: "Settling | None" = None
     on: "Claim | None" = None
     """For "cases": the comparison that the first proof takes for true, and the second for false."""
+    each: tuple[Claim, ...] = ()
+    """For "each_n": what is true for each n, in numbers that may be others for each n."""
+    large: tuple[Claim, ...] = ()
+    """For "each_n": what is true of n from some n on, such as `n * a + b >= 0`."""
+    varies: frozenset[int] = frozenset()
+    """For "each_n": the unknowns that are other numbers for each n."""
+    grows: int | None = None
+    """For "each_n": the one among them that passes every number."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")
@@ -2807,6 +3170,16 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
             "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
     numbers = [one for one in about if one.rule in ABOUT_NUMBERS]
+    if not numbers and any(one.rule == "each_n" for one in about):
+        raise ChemError(
+            f"theorem '{placed.of.name}' is shown for each n, and says nothing of one number, so "
+            "it cannot be used here. Use `for_each_n` in a theorem of your own"
+        )
+    if not numbers and all(one.rule == "repeats" for one in about):
+        raise ChemError(
+            f"theorem '{placed.of.name}' holds after any number of steps, and not for every "
+            "number. Use it in `repeats` with the same steps, as in repeats(..., using=[it])"
+        )
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
@@ -2941,6 +3314,19 @@ def repeats(
     of its numbers only. Nor is what an unknown that changes is `above`. `using` holds what helps,
     as in `show`, and is asked for after `keeps` and `each` are given. At least one step has to be
     possible, and `example` names one as it does for `given`.
+
+    **An earlier induction.** `using` may also hold a theorem that `repeats` showed about some of
+    the same unknowns. Each of those has to start here where it started there, and be made by the
+    same step; what was fixed there has to be fixed here. Then what it keeps is given at the
+    start, before each step, and after it. That is what lets one invariant rest on another, as in
+    `keeps=[travelled * (1 - r) <= top * (1 + r)]` once `h >= 0` was shown by itself. What it was
+    given has to be shown here, and so, at a step, does all of its `each`, from what is known
+    before the step and nothing that it keeps. For now it has to be plain: its steps and claims are
+    polynomials, without roots and without dividing by unknowns.
+
+    **Why that is enough.** The steps here pass through the states that its steps pass through.
+    What it keeps holds in each of them, as long as its `each` held at every step before, and that
+    is shown here at each step from what holds then.
     """
     after = _pairs(steps, "steps")
     first = _pairs(start, "start")
@@ -2969,9 +3355,11 @@ def repeats(
                     f"{name.text} is another number at each step, so it cannot be in `start` or "
                     "`keeps`"
                 )
+    caller = sys._getframe(1).f_code
+    earlier, using = _inductions(using, first, after, fresh, caller)
     assumed = [f"'{claim}'" for claim in true]
     assumed += [f"'{name.text} > {name.above}'" for name in fresh if name.above is not None]
-    assume([f"at every step: {claim}" for claim in assumed], sys._getframe(1).f_code)
+    assume([f"at every step: {claim}" for claim in assumed], caller)
     before, was_moving = _now.given[:], _now.moving
     changing = {*after, *(name.number for name in fresh)}
     fixed = [claim for claim in before if not _mentions(claim.of, changing)]
@@ -2984,6 +3372,7 @@ def repeats(
                     f"{_names[number].text} may have no value at the start, as {value} divides by "
                     "what could be zero, or takes a root of what could be below it"
                 )
+        _keep_earlier(earlier, first, after, "start")
         proofs: list[Proof] = []
         for claim in kept:
             proof = Claim(_replaced(claim.of, first), claim.kind).proof()
@@ -3007,7 +3396,9 @@ def repeats(
                 "no step was found that meets all claims of `keeps` and `each`. If there is one, "
                 "name it with example=[x == 2, ...]"
             )
-        squares = _help_from(using, sys._getframe(1).f_code)
+        _now.given[:] = [claim for claim in _now.given if not isinstance(claim.shown_by, Kept)]
+        _keep_earlier(earlier, first, after, "step")
+        squares = _help_from(using, caller)
         for claim in kept:
             later = Claim(_replaced(claim.of, after), claim.kind)
             proof = later.proof(squares)
@@ -3033,6 +3424,87 @@ def repeats(
         )
     )
     return True
+
+
+def _inductions(
+    using: Sequence[object],
+    first: Mapping[int, Unknown],
+    after: Mapping[int, Unknown],
+    fresh: Sequence[_Name],
+    caller: CodeType,
+) -> tuple[list[Shown], list[object]]:
+    """The earlier inductions in `using` that fit these steps, and the rest of what helps."""
+    earlier: list[Shown] = []
+    rest: list[object] = []
+    for one in _listed(using, "using", "claims, formulas, and theorems"):
+        theorem = one.of if isinstance(one, Placed) else one
+        about = [s for s in getattr(theorem, "shown", ()) if isinstance(s, Shown)]
+        if not isinstance(theorem, Usable) or not about or about[0].rule != "repeats":
+            rest.append(one)
+            continue
+        if isinstance(one, Placed):
+            raise ChemError(
+                f"theorem '{theorem.name}' holds after any number of steps, so use it as it is, "
+                "without `where`: it is about the same unknowns"
+            )
+        use_theorem(theorem.name, theorem.evidence, caller, assumed=False)
+        why = ""
+        for shown in about:
+            why = _misfit(shown, first, after, {name.number for name in fresh})
+            if not why:
+                earlier.append(shown)
+                break
+        if why:
+            raise ChemError(f"theorem '{theorem.name}' does not fit these steps: {why}")
+    return earlier, rest
+
+
+def _misfit(
+    shown: Shown, first: Mapping[int, Unknown], after: Mapping[int, Unknown], fresh: set[int]
+) -> str:
+    """Why an earlier induction cannot be kept by these steps, or nothing if it can."""
+    steps = shown.steps
+    if shown.rule != "repeats" or steps is None:
+        return "it is not about steps"
+    formulas = [*steps.first.values(), *steps.after.values()]
+    formulas += [claim.of for claim in (*shown.given, *shown.always, *shown.throughout)]
+    for formula in formulas:
+        if formula.below or any(name.square is not None for name in _all_names_in(formula.top)):
+            return f"'{formula}' has a root or divides by an unknown, which is not yet allowed"
+    for number, value in steps.after.items():
+        text = _names[number].text
+        if number not in after:
+            return f"{text} changes there, and not here"
+        here = (first[number], after[number])
+        if any(
+            one.below or one.top != two.top
+            for one, two in zip(here, (steps.first[number], value), strict=True)
+        ):
+            return f"{text} does not start or change here as it does there"
+    moving = {*steps.after, *steps.fresh}
+    for name in _all_names_in(*(formula.top for formula in formulas)):
+        if name.number not in moving and (name.number in after or name.number in fresh):
+            return f"{name.text} is fixed there, and changes here"
+    return ""
+
+
+def _keep_earlier(
+    earlier: Sequence[Shown], first: Mapping[int, Unknown], after: Mapping[int, Unknown], at: str
+) -> None:
+    """Give what earlier inductions keep, once all that they need is shown from what is known.
+
+    All of that is shown first, so that none of it rests on what they keep.
+    """
+    needs = []
+    for shown in earlier:
+        wanted = [*shown.given, *(shown.throughout if at == "step" else ())]
+        needs.append(tuple(_need(claim, "the induction that is used needs it") for claim in wanted))
+    for shown, need in zip(earlier, needs, strict=True):
+        for which, claim in enumerate(shown.always):
+            states = [("start", first)] if at == "start" else [("now", {}), ("next", after)]
+            for word, values in states:
+                one = Claim(_replaced(claim.of, values), claim.kind)
+                _now.given.append(one.once_shown(Kept(shown, which, word, need)))
 
 
 def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:

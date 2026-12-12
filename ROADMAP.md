@@ -13,7 +13,7 @@
 - proofs for every case, with unknown numbers, such as that three bodies keep their energy, that a ball is
   never above where it was dropped, through every flight and every bounce, that no reactant of a reaction
   runs out, nor does a cup of coffee cool past the room, that the speed of a sliding puck settles at some
-  number, long proofs whose steps are checked to fit
+  number, how far two nearby motions drift apart (Gronwall's inequality), long proofs whose steps are checked to fit
   together, and proofs that [take cases](docs/specs/cases.md) at an `if`. The search for a proof [uses signs, what
   is given as equal or as not zero, and squares of sums](docs/specs/every-case.md#what-the-search-finds). Each
   proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover
