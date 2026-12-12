@@ -36,7 +36,7 @@ def proofs(known: str, claim: str) -> dict[str, Any]:
     assert result.ok, [problem.message for problem in result.problems]
     book = Book()
     assert book.add(result.theorems[0])
-    data = json.loads(json.dumps(book.data()))
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
     assert not certificates.check(data).problems
     return data
 

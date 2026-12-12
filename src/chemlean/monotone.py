@@ -13,6 +13,7 @@ checks as it checks a claim that `using` shows first. A guess about shape that i
 that the claim is refused as it was, and a little later.
 """
 
+import contextlib
 from fractions import Fraction
 
 from chemlean.errors import ChemError
@@ -28,7 +29,7 @@ from chemlean.prover import (
 )
 
 _STEPS = 80
-"""The most claims that one search tries to show. A guess that is far off should not run for long."""
+"""The most claims that one search tries to show. A wrong guess should not run for long."""
 _DEEP = 12
 """The most that shapes inside shapes are followed."""
 _POWER = 12
@@ -45,10 +46,8 @@ def term_by_term(claim: Claim, hints: "list[Polynomial] | None" = None) -> int:
     big, small = claim.sides
     before = len(_now.given)
     search = _Search(claim.kind == ">", hints or [])
-    try:
-        search.le(small, big, 0)
-    except (ChemError, RecursionError):
-        pass  # What was shown before it stays, and it is true.
+    with contextlib.suppress(ChemError, RecursionError):
+        search.le(small, big, 0)  # What was shown before an error stays, and it is true.
     return len(_now.given) - before
 
 
