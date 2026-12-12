@@ -1725,8 +1725,17 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
         if not proof:
             from chemlean.monotone import term_by_term  # It builds on this module.
 
-            term_by_term(claim, hints)
-            proof = claim.proof(hints)
+            steps = term_by_term(claim, hints)
+            proof = steps and claim.proof(hints, quickly=True)
+            if not proof:
+                # More facts make a long search wider, and so slower or shorter of reach. So the
+                # long search runs as it always did, and then once more with these.
+                found = _now.given[len(_now.given) - steps :]
+                del _now.given[len(_now.given) - steps :]
+                proof = claim.proof(hints)
+                if not proof and steps:
+                    _now.given.extend(found)
+                    proof = claim.proof(hints)
         if not proof:
             raise _not_shown(claim)
     finally:
