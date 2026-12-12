@@ -409,43 +409,43 @@ class _Search:
     def at_least_zero(self, one: Unknown, depth: int, strict: bool = False) -> _Got:
         """Show that it is not below zero, or above it if `strict`, from its parts."""
         if not one.top:
-            return not strict
+            return None if strict else _Found()
         zero = Unknown({}, {}, one.dimension, True, None, True)
-        if found := self.at_most(zero, one, strict):
+        found = self.at_most(zero, one, strict)
+        if found is not None:
             return found
         if depth > _DEEP or self.tries > _STEPS:
-            return False
+            return None
         terms = _terms(one)
         if len(terms) > 1:
             signs = [self.signed(sign, term, depth + 1, strict) for sign, term in terms]
-            if not all(signs):
-                return False
-            return self.at_most(zero, one, strict, because=_facts(*signs)) or False
+            if None in signs:
+                return None
+            return self.at_most(zero, one, strict, because=_facts(*signs))
         size, factors = _flat(one)
         if size <= 0 or not factors or (len(factors) == 1 and factors[0][1] is one):
-            return False
+            return None
         product: Unknown | None = None
-        last: _Got = False
+        last: _Got = None
         for factor in factors:
             node = _node(factor)
             got = self.at_least_zero(node, depth + 1, strict)
-            if not got:
-                return False
+            if got is None:
+                return None
             if product is None:
                 product, last = node, got
                 continue
             product = product * node
-            made = self.at_most(
+            last = self.at_most(
                 Unknown({}, {}, product.dimension, True, None, True),
                 product,
                 strict,
                 because=_facts(last, got),
                 quickly=False,
             )
-            if not made:
-                return False
-            last = made
-        return self.at_most(zero, one, strict, because=_facts(last)) or False
+            if last is None:
+                return None
+        return self.at_most(zero, one, strict, because=_facts(last))
 
     def signed(self, sign: int, term: Unknown, depth: int, strict: bool) -> _Got:
         """That a term, or minus it, is not below zero."""
