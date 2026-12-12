@@ -10,10 +10,11 @@ through sums, products, powers, roots and quotients: this side is larger part by
 The three-body proofs carry long `using=[...]` lists that do this by hand, one step at a time.
 
 A proof of a claim for every case is a sum of parts, each a number above zero times facts that are given times
-squares ([ADR 18](0018-prove-every-case-in-python.md)). It multiplies two given facts, and a fact by a product
-of names. `(b + d) * (d + f) * (f + b) - (a + c) * (c + e) * (e + a)` is neither, so
-`show((a + c) * (c + e) * (e + a) <= (b + d) * (d + f) * (f + b))` was refused with `a`, `c`, `e` not below
-zero and each below `b`, `d`, `f`. Nor is a power of a sum of three, `(a + c + e)**4 <= (b + d + f)**4`.
+squares ([ADR 18](0018-prove-every-case-in-python.md)). The search multiplies a fact by a product of names, and
+since [ADR 32](0032-products-of-given-facts.md) up to four given facts by each other, as a last try. A product
+of sums that is larger part by part, but with degree six, is out of reach of both: the `(b + d)**3 * (f + d)**3 -
+(a + c)**3 * (e + c)**3` of `a`, `c`, `e` not below zero and each below `b`, `d`, `f` has a proof of two parts per
+step only if the steps are named, as `using=[...]` names them by hand.
 
 ## Decision
 
@@ -42,21 +43,21 @@ proof is new, and `certificates.py` is as it was.
 
 ## Consequences
 
-- Refused before, shown now: `(a + c) * (c + e) * (e + a) <= (b + d) * (d + f) * (f + b)` in 2.4 s,
-  `(a + c)**2 * (c + e) <= (b + d)**2 * (d + f)` in 2.1 s, `(a + c)**3 * (e + c)**2 <= (b + d)**3 * (f + d)**2`
-  in 3.0 s, `(a + c + e)**5 <= (b + d + f)**5` in 14 s, and `(x - y)**3 >= 0` from `x >= y`. Each has
-  `a`, `c`, `e` not below zero, and each below `b`, `d`, `f`. A refusal of the first took 1.2 s before.
-- **The three-body files.** The 104 entries of the `using` lists in `fact_zero_one_leaves`, `fact_zero_all_part`
-  and `fact_a_motion_exists` were taken out one at a time, and then as many together as the checker still took,
-  before and after. Before: 20 of 21, 40 of 40 and 38 of 43 one at a time, and 14, 38 and 38 together, so 90
-  of 104. After: the same numbers, and the same time (6.8 s and 7.0 s, 2.6 s and 2.7 s, 3.3 s and 3.1 s for the
-  whole file with the entries that stay). The search of ADR 26 had already made most of the hand steps
-  unnecessary, and what stays is not of this kind: a helper theorem such as `_triangle`, a step from
-  `1 / (R - r)` to `2 / R` that is no part-by-part step, a step from `a^2 <= b^2` back to `a <= b` for `b >= 0`,
-  and `alpha / r <= W` that is given by the file as it is.
-- **A refused claim pays.** A true claim that stays out of reach is searched as before, and then the parts
-  are shown, and then it is searched once more. `(a + c + e)**5 <= (b + d + f)**5` was refused in 2.4 s and
-  is shown in 14 s. See the pull request for the times of the claims that were drawn at random.
+- Refused by main (with ADR 32), shown now, with `a`, `c`, `e` not below zero and each below `b`, `d`, `f`:
+  `(a + c)**3 * (e + c)**3 <= (b + d)**3 * (f + d)**3` (main refuses in 7 s, now shown in 24 s),
+  `(a + c)**2 * (c + e)**2 * (e + a)**2 <= (b + d)**2 * (d + f)**2 * (f + b)**2` (13 s, now 15 s) and
+  `(a + c + e)**6 <= (b + d + f)**6` (10 s, now 18 s). Still refused by both: a quotient of three products of sums
+  with squares (more than 150 s on each). Shown by both in the same time: products of two or three sums, the fifth
+  power of a sum of three, a sum of cubes, square roots of products.
+- **The three-body files: nothing.** The 104 entries of the `using` lists in `fact_zero_one_leaves`,
+  `fact_zero_all_part` and `fact_a_motion_exists` were taken out one at a time, and then as many together as
+  the checker still took. On main with ADR 32, 21, 40 and 38 one at a time (99 of 104) and 17, 38 and 38 together
+  (93 of 104). With this step: the same numbers, the same entries that stay, and the same time for the file with
+  the entries that stay (12.5 s and 12.3 s, 2.7 s and 2.7 s, 3.6 s and 3.2 s). The 11 that stay are not part by
+  part steps: helper theorems (`_triangle`, `_no_margin`), a step from `a^2 <= b^2` back to `a <= b`, `1 / (R - r)
+  <= 2 / R` that needs `16 r <= R` and is no pair of parts, and facts that the file only assumes.
+- **A refused claim pays.** A claim that stays out of reach is searched as before, and then the parts are
+  shown. A fourth of a minute more is typical, and the quotient above takes the whole budget.
 - **An attack.** See the pull request: false claims that look part by part, and random ones that were checked
   on 28,561 exact cases each. Five ways of breaking a written proof are refused by `certificates.py`.
 
