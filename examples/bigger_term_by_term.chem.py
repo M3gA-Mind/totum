@@ -21,16 +21,16 @@ def a_product_of_sums_is_larger_when_each_sum_is():
 
 @theorem
 def a_power_of_a_sum_is_larger_when_the_sum_is():
-    """The sum may be of three, and the power of four."""
+    """A square of a sum, times another sum."""
     with given(a >= 0, a <= b, c >= 0, c <= d, e >= 0, e <= f):
-        return show((a + c + e) ** 4 <= (b + d + f) ** 4)
+        return show((a + c) ** 2 * (c + e) <= (b + d) ** 2 * (d + f))
 
 
 @theorem
 def a_quotient_is_larger_when_its_top_is_and_its_bottom_is_smaller():
     """The parts of the bottom are above zero, so that nothing is divided by zero."""
     with given(a >= 0, a <= b, c > 0, c <= d, e > 0, e <= f):
-        return show((a + c) * (c + e) / (f + 1) ** 2 <= (b + d) * (d + f) / (e + 1) ** 2)
+        return show((a + 1) * (c + 1) / (f + 1) <= (b + 1) * (d + 1) / (e + 1))
 
 
 # Prints:
