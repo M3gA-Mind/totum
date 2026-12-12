@@ -107,6 +107,15 @@ def _flat(one: Unknown) -> tuple[Fraction, list[_Factor]]:
     return Fraction(1), [(False, one)]
 
 
+_Got = Claim | bool
+"""What a step found: the claim that says it, once it is given, or True if it needs none, or False."""
+
+
+def _facts(*got: _Got) -> list[Claim]:
+    """The claims among what was found."""
+    return [one for one in got if isinstance(one, Claim)]
+
+
 class _Search:
     """One search for the smaller claims that a claim rests on."""
 
@@ -114,7 +123,7 @@ class _Search:
         self.strict = strict
         self.hints = hints
         self.tries = 0
-        self.known: dict[tuple[_Key, bool], bool] = {}
+        self.known: dict[tuple[_Key, bool], Claim] = {}
 
     # --- What can be shown outright. ---
 
@@ -127,46 +136,65 @@ class _Search:
         except ChemError:
             return False
 
-    def shown(self, claim: Claim, quickly: bool = True) -> bool:
-        """Show a claim, with the quick search or the long one, and give it if it is so."""
+    def shown(self, claim: Claim, because: "list[Claim] | None", quickly: bool) -> Claim | None:
+        """Show a claim, and give it if it is so. The claim given is the one to use after.
+
+        With `because`, only those claims are given while it is shown, which makes a long search
+        short. A proof from some of what is given is a proof from all of it. Where the claim
+        divides, a division may need what else is given, and so all of it stays.
+        """
         self.tries += 1
         if self.tries > _STEPS:
-            return False
+            return None
+        before = _now.given[:]
+        if because is not None and not claim.of.below:
+            _now.given[:] = because
         try:
             proof = claim.proof(self.hints, quickly=quickly)
         except ChemError:
-            return False
+            return None
+        finally:
+            _now.given[:] = before
         if proof is None:
-            return False
-        if not any(_is_the_same(claim, one) for one in _now.given):
-            _now.given.append(claim.once_shown(proof))
-        return True
+            return None
+        for one in before:
+            if _is_the_same(claim, one):
+                return one
+        shown = claim.once_shown(proof)
+        _now.given.append(shown)
+        return shown
 
     def at_most(
-        self, small: Unknown, big: Unknown, strict: bool = False, quickly: bool = True
-    ) -> bool:
-        """Whether `small <= big` is shown outright, or `<` if `strict`."""
+        self,
+        small: Unknown,
+        big: Unknown,
+        strict: bool = False,
+        because: "list[Claim] | None" = None,
+        quickly: bool = True,
+    ) -> Claim | None:
+        """Show `small <= big` outright, or `<` if `strict`."""
         try:
             claim = big > small if strict else big >= small
         except ChemError:
-            return False
+            return None
         if not isinstance(claim, Claim):  # pragma: no cover - a comparison is a claim
-            return False
+            return None
         top = _key(_written_out(claim.of.top))
-        if self.known.get((top, strict)):
-            return True  # What failed may not, once more is given. So only successes are kept.
-        found = self.shown(claim, quickly)
-        self.known[top, strict] = found
+        if (top, strict) in self.known:
+            return self.known[top, strict]  # Only successes are kept: more may be given later.
+        found = self.shown(claim, because, quickly)
+        if found is not None:
+            self.known[top, strict] = found
         return found
 
-    def le(self, small: Unknown, big: Unknown, depth: int) -> bool:
+    def le(self, small: Unknown, big: Unknown, depth: int) -> _Got:
         """Show `small <= big` from its terms, and give what was shown on the way."""
         if self.same(small, big):
             return True
-        if self.strict and depth == 0 and self.at_most(small, big, True):
-            return True
-        if self.at_most(small, big):
-            return True
+        if self.strict and depth == 0 and (found := self.at_most(small, big, True)):
+            return found
+        if found := self.at_most(small, big):
+            return found
         if depth > _DEEP or self.tries > _STEPS:
             return False
         if not small.top:
@@ -182,7 +210,7 @@ class _Search:
 
     # --- Sums. ---
 
-    def sums(self, small: Unknown, big: Unknown, depth: int) -> bool:
+    def sums(self, small: Unknown, big: Unknown, depth: int) -> _Got:
         """`a + c <= b + d` from `a <= b` and `c <= d`, and a minus sign turns a pair round."""
         low, high = _terms(small), _terms(big)
         for sign, one in list(low):
@@ -204,10 +232,13 @@ class _Search:
         pairs = self.paired(low, high)
         if pairs is None:
             return False
+        found: list[Claim] = []
         for sign, a, b in pairs:
-            if not (self.le(a, b, depth) if sign > 0 else self.le(b, a, depth)):
+            got = self.le(a, b, depth) if sign > 0 else self.le(b, a, depth)
+            if not got:
                 return False
-        return self.at_most(small, big)
+            found += _facts(got)
+        return self.at_most(small, big, because=found) or False
 
     def paired(
         self, low: list[tuple[int, Unknown]], high: list[tuple[int, Unknown]]
@@ -238,7 +269,7 @@ class _Search:
 
     # --- Products, powers, and quotients. ---
 
-    def products(self, small: Unknown, big: Unknown, depth: int) -> bool:
+    def products(self, small: Unknown, big: Unknown, depth: int) -> _Got:
         """`a * c <= b * d` from `a <= b`, `c <= d`, and signs, one factor at a time."""
         little, many = _flat(small), _flat(big)
         if little[0] <= 0 or many[0] <= 0:
@@ -254,8 +285,6 @@ class _Search:
         scale = [little[0], many[0]]
         if scale[0] == scale[1]:
             scale = [Fraction(1), Fraction(1)]
-        elif not low or not high:
-            pass
         low, high = self.with_number(low, scale[0]), self.with_number(high, scale[1])
         if not shared and len(low) == 1 and len(high) == 1:
             return False  # Nothing is smaller than what was asked.
@@ -264,18 +293,19 @@ class _Search:
             return False
         ordered = [(_node(f), _node(f)) for f in shared] + pairs
         before: tuple[Unknown, Unknown] | None = None
+        last: _Got = False
         for a, b in ordered:
             if before is None:
-                if not self.same(a, b) and not self.le(a, b, depth):
+                last = True if self.same(a, b) else self.le(a, b, depth)
+                if not last:
                     return False
                 before = (a, b)
                 continue
-            if not self.step(before, (a, b), depth):
+            last = self.step(before, last, (a, b), depth)
+            if not last:
                 return False
             before = (before[0] * a, before[1] * b)
-            if not self.at_most(*before):
-                return False
-        return self.at_most(small, big)
+        return self.at_most(small, big, because=_facts(last)) or False
 
     def with_number(self, factors: list[_Factor], number: Fraction) -> list[_Factor]:
         """The factors, with a number multiplied into the first one that is not a quotient."""
@@ -311,65 +341,90 @@ class _Search:
         return pairs
 
     def step(
-        self, before: tuple[Unknown, Unknown], pair: tuple[Unknown, Unknown], depth: int
-    ) -> bool:
+        self,
+        before: tuple[Unknown, Unknown],
+        earlier: _Got,
+        pair: tuple[Unknown, Unknown],
+        depth: int,
+    ) -> _Got:
         """`P a <= Q b` from `P <= Q` and `a <= b`. Which signs it needs depends on the way."""
         (p, q), (a, b) = before, pair
-        if not self.same(a, b) and not self.le(a, b, depth):
+        got = True if self.same(a, b) else self.le(a, b, depth)
+        if not got:
             return False
+        have = _facts(earlier, got)
         goal = (p * a, q * b)
-        if self.at_most(*goal):
-            return True
+        if found := self.at_most(*goal, because=have):
+            return found
         for first, second in ((a, q), (b, p)):
-            if self.at_least_zero(first, depth) and self.at_least_zero(second, depth):
-                if self.at_most(*goal, quickly=False):
-                    return True
+            signs = [self.at_least_zero(first, depth), self.at_least_zero(second, depth)]
+            if all(signs):
+                found = self.at_most(*goal, because=[*have, *_facts(*signs)], quickly=False)
+                if found:
+                    return found
         return False
 
     def quotient(
         self, small: Unknown, big: Unknown, below: Unknown, above: Unknown, depth: int
-    ) -> bool:
+    ) -> _Got:
         """`1 / a <= 1 / b` from `b <= a` and `b > 0`."""
-        if not (self.le(above, below, depth) and self.at_least_zero(above, depth, True)):
+        order = self.le(above, below, depth)
+        sign = self.at_least_zero(above, depth, True) if order else False
+        if not (order and sign):
             return False
-        return self.at_most(small, big)
+        return self.at_most(small, big, because=_facts(order, sign)) or False
 
-    def root(
-        self, small: Unknown, big: Unknown, under: Unknown, over: Unknown, depth: int
-    ) -> bool:
+    def root(self, small: Unknown, big: Unknown, under: Unknown, over: Unknown, depth: int) -> _Got:
         """`sqrt(a) <= sqrt(b)` from `a <= b`."""
-        return self.le(under, over, depth) and self.at_most(small, big)
+        order = self.le(under, over, depth)
+        if not order:
+            return False
+        return self.at_most(small, big, because=_facts(order)) or False
 
     # --- Signs. ---
 
-    def at_least_zero(self, one: Unknown, depth: int, strict: bool = False) -> bool:
+    def at_least_zero(self, one: Unknown, depth: int, strict: bool = False) -> _Got:
         """Show that it is not below zero, or above it if `strict`, from its parts."""
         if not one.top:
             return not strict
-        if self.at_most(Unknown({}, {}, one.dimension, True, None, True), one, strict):
-            return True
+        zero = Unknown({}, {}, one.dimension, True, None, True)
+        if found := self.at_most(zero, one, strict):
+            return found
         if depth > _DEEP or self.tries > _STEPS:
             return False
-        zero = Unknown({}, {}, one.dimension, True, None, True)
         terms = _terms(one)
         if len(terms) > 1:
-            if not all(self.signed(sign, term, depth + 1, strict) for sign, term in terms):
+            got = [self.signed(sign, term, depth + 1, strict) for sign, term in terms]
+            if not all(got):
                 return False
-            return self.at_most(zero, one, strict)
+            return self.at_most(zero, one, strict, because=_facts(*got)) or False
         size, factors = _flat(one)
         if size <= 0 or not factors or (len(factors) == 1 and factors[0][1] is one):
             return False
         product: Unknown | None = None
+        last: _Got = False
         for factor in factors:
             node = _node(factor)
-            if not self.at_least_zero(node, depth + 1, strict):
+            got = self.at_least_zero(node, depth + 1, strict)
+            if not got:
                 return False
-            product = node if product is None else product * node
-            if not self.at_most(Unknown({}, {}, product.dimension, True, None, True), product, strict):
+            if product is None:
+                product, last = node, got
+                continue
+            product = product * node
+            made = self.at_most(
+                Unknown({}, {}, product.dimension, True, None, True),
+                product,
+                strict,
+                because=_facts(last, got),
+                quickly=False,
+            )
+            if not made:
                 return False
-        return self.at_most(zero, one, strict)
+            last = made
+        return self.at_most(zero, one, strict, because=_facts(last)) or False
 
-    def signed(self, sign: int, term: Unknown, depth: int, strict: bool) -> bool:
+    def signed(self, sign: int, term: Unknown, depth: int, strict: bool) -> _Got:
         """That a term, or minus it, is not below zero."""
         if sign > 0:
             return self.at_least_zero(term, depth, strict)
