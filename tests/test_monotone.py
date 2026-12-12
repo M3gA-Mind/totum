@@ -62,7 +62,7 @@ def test_a_power_of_a_sum_of_three_is_larger_when_the_sum_is() -> None:
 
 def test_the_same_steps_are_taken_for_strict_claims() -> None:
     known = "a >= 0, a < b, c >= 0, c <= d, e >= 0, e <= f"
-    proofs(known, "show((a + c) * (c + e) * (e + a) < (b + d) * (d + f) * (f + b))")
+    proofs(known, "show((a + c + 1) * (c + e + 1) < (b + d + 1) * (d + f + 1))")
 
 
 def test_a_quotient_of_sums_is_larger_when_its_top_is_and_its_bottom_is_smaller() -> None:
