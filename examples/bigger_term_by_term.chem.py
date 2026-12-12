@@ -35,6 +35,27 @@ def a_quotient_is_larger_when_its_top_is_and_its_bottom_is_smaller():
 
 # Prints:
 #
+#     theorem 'a_product_of_sums_is_larger_when_each_sum_is': rests on assumptions
+#         given: 'a >= 0'
+#         given: '- a + b >= 0'
+#         given: 'c >= 0'
+#         given: '- c + d >= 0'
+#         given: 'e >= 0'
+#         given: '- e + f >= 0'
+#     theorem 'a_power_of_a_sum_is_larger_when_the_sum_is': rests on assumptions
+#         given: 'a >= 0'
+#         given: '- a + b >= 0'
+#         given: 'c >= 0'
+#         given: '- c + d >= 0'
+#         given: 'e >= 0'
+#         given: '- e + f >= 0'
+#     theorem 'a_quotient_is_larger_when_its_top_is_and_its_bottom_is_smaller': rests on assumptions
+#         given: 'a >= 0'
+#         given: '- a + b >= 0'
+#         given: 'c > 0'
+#         given: '- c + d >= 0'
+#         given: 'e > 0'
+#         given: '- e + f >= 0'
 @main
 def say_what_each_claim_rests_on():
     print(a_product_of_sums_is_larger_when_each_sum_is.evidence)
