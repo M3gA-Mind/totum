@@ -127,13 +127,13 @@ class _Search:
         except ChemError:
             return False
 
-    def shown(self, claim: Claim) -> bool:
-        """Show a claim with the quick search, and give it if it is so."""
+    def shown(self, claim: Claim, quickly: bool = True) -> bool:
+        """Show a claim, with the quick search or the long one, and give it if it is so."""
         self.tries += 1
         if self.tries > _STEPS:
             return False
         try:
-            proof = claim.proof(self.hints, quickly=True)
+            proof = claim.proof(self.hints, quickly=quickly)
         except ChemError:
             return False
         if proof is None:
@@ -142,7 +142,9 @@ class _Search:
             _now.given.append(claim.once_shown(proof))
         return True
 
-    def at_most(self, small: Unknown, big: Unknown, strict: bool = False) -> bool:
+    def at_most(
+        self, small: Unknown, big: Unknown, strict: bool = False, quickly: bool = True
+    ) -> bool:
         """Whether `small <= big` is shown outright, or `<` if `strict`."""
         try:
             claim = big > small if strict else big >= small
@@ -153,7 +155,7 @@ class _Search:
         top = _key(_written_out(claim.of.top))
         if self.known.get((top, strict)):
             return True  # What failed may not, once more is given. So only successes are kept.
-        found = self.shown(claim)
+        found = self.shown(claim, quickly)
         self.known[top, strict] = found
         return found
 
@@ -320,7 +322,7 @@ class _Search:
             return True
         for first, second in ((a, q), (b, p)):
             if self.at_least_zero(first, depth) and self.at_least_zero(second, depth):
-                if self.at_most(*goal):
+                if self.at_most(*goal, quickly=False):
                     return True
         return False
 
