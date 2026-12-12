@@ -164,7 +164,16 @@ class Unknown(OwnArithmetic):
     What it is divided by was shown to be above zero, or not zero if its power is even.
     """
 
-    __slots__ = ("below", "dimension", "everywhere", "made_of", "never_negative", "pieces", "top")
+    __slots__ = (
+        "below",
+        "dimension",
+        "everywhere",
+        "made_of",
+        "never_negative",
+        "pieces",
+        "shape",
+        "top",
+    )
 
     def __init__(
         self,
@@ -192,6 +201,10 @@ class Unknown(OwnArithmetic):
         # together: 1 / a - 1 / b rather than (b - a) / (a b).
         self.pieces: _Pieces = {frozenset(below.items()): top} if pieces is None else pieces
         self.made_of: tuple[Unknown, int] | None = None  # What it was made a power of.
+        self.shape: Shape | None = None
+        """How it was written, as a guide for `monotone.py`. A formula's meaning is its top and
+        what it is divided by. A shape decides nothing, and a search that follows a wrong one
+        only loses time: everything that it finds is shown from the top and the bottom."""
 
     def as_quantity(self) -> Quantity | None:
         """There is no one number to give."""
@@ -234,15 +247,19 @@ class Unknown(OwnArithmetic):
         pieces = dict(self.pieces)
         for under, top in value.pieces.items():
             pieces[under] = add(pieces.get(under, {}), top)
-        return Unknown(add(tops[0], tops[1]), below, value.dimension, both, pieces, everywhere)
+        total = Unknown(add(tops[0], tops[1]), below, value.dimension, both, pieces, everywhere)
+        total.shape = ("+", self, value)
+        return total
 
     __radd__ = __add__
 
     def __neg__(self) -> "Unknown":
         pieces = {under: add({}, top, -1) for under, top in self.pieces.items()}
-        return Unknown(
+        flipped = Unknown(
             add({}, self.top, -1), self.below, self.dimension, not self.top, pieces, not self.top
         )
+        flipped.shape = ("neg", self)
+        return flipped
 
     def __sub__(self, other: object) -> "Unknown":
         return self + -self._with(other, "subtract")
@@ -261,7 +278,9 @@ class Unknown(OwnArithmetic):
         both = self.never_negative and value.never_negative
         everywhere = self.everywhere and value.everywhere
         pieces = _times(self.pieces, value.pieces)
-        return Unknown(_multiply(self.top, value.top), below, dimension, both, pieces, everywhere)
+        product = Unknown(_multiply(self.top, value.top), below, dimension, both, pieces, everywhere)
+        product.shape = ("*", self, value)
+        return product
 
     __rmul__ = __mul__
 
@@ -279,6 +298,7 @@ class Unknown(OwnArithmetic):
         everywhere = self.everywhere or power % 2 == 0
         result = Unknown(_power(self.top, power), below, dimension, good, pieces, everywhere)
         result.made_of = (self, power) if power > 1 else None
+        result.shape = ("^", self, power)
         return result
 
     def __truediv__(self, other: object) -> "Unknown":
@@ -294,6 +314,11 @@ class Unknown(OwnArithmetic):
         return value * self._inverse()
 
     def _inverse(self) -> "Unknown":
+        result = self._inverted()
+        result.shape = ("inv", self)
+        return result
+
+    def _inverted(self) -> "Unknown":
         top = constant(1)
         for key, power in self.below.items():
             top = _multiply(top, _power(key.base, power))
@@ -360,7 +385,9 @@ class Unknown(OwnArithmetic):
         # What is under this root is `self` times an even power of what `self` is divided by.
         root.sure |= self.everywhere
         one: Polynomial = {((root.number, 1),): Fraction(1)}
-        return Unknown(one, below, half, True, None, root.sure and even)
+        rooted = Unknown(one, below, half, True, None, root.sure and even)
+        rooted.shape = ("sqrt", self)
+        return rooted
 
     def _has_sure_roots(self) -> bool:
         """Whether each root in this formula has a value in every case."""
