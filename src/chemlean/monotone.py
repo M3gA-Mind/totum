@@ -434,11 +434,20 @@ class _Search:
         if not one.top:
             return None if strict else _Found()
         zero = Unknown({}, {}, one.dimension, True, None, True)
-        found = self.at_most(zero, one, strict)
-        if found is not None:
-            return found
+        large = len(_written_out(one.top)) > _SMALL
+        if not large:
+            found = self.at_most(zero, one, strict)
+            if found is not None:
+                return found
         if depth > _DEEP or self.tries > _STEPS:
             return None
+        found = self.signs_of_parts(one, zero, depth, strict)
+        if found is None and large:
+            found = self.at_most(zero, one, strict)
+        return found
+
+    def signs_of_parts(self, one: Unknown, zero: Unknown, depth: int, strict: bool) -> _Got:
+        """Show the sign of a formula from the signs of its terms, or of its factors."""
         terms = _terms(one)
         if len(terms) > 1:
             signs = [self.signed(sign, term, depth + 1, strict) for sign, term in terms]
