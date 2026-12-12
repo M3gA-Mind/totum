@@ -151,8 +151,8 @@ class _Search:
         if not isinstance(claim, Claim):  # pragma: no cover - a comparison is a claim
             return False
         top = _key(_written_out(claim.of.top))
-        if (top, strict) in self.known:
-            return self.known[top, strict]
+        if self.known.get((top, strict)):
+            return True  # What failed may not, once more is given. So only successes are kept.
         found = self.shown(claim)
         self.known[top, strict] = found
         return found
@@ -163,8 +163,10 @@ class _Search:
             return True
         if self.strict and depth == 0 and self.at_most(small, big, True):
             return True
-        if self.at_most(small, big) or depth > _DEEP or self.tries > _STEPS:
-            return self.known.get((_key(_written_out((big - small).top)), False), False)
+        if self.at_most(small, big):
+            return True
+        if depth > _DEEP or self.tries > _STEPS:
+            return False
         if not small.top:
             return self.at_least_zero(big, depth + 1)
         if len(_terms(small)) > 1 or len(_terms(big)) > 1:
