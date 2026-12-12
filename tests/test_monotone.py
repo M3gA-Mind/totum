@@ -47,18 +47,29 @@ def proofs(known: str, claim: str) -> dict[str, Any]:
 @pytest.mark.parametrize(
     "claim",
     [
+        "show((a + c) ** 2 * (c + e) ** 2 * (e + a) ** 2 <= (b + d) ** 2 * (d + f) ** 2 * (f + b) ** 2)",
+        "show((a + c) ** 3 * (e + c) ** 3 <= (b + d) ** 3 * (f + d) ** 3)",
+    ],
+)
+def test_a_product_of_powers_of_sums_is_larger_when_each_sum_is(claim: str) -> None:
+    """Refused on main before this step: the search stops at two facts multiplied, or at four."""
+    proofs(UP, claim)
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
         "show((a + c) * (c + e) * (e + a) <= (b + d) * (d + f) * (f + b))",
         "show((a + c) ** 2 * (c + e) <= (b + d) ** 2 * (d + f))",
-        "show((a + c) ** 3 * (e + c) ** 2 <= (b + d) ** 3 * (f + d) ** 2)",
     ],
 )
 def test_a_product_of_sums_is_larger_when_each_sum_is(claim: str) -> None:
-    """Each of these was refused before: no sum of products of what is given adds up to them."""
+    """Shown by the search for products of given facts as well. The step is shown to agree."""
     proofs(UP, claim)
 
 
 def test_a_power_of_a_sum_of_three_is_larger_when_the_sum_is() -> None:
-    proofs(UP, "show((a + c + e) ** 4 <= (b + d + f) ** 4)")
+    proofs(UP, "show((a + c + e) ** 6 <= (b + d + f) ** 6)")
 
 
 def test_the_same_steps_are_taken_for_strict_claims() -> None:
