@@ -47,7 +47,7 @@ def proofs(known: str, claim: str) -> dict[str, Any]:
 @pytest.mark.parametrize(
     "claim",
     [
-        "show((a + c) ** 2 * (c + e) ** 2 * (e + a) ** 2 <= (b + d) ** 2 * (d + f) ** 2 * (f + b) ** 2)",
+        "show(((a + c) * (c + e) * (e + a)) ** 2 <= ((b + d) * (d + f) * (f + b)) ** 2)",
         "show((a + c) ** 3 * (e + c) ** 3 <= (b + d) ** 3 * (f + d) ** 3)",
     ],
 )
