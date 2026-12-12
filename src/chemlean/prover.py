@@ -143,6 +143,10 @@ class _Below:
         return dict(self.terms)
 
 
+Shape = tuple[object, ...]
+"""How a formula was written: ("+", a, b), ("neg", a), ("*", a, b), ("^", a, n), ("inv", a), or
+("sqrt", a), with a and b formulas. A formula that was not made in one of these ways has none."""
+
 _Pieces = Mapping[frozenset[tuple[_Below, int]], Polynomial]
 """A sum of fractions: what is on top, for each thing that some of them are over."""
 
@@ -437,16 +441,20 @@ class Unknown(OwnArithmetic):
         return Claim(self - self._with(other, "compare"), "!=")
 
     def __gt__(self, other: object) -> "Claim":
-        return Claim(self - self._with(other, "compare"), ">")
+        value = self._with(other, "compare")
+        return Claim(self - value, ">", (self, value))
 
     def __ge__(self, other: object) -> "Claim":
-        return Claim(self - self._with(other, "compare"), ">=")
+        value = self._with(other, "compare")
+        return Claim(self - value, ">=", (self, value))
 
     def __lt__(self, other: object) -> "Claim":
-        return Claim(-(self - self._with(other, "compare")), ">")
+        value = self._with(other, "compare")
+        return Claim(-(self - value), ">", (value, self))
 
     def __le__(self, other: object) -> "Claim":
-        return Claim(-(self - self._with(other, "compare")), ">=")
+        value = self._with(other, "compare")
+        return Claim(-(self - value), ">=", (value, self))
 
     __hash__ = None  # type: ignore[assignment]
 
@@ -1238,11 +1246,14 @@ class Claim:
     fails in every case, and otherwise a `ChemError`, as nobody can tell.
     """
 
-    __slots__ = ("_parts", "kind", "of", "same_as", "shown_by")
+    __slots__ = ("_parts", "kind", "of", "same_as", "shown_by", "sides")
 
-    def __init__(self, of: Unknown, kind: str) -> None:
-        """Claim that `of` is `kind` zero."""
-        self.of, self.kind = of, kind
+    def __init__(
+        self, of: Unknown, kind: str, sides: "tuple[Unknown, Unknown] | None" = None
+    ) -> None:
+        """Claim that `of` is `kind` zero. `sides` is for one that compares two formulas: the
+        larger one, then the smaller. `monotone.py` reads them, and nothing else does."""
+        self.of, self.kind, self.sides = of, kind, sides
         self.shown_by: Proof | Use | None = None
         """Why it may be used, if it is not assumed but follows from what was given before it."""
         self.same_as: Claim | None = None
