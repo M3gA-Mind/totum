@@ -389,9 +389,6 @@ class _Search:
             return None
         have = _facts(earlier, got)
         goal = (p * a, q * b)
-        found = self.at_most(*goal, because=have)
-        if found is not None:
-            return found
         for first, second in ((a, q), (b, p)):
             signs = [self.at_least_zero(first, depth), self.at_least_zero(second, depth)]
             if None not in signs:
