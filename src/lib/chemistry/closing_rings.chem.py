@@ -157,7 +157,9 @@ def twisted_levels(count, twists):
     odd multiples of pi / n. Every level comes twice, except the highest of a ring of an odd
     number of atoms (a flat ring has only its lowest single, and its highest if the number is even).
     """
-    if not (isinstance(count, int) and count >= 3 and twists in (0, 1)):
+    if not (
+        isinstance(count, int) and count >= 3 and not isinstance(twists, bool) and twists in (0, 1)
+    ):
         raise ChemError(
             f"a ring has 3 or more atoms and 0 or 1 sign changes, not {count} and {twists}"
         )

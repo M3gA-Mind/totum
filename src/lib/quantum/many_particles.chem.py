@@ -21,7 +21,7 @@ _one, _none = turn(0), turn(0) * 0
 
 
 def _must_be_places(places):
-    if not isinstance(places, int) or places < 0:
+    if not isinstance(places, int) or isinstance(places, bool) or places < 0:
         raise ChemError(f"there is a whole number of places, not {places}")
 
 
@@ -38,13 +38,19 @@ def how_many_places(state):
     if len({len(numbers) for numbers in state}) != 1:
         raise ChemError("the parts of this state are not all about the same places")
     for numbers in state:
-        if not all(isinstance(number, int) and number >= 0 for number in numbers):
+        if not all(
+            (isinstance(number, int) and not isinstance(number, bool)) and number >= 0
+            for number in numbers
+        ):
             raise ChemError(f"each place holds a whole number of particles, unlike {numbers}")
     return len(next(iter(state)))
 
 
 def _must_fit(place, state):
-    if state and not (isinstance(place, int) and 0 <= place < how_many_places(state)):
+    if state and not (
+        (isinstance(place, int) and not isinstance(place, bool))
+        and 0 <= place < how_many_places(state)
+    ):
         raise ChemError(f"there is no place {place} among {how_many_places(state)}")
 
 

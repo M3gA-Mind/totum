@@ -84,7 +84,10 @@ zeta_three_halves = _zeta_three_halves()
 def atom_is_boson(protons, neutrons):
     """Whether an atom is a boson: it has an even number of protons, neutrons, and electrons."""
     if not (
-        isinstance(protons, int) and isinstance(neutrons, int) and protons >= 1 and neutrons >= 0
+        (isinstance(protons, int) and not isinstance(protons, bool))
+        and (isinstance(neutrons, int) and not isinstance(neutrons, bool))
+        and protons >= 1
+        and neutrons >= 0
     ):
         raise ChemError(
             f"an atom has a whole number of protons, 1 or more, and of neutrons, 0 or more: "
@@ -185,7 +188,7 @@ def critical_temperature(number, frequency):
     the answer is known to 1 part in 2048: with more halvings it moves by 0.0005 at most.
     """
     _need(frequency=frequency)
-    if not isinstance(number, int) or number < 1:
+    if not isinstance(number, int) or isinstance(number, bool) or number < 1:
         raise ChemError(f"the number of atoms must be a whole number, 1 or more: it is {number}")
     return _hbar * frequency / _k * _root(exact(number) / zeta_three, 1, 3)
 

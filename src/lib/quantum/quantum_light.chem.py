@@ -25,7 +25,10 @@ def photons(*numbers):
     """The state with exactly so many photons in each beam."""
     if not numbers:
         raise ChemError("light has at least one beam")
-    if not all(isinstance(number, int) and number >= 0 for number in numbers):
+    if not all(
+        (isinstance(number, int) and not isinstance(number, bool)) and number >= 0
+        for number in numbers
+    ):
         raise ChemError(f"there are no beams with {numbers} photons")
     return {numbers: _one}
 
@@ -71,7 +74,12 @@ def mirror(state, passed, first=0, second=1):
     if not _is_share(passed):
         raise ChemError(f"a mirror lets a share from 0 to 1 pass, not {passed}")
     beams = _beams(state)
-    if first == second or not {first, second} <= set(range(beams)):
+    if (
+        isinstance(first, bool)
+        or isinstance(second, bool)
+        or first == second
+        or not {first, second} <= set(range(beams))
+    ):
         raise ChemError(f"a mirror joins two different beams of {beams}, not {first} and {second}")
     through, back = _m.best_root(passed), _m.best_root(1 - passed) * _i
     waves = _unchanged(beams)
@@ -82,7 +90,7 @@ def mirror(state, passed, first=0, second=1):
 
 def delayed(state, share, beam=0):
     """One beam takes a longer way: each photon in it turns by this share of a whole turn."""
-    if beam not in range(_beams(state)):
+    if isinstance(beam, bool) or beam not in range(_beams(state)):
         raise ChemError(f"there is no beam {beam} among {_beams(state)}")
     return {numbers: x * turn(share * numbers[beam]) for numbers, x in state.items()}
 
@@ -152,7 +160,7 @@ def atom_in_a_box(link, offset, most):
 
     It is seen while turning along with the light. The atom takes a photon in, or gives one out.
     """
-    if most < 1 or most % 1:
+    if isinstance(most, bool) or most < 1 or most % 1:
         raise ChemError(f"the box holds at least one quantum, and not {most}")
     names = [(0, 0)] + [(e, n - e) for n in range(1, most + 1) for e in (0, 1)]
 

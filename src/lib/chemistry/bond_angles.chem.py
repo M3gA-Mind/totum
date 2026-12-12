@@ -109,7 +109,7 @@ def settled(centre, neighbours, charge=0, start=None):
     """
     if not 2 <= len(neighbours) <= len(_START):
         raise ChemError("an angle needs a central atom with two to four neighbours")
-    if not isinstance(charge, int):
+    if not isinstance(charge, int) or isinstance(charge, bool):
         raise ChemError(f"a charge is a whole number, and not {charge!r}")
     rows = tuple(tuple(row) for row in (start or _START)[: len(neighbours)])
     if [len(row) for row in rows] != [len(row) for row in _START[: len(neighbours)]]:

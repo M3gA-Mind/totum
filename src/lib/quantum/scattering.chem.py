@@ -147,7 +147,11 @@ def _not_too_close(orbital, k, a):
     Where j or n is zero, the shift is zero or infinite, and the steps' own error is a large share
     of it. At 1e-5 from such a point the gap is 1.3e-5.
     """
-    if not (isinstance(orbital, int) and 0 <= orbital <= 6 and _above_zero(k, a)):
+    if not (
+        (isinstance(orbital, int) and not isinstance(orbital, bool))
+        and 0 <= orbital <= 6
+        and _above_zero(k, a)
+    ):
         return False
     x = k * a
     if not _plain(x) or x * 3 < orbital:

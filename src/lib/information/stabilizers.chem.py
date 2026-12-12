@@ -29,7 +29,12 @@ class Pauli:
 
     def __init__(self, count, x, z, power=0):
         """Keep the bits, and the power of i below 4."""
-        if not (isinstance(count, int) and count > 0 and x >> count == 0 and z >> count == 0):
+        if not (
+            (isinstance(count, int) and not isinstance(count, bool))
+            and count > 0
+            and x >> count == 0
+            and z >> count == 0
+        ):
             raise ChemError(
                 f"x and z have one bit for each of the qubits, which {count} cannot fit"
             )
@@ -287,7 +292,7 @@ def _any_circuit(dice, count, length):
 
 def _small_enough_to_write_out(count, steps):
     """There are at most 12 qubits, so that every amplitude can be written down."""
-    return isinstance(count, int) and 1 <= count <= 12
+    return (isinstance(count, int) and not isinstance(count, bool)) and 1 <= count <= 12
 
 
 def _write_out_every_amplitude(count, steps):

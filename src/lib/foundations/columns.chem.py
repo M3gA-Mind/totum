@@ -93,7 +93,7 @@ class Column:
     __rmul__ = __mul__
 
     def __pow__(self, power):
-        if not isinstance(power, int) or power < 1:
+        if not isinstance(power, int) or isinstance(power, bool) or power < 1:
             raise ChemError("a column takes whole powers from 1 up; see root and cube_root")
         found = self
         for _ in range(power - 1):

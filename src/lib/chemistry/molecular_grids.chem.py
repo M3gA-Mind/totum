@@ -116,7 +116,7 @@ class Grid:
         """`integrals` are those of a molecule, with its shells and nuclei."""
         if not isinstance(integrals, _gaussians.Integrals):
             raise ChemError("points need the integrals of a molecule, such as `water.integrals`")
-        if not isinstance(radii, int) or radii < 1:
+        if not isinstance(radii, int) or isinstance(radii, bool) or radii < 1:
             raise ChemError(f"`radii` is a whole number from 1 up, not {radii!r}")
         self.integrals = integrals
         places = list(dict.fromkeys(place for _, place in integrals.nuclei))

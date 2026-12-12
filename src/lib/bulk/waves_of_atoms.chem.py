@@ -210,7 +210,7 @@ def _whole_waves(mass_, stiffness, spacing, atoms, mode):
     return (
         _above_zero(mass_, stiffness, spacing)
         and isinstance(atoms, int)
-        and isinstance(mode, int)
+        and (isinstance(mode, int) and not isinstance(mode, bool))
         and 3 <= atoms <= 16
         and mode >= 1
         and 2 * mode <= atoms

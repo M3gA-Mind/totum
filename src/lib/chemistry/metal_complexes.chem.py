@@ -236,7 +236,12 @@ def d_count(atom, charge):
     and a metal of group 12 keeps its full d shell, so its charge is at most 2.
     """
     count = _outer(atom) - charge
-    if not isinstance(charge, int) or charge < 0 or not 0 <= count <= 10:
+    if (
+        not isinstance(charge, int)
+        or isinstance(charge, bool)
+        or charge < 0
+        or not 0 <= count <= 10
+    ):
         raise ChemError(f"{atom} with charge {charge} leaves {count} d electrons: use 0 to 10")
     if _isotopes.atomic_number(atom) in (30, 48, 80) and charge > 2:
         raise ChemError(f"the charge of {atom} is at most 2, for it keeps a full d shell: {charge}")
@@ -244,7 +249,11 @@ def d_count(atom, charge):
 
 
 def _unpaired(orbitals, electrons):
-    if not isinstance(electrons, int) or not 0 <= electrons <= 2 * orbitals:
+    if (
+        not isinstance(electrons, int)
+        or isinstance(electrons, bool)
+        or not 0 <= electrons <= 2 * orbitals
+    ):
         raise ChemError(f"{orbitals} orbitals hold 0 to {2 * orbitals} electrons: not {electrons}")
     return electrons if electrons <= orbitals else 2 * orbitals - electrons
 
@@ -258,7 +267,7 @@ def ground_filling(geometry, d, gap, pairing):
     """
     if geometry not in _LEVELS:
         raise ChemError(f"unknown arrangement {geometry!r}: use 'octahedral' or 'tetrahedral'")
-    if not isinstance(d, int) or not 0 <= d <= 10:
+    if not isinstance(d, int) or isinstance(d, bool) or not 0 <= d <= 10:
         raise ChemError(f"d electrons are 0 to 10 in number: not {d}")
     _above_zero(gap=gap)
     _not_below_zero(pairing=pairing)

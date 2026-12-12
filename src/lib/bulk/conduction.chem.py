@@ -166,7 +166,7 @@ def wiedemann_franz(lorenz, temperature, fermi):
 def _resolved(resistance_, filling, gap, temperature):
     """The filling is a whole number, and the level spacing is over ten times k T."""
     return (
-        isinstance(filling, int)
+        (isinstance(filling, int) and not isinstance(filling, bool))
         and filling > 0
         and temperature > 0 * temperature
         and gap > 10 * _k * temperature

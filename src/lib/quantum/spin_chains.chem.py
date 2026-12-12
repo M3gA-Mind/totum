@@ -55,7 +55,7 @@ def swapping(state, coupling=1):
 
 def one_flipped(size, waves):
     """One spin down among many up, spread out as a wave that fits the ring `waves` times."""
-    if not isinstance(waves, int):
+    if not isinstance(waves, int) or isinstance(waves, bool):
         raise ChemError(f"only a whole number of waves fits into a ring, not {waves}")
     return {
         tuple(int(j == k) for j in range(size)): turn(exact(waves * k) / size) for k in range(size)
