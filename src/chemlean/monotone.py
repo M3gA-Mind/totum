@@ -1,0 +1,398 @@
+"""Bigger term by term: this side is larger part by part, so the whole is larger.
+
+A claim `a * c <= b * c` is true if `a <= b` and `c >= 0`, and `a + c <= b + d` is true if `a <= b`
+and `c <= d`. The same goes for powers, for roots, and for quotients with parts above zero. Lean's
+`gcongr` finds these steps. Here the search for proofs does not, as it adds up facts that are given,
+each times a product of names, and `(b + a) * (b - a)` is neither.
+
+This module reads how the two sides of a claim were written, and from that makes smaller claims:
+one for each pair of terms, factors, or powers, and one for each sign that is needed. Each of them
+is shown by the search as any claim is, and then given to whoever shows the large claim. So nothing
+that is found here is trusted. Each step is a claim with a proof of its own, which `certificates.py`
+checks as it checks a claim that `using` shows first. A guess about shape that is wrong only means
+that the claim is refused as it was, and a little later.
+"""
+
+from fractions import Fraction
+
+from chemlean.errors import ChemError
+from chemlean.polynomials import ONE, Polynomial
+from chemlean.prover import (
+    _PLAIN,
+    Claim,
+    Polynomial as _Polynomial,  # noqa: F401
+    Unknown,
+    _formula,
+    _key,
+    _now,
+    _written_out,
+)
+
+_STEPS = 80
+"""The most claims that one search tries to show. A guess that is far off should not run for long."""
+_DEEP = 12
+"""The most that shapes inside shapes are followed."""
+_POWER = 12
+"""The highest power that is written out as a product, one factor at a time."""
+
+_Factor = tuple[bool, Unknown]
+"""A formula, and whether it is one over that, as in a product of quotients."""
+
+
+def term_by_term(claim: Claim, hints: "list[Polynomial] | None" = None) -> int:
+    """Show smaller claims that a large one rests on, and give them. How many were given."""
+    if claim.sides is None or claim.kind not in (">", ">="):
+        return 0
+    big, small = claim.sides
+    before = len(_now.given)
+    search = _Search(claim.kind == ">", hints or [])
+    try:
+        search.le(small, big, 0)
+    except (ChemError, RecursionError):
+        pass  # What was shown before it stays, and it is true.
+    return len(_now.given) - before
+
+
+def _number(one: Unknown) -> Fraction | None:
+    """The number that it is, if it is one without a unit."""
+    if one.below or one.dimension != _PLAIN or not set(one.top) <= {ONE}:
+        return None
+    return one.top.get(ONE, Fraction(0))
+
+
+def _constant(value: Fraction) -> Unknown:
+    made = _formula(value)
+    if made is None:  # pragma: no cover - a fraction is always a number
+        raise ChemError(f"{value} is not a number")
+    return made
+
+
+def _terms(one: Unknown) -> list[tuple[int, Unknown]]:
+    """What it is the sum of, each with a sign. A zero is no term."""
+    shape = one.shape
+    if shape is not None and shape[0] == "+":
+        return [*_terms(_unknown(shape[1])), *_terms(_unknown(shape[2]))]
+    if shape is not None and shape[0] == "neg":
+        return [(-sign, term) for sign, term in _terms(_unknown(shape[1]))]
+    return [(1, one)] if one.top else []
+
+
+def _unknown(part: object) -> Unknown:
+    if not isinstance(part, Unknown):  # pragma: no cover - shapes hold formulas
+        raise ChemError("a shape holds formulas")
+    return part
+
+
+def _flat(one: Unknown) -> tuple[Fraction, list[_Factor]]:
+    """A number, and the formulas that multiply it, each of which may be one over something."""
+    number = _number(one)
+    if number is not None:
+        return number, []
+    shape = one.shape
+    if shape is None:
+        return Fraction(1), [(False, one)]
+    kind = shape[0]
+    if kind == "*":
+        a, b = _flat(_unknown(shape[1])), _flat(_unknown(shape[2]))
+        return a[0] * b[0], [*a[1], *b[1]]
+    if kind == "^" and isinstance(shape[2], int) and 0 <= shape[2] <= _POWER:
+        size, factors = _flat(_unknown(shape[1]))
+        return size ** shape[2], factors * shape[2]
+    if kind == "inv":
+        size, factors = _flat(_unknown(shape[1]))
+        if size:
+            return 1 / size, [(not inverse, base) for inverse, base in factors]
+    if kind == "neg":
+        size, factors = _flat(_unknown(shape[1]))
+        return -size, factors
+    return Fraction(1), [(False, one)]
+
+
+class _Search:
+    """One search for the smaller claims that a claim rests on."""
+
+    def __init__(self, strict: bool, hints: "list[Polynomial]") -> None:
+        self.strict = strict
+        self.hints = hints
+        self.tries = 0
+        self.known: dict[tuple[_Key, bool], bool] = {}
+
+    # --- What can be shown outright. ---
+
+    def same(self, a: Unknown, b: Unknown) -> bool:
+        """Whether the two are the same formula, whatever way they were written."""
+        if a.dimension != b.dimension:
+            return False
+        try:
+            return not _written_out((a - b).top)
+        except ChemError:
+            return False
+
+    def shown(self, claim: Claim) -> bool:
+        """Show a claim with the quick search, and give it if it is so."""
+        self.tries += 1
+        if self.tries > _STEPS:
+            return False
+        try:
+            proof = claim.proof(self.hints, quickly=True)
+        except ChemError:
+            return False
+        if proof is None:
+            return False
+        if not any(_is_the_same(claim, one) for one in _now.given):
+            _now.given.append(claim.once_shown(proof))
+        return True
+
+    def at_most(self, small: Unknown, big: Unknown, strict: bool = False) -> bool:
+        """Whether `small <= big` is shown outright, or `<` if `strict`."""
+        try:
+            claim = big > small if strict else big >= small
+        except ChemError:
+            return False
+        if not isinstance(claim, Claim):  # pragma: no cover - a comparison is a claim
+            return False
+        top = _key(_written_out(claim.of.top))
+        if (top, strict) in self.known:
+            return self.known[top, strict]
+        found = self.shown(claim)
+        self.known[top, strict] = found
+        return found
+
+    def le(self, small: Unknown, big: Unknown, depth: int) -> bool:
+        """Show `small <= big` from its terms, and give what was shown on the way."""
+        if self.same(small, big):
+            return True
+        if self.strict and depth == 0 and self.at_most(small, big, True):
+            return True
+        if self.at_most(small, big) or depth > _DEEP or self.tries > _STEPS:
+            return self.known.get((_key(_written_out((big - small).top)), False), False)
+        if not small.top:
+            return self.at_least_zero(big, depth + 1)
+        if len(_terms(small)) > 1 or len(_terms(big)) > 1:
+            return self.sums(small, big, depth + 1)
+        one, other = small.shape, big.shape
+        if one and other and one[0] == other[0] == "inv":
+            return self.quotient(small, big, _unknown(one[1]), _unknown(other[1]), depth + 1)
+        if one and other and one[0] == other[0] == "sqrt":
+            return self.root(small, big, _unknown(one[1]), _unknown(other[1]), depth + 1)
+        return self.products(small, big, depth + 1)
+
+    # --- Sums. ---
+
+    def sums(self, small: Unknown, big: Unknown, depth: int) -> bool:
+        """`a + c <= b + d` from `a <= b` and `c <= d`, and a minus sign turns a pair round."""
+        low, high = _terms(small), _terms(big)
+        for sign, one in list(low):
+            for other in list(high):
+                if other[0] == sign and self.same(one, other[1]):
+                    low.remove((sign, one))
+                    high.remove(other)
+                    break
+        if not low and not high:
+            return True
+        zero = Unknown({}, {}, small.dimension, True, None, True)
+        while len(low) < len(high):
+            low.append((1, zero))
+        while len(high) < len(low):
+            high.append((1, zero))
+        if len(low) == 1 and len(high) == 1 and low[0][0] == high[0][0] == 1:
+            if low[0][1] is small and high[0][1] is big:
+                return False  # Nothing is smaller than what was asked.
+        pairs = self.paired(low, high)
+        if pairs is None:
+            return False
+        for sign, a, b in pairs:
+            if not (self.le(a, b, depth) if sign > 0 else self.le(b, a, depth)):
+                return False
+        return self.at_most(small, big)
+
+    def paired(
+        self, low: list[tuple[int, Unknown]], high: list[tuple[int, Unknown]]
+    ) -> list[tuple[int, Unknown, Unknown]] | None:
+        """Each term below with one above of its sign and unit. First those of the same shape."""
+        left = list(high)
+        pairs: list[tuple[int, Unknown, Unknown]] = []
+        for sign, one in low:
+            mate = next(
+                (
+                    other
+                    for other in left
+                    if other[0] == sign
+                    and other[1].dimension == one.dimension
+                    and _kind(other[1]) == _kind(one)
+                ),
+                None,
+            )
+            if mate is None:
+                mate = next(
+                    (o for o in left if o[0] == sign and o[1].dimension == one.dimension), None
+                )
+            if mate is None:
+                return None
+            left.remove(mate)
+            pairs.append((sign, one, mate[1]))
+        return pairs
+
+    # --- Products, powers, and quotients. ---
+
+    def products(self, small: Unknown, big: Unknown, depth: int) -> bool:
+        """`a * c <= b * d` from `a <= b`, `c <= d`, and signs, one factor at a time."""
+        little, many = _flat(small), _flat(big)
+        if little[0] <= 0 or many[0] <= 0:
+            return False
+        low, high = list(little[1]), list(many[1])
+        shared: list[_Factor] = []
+        for factor in list(low):
+            mate = next((o for o in high if o[0] == factor[0] and self.same(o[1], factor[1])), None)
+            if mate is not None:
+                low.remove(factor)
+                high.remove(mate)
+                shared.append(factor)
+        scale = [little[0], many[0]]
+        if scale[0] == scale[1]:
+            scale = [Fraction(1), Fraction(1)]
+        elif not low or not high:
+            pass
+        low, high = self.with_number(low, scale[0]), self.with_number(high, scale[1])
+        if not shared and len(low) == 1 and len(high) == 1:
+            return False  # Nothing is smaller than what was asked.
+        pairs = self.matched(low, high)
+        if pairs is None:
+            return False
+        ordered = [(_node(f), _node(f)) for f in shared] + pairs
+        before: tuple[Unknown, Unknown] | None = None
+        for a, b in ordered:
+            if before is None:
+                if not self.same(a, b) and not self.le(a, b, depth):
+                    return False
+                before = (a, b)
+                continue
+            if not self.step(before, (a, b), depth):
+                return False
+            before = (before[0] * a, before[1] * b)
+            if not self.at_most(*before):
+                return False
+        return self.at_most(small, big)
+
+    def with_number(self, factors: list[_Factor], number: Fraction) -> list[_Factor]:
+        """The factors, with a number multiplied into the first one that is not a quotient."""
+        if number == 1:
+            return factors
+        for place, (inverse, base) in enumerate(factors):
+            if not inverse:
+                return [*factors[:place], (False, _constant(number) * base), *factors[place + 1 :]]
+        return [*factors, (False, _constant(number))]
+
+    def matched(
+        self, low: list[_Factor], high: list[_Factor]
+    ) -> list[tuple[Unknown, Unknown]] | None:
+        """Each factor below with one above, of the same unit and the same kind. Ones fill gaps."""
+        pairs: list[tuple[Unknown, Unknown]] = []
+        left = list(high)
+        for factor in low:
+            mate = next(
+                (o for o in left if o[0] == factor[0] and o[1].dimension == factor[1].dimension),
+                None,
+            )
+            if mate is None:
+                if factor[0] or factor[1].dimension != _PLAIN:
+                    return None
+                pairs.append((_node(factor), _constant(Fraction(1))))
+                continue
+            left.remove(mate)
+            pairs.append((_node(factor), _node(mate)))
+        for factor in left:
+            if factor[0] or factor[1].dimension != _PLAIN:
+                return None
+            pairs.append((_constant(Fraction(1)), _node(factor)))
+        return pairs
+
+    def step(
+        self, before: tuple[Unknown, Unknown], pair: tuple[Unknown, Unknown], depth: int
+    ) -> bool:
+        """`P a <= Q b` from `P <= Q` and `a <= b`. Which signs it needs depends on the way."""
+        (p, q), (a, b) = before, pair
+        if not self.same(a, b) and not self.le(a, b, depth):
+            return False
+        goal = (p * a, q * b)
+        if self.at_most(*goal):
+            return True
+        for first, second in ((a, q), (b, p)):
+            if self.at_least_zero(first, depth) and self.at_least_zero(second, depth):
+                if self.at_most(*goal):
+                    return True
+        return False
+
+    def quotient(
+        self, small: Unknown, big: Unknown, below: Unknown, above: Unknown, depth: int
+    ) -> bool:
+        """`1 / a <= 1 / b` from `b <= a` and `b > 0`."""
+        if not (self.le(above, below, depth) and self.at_least_zero(above, depth, True)):
+            return False
+        return self.at_most(small, big)
+
+    def root(
+        self, small: Unknown, big: Unknown, under: Unknown, over: Unknown, depth: int
+    ) -> bool:
+        """`sqrt(a) <= sqrt(b)` from `a <= b`."""
+        return self.le(under, over, depth) and self.at_most(small, big)
+
+    # --- Signs. ---
+
+    def at_least_zero(self, one: Unknown, depth: int, strict: bool = False) -> bool:
+        """Show that it is not below zero, or above it if `strict`, from its parts."""
+        if not one.top:
+            return not strict
+        if self.at_most(Unknown({}, {}, one.dimension, True, None, True), one, strict):
+            return True
+        if depth > _DEEP or self.tries > _STEPS:
+            return False
+        zero = Unknown({}, {}, one.dimension, True, None, True)
+        terms = _terms(one)
+        if len(terms) > 1:
+            if not all(self.signed(sign, term, depth + 1, strict) for sign, term in terms):
+                return False
+            return self.at_most(zero, one, strict)
+        size, factors = _flat(one)
+        if size <= 0 or not factors or (len(factors) == 1 and factors[0][1] is one):
+            return False
+        product: Unknown | None = None
+        for factor in factors:
+            node = _node(factor)
+            if not self.at_least_zero(node, depth + 1, strict):
+                return False
+            product = node if product is None else product * node
+            if not self.at_most(Unknown({}, {}, product.dimension, True, None, True), product, strict):
+                return False
+        return self.at_most(zero, one, strict)
+
+    def signed(self, sign: int, term: Unknown, depth: int, strict: bool) -> bool:
+        """That a term, or minus it, is not below zero."""
+        if sign > 0:
+            return self.at_least_zero(term, depth, strict)
+        return self.at_least_zero(-term, depth, strict)
+
+
+_Key = frozenset[tuple[tuple[tuple[int, int], ...], Fraction]]
+
+
+def _kind(one: Unknown) -> str:
+    """The way a formula was written, for putting like with like."""
+    if one.shape is None:
+        return "atom"
+    _, factors = _flat(one)
+    return f"{one.shape[0]}{len(factors)}"
+
+
+def _node(factor: _Factor) -> Unknown:
+    """The formula that a factor stands for."""
+    inverse, base = factor
+    return 1 / base if inverse else base
+
+
+def _is_the_same(claim: Claim, other: Claim) -> bool:
+    """Whether the other claim already says all that this one does."""
+    here, there = _written_out(claim.of.top), _written_out(other.of.top)
+    if here != there or claim.of.dimension != other.of.dimension:
+        return False
+    return other.kind == claim.kind or (other.kind == ">" and claim.kind == ">=")
