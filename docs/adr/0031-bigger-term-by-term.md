@@ -42,11 +42,10 @@ proof is new, and `certificates.py` is as it was.
 
 ## Consequences
 
-- Refused before, shown now: `(a + c) * (c + e) * (e + a) <= (b + d) * (d + f) * (f + b)`,
-  `(a + c)**2 * (c + e) <= (b + d)**2 * (d + f)`, `(a + c)**3 * (e + c)**2 <= (b + d)**3 * (f + d)**2`,
-  `(a + c + e)**5 <= (b + d + f)**5` and `(x - y)**3 >= 0` from `x >= y`. Times are in
-  [the research note](../research/proof-search/README.md) of ADR 26 style where they were measured: 2 s for the
-  first two and 14 s for the fifth power.
+- Refused before, shown now: `(a + c) * (c + e) * (e + a) <= (b + d) * (d + f) * (f + b)` in 2.4 s,
+  `(a + c)**2 * (c + e) <= (b + d)**2 * (d + f)` in 2.1 s, `(a + c)**3 * (e + c)**2 <= (b + d)**3 * (f + d)**2`
+  in 3.0 s, `(a + c + e)**5 <= (b + d + f)**5` in 14 s, and `(x - y)**3 >= 0` from `x >= y`. Each has
+  `a`, `c`, `e` not below zero, and each below `b`, `d`, `f`. A refusal of the first took 1.2 s before.
 - **The three-body files.** The 104 entries of the `using` lists in `fact_zero_one_leaves`, `fact_zero_all_part`
   and `fact_a_motion_exists` were taken out one at a time, and then as many together as the checker still took,
   before and after. Before: 20 of 21, 40 of 40 and 38 of 43 one at a time, and 14, 38 and 38 together, so 90
@@ -55,11 +54,11 @@ proof is new, and `certificates.py` is as it was.
   unnecessary, and what stays is not of this kind: a helper theorem such as `_triangle`, a step from
   `1 / (R - r)` to `2 / R` that is no part-by-part step, a step from `a^2 <= b^2` back to `a <= b` for `b >= 0`,
   and `alpha / r <= W` that is given by the file as it is.
-- **A refused claim pays.** For a claim that is true and out of reach, the parts are shown once more at the end.
-  `(a + c)**3 * ...` examples above refused in 1 to 5 seconds before, and were shown or refused as before
-  within 25 seconds after.
-- **An attack.** 15 false claims that look part by part, and 600 random ones, were never shown (see the pull
-  request). Five ways of breaking a written proof are refused by `certificates.py`.
+- **A refused claim pays.** A true claim that stays out of reach is searched as before, and then the parts
+  are shown, and then it is searched once more. `(a + c + e)**5 <= (b + d + f)**5` was refused in 2.4 s and
+  is shown in 14 s. See the pull request for the times of the claims that were drawn at random.
+- **An attack.** See the pull request: false claims that look part by part, and random ones that were checked
+  on 28,561 exact cases each. Five ways of breaking a written proof are refused by `certificates.py`.
 
 ## What we decided against
 
