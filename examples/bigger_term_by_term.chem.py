@@ -27,7 +27,7 @@ def a_power_of_a_sum_is_larger_when_the_sum_is():
 
 
 @theorem
-def a_quotient_is_larger_when_its_top_is_and_its_bottom_is_smaller():
+def a_quotient_is_larger_with_a_larger_top_and_smaller_bottom():
     """The parts of the bottom are above zero, so that nothing is divided by zero."""
     with given(a >= 0, a <= b, c > 0, c <= d, e > 0, e <= f):
         return show((a + 1) * (c + 1) / (f + 1) <= (b + 1) * (d + 1) / (e + 1))
@@ -49,7 +49,7 @@ def a_quotient_is_larger_when_its_top_is_and_its_bottom_is_smaller():
 #         given: '- c + d >= 0'
 #         given: 'e >= 0'
 #         given: '- e + f >= 0'
-#     theorem 'a_quotient_is_larger_when_its_top_is_and_its_bottom_is_smaller': rests on assumptions
+#     theorem 'a_quotient_is_larger_with_a_larger_top_and_smaller_bottom': rests on assumptions
 #         given: 'a >= 0'
 #         given: '- a + b >= 0'
 #         given: 'c > 0'
@@ -60,4 +60,4 @@ def a_quotient_is_larger_when_its_top_is_and_its_bottom_is_smaller():
 def say_what_each_claim_rests_on():
     print(a_product_of_sums_is_larger_when_each_sum_is.evidence)
     print(a_power_of_a_sum_is_larger_when_the_sum_is.evidence)
-    print(a_quotient_is_larger_when_its_top_is_and_its_bottom_is_smaller.evidence)
+    print(a_quotient_is_larger_with_a_larger_top_and_smaller_bottom.evidence)
