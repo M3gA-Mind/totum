@@ -61,7 +61,8 @@ take. It finds what follows in this way, which is not all that is true.
   and tries what Lean's `gcongr` does. Sums are larger if their parts are, products if their factors are and
   none is below zero, so are powers and roots, and a quotient is larger if its top is larger and its bottom is
   smaller and above zero. From `a >= 0`, `a <= b`, `c >= 0`, `c <= d`, `e >= 0` and `e <= f`, it shows
-  `(a + c) * (c + e) * (e + a) <= (b + d) * (d + f) * (f + b)`. Each part is a claim of its own, shown by the
+  `(a + c)**3 * (e + c)**3 <= (b + d)**3 * (f + d)**3`, which the multiplying of facts below does not reach. It comes
+  last, and a refused claim pays for it with up to a minute. Each part is a claim of its own, shown by the
   same search, and then given, as if it stood in `using=[...]`. So the written proof has no new rule.
   [ADR 31](../adr/0031-bigger-term-by-term.md) says why, and where it stops.
 - **Products of given facts.** If all else fails, up to four given facts are multiplied, and each product is one

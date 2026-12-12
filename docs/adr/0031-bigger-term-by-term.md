@@ -11,7 +11,7 @@ The three-body proofs carry long `using=[...]` lists that do this by hand, one s
 
 A proof of a claim for every case is a sum of parts, each a number above zero times facts that are given times
 squares ([ADR 18](0018-prove-every-case-in-python.md)). The search multiplies a fact by a product of names, and
-since [ADR 32](0032-products-of-given-facts.md) up to four given facts by each other, as a last try. A product
+since [ADR 32](0032-multiply-the-given-facts.md) up to four given facts by each other, as a last try. A product
 of sums that is larger part by part, but with degree six, is out of reach of both: the `(b + d)**3 * (f + d)**3 -
 (a + c)**3 * (e + c)**3` of `a`, `c`, `e` not below zero and each below `b`, `d`, `f` has a proof of two parts per
 step only if the steps are named, as `using=[...]` names them by hand.
