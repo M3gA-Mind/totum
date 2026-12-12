@@ -33,6 +33,8 @@ from chemlean.prover import (
 
 _STEPS = 80
 """The most claims that one search tries to show. A wrong guess should not run for long."""
+_SMALL = 12
+"""The most terms in a part for which the quick search is tried before the shape is read."""
 _LONG = 2
 """The most long searches that may fail for one claim. A failing one is the slowest kind."""
 _DEEP = 12
@@ -216,18 +218,29 @@ class _Search:
         return _Found(found)
 
     def le(self, small: Unknown, big: Unknown, depth: int) -> _Got:
-        """Show `small <= big` from its terms, and give what was shown on the way."""
+        """Show `small <= big` from its terms, and give what was shown on the way.
+
+        The claim itself was tried before, with all that is given. A part is tried first if it is
+        small, and last if it is large, as a search that fails is slowest on a large one.
+        """
         if self.same(small, big):
             return _Found()
         if self.strict and depth == 0:
             found = self.at_most(small, big, True)
             if found is not None:
                 return found
-        found = self.at_most(small, big)
-        if found is not None:
-            return found
-        if depth > _DEEP or self.tries > _STEPS:
-            return None
+        large = depth == 0 or len(_written_out((big - small).top)) > _SMALL
+        if not large:
+            found = self.at_most(small, big)
+            if found is not None:
+                return found
+        found = self.parts(small, big, depth) if depth <= _DEEP and self.tries <= _STEPS else None
+        if found is None and large and depth > 0:
+            found = self.at_most(small, big)
+        return found
+
+    def parts(self, small: Unknown, big: Unknown, depth: int) -> _Got:
+        """Show `small <= big` from the way that the two were written."""
         if not small.top:
             return self.at_least_zero(big, depth + 1)
         if len(_terms(small)) > 1 or len(_terms(big)) > 1:
