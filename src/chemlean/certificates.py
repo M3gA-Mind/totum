@@ -635,6 +635,7 @@ class Placed:
             if entry is None:
                 self.by.append(None)
                 continue
+            _ask(atom.kind != "integral", "an integral is not put in for another value yet")
             if atom.kind == "root":
                 value, why = run.read(entry[0]), run.fact(entry[1])
                 _ask(why[0] in (">", ">=") and run.same(why[1], value), "a root may be below zero")
