@@ -1249,8 +1249,9 @@ def test_an_integral_is_only_of_plain_polynomials() -> None:
     with given(u > 0):
         with pytest.raises(ChemError, match="no root or fraction"):
             integral(1 / u, [(u, 1)], by=u, start=1, end=2)
-    with pytest.raises(ChemError, match="no root or fraction"):
-        integral(sqrt(u), [(u, 1)], by=u, start=0, end=1)
+    with given(u >= 0):
+        with pytest.raises(ChemError, match="no root or fraction"):
+            integral(sqrt(u), [(u, 1)], by=u, start=0, end=1)
 
 
 def test_an_integral_cannot_be_put_in_for_another_name_yet() -> None:
