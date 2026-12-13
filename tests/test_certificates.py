@@ -1037,8 +1037,8 @@ def test_refuses_an_exists_step_for_an_integral() -> None:
         """)
     [statement] = data["statements"]
     steps = statement["proofs"][0]
-    assert steps[0][0] == "given"
     atom = next(n for n, one in enumerate(statement["atoms"]) if "integral" in one)
+    steps.insert(0, ["given", ">", [["1", [[0, 1]]]], False])
     steps.insert(1, ["exists", atom, 0])
     assert "does not give it a value" in why(data)
 
