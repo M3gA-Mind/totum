@@ -1862,15 +1862,13 @@ def _term_unknown(key: tuple[object, ...], share: Fraction) -> Unknown:
     kind = key[0]
     if kind == "pi":
         return pi_angle * share
-    if kind == "whole_turn":
-        return Unknown({((key[1], 1),): Fraction(1)}, {}, _PLAIN) * share
-    if kind == "name":
-        return Unknown({((key[1], 1),): Fraction(1)}, {}, _PLAIN) * share
-    if kind == "whole_name":
-        return Unknown({((key[1], 1),): Fraction(1)}, {}, _PLAIN) * share
+    if kind in ("whole_turn", "name", "whole_name"):
+        number = key[1]
+        assert isinstance(number, int)
+        return Unknown({((number, 1),): Fraction(1)}, {}, _PLAIN) * share
     if kind == "const":
         return Unknown(constant(share), {}, _PLAIN)
-    return _opaque_forms[key]
+    return cast(Unknown, _opaque_forms[key])
 
 
 def _term_text(key: tuple[object, ...], share: Fraction) -> str:
@@ -1878,10 +1876,17 @@ def _term_text(key: tuple[object, ...], share: Fraction) -> str:
     if key[0] == "pi":
         return "pi" if share == 1 else f"{share} * pi"
     if key[0] == "whole_turn":
-        return f"2 pi * {_names[key[1]].text}"
+        number = key[1]
+        assert isinstance(number, int)
+        return f"2 pi * {_names[number].text}"
     if key[0] == "const":
         return str(share)
-    text = _names[key[1]].text if key[0] in ("name", "whole_name") else "an angle"
+    if key[0] in ("name", "whole_name"):
+        number = key[1]
+        assert isinstance(number, int)
+        text = _names[number].text
+    else:
+        text = "an angle"
     return text if share == 1 else f"{share} * {text}"
 
 
