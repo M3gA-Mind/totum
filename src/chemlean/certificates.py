@@ -433,7 +433,7 @@ class Run:
         _ask(_atoms_in(one.of) <= self.exist, "an atom is made of what may have no value")
         _ask(self.same(shown, one.of), "that is shown of another formula")
         allowed = (">", ">=", "==") if one.kind == "root" else (">", "!=")
-        _ask(one.kind != "unknown" and kind in allowed, "that does not give it a value")
+        _ask(one.kind in ("root", "inverse") and kind in allowed, "that does not give it a value")
         self.exist.add(atom)
         self.facts.append((">=" if one.kind == "root" else "!=", _atom(atom)))
 
