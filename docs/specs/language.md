@@ -196,7 +196,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `with digits(n):` | keeps `n` digits of inexact numbers, from 48 to 3000, instead of 48 |
 | `sqrt(x)` | square root; also of a quantity whose unit is a square |
 | `exp(x)`, `log(x)` | e to a power, and the natural logarithm |
-| `sin(x)`, `cos(x)`, `pi` | waves, with angles in radians |
+| `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
 | `@main` | marks the function that the program starts from |
 | `@law` | states a rule of nature; call it with a concrete case to test it |
 | `@law(when=range)` | the same, for a law whose range can be computed |
