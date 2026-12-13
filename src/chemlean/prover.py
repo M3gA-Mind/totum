@@ -1520,7 +1520,10 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
             for x, n in monomial:
                 square = _names[x].square
                 inverse = _names[x].inverse
-                if inverse is not None:
+                integral = _names[x].integral
+                if integral is not None:
+                    one = of(integral.value)
+                elif inverse is not None:
                     one = 1 / of(inverse)
                 else:
                     one = Quantity(case[x]) if square is None else sqrt(of(square))
