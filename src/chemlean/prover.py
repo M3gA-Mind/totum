@@ -2081,6 +2081,8 @@ def integral(
         raise ChemError(
             "the antiderivative has to be a polynomial in unknowns, with no root or fraction"
         )
+    if not _is_plain(first) or not _is_plain(last):
+        raise ChemError("the start and end of an integral have to be polynomials in unknowns")
     changing = _rates(rates)
     if name.number not in changing or not _is_rate_one(changing[name.number]):
         raise ChemError(f"the parameter {name.text} has to change at the rate 1")
@@ -2089,6 +2091,13 @@ def integral(
             raise ChemError("a rate in an integral has to be a polynomial in unknowns")
     if first.dimension != name.dimension or last.dimension != name.dimension:
         raise ChemError(f"the ends of the integral have another unit than {name.text}")
+    for value, word in ((first, "start"), (last, "end")):
+        for inner in _all_names_in(value.top):
+            if changing.get(inner.number) is not None and changing[inner.number].top:
+                raise ChemError(
+                    f"the {word} of an integral has to be a value that does not change, "
+                    f"not {inner.text}"
+                )
     from_end = _end_values(at_start, "at_start", changing, name)
     to_end = _end_values(at_end, "at_end", changing, name)
     if set(from_end) != set(to_end):
