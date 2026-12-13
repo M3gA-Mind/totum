@@ -104,6 +104,7 @@ __all__ = [
     "agrees",
     "amount",
     "amplitude",
+    "angle",
     "anticlockwise",
     "arrival",
     "arrow",
