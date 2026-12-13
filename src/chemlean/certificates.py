@@ -247,9 +247,11 @@ def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
         atom = waiting.pop()
         if atom not in found:
             found.add(atom)
-            waiting += _atoms_in(atoms[atom].of)
             if atoms[atom].kind == "integral":
+                # Only the value is a formula in the state; the rest is how it was checked.
                 waiting += _atoms_in(atoms[atom].value)
+            else:
+                waiting += _atoms_in(atoms[atom].of)
     return {atom for atom in found if atoms[atom].kind == "unknown"}
 
 
