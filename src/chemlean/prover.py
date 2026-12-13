@@ -2007,8 +2007,8 @@ def _is_rate_one(rate: Unknown) -> bool:
 def _end_values(
     value: object, word: str, rates: Mapping[int, Unknown], by: _Name
 ) -> dict[int, Unknown]:
-    """The value of each name that changes at one end of an integral, from a list or mapping."""
-    pairs = list(value.items()) if isinstance(value, Mapping) else _listed(value, word, "pairs")
+    """The value of each name that changes at one end of an integral, from a list of pairs."""
+    pairs = _listed(value, word, "pairs")
     found: dict[int, Unknown] = {}
     for pair in pairs:
         if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
