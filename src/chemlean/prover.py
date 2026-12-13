@@ -82,9 +82,9 @@ _roots: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _inverses: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _waves: dict[tuple[object, ...], tuple[_Name, _Name]] = {}
 """The sine and cosine names for a base angle and a share of it."""
-_wave_angles: dict[tuple[object, ...], Unknown] = {}
+_wave_angles: dict[tuple[object, ...], object] = {}
 """The wave of a sum of angles, by a key that is that same sum."""
-_opaque_forms: dict[tuple[object, ...], Unknown] = {}
+_opaque_forms: dict[tuple[object, ...], object] = {}
 """An angle that is not a sum of single names, kept so that its wave can be worked out again."""
 _any_waves = False
 """That a wave has been made, so that formulas have to be looked at for the circle."""
