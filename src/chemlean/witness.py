@@ -243,6 +243,14 @@ class _Writer:
         one = self.table.atoms[atom]
         if one.kind == "unknown" or atom in self.exist:
             return True
+        if one.kind in ("pi", "whole", "whole_turn"):
+            self.exist.add(atom)
+            return True
+        if one.kind in ("sin", "cos"):
+            if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
+                return False
+            self.exist.add(atom)
+            return True
         if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
             return False
         why = self.why_it_exists(atom, given)
