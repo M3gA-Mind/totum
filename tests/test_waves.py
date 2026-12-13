@@ -38,7 +38,7 @@ def written(body: str) -> dict[str, Any]:
 def test_the_waves_at_a_symbolic_angle_are_exact() -> None:
     u = angle("u")
     assert show(sin(u) ** 2 + cos(u) ** 2 == 1)
-    assert show(sin(u) != 0)
+    assert show(sin(u) ** 2 == 1 - cos(u) ** 2)
 
 
 def test_the_circle_holds_after_any_sum_of_angles() -> None:
