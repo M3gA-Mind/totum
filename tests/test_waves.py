@@ -413,8 +413,8 @@ def test_the_checker_keeps_different_angle_bottoms_apart() -> None:
             {"name": "z"},
             {"inverse": [["1", [[1, 1]]]]},
             {"inverse": [["1", [[2, 1]]]]},
-            {"sin": [["1", [[0, 1]], [3, 1]]]},
-            {"sin": [["1", [[0, 1]], [4, 1]]]},
+            {"sin": [["1", [[0, 1], [3, 1]]]]},
+            {"sin": [["1", [[0, 1], [4, 1]]]]},
         ]
     )
     difference = {((5, 1),): Fraction(1), ((6, 1),): Fraction(-1)}
