@@ -305,7 +305,8 @@ def _change(
     This is only so where every atom in `needed` has a value, which this adds to. Some of them may
     cancel, and are then not in the result.
 
-    Below, r' is p' / (2 r) for the root r of p, and i' is -i^2 D' for i = 1 / D.
+    Below, r' is p' / (2 r) for the root r of p, i' is -i^2 D' for i = 1 / D, and an integral
+    changes as the formula of its value does.
     """
     total: Polynomial = {}
     for atom in _atoms_in(a):
