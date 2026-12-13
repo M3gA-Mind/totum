@@ -2065,7 +2065,7 @@ def integral(
                         at_start=[(st, 0)], at_end=[(st, 1)])
 
     Here the integrand is `change(F, rates)`, which is `1 + ct`. A name with no rate is constant.
-    The rate of the antiderivative along the rates must be the integrand; that is the whole of
+    The rate of the antiderivative along the rates must be the integrand; that is the heart of
     what is checked. That the names really are functions of `by`, with those rates, is the join
     that supplies them, such as the sine and cosine of an angle (A15 in the three-body work).
 
