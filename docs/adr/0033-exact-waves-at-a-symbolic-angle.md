@@ -112,9 +112,9 @@ exact wave with an inexact number is an error, as any other exact and inexact co
 - A theorem about a symbolic wave writes the atom kinds `whole`, `pi`, `whole_turn`, `sin`, and
   `cos`, and `certificates.py` checks it without the prover. A tampered value or circle is
   refused.
-- `given(sin(u) == 1)` followed by `show(cos(u) == 0)` is not shown. That needs a sign or a
-  square argument that the search does not make; it is not a claim that the rule is incomplete
-  in a way that hides a false step.
+- `given(sin(u) == 1)` is refused, as no sampled rational angle has sine exactly 1. A sign or a
+  bound, such as `given(sin(u) > 0)`, is found. So is the circle, as `given(s**2 + c**2 == 1)`
+  is already true everywhere and needs no case.
 - The tests are in `tests/test_waves.py`. There are 20, including the whole A15 ingredient
   program written and checked, a direct checker test of the circle, a circle claim about one
   wave, a whole-turn value, a written rate that needs the other wave, a tampered written proof, a
