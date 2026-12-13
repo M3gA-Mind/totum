@@ -94,7 +94,7 @@ exact wave with an inexact number is an error, as any other exact and inexact co
 ## Consequences
 
 - `show(sin(u)**2 + cos(u)**2 == 1)`, `show(change(s, [(u, 1)]) == c)`,
-  `show(change(c, [(u, 1)]) == -s)`, `sin(sin(whole_turn(k)) == 0)`, and
+  `show(change(c, [(u, 1)]) == -s)`, `show(sin(whole_turn(k)) == 0)`, and
   `show(cos(whole_turn(k)) == 1)` all pass, with `u = angle("u")` and `k = integer("k")`.
 - A theorem about a symbolic wave writes the atom kinds `whole`, `pi`, `whole_turn`, `sin`, and
   `cos`, and `certificates.py` checks it without the prover. A tampered value or circle is
