@@ -1773,7 +1773,7 @@ def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ..
         if not number:
             continue
         if not monomial:
-            terms[("const", Fraction(0))] = terms.get(("const", Fraction(0)), 0) + number
+            terms[("const",)] = terms.get(("const",), 0) + number
         elif len(monomial) == 1 and monomial[0][1] == 1:
             name = _names[monomial[0][0]]
             if name.trig is not None or name.square is not None or name.inverse is not None:
