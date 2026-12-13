@@ -40,7 +40,8 @@ A symbolic angle is an ordinary unknown used with exact waves. The interface is:
 to the angle. The atoms are constrained in three ways:
 
 - **The circle.** `s^2 + c^2 = 1`. At construction a `sin^2` is written as `1 - cos^2`, so a sine
-  that is left has power zero or one. The prover also offers the circle as a fact.
+  that is left has power zero or one. The prover also offers both sides of the circle as facts,
+  and `s^2 >= 0` and `c^2 >= 0`, so a claim written with one wave alone still sees it.
 - **Whole turns and half turns.** The checker and the prover evaluate a wave of `q pi` when `q`
   is a whole number or a half, and a wave of a whole turn. Other rational shares stay atoms.
 - **The addition law.** `sin(a + b)` and `cos(a + b)` are expanded as the sum of products of the
