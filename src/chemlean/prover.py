@@ -88,6 +88,8 @@ _opaque_forms: dict[tuple[object, ...], "Unknown"] = {}
 """An angle that is not a sum of single names, kept so that its wave can be worked out again."""
 _any_waves = False
 """That a wave has been made, so that formulas have to be looked at for the circle."""
+_whole_turn_names: dict[int, _Name] = {}
+"""The whole turn `2 pi k` for each whole number named k, made once."""
 _new_names = threading.Lock()
 _new_waves = threading.Lock()
 
