@@ -889,15 +889,10 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
                 # A square is not below zero, so either wave may be used to meet a circle
                 # claim that is written with only the other one, such as 1 - cos^2 >= 0.
                 for wave in (sine, cosine):
-                    squared = {((wave.number, 2),): Fraction(1)}
-                    alone_wave = {((wave.number, 1),): Fraction(1)}
-                    facts.append(
-                        _Fact(
-                            squared,
-                            False,
-                            Sum(squared, False, [(Fraction(1), (), (alone_wave,))]),
-                        )
-                    )
+                    squared: Polynomial = {((wave.number, 2),): Fraction(1)}
+                    alone_wave: Polynomial = {((wave.number, 1),): Fraction(1)}
+                    part: _Part = (Fraction(1), (), (alone_wave,))
+                    facts.append(_Fact(squared, False, Sum(squared, False, [part])))
         elif name.square is not None:
             facts.append(_Fact(alone, False, FromName(name, "sign")))
         elif name.inverse is not None:
