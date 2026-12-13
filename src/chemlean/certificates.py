@@ -198,7 +198,7 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         rates[atom] = _polynomial(rate, n)
     at_from = _read_ends(data["at_from"], atoms)
     at_to = _read_ends(data["at_to"], atoms)
-    _ask(rates.get(by) == _number(1), "an integral is over a parameter that changes at the rate 1")
+    _ask(rates.get(by, {}) == _number(1), "an integral is over a parameter that changes at the rate 1")
     changing = {atom for atom, rate in rates.items() if rate}
     _ask(set(at_from) == set(at_to), "the two ends of an integral name different atoms")
     _ask(set(at_from) <= changing, "a name that does not change has a value at an end")
