@@ -15,7 +15,7 @@ def _slow(energy, mass_):
 
 
 def _whole(level, least):
-    if not isinstance(level, int) or level < least:
+    if not isinstance(level, int) or isinstance(level, bool) or level < least:
         raise ChemError(f"an energy level is a whole number from {least} up, not {level}")
 
 

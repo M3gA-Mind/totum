@@ -124,7 +124,7 @@ def _ordinary_bond(first, second, order):
     return (
         first in _HYDROGENS
         and second in _RADII
-        and isinstance(order, int)
+        and (isinstance(order, int) and not isinstance(order, bool))
         and 1 <= order <= len(_RADII[second])
     )
 

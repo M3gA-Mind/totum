@@ -29,7 +29,7 @@ def _short(x):
 
 
 def _must_be_slices(length):
-    if not isinstance(length, int) or length < 0:
+    if not isinstance(length, int) or isinstance(length, bool) or length < 0:
         raise ChemError(f"there is a whole number of slices, not {length}")
 
 

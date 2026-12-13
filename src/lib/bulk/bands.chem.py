@@ -66,7 +66,7 @@ def _above_zero(*values):
 
 def bloch_wave(order, cells):
     """The state of a ring of cells that turns by `order` whole turns in going once around."""
-    if not isinstance(cells, int) or cells < 1:
+    if not isinstance(cells, int) or isinstance(cells, bool) or cells < 1:
         raise ChemError(f"a ring needs a whole number of cells, at least 1: it is {cells}")
     return [phase(2 * pi * order * j / cells) for j in range(cells)]
 
@@ -168,7 +168,11 @@ def _levels(cells, hop_inside, hop_between):
 def conducts(levels, electrons):
     """Whether electrons filling the lowest levels, two each, move under a weak push: if the top
     level is half full, or touches the empty one above it."""
-    if not isinstance(electrons, int) or not 0 <= electrons <= 2 * len(levels):
+    if (
+        not isinstance(electrons, int)
+        or isinstance(electrons, bool)
+        or not 0 <= electrons <= 2 * len(levels)
+    ):
         raise ChemError(f"{len(levels)} levels cannot hold {electrons} electrons")
     full = electrons // 2
     touching = 0 < full < len(levels) and agrees(levels[full] - levels[full - 1], 0)
@@ -188,7 +192,7 @@ def chain_conducts(electrons_per_cell, hop_inside, hop_between):
     A ring of four has a degenerate half-filled level, so a finite-size gap cannot pass for a gap.
     """
     _need("J", hop_inside=hop_inside, hop_between=hop_between)
-    if not isinstance(electrons_per_cell, int):
+    if not isinstance(electrons_per_cell, int) or isinstance(electrons_per_cell, bool):
         raise ChemError(
             f"the electrons per cell must be a whole number: it is {electrons_per_cell!r}"
         )
@@ -205,7 +209,7 @@ def _settled_by_counting(electrons_per_cell, hop_inside, hop_between, conducting
     """The cell holds 1 to 4 electrons, both hops are above zero, and the cell has an odd number of
     electrons or the two hops differ by more than 2%."""
     return (
-        isinstance(electrons_per_cell, int)
+        (isinstance(electrons_per_cell, int) and not isinstance(electrons_per_cell, bool))
         and 1 <= electrons_per_cell <= 4
         and _above_zero(hop_inside, hop_between)
         and (

@@ -232,7 +232,12 @@ def radiation_resistance(length, wavelength, shape, pieces=20, angles=40):
     """
     _in("m", length=length, wavelength=wavelength)
     _need(length=length, wavelength=wavelength)
-    if not (isinstance(pieces, int) and isinstance(angles, int) and pieces >= 1 and angles >= 1):
+    if not (
+        (isinstance(pieces, int) and not isinstance(pieces, bool))
+        and (isinstance(angles, int) and not isinstance(angles, bool))
+        and pieces >= 1
+        and angles >= 1
+    ):
         raise ChemError(f"pieces and angles must be whole numbers, 1 or more: {pieces}, {angles}")
     if length / pieces * 5 > wavelength:
         raise ChemError(

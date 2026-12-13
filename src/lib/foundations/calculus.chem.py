@@ -95,7 +95,7 @@ class Series:
     __rmul__ = __mul__
 
     def __pow__(self, power):
-        if not isinstance(power, int):
+        if not isinstance(power, int) or isinstance(power, bool):
             raise ChemError("write other powers of a series with exponential and logarithm")
         if power < 0:
             return _reciprocal(self) ** -power

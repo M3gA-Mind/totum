@@ -86,7 +86,9 @@ def hidden_bits(count, question):
 
 def _worth_it(count, steps):
     """There are 1 to 6 qubits, and at most 12 steps."""
-    whole = isinstance(count, int) and isinstance(steps, int)
+    whole = (isinstance(count, int) and not isinstance(count, bool)) and (
+        isinstance(steps, int) and not isinstance(steps, bool)
+    )
     return whole and 1 <= count <= 6 and 0 <= steps <= 12
 
 
@@ -177,7 +179,7 @@ def _must_be_factored(number):
 
 
 def _must_be_count(count, most):
-    if not isinstance(count, int) or not 1 <= count <= most:
+    if not isinstance(count, int) or isinstance(count, bool) or not 1 <= count <= most:
         raise ChemError(f"`count` is from 1 to {most} qubits for the exponents here, not {count}")
 
 
@@ -193,7 +195,7 @@ def rounds_found(base, number, count=4):
     2^count there. A state here may have 12 qubits in all, and so larger numbers are out of reach.
     """
     _must_be_factored(number)
-    if not isinstance(base, int):
+    if not isinstance(base, int) or isinstance(base, bool):
         raise ChemError(f"the base is a whole number, not {base}")
     if _gcd(base, number) != 1:
         raise ChemError(f"{base} and {number} share a factor, so no power comes back to 1")
@@ -219,7 +221,7 @@ def steps_to_repeat(base, number, found, count=4):
     """
     _must_be_factored(number)
     _must_be_count(count, 12)
-    if found not in range(2**count):
+    if isinstance(found, bool) or found not in range(2**count):
         raise ChemError(f"a result is from 0 to {2**count - 1}, not {found}")
     r = (exact(found) / 2**count).limit_denominator(number - 1).denominator
     return r if pow(base, r, number) == 1 else None

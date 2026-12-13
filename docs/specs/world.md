@@ -28,6 +28,10 @@ that were compared with raw physics.
 Each section is a folder in `src/lib/`. Bring a program in by name alone, as in `use("gases")`.
 Names are unique across the library.
 
+Pass counts, indices and integer charges as numbers, for example `0` or `1`.
+`False` and `True` express conditions, not counts. A range check that takes a count
+can also refuse a truth value even when its numeric equivalent is in range.
+
 ## Foundations
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |

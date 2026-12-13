@@ -161,9 +161,9 @@ def _search_for_a_level(n, angular, protons):
 
 def _whole_numbers(n, angular, protons):
     """The numbers are whole, with protons from 1 up and n > l >= 0."""
-    return all(isinstance(x, int) for x in (n, angular, protons)) and (
-        protons > 0 and 0 <= angular < n
-    )
+    return all(
+        (isinstance(x, int) and not isinstance(x, bool)) for x in (n, angular, protons)
+    ) and (protons > 0 and 0 <= angular < n)
 
 
 @reduction(

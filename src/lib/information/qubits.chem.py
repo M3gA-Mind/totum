@@ -42,14 +42,16 @@ def basis(*bits):
 
 def start(count):
     """That many qubits, all 0."""
-    if not isinstance(count, int) or count < 1:
+    if not isinstance(count, int) or isinstance(count, bool) or count < 1:
         raise ChemError(f"a state is about a whole number of qubits from 1 up, not {count}")
     return basis(*[0] * count)
 
 
 def gate(name, matrix, *places):
     """A gate: what it does to the qubits at these places, as a matrix over their outcomes."""
-    if not all(isinstance(place, int) and place >= 0 for place in places):
+    if not all(
+        (isinstance(place, int) and not isinstance(place, bool)) and place >= 0 for place in places
+    ):
         raise ChemError(
             f"gate '{name}' needs a whole number from 0 up for each qubit, not {places}"
         )
@@ -191,7 +193,9 @@ def chances(state):
 def measure(state, *places):
     """Measure only these qubits: for each result, its chance and the state it leaves behind."""
     size_ = count(state)
-    if len(set(places)) != len(places) or not all(place in range(size_) for place in places):
+    if len(set(places)) != len(places) or not all(
+        not isinstance(place, bool) and place in range(size_) for place in places
+    ):
         raise ChemError(f"cannot measure qubits {places}, of {size_}")
     if not _superposition.state_is_complete(state):
         raise ChemError("the chances of this state do not add up to 1")
