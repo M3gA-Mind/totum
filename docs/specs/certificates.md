@@ -188,4 +188,6 @@ authors.
 - If what is given can never be true, anything follows. The prover looks for a case, and the checker does not.
 - Nor does it look for a state in which an event can happen, or from which a flight can follow it. An event
   that never happens keeps any claim, and the prover refuses one for which it finds no such state.
+- A `reaches` statement has only unknown atoms, roots, and one over something. It refuses a whole
+  number, an exact angle, or a wave, as its tubes are checked for those three only.
 - A file says what follows from a law, and not that nature obeys it.
