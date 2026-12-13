@@ -2023,6 +2023,12 @@ def _end_values(
             raise ChemError(f"{name.text} has two values in `{word}`")
         if not _is_plain(at):
             raise ChemError(f"the value of {name.text} in `{word}` is not a polynomial in unknowns")
+        for inner in _all_names_in(at.top):
+            if inner.number in rates and rates[inner.number].top:
+                raise ChemError(
+                    f"the value of {name.text} in `{word}` has to be a value that does not "
+                    f"change, not {inner.text}"
+                )
         if at.dimension != name.dimension:
             raise ChemError(f"the value of {name.text} in `{word}` has another unit")
         found[name.number] = at
