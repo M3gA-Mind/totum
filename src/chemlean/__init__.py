@@ -143,6 +143,7 @@ __all__ = [
     "molecule",
     "phase",
     "pi",
+    "pi_angle",
     "quantity",
     "question",
     "reaches",
