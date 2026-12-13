@@ -311,8 +311,7 @@ assert left * left + right * right == 0
 
 ## What a result rests on
 
-Not every claim that passes is equally strong, so `chemlean` counts those that rest on more than
-the numbers in the program:
+Not every claim that passes is equally strong, so `chemlean` counts those that rest on more than the numbers in the program:
 
 ```text
 decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreement)
