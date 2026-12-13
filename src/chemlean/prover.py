@@ -418,6 +418,9 @@ class Unknown(OwnArithmetic):
                 root = Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension)
                 rate = square.change(rates)
                 rate = rate / (2 * root) if rate.top else None
+            elif name.integral is not None:
+                value = Unknown(name.integral.value, {}, name.dimension)
+                rate = value.change(rates)
             if rate is not None:
                 total = total + self._partly(name) * rate
         return total
