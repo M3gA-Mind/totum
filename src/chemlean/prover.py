@@ -2004,38 +2004,6 @@ def _is_rate_one(rate: Unknown) -> bool:
     return not rate.below and rate.top == {ONE: Fraction(1)}
 
 
-def _end_values(
-    value: object, word: str, rates: Mapping[int, Unknown], by: _Name
-) -> dict[int, Unknown]:
-    """The value of each name that changes at one end of an integral, from a list of pairs."""
-    pairs = _listed(value, word, "pairs")
-    found: dict[int, Unknown] = {}
-    for pair in pairs:
-        if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
-            raise ChemError(f"`{word}` takes pairs of an unknown and a formula, as in [(x, 0)]")
-        name, at = _alone(pair[0]), _formula(pair[1])
-        if name is None or at is None:
-            raise ChemError(f"`{word}` takes one unknown for each formula, not {pair[0]}")
-        if name.number == by.number:
-            raise ChemError(f"`{word}` does not give {by.text}, which start and end give")
-        if name.number not in rates or not rates[name.number].top:
-            raise ChemError(f"`{word}` names {name.text}, which does not change")
-        if name.number in found:
-            raise ChemError(f"{name.text} has two values in `{word}`")
-        if not _is_plain(at):
-            raise ChemError(f"the value of {name.text} in `{word}` is not a polynomial in unknowns")
-        for inner in _all_names_in(at.top):
-            if inner.number in rates and rates[inner.number].top:
-                raise ChemError(
-                    f"the value of {name.text} in `{word}` has to be a value that does not "
-                    f"change, not {inner.text}"
-                )
-        if at.dimension != name.dimension:
-            raise ChemError(f"the value of {name.text} in `{word}` has another unit")
-        found[name.number] = at
-    return found
-
-
 _integrals: dict[tuple[object, ...], _Name] = {}
 
 
