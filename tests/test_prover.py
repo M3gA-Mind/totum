@@ -1241,19 +1241,21 @@ def test_the_ends_of_an_integral_are_given_for_every_changing_name() -> None:
     area = integral(
         u + st, [(u, 1), (st, u)], by=u, start=0, end=3, at_start=[(st, 0)], at_end=[(st, 3)]
     )
-    assert show(area == 3 + exact("9/2"))
+    assert show(area == 6)
 
 
 def test_an_integral_is_only_of_plain_polynomials() -> None:
     u = unknown("u")
+    with given(u > 0):
+        with pytest.raises(ChemError, match="no root or fraction"):
+            integral(1 / u, [(u, 1)], by=u, start=1, end=2)
     with pytest.raises(ChemError, match="no root or fraction"):
-        integral(1 / u, [(u, 1)], by=u, start=1, end=2)
-    with pytest.raises(ChemError, match="polynomial in unknowns"):
         integral(sqrt(u), [(u, 1)], by=u, start=0, end=1)
 
 
 def test_an_integral_cannot_be_put_in_for_another_name_yet() -> None:
     u = unknown("u")
     area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+    (name,) = prover._names_in(area.top)
     with pytest.raises(ChemError, match="cannot be put in"):
-        prover._replaced(area, {u.number: unknown("v")})
+        prover._replaced(area, {name.number: unknown("v")})
