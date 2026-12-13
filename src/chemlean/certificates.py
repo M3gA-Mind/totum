@@ -218,7 +218,11 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         _vanishes(atoms, _add(change, of, -1)),
         "the antiderivative does not change at the integrand",
     )
-    value = _add(_put_atoms(antiderivative, at_to, keep=True), _put_atoms(antiderivative, at_from, keep=True), -1)
+    value = _add(
+        _put_atoms(antiderivative, at_to, keep=True),
+        _put_atoms(antiderivative, at_from, keep=True),
+        -1,
+    )
     return Atom(
         "integral",
         of=of,
