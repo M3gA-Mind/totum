@@ -998,6 +998,20 @@ def test_refuses_an_integral_with_no_value_at_an_end() -> None:
     assert "has no value at an end" in why(data)
 
 
+def test_refuses_an_integral_whose_end_is_not_fixed() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    [atom] = [one for one in statement["atoms"] if "integral" in one]
+    atom["integral"]["at_from"] = [[0, [["1", [[0, 1]]]]]]
+    assert "do not change" in why(data)
+
+
 def test_refuses_an_integral_step_for_something_that_is_not_an_integral() -> None:
     data = written("""
         @theorem
