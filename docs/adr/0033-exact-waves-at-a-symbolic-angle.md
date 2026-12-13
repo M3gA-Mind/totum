@@ -89,7 +89,8 @@ exact wave with an inexact number is an error, as any other exact and inexact co
 - **A double angle or a multiple.** `sin(2 * u)` is a new atom. It is not expanded to
   `2 sin u cos u`, and nothing relates it to `sin u` except a sum in which it appears literally.
 - **Other exact shares of `pi`.** `sin(pi_angle / 6)` is an atom, not `1 / 2`. Only whole and
-  half multiples, and whole turns, have a value.
+  half multiples, and whole turns, have a value. A half turn `pi_angle * k` is also an atom: its
+  sine is 0, but its cosine is 1 or -1 by the parity of `k`, which has no name here.
 - **Angles that are not sums of one unknown, one `pi`, or a whole turn.** A product, a root, or
   a quotient is taken as one opaque base angle of its own.
 - **A search for a substitution.** The addition law splits the terms that are already there. It
