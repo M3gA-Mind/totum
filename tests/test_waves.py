@@ -134,6 +134,20 @@ def a_positive_sine_is_not_zero():
     assert certificates.check(data).problems
 
 
+def test_a_circle_claim_about_one_wave_is_written_and_checked() -> None:
+    data = written(
+        """
+u = angle("u")
+c = cos(u)
+
+@theorem
+def a_cosine_is_bounded():
+    return show(c**2 <= 1)
+"""
+    )
+    assert not certificates.check(data).problems
+
+
 def test_the_written_rate_of_a_wave_is_checked() -> None:
     data = written(
         """
