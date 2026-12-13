@@ -93,7 +93,9 @@ class _Table:
         return len(self.atoms) - 1
 
     def name(self, name: _Name) -> int:
-        """The atom for a name, which can be an unknown, a root, or one over something."""
+        """The atom for a name, which can be an unknown, a root, one over something, or an integral."""
+        if name.integral is not None:
+            return self.integral(name)
         if name.inverse is not None:
             return self.inverse(name.inverse, name.squared)
         if name.number not in self._names:
@@ -109,6 +111,45 @@ class _Table:
                 atom = self._new(Atom("unknown", text, name.above), name)
             self._names[name.number] = atom
         return self._names[name.number]
+
+    def integral(self, name: _Name) -> int:
+        """The atom for a definite integral, with every atom that it is made of before it."""
+        if name.number in self._names:
+            return self._names[name.number]
+        one = name.integral
+        assert one is not None
+        # Each atom that the integral is made of must come first, as the checker reads them in order.
+        by = self.name(one.by)
+        of = self.polynomial(one.of)
+        antiderivative = self.polynomial(one.antiderivative)
+        rates = {
+            self.name(_names[number]): self.polynomial(rate.top)
+            for number, rate in sorted(one.rates.items())
+        }
+        at_from = {
+            self.name(_names[number]): self.polynomial(at.top)
+            for number, at in sorted(one.at_from.items())
+        }
+        at_to = {
+            self.name(_names[number]): self.polynomial(at.top)
+            for number, at in sorted(one.at_to.items())
+        }
+        value = self.polynomial(one.value)
+        atom = self._new(
+            Atom(
+                "integral",
+                of=of,
+                value=value,
+                by=by,
+                antiderivative=antiderivative,
+                rates=rates,
+                at_from=at_from,
+                at_to=at_to,
+            ),
+            name,
+        )
+        self._names[name.number] = atom
+        return atom
 
     def inverse(self, base: Mapping[Any, Fraction], squared: Any = None) -> int:
         """The atom for one over a polynomial of the prover."""
