@@ -141,10 +141,32 @@ def _read_atoms(data: Json) -> list[Atom]:
             _ask(above is None or isinstance(above, str), "a bound is inexact")
             names.add(name)
             atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
+        elif "whole" in one:
+            name = one["whole"]
+            _ask(isinstance(name, str) and name not in names, "two unknowns have the same name")
+            names.add(name)
+            atoms.append(Atom("whole", name))
         else:
             [(kind, of)] = one.items()
-            _ask(kind in ("root", "inverse"), f"nothing is known of atoms of the kind {kind}")
-            atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
+            _ask(
+                kind in ("root", "inverse", "pi", "whole_turn", "sin", "cos"),
+                f"nothing is known of atoms of the kind {kind}",
+            )
+            if kind == "pi":
+                _ask(not any(atom.kind == "pi" for atom in atoms), "there are two angles pi")
+            if kind in ("sin", "cos"):
+                angle = _polynomial(of, len(atoms))
+                atoms.append(Atom(kind, of=angle))
+            elif kind == "whole_turn":
+                count = _polynomial(of, len(atoms))
+                _ask(
+                    all(atoms[atom].kind == "whole" for atom in _atoms_in(count))
+                    and all(number.denominator == 1 for number in count.values()),
+                    "a whole turn is not a whole number of turns",
+                )
+                atoms.append(Atom(kind, of=count))
+            else:
+                atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
     return atoms
 
 
