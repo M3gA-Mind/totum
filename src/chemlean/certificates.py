@@ -502,6 +502,20 @@ class Run:
         _ask(kind in (">", "!="), "that may be zero")
         self.facts.append((">", _times(shown, shown)))
 
+    def _integral(self, atom: Json) -> None:
+        """A definite integral is its antiderivative at the end, less it at the start.
+
+        The atom itself was checked when it was read: the rate of the antiderivative along the
+        rates is the integrand, and its parameter changes at the rate 1. So this adds what the
+        fundamental theorem says of it, and that it has a value.
+        """
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == "integral", "only a definite integral has this step")
+        _ask(_atoms_in(one.value) <= self.exist, "the value of an integral may have no value")
+        self.exist.add(atom)
+        self.facts.append(("==", _add(_atom(atom), one.value, -1)))
+
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
         """What another statement about numbers says, for other formulas."""
         _ask(type(number) is int and 0 <= number < len(self.statements), "no such statement yet")
