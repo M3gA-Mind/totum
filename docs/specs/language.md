@@ -304,9 +304,9 @@ assert left * left + right * right == 0
 - `matrices.root(x)` is the exact square root of a fraction. `sqrt(x)` still has a bound.
 - `phase(angle)` takes radians, and has a bound because pi does.
 - `.re`, `.im`, `.conjugate`, and `.probability` work for these, for an `amplitude`, and for a quantity.
-- `sin(angle("u"))` and `cos(angle("u"))` are exact, and change by the chain rule; a
-  `whole_turn(integer("k"))` has sine 0 and cosine 1. `pi_angle` is the exact pi, and the
-  `pi` above is still inexact. See [exact waves](../adr/0033-exact-waves-at-a-symbolic-angle.md).
+- `sin(angle("u"))` and `cos(angle("u"))` are exact, and change by the chain rule; for an
+  `integer("k")`, `2 * pi_angle * k` is a whole turn, with sine 0 and cosine 1. `pi_angle` is
+  the exact pi, and the `pi` above is still inexact. See [exact waves](../adr/0033-exact-waves-at-a-symbolic-angle.md).
 - A printed one ends in `...`, to show that digits were left out: `1.414213562...`.
 
 ## What a result rests on
