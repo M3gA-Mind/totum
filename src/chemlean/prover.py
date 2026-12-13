@@ -1825,9 +1825,9 @@ def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ..
     addition laws can take apart.
     """
     if formula.below:
-        key = _term_key(formula.top)
-        _opaque_forms[key] = formula
-        return ((key, Fraction(1)),)
+        opaque = _term_key(formula.top)
+        _opaque_forms[opaque] = formula
+        return ((opaque, Fraction(1)),)
     terms: dict[tuple[object, ...], Fraction] = {}
     for monomial, number in formula.top.items():
         if not number:
@@ -1837,11 +1837,12 @@ def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ..
         elif len(monomial) == 1 and monomial[0][1] == 1:
             name = _names[monomial[0][0]]
             if name.trig is not None or name.square is not None or name.inverse is not None:
-                key = _term_key(formula.top)
-                _opaque_forms[key] = formula
-                return ((key, Fraction(1)),)
+                opaque = _term_key(formula.top)
+                _opaque_forms[opaque] = formula
+                return ((opaque, Fraction(1)),)
+            key: tuple[object, ...]
             if name.pi_symbol:
-                key: tuple[object, ...] = ("pi",)
+                key = ("pi",)
             elif name.whole_turn:
                 key = ("whole_turn", name.number)
             elif name.whole:
@@ -1850,9 +1851,9 @@ def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ..
                 key = ("name", name.number)
             terms[key] = terms.get(key, 0) + number
         else:
-            key = _term_key(formula.top)
-            _opaque_forms[key] = formula
-            return ((key, Fraction(1)),)
+            opaque = _term_key(formula.top)
+            _opaque_forms[opaque] = formula
+            return ((opaque, Fraction(1)),)
     return tuple(sorted((key, share) for key, share in terms.items() if share))
 
 
