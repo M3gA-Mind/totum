@@ -72,6 +72,7 @@ class Evidence:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
         relied += ["steps in time"] * self.steps
+        relied += ["the trig circle"] * self.trig
         relied += ["sorry"] * bool(self.sorry)
         relied += ["assumptions"] * bool(self.assumed)
         text = f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
