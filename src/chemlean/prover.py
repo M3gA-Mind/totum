@@ -738,7 +738,7 @@ class ByRoot:
 
 
 PolynomialProof = Sum | ByRoot
-_Why = FromClaim | FromName | Sum | None
+_Why = FromClaim | FromName | FromCircle | Sum | None
 
 
 @dataclass(frozen=True, eq=False)
