@@ -180,10 +180,11 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     """Read a definite integral, and check that it is one by the fundamental theorem.
 
     An integral is only accepted for polynomials in unknowns, with no root, inverse, or other
-    integral in it or in its rates, so that it is continuous wherever the names are. Its
-    parameter changes at the rate 1, and every other name that changes has a value at each end.
-    Then the rate of the antiderivative along the rates is the integrand, and its value at the
-    end, less its value at the start, is the integral (FTC part 2).
+    integral in it or in its rates, so that it is continuous wherever the names are. Its parameter
+    changes at the rate 1. The antiderivative may depend only on the parameter and on names fixed
+    along the integral; every other name is held fixed. The only end values in the certificate are
+    the parameter's. Then the rate of the antiderivative along the rates is the integrand, and the
+    value is `F(end) - F(start)` (FTC part 2).
     """
     n = len(atoms)
     _ask(isinstance(data, dict), "an integral is not written as a list of its parts")
@@ -205,14 +206,18 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         "an integral is over a parameter that changes at the rate 1",
     )
     changing = {atom for atom, rate in rates.items() if rate}
-    _ask(set(at_from) == set(at_to), "the two ends of an integral name different atoms")
-    _ask(set(at_from) <= changing, "a name that does not change has a value at an end")
-    _ask(changing <= set(at_from), "a name that changes has no value at an end")
+    _ask(set(at_from) == {by}, "an integral has only the parameter's value at the start")
+    _ask(set(at_to) == {by}, "an integral has only the parameter's value at the end")
     plain = [of, antiderivative, *rates.values(), *at_from.values(), *at_to.values()]
     for one in plain:
         _ask(
             all(atoms[atom].kind == "unknown" for atom in _atoms_in(one)),
             "an integral is only of polynomials in unknowns",
+        )
+    for atom in _atoms_in(antiderivative):
+        _ask(
+            atom == by or atom not in changing,
+            "the antiderivative may depend only on the parameter and names fixed along the integral",
         )
     for one in (*at_from.values(), *at_to.values()):
         _ask(
