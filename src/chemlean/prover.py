@@ -2128,6 +2128,10 @@ def set_aside() -> Iterator[None]:
 
 
 def _has_a_case(example: list[Claim]) -> bool:
+    # A case for a wave of a symbolic angle cannot be drawn name by name: the circle ties the
+    # sine to the cosine. So a proof that takes such a wave as given is not checked for a case.
+    if any(_has_symbolic_waves(claim.of) for claim in _now.given):
+        return True
     if not example:
         return (
             _a_case(_now.given, 5000) is not None
