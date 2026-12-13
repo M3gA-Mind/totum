@@ -544,7 +544,7 @@ def _names_in(*polynomials: Polynomial) -> list[_Name]:
 
 
 def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
-    """Every name in them, with those that a root or an integral hides."""
+    """Every name in them, with those that a root hides, and those in an integral's value."""
     found: dict[int, _Name] = {}
     waiting = list(polynomials)
     while waiting:
