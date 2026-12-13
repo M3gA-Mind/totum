@@ -486,8 +486,9 @@ class _Integral:
     """A definite integral formed from an exhibited antiderivative, on its own rates.
 
     `of` is the integrand, which is how fast `antiderivative` changes along `rates`. The parameter
-    `by` changes at the rate 1, and `at_from` and `at_to` give the value of each other name that
-    changes at the two ends. `value` is the antiderivative at the end, less it at the start.
+    `by` changes at the rate 1. `at_from` and `at_to` hold only the value of `by` at the two ends;
+    every other name in the antiderivative is fixed along the integral. `value` is the
+    antiderivative at the end, less it at the start.
     """
 
     of: Polynomial
