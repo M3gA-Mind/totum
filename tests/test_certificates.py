@@ -1065,4 +1065,4 @@ def test_a_formula_with_an_integral_needs_the_integral_step() -> None:
     [statement] = data["statements"]
     steps = statement["proofs"][0]
     steps[:] = [one for one in steps if one[0] != "integral"]
-    assert why(data)
+    assert "what may have no value" in why(data)
