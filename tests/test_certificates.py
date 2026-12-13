@@ -1007,7 +1007,7 @@ def test_refuses_an_integral_step_for_something_that_is_not_an_integral() -> Non
             return show(area == exact("9/2"))
         """)
     [statement] = data["statements"]
-    [step] = [one for one in statement["proofs"][0]["steps"] if one[0] == "integral"]
+    [step] = [one for one in statement["proofs"][0] if one[0] == "integral"]
     step[1] = 0
     assert "only a definite integral has this step" in why(data)
 
@@ -1021,6 +1021,6 @@ def test_a_formula_with_an_integral_needs_the_integral_step() -> None:
             return show(area == exact("9/2"))
         """)
     [statement] = data["statements"]
-    steps = statement["proofs"][0]["steps"]
+    steps = statement["proofs"][0]
     steps[:] = [one for one in steps if one[0] != "integral"]
     assert why(data)
