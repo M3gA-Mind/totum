@@ -55,17 +55,21 @@ from chemlean.molecules import *
 from chemlean.orbits import arrival, reaches
 from chemlean.prover import (
     Unknown,
+    angle,
     change,
     event,
     for_each_n,
     given,
     gronwall,
     happens,
+    integer,
     lasts,
+    pi_angle,
     repeats,
     settles,
     show,
     unknown,
+    whole_turn,
 )
 from chemlean.questions import Question, Verdict, question
 from chemlean.records import Record, record
