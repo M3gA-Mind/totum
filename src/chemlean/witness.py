@@ -292,7 +292,11 @@ class _Writer:
             atom = waiting.pop()
             if atom not in found:
                 found.add(atom)
-                waiting += _atoms_in(self.table.atoms[atom].of)
+                one = self.table.atoms[atom]
+                if one.kind == "integral":
+                    waiting += _atoms_in(one.value)
+                else:
+                    waiting += _atoms_in(one.of)
         return found
 
     def why_it_exists(self, atom: int, given: Sequence[Claim]) -> int | None:
