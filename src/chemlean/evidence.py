@@ -53,6 +53,9 @@ class Evidence:
     steps: bool = False
     """A world was followed in steps of time, whose error has no bound."""
 
+    trig: bool = False
+    """A wave of a symbolic angle was used, which rests on the exact trig-circle rule."""
+
     sorry: list[Sorry] = field(default_factory=list)
     """Steps that were left out, here or in a theorem that this claim uses."""
 
