@@ -1879,10 +1879,7 @@ def _term_text(key: tuple[object, ...], share: Fraction) -> str:
         return f"2 pi * {_names[key[1]].text}"
     if key[0] == "const":
         return str(share)
-    if key[0] == "name" or key[0] == "whole_name":
-        text = _names[key[1]].text
-    else:
-        text = "an angle"
+    text = _names[key[1]].text if key[0] in ("name", "whole_name") else "an angle"
     return text if share == 1 else f"{share} * {text}"
 
 
