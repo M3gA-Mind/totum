@@ -2179,7 +2179,13 @@ def _has_a_case(example: list[Claim]) -> bool:
     for name in _all_names_in(
         *(a for c in _now.given for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
-        if name.square is None and name.number not in case:
+        if (
+            name.square is None
+            and name.trig is None
+            and not name.pi_symbol
+            and not name.whole_turn
+            and name.number not in case
+        ):
             raise ChemError(f"the example gives no number for {name.text}")
     above = (None if x in _now.moving else _names[x].above for x in case)
     if not all(low is None or value > low for low, value in zip(above, case.values(), strict=True)):
