@@ -190,6 +190,40 @@ def test_a_reach_refuses_a_wave() -> None:
         )
 
 
+def test_a_given_that_no_angle_meets_is_refused() -> None:
+    base = 'from chemlean import *\nu = angle("u")\ns, c = sin(u), cos(u)\n'
+    impossible_sine = '''
+@theorem
+def impossible_sine():
+    with given(s > 2):
+        return show(s > 1)
+'''
+    impossible_circle = '''
+@theorem
+def impossible_circle():
+    with given(s == 0, c == 0):
+        return show(s > 1)
+'''
+    for body in (impossible_sine, impossible_circle):
+        result = check(base + body, "waves.chem.py")
+        assert not result.ok
+        assert "no case was found" in result.problems[0].message
+    # An angle that does meet them is still a case.
+    possible = '''
+@theorem
+def possible():
+    with given(s > 0):
+        return show(s != 0)
+'''
+    assert check(base + possible, "waves.chem.py").ok
+
+
+def test_a_false_wave_claim_is_refuted_by_an_angle() -> None:
+    u = angle("u")
+    with pytest.raises(ChemError, match=r"fails for u = 0"):
+        show(sin(u) != 0)
+
+
 def test_the_checker_refuses_a_wave_that_is_not_zero() -> None:
     def by_hand(atoms: list[Any], goal: list[Any]) -> dict[str, Any]:
         return {
