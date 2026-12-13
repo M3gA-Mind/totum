@@ -102,6 +102,6 @@ exact wave with an inexact number is an error, as any other exact and inexact co
 - `given(sin(u) == 1)` followed by `show(cos(u) == 0)` is not shown. That needs a sign or a
   square argument that the search does not make; it is not a claim that the rule is incomplete
   in a way that hides a false step.
-- The tests are in `tests/test_waves.py`. There are 13, including a direct checker test of the
-  circle, a whole-turn value, a written rate that needs the other wave, a tampered written proof,
-  and a hand-written false claim that the checker refuses.
+- The tests are in `tests/test_waves.py`. There are 14, including a direct checker test of the
+  circle, a circle claim about one wave, a whole-turn value, a written rate that needs the other
+  wave, a tampered written proof, and a hand-written false claim that the checker refuses.
