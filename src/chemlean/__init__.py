@@ -173,6 +173,7 @@ __all__ = [
     "turn",
     "unknown",
     "use",
+    "whole_turn",
     "world",
     "write_smiles",
 ]
