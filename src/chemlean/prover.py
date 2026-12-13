@@ -695,13 +695,6 @@ class FromClaim:
 class FromName:
     """A fact that a name says of itself.
 
-    `says` is "bound" for what it is above, "sign" for that it is not below zero, and "one" or
-    "one turned" for that one over a thing, times that thing, is 1.
-    """
-
-    name: _Name
-    says: str
-
 
 @dataclass(frozen=True, eq=False)
 class Sum:
