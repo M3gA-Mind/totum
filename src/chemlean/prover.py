@@ -1667,11 +1667,9 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
     settles is worked out from the others. `_is_met` judges each case, however it was made.
 
     A wave of a symbolic angle is not drawn as a number on its own, as it must obey the circle.
-    A claim with one is not judged in cases here: the search shows it, or `_not_shown` says that
-    it could not.
+    Its angle is drawn instead, and the wave is worked out from it, so every case is one that an
+    angle could give.
     """
-    if any(_has_symbolic_waves(claim.of) for claim in claims):
-        return None
     names = [
         name
         for name in _all_names_in(
