@@ -1037,6 +1037,23 @@ def test_refuses_the_unsound_st_changing_at_u_with_st_at_100() -> None:
     atom["integral"]["rates"].append([st, [["1", [[0, 1]]]]])
     atom["integral"]["at_from"].append([st, [["0", []]]])
     atom["integral"]["at_to"].append([st, [["100", []]]])
+    assert "only the parameter's value at the start" in why(data)
+
+
+def test_refuses_an_auxiliary_value_at_the_end_of_an_integral() -> None:
+    """The end of an integral is the parameter's value, not another name's."""
+    data = written("""
+        @theorem
+        def it():
+            u, st = unknown("u"), unknown("st")
+            area = integral(st, [(u, 1)], by=u, start=0, end=3)
+            return show(area == 0)
+        """)
+    [statement] = data["statements"]
+    st = next(n for n, one in enumerate(statement["atoms"]) if one.get("name") == "st")
+    [atom] = [one for one in statement["atoms"] if "integral" in one]
+    atom["integral"]["rates"].append([st, [["1", [[0, 1]]]]])
+    atom["integral"]["at_to"].append([st, [["100", []]]])
     assert "only the parameter's value at the end" in why(data)
 
 
