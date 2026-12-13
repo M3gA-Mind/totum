@@ -1710,9 +1710,18 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
         for x, by, rest in settled:
             if share := _at(by, case):
                 case[x] = -_at(rest, case) / share
-        if all(_in_bounds(name, case[name.number]) for name in names) and _is_met(claims, case):
+        if (
+            all(_in_bounds(name, case[name.number]) for name in names)
+            and _keeps_whole(case)
+            and _is_met(claims, case)
+        ):
             return case
     return None
+
+
+def _keeps_whole(case: _Case) -> bool:
+    """Whether every number that is whole has a whole number in this case."""
+    return all(not _names[x].whole or value.denominator == 1 for x, value in case.items())
 
 
 def _in_bounds(name: _Name, value: Fraction) -> bool:
