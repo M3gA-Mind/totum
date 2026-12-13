@@ -62,11 +62,30 @@ class _Name:
     """For one over a polynomial that is above zero. Only a search uses these, and no formula."""
     squared: Polynomial | None = None
     """What that polynomial is the square of, if it is only above zero for being one."""
+    trig: str | None = None
+    """For a wave: "sin" or "cos". The name is the exact value at a symbolic angle."""
+    wave_angle: "Unknown | None" = None
+    """For a wave: the angle whose sine or cosine this name is."""
+    partner: int | None = None
+    """For a wave: the number of the other one, the cosine of the same angle for a sine."""
+    pi_symbol: bool = False
+    """For the exact angle pi, which is a number and not the inexact `pi` quantity."""
+    whole: bool = False
+    """For a number that is a whole number, such as one used in a whole turn."""
+    whole_turn: bool = False
+    """For the angle `2 * pi * k`, with `whole_turn_of` the whole number k."""
+    whole_turn_of: Polynomial | None = None
 
 
 _names: list[_Name] = []
 _roots: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _inverses: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+_waves: dict[tuple[object, ...], tuple[_Name, _Name]] = {}
+"""The sine and cosine names for a base angle and a share of it."""
+_wave_angles: dict[tuple[object, ...], Unknown] = {}
+"""The wave of a sum of angles, by a key that is that same sum."""
+_any_waves = False
+"""That a wave has been made, so that formulas have to be looked at for the circle."""
 _new_names = threading.Lock()
 
 
