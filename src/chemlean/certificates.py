@@ -1578,6 +1578,15 @@ def _check_start(s: Statement, tubes: Sequence[Tube], most: Sequence[int]) -> No
         left = []
         for atom in waiting:
             what, tube = s.atoms[atom], tubes[atom]
+            if what.kind in ("pi", "whole", "whole_turn"):
+                settled.add(atom)
+                continue
+            if what.kind in ("sin", "cos"):
+                if _atoms_in(what.of) <= settled:
+                    settled.add(atom)
+                    continue
+                left.append(atom)
+                continue
             if what.kind != "unknown":
                 if not _atoms_in(what.of) <= settled:
                     left.append(atom)
