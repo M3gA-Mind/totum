@@ -923,7 +923,6 @@ def test_takes_a_definite_integral_from_the_fundamental_theorem() -> None:
 
 
 def test_takes_the_turn_integral_the_five_nearest_parents_need() -> None:
-    """int_0^{2 pi} (1 + a cos u + b sin u) du = 2 pi, with st and ct the declared sine and cosine.
 
     A06 only checks the algebraic rate identity; that st and ct are the sine and cosine of u is
     A15, and the endpoint values are given. This is the route to i01a, i06a, i07a, i08a, and i11a.
