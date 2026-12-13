@@ -155,9 +155,10 @@ def _read_atoms(data: Json) -> list[Atom]:
             )
             if kind == "pi":
                 _ask(not any(atom.kind == "pi" for atom in atoms), "there are two angles pi")
-            if kind in ("sin", "cos"):
-                angle = _polynomial(of, len(atoms))
-                atoms.append(Atom(kind, of=angle))
+                _ask(not _polynomial(of, len(atoms)), "the angle pi is not a formula")
+                atoms.append(Atom("pi"))
+            elif kind in ("sin", "cos"):
+                atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
             elif kind == "whole_turn":
                 count = _polynomial(of, len(atoms))
                 _ask(
