@@ -866,9 +866,18 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
     facts = []
     for claim in _now.given:
         facts += claim.facts(split)
-    for name in _all_names_in(*about, *(fact.of for fact in facts)):
+    names = _all_names_in(*about, *(fact.of for fact in facts))
+    for name in names:
         alone: Polynomial = {((name.number, 1),): Fraction(1)}
-        if name.square is not None:
+        if name.trig == "sin" and name.partner is not None:
+            other = _names[name.partner]
+            circle = add(
+                {((name.number, 2),): Fraction(1), ((other.number, 2),): Fraction(1)},
+                constant(1),
+                -1,
+            )
+            facts.append(_Fact(circle, False, FromCircle(name, other)))
+        elif name.square is not None:
             facts.append(_Fact(alone, False, FromName(name, "sign")))
         elif name.inverse is not None:
             facts.append(_Fact(alone, True, FromName(name, "sign")))
