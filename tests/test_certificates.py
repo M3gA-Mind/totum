@@ -1026,6 +1026,23 @@ def test_refuses_an_integral_step_for_something_that_is_not_an_integral() -> Non
     assert "only a definite integral has this step" in why(data)
 
 
+def test_refuses_an_exists_step_for_an_integral() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u, [(u, 1)], by=u, start=0, end=3)
+            with given(u > 0):
+                return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    steps = statement["proofs"][0]
+    assert steps[0][0] == "given"
+    atom = next(n for n, one in enumerate(statement["atoms"]) if "integral" in one)
+    steps.insert(1, ["exists", atom, 0])
+    assert "does not give it a value" in why(data)
+
+
 def test_a_formula_with_an_integral_needs_the_integral_step() -> None:
     data = written("""
         @theorem
