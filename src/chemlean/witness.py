@@ -182,6 +182,11 @@ class _Table:
             if atom.kind == "unknown":
                 above = {} if atom.above is None else {"above": str(atom.above)}
                 found.append({"name": atom.name, **above})
+            elif atom.kind in ("pi", "whole", "whole_turn", "sin", "cos"):
+                if atom.kind == "whole":
+                    found.append({"whole": atom.name})
+                else:
+                    found.append({atom.kind: _data(atom.of)})
             else:
                 found.append({atom.kind: _data(atom.of)})
         return found
