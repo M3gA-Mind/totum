@@ -1031,7 +1031,7 @@ def test_refuses_an_exists_step_for_an_integral() -> None:
         @theorem
         def it():
             u = unknown("u")
-            area = integral(u, [(u, 1)], by=u, start=0, end=3)
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
             with given(u > 0):
                 return show(area == exact("9/2"))
         """)
