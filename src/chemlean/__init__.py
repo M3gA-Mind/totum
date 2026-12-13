@@ -124,6 +124,7 @@ __all__ = [
     "given",
     "gronwall",
     "happens",
+    "integral",
     "ion",
     "joined",
     "kept",
