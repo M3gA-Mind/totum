@@ -62,6 +62,8 @@ class _Name:
     """For one over a polynomial that is above zero. Only a search uses these, and no formula."""
     squared: Polynomial | None = None
     """What that polynomial is the square of, if it is only above zero for being one."""
+    integral: "_Integral | None" = None
+    """For a definite integral: its integrand, antiderivative, rates, parameter, and ends."""
 
 
 _names: list[_Name] = []
