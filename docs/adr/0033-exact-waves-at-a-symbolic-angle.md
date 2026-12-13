@@ -71,11 +71,13 @@ for `cos`. All that the rules use is true of those values:
   polynomial identity that holds wherever `s^2 + c^2 = 1` holds is true of every real sine and
   cosine.
 
-The prover does not refute a claim that contains a wave by trying a case. It did at first, and
-the try was wrong: it drew `s` and `c` as independent numbers, so it rejected
-`c = -1 / 3` with `s = 0`, which no angle can give. Case refutation is now skipped for a claim
-with a symbolic wave. This removes a way to say "false"; it adds no way to say "true". A claim
-that has a wave is shown only by the algebra above.
+The prover tries a case before a long search, and it drew `s` and `c` as independent numbers at
+first. That was wrong: it rejected `c = -1 / 3` with `s = 0`, which no angle can give. A case now
+draws the *angle* and works the waves out from it, so every case is one that an angle could give.
+A claim that fails in such a case is refused with that angle, as `sin(u) != 0` fails for
+`u = 0`. A `given` that no sampled angle meets is refused, rather than taken as true with
+anything following from it. Drawing an angle can miss one that meets the claims, so the prover
+may lose a proof; it cannot take a false case as true.
 
 The inexact `pi` is not changed and is not accepted where an exact angle is needed. Comparing an
 exact wave with an inexact number is an error, as any other exact and inexact comparison is.
