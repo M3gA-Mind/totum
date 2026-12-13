@@ -3589,6 +3589,11 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
     """
     if not _mentions(formula, by):
         return formula
+    if any(
+        name.integral is not None
+        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
+    ):
+        raise ChemError("an integral cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
     for under, top in formula.pieces.items():
