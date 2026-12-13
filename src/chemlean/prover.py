@@ -609,6 +609,8 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                 if name.wave_angle is not None:
                     waiting.append(name.wave_angle.top)
                     waiting += [key.base for key in name.wave_angle.below]
+                if name.partner is not None:
+                    waiting.append({((name.partner, 1),): Fraction(1)})
     return list(found.values())
 
 
