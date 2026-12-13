@@ -1859,6 +1859,19 @@ def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ..
             else:
                 key = ("name", name.number)
             terms[key] = terms.get(key, 0) + number
+        elif len(monomial) == 2:
+            powers = dict(monomial)
+            is_pi = [x for x, power in powers.items() if power == 1 and _names[x].pi_symbol]
+            is_whole = [x for x, power in powers.items() if power == 1 and _names[x].whole]
+            if len(powers) == 2 and len(is_pi) == len(is_whole) == 1:
+                # `2 pi k` is a whole turn. A half of one stays an atom, as its cosine depends
+                # on whether k is even.
+                key = ("whole_turn", is_whole[0])
+                terms[key] = terms.get(key, 0) + number / 2
+            else:
+                opaque = _term_key(formula.top)
+                _opaque_forms[opaque] = formula
+                return ((opaque, Fraction(1)),)
         else:
             opaque = _term_key(formula.top)
             _opaque_forms[opaque] = formula
