@@ -1808,7 +1808,7 @@ def _term_unknown(key: tuple[object, ...], share: Fraction) -> Unknown:
     if kind == "whole_name":
         return Unknown({((key[1], 1),): Fraction(1)}, {}, _PLAIN) * share
     if kind == "const":
-        return Unknown(constant(share * key[1]), {}, _PLAIN)  # type: ignore[operator]
+        return Unknown(constant(share), {}, _PLAIN)
     return _opaque_forms[key]
 
 
