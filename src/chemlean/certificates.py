@@ -123,12 +123,24 @@ def _atoms_in(a: Polynomial) -> set[int]:
 
 @dataclass(frozen=True)
 class Atom:
-    """An unknown, the root of `of`, or one over `of`."""
+    """An unknown, the root of `of`, one over `of`, or a definite integral.
+
+    An integral is `of` integrated by the parameter `by` from the value `at_from[by]` to
+    `at_to[by]`, with each other name that changes given by its rate and its value at each end.
+    `value` is what the fundamental theorem makes it: its antiderivative at the end less its
+    antiderivative at the start. The rest is kept so that a reader can check that.
+    """
 
     kind: str
     name: str = ""
     above: Fraction | None = None
     of: Polynomial = field(default_factory=dict)
+    value: Polynomial = field(default_factory=dict)
+    by: int | None = None
+    antiderivative: Polynomial = field(default_factory=dict)
+    rates: dict[int, Polynomial] = field(default_factory=dict)
+    at_from: dict[int, Polynomial] = field(default_factory=dict)
+    at_to: dict[int, Polynomial] = field(default_factory=dict)
 
 
 def _read_atoms(data: Json) -> list[Atom]:
@@ -141,11 +153,79 @@ def _read_atoms(data: Json) -> list[Atom]:
             _ask(above is None or isinstance(above, str), "a bound is inexact")
             names.add(name)
             atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
+        elif "integral" in one:
+            atoms.append(_read_integral(one["integral"], atoms))
         else:
             [(kind, of)] = one.items()
             _ask(kind in ("root", "inverse"), f"nothing is known of atoms of the kind {kind}")
             atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
     return atoms
+
+
+def _read_ends(data: Json, atoms: Sequence[Atom]) -> dict[int, Polynomial]:
+    """The value of each named atom at one end of an integral."""
+    _ask(isinstance(data, list), "the ends of an integral are not a list")
+    found: dict[int, Polynomial] = {}
+    for atom, of in data:
+        _ask(type(atom) is int and 0 <= atom < len(atoms), "an end is at no such atom")
+        _ask(atoms[atom].kind == "unknown", "an end names the value of something else")
+        _ask(atom not in found, "an atom has two values at one end")
+        found[atom] = _polynomial(of, len(atoms))
+    return found
+
+
+def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
+    """Read a definite integral, and check that it is one by the fundamental theorem.
+
+    An integral is only accepted for polynomials in unknowns, with no root, inverse, or other
+    integral in it or in its rates, so that it is continuous wherever the names are. Its
+    parameter changes at the rate 1, and every other name that changes has a value at each end.
+    Then the rate of the antiderivative along the rates is the integrand, and its value at the
+    end, less its value at the start, is the integral (FTC part 2).
+    """
+    n = len(atoms)
+    _ask(isinstance(data, dict), "an integral is not written as a list of its parts")
+    of = _polynomial(data["of"], n)
+    antiderivative = _polynomial(data["antiderivative"], n)
+    by = data["by"]
+    _ask(type(by) is int and 0 <= by < n, "an integral is over no such atom")
+    _ask(atoms[by].kind == "unknown", "an integral is only over an unknown")
+    rates: dict[int, Polynomial] = {}
+    for atom, rate in data["rates"]:
+        _ask(type(atom) is int and 0 <= atom < n, "a rate is for no such atom")
+        _ask(atoms[atom].kind == "unknown", "only an unknown changes at a rate")
+        _ask(atom not in rates, "an unknown has two rates")
+        rates[atom] = _polynomial(rate, n)
+    at_from = _read_ends(data["at_from"], atoms)
+    at_to = _read_ends(data["at_to"], atoms)
+    _ask(rates.get(by) == _number(1), "an integral is over a parameter that changes at the rate 1")
+    changing = {atom for atom, rate in rates.items() if rate}
+    _ask(set(at_from) == set(at_to), "the two ends of an integral name different atoms")
+    _ask(set(at_from) <= changing, "a name that does not change has a value at an end")
+    _ask(changing <= set(at_from), "a name that changes has no value at an end")
+    plain = [of, antiderivative, *rates.values(), *at_from.values(), *at_to.values()]
+    for one in plain:
+        _ask(
+            all(atoms[atom].kind == "unknown" for atom in _atoms_in(one)),
+            "an integral is only of polynomials in unknowns",
+        )
+    needed: set[int] = set()
+    change = _change(atoms, antiderivative, rates, needed)
+    _ask(
+        _vanishes(atoms, _add(change, of, -1)),
+        "the antiderivative does not change at the integrand",
+    )
+    value = _add(_put_atoms(antiderivative, at_to, keep=True), _put_atoms(antiderivative, at_from, keep=True), -1)
+    return Atom(
+        "integral",
+        of=of,
+        value=value,
+        by=by,
+        antiderivative=antiderivative,
+        rates=rates,
+        at_from=at_from,
+        at_to=at_to,
+    )
 
 
 def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
