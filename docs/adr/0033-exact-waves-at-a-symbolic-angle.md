@@ -1,0 +1,107 @@
+# 33. Exact waves at a symbolic angle
+
+- **Status:** Accepted
+- **Date:** 2026-12-13
+
+## Context
+
+The three-body work has an obligation (A15) about one full turn of a motion. Its proof needs
+`s = sin u` and `c = cos u` for an angle `u` that is not a number, with the derivative of each,
+the circle `s^2 + c^2 = 1`, the addition law, and the values at a whole turn:
+`sin (2 pi k) = 0` and `cos (2 pi k) = 1` for a whole number `k`.
+
+Chemlean already had two kinds of waves:
+
+- `sin` and `cos` of a quantity, which use an error ball and are inexact. `pi` is of this kind.
+- `turn(share)` and `phase(angle)`, which are exact amplitudes at a rational share of a turn.
+  Neither takes a symbolic angle.
+
+So `sin(unknown("u"))` was an error, and no exact `sin` of a symbolic angle existed. A15 cannot
+be stated, let alone shown.
+
+The design note `h5-mech-k7-a15.md` asks for a symbolic-angle atom, a sine and cosine pair, the
+circle, an addition step, endpoints from an exact turn, rate rows, and a link to the builtins.
+It also lists clause (U), that every point of the unit circle is `(cos t, sin t)`. That clause is
+not needed for the antiderivative and is left out.
+
+## Decision
+
+A symbolic angle is an ordinary unknown used with exact waves. The interface is:
+
+| Name | Meaning |
+| --- | --- |
+| `angle("u")` | an unknown angle in radians; the same as `unknown("u")`, named for reading |
+| `sin(x)`, `cos(x)` | exact waves when `x` is a symbolic angle, and the old inexact waves otherwise |
+| `pi_angle` | an exact angle `pi`, not the inexact `pi` |
+| `integer("k")` | a whole number, for a whole turn |
+| `whole_turn(k)` | the exact angle `2 pi k`, for a whole number or an `integer` |
+
+`sin` and `cos` of a symbolic angle make one exact atom for each, with a pointer to the other and
+to the angle. The atoms are constrained in three ways:
+
+- **The circle.** `s^2 + c^2 = 1`. At construction a `sin^2` is written as `1 - cos^2`, so a sine
+  that is left has power zero or one. The prover also offers the circle as a fact.
+- **Whole turns and half turns.** The checker and the prover evaluate a wave of `q pi` when `q`
+  is a whole number or a half, and a wave of a whole turn. Other rational shares stay atoms.
+- **The addition law.** `sin(a + b)` and `cos(a + b)` are expanded as the sum of products of the
+  waves of `a` and `b`. This happens when the formula is built, so it is arithmetic, not a new
+  step of proof.
+
+A rate is read by the chain rule: if the angle changes at `r` then `s` changes at `c r`, and `c`
+changes at `-s r`. `pi_angle` and a whole turn have no rate.
+
+Everything else is as it was. `show`, `given`, `using`, the written proof, and the checker's
+steps and rules have no new case. The checker knows the four new atom kinds, the circle when it
+settles a formula, and the rates of the two waves. Since `sin^2` is written as `1 - cos^2` by
+both the prover and the checker, a written proof never carries that step.
+
+## Why it is sound
+
+The trusted reading of an atom `sin(angle)` is the value of the sine at that angle, and the same
+for `cos`. All that the rules use is true of those values:
+
+- At every angle, the two values are real, and their squares add to one.
+- At a whole turn the sine is zero and the cosine is one; at a whole or half number of `pi`, the
+  values are the usual ones. No other share of `pi` is given a value.
+- The derivative of the pair is the chain rule at the angle.
+- The addition law is a theorem about the sine and cosine, so expanding with it cannot make a
+  false formula true.
+- A formula that the prover reaches from these facts is a polynomial consequence of them. A
+  polynomial identity that holds wherever `s^2 + c^2 = 1` holds is true of every real sine and
+  cosine.
+
+The prover does not refute a claim that contains a wave by trying a case. It did at first, and
+the try was wrong: it drew `s` and `c` as independent numbers, so it rejected
+`c = -1 / 3` with `s = 0`, which no angle can give. Case refutation is now skipped for a claim
+with a symbolic wave. This removes a way to say "false"; it adds no way to say "true". A claim
+that has a wave is shown only by the algebra above.
+
+The inexact `pi` is not changed and is not accepted where an exact angle is needed. Comparing an
+exact wave with an inexact number is an error, as any other exact and inexact comparison is.
+
+## What is not here
+
+- **Clause (U).** Nothing shows that every point of the unit circle is a wave of some angle.
+- **A double angle or a multiple.** `sin(2 * u)` is a new atom. It is not expanded to
+  `2 sin u cos u`, and nothing relates it to `sin u` except a sum in which it appears literally.
+- **Other exact shares of `pi`.** `sin(pi_angle / 6)` is an atom, not `1 / 2`. Only whole and
+  half multiples, and whole turns, have a value.
+- **Angles that are not sums of one unknown, one `pi`, or a whole turn.** A product, a root, or
+  a quotient is taken as one opaque base angle of its own.
+- **A search for a substitution.** The addition law splits the terms that are already there. It
+  does not look for a way to write an angle as a sum.
+
+## Consequences
+
+- `show(sin(u)**2 + cos(u)**2 == 1)`, `show(change(s, [(u, 1)]) == c)`,
+  `show(change(c, [(u, 1)]) == -s)`, `sin(sin(whole_turn(k)) == 0)`, and
+  `show(cos(whole_turn(k)) == 1)` all pass, with `u = angle("u")` and `k = integer("k")`.
+- A theorem about a symbolic wave writes the atom kinds `whole`, `pi`, `whole_turn`, `sin`, and
+  `cos`, and `certificates.py` checks it without the prover. A tampered value or circle is
+  refused.
+- `given(sin(u) == 1)` followed by `show(cos(u) == 0)` is not shown. That needs a sign or a
+  square argument that the search does not make; it is not a claim that the rule is incomplete
+  in a way that hides a false step.
+- The tests are in `tests/test_waves.py`. There are 12, including a direct checker test of the
+  circle, a whole-turn value, a tampered written proof, and a hand-written false claim that the
+  checker refuses.
