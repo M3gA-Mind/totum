@@ -25,7 +25,7 @@ from types import CodeType, FrameType
 from typing import Protocol
 
 from chemlean.errors import ChemError
-from chemlean.evidence import Evidence, Limit, assume, keep_shown, settle, use_theorem
+from chemlean.evidence import Evidence, Limit, assume, keep_shown, note, settle, use_theorem
 from chemlean.polynomials import (
     ONE,
     Monomial,
