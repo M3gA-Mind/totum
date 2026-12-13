@@ -771,8 +771,12 @@ def _rate_of(
         atom = waiting.pop()
         if atom not in seen:
             seen.add(atom)
-            waiting += _atoms_in(table.atoms[atom].of)
-            if table.atoms[atom].kind == "root":
+            one = table.atoms[atom]
+            if one.kind == "integral":
+                waiting += _atoms_in(one.value)
+            else:
+                waiting += _atoms_in(one.of)
+            if one.kind == "root":
                 # What the change of a root is divided by.
                 table.inverse({((table.made_of[atom].number, 1),): Fraction(1)})
     needed: set[int] = set()
