@@ -72,12 +72,14 @@ def test_the_program_that_specifies_mechanisms_proves_its_theorem() -> None:
     assert len(result.theorems) == 1
 
 
-def test_the_program_that_specifies_integrals_passes() -> None:
+def test_the_programs_that_specify_integrals_pass() -> None:
     page = (DOCS / "specs/integrals.md").read_text(encoding="utf-8")
-    (source,) = re.findall(r"^```python\n(.*?)^```", page, re.M | re.S)
-    result = check(source)
-    assert not result.problems, result.problems
-    assert not run(result)
+    sources = re.findall(r"^```python\n(.*?)^```", page, re.M | re.S)
+    assert sources
+    for source in sources:
+        result = check(source)
+        assert not result.problems, result.problems
+        assert not run(result)
 
 
 @pytest.mark.parametrize("source", README_PROGRAMS)
