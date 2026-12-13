@@ -298,8 +298,7 @@ assert left * left + right * right == 0
 
 - `turn(share)` is the point of a circle of size one at that share of the way around, so
   `turn(1 / 2)` is -1. The share is an exact number, and not an angle.
-- Adding, multiplying, and dividing them, also with whole numbers and fractions, stays exact.
-  Equality is a fact, and so is the order of real ones.
+- Adding, multiplying, and dividing them, also with whole numbers and fractions, stays exact; equality and the order of real ones are facts.
 - With a unit, a measured number, or anything that has an error, the result is a quantity or an
   amplitude with a bound, as everywhere else.
 - `matrices.root(x)` is the exact square root of a fraction. `sqrt(x)` still has a bound.
