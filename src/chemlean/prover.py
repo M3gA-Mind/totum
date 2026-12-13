@@ -1892,11 +1892,12 @@ def _wave_terms(
         cosine = Unknown(constant(_exact_wave("cos", key, share) or 0), {}, _PLAIN)
     else:
         sine, cosine = _wave_atoms(key, share)
-    other = _wave_terms(kind, rest)
+    other_sine = _wave_terms("sin", rest)
+    other_cosine = _wave_terms("cos", rest)
     if kind == "sin":
-        total = sine * _wave_terms("cos", rest) + cosine * other
+        total = sine * other_cosine + cosine * other_sine
     else:
-        total = cosine * _wave_terms("cos", rest) - sine * other
+        total = cosine * other_cosine - sine * other_sine
     _wave_angles[cache] = total
     return total
 
