@@ -811,6 +811,11 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             same = add(_multiply(alone, name.inverse), constant(1), -1)
             facts.append(_Fact(same, False, FromName(name, "one")))
             facts.append(_Fact(add({}, same, -1), False, FromName(name, "one turned")))
+        elif name.integral is not None:
+            # The fundamental theorem makes the integral its antiderivative at the ends.
+            gap = add(alone, name.integral.value, -1)
+            facts.append(_Fact(gap, False, FromName(name, "integral")))
+            facts.append(_Fact(add({}, gap, -1), False, FromName(name, "integral turned")))
         elif name.above is not None and name.number not in _now.moving:
             over_bound = add(alone, constant(name.above), -1)
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))
