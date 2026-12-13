@@ -3633,8 +3633,37 @@ def _all_that_fit(
     return found
 
 
+def _check_placement(placed: Placed, shown: Shown) -> None:
+    """Refuse to put a formula in for what is not a free number.
+
+    A sine, a cosine, pi, and a whole turn are not free: what is shown of one rests on what it is.
+    Neither is an angle whose wave the statement uses, as putting a number in for it would make a
+    wave stand for one that it was not shown of.
+    """
+    angles: set[int] = set()
+    for claim in (*shown.given, *shown.always):
+        for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
+            angle = name.wave_angle
+            if name.trig is not None and angle is not None:
+                angles |= {
+                    one.number
+                    for one in _all_names_in(angle.top, *(key.base for key in angle.below))
+                }
+    for number in placed.by:
+        name = _names[number]
+        if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
+            raise ChemError(
+                f"cannot put a formula in for {name.text}: it is not a free number"
+            )
+        if number in angles:
+            raise ChemError(
+                f"cannot put a formula in for {name.text}: it is the angle of a wave that is used"
+            )
+
+
 def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
     """What a statement about numbers says here. All that it was given has to be shown here."""
+    _check_placement(placed, shown)
     names = _unknowns_in(claim.of for claim in (*shown.given, *shown.always))
     bounds = _check_formulas(placed, names)
     needs = tuple(
