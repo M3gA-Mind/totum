@@ -78,7 +78,8 @@ draws the *angle* and works the waves out from it, so every case is one that an 
 A claim that fails in such a case is refused with that angle, as `sin(u) != 0` fails for
 `u = 0`. A `given` that no sampled angle meets is refused, rather than taken as true with
 anything following from it. Drawing an angle can miss one that meets the claims, so the prover
-may lose a proof; it cannot take a false case as true.
+may lose a proof; it cannot take a false case as true. A wave whose angle has an unread `pi` or
+whole turn in it is not judged by a case, since a nearby number cannot tell that angle from it.
 
 The inexact `pi` is not changed and is not accepted where an exact angle is needed. Comparing an
 exact wave with an inexact number is an error, as any other exact and inexact comparison is.
