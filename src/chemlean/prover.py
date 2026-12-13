@@ -2081,7 +2081,12 @@ def integral(
     if formula is None or parameter is None or first is None or last is None:
         raise ChemError("integral takes formulas for the antiderivative, parameter, and ends")
     name = _alone(parameter)
-    if name is None or name.square is not None or name.inverse is not None:
+    if (
+        name is None
+        or name.square is not None
+        or name.inverse is not None
+        or name.integral is not None
+    ):
         raise ChemError(f"the integral is over one unknown, such as u, and not {parameter}")
     if not _is_plain(formula):
         raise ChemError(
