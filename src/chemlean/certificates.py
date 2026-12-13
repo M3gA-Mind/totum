@@ -259,6 +259,12 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
                 return False
             last = max(others)
         parts, of = _by_power(a, last), atoms[last].of
+        if atoms[last].kind == "integral":
+            # The fundamental theorem makes the atom its value at the ends.
+            a = {}
+            for power, part in parts.items():
+                a = _add(a, _times(part, _power(atoms[last].value, power)))
+            continue
         if atoms[last].kind == "inverse":
             highest, a = max(parts), {}
             for power, part in parts.items():
