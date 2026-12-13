@@ -2204,7 +2204,12 @@ def _has_a_case(example: list[Claim]) -> bool:
         alone = ((names[0].number, 1),)
         if set(claim.of.top) - {alone, ONE}:
             raise ChemError(f"an example names one number at a time, as in x == 2, not '{claim}'")
-        case[names[0].number] = -claim.of.top.get(ONE, Fraction(0)) / claim.of.top[alone]
+        value = -claim.of.top.get(ONE, Fraction(0)) / claim.of.top[alone]
+        if names[0].whole and value.denominator != 1:
+            raise ChemError(
+                f"the example gives {names[0].text} the value {value}, which is not a whole number"
+            )
+        case[names[0].number] = value
     for name in _all_names_in(
         *(a for c in _now.given for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
