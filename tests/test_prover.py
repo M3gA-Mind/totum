@@ -1238,7 +1238,7 @@ def test_a_definite_integral_needs_a_parameter_that_changes_at_the_rate_one() ->
 
 
 def test_an_integral_antiderivative_may_not_depend_on_a_changing_name() -> None:
-    """st' = u and st at the end is 100: refused, because st would move along the integral."""
+    """st' = u, st(0) = 0, st(3) = 100: refused, because st would move along the integral."""
     u, st = unknown("u"), unknown("st")
     with pytest.raises(ChemError, match="may depend only on"):
         integral(st, [(u, 1), (st, u)], by=u, start=0, end=3)
