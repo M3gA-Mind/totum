@@ -21,6 +21,23 @@ assert area == exact("9/2")
 The assertion passes. The integrand is `change(u**2 / 2, [(u, 1)])`, which is `u`, and the value is
 `3**2 / 2 - 0**2 / 2`.
 
+A name other than the parameter may change along the integral. Give its rate and its value at both
+ends, as a list of pairs:
+
+```python
+from chemlean import *
+
+u, st = unknown("u"), unknown("st")
+F = u + st
+area = integral(
+    F, [(u, 1), (st, u)], by=u, start=0, end=3,
+    at_start=[(st, 0)], at_end=[(st, exact("9/2"))],
+)
+assert area == exact("15/2")
+```
+
+`st` changes at the rate `u`, so its value at `3` is `9/2`. The value is `F(3, 9/2) - F(0, 0)`.
+
 ## What it checks
 
 The atom is a certificate, not an axiom. The checker reads all of these:
