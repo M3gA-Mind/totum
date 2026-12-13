@@ -217,7 +217,7 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     for atom in _atoms_in(antiderivative):
         _ask(
             atom == by or atom not in changing,
-            "the antiderivative may depend only on the parameter and names fixed along the integral",
+            "the antiderivative may depend only on the parameter and names fixed along it",
         )
     for one in (*at_from.values(), *at_to.values()):
         _ask(
