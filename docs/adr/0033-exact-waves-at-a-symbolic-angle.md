@@ -91,6 +91,9 @@ exact wave with an inexact number is an error, as any other exact and inexact co
   a quotient is taken as one opaque base angle of its own.
 - **A search for a substitution.** The addition law splits the terms that are already there. It
   does not look for a way to write an angle as a sum.
+- **A reach.** `reaches` refuses a statement with a whole number, an exact angle, or a wave. Its
+  tubes are checked for unknowns, roots, and inverses, and the wave would need a rule of its own.
+  A later change may add one.
 
 ## Consequences
 
