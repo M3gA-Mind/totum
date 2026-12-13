@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
-from math import isqrt
+from math import comb, isqrt
 from types import CodeType, FrameType
 from typing import Protocol
 
