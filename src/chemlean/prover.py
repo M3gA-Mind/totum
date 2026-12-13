@@ -541,7 +541,7 @@ def _names_in(*polynomials: Polynomial) -> list[_Name]:
 
 
 def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
-    """Every name in them, with those that a root hides."""
+    """Every name in them, with those that a root or an integral hides."""
     found: dict[int, _Name] = {}
     waiting = list(polynomials)
     while waiting:
@@ -549,6 +549,12 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
             if name.number not in found:
                 found[name.number] = name
                 waiting += [a for a in (name.square, name.inverse) if a is not None]
+                if name.integral is not None:
+                    one = name.integral
+                    waiting += [one.of, one.antiderivative, one.value]
+                    waiting += [u.top for u in one.rates.values()]
+                    waiting += [u.top for u in one.at_from.values()]
+                    waiting += [u.top for u in one.at_to.values()]
     return list(found.values())
 
 
