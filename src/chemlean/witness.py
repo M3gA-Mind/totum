@@ -98,29 +98,31 @@ class _Table:
         if name.inverse is not None:
             return self.inverse(name.inverse, name.squared)
         if name.trig is not None:
-            key = name.number
+            key: object = name.number
             if key not in self._names:
-                angle = self.formula(name.wave_angle)
+                wave_angle = name.wave_angle
+                assert wave_angle is not None
+                angle = self.formula(wave_angle)
                 atom = self._new(Atom(name.trig, of=angle), name)
                 self._names[key] = atom
             return self._names[key]
         if name.pi_symbol:
             if "pi" not in self._names:
-                self._names["pi"] = self._new(Atom("pi"), name)  # type: ignore[index]
-            return self._names["pi"]  # type: ignore[index]
+                self._names["pi"] = self._new(Atom("pi"), name)
+            return self._names["pi"]
         if name.whole:
             key = ("whole", name.number)
             if key not in self._names:
                 atom = self._new(Atom("whole", name=name.text), name)
-                self._names[key] = atom  # type: ignore[index]
-            return self._names[key]  # type: ignore[index]
+                self._names[key] = atom
+            return self._names[key]
         if name.whole_turn:
             key = ("whole_turn", name.number)
             if key not in self._names:
                 of = self.polynomial(name.whole_turn_of or {})
                 atom = self._new(Atom("whole_turn", of=of), name)
-                self._names[key] = atom  # type: ignore[index]
-            return self._names[key]  # type: ignore[index]
+                self._names[key] = atom
+            return self._names[key]
         if name.number not in self._names:
             if name.square is not None:
                 atom = self._new(Atom("root", of=self.polynomial(name.square)), name)
