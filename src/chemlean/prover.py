@@ -266,7 +266,9 @@ class Unknown(OwnArithmetic):
         self.everywhere = everywhere and self._has_sure_roots()
         # The same formula as the sum that it was written as, which shows a search what belongs
         # together: 1 / a - 1 / b rather than (b - a) / (a b).
-        self.pieces: _Pieces = {frozenset(below.items()): top} if pieces is None else pieces
+        self.pieces: _Pieces = (
+            {frozenset(below.items()): self.top} if pieces is None else pieces
+        )
         self.made_of: tuple[Unknown, int] | None = None  # What it was made a power of.
         self.shape: Shape | None = None
         """How it was written, as a guide for `monotone.py`. A formula's meaning is its top and
