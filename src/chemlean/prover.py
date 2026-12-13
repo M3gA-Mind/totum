@@ -1659,8 +1659,17 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
 
     A wave of a symbolic angle is not drawn as a number on its own, as it must obey the circle.
     Its angle is drawn instead, and the wave is worked out from it, so every case is one that an
-    angle could give.
+    angle could give. A wave of an angle with `pi` or a whole turn in it is left out, as a number
+    cannot tell that angle from one very near it.
     """
+    for claim in claims:
+        for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
+            angle = name.wave_angle
+            if name.trig is None or angle is None:
+                continue
+            inside = _all_names_in(angle.top, *(key.base for key in angle.below))
+            if any(one.pi_symbol or one.whole_turn for one in inside):
+                return None
     names = [
         name
         for name in _all_names_in(
