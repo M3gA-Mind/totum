@@ -199,6 +199,19 @@ class _Table:
             if atom.kind == "unknown":
                 above = {} if atom.above is None else {"above": str(atom.above)}
                 found.append({"name": atom.name, **above})
+            elif atom.kind == "integral":
+                found.append(
+                    {
+                        "integral": {
+                            "of": _data(atom.of),
+                            "by": atom.by,
+                            "antiderivative": _data(atom.antiderivative),
+                            "rates": [[n, _data(of)] for n, of in sorted(atom.rates.items())],
+                            "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
+                            "at_to": [[n, _data(of)] for n, of in sorted(atom.at_to.items())],
+                        }
+                    }
+                )
             else:
                 found.append({atom.kind: _data(atom.of)})
         return found
