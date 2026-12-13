@@ -1627,7 +1627,13 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
     Each name is drawn from a few sizes. If that finds nothing, some more tries read the claims:
     a name that they hold between two numbers is taken from there, and one that an equality
     settles is worked out from the others. `_is_met` judges each case, however it was made.
+
+    A wave of a symbolic angle is not drawn as a number on its own, as it must obey the circle.
+    A claim with one is not judged in cases here: the search shows it, or `_not_shown` says that
+    it could not.
     """
+    if any(_has_symbolic_waves(claim.of) for claim in claims):
+        return None
     names = [
         name
         for name in _all_names_in(
