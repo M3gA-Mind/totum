@@ -168,6 +168,27 @@ def a_sine_that_rises():
     assert certificates.check(data).problems
 
 
+def test_a_reach_refuses_a_wave() -> None:
+    statement = certificates.Statement(
+        rule="reaches",
+        atoms=[
+            certificates.Atom("unknown", "u"),
+            certificates.Atom("sin", of={((0, 1),): Fraction(1)}),
+        ],
+        given=[],
+        always=[],
+        start=[],
+        throughout=[],
+        goal=[(">", {((1, 1),): Fraction(1)})],
+        rates={0: {}},
+        fixed=set(),
+    )
+    with pytest.raises(certificates.Refused, match="reach has no"):
+        certificates._check_reaches(
+            statement, {"many": 1, "most": [0, 0, 0], "bits": 0, "steps": []}, []
+        )
+
+
 def test_the_checker_refuses_a_wave_that_is_not_zero() -> None:
     def by_hand(atoms: list[Any], goal: list[Any]) -> dict[str, Any]:
         return {
