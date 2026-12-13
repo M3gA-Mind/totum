@@ -189,13 +189,15 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
 
     - Let i be one over D. Times a power of D, which is not zero, each power of i is one of D.
     - Let r be the root of p. Then r^2 is p, so what is left is A + B r. It is zero if A and B are.
+    - A sine squared and its cosine squared are one, and a wave of a whole turn is known.
     - What is left is a polynomial in unknowns, which is zero if it has no terms.
     """
+    a = _settle_waves(atoms, a)
     while a:
         last = max(_atoms_in(a), default=None)
-        if last is None or atoms[last].kind == "unknown":
+        if last is None or atoms[last].kind in _OPAQUE:
             # All that are left are unknowns, as each other atom comes after one that it is made of.
-            others = [atom for atom in _atoms_in(a) if atoms[atom].kind != "unknown"]
+            others = [atom for atom in _atoms_in(a) if atoms[atom].kind not in _OPAQUE]
             if not others:
                 return False
             last = max(others)
@@ -214,6 +216,91 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
                 return False
             a = even
     return True
+
+
+_OPAQUE = frozenset(("unknown", "pi", "whole", "whole_turn", "sin", "cos"))
+
+
+def _exact_wave(atoms: Sequence[Atom], atom: int) -> Fraction | None:
+    """The exact value of a sine or cosine, when its angle is a known one, or `None`."""
+    one = atoms[atom]
+    if not one.of:
+        return Fraction(0 if one.kind == "sin" else 1)
+    if len(one.of) != 1:
+        return None
+    [(monomial, number)] = one.of.items()
+    powers = dict(monomial)
+    if len(powers) != 1:
+        return None
+    (base, power), = powers.items()
+    if power != 1:
+        return None
+    if atoms[base].kind == "whole_turn" and number.denominator == 1:
+        return Fraction(0 if one.kind == "sin" else 1)
+    if atoms[base].kind != "pi" or number.denominator not in (1, 2):
+        return None
+    quarter = number % 2
+    if quarter == 0:
+        return Fraction(0 if one.kind == "sin" else 1)
+    if quarter == 1:
+        return Fraction(0 if one.kind == "sin" else -1)
+    if quarter == Fraction(1, 2):
+        return Fraction(1 if one.kind == "sin" else 0)
+    if quarter == Fraction(3, 2):
+        return Fraction(-1 if one.kind == "sin" else 0)
+    return None
+
+
+def _settle_waves(atoms: Sequence[Atom], a: Polynomial) -> Polynomial:
+    """Find what the circle and the whole turns make of a formula, and take every sine down.
+
+    A sine squared is one less the cosine squared, so a sine that is left has power zero or one.
+    A wave of a whole turn is 0 or 1, and a wave of a whole or half number of pi is known too.
+    """
+    while True:
+        for atom, one in enumerate(atoms):
+            if atom not in _atoms_in(a) or one.kind not in ("sin", "cos"):
+                continue
+            value = _exact_wave(atoms, atom)
+            if value is not None:
+                a = _put_atoms(a, {atom: _number(value)}, keep=True)
+                break
+        else:
+            pairs: dict[object, dict[str, int]] = {}
+            for atom, one in enumerate(atoms):
+                if one.kind in ("sin", "cos"):
+                    pairs.setdefault(frozenset(one.of.items()), {})[one.kind] = atom
+            for pair in pairs.values():
+                sine, cosine = pair.get("sin"), pair.get("cos")
+                if sine is None or cosine is None or sine not in _atoms_in(a):
+                    continue
+                if max(_by_power(a, sine)) < 2:
+                    continue
+                a = _take_down_sines(a, sine, cosine)
+                break
+            else:
+                return a
+
+
+def _take_down_sines(a: Polynomial, sine: int, cosine: int) -> Polynomial:
+    """Replace `sin^2` by `1 - cos^2` wherever it appears."""
+    total: Polynomial = {}
+    for monomial, number in a.items():
+        powers = dict(monomial)
+        power = powers.pop(sine, 0)
+        if power < 2:
+            total = _add(total, {monomial: number})
+            continue
+        for taken in range(power // 2 + 1):
+            made = dict(powers)
+            if power % 2:
+                made[sine] = 1
+            if taken:
+                made[cosine] = made.get(cosine, 0) + 2 * taken
+            key = tuple(sorted(made.items()))
+            size = number * comb(power // 2, taken) * (-1) ** taken
+            total[key] = total.get(key, Fraction(0)) + size
+    return {monomial: number for monomial, number in total.items() if number}
 
 
 def _change(
