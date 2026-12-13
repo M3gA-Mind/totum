@@ -664,6 +664,18 @@ _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonze
 _STEPS |= {"square", "use", "kept"}
 
 _FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
+_KIND_WORDS = {
+    "pi": "angle pi",
+    "whole": "whole number",
+    "whole_turn": "whole turn",
+    "sin": "sine",
+    "cos": "cosine",
+}
+
+
+def _in_words(kind: str) -> str:
+    """An atom's kind as a sentence says it."""
+    return _KIND_WORDS[kind]
 
 
 def _atom_key(atoms: Sequence[Atom], atom: int) -> str:
