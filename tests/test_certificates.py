@@ -922,7 +922,19 @@ def test_takes_a_definite_integral_from_the_fundamental_theorem() -> None:
     assert not certificates.check(data).problems
 
 
+def test_an_integral_changes_with_a_value_at_its_end() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u, t = unknown("u"), unknown("t")
+            area = integral(t * u, [(u, 1)], by=u, start=0, end=1)
+            return lasts([(u, 1), (t, 1)], always=[area - t > -1])
+        """)
+    assert not certificates.check(data).problems
+
+
 def test_takes_the_turn_integral_the_five_nearest_parents_need() -> None:
+    """int_0^{2 pi} (1 + a cos u + b sin u) du = 2 pi, with st and ct the declared sine and cosine.
 
     A06 only checks the algebraic rate identity; that st and ct are the sine and cosine of u is
     A15, and the endpoint values are given. This is the route to i01a, i06a, i07a, i08a, and i11a.
