@@ -1945,6 +1945,18 @@ def _exact_wave(kind: str, key: tuple[object, ...], share: Fraction) -> Fraction
     return None
 
 
+def _whole_turn_name(k: _Name) -> _Name:
+    """The exact angle `2 pi k` for a whole number named k, made once."""
+    with _new_waves:
+        found = _whole_turn_names.get(k.number)
+        if found is None:
+            found = _named(f"2 pi * {k.text}", _PLAIN)
+            found.whole_turn = True
+            found.whole_turn_of = {((k.number, 1),): Fraction(1)}
+            _whole_turn_names[k.number] = found
+        return found
+
+
 def _wave_atoms(key: tuple[object, ...], share: Fraction) -> tuple[Unknown, Unknown]:
     """The sine and cosine of a base angle, as exact names, made once."""
     cache = (key, share)
