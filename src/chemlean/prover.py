@@ -189,16 +189,6 @@ def _has_waves(a: Polynomial) -> bool:
     return _any_waves and any(_names[atom].trig is not None for one in a for atom, _ in one)
 
 
-def _has_symbolic_waves(formula: "Unknown") -> bool:
-    """Whether a formula holds a wave of a symbolic angle, an exact pi, or a whole turn."""
-    if not _any_waves:
-        return False
-    return any(
-        name.trig is not None or name.pi_symbol or name.whole_turn
-        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
-    )
-
-
 def _reduce_waves(a: Polynomial) -> Polynomial:
     """Replace every `sin(t)^2` by `1 - cos(t)^2`, so that the circle is already a fact.
 
