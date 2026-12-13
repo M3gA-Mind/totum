@@ -118,7 +118,7 @@ class _Table:
             return self._names[name.number]
         one = name.integral
         assert one is not None
-        # Each atom that the integral is made of must come first, as the checker reads them in order.
+        # Each atom that the integral is made of comes first, as the checker reads them in order.
         by = self.name(one.by)
         of = self.polynomial(one.of)
         antiderivative = self.polynomial(one.antiderivative)
