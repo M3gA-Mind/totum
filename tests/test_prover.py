@@ -1232,7 +1232,7 @@ def test_a_definite_integral_needs_a_parameter_that_changes_at_the_rate_one() ->
 
 def test_every_name_that_changes_needs_a_value_at_both_ends() -> None:
     u, st = unknown("u"), unknown("st")
-    with pytest.raises(ChemError, match="has no value at an end"):
+    with pytest.raises(ChemError, match="a value at both ends"):
         integral(u + st, [(u, 1), (st, u)], by=u, start=0, end=3, at_start=[], at_end=[])
 
 
