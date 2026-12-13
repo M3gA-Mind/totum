@@ -1531,6 +1531,7 @@ def _solves(what: Atom, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]) 
     over r + g.
     """
     one = tube.one
+    _ask(what.kind in ("root", "inverse"), "a tube is only for a root or one over something")
     guess, of = Tube(tube.terms, 0, one), _value(what.of, tubes, most)
     if what.kind == "inverse":
         below = max(of.least(), Tube({}, 0, one).plus(of, -1).least())
