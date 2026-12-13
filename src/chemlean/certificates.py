@@ -1440,6 +1440,10 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     _ask(whole and len(most) == 3 and most[2] <= many, "the size of the tubes is not given")
     one = 1 << bits
     n = len(s.atoms)
+    _ask(
+        all(what.kind in ("unknown", "root", "inverse") for what in s.atoms),
+        "a reach has no whole number, exact angle, or wave",
+    )
     unknowns = {atom for atom, what in enumerate(s.atoms) if what.kind == "unknown"}
     _ask(unknowns <= s.rates.keys() | s.fixed, "an unknown has no rate, and is not fixed")
     _ask(not _unknowns(s.atoms, *(of for _, of in s.given)) & s.rates.keys(), "it moves")
