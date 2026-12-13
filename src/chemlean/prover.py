@@ -2013,37 +2013,24 @@ def integral(
     by: object,
     start: object,
     end: object,
-    at_start: object = (),
-    at_end: object = (),
 ) -> Unknown:
-    """A definite integral: how fast `antiderivative` changes, from `start` to `end`.
+    """A definite integral: how fast `antiderivative` changes as `by` runs from `start` to `end`.
 
-    This is the fundamental theorem of calculus, part 2. The value is the antiderivative at the
-    end, less it at the start. It takes an *exhibited* antiderivative and the rates of the names
-    that change, because the rule is:
+    This is the fundamental theorem of calculus, part 2:
 
         integral_a^b F' du = F(b) - F(a).
 
-    `by` is the parameter, and it changes at the rate 1. Every other name that changes is given
-    its value at each end, as in
+    `by` is the parameter and changes at the rate 1. The antiderivative may depend only on `by` and
+    on names that do not change along the integral. Every other name is held fixed, so there is no
+    path to choose. The value is `F(end) - F(start)`, with those fixed names left as they are.
 
-        u, st, ct = unknown("u"), unknown("st"), unknown("ct")
-        F = u + st
-        area = integral(F, [(u, 1), (st, ct)], by=u, start=0, end=2,
-                        at_start=[(st, 0)], at_end=[(st, 1)])
-
-    Here the integrand is `change(F, rates)`, which is `1 + ct`. A name with no rate is constant.
-    The rate of the antiderivative along the rates must be the integrand; that is the heart of
-    what is checked. That the names really are functions of `by`, with those rates, is the join
-    that supplies them, such as the sine and cosine of an angle (A15 in the three-body work).
-
-    An integral is only accepted for polynomials in unknowns, on rates that are polynomials and
-    at ends that are polynomials. Roots and fractions would need a proof that they are continuous
-    on the whole interval, which the language cannot state. An end may not be a name that changes
-    along the integral. A name in the value that moves in the surrounding motion still changes the
-    integral, at the rate of the value. An integral can be compared with other formulas, and the
-    fundamental theorem gives its value wherever it is used. It cannot yet be put in for another
-    name, or used by another theorem.
+    An integral is only accepted for polynomials in unknowns, on rates that are polynomials, and at
+    ends that are polynomials. Roots and fractions would need a proof that they are continuous on the
+    whole interval, which the language cannot state. A name that changes along the integral may not
+    be in the antiderivative: its path would change the value. A name fixed along the integral may
+    move in the surrounding motion, and then the integral moves with it, at the rate of the value.
+    An integral can be compared with other formulas, and the fundamental theorem gives its value
+    wherever it is used. It cannot yet be put in for another name, or used by another theorem.
     """
     formula = _formula(antiderivative)
     parameter = _formula(by)
@@ -2080,6 +2067,14 @@ def integral(
             raise ChemError("a rate in an integral has to be a polynomial in unknowns")
     if first.dimension != name.dimension or last.dimension != name.dimension:
         raise ChemError(f"the ends of the integral have another unit than {name.text}")
+    # A name that changes along the integral would make the value depend on its path.
+    for inner in _all_names_in(formula.top):
+        if inner.number != name.number and inner.number in changing and changing[inner.number].top:
+            raise ChemError(
+                f"the antiderivative may depend only on {name.text} and names fixed along the "
+                f"integral, not {inner.text}"
+            )
+    # The ends of the parameter are fixed along the integral, and may not be the parameter itself.
     for value, word in ((first, "start"), (last, "end")):
         for inner in _all_names_in(value.top):
             if inner.number in changing and changing[inner.number].top:
@@ -2087,15 +2082,8 @@ def integral(
                     f"the {word} of an integral has to be a value that does not change, "
                     f"not {inner.text}"
                 )
-    from_end = _end_values(at_start, "at_start", changing, name)
-    to_end = _end_values(at_end, "at_end", changing, name)
-    if set(from_end) != set(to_end):
-        raise ChemError("give each name that changes a value at both ends")
-    for atom, rate in changing.items():
-        if rate.top and atom != name.number and atom not in from_end:
-            raise ChemError(f"give {_names[atom].text} a value at both ends")
-    from_end[name.number] = first
-    to_end[name.number] = last
+    from_end = {name.number: first}
+    to_end = {name.number: last}
     integrand = formula.change(changing)
     if not _is_plain(integrand):
         raise ChemError("the integrand is not a polynomial in unknowns")
@@ -2107,8 +2095,8 @@ def integral(
         _key(integrand.top),
         tuple(sorted((atom, _key(rate.top)) for atom, rate in changing.items())),
         name.number,
-        tuple(sorted((atom, _key(at.top)) for atom, at in from_end.items())),
-        tuple(sorted((atom, _key(at.top)) for atom, at in to_end.items())),
+        _key(first.top),
+        _key(last.top),
     )
     if key not in _integrals:
         _integrals[key] = _named(
