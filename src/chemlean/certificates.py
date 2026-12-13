@@ -212,6 +212,11 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
             all(atoms[atom].kind == "unknown" for atom in _atoms_in(one)),
             "an integral is only of polynomials in unknowns",
         )
+    for one in (*at_from.values(), *at_to.values()):
+        _ask(
+            _atoms_in(one).isdisjoint(changing),
+            "the ends of an integral are values of names that do not change",
+        )
     needed: set[int] = set()
     change = _change(atoms, antiderivative, rates, needed)
     _ask(
