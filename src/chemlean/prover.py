@@ -257,6 +257,11 @@ class Unknown(OwnArithmetic):
         root may be left only in what the formula is divided by.
         """
         self.top, self.below, self.dimension = top, below, dimension
+        if _has_waves(top):
+            # A sine squared is one less a cosine squared. Do it here, so that every formula,
+            # and every proof about one, already holds the circle at a symbolic angle.
+            self.top = _reduce_waves(top)
+            pieces = None
         self.never_negative = never_negative
         self.everywhere = everywhere and self._has_sure_roots()
         # The same formula as the sum that it was written as, which shows a search what belongs
