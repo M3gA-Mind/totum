@@ -440,6 +440,10 @@ class _Writer:
         atom = self.table.name(why.name)
         formula = self.table.polynomial(fact.of)
         self.let_exist(_atoms_in(formula), given)
+        if why.says in ("integral", "integral turned"):
+            same = self.integral_step(atom, given)
+            number = "1" if why.says == "integral" else "-1"
+            return self.add("sum", ">=", _data(formula), [[number, [same], []]])
         if why.says in ("one", "one turned"):
             return self.add("sum", ">=", _data(formula), [])
         if why.name.inverse is not None:
