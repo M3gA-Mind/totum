@@ -413,7 +413,12 @@ class Run:
     def _let_exist(self, atoms: set[int]) -> None:
         for atom in atoms - self.exist:
             self.exist.add(atom)
-            self._let_exist(_atoms_in(self.atoms[atom].of))
+            one = self.atoms[atom]
+            if one.kind == "integral":
+                # What it is in the state is its value, not how that value was checked.
+                self._let_exist(_atoms_in(one.value))
+            else:
+                self._let_exist(_atoms_in(one.of))
 
     def _moving(self) -> None:
         """A motion obeys its rates, so all that is in them has a value at every moment."""
