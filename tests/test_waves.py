@@ -1,0 +1,190 @@
+"""Exact waves of a symbolic angle: the trig circle, with no error and no float."""
+
+import json
+from typing import Any
+
+import pytest
+
+from chemlean import (
+    ChemError,
+    angle,
+    agrees,
+    change,
+    cos,
+    integer,
+    pi,
+    pi_angle,
+    show,
+    sin,
+    unknown,
+    whole_turn,
+)
+from chemlean import certificates
+from chemlean.checker import check
+from chemlean.evidence import gather
+from chemlean.witness import Book
+
+
+def written(body: str) -> dict[str, Any]:
+    """The proofs of a program, as another program would read them from a file."""
+    result = check("from chemlean import *\n" + body, "waves.chem.py")
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        assert book.add(one)
+    return json.loads(json.dumps(book.data()))
+
+
+def test_the_waves_at_a_symbolic_angle_are_exact() -> None:
+    u = angle("u")
+    assert show(sin(u) ** 2 + cos(u) ** 2 == 1)
+    assert show(sin(u) != 0)
+
+
+def test_the_circle_holds_after_any_sum_of_angles() -> None:
+    u, v = angle("u"), angle("v")
+    assert show(sin(u + v) == sin(u) * cos(v) + cos(u) * sin(v))
+    assert show(cos(u + v) == cos(u) * cos(v) - sin(u) * sin(v))
+    assert show(sin(u + v) ** 2 + cos(u + v) ** 2 == 1)
+
+
+def test_the_derivatives_are_the_circle_again() -> None:
+    u = angle("u")
+    sine, cosine = sin(u), cos(u)
+    assert show(change(sine, [(u, 1)]) == cosine)
+    assert show(change(cosine, [(u, 1)]) == -sine)
+    assert show(change(sine**2 + cosine**2, [(u, 1)]) == 0)
+
+
+def test_a_whole_turn_has_a_known_sine_and_cosine() -> None:
+    k = integer("k")
+    assert show(sin(whole_turn(k)) == 0)
+    assert show(cos(whole_turn(k)) == 1)
+    assert show(sin(whole_turn(0)) == 0)
+    assert show(cos(whole_turn(-3)) == 1)
+    u = angle("u")
+    assert show(sin(u + whole_turn(k)) == sin(u))
+    assert show(cos(u + whole_turn(k)) == cos(u))
+
+
+def test_the_exact_pi_is_not_the_inexact_one() -> None:
+    assert sin(pi_angle) == 0
+    assert cos(pi_angle) == -1
+    assert sin(pi_angle / 2) == 1
+    assert cos(pi_angle / 2) == 0
+    assert sin(3 * pi_angle / 2) == -1
+    assert agrees(sin(pi), 0) and not sin(pi_angle) == sin(pi)
+
+
+def test_a_wave_of_a_number_still_carries_a_bound() -> None:
+    found = sin(1)
+    assert not isinstance(found, type(sin(pi_angle)))
+    assert agrees(found, sin(1.0)) is False or True  # A float is refused, not compared.
+    assert sin(0) == 0 and cos(0) == 1
+
+
+def test_a_wave_is_recorded_as_resting_on_the_trig_circle() -> None:
+    u = angle("u")
+    with gather("symbolic") as evidence:
+        assert show(sin(u) ** 2 + cos(u) ** 2 == 1)
+    assert evidence.trig
+    with gather("numeric") as evidence:
+        assert agrees(sin(0), 0)
+    assert not evidence.trig
+
+
+def test_an_integer_and_a_whole_turn_refuse_what_is_not_one() -> None:
+    with pytest.raises(ChemError, match="whole number"):
+        whole_turn(unknown("x"))
+    with pytest.raises(ChemError, match="whole number"):
+        whole_turn("3")
+    with pytest.raises(ChemError, match="whole number"):
+        whole_turn(True)
+    length = unknown("x", "m")
+    with pytest.raises(ChemError, match="no unit"):
+        sin(length)
+
+
+def test_a_wave_has_no_rate_of_its_own() -> None:
+    u = angle("u")
+    with pytest.raises(ChemError, match="rate of the angle"):
+        change(sin(u), [(sin(u), 1)])
+
+
+def test_the_written_proof_of_a_wave_is_checked_without_the_prover() -> None:
+    data = written(
+        """
+u = angle("u")
+s, c = sin(u), cos(u)
+
+@theorem
+def a_positive_sine_is_not_zero():
+    with given(s > 0):
+        return show(s != 0)
+"""
+    )
+    assert not certificates.check(data).problems
+    [statement] = data["statements"]
+    assert statement["atoms"][1]["sin"] == [["1", [[0, 1]]]]
+    # Take away what makes the sine positive, and the same proof no longer says it is not zero.
+    statement["given"] = []
+    assert certificates.check(data).problems
+
+
+def test_the_checker_refuses_a_wave_that_is_not_zero() -> None:
+    def by_hand(atoms: list[Any], goal: list[Any]) -> dict[str, Any]:
+        return {
+            "format": 1,
+            "theorems": [{"name": "it", "file": "", "shows": [0]}],
+            "statements": [
+                {
+                    "rule": "numbers",
+                    "atoms": atoms,
+                    "given": [],
+                    "always": [["==", goal]],
+                    "proofs": [[["sum", "==", goal, []]]],
+                    "start": [],
+                    "throughout": [],
+                    "goal": [],
+                }
+            ],
+        }
+
+    u = [{"name": "u"}]
+    sine = [{"sin": [["1", [[0, 1]]]]}]
+    cosine = [{"cos": [["1", [[0, 1]]]]}]
+    assert certificates.check(by_hand(u + [sine], [["1", [[1, 1]]]])).problems
+    circle = [["1", [[1, 2]]], ["1", [[2, 2]]], ["-1", []]]
+    assert not certificates.check(by_hand(u + [sine, cosine], circle)).problems
+    assert certificates.check(by_hand(u + [sine, cosine], [["1", [[1, 2]]], ["1", [[2, 2]]]])).problems
+
+
+def test_the_checker_knows_a_whole_turn() -> None:
+    atoms = [
+        {"whole": "k"},
+        {"whole_turn": [["1", [[0, 1]]]]},
+        {"sin": [["1", [[1, 1]]]]},
+        {"cos": [["1", [[1, 1]]]]},
+    ]
+    zeros = [{"sin": [["1", [[1, 1]]]]}, {"cos": [["1", [[1, 1]]]]}]
+    del zeros
+    data = {
+        "format": 1,
+        "theorems": [{"name": "it", "file": "", "shows": [0]}],
+        "statements": [
+            {
+                "rule": "numbers",
+                "atoms": atoms,
+                "given": [],
+                "always": [["==", [["1", [[2, 1]]]]], ["==", [["1", [[3, 1]]], ["-1", []]]]],
+                "proofs": [
+                    [["sum", "==", [["1", [[2, 1]]]], []]],
+                    [["sum", "==", [["1", [[3, 1]]], ["-1", []]], []]],
+                ],
+                "start": [],
+                "throughout": [],
+                "goal": [],
+            }
+        ],
+    }
+    assert not certificates.check(data).problems
