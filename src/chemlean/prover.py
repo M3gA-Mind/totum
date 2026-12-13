@@ -221,6 +221,7 @@ def _reduce_waves(a: Polynomial) -> Polynomial:
                 total[monomial] = total.get(monomial, Fraction(0)) + number
         if not change:
             return total
+        note(trig=True)
         current = {monomial: number for monomial, number in total.items() if number}
 
 
