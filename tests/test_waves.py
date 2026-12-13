@@ -79,7 +79,6 @@ def test_the_exact_pi_is_not_the_inexact_one() -> None:
 def test_a_wave_of_a_number_still_carries_a_bound() -> None:
     found = sin(1)
     assert not isinstance(found, type(sin(pi_angle)))
-    assert agrees(found, sin(1.0)) is False or True  # A float is refused, not compared.
     assert sin(0) == 0 and cos(0) == 1
 
 
