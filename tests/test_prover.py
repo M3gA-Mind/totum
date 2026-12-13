@@ -1239,9 +1239,15 @@ def test_every_name_that_changes_needs_a_value_at_both_ends() -> None:
 def test_the_ends_of_an_integral_are_given_for_every_changing_name() -> None:
     u, st = unknown("u"), unknown("st")
     area = integral(
-        u + st, [(u, 1), (st, u)], by=u, start=0, end=3, at_start=[(st, 0)], at_end=[(st, 3)]
+        u + st,
+        [(u, 1), (st, u)],
+        by=u,
+        start=0,
+        end=3,
+        at_start=[(st, 0)],
+        at_end=[(st, exact("9/2"))],
     )
-    assert show(area == 6)
+    assert show(area == exact("15/2"))
 
 
 def test_an_integral_is_only_of_plain_polynomials() -> None:
