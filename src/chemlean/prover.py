@@ -3956,7 +3956,9 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown]) -> Unknown:
     if name.trig is not None and name.wave_angle is not None:
         angle = name.wave_angle
         if _mentions(angle, by):
-            return wave(_replaced(angle, by), name.trig)
+            put = wave(_replaced(angle, by), name.trig)
+            assert put is not None
+            return put
     alone = Unknown(
         {((name.number, 1),): Fraction(1)}, {}, _PLAIN, name.square is not None, None, name.sure
     )
