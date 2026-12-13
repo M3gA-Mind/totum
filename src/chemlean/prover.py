@@ -866,16 +866,23 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
     for claim in _now.given:
         facts += claim.facts(split)
     names = _all_names_in(*about, *(fact.of for fact in facts))
+    circled: set[frozenset[int]] = set()
     for name in names:
         alone: Polynomial = {((name.number, 1),): Fraction(1)}
-        if name.trig == "sin" and name.partner is not None:
+        if name.trig is not None and name.partner is not None:
+            # Either wave of the angle may be the one that a claim is about, so the circle is
+            # offered from both, and once for the pair.
             other = _names[name.partner]
-            circle = add(
-                {((name.number, 2),): Fraction(1), ((other.number, 2),): Fraction(1)},
-                constant(1),
-                -1,
-            )
-            facts.append(_Fact(circle, False, FromCircle(name, other)))
+            pair = frozenset((name.number, other.number))
+            if pair not in circled:
+                circled.add(pair)
+                sine, cosine = (name, other) if name.trig == "sin" else (other, name)
+                circle = add(
+                    {((sine.number, 2),): Fraction(1), ((cosine.number, 2),): Fraction(1)},
+                    constant(1),
+                    -1,
+                )
+                facts.append(_Fact(circle, False, FromCircle(sine, cosine)))
         elif name.square is not None:
             facts.append(_Fact(alone, False, FromName(name, "sign")))
         elif name.inverse is not None:
