@@ -739,7 +739,14 @@ def _rate_of(
         atom = waiting.pop()
         if atom not in seen:
             seen.add(atom)
-            waiting += _atoms_in(table.atoms[atom].of)
+            one = table.atoms[atom]
+            waiting += _atoms_in(one.of)
+            if one.kind in ("sin", "cos"):
+                # The rate of a wave needs the other wave of its angle, which may not be used
+                # anywhere else in this statement. Put it in the table before the rate is read.
+                made = table.made_of[atom]
+                assert isinstance(made, _Name) and made.partner is not None
+                table.name(_names[made.partner])
             if table.atoms[atom].kind == "root":
                 # What the change of a root is divided by.
                 table.inverse({((table.made_of[atom].number, 1),): Fraction(1)})
