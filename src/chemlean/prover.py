@@ -1509,6 +1509,11 @@ class Claim:
 
     def proof(self, hints: Sequence[Polynomial] = (), quickly: bool = False) -> Proof | None:
         """A proof that covers every case, if one was found."""
+        if any(
+            name.trig is not None or name.pi_symbol or name.whole_turn
+            for name in _all_names_in(self.of.top, *(key.base for key in self.of.below))
+        ):
+            note(trig=True)
         if not _is_defined(self.of):
             raise ChemError(
                 f"'{self}' divides by what could be zero, or takes a root of what could be below "
