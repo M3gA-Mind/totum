@@ -100,8 +100,9 @@ checker does not add an existence claim.
 - **A rational or root integrand.** The formal derivative is easy, but continuity on the whole interval is
   not. A pole or a branch would make the fundamental theorem false, and the language has no way to say that
   the interval avoids it.
-- **Letting an end be a changing name.** Then the atom would be a different number at different moments, and
-  its value would not be the integral from the start to the end of the path.
+- **Letting an end be a name that changes along the integral.** Then the atom's value would use a
+  different start or end of the path at each moment, and would not be the integral from the start to
+  the end of one path.
 - **Letting an integral be put in for another name, or used by another theorem.** Both would need the
   substitution and the `use` rule to carry the integral's declaration. They are left for later.
 - **Additivity, monotonicity, substitution, and integration by parts.** They are separate rules, and none is
