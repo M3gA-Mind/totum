@@ -706,7 +706,8 @@ class FromName:
 
 @dataclass(frozen=True, eq=False)
 class FromCircle:
-    """The circle at a symbolic angle: the square of its sine and of its cosine are one."""
+    """The circle at a symbolic angle: the squares of its sine and cosine are one, or on the other
+    side, one less them is zero."""
 
     sine: _Name
     cosine: _Name
