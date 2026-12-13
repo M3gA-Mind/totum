@@ -130,6 +130,26 @@ def a_positive_sine_is_not_zero():
     assert certificates.check(data).problems
 
 
+def test_the_written_rate_of_a_wave_is_checked() -> None:
+    data = written(
+        """
+u = angle("u")
+s, c = sin(u), cos(u)
+
+@theorem
+def a_sine_that_rises():
+    return lasts([(u, 1)], always=[], never_falls=[s >= 0], throughout=[c >= 0], example=[u == 0])
+"""
+    )
+    assert not certificates.check(data).problems
+    [statement] = data["statements"]
+    # The rate of the sine needs the cosine, even though only the sine is claimed.
+    assert [kind for atom in statement["atoms"] for kind in atom] == ["name", "sin", "cos"]
+    # A rate of -1 would make the sine fall while the cosine is not below zero.
+    statement["rates"] = [[0, [["-1", []]]]]
+    assert certificates.check(data).problems
+
+
 def test_the_checker_refuses_a_wave_that_is_not_zero() -> None:
     def by_hand(atoms: list[Any], goal: list[Any]) -> dict[str, Any]:
         return {
