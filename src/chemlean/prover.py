@@ -2093,7 +2093,7 @@ def integral(
         raise ChemError(f"the ends of the integral have another unit than {name.text}")
     for value, word in ((first, "start"), (last, "end")):
         for inner in _all_names_in(value.top):
-            if changing.get(inner.number) is not None and changing[inner.number].top:
+            if inner.number in changing and changing[inner.number].top:
                 raise ChemError(
                     f"the {word} of an integral has to be a value that does not change, "
                     f"not {inner.text}"
