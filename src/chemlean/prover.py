@@ -887,11 +887,12 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
                 # claim that is written with only the other one, such as 1 - cos^2 >= 0.
                 for wave in (sine, cosine):
                     squared = {((wave.number, 2),): Fraction(1)}
+                    alone_wave = {((wave.number, 1),): Fraction(1)}
                     facts.append(
                         _Fact(
                             squared,
                             False,
-                            Sum(squared, False, [(Fraction(1), (), (alone_of(wave),))]),
+                            Sum(squared, False, [(Fraction(1), (), (alone_wave,))]),
                         )
                     )
         elif name.square is not None:
