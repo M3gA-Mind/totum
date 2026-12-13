@@ -66,8 +66,10 @@ The checker does not accept an integral equality as given. It reads the declarat
   start.
 
 The checker then puts that value in for the atom. There is no rule that an arbitrary integral has a value.
-Changing the antiderivative, a rate, an end, or the step is refused by the checker. The tests for this are in
-`tests/test_certificates.py`; the prover tests are in `tests/test_prover.py`.
+Changing the antiderivative or a rate is refused unless the derivative identity still holds, and the step
+is refused for anything else. Changing an end gives another value; an end that is still fixed is a
+different path, and is the join. The tests for this are in `tests/test_certificates.py`; the prover tests
+are in `tests/test_prover.py`.
 
 The endpoint values, and the fact that the names really are functions of the parameter with those rates, are
 a join. The checker sees the algebraic rates, not the functions. For the turn integral, `st` and `ct` are
