@@ -393,6 +393,11 @@ class _Writer:
         why = fact.why
         if isinstance(why, Sum):
             found = self.polynomial_proof(why, given)
+        elif isinstance(why, FromCircle):
+            # The checker knows the circle itself, so no parts are needed.
+            formula = self.table.polynomial(fact.of)
+            self.let_exist(_atoms_in(formula), given)
+            found = self.add("sum", "==", _data(formula), [])
         elif isinstance(why, FromClaim):
             found = self._from_claim(fact, why, given)
         elif isinstance(why, FromName):
