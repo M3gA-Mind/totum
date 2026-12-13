@@ -1213,3 +1213,47 @@ def test_a_goal_that_is_always_true_is_not_waited_for() -> None:
     x = unknown("x")
     with pytest.raises(ChemError, match="If the goal is always true, `show` it"):
         happens(x**2 >= 0, [(x, -1)], counts_down=x, by=1)
+
+
+def test_a_definite_integral_is_the_antiderivative_at_the_ends() -> None:
+    """FTC2 for the exhibited F = x^2 / 2, whose rate is x."""
+    u = unknown("u")
+    area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+    assert show(area == exact("9/2"))
+
+
+def test_a_definite_integral_needs_a_parameter_that_changes_at_the_rate_one() -> None:
+    u = unknown("u")
+    with pytest.raises(ChemError, match="has to change at the rate 1"):
+        integral(u**2 / 2, [(u, 2)], by=u, start=0, end=3)
+    with pytest.raises(ChemError, match="has to change at the rate 1"):
+        integral(u**2 / 2, [], by=u, start=0, end=3)
+
+
+def test_every_name_that_changes_needs_a_value_at_both_ends() -> None:
+    u, st = unknown("u"), unknown("st")
+    with pytest.raises(ChemError, match="has no value at an end"):
+        integral(u + st, [(u, 1), (st, u)], by=u, start=0, end=3, at_start=[], at_end=[])
+
+
+def test_the_ends_of_an_integral_are_given_for_every_changing_name() -> None:
+    u, st = unknown("u"), unknown("st")
+    area = integral(
+        u + st, [(u, 1), (st, u)], by=u, start=0, end=3, at_start=[(st, 0)], at_end=[(st, 3)]
+    )
+    assert show(area == 3 + exact("9/2"))
+
+
+def test_an_integral_is_only_of_plain_polynomials() -> None:
+    u = unknown("u")
+    with pytest.raises(ChemError, match="no root or fraction"):
+        integral(1 / u, [(u, 1)], by=u, start=1, end=2)
+    with pytest.raises(ChemError, match="polynomial in unknowns"):
+        integral(sqrt(u), [(u, 1)], by=u, start=0, end=1)
+
+
+def test_an_integral_cannot_be_put_in_for_another_name_yet() -> None:
+    u = unknown("u")
+    area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+    with pytest.raises(ChemError, match="cannot be put in"):
+        prover._replaced(area, {u.number: unknown("v")})
