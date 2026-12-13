@@ -1957,6 +1957,12 @@ def _rates(rates: object) -> dict[int, Unknown]:
         name = _alone(one)
         if rate is None or name is None:
             raise ChemError(f"only a single unknown has a rate of its own, and not {one}")
+        if name.trig is not None:
+            raise ChemError(
+                f"give the rate of the angle whose wave {one} is, and not of the wave itself"
+            )
+        if name.pi_symbol or name.whole or name.whole_turn:
+            raise ChemError(f"{one} is a fixed number, and has no rate")
         if name.number in found:
             raise ChemError(f"{one} has two rates")
         if not _is_plain_zero(rate):
