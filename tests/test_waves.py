@@ -190,6 +190,26 @@ def test_a_reach_refuses_a_wave() -> None:
         )
 
 
+def test_the_a15_ingredients_are_written_and_checked() -> None:
+    data = written(
+        """
+u = angle("u")
+s, c = sin(u), cos(u)
+k = integer("k")
+
+@theorem
+def a15_ingredients():
+    assert s**2 + c**2 == 1
+    assert sin(whole_turn(k)) == 0
+    assert cos(whole_turn(k)) == 1
+    assert change(s, [(u, 1)]) == c
+    assert change(c, [(u, 1)]) == -s
+    return show(sin(u + whole_turn(k)) == s)
+"""
+    )
+    assert not certificates.check(data).problems
+
+
 def test_a_given_that_no_angle_meets_is_refused() -> None:
     base = 'from chemlean import *\nu = angle("u")\ns, c = sin(u), cos(u)\n'
     impossible_sine = '''
