@@ -316,7 +316,19 @@ def _change(
     total: Polynomial = {}
     for atom in _atoms_in(a):
         one = atoms[atom]
-        if one.kind == "unknown":
+        if one.kind in ("pi", "whole", "whole_turn"):
+            continue
+        if one.kind in ("sin", "cos"):
+            rate = _change(atoms, one.of, rates, needed)
+            if rate:
+                partner = _wave_partner(atoms, atom)
+                _ask(partner is not None, "the change of a wave needs the other one")
+                assert partner is not None
+                rate = _times(_atom(partner), rate)
+                if one.kind == "cos":
+                    rate = _times(_number(-1), rate)
+                needed.add(partner)
+        elif one.kind == "unknown":
             rate = rates.get(atom, {})
         else:
             rate = _change(atoms, one.of, rates, needed)
