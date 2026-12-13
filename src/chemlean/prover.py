@@ -1547,7 +1547,7 @@ class Claim:
 
 
 def _not_shown(claim: Claim) -> ChemError:
-    case = _a_case([*_now.given, claim.opposite()])
+    case = None if _has_symbolic_waves(claim.of) else _a_case([*_now.given, claim.opposite()])
     if case is not None:
         return ChemError(f"'{claim}' does not hold in every case: it fails for {_spoken(case)}")
     return ChemError(
