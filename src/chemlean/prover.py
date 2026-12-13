@@ -476,7 +476,9 @@ class Unknown(OwnArithmetic):
         total = Unknown({}, {}, _PLAIN)
         for name in _names_in(self.top, *(key.base for key in self.below)):
             rate = rates.get(name.number)
-            if name.square is not None:
+            if name.trig is not None:
+                rate = _wave_change(name, rates)
+            elif name.square is not None:
                 square = Unknown(name.square, {}, tuple(2 * d for d in name.dimension))
                 root = Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension)
                 rate = square.change(rates)
