@@ -78,6 +78,9 @@ def test_pi_times_a_whole_number_reaches_a_whole_turn() -> None:
     assert show(cos(2 * pi_angle * k) == 1)
     assert show(sin(pi_angle * (2 * k + 1)) == 0)
     assert show(cos(pi_angle * (2 * k + 1)) == -1)
+    u = angle("u")
+    assert show(sin(u + 2 * pi_angle * k) == sin(u))
+    assert show(cos(u + 2 * pi_angle * k) == cos(u))
 
 
 def test_a_half_turn_of_pi_is_left_open_and_not_refuted() -> None:
