@@ -378,7 +378,16 @@ class Run:
         """Begin with nothing. `moves` are the atoms in the rates of a motion, if this is in one."""
         self.atoms, self.statements = atoms, statements
         self.moves = set(moves)
-        self.exist = {n for n, atom in enumerate(atoms) if atom.kind == "unknown"}
+        self.exist = {
+            n for n, atom in enumerate(atoms) if atom.kind in ("unknown", "pi", "whole", "whole_turn")
+        }
+        # A wave has a value wherever its angle has one, so it is there with the angle.
+        for n, atom in enumerate(atoms):
+            if atom.kind in ("sin", "cos") and _atoms_in(atom.of) <= self.exist:
+                self.exist.add(n)
+        for n, atom in enumerate(atoms):
+            if atom.kind in ("sin", "cos") and _atoms_in(atom.of) <= self.exist:
+                self.exist.add(n)
         self.facts: list[Claim] = []
         self.whole: list[Claim] = []
         """What was taken for true, and with it that all in it has a value."""
