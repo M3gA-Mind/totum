@@ -1550,6 +1550,9 @@ _SIZES += [1 / n for n in _SIZES[1:]]
 
 def _value(formula: Unknown, case: _Case) -> Quantity:
     """The formula in one case, in base units and without a name for its unit."""
+    from chemlean.functions import cos as wave_cos
+    from chemlean.functions import pi as wave_pi
+    from chemlean.functions import sin as wave_sin
     from chemlean.functions import sqrt  # It builds on this module.
 
     def of(a: Polynomial) -> Quantity:
