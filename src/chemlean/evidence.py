@@ -136,6 +136,7 @@ def note(
     agreement: bool = False,
     reduction: bool = False,
     steps: bool = False,
+    trig: bool = False,
 ) -> None:
     """Record what a step relied on, if a claim is being checked."""
     # Only the innermost claim is credited: an outer one does not rest on what an inner one tried.
@@ -145,6 +146,7 @@ def note(
         evidence.agreement |= agreement
         evidence.reduction |= reduction
         evidence.steps |= steps
+        evidence.trig |= trig
 
 
 @contextmanager
