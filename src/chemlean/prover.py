@@ -1912,7 +1912,8 @@ def _term_text(key: tuple[object, ...], share: Fraction) -> str:
     if key[0] == "whole_turn":
         number = key[1]
         assert isinstance(number, int)
-        return _names[number].text
+        text = _names[number].text
+        return text if share == 1 else f"{share} * {text}"
     if key[0] == "const":
         return str(share)
     if key[0] in ("name", "whole_name"):
