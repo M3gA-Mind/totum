@@ -908,3 +908,119 @@ def test_refuses_an_earlier_induction_outside_of_one() -> None:
     numbers = next(one for one in data["statements"] if one["rule"] == "numbers")
     numbers["proofs"][0].insert(0, step)
     assert "an earlier induction is kept only in a proof by induction" in why(data)
+
+
+def test_takes_a_definite_integral_from_the_fundamental_theorem() -> None:
+    """The prover exhibits F = x^2 / 2, and the checker accepts int_0^3 x = 9 / 2."""
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_takes_the_turn_integral_the_five_nearest_parents_need() -> None:
+    """int_0^{2 pi} (1 + a cos u + b sin u) du = 2 pi, with st and ct the declared sine and cosine.
+
+    A06 only checks the algebraic rate identity; that st and ct are the sine and cosine of u is
+    A15, and the endpoint values are given. This is the route to i01a, i06a, i07a, i08a, and i11a.
+    """
+    data = written("""
+        @theorem
+        def it():
+            u, a, b, st, ct = (unknown(n) for n in ("u", "a", "b", "st", "ct"))
+            s0, s2, c0, c2, two_pi = (
+                unknown(n) for n in ("s0", "s2", "c0", "c2", "two_pi")
+            )
+            F0 = u + a * st - b * ct
+            rates = [(u, 1), (a, 0), (b, 0), (st, ct), (ct, -st)]
+            area = integral(
+                F0, rates, by=u, start=0, end=two_pi,
+                at_start=[(st, s0), (ct, c0)], at_end=[(st, s2), (ct, c2)],
+            )
+            with given(
+                s0 == 0, s2 == 0, c0 == 1, c2 == 1,
+                example=[s0 == 0, s2 == 0, c0 == 1, c2 == 1, two_pi == 6,
+                         a == 1, b == 1, st == 0, ct == 1, u == 0],
+            ):
+                end = two_pi + a * s2 - b * c2
+                start = a * s0 - b * c0
+                first = area == end - start
+                second = end - start == two_pi
+                return show(first) and show(second) and show(area == two_pi, using=[first, second])
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_refuses_an_integral_whose_antiderivative_does_not_change_at_the_integrand() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    [atom] = [one for one in statement["atoms"] if "integral" in one]
+    atom["integral"]["of"] = [["1", [[0, 2]]]]
+    assert "does not change at the integrand" in why(data)
+
+
+def test_refuses_an_integral_whose_parameter_changes_at_another_rate() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    [atom] = [one for one in statement["atoms"] if "integral" in one]
+    atom["integral"]["rates"] = [[0, [["2", []]]]]
+    assert "changes at the rate 1" in why(data)
+
+
+def test_refuses_an_integral_with_no_value_at_an_end() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    [atom] = [one for one in statement["atoms"] if "integral" in one]
+    atom["integral"]["at_from"] = []
+    atom["integral"]["at_to"] = []
+    assert "has no value at an end" in why(data)
+
+
+def test_refuses_an_integral_step_for_something_that_is_not_an_integral() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    [step] = [one for one in statement["proofs"][0]["steps"] if one[0] == "integral"]
+    step[1] = 0
+    assert "only a definite integral has this step" in why(data)
+
+
+def test_a_formula_with_an_integral_needs_the_integral_step() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    steps = statement["proofs"][0]["steps"]
+    steps[:] = [one for one in steps if one[0] != "integral"]
+    assert why(data)
