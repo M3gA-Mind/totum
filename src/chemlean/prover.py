@@ -2071,9 +2071,11 @@ def integral(
 
     An integral is only accepted for polynomials in unknowns, on rates that are polynomials and
     at ends that are polynomials. Roots and fractions would need a proof that they are continuous
-    on the whole interval, which the language cannot state. An integral can be compared with
-    other formulas, and the fundamental theorem gives its value wherever it is used. It cannot
-    yet be put in for another name, or used by another theorem.
+    on the whole interval, which the language cannot state. An end may not be a name that changes
+    along the integral. A name in the value that moves in the surrounding motion still changes the
+    integral, at the rate of the value. An integral can be compared with other formulas, and the
+    fundamental theorem gives its value wherever it is used. It cannot yet be put in for another
+    name, or used by another theorem.
     """
     formula = _formula(antiderivative)
     parameter = _formula(by)
