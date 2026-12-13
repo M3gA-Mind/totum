@@ -72,6 +72,22 @@ def test_a_whole_turn_has_a_known_sine_and_cosine() -> None:
     assert show(cos(u + whole_turn(k)) == cos(u))
 
 
+def test_pi_times_a_whole_number_reaches_a_whole_turn() -> None:
+    k = integer("k")
+    assert show(sin(2 * pi_angle * k) == 0)
+    assert show(cos(2 * pi_angle * k) == 1)
+    assert show(sin(pi_angle * (2 * k + 1)) == 0)
+    assert show(cos(pi_angle * (2 * k + 1)) == -1)
+
+
+def test_a_half_turn_of_pi_is_left_open_and_not_refuted() -> None:
+    k = integer("k")
+    # sin(pi k) is 0 for every whole k, but the model has no cosine for it, so it can only say
+    # that it does not know. A nearby angle must not be used to say that the claim is false.
+    with pytest.raises(ChemError, match="may still be true"):
+        show(sin(pi_angle * k) == 0)
+
+
 def test_the_exact_pi_is_not_the_inexact_one() -> None:
     assert sin(pi_angle) == 0
     assert cos(pi_angle) == -1
