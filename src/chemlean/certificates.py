@@ -1644,8 +1644,19 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
     def name(atom: int, power: int) -> str:
         one = atoms[atom]
         inside = _formula_in_words(atoms, one.of)
-        word = {"unknown": one.name, "root": f"sqrt({inside})", "inverse": f"(1 / ({inside}))"}
-        return word[one.kind] + (f"**{power}" if power > 1 else "")
+        if one.kind == "pi":
+            word = "pi"
+        elif one.kind == "whole":
+            word = one.name
+        elif one.kind == "whole_turn":
+            word = f"whole_turn({inside})"
+        elif one.kind in ("sin", "cos"):
+            word = f"{one.kind}({inside})"
+        else:
+            word = {"unknown": one.name, "root": f"sqrt({inside})", "inverse": f"(1 / ({inside}))"}[
+                one.kind
+            ]
+        return word + (f"**{power}" if power > 1 else "")
 
     text = ""
     for monomial, number in sorted(a.items(), key=lambda term: (not term[0], term[0])):
