@@ -2084,7 +2084,7 @@ def integral(
     changing = _rates(rates)
     if name.number not in changing or not _is_rate_one(changing[name.number]):
         raise ChemError(f"the parameter {name.text} has to change at the rate 1")
-    for atom, rate in changing.items():
+    for rate in changing.values():
         if not _is_plain(rate):
             raise ChemError("a rate in an integral has to be a polynomial in unknowns")
     if first.dimension != name.dimension or last.dimension != name.dimension:
