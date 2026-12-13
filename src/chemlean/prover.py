@@ -478,16 +478,37 @@ class Unknown(OwnArithmetic):
 # --- Small helpers for polynomials of names. ---
 
 
+@dataclass(eq=False)
+class _Integral:
+    """A definite integral formed from an exhibited antiderivative, on its own rates.
+
+    `of` is the integrand, which is how fast `antiderivative` changes along `rates`. The parameter
+    `by` changes at the rate 1, and `at_from` and `at_to` give the value of each other name that
+    changes at the two ends. `value` is the antiderivative at the end, less it at the start.
+    """
+
+    of: Polynomial
+    antiderivative: Polynomial
+    rates: dict[int, Unknown]
+    by: _Name
+    at_from: dict[int, Unknown]
+    at_to: dict[int, Unknown]
+    value: Polynomial
+
+
 def _named(
     text: str,
     dimension: Dimension,
     above: Fraction | None = None,
     square: Polynomial | None = None,
     inverse: Polynomial | None = None,
+    integral: _Integral | None = None,
 ) -> _Name:
     """A name with a number that no other has, whichever thread asks."""
     with _new_names:
-        name = _Name(len(_names), text, dimension, above, square, inverse=inverse)
+        name = _Name(
+            len(_names), text, dimension, above, square, inverse=inverse, integral=integral
+        )
         _names.append(name)
         return name
 
