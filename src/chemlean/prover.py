@@ -1746,6 +1746,230 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
     return Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
 
 
+def _term_key(a: Polynomial) -> tuple[object, ...]:
+    return ("expr", _key(a))
+
+
+def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ...]:
+    """An angle as a sum of single terms, when it is one, or as one opaque term.
+
+    A term is one of these keys, with a share of it:
+
+    - `("pi",)` is the exact angle pi.
+    - `("whole_turn", n)` is the angle 2 pi k, where k is the whole number named n.
+    - `("name", n)` is an unknown angle named n.
+    - `("const", c)` is the plain angle c.
+    - `("expr", ...)` is anything else, kept whole.
+
+    Only the exact angle pi and a whole turn are given values. A sum of these terms is what the
+    addition laws can take apart.
+    """
+    if formula.below:
+        key = _term_key(formula.top)
+        _opaque_forms[key] = formula
+        return ((key, Fraction(1)),)
+    terms: dict[tuple[object, ...], Fraction] = {}
+    for monomial, number in formula.top.items():
+        if not number:
+            continue
+        if not monomial:
+            terms[("const", Fraction(0))] = terms.get(("const", Fraction(0)), 0) + number
+        elif len(monomial) == 1 and monomial[0][1] == 1:
+            name = _names[monomial[0][0]]
+            if name.trig is not None or name.square is not None or name.inverse is not None:
+                key = _term_key(formula.top)
+                _opaque_forms[key] = formula
+                return ((key, Fraction(1)),)
+            if name.pi_symbol:
+                key: tuple[object, ...] = ("pi",)
+            elif name.whole_turn:
+                key = ("whole_turn", name.number)
+            elif name.whole:
+                key = ("const", Fraction(0)) if False else ("whole_name", name.number)
+            else:
+                key = ("name", name.number)
+            terms[key] = terms.get(key, 0) + number
+        else:
+            key = _term_key(formula.top)
+            _opaque_forms[key] = formula
+            return ((key, Fraction(1)),)
+    return tuple(sorted((key, share) for key, share in terms.items() if share))
+
+
+def _term_unknown(key: tuple[object, ...], share: Fraction) -> Unknown:
+    """The formula that one term of an angle stands for."""
+    kind = key[0]
+    if kind == "pi":
+        return pi_angle * share
+    if kind == "whole_turn":
+        return Unknown({((key[1], 1),): Fraction(1)}, {}, _PLAIN) * share
+    if kind == "name":
+        return Unknown({((key[1], 1),): Fraction(1)}, {}, _PLAIN) * share
+    if kind == "whole_name":
+        return Unknown({((key[1], 1),): Fraction(1)}, {}, _PLAIN) * share
+    if kind == "const":
+        return Unknown(constant(share * key[1]), {}, _PLAIN)  # type: ignore[operator]
+    return _opaque_forms[key]
+
+
+def _term_text(key: tuple[object, ...], share: Fraction) -> str:
+    """A term of an angle as a program would write it."""
+    if key[0] == "pi":
+        return "pi" if share == 1 else f"{share} * pi"
+    if key[0] == "whole_turn":
+        return f"2 pi * {_names[key[1]].text}"
+    if key[0] == "name":
+        text = _names[key[1]].text
+    elif key[0] == "whole_name":
+        text = _names[key[1]].text
+    else:
+        text = "an angle"
+    return text if share == 1 else f"{share} * {text}"
+
+
+def _exact_wave(kind: str, key: tuple[object, ...], share: Fraction) -> Fraction | None:
+    """The exact sine or cosine of a term, when it is one, or `None`."""
+    if key[0] == "pi":
+        # Only multiples of a half turn have an exact value here. A fifth of a turn does not.
+        if share.denominator not in (1, 2):
+            return None
+        quarter = share % 2
+        if quarter == 0:
+            return Fraction(0 if kind == "sin" else 1)
+        if quarter == 1:
+            return Fraction(0 if kind == "sin" else -1)
+        if quarter == Fraction(1, 2):
+            return Fraction(1 if kind == "sin" else 0)
+        if quarter == Fraction(3, 2):
+            return Fraction(-1 if kind == "sin" else 0)
+        return None
+    if key[0] == "whole_turn" and share.denominator == 1:
+        return Fraction(0 if kind == "sin" else 1)
+    return None
+
+
+def _wave_atoms(key: tuple[object, ...], share: Fraction) -> tuple[Unknown, Unknown]:
+    """The sine and cosine of a base angle, as exact names, made once."""
+    cache = (key, share)
+    with _new_waves:
+        found = _waves.get(cache)
+        if found is None:
+            text = _term_text(key, share)
+            sine = _named(f"sin({text})", _PLAIN)
+            cosine = _named(f"cos({text})", _PLAIN)
+            angle = _term_unknown(key, share)
+            for one, kind, other in ((sine, "sin", cosine), (cosine, "cos", sine)):
+                one.trig = kind
+                one.partner = other.number
+                one.wave_angle = angle
+            found = (sine, cosine)
+            _waves[cache] = found
+            global _any_waves
+            _any_waves = True
+        sine, cosine = found
+    return (
+        Unknown({((sine.number, 1),): Fraction(1)}, {}, _PLAIN),
+        Unknown({((cosine.number, 1),): Fraction(1)}, {}, _PLAIN),
+    )
+
+
+def _wave_terms(
+    kind: str, terms: tuple[tuple[tuple[object, ...], Fraction], ...]
+) -> Unknown:
+    """The exact sine or cosine of a sum of terms, with the addition law taken apart."""
+    if not terms:
+        return Unknown(constant(1 if kind == "cos" else 0), {}, _PLAIN)
+    cache = (kind, terms)
+    found = _wave_angles.get(cache)
+    if found is not None:
+        return found
+    (key, share), rest = terms[0], terms[1:]
+    exact = _exact_wave("sin", key, share)
+    if exact is not None:
+        sine = Unknown(constant(exact), {}, _PLAIN)
+        cosine = Unknown(constant(_exact_wave("cos", key, share) or 0), {}, _PLAIN)
+    else:
+        sine, cosine = _wave_atoms(key, share)
+    other = _wave_terms(kind, rest)
+    if kind == "sin":
+        total = sine * _wave_terms("cos", rest) + cosine * other
+    else:
+        total = cosine * _wave_terms("cos", rest) - sine * other
+    _wave_angles[cache] = total
+    return total
+
+
+def wave(value: object, kind: str) -> Unknown | None:
+    """The exact sine or cosine of a symbolic angle, or `None` if it is not one."""
+    formula = _formula(value)
+    if formula is None:
+        return None
+    if formula.dimension != _PLAIN:
+        raise ChemError(f"cannot take {kind} of {value}: an angle has no unit")
+    note(trig=True)
+    return _wave_terms(kind, _angle_of(formula))
+
+
+def _wave_change(name: _Name, rates: Mapping[int, Unknown]) -> Unknown | None:
+    """How fast a sine or cosine changes, by the chain rule at its angle."""
+    if name.wave_angle is None:
+        return None
+    rate = name.wave_angle.change(rates)
+    if not rate.top and not rate.below:
+        return None
+    assert name.partner is not None
+    other = Unknown({((name.partner, 1),): Fraction(1)}, {}, _PLAIN)
+    return other * rate if name.trig == "sin" else -(other * rate)
+
+
+def angle(name: str) -> Unknown:
+    """An unknown angle in radians, for the exact waves `sin` and `cos`."""
+    return unknown(name)
+
+
+def integer(name: str) -> Unknown:
+    """A number that is a whole number, for a whole turn such as `whole_turn(k)`."""
+    if not isinstance(name, str) or not name.strip():
+        raise ChemError('give a whole number a name to print, as in integer("k")')
+    made = _named(name, _PLAIN)
+    made.whole = True
+    return Unknown({((made.number, 1),): Fraction(1)}, {}, _PLAIN)
+
+
+def whole_turn(k: object) -> Unknown:
+    """The exact angle `2 * pi * k`, where k is a whole number or an `integer`.
+
+    The waves of this angle are exact: `sin(whole_turn(k))` is 0 and `cos(whole_turn(k))` is 1.
+    """
+    if isinstance(k, bool):
+        raise ChemError(f"a whole turn needs a whole number, not {k!r}")
+    made = _named("2 pi", _PLAIN)
+    made.whole_turn = True
+    if isinstance(k, int):
+        made.whole_turn_of = constant(k)
+        made.text = f"2 pi * {k}"
+    elif isinstance(k, Unknown):
+        name = _alone(k)
+        if name is None or not name.whole:
+            raise ChemError(f"a whole turn needs a whole number, not {k}")
+        made.whole_turn_of = {((name.number, 1),): Fraction(1)}
+        made.text = f"2 pi * {name.text}"
+    else:
+        raise ChemError(f"a whole turn needs a whole number, not {k!r}")
+    return Unknown({((made.number, 1),): Fraction(1)}, {}, _PLAIN)
+
+
+def _pi_angle() -> Unknown:
+    """The exact angle pi, for the waves of a symbolic angle."""
+    made = _named("pi", _PLAIN)
+    made.pi_symbol = True
+    return Unknown({((made.number, 1),): Fraction(1)}, {}, _PLAIN)
+
+
+pi_angle: Unknown = _pi_angle()
+"""The exact angle pi, which may be used with `sin` and `cos` and is not the inexact `pi`."""
+
+
 def _listed(values: object, word: str, what: str) -> list[object]:
     """All of them at once, as what gives them one at a time can be gone through only once."""
     if not isinstance(values, Iterable):
