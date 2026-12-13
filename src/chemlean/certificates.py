@@ -303,6 +303,16 @@ def _take_down_sines(a: Polynomial, sine: int, cosine: int) -> Polynomial:
     return {monomial: number for monomial, number in total.items() if number}
 
 
+def _wave_partner(atoms: Sequence[Atom], atom: int) -> int | None:
+    """The cosine of the same angle as a sine, or the sine of the same angle as a cosine."""
+    one = atoms[atom]
+    other = "cos" if one.kind == "sin" else "sin"
+    return next(
+        (n for n, b in enumerate(atoms) if b.kind == other and b.of == one.of),
+        None,
+    )
+
+
 def _change(
     atoms: Sequence[Atom], a: Polynomial, rates: dict[int, Polynomial], needed: set[int]
 ) -> Polynomial:
