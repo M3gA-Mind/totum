@@ -1,11 +1,14 @@
 # Definite integrals
 
-`integral(F, rates, by=x, start=a, end=b, at_start=..., at_end=...)` is the integral of how fast the
-exhibited `F` changes as `x` runs from `a` to `b`. It is the fundamental theorem of calculus, part 2:
+`integral(F, rates, by=x, start=a, end=b)` is the integral of how fast the exhibited `F` changes as
+`x` runs from `a` to `b`. It is the fundamental theorem of calculus, part 2:
 
 ```text
 integral from a to b of F'(x) dx = F(b) - F(a).
 ```
+
+The integral is over the parameter `x` alone. `F` may depend on `x` and on names that do not change
+along the integral. Every other name is held fixed. The value is `F(b) - F(a)`.
 
 The language does not search for an antiderivative. You exhibit one. It checks that `F` changes at the
 integrand along `rates`, and gives the integral the value `F(b) - F(a)`.
@@ -21,77 +24,57 @@ assert area == exact("9/2")
 The assertion passes. The integrand is `change(u**2 / 2, [(u, 1)])`, which is `u`, and the value is
 `3**2 / 2 - 0**2 / 2`.
 
-A name other than the parameter may change along the integral. Give its rate and its value at both
-ends, as a list of pairs:
+A name that does not change along the integral may still be in `F` and move in the surrounding
+motion. The integral then moves with it:
 
 ```python
 from chemlean import *
 
-u, st = unknown("u"), unknown("st")
-F = u + st
-area = integral(
-    F,
-    [(u, 1), (st, u)],
-    by=u,
-    start=0,
-    end=3,
-    at_start=[(st, 0)],
-    at_end=[(st, exact("9/2"))],
-)
-assert area == exact("15/2")
+u, t = unknown("u"), unknown("t")
+area = integral(t * u, [(u, 1)], by=u, start=0, end=1)
+assert area == t
 ```
 
-`st` changes at the rate `u`, so its value at `3` is `9/2`. The value is `F(3, 9/2) - F(0, 0)`.
+`t` is fixed along the integral, so the integrand is `t` and the value is `t * 1 - t * 0`, which is
+`t`.
 
 ## What it checks
 
 The atom is a certificate, not an axiom. The checker reads all of these:
 
 - `by` is one unknown, and its rate is exactly 1. The integral is along that parameter.
-- Every name with a nonzero rate has a value at both ends. A name with no rate is a constant along
-  the integral.
-- The two ends are values of names that do not change along the integral. A name that moves in the
-  surrounding motion may still be in the value, and then the integral moves with it.
+- `F` depends only on `by` and on names that do not change along the integral. A name that changes
+  along the integral may not be in `F`: its path would change the value.
+- The only end values in the atom are the parameter's. There is no arbitrary value for another name.
+- The start and end are values that do not change along the integral.
 - The antiderivative, the integrand, the rates, and the ends are polynomials in unknowns. There is no
   root, fraction, or other integral among them.
-- The rate of the antiderivative along `rates` is the integrand. The checker works out that rate itself.
-- The value is the antiderivative with each changing name put to its value at the end, less the same at
-  the start.
+- The rate of the antiderivative along `rates` is the integrand. Since only `by` in `F` changes, this
+  is its derivative by `by`.
+- The value is `F(end) - F(start)`, with the fixed names left as they are.
 
 The checker recomputes all of this from the atom. A changed antiderivative or rate is accepted only
-if the derivative identity still holds. A changed end gives another value. The tests break each of
-these: a wrong antiderivative, a wrong rate, a missing or non-fixed end, and a wrong step are
-refused. A changed end that is still fixed is a different path, and is the join.
+if the derivative identity still holds. A changed parameter end gives another value; it does not
+reuse the old one. The tests break each of these: a wrong antiderivative, a wrong rate, a missing or
+non-fixed parameter end, an auxiliary end value, and a wrong step are refused.
 
 ## The five nearest parents
 
-The route to `i01a`, `i06a`, `i07a`, `i08a`, and `i11a` is in
-`test_takes_the_turn_integral_the_five_nearest_parents_need` in `tests/test_certificates.py`. It declares
-`st` and `ct` with the rates `st' = ct` and `ct' = -st`, gives their values at `0` and at a full turn, and
-shows that the area is the turn. The proof has three claims:
+The full-turn integrals that `i01a`, `i06a`, `i07a`, `i08a`, and `i11a` need are
 
 ```text
-first = area == end - start
-second = end - start == two_pi
-show(area == two_pi, using=[first, second])
+integral from 0 to 2 pi of (1 + a cos u + b sin u) du = 2 pi.
 ```
 
-The first is automatic from the `integral` atom. The second is arithmetic from the endpoint values. The
-third joins them. A single `show` of the last claim does not find this: the search does not combine the
-multi-term integral fact with the endpoint facts in one step. That is a limit of the search, not of the
-rule. Write the three claims, as the test does.
-
-The test also gives `example=...`, a concrete instance of the endpoint values, so that the search can see
-the arithmetic. The endpoint values themselves are still symbolic in the claim.
+That integral cannot be taken by this rule yet. Its antiderivative contains `st = sin u` and
+`ct = cos u`, which change along the integral, and this sound rule refuses a changing name in the
+antiderivative. The parents stay blocked until A15 can compose semantic waves soundly, so that a
+trigonometric term can be substituted into the integral without an unverified path. There is no
+`at_start` or `at_end` escape for this.
 
 ## What it does not do
 
-- **It does not show what the names are.** That `st` and `ct` are the sine and cosine of the angle, with
-  those endpoint values, is a join. The checker sees only the algebraic rates `st' = ct` and `ct' = -st`.
-  The three-body work marks this as A15.
-- **It does not show that a path with those rates and ends exists.** The endpoint values are part of the
-  exhibited path, like the endpoint values of the sine and cosine. If no path has them, there is nothing
-  for the claim to be about.
+- **It does not take a changing name in the antiderivative.** That is the A15 boundary above.
 - **It does not add intervals, change variables, or integrate by parts.** There is no rule for those.
 - **It does not take a rational function or a root as an integrand.** Those would need a proof that they
   are continuous on the whole interval, which the language cannot state.
