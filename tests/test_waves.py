@@ -1,6 +1,7 @@
 """Exact waves of a symbolic angle: the trig circle, with no error and no float."""
 
 import json
+from fractions import Fraction
 from typing import Any, cast
 
 import pytest
