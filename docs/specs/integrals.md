@@ -44,7 +44,7 @@ The route to `i01a`, `i06a`, `i07a`, `i08a`, and `i11a` is in
 `st` and `ct` with the rates `st' = ct` and `ct' = -st`, gives their values at `0` and at a full turn, and
 shows that the area is the turn. The proof has three claims:
 
-```python
+```text
 first = area == end - start
 second = end - start == two_pi
 show(area == two_pi, using=[first, second])
