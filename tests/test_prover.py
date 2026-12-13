@@ -1250,6 +1250,30 @@ def test_the_ends_of_an_integral_are_given_for_every_changing_name() -> None:
     assert show(area == exact("15/2"))
 
 
+def test_the_ends_of_an_integral_do_not_change() -> None:
+    u, st = unknown("u"), unknown("st")
+    with pytest.raises(ChemError, match="does not change"):
+        integral(
+            st,
+            [(u, 1), (st, 1)],
+            by=u,
+            start=st,
+            end=3,
+            at_start=[(st, 0)],
+            at_end=[(st, 3)],
+        )
+    with pytest.raises(ChemError, match="does not change"):
+        integral(
+            st,
+            [(u, 1), (st, 1)],
+            by=u,
+            start=0,
+            end=3,
+            at_start=[(st, u)],
+            at_end=[(st, 3)],
+        )
+
+
 def test_an_integral_is_only_of_plain_polynomials() -> None:
     u = unknown("u")
     with given(u > 0), pytest.raises(ChemError, match="no root or fraction"):
