@@ -72,6 +72,14 @@ def test_the_program_that_specifies_mechanisms_proves_its_theorem() -> None:
     assert len(result.theorems) == 1
 
 
+def test_the_program_that_specifies_integrals_passes() -> None:
+    page = (DOCS / "specs/integrals.md").read_text(encoding="utf-8")
+    (source,) = re.findall(r"^```python\n(.*?)^```", page, re.M | re.S)
+    result = check(source)
+    assert not result.problems, result.problems
+    assert not run(result)
+
+
 @pytest.mark.parametrize("source", README_PROGRAMS)
 def test_each_program_in_the_readme_works_on_its_own(
     source: str, capsys: pytest.CaptureFixture[str]
