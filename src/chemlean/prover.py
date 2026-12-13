@@ -1548,7 +1548,7 @@ class Claim:
             # A goal that divides by nothing seldom needs a name for one over what is given.
             forms.append((self.parts(), True))
         for quick in (True,) if quickly else (True, False):
-            if not quick and not waves and _a_case([*_now.given, self.opposite()]) is not None:
+            if not quick and _a_case([*_now.given, self.opposite()]) is not None:
                 return None  # A long search would end the same way, much later.
             for form, split in forms:
                 found = _shown(form, strict, hints, split, quick)
