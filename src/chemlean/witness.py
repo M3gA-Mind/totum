@@ -93,7 +93,7 @@ class _Table:
         return len(self.atoms) - 1
 
     def name(self, name: _Name) -> int:
-        """The atom for a name, which can be an unknown, a root, one over something, or an integral."""
+        """The atom for a name: an unknown, a root, one over something, or an integral."""
         if name.integral is not None:
             return self.integral(name)
         if name.inverse is not None:
