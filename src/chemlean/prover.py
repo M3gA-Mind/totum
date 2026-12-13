@@ -1870,7 +1870,7 @@ def _term_unknown(key: tuple[object, ...], share: Fraction) -> Unknown:
         return Unknown({((number, 1),): Fraction(1)}, {}, _PLAIN) * share
     if kind == "const":
         return Unknown(constant(share), {}, _PLAIN)
-    return cast(Unknown, _opaque_forms[key])
+    return _opaque_forms[key]
 
 
 def _term_text(key: tuple[object, ...], share: Fraction) -> str:
