@@ -1988,6 +1988,148 @@ def change(formula: object, rates: object) -> Unknown:
     return value.change(_rates(rates))
 
 
+def _is_plain(formula: Unknown) -> bool:
+    """Whether it is a polynomial in unknowns, with no root, inverse, or integral in it."""
+    if formula.below:
+        return False
+    return all(
+        name.square is None and name.inverse is None and name.integral is None
+        for name in _all_names_in(formula.top)
+    )
+
+
+def _is_rate_one(rate: Unknown) -> bool:
+    """Whether a formula is exactly the number 1."""
+    return not rate.below and rate.top == {ONE: Fraction(1)}
+
+
+def _end_values(
+    value: object, word: str, rates: Mapping[int, Unknown], by: _Name
+) -> dict[int, Unknown]:
+    """The value of each name that changes at one end of an integral, from a list or mapping."""
+    pairs = list(value.items()) if isinstance(value, Mapping) else _listed(value, word, "pairs")
+    found: dict[int, Unknown] = {}
+    for pair in pairs:
+        if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
+            raise ChemError(f"`{word}` takes pairs of an unknown and a formula, as in [(x, 0)]")
+        name, at = _alone(pair[0]), _formula(pair[1])
+        if name is None or at is None:
+            raise ChemError(f"`{word}` takes one unknown for each formula, not {pair[0]}")
+        if name.number == by.number:
+            raise ChemError(f"`{word}` does not give {by.text}, which start and end give")
+        if name.number not in rates or not rates[name.number].top:
+            raise ChemError(f"`{word}` names {name.text}, which does not change")
+        if name.number in found:
+            raise ChemError(f"{name.text} has two values in `{word}`")
+        if not _is_plain(at):
+            raise ChemError(f"the value of {name.text} in `{word}` is not a polynomial in unknowns")
+        if at.dimension != name.dimension:
+            raise ChemError(f"the value of {name.text} in `{word}` has another unit")
+        found[name.number] = at
+    return found
+
+
+_integrals: dict[tuple[object, ...], _Name] = {}
+
+
+def integral(
+    antiderivative: object,
+    rates: object,
+    by: object,
+    start: object,
+    end: object,
+    at_start: object = (),
+    at_end: object = (),
+) -> Unknown:
+    """A definite integral: how fast `antiderivative` changes, from `start` to `end`.
+
+    This is the fundamental theorem of calculus, part 2. The value is the antiderivative at the
+    end, less it at the start. It takes an *exhibited* antiderivative and the rates of the names
+    that change, because the rule is:
+
+        integral_a^b F' du = F(b) - F(a).
+
+    `by` is the parameter, and it changes at the rate 1. Every other name that changes is given
+    its value at each end, as in
+
+        u, st, ct = unknown("u"), unknown("st"), unknown("ct")
+        F = u + st
+        area = integral(F, [(u, 1), (st, ct)], by=u, start=0, end=2,
+                        at_start={st: 0}, at_end={st: 1})
+
+    Here the integrand is `change(F, rates)`, which is `1 + ct`. A name with no rate is constant.
+    The rate of the antiderivative along the rates must be the integrand; that is the whole of
+    what is checked. That the names really are functions of `by`, with those rates, is the join
+    that supplies them, such as the sine and cosine of an angle (A15 in the three-body work).
+
+    An integral is only accepted for polynomials in unknowns, on rates that are polynomials and
+    at ends that are polynomials. Roots and fractions would need a proof that they are continuous
+    on the whole interval, which the language cannot state. An integral can be compared with
+    other formulas, and the fundamental theorem gives its value wherever it is used. It cannot
+    yet be put in for another name, or used by another theorem.
+    """
+    formula = _formula(antiderivative)
+    parameter = _formula(by)
+    first = _formula(start)
+    last = _formula(end)
+    if formula is None or parameter is None or first is None or last is None:
+        raise ChemError("integral takes formulas for the antiderivative, parameter, and ends")
+    name = _alone(parameter)
+    if name is None or name.square is not None or name.inverse is not None:
+        raise ChemError(f"the integral is over one unknown, such as u, and not {parameter}")
+    if not _is_plain(formula):
+        raise ChemError(
+            "the antiderivative has to be a polynomial in unknowns, with no root or fraction"
+        )
+    changing = _rates(rates)
+    if name.number not in changing or not _is_rate_one(changing[name.number]):
+        raise ChemError(f"the parameter {name.text} has to change at the rate 1")
+    for atom, rate in changing.items():
+        if not _is_plain(rate):
+            raise ChemError("a rate in an integral has to be a polynomial in unknowns")
+    if first.dimension != name.dimension or last.dimension != name.dimension:
+        raise ChemError(f"the ends of the integral have another unit than {name.text}")
+    from_end = _end_values(at_start, "at_start", changing, name)
+    to_end = _end_values(at_end, "at_end", changing, name)
+    if set(from_end) != set(to_end):
+        raise ChemError("give each name that changes a value at both ends")
+    for atom, rate in changing.items():
+        if rate.top and atom != name.number and atom not in from_end:
+            raise ChemError(f"give {_names[atom].text} a value at both ends")
+    from_end[name.number] = first
+    to_end[name.number] = last
+    integrand = formula.change(changing)
+    if not _is_plain(integrand):
+        raise ChemError("the integrand is not a polynomial in unknowns")
+    value = _replaced(formula, to_end) - _replaced(formula, from_end)
+    if not _is_plain(value):
+        raise ChemError("the value of the integral is not a polynomial in unknowns")
+    key = (
+        _key(formula.top),
+        _key(integrand.top),
+        tuple(sorted((atom, _key(rate.top)) for atom, rate in changing.items())),
+        name.number,
+        tuple(sorted((atom, _key(at.top)) for atom, at in from_end.items())),
+        tuple(sorted((atom, _key(at.top)) for atom, at in to_end.items())),
+    )
+    if key not in _integrals:
+        _integrals[key] = _named(
+            f"integral of {_text(integrand.top)} by {name.text}",
+            formula.dimension,
+            integral=_Integral(
+                of=integrand.top,
+                antiderivative=formula.top,
+                rates=changing,
+                by=name,
+                at_from=from_end,
+                at_to=to_end,
+                value=value.top,
+            ),
+        )
+    found = _integrals[key]
+    return Unknown({((found.number, 1),): Fraction(1)}, {}, formula.dimension)
+
+
 @dataclass(frozen=True, eq=False)
 class Event:
     """A sudden change in a motion, as `event` makes it. `lasts` takes these in `events`."""
