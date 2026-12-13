@@ -53,7 +53,7 @@ A rate is read by the chain rule: if the angle changes at `r` then `s` changes a
 changes at `-s r`. `pi_angle` and a whole turn have no rate.
 
 Everything else is as it was. `show`, `given`, `using`, the written proof, and the checker's
-steps and rules have no new case. The checker knows the four new atom kinds, the circle when it
+steps and rules have no new case. The checker knows the five new atom kinds, the circle when it
 settles a formula, and the rates of the two waves. Since `sin^2` is written as `1 - cos^2` by
 both the prover and the checker, a written proof never carries that step.
 
