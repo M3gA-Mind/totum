@@ -32,7 +32,7 @@ def written(body: str) -> dict[str, Any]:
     book = Book()
     for one in result.theorems:
         assert book.add(one)
-    return json.loads(json.dumps(book.data()))
+    return cast(dict[str, Any], json.loads(json.dumps(book.data())))
 
 
 def test_the_waves_at_a_symbolic_angle_are_exact() -> None:
