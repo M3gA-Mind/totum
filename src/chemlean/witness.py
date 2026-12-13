@@ -85,7 +85,7 @@ class _Table:
         self.atoms: list[Atom] = []
         self.made_of: list[Any] = []
         """What the prover has for each: a name, or the polynomial that it is one over."""
-        self._names: dict[int, int] = {}
+        self._names: dict[object, int] = {}
         self._inverses: dict[Any, int] = {}
 
     def _new(self, atom: Atom, made_of: Any) -> int:
