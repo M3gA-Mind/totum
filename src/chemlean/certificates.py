@@ -1553,8 +1553,7 @@ def _turned(
             missed += abs(one * one * (at == n) - product) * (gap.size() + gap.off)
         _ask(missed <= new[atom].off * one * one, "a tube does not hold the one before it")
     for atom, what in enumerate(s.atoms):
-        if what.kind in ("pi", "whole", "whole_turn", "sin", "cos"):
-            continue
+        _ask(what.kind in ("unknown", "root", "inverse"), "a reach has no wave")
         if what.kind != "unknown":
             _solves(what, new[atom], new, most)
 
