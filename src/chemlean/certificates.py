@@ -704,7 +704,21 @@ class Placed:
             if entry is None:
                 self.by.append(None)
                 continue
-            if atom.kind == "root":
+            if atom.kind in _FIXED_ATOMS:
+                value = run.read(entry)
+                _ask(len(value) == 1, f"a {_in_words(atom.kind)} may stand only for itself")
+                [(monomial, number)] = value.items()
+                _ask(
+                    number == 1 and len(monomial) == 1 and monomial[0][1] == 1,
+                    f"a {_in_words(atom.kind)} may stand only for itself",
+                )
+                here = monomial[0][0]
+                _ask(
+                    run.atoms[here].kind == atom.kind
+                    and _atom_key(run.atoms, here) == _atom_key(self.other.atoms, atom),
+                    f"a {_in_words(atom.kind)} may stand only for itself",
+                )
+            elif atom.kind == "root":
                 value, why = run.read(entry[0]), run.fact(entry[1])
                 _ask(why[0] in (">", ">=") and run.same(why[1], value), "a root may be below zero")
                 _ask(run.same(_times(value, value), self.put(atom.of)), "it is another root")
