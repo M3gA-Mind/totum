@@ -74,6 +74,15 @@ number.
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
 
+**A definite integral.** An integral atom is not an axiom. Its declaration carries the exhibited
+antiderivative, the parameter, and the rate of every name that changes. The checker asks that the parameter
+changes at the rate 1, that the rates and ends are polynomials in unknowns, that the rate of the
+antiderivative along the rates is the integrand `of`, and that every name that changes has a fixed value at
+both ends. It then computes the antiderivative at the end, less at the start, and the `integral` step puts
+that value in for the atom. The ends are fixed so that the atom is a number at every moment. What the names
+are, and that a path has those ends, is a join, not checked here; see [definite integrals](integrals.md). An
+integral cannot be put in for another atom or used by another theorem yet.
+
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
 `(-e) (m - 1)^2 / 4`, which add up to `e m`. So neither needs a step of its own.
