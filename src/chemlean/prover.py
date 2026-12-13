@@ -1557,12 +1557,31 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
         for monomial, number in a.items():
             part = Quantity(number)
             for x, n in monomial:
-                square = _names[x].square
-                inverse = _names[x].inverse
-                if inverse is not None:
-                    one = 1 / of(inverse)
+                one_name = _names[x]
+                if one_name.trig is not None:
+                    from chemlean.functions import cos as wave_cos
+                    from chemlean.functions import sin as wave_sin
+
+                    angle = of(one_name.wave_angle.top)
+                    for key, power in one_name.wave_angle.below.items():
+                        angle = angle / of(key.base) ** power
+                    one = wave_sin(angle) if one_name.trig == "sin" else wave_cos(angle)
+                elif one_name.pi_symbol:
+                    from chemlean.functions import pi as wave_pi
+
+                    one = wave_pi
+                elif one_name.whole_turn:
+                    from chemlean.functions import pi as wave_pi
+
+                    count = of(one_name.whole_turn_of or {})
+                    one = 2 * wave_pi * count
                 else:
-                    one = Quantity(case[x]) if square is None else sqrt(of(square))
+                    square = one_name.square
+                    inverse = one_name.inverse
+                    if inverse is not None:
+                        one = 1 / of(inverse)
+                    else:
+                        one = Quantity(case[x]) if square is None else sqrt(of(square))
                 part = part * one**n
             total = total + part
         return total
