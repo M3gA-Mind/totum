@@ -2026,12 +2026,12 @@ def integral(
     path to choose. The value is `F(end) - F(start)`, with those fixed names left as they are.
 
     An integral is only accepted for polynomials in unknowns, on rates that are polynomials, and at
-    ends that are polynomials. Roots and fractions would need a proof that they are continuous on the
-    whole interval, which the language cannot state. A name that changes along the integral may not
-    be in the antiderivative: its path would change the value. A name fixed along the integral may
-    move in the surrounding motion, and then the integral moves with it, at the rate of the value.
-    An integral can be compared with other formulas, and the fundamental theorem gives its value
-    wherever it is used. It cannot yet be put in for another name, or used by another theorem.
+    ends that are polynomials. Roots and fractions would need a proof that they are continuous on
+    the whole interval, which the language cannot state. A name that changes along the integral may
+    not be in the antiderivative: its path would change the value. A name fixed along the integral
+    may move in the surrounding motion, and then the integral moves with it, at the rate of the
+    value. An integral can be compared with other formulas, and the fundamental theorem gives its
+    value wherever it is used. It cannot yet be put in for another name, or used by another theorem.
     """
     formula = _formula(antiderivative)
     parameter = _formula(by)
