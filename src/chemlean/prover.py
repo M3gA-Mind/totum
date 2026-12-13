@@ -551,13 +551,11 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
         for name in _names_in(waiting.pop()):
             if name.number not in found:
                 found[name.number] = name
-                waiting += [a for a in (name.square, name.inverse) if a is not None]
                 if name.integral is not None:
-                    one = name.integral
-                    waiting += [one.of, one.antiderivative, one.value]
-                    waiting += [u.top for u in one.rates.values()]
-                    waiting += [u.top for u in one.at_from.values()]
-                    waiting += [u.top for u in one.at_to.values()]
+                    # Only the value is a formula in the state; the rest is how it was checked.
+                    waiting.append(name.integral.value)
+                else:
+                    waiting += [a for a in (name.square, name.inverse) if a is not None]
     return list(found.values())
 
 
