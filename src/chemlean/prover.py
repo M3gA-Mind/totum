@@ -1525,22 +1525,17 @@ class Claim:
                 "it. If that was ruled out in a `with given(...):` block, ask for the proof inside "
                 "the block, as in `return show(...)`"
             )
-        if (
-            not _has_symbolic_waves(self.of)
-            and self.of.top
-            and _a_case([*_now.given, self.opposite()], 20) is not None
-        ):
+        if self.of.top and _a_case([*_now.given, self.opposite()], 20) is not None:
             return None  # Before the squares of roots are written out, which can take long.
         given = tuple(_now.given)
         top = _written_out(self.of.top)
-        waves = _has_symbolic_waves(self.of)
         if self.kind == "!=":
             why = _not_zero(top)
             return Proof(self, given, by=why) if why else None
         if self.kind == "==":
             if not top:
                 return Proof(self, given)
-            if not quickly and not waves and _a_case([*_now.given, self.opposite()]) is not None:
+            if not quickly and _a_case([*_now.given, self.opposite()]) is not None:
                 return None
             above = _shown(top, False, hints)
             below = _shown(add({}, top, -1), False, hints) if above else None
