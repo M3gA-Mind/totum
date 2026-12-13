@@ -614,7 +614,7 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
 
 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
-_STEPS |= {"square", "use", "kept"}
+_STEPS |= {"square", "integral", "use", "kept"}
 
 
 class Placed:
