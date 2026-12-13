@@ -1567,7 +1567,7 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
         for name in _all_names_in(
             *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below)))
         )
-        if name.square is None and name.inverse is None
+        if name.square is None and name.inverse is None and name.integral is None
     ]
     chance = random.Random(0)
 
