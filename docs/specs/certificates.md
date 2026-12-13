@@ -72,6 +72,7 @@ number.
 | `square`, fact | that the square of what is not zero is above it |
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
+| `integral`, atom | that the integral is its antiderivative at the end, less at the start |
 
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
