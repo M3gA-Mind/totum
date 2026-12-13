@@ -16,6 +16,7 @@ from chemlean import (
     exact,
     given,
     happens,
+    integral,
     lasts,
     prover,
     quantity,
