@@ -241,7 +241,7 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
 
 
 def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
-    """Every unknown in some formulas, also inside a root, below a line, or in an integral's value."""
+    """Every unknown in some formulas, also in a root, below a line, or in an integral's value."""
     found, waiting = set(), [atom for one in formulas for atom in _atoms_in(one)]
     while waiting:
         atom = waiting.pop()
