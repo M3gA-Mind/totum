@@ -130,6 +130,7 @@ __all__ = [
     "gronwall",
     "happens",
     "ion",
+    "integer",
     "joined",
     "kept",
     "lasts",
