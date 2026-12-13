@@ -92,6 +92,11 @@ def test_a_wave_is_recorded_as_resting_on_the_trig_circle() -> None:
     with gather("symbolic") as evidence:
         assert show(sin(u) ** 2 + cos(u) ** 2 == 1)
     assert evidence.trig
+    # The wave may have been made before the claim that uses it.
+    s, c = sin(u), cos(u)
+    with gather("built earlier") as evidence:
+        assert show(s**2 + c**2 == 1)
+    assert evidence.trig
     with gather("numeric") as evidence:
         assert agrees(sin(0), 0)
     assert not evidence.trig
