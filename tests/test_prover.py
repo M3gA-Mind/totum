@@ -1283,9 +1283,9 @@ def test_the_ends_of_an_integral_do_not_change() -> None:
 
 def test_an_integral_is_only_of_plain_polynomials() -> None:
     u = unknown("u")
-    with given(u > 0), pytest.raises(ChemError, match="no root or fraction"):
+    with given(u > 0), pytest.raises(ChemError, match="no root, fraction"):
         integral(1 / u, [(u, 1)], by=u, start=1, end=2)
-    with given(u >= 0), pytest.raises(ChemError, match="no root or fraction"):
+    with given(u >= 0), pytest.raises(ChemError, match="no root, fraction"):
         integral(sqrt(u), [(u, 1)], by=u, start=0, end=1)
 
 
