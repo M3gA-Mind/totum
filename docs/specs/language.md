@@ -52,8 +52,7 @@ def burn_propane():
     print(balance(propane + oxygen >> carbon_dioxide + water))
 ```
 
-Every program in `examples/` does this, and a test fails if the comment differs from what
-the program really prints.
+Every program in `examples/` does this, and a test fails if the comment differs from what it really prints.
 
 - `use` checks a program but does not start it, so a program can be run by itself and also be
   built on by others.
