@@ -1826,8 +1826,9 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
     return Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
 
 
-def _term_key(a: Polynomial) -> tuple[object, ...]:
-    return ("expr", _key(a))
+def _term_key(formula: Unknown) -> tuple[object, ...]:
+    """Every part of a formula that is not an angle term, so that two are kept apart."""
+    return ("expr", _key(formula.top), frozenset(formula.below.items()))
 
 
 def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ...]:
