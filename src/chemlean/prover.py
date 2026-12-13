@@ -2060,8 +2060,7 @@ def whole_turn(k: object) -> Unknown:
         name = _alone(k)
         if name is None or not name.whole:
             raise ChemError(f"a whole turn needs a whole number, not {k}")
-        made.whole_turn_of = {((name.number, 1),): Fraction(1)}
-        made.text = f"2 pi * {name.text}"
+        made = _whole_turn_name(name)
     else:
         raise ChemError(f"a whole turn needs a whole number, not {k!r}")
     return Unknown({((made.number, 1),): Fraction(1)}, {}, _PLAIN)
