@@ -883,6 +883,9 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
                     -1,
                 )
                 facts.append(_Fact(circle, False, FromCircle(sine, cosine)))
+                # The other side of the circle is what meets a claim that has only one wave,
+                # such as 1 - cos^2 >= 0, which is 1 - sin^2 - cos^2 plus sin^2.
+                facts.append(_Fact(add({}, circle, -1), False, FromCircle(sine, cosine)))
                 # A square is not below zero, so either wave may be used to meet a circle
                 # claim that is written with only the other one, such as 1 - cos^2 >= 0.
                 for wave in (sine, cosine):
