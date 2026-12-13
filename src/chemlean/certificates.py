@@ -309,8 +309,8 @@ def _change(
         if one.kind == "unknown":
             rate = rates.get(atom, {})
         elif one.kind == "integral":
-            # Its ends are fixed, so its value does not change.
-            rate = {}
+            # Its value may still depend on names that move in this motion.
+            rate = _change(atoms, one.value, rates, needed)
         else:
             rate = _change(atoms, one.of, rates, needed)
             if rate and one.kind == "inverse":
