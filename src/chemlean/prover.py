@@ -2093,7 +2093,8 @@ def integral(
         raise ChemError(f"the integral is over one unknown, such as u, and not {parameter}")
     if not _is_plain(formula):
         raise ChemError(
-            "the antiderivative has to be a polynomial in unknowns, with no root or fraction"
+            "the antiderivative has to be a polynomial in unknowns, with no root, fraction, "
+            "or integral"
         )
     if not _is_plain(first) or not _is_plain(last):
         raise ChemError("the start and end of an integral have to be polynomials in unknowns")
