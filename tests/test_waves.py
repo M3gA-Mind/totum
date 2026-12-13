@@ -165,8 +165,6 @@ def test_the_checker_knows_a_whole_turn() -> None:
         {"sin": [["1", [[1, 1]]]]},
         {"cos": [["1", [[1, 1]]]]},
     ]
-    zeros = [{"sin": [["1", [[1, 1]]]]}, {"cos": [["1", [[1, 1]]]]}]
-    del zeros
     data = {
         "format": 1,
         "theorems": [{"name": "it", "file": "", "shows": [0]}],
