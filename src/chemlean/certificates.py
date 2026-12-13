@@ -232,7 +232,7 @@ def _exact_wave(atoms: Sequence[Atom], atom: int) -> Fraction | None:
     powers = dict(monomial)
     if len(powers) != 1:
         return None
-    (base, power), = powers.items()
+    ((base, power),) = powers.items()
     if power != 1:
         return None
     if atoms[base].kind == "whole_turn" and number.denominator == 1:
@@ -379,7 +379,9 @@ class Run:
         self.atoms, self.statements = atoms, statements
         self.moves = set(moves)
         self.exist = {
-            n for n, atom in enumerate(atoms) if atom.kind in ("unknown", "pi", "whole", "whole_turn")
+            n
+            for n, atom in enumerate(atoms)
+            if atom.kind in ("unknown", "pi", "whole", "whole_turn")
         }
         # A wave has a value wherever its angle has one, so it is there with the angle.
         waiting = [n for n, atom in enumerate(atoms) if atom.kind in ("sin", "cos")]

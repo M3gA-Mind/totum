@@ -279,9 +279,7 @@ class Unknown(OwnArithmetic):
         self.everywhere = everywhere and self._has_sure_roots()
         # The same formula as the sum that it was written as, which shows a search what belongs
         # together: 1 / a - 1 / b rather than (b - a) / (a b).
-        self.pieces: _Pieces = (
-            {frozenset(below.items()): self.top} if pieces is None else pieces
-        )
+        self.pieces: _Pieces = {frozenset(below.items()): self.top} if pieces is None else pieces
         self.made_of: tuple[Unknown, int] | None = None  # What it was made a power of.
         self.shape: Shape | None = None
         """How it was written, as a guide for `monotone.py`. A formula's meaning is its top and
@@ -1881,9 +1879,7 @@ def _term_text(key: tuple[object, ...], share: Fraction) -> str:
         return f"2 pi * {_names[key[1]].text}"
     if key[0] == "const":
         return str(share)
-    if key[0] == "name":
-        text = _names[key[1]].text
-    elif key[0] == "whole_name":
+    if key[0] == "name" or key[0] == "whole_name":
         text = _names[key[1]].text
     else:
         text = "an angle"
@@ -1936,9 +1932,7 @@ def _wave_atoms(key: tuple[object, ...], share: Fraction) -> tuple[Unknown, Unkn
     )
 
 
-def _wave_terms(
-    kind: str, terms: tuple[tuple[tuple[object, ...], Fraction], ...]
-) -> Unknown:
+def _wave_terms(kind: str, terms: tuple[tuple[tuple[object, ...], Fraction], ...]) -> Unknown:
     """The exact sine or cosine of a sum of terms, with the addition law taken apart."""
     if not terms:
         return Unknown(constant(1 if kind == "cos" else 0), {}, _PLAIN)

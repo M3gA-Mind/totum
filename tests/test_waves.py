@@ -7,8 +7,9 @@ import pytest
 
 from chemlean import (
     ChemError,
-    angle,
     agrees,
+    angle,
+    certificates,
     change,
     cos,
     integer,
@@ -19,7 +20,6 @@ from chemlean import (
     unknown,
     whole_turn,
 )
-from chemlean import certificates
 from chemlean.checker import check
 from chemlean.evidence import gather
 from chemlean.witness import Book

@@ -29,8 +29,8 @@ from chemlean.errors import ChemError
 from chemlean.prover import (
     ByRoot,
     Claim,
-    FromClaim,
     FromCircle,
+    FromClaim,
     FromName,
     InProportion,
     Kept,
