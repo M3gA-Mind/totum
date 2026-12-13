@@ -30,6 +30,7 @@ from chemlean.prover import (
     ByRoot,
     Claim,
     FromClaim,
+    FromCircle,
     FromName,
     InProportion,
     Kept,
