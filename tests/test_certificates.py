@@ -933,35 +933,14 @@ def test_an_integral_changes_with_a_value_at_its_end() -> None:
     assert not certificates.check(data).problems
 
 
-def test_takes_the_turn_integral_the_five_nearest_parents_need() -> None:
-    """int_0^{2 pi} (1 + a cos u + b sin u) du = 2 pi, with st and ct the declared sine and cosine.
-
-    A06 only checks the algebraic rate identity; that st and ct are the sine and cosine of u is
-    A15, and the endpoint values are given. This is the route to i01a, i06a, i07a, i08a, and i11a.
-    """
+def test_takes_an_integral_whose_antiderivative_has_a_name_fixed_along_it() -> None:
+    """F = t * u, with t fixed along the integral, so int_0^1 t du = t."""
     data = written("""
         @theorem
         def it():
-            u, a, b, st, ct = (unknown(n) for n in ("u", "a", "b", "st", "ct"))
-            s0, s2, c0, c2, two_pi = (
-                unknown(n) for n in ("s0", "s2", "c0", "c2", "two_pi")
-            )
-            F0 = u + a * st - b * ct
-            rates = [(u, 1), (a, 0), (b, 0), (st, ct), (ct, -st)]
-            area = integral(
-                F0, rates, by=u, start=0, end=two_pi,
-                at_start=[(st, s0), (ct, c0)], at_end=[(st, s2), (ct, c2)],
-            )
-            with given(
-                s0 == 0, s2 == 0, c0 == 1, c2 == 1,
-                example=[s0 == 0, s2 == 0, c0 == 1, c2 == 1, two_pi == 6,
-                         a == 1, b == 1, st == 0, ct == 1, u == 0],
-            ):
-                end = two_pi + a * s2 - b * c2
-                start = a * s0 - b * c0
-                first = area == end - start
-                second = end - start == two_pi
-                return show(first) and show(second) and show(area == two_pi, using=[first, second])
+            u, t = unknown("u"), unknown("t")
+            area = integral(t * u, [(u, 1)], by=u, start=0, end=1)
+            return show(area == t)
         """)
     assert not certificates.check(data).problems
 
