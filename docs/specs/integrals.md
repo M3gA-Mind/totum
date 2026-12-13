@@ -26,8 +26,10 @@ The assertion passes. The integrand is `change(u**2 / 2, [(u, 1)])`, which is `u
 The atom is a certificate, not an axiom. The checker reads all of these:
 
 - `by` is one unknown, and its rate is exactly 1. The integral is along that parameter.
-- Every name with a nonzero rate has a value at both ends. A name with no rate is a constant.
-- The two ends are values of names that do not change, so the integral is a number at every moment.
+- Every name with a nonzero rate has a value at both ends. A name with no rate is a constant along
+  the integral.
+- The two ends are values of names that do not change along the integral. A name that moves in the
+  surrounding motion may still be in the value, and then the integral moves with it.
 - The antiderivative, the integrand, the rates, and the ends are polynomials in unknowns. There is no
   root, fraction, or other integral among them.
 - The rate of the antiderivative along `rates` is the integrand. The checker works out that rate itself.
