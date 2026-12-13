@@ -1222,6 +1222,13 @@ def test_a_definite_integral_is_the_antiderivative_at_the_ends() -> None:
     assert show(area == exact("9/2"))
 
 
+def test_an_integral_changes_with_a_value_at_its_end() -> None:
+    """The integral of t by u is t, so it changes with t when the motion makes t move."""
+    u, t = unknown("u"), unknown("t")
+    area = integral(t * u, [(u, 1)], by=u, start=0, end=1)
+    assert show(change(area, [(u, 1), (t, 1)]) == 1)
+
+
 def test_a_definite_integral_needs_a_parameter_that_changes_at_the_rate_one() -> None:
     u = unknown("u")
     with pytest.raises(ChemError, match="has to change at the rate 1"):
