@@ -1289,6 +1289,9 @@ def test_an_integral_is_not_over_another_integral() -> None:
         integral(area, [(u, 1)], by=area, start=0, end=3)
     with pytest.raises(ChemError, match="rate in an integral"):
         integral(u, [(u, 1), (area, 1)], by=u, start=0, end=3)
+
+
+def test_an_integral_cannot_be_put_in_for_another_name_yet() -> None:
     u = unknown("u")
     area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
     (name,) = prover._names_in(area.top)
