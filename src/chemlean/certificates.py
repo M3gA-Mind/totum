@@ -663,6 +663,25 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
 _STEPS |= {"square", "use", "kept"}
 
+_FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
+
+
+def _atom_key(atoms: Sequence[Atom], atom: int) -> str:
+    """What an atom is, in a form that says whether another statement has the same one."""
+    one = atoms[atom]
+    if one.kind in ("unknown", "whole"):
+        return repr((one.kind, one.name))
+    return repr((one.kind, _formula_key(atoms, one.of)))
+
+
+def _formula_key(atoms: Sequence[Atom], a: Polynomial) -> str:
+    """A formula in a form that says whether another statement has the same one."""
+    terms = []
+    for monomial, number in sorted(a.items()):
+        powers = tuple(sorted((_atom_key(atoms, atom), power) for atom, power in monomial))
+        terms.append((str(number), powers))
+    return repr(tuple(terms))
+
 
 class Placed:
     """Another statement, with formulas in for its unknowns.
@@ -671,6 +690,9 @@ class Placed:
     a root, it is `[formula, fact]`, where the square of the formula is what that is the root of,
     and the fact says that it is not below zero. For one over something, it is a formula
     that gives 1 times that. It is null for what is not needed.
+
+    A sine, a cosine, pi, a whole number, and a whole turn are not free: each may stand only for
+    the same one, and never for a formula that merely has the same kind.
     """
 
     def __init__(self, run: Run, other: "Statement", into: Json) -> None:
