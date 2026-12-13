@@ -30,8 +30,13 @@ from chemlean import *
 u, st = unknown("u"), unknown("st")
 F = u + st
 area = integral(
-    F, [(u, 1), (st, u)], by=u, start=0, end=3,
-    at_start=[(st, 0)], at_end=[(st, exact("9/2"))],
+    F,
+    [(u, 1), (st, u)],
+    by=u,
+    start=0,
+    end=3,
+    at_start=[(st, 0)],
+    at_end=[(st, exact("9/2"))],
 )
 assert area == exact("15/2")
 ```
