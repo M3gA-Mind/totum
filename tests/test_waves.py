@@ -233,29 +233,29 @@ def a15_ingredients():
 
 def test_a_given_that_no_angle_meets_is_refused() -> None:
     base = 'from chemlean import *\nu = angle("u")\ns, c = sin(u), cos(u)\n'
-    impossible_sine = '''
+    impossible_sine = """
 @theorem
 def impossible_sine():
     with given(s > 2):
         return show(s > 1)
-'''
-    impossible_circle = '''
+"""
+    impossible_circle = """
 @theorem
 def impossible_circle():
     with given(s == 0, c == 0):
         return show(s > 1)
-'''
+"""
     for body in (impossible_sine, impossible_circle):
         result = check(base + body, "waves.chem.py")
         assert not result.ok
         assert "no case was found" in result.problems[0].message
     # An angle that does meet them is still a case.
-    possible = '''
+    possible = """
 @theorem
 def possible():
     with given(s > 0):
         return show(s != 0)
-'''
+"""
     assert check(base + possible, "waves.chem.py").ok
 
 
