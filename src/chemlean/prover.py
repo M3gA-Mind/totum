@@ -2002,7 +2002,16 @@ def _said_of_fixed(names: Iterable[_Name]) -> list[str]:
 def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
     """Every unknown in some formulas, also inside a root or below a line."""
     parts = (part for one in formulas for part in (one.top, *(key.base for key in one.below)))
-    return [one for one in _all_names_in(*parts) if one.square is None and one.inverse is None]
+    return [
+        one
+        for one in _all_names_in(*parts)
+        if one.square is None
+        and one.inverse is None
+        and one.trig is None
+        and not one.pi_symbol
+        and not one.whole
+        and not one.whole_turn
+    ]
 
 
 def change(formula: object, rates: object) -> Unknown:
