@@ -152,10 +152,12 @@ def test_the_checker_refuses_a_wave_that_is_not_zero() -> None:
     u = [{"name": "u"}]
     sine = [{"sin": [["1", [[0, 1]]]]}]
     cosine = [{"cos": [["1", [[0, 1]]]]}]
-    assert certificates.check(by_hand(u + [sine], [["1", [[1, 1]]]])).problems
+    assert certificates.check(by_hand(u + sine, [["1", [[1, 1]]]])).problems
     circle = [["1", [[1, 2]]], ["1", [[2, 2]]], ["-1", []]]
-    assert not certificates.check(by_hand(u + [sine, cosine], circle)).problems
-    assert certificates.check(by_hand(u + [sine, cosine], [["1", [[1, 2]]], ["1", [[2, 2]]]])).problems
+    assert not certificates.check(by_hand(u + sine + cosine, circle)).problems
+    assert certificates.check(
+        by_hand(u + sine + cosine, [["1", [[1, 2]]], ["1", [[2, 2]]]])
+    ).problems
 
 
 def test_the_checker_knows_a_whole_turn() -> None:
