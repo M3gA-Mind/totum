@@ -1237,48 +1237,25 @@ def test_a_definite_integral_needs_a_parameter_that_changes_at_the_rate_one() ->
         integral(u**2 / 2, [], by=u, start=0, end=3)
 
 
-def test_every_name_that_changes_needs_a_value_at_both_ends() -> None:
+def test_an_integral_antiderivative_may_not_depend_on_a_changing_name() -> None:
+    """st' = u and st at the end is 100: refused, because st would move along the integral."""
     u, st = unknown("u"), unknown("st")
-    with pytest.raises(ChemError, match="a value at both ends"):
-        integral(u + st, [(u, 1), (st, u)], by=u, start=0, end=3, at_start=[], at_end=[])
+    with pytest.raises(ChemError, match="may depend only on"):
+        integral(st, [(u, 1), (st, u)], by=u, start=0, end=3)
 
 
-def test_the_ends_of_an_integral_are_given_for_every_changing_name() -> None:
-    u, st = unknown("u"), unknown("st")
-    area = integral(
-        u + st,
-        [(u, 1), (st, u)],
-        by=u,
-        start=0,
-        end=3,
-        at_start=[(st, 0)],
-        at_end=[(st, exact("9/2"))],
-    )
-    assert show(area == exact("15/2"))
+def test_an_integral_antiderivative_may_depend_on_a_name_fixed_along_it() -> None:
+    u, t = unknown("u"), unknown("t")
+    area = integral(t * u, [(u, 1)], by=u, start=0, end=1)
+    assert show(area == t)
 
 
 def test_the_ends_of_an_integral_do_not_change() -> None:
     u, st = unknown("u"), unknown("st")
     with pytest.raises(ChemError, match="does not change"):
-        integral(
-            st,
-            [(u, 1), (st, 1)],
-            by=u,
-            start=st,
-            end=3,
-            at_start=[(st, 0)],
-            at_end=[(st, 3)],
-        )
+        integral(u, [(u, 1), (st, 1)], by=u, start=st, end=3)
     with pytest.raises(ChemError, match="does not change"):
-        integral(
-            st,
-            [(u, 1), (st, 1)],
-            by=u,
-            start=0,
-            end=3,
-            at_start=[(st, u)],
-            at_end=[(st, 3)],
-        )
+        integral(u, [(u, 1), (st, 1)], by=u, start=0, end=st)
 
 
 def test_an_integral_is_only_of_plain_polynomials() -> None:
