@@ -57,6 +57,14 @@ take. It finds what follows in this way, which is not all that is true.
 - **Not zero, and equal.** Given `x != y`, `(x - y)**2 > 0`. What is given as equal may be put in for either
   side: given `x == y + 1`, `x**2 == y**2 + 2 * y + 1`.
 - **Squares.** A sum that is a square is found by completing the square, as in `(x + y + z)**2 + 1 > 0`.
+- **Bigger term by term.** When a claim `x <= y` is refused, the search reads how the two sides were written
+  and tries what Lean's `gcongr` does. Sums are larger if their parts are, products if their factors are and
+  none is below zero, so are powers and roots, and a quotient is larger if its top is larger and its bottom is
+  smaller and above zero. From `a >= 0`, `a <= b`, `c >= 0`, `c <= d`, `e >= 0` and `e <= f`, it shows
+  `(a + c)**3 * (e + c)**3 <= (b + d)**3 * (f + d)**3`, which the multiplying of facts below does not reach. It comes
+  last, and a refused claim pays for it with up to a minute. Each part is a claim of its own, shown by the
+  same search, and then given, as if it stood in `using=[...]`. So the written proof has no new rule.
+  [ADR 31](../adr/0031-bigger-term-by-term.md) says why, and where it stops.
 - **Products of given facts.** If all else fails, up to four given facts are multiplied, and each product is one
   more fact. Given `x >= y`, `(x - y)**3 >= 0`; given `a >= b`, `c >= d`, `e >= f`, `(a - b) * (c - d) * (e - f) >= 0`.
   Five are not tried. `exp` and `log` of an unknown are not in the language.

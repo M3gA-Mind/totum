@@ -37,6 +37,7 @@ src/chemlean/
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── prover.py       # unknown numbers, and proofs of what holds for every one of them
 ├── branches.py     # taking cases: each way through an `if` on unknowns, run by itself
+├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
 ├── witness.py      # writes proofs down, step by step
 ├── certificates.py # checks written proofs, and shares no code with what found them
 ├── joins.py        # puts theorems about one motion together, and checks that they fit

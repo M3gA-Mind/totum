@@ -143,6 +143,10 @@ class _Below:
         return dict(self.terms)
 
 
+Shape = tuple[object, ...]
+"""How a formula was written: ("+", a, b), ("neg", a), ("*", a, b), ("^", a, n), ("inv", a), or
+("sqrt", a), with a and b formulas. A formula that was not made in one of these ways has none."""
+
 _Pieces = Mapping[frozenset[tuple[_Below, int]], Polynomial]
 """A sum of fractions: what is on top, for each thing that some of them are over."""
 
@@ -164,7 +168,16 @@ class Unknown(OwnArithmetic):
     What it is divided by was shown to be above zero, or not zero if its power is even.
     """
 
-    __slots__ = ("below", "dimension", "everywhere", "made_of", "never_negative", "pieces", "top")
+    __slots__ = (
+        "below",
+        "dimension",
+        "everywhere",
+        "made_of",
+        "never_negative",
+        "pieces",
+        "shape",
+        "top",
+    )
 
     def __init__(
         self,
@@ -192,6 +205,10 @@ class Unknown(OwnArithmetic):
         # together: 1 / a - 1 / b rather than (b - a) / (a b).
         self.pieces: _Pieces = {frozenset(below.items()): top} if pieces is None else pieces
         self.made_of: tuple[Unknown, int] | None = None  # What it was made a power of.
+        self.shape: Shape | None = None
+        """How it was written, as a guide for `monotone.py`. A formula's meaning is its top and
+        what it is divided by. A shape decides nothing, and a search that follows a wrong one
+        only loses time: everything that it finds is shown from the top and the bottom."""
 
     def as_quantity(self) -> Quantity | None:
         """There is no one number to give."""
@@ -234,15 +251,19 @@ class Unknown(OwnArithmetic):
         pieces = dict(self.pieces)
         for under, top in value.pieces.items():
             pieces[under] = add(pieces.get(under, {}), top)
-        return Unknown(add(tops[0], tops[1]), below, value.dimension, both, pieces, everywhere)
+        total = Unknown(add(tops[0], tops[1]), below, value.dimension, both, pieces, everywhere)
+        total.shape = ("+", self, value)
+        return total
 
     __radd__ = __add__
 
     def __neg__(self) -> "Unknown":
         pieces = {under: add({}, top, -1) for under, top in self.pieces.items()}
-        return Unknown(
+        flipped = Unknown(
             add({}, self.top, -1), self.below, self.dimension, not self.top, pieces, not self.top
         )
+        flipped.shape = ("neg", self)
+        return flipped
 
     def __sub__(self, other: object) -> "Unknown":
         return self + -self._with(other, "subtract")
@@ -261,7 +282,11 @@ class Unknown(OwnArithmetic):
         both = self.never_negative and value.never_negative
         everywhere = self.everywhere and value.everywhere
         pieces = _times(self.pieces, value.pieces)
-        return Unknown(_multiply(self.top, value.top), below, dimension, both, pieces, everywhere)
+        product = Unknown(
+            _multiply(self.top, value.top), below, dimension, both, pieces, everywhere
+        )
+        product.shape = ("*", self, value)
+        return product
 
     __rmul__ = __mul__
 
@@ -279,6 +304,7 @@ class Unknown(OwnArithmetic):
         everywhere = self.everywhere or power % 2 == 0
         result = Unknown(_power(self.top, power), below, dimension, good, pieces, everywhere)
         result.made_of = (self, power) if power > 1 else None
+        result.shape = ("^", self, power)
         return result
 
     def __truediv__(self, other: object) -> "Unknown":
@@ -294,6 +320,11 @@ class Unknown(OwnArithmetic):
         return value * self._inverse()
 
     def _inverse(self) -> "Unknown":
+        result = self._inverted()
+        result.shape = ("inv", self)
+        return result
+
+    def _inverted(self) -> "Unknown":
         top = constant(1)
         for key, power in self.below.items():
             top = _multiply(top, _power(key.base, power))
@@ -360,7 +391,9 @@ class Unknown(OwnArithmetic):
         # What is under this root is `self` times an even power of what `self` is divided by.
         root.sure |= self.everywhere
         one: Polynomial = {((root.number, 1),): Fraction(1)}
-        return Unknown(one, below, half, True, None, root.sure and even)
+        rooted = Unknown(one, below, half, True, None, root.sure and even)
+        rooted.shape = ("sqrt", self)
+        return rooted
 
     def _has_sure_roots(self) -> bool:
         """Whether each root in this formula has a value in every case."""
@@ -410,16 +443,20 @@ class Unknown(OwnArithmetic):
         return Claim(self - self._with(other, "compare"), "!=")
 
     def __gt__(self, other: object) -> "Claim":
-        return Claim(self - self._with(other, "compare"), ">")
+        value = self._with(other, "compare")
+        return Claim(self - value, ">", (self, value))
 
     def __ge__(self, other: object) -> "Claim":
-        return Claim(self - self._with(other, "compare"), ">=")
+        value = self._with(other, "compare")
+        return Claim(self - value, ">=", (self, value))
 
     def __lt__(self, other: object) -> "Claim":
-        return Claim(-(self - self._with(other, "compare")), ">")
+        value = self._with(other, "compare")
+        return Claim(-(self - value), ">", (value, self))
 
     def __le__(self, other: object) -> "Claim":
-        return Claim(-(self - self._with(other, "compare")), ">=")
+        value = self._with(other, "compare")
+        return Claim(-(self - value), ">=", (value, self))
 
     __hash__ = None  # type: ignore[assignment]
 
@@ -1316,11 +1353,14 @@ class Claim:
     fails in every case, and otherwise a `ChemError`, as nobody can tell.
     """
 
-    __slots__ = ("_parts", "kind", "of", "same_as", "shown_by")
+    __slots__ = ("_parts", "kind", "of", "same_as", "shown_by", "sides")
 
-    def __init__(self, of: Unknown, kind: str) -> None:
-        """Claim that `of` is `kind` zero."""
-        self.of, self.kind = of, kind
+    def __init__(
+        self, of: Unknown, kind: str, sides: "tuple[Unknown, Unknown] | None" = None
+    ) -> None:
+        """Claim that `of` is `kind` zero. `sides` is for one that compares two formulas: the
+        larger one, then the smaller. `monotone.py` reads them, and nothing else does."""
+        self.of, self.kind, self.sides = of, kind, sides
         self.shown_by: Proof | Use | Kept | None = None
         """Why it may be used, if it is not assumed but follows from what was given before it."""
         self.same_as: Claim | None = None
@@ -1787,7 +1827,14 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
     before = len(_now.given)
     try:
-        proof = claim.proof(_help_from(using, sys._getframe(1).f_code))
+        hints = _help_from(using, sys._getframe(1).f_code)
+        proof = claim.proof(hints)
+        if not proof:
+            # What is shown without help stays as it was found. Only a claim that is refused gets
+            # more, so that no proof is lost or made slower by the facts that are added.
+            from chemlean.monotone import term_by_term  # It builds on this module.
+
+            proof = term_by_term(claim, hints)
         if not proof:
             raise _not_shown(claim)
     finally:

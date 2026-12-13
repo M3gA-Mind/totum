@@ -15,6 +15,7 @@ program and fails if that comment is out of date.
 
 | Program | What it shows |
 | --- | --- |
+| [`bigger_term_by_term.chem.py`](bigger_term_by_term.chem.py) | Claims that one side is larger than the other because each part of it is: two sums each cubed, and a quotient of products. |
 | [`by_cases.chem.py`](by_cases.chem.py) | Proofs with an `if` on unknown numbers: a rope that only pulls, the larger of two lengths, and a push forwards or backwards. Each is shown on every path. |
 | [`carbon_monoxide_and_steam.chem.py`](carbon_monoxide_and_steam.chem.py) | A reaction that average bonds get wrong, worked out from electrons. Takes several minutes. |
 | [`combustion.chem.py`](combustion.chem.py) | Burning methane. Check this with `uv run chemlean examples/combustion.chem.py`. |
