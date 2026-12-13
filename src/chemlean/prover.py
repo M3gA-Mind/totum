@@ -205,23 +205,24 @@ def _reduce_waves(a: Polynomial) -> Polynomial:
     This is the only rule of the waves that changes a polynomial. A sine left alone has power
     zero or one. The cosine is kept as it is, and the two names of one angle point at each other.
     """
+    current = dict(a)
     while True:
         change = False
-        total: Polynomial = {}
-        for monomial, number in a.items():
-            powers = dict(monomial)
+        total: dict[Monomial, Fraction] = {}
+        for monomial, number in current.items():
+            powers: dict[int, int] = dict(monomial)
             for atom, power in monomial:
                 one = _names[atom]
                 if one.trig == "sin" and power >= 2 and one.partner is not None:
                     rest = dict(powers)
                     rest.pop(atom)
                     for taken in range(power // 2 + 1):
-                        made = dict(rest)
+                        made: dict[int, int] = dict(rest)
                         if power % 2:
                             made[atom] = 1
                         if taken:
                             made[one.partner] = made.get(one.partner, 0) + 2 * taken
-                        key = tuple(sorted(made.items()))
+                        key: Monomial = tuple(sorted(made.items()))
                         size = number * comb(power // 2, taken) * (-1) ** taken
                         total[key] = total.get(key, Fraction(0)) + size
                     change = True
@@ -230,7 +231,7 @@ def _reduce_waves(a: Polynomial) -> Polynomial:
                 total = add(total, {monomial: number})
         if not change:
             return total
-        a = {monomial: number for monomial, number in total.items() if number}
+        current = {monomial: number for monomial, number in total.items() if number}
 
 
 class Unknown(OwnArithmetic):
