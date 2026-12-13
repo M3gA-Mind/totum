@@ -382,12 +382,17 @@ class Run:
             n for n, atom in enumerate(atoms) if atom.kind in ("unknown", "pi", "whole", "whole_turn")
         }
         # A wave has a value wherever its angle has one, so it is there with the angle.
-        for n, atom in enumerate(atoms):
-            if atom.kind in ("sin", "cos") and _atoms_in(atom.of) <= self.exist:
-                self.exist.add(n)
-        for n, atom in enumerate(atoms):
-            if atom.kind in ("sin", "cos") and _atoms_in(atom.of) <= self.exist:
-                self.exist.add(n)
+        waiting = [n for n, atom in enumerate(atoms) if atom.kind in ("sin", "cos")]
+        while waiting:
+            left = []
+            for n in waiting:
+                if _atoms_in(atoms[n].of) <= self.exist:
+                    self.exist.add(n)
+                else:
+                    left.append(n)
+            if len(left) == len(waiting):
+                break
+            waiting = left
         self.facts: list[Claim] = []
         self.whole: list[Claim] = []
         """What was taken for true, and with it that all in it has a value."""
