@@ -7,9 +7,11 @@ nothing. It can run by itself:
     python -m chemlean.certificates proofs.json
 
 **What a formula is here.** A polynomial with exact fractions, in *atoms*. An atom is an unknown, or
-the root of a polynomial in earlier atoms, or one over such a polynomial. So `1 / x + sqrt(y)` is
-the sum of two atoms. A polynomial is `[[number, [[atom, power], ...]], ...]`, and a claim is
-`[kind, polynomial]`, which says that the polynomial is `>`, `>=`, `==`, or `!=` zero.
+the root of a polynomial in earlier atoms, or one over such a polynomial, or a definite integral,
+which is its antiderivative at the end less at the start, by the fundamental theorem. So
+`1 / x + sqrt(y)` is the sum of two atoms. A polynomial is `[[number, [[atom, power], ...]], ...]`,
+and a claim is `[kind, polynomial]`, which says that the polynomial is `>`, `>=`, `==`, or `!=`
+zero.
 
 **What a proof is here.** A list of steps, each of which adds one fact. `Run` has all the kinds.
 Nearly all the work is done by one of them: a sum of products of known facts and squares is the
