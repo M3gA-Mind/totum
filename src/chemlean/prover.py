@@ -1785,7 +1785,7 @@ def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ..
             elif name.whole_turn:
                 key = ("whole_turn", name.number)
             elif name.whole:
-                key = ("const", Fraction(0)) if False else ("whole_name", name.number)
+                key = ("whole_name", name.number)
             else:
                 key = ("name", name.number)
             terms[key] = terms.get(key, 0) + number
