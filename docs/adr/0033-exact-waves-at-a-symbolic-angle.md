@@ -95,6 +95,9 @@ exact wave with an inexact number is an error, as any other exact and inexact co
   a quotient is taken as one opaque base angle of its own.
 - **A search for a substitution.** The addition law splits the terms that are already there. It
   does not look for a way to write an angle as a sum.
+- **A rate on a wave itself.** `lasts([(s, c), (c, -s)], ...)` is refused. A rate is declared for
+  the angle, as in `lasts([(u, 1)], ...)`, and `change(s, [(u, 1)])` gives the pair. That is the
+  same motion, and the checker reads the wave rates by the chain rule.
 - **A reach.** `reaches` refuses a statement with a whole number, an exact angle, or a wave. Its
   tubes are checked for unknowns, roots, and inverses, and the wave would need a rule of its own.
   A later change may add one.
