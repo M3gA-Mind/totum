@@ -61,6 +61,7 @@ from chemlean.prover import (
     given,
     gronwall,
     happens,
+    integral,
     lasts,
     repeats,
     settles,
