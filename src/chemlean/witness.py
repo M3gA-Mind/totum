@@ -355,6 +355,18 @@ class _Writer:
         one = self.add("sum", ">", _data(_ONE), [["1", [], []]])
         return self.add("nonzero", _data(_alone(atom)), _data(self.table.atoms[atom].of), one)
 
+    def integral_step(self, atom: int, given: Sequence[Claim]) -> int:
+        """The fundamental theorem for one integral: it is its antiderivative at the ends."""
+        if (atom, "integral") not in self.signs:
+            one = self.table.atoms[atom]
+            needed = _atoms_in(one.value) | _atoms_in(one.of) | _atoms_in(one.antiderivative)
+            for poly in (*one.rates.values(), *one.at_from.values(), *one.at_to.values()):
+                needed |= _atoms_in(poly)
+            self.let_exist(needed, given)
+            self.signs[atom, "integral"] = self.add("integral", atom)
+            self.exist.add(atom)
+        return self.signs[atom, "integral"]
+
     def base_above_zero(self, atom: int, power: int, given: Sequence[Claim]) -> list[int]:
         """Facts whose product is a power of what an atom is one over, all above zero."""
         base = self.positive(atom, given)
