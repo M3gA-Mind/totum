@@ -308,6 +308,9 @@ def _change(
         one = atoms[atom]
         if one.kind == "unknown":
             rate = rates.get(atom, {})
+        elif one.kind == "integral":
+            # Its ends are fixed, so its value does not change.
+            rate = {}
         else:
             rate = _change(atoms, one.of, rates, needed)
             if rate and one.kind == "inverse":
