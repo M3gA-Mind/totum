@@ -2095,6 +2095,12 @@ def integral(
     if not _is_plain(first) or not _is_plain(last):
         raise ChemError("the start and end of an integral have to be polynomials in unknowns")
     changing = _rates(rates)
+    for atom in changing:
+        one = _names[atom]
+        if one.square is not None or one.inverse is not None or one.integral is not None:
+            raise ChemError(
+                "a rate in an integral is for an unknown, not a root, fraction, or integral"
+            )
     if name.number not in changing or not _is_rate_one(changing[name.number]):
         raise ChemError(f"the parameter {name.text} has to change at the rate 1")
     for rate in changing.values():
