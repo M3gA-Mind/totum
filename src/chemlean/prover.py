@@ -228,7 +228,7 @@ def _reduce_waves(a: Polynomial) -> Polynomial:
                     change = True
                     break
             else:
-                total = add(total, {monomial: number})
+                total[monomial] = total.get(monomial, Fraction(0)) + number
         if not change:
             return total
         current = {monomial: number for monomial, number in total.items() if number}
