@@ -1595,8 +1595,10 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
             for x, n in monomial:
                 one_name = _names[x]
                 if one_name.trig is not None:
-                    angle = of(one_name.wave_angle.top)
-                    for key, power in one_name.wave_angle.below.items():
+                    wave_angle = one_name.wave_angle
+                    assert wave_angle is not None
+                    angle = of(wave_angle.top)
+                    for key, power in wave_angle.below.items():
                         angle = angle / of(key.base) ** power
                     one = wave_sin(angle) if one_name.trig == "sin" else wave_cos(angle)
                 elif one_name.pi_symbol:
