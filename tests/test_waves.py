@@ -325,3 +325,113 @@ def test_the_checker_knows_a_whole_turn() -> None:
         ],
     }
     assert not certificates.check(data).problems
+
+
+def test_a_wave_atom_cannot_stand_for_another_formula() -> None:
+    """A theorem about sin(u) <= 1 must not become a theorem about any y <= 1."""
+    result = check(
+        'from chemlean import *\n'
+        'u = angle("u")\n'
+        's = sin(u)\n'
+        'y = unknown("y")\n'
+        '\n'
+        '@theorem\n'
+        'def a_sine_is_at_most_one():\n'
+        '    return show(s <= 1)\n'
+        '\n'
+        '@theorem\n'
+        'def a_false_bound():\n'
+        '    return show(y <= 1, using=[a_sine_is_at_most_one.where([(s, y)])])\n',
+        "waves.chem.py",
+    )
+    assert not result.ok
+    assert "cannot put a formula in for sin(u)" in result.problems[0].message
+
+
+def test_an_angle_of_a_used_wave_cannot_be_replaced() -> None:
+    """Substituting an angle would change the wave, which the theorem was not shown of."""
+    result = check(
+        'from chemlean import *\n'
+        'u, v = angle("u"), angle("v")\n'
+        '\n'
+        '@theorem\n'
+        'def a_sine_is_at_most_one():\n'
+        '    return show(sin(u) <= 1)\n'
+        '\n'
+        '@theorem\n'
+        'def another_angle():\n'
+        '    return show(sin(v) <= 1, using=[a_sine_is_at_most_one.where([(u, v)])])\n',
+        "waves.chem.py",
+    )
+    assert not result.ok
+    assert "angle of a wave" in result.problems[0].message
+
+
+def test_the_checker_refuses_a_wave_put_in_for_another_formula() -> None:
+    """A written proof cannot turn sin(u) <= 1 into u <= 1."""
+    data = written(
+        """
+u = angle("u")
+s = sin(u)
+
+@theorem
+def a_sine_is_at_most_one():
+    return show(s <= 1)
+"""
+    )
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "atoms": [{"name": "u"}],
+            "given": [],
+            "always": [[">=", [["1", []], ["-1", [[0, 1]]]]]],
+            "proofs": [[["use", 0, 0, [None, [["1", [[0, 1]]]], None], [], []]]],
+            "start": [],
+            "throughout": [],
+            "goal": [],
+        }
+    )
+    problems = certificates.check(data).problems
+    assert problems
+    assert "may stand only for itself" in problems[0]
+
+
+def test_waves_of_different_fractions_stay_apart() -> None:
+    x, y, z = unknown("x"), unknown("y"), unknown("z")
+    one = sin(x / (y**2 + 1))
+    other = sin(x / (z**2 + 1))
+    assert one.top != other.top
+    with pytest.raises(ChemError):
+        show(one == other)
+
+
+def test_the_checker_keeps_different_angle_bottoms_apart() -> None:
+    atoms = certificates._read_atoms(
+        [
+            {"name": "x"},
+            {"name": "y"},
+            {"name": "z"},
+            {"inverse": [["1", [[1, 1]]]]},
+            {"inverse": [["1", [[2, 1]]]]},
+            {"sin": [["1", [[0, 1]], [3, 1]]]},
+            {"sin": [["1", [[0, 1]], [4, 1]]]},
+        ]
+    )
+    difference = {((5, 1),): Fraction(1), ((6, 1),): Fraction(-1)}
+    assert certificates._settle_waves(atoms, difference) == difference
+    assert not certificates._vanishes(atoms, difference)
+
+
+def test_an_integer_example_has_to_be_a_whole_number() -> None:
+    result = check(
+        "from chemlean import *\n"
+        "from fractions import Fraction\n"
+        'k = integer("k")\n'
+        "\n"
+        "@theorem\n"
+        "def a_case():\n"
+        "    return lasts([], always=[k > -100], example=[k == Fraction(1, 2)])\n",
+        "waves.chem.py",
+    )
+    assert not result.ok
+    assert "not a whole number" in result.problems[0].message
