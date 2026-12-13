@@ -55,8 +55,9 @@ The checker does not accept an integral equality as given. It reads the declarat
 
 - `by` is one unknown, and its rate is exactly 1.
 - Every name with a nonzero rate has a value at both ends, and no name with a zero rate has one.
-- Every end is a value of names that do not change. This is what makes the atom a number at every moment,
-  rather than a different number at each moment of a motion.
+- Every end is a value of names that do not change along the integral. This makes the atom's value a
+  formula in the state, not a different path at each moment. A name in that formula that moves in the
+  surrounding motion makes the atom move with it; the checker works out that rate from the value.
 - The antiderivative, the integrand, the rates, and the ends are polynomials in unknowns. There is no root,
   fraction, or other integral in them. Polynomials are continuous and differentiable everywhere, so the
   fundamental theorem applies without a separate continuity proof.
