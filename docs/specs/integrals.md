@@ -36,8 +36,10 @@ The atom is a certificate, not an axiom. The checker reads all of these:
 - The value is the antiderivative with each changing name put to its value at the end, less the same at
   the start.
 
-The checker recomputes all of this from the atom. A certificate that changes the antiderivative, a rate,
-or an end value is refused. The tests break each of these.
+The checker recomputes all of this from the atom. A changed antiderivative or rate is accepted only
+if the derivative identity still holds. A changed end gives another value. The tests break each of
+these: a wrong antiderivative, a wrong rate, a missing or non-fixed end, and a wrong step are
+refused. A changed end that is still fixed is a different path, and is the join.
 
 ## The five nearest parents
 
