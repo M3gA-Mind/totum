@@ -195,7 +195,7 @@ mass with its error was found. Its +- is taken as the standard uncertainty.
 
 @theorem
 def ubiquitin_weighs_what_its_sequence_says():
-    """The mass from its 76 amino acids, 8564.7 Da, is what was weighed.
+    """The mass from its 76 amino acids, 8564.9 Da, is what was weighed.
 
     Ubiquitin has no cysteine, so no bonds between cysteines change its mass, and nothing is cut
     from it once it is made.
