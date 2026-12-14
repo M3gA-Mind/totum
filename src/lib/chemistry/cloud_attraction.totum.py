@@ -32,6 +32,7 @@ electrons move freely. Lengths are in Bohr radii and energies in hartrees.
 from itertools import permutations as _permutations
 from itertools import product as _product
 from math import isqrt as _isqrt
+from weakref import WeakKeyDictionary as _WeakKeyDictionary
 
 _columns = use("columns")
 _constants = use("constants")
@@ -130,14 +131,23 @@ def _free(atom, functional, count):
     case = atom, functional, count
     if case not in _known:
         # The atom alone, with as many functions as it has in the molecule: the
-        # `rich` ones, or those with `leaning` too.
+        # `rich` ones, or those with `leaning` too. `density_functionals` has the
+        # first for some atoms, with as many unpaired electrons.
         place = (0, 0, 0)
-        alone = _orbitals.Molecule([(atom, place)], unpaired=_UNPAIRED[atom], rich=True)
+        known = _functionals.rich_atoms.get(atom)
+        if known and known.filled[0] - known.filled[1] == _UNPAIRED[atom]:
+            alone = known
+        else:
+            alone = _orbitals.Molecule([(atom, place)], unpaired=_UNPAIRED[atom], rich=True)
         if alone.integrals.count != count:
             alone = _orbitals.Molecule([(atom, place)], 0, _UNPAIRED[atom], True, leaning=True)
 
-        # Make its cloud round, and keep it with its volume.
-        density = _functionals.Density(alone, functional)
+        # Make its cloud round, and keep it with its volume. An atom of
+        # `density_functionals` is solved there once, for both programs.
+        if alone is known:
+            density = _functionals.atom_density(atom, functional)
+        else:
+            density = _functionals.Density(alone, functional)
         kinds = [kind for shell in alone.integrals.shells for kind in shell.kinds]
         cloud = _rounded(density.cloud(), kinds)
         grid, _ = density.density()
@@ -263,6 +273,19 @@ def _alike(molecule_, kept):
     return False
 
 
+# Parts of molecules already solved, by molecule and by the atoms kept, for as long as the molecule
+# is in use.
+_parts = _WeakKeyDictionary()
+
+
+def _part(molecule_, kept):
+    """`molecule_.part(kept)`, solved once for each molecule and atoms kept."""
+    found = _parts.setdefault(molecule_, {})
+    if tuple(kept) not in found:
+        found[tuple(kept)] = molecule_.part(kept)
+    return found[tuple(kept)]
+
+
 def hold(molecule_, count, functional, **points):
     """How two molecules change their energy by being together: from the functional, and the pull.
 
@@ -283,7 +306,7 @@ def hold(molecule_, count, functional, **points):
     kept = range(count)
     sides = [kept] if _alike(molecule_, kept) else [kept, range(count, total)]
     whole = _functionals.Density(molecule_, functional, **points)
-    parts = [_functionals.Density(molecule_.part(side), functional, **points) for side in sides]
+    parts = [_functionals.Density(_part(molecule_, side), functional, **points) for side in sides]
     times = 2 // len(sides)
 
     # The pair less each molecule alone: first from the functional, then from
@@ -371,7 +394,7 @@ _MEASURED = [
 @theorem
 def a_free_atom_has_its_own_size():
     """Oxygen by itself keeps all of its density, though its state here is not round."""
-    alone = _functionals.Density(_functionals.rich_atoms[O], _functionals.sloped)
+    alone = _functionals.atom_density(O, _functionals.sloped)
     return abs(Swaying(alone).shares[0] - 1) < exact("1e-9")
 
 
@@ -473,7 +496,7 @@ def borrowed_orbitals_would_look_like_a_pull():
     # H2 alone, and H2 with the orbitals of methane beside it but none of its
     # atoms.
     alone = _orbitals.Molecule(_hydrogen, rich=True).energy
-    beside = _pair.part(range(2))
+    beside = _part(_pair, range(2))
     return beside.energy < alone and sum(beside.protons) == 2
 
 
@@ -485,7 +508,7 @@ def what_it_was_not_made_for_is_refused():
     # with an atom that is not there, a first molecule that is all 7 atoms, and
     # H2 torn into two lone spins.
     cases = [
-        lambda: Swaying(_functionals.Density(_pair.part(range(2)), _functionals.local)),
+        lambda: Swaying(_functionals.Density(_part(_pair, range(2)), _functionals.local)),
         lambda: Swaying(_functionals.Density(_orbitals.Molecule(_hydrogen), _functionals.sloped)),
         lambda: _pair.part([]),
         lambda: _pair.part([7]),
