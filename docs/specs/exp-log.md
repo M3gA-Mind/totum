@@ -225,6 +225,6 @@ are the same with each as a name. So `exp(x + y)` and `exp(x) * exp(y)` are diff
 `exp_add` says that they are the same. All steps are in [the certificate file](certificates.md#what-is-in-the-file).
 The reason that each step is sound, and what was decided against, is [ADR 36](../adr/0036-exp-and-log-of-an-unknown.md).
 The names that a proof may have beside those of its claim are in
-[ADR 54](../adr/0054-a-name-for-e-to-the-power-zero.md) and
+[ADR 59](../adr/0059-a-name-for-e-to-the-power-zero.md) and
 [ADR 55](../adr/0055-names-that-the-laws-of-e-and-log-need.md). That the mean value step takes both is
 [ADR 58](../adr/0058-one-step-for-every-function-with-a-rate.md).
