@@ -25,11 +25,12 @@ def the_terms_of_a_power_series_add_up_to_at_most_c_over_one_less_q_s():
         return power_series_tail(x, s, q, c, a, example=[x == 0, s == 0, q == 0, c == 0, a == 0])
 
 
-# Prints, for the row `a_k = 3 / 4^k` at `x = 1/2`, the worst case that the bound allows:
+# Prints:
 #
 #     after 12 terms: 29451204315/8589934592, and never more than 24/7
 @main
 def add_up_a_series():
+    # The row `a_k = 3 / 4^k` at `x = 1/2`, the worst case that the bound allows.
     point, rho, bound = exact("1/2"), exact("4"), exact("3")
     shrink = 1 / rho
     total, power, coefficient_bound = exact("0"), exact("1"), bound
