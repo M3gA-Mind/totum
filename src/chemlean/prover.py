@@ -3696,7 +3696,7 @@ def _all_that_fit(
 
 
 def _formulas_in_shown(shown: Shown) -> list[Unknown]:
-    """Every formula that a shown statement says, including its rates, steps, and events."""
+    """Every formula that a shown statement says: claims, rates, counts, steps, and events."""
     formulas = [
         claim.of
         for claim in (
