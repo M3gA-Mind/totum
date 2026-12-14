@@ -169,6 +169,11 @@ def test_the_triangle_inequality_holds_for_every_vector() -> None:
     )
 
 
+def test_the_triangle_inequality_holds_for_four_entries() -> None:
+    p, q = vector(*U, W[0]), vector(*V, W[1])
+    assert sqrt(norm_squared(p + q)) <= sqrt(norm_squared(p)) + sqrt(norm_squared(q))
+
+
 def test_cauchy_schwarz_is_certified_for_the_other_checker() -> None:
     data = certified(
         """

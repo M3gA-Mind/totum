@@ -87,8 +87,8 @@ reading. What the tests do about it:
 - It does not prove a claim about vectors in a different way from claims about numbers. The search stops
   where it stops for numbers: [Limits](every-case.md#limits). A claim that needs a square of a square of
   many entries can be slow.
-- Cauchy-Schwarz and the triangle inequality were found for sizes 2, 3, and 4, and were shown for sizes 2
-  and 3 in the tests. Other sizes are not promised.
+- Cauchy-Schwarz and the triangle inequality are shown in the tests for sizes 2, 3, and 4. Other sizes
+  are not promised. Lagrange's identity is shown for size 3, the only size of `cross`.
 
 ## Where it lives
 

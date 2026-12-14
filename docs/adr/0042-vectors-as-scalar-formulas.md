@@ -69,9 +69,10 @@ spec. The tests narrow it:
 
 ## Consequences
 
-- Cauchy-Schwarz, Lagrange's identity, and the triangle inequality, for sizes 2 to 4, were found by the
-  existing search with no hint. The first two are sums of squares. The triangle inequality uses the
-  root that the search already has. Each is certified for the other checker where the tests say so.
+- Cauchy-Schwarz and the triangle inequality, for sizes 2 to 4, and Lagrange's identity, for size 3, were
+  found by the existing search with no hint. Cauchy-Schwarz and Lagrange's identity are sums of squares.
+  The triangle inequality uses the root that the search already has. Each of the three is certified for
+  the other checker for size 3, in the tests.
 - A leaf can write `dot(r, v)` for the three terms it wrote by hand. It is a change of how a program
   is written, and not of what is proved.
 - The size of a vector is a number in the program, so there is no claim for every size `n`. That would
