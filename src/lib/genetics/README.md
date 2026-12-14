@@ -1,0 +1,16 @@
+# genetics
+
+Genes and proteins: DNA and its nucleotides, how two strands pair and melt, the genetic code that
+turns a gene into a protein, the amino acids that proteins are made of, and what a change of one
+base does to the protein. Genes and proteins are written as letters, with `dna(...)` and
+`protein(...)` ([sequences](../../../docs/specs/sequences.md)). It builds on `foundations`
+(`constants`). What a gene does to a body is outside it, except for the few variants that
+[ADR 51](../../../docs/adr/0051-describe-the-chemistry-of-life.md) allows.
+
+| Program | What it claims |
+| --- | --- |
+| [`amino_acids`](amino_acids.chem.py) | The twenty amino acids, drawn and held against PubChem; a protein is its amino acids less a water for each bond, and ubiquitin weighs what its sequence says. |
+| [`dna_melting`](dna_melting.chem.py) | SantaLucia's nearest-neighbour model of when two strands come apart, within 1 K of four measured duplexes and 3.8 K off for a fifth, in 1 M salt only. |
+| [`genetic_code`](genetic_code.chem.py) | The standard and the vertebrate mitochondrial codes from NCBI; the insulin and haemoglobin genes spell their proteins. |
+| [`mutations`](mutations.chem.py) | Whether a change of one base changes nothing, an amino acid, or ends the protein, named as in ClinVar: HBB c.20A>T is p.Glu7Val. |
+| [`nucleic_acids`](nucleic_acids.chem.py) | The four nucleotides of DNA, drawn; strands lose a water for each bond, pair A with T and G with C, and obey Chargaff's rule. |
