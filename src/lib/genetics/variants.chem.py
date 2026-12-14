@@ -212,9 +212,8 @@ def each_protein_change_is_what_its_codon_spells():
     """
     for variant in listed:
         before, after = _change_of_bases(variant.coding)
-        if variant.strand == "minus":
-            before, after = _PAIR[before], _PAIR[after]
-        if (before, after) != (variant.reference, variant.alternative):
+        forward = (_PAIR[before], _PAIR[after]) if variant.strand == "minus" else (before, after)
+        if forward != (variant.reference, variant.alternative):
             return False
         if variant.codon is None:
             continue
@@ -222,10 +221,10 @@ def each_protein_change_is_what_its_codon_spells():
         place = int(variant.coding.split(":c.")[1][:-3])
         if (place - 1) // 3 + 1 != number:
             return False
-        kind, name = _mutations.protein_change(
-            dna(bases), (place - 1) % 3 + 1, _change_of_bases(variant.coding)[1], _code.standard
+        change = _mutations.codon_change(
+            dna(bases), (place - 1) % 3 + 1, after, number, _code.standard
         )
-        if kind != "missense" or name.replace("1", str(number), 1) != variant.protein_change:
+        if change != ("missense", variant.protein_change):
             return False
     sickle = _mutations.protein_change(_code.haemoglobin_beta_gene, 20, "T", _code.standard)
     return sickle == ("missense", "p.Glu7Val") and listed[0].codon == (7, "GAG")
