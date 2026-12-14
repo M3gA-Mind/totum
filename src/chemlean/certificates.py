@@ -400,8 +400,10 @@ def _check_motion(
         for atom, end in ends.items():
             wave_end = atom == by and waves
             _ask(
-                all(atoms[a].kind == "unknown" or (wave_end and atoms[a].kind == "whole_turn")
-                    for a in _atoms_in(end)),
+                all(
+                    atoms[a].kind == "unknown" or (wave_end and atoms[a].kind == "whole_turn")
+                    for a in _atoms_in(end)
+                ),
                 "the end of an open integral is a polynomial in unknowns",
             )
             _ask(_atoms_in(end).isdisjoint(bound), "an end is a value that does not change")
@@ -942,7 +944,10 @@ class Run:
                 "the ends of an integral by parts with a changing unknown are not shown to differ",
             )
         else:
-            _ask(apart is None, "only a closing integral with a changing unknown needs its ends apart")
+            _ask(
+                apart is None,
+                "only a closing integral with a changing unknown needs its ends apart",
+            )
         _ask(_atoms_in(one.value) <= self.exist, "the value of an integral may have no value")
         self.exist.add(atom)
         self.facts.append(("==", _add(_atom(atom), one.value, -1)))

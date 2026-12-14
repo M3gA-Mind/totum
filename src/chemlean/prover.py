@@ -492,16 +492,24 @@ class Unknown(OwnArithmetic):
                 root = Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension)
                 rate = square.change(rates)
                 rate = rate / (2 * root) if rate.top else None
-            elif name.integral is not None:
+            elif name.integral is not None and name.integral.against is None:
                 value = Unknown(name.integral.value, {}, name.dimension)
                 rate = value.change(rates)
-            elif name.opened is not None:
-                for free in name.opened.free():
+            elif name.opened is not None or name.integral is not None:
+                if name.opened is not None:
+                    inside = name.opened.free()
+                else:
+                    assert name.integral is not None
+                    one = name.integral
+                    inside = _free_names(
+                        one.of, one.by, one.rates, one.at_from, one.at_to, one.antiderivative
+                    )
+                for free in inside:
                     moved = rates.get(free.number)
                     if moved is not None and (moved.top or moved.below):
                         raise ChemError(
-                            f"an open integral depends on {free.text}, which changes here, and "
-                            "how it changes is not known"
+                            f"an integral by parts depends on {free.text}, which changes here, "
+                            "and how it changes is not known"
                         )
             if rate is not None:
                 total = total + self._partly(name) * rate
@@ -584,6 +592,26 @@ class _Integral:
     """For an integral by parts: the open integral that its value takes away."""
 
 
+def _free_names(
+    of: Polynomial,
+    by: _Name,
+    rates: Mapping[int, Unknown],
+    at_from: Mapping[int, Unknown],
+    at_to: Mapping[int, Unknown],
+    *more: Polynomial,
+) -> list[_Name]:
+    """The names that an integral depends on: all but the parameter and what changes along it."""
+    bound = {by.number, *rates}
+    for rate in rates.values():
+        bound |= {one.number for one in _names_in(rate.top)}
+    found: dict[int, _Name] = {}
+    for formula in (of, *more, *(one.top for one in (*at_from.values(), *at_to.values()))):
+        for one in _names_in(formula):
+            if one.number not in bound and one.trig is None:
+                found[one.number] = one
+    return list(found.values())
+
+
 @dataclass(eq=False)
 class _Open:
     """An integral left open: of `of`, by `by`, along `rates`, with the values at both ends."""
@@ -596,16 +624,7 @@ class _Open:
 
     def free(self) -> list[_Name]:
         """The names that its value depends on: all but the parameter and what changes."""
-        bound = {self.by.number, *self.rates}
-        for rate in self.rates.values():
-            bound |= {one.number for one in _names_in(rate.top)}
-        found: dict[int, _Name] = {}
-        for formula in (self.of, *(one.top for one in self.at_from.values()),
-                        *(one.top for one in self.at_to.values())):
-            for one in _names_in(formula):
-                if one.number not in bound and one.trig is None:
-                    found[one.number] = one
-        return list(found.values())
+        return _free_names(self.of, self.by, self.rates, self.at_from, self.at_to)
 
 
 def _named(
@@ -672,8 +691,10 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                     # Only the value is a formula in the state; the rest is how it was checked.
                     waiting.append(name.integral.value)
                 elif name.opened is not None:
-                    waiting += [one.top for one in (*name.opened.at_from.values(),
-                                                    *name.opened.at_to.values())]
+                    waiting += [
+                        one.top
+                        for one in (*name.opened.at_from.values(), *name.opened.at_to.values())
+                    ]
                     waiting.append(name.opened.of)
                 else:
                     waiting += [a for a in (name.square, name.inverse) if a is not None]
@@ -2892,9 +2913,13 @@ def by_parts(
             raise ChemError("integration by parts is for numbers without units")
     for one in (first, second):
         if not _is_wave_polynomial(one, name):
-            raise ChemError("u and v are polynomials in unknowns, sin(t), and cos(t) of the parameter")
+            raise ChemError(
+                "u and v are polynomials in unknowns, sin(t), and cos(t) of the parameter"
+            )
     product = first * second
-    if any(one.number in {x.number for x in drivers.values()} for one in _all_names_in(product.top)):
+    if any(
+        one.number in {x.number for x in drivers.values()} for one in _all_names_in(product.top)
+    ):
         raise ChemError("u and v may not have a rate in them, as a rate is never differentiated")
     waves = _has_wave(first) or _has_wave(second)
     at_from, at_to = _ends_of(at_start, "start"), _ends_of(at_end, "end")
