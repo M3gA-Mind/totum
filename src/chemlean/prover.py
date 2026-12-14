@@ -907,10 +907,10 @@ def _shown(
         return _plainly(goal, strict)
     if len(goal) > 1 and _fails_somewhere(goal):
         return None  # Nothing can show it, and a search that fails takes the longest.
-    if not (split or quick):
-        by_least = _by_least(goal, strict, hints)
-        if by_least is not None:
-            return by_least
+    if not (split or quick) and _least_alone(goal) is not None:
+        # `least + rest` is above zero just where each member plus `rest` is. So if one is not
+        # shown there is nothing more to look for, and the search for the least itself is slow.
+        return _by_least(goal, strict, hints)
     found: PolynomialProof | None = _found(goal, strict, hints, split, quick)
     if found or split or quick:
         return found
@@ -938,6 +938,17 @@ def _plainly(goal: Polynomial, strict: bool) -> Sum | None:
     return None if number or strict else Sum(goal, strict, [])
 
 
+def _least_alone(goal: Polynomial) -> tuple[_Name, Polynomial] | None:
+    """The least that is alone in the goal with the number 1, and the rest, if there is one."""
+    for name in _names_in(goal):
+        if name.least is None:
+            continue
+        part = {m: number for m, number in goal.items() if name.number in dict(m)}
+        if part == {((name.number, 1),): Fraction(1)}:
+            return name, add(goal, part, -1)
+    return None
+
+
 def _by_least(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> ByLeast | None:
     """A goal `least + rest`, with each member of the least plus `rest` shown, if that can be.
 
@@ -945,22 +956,18 @@ def _by_least(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> By
     That the least is one of its members is all that this uses: a number that is one of some
     numbers, each of which is above zero when `rest` is added, is so itself.
     """
-    for name in _names_in(goal):
-        if name.least is None:
-            continue
-        part = {m: number for m, number in goal.items() if name.number in dict(m)}
-        if part != {((name.number, 1),): Fraction(1)}:
-            continue
-        rest = add(goal, part, -1)
-        shown = []
-        for member in name.least:
-            one = _shown(add(member, rest), strict, hints)
-            if one is None:
-                break
-            shown.append(one)
-        else:
-            return ByLeast(goal, strict, name, rest, tuple(shown))
-    return None
+    found = _least_alone(goal)
+    if found is None:
+        return None
+    name, rest = found
+    assert name.least is not None
+    shown = []
+    for member in name.least:
+        one = _shown(add(member, rest), strict, hints)
+        if one is None:
+            return None
+        shown.append(one)
+    return ByLeast(goal, strict, name, rest, tuple(shown))
 
 
 def _found(
