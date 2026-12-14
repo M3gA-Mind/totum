@@ -7,11 +7,11 @@ and it cannot make a false claim pass: each claim it makes is shown by `repeats`
 the theorem is given.
 """
 
+import sys
 from collections.abc import Sequence
 
 from chemlean.errors import ChemError
 from chemlean.prover import Unknown, _alone, _formula, _mentions, _repeats, unknown
-import sys
 
 
 def _mine(word: str, value: object) -> Unknown:

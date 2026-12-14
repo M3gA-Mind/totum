@@ -141,6 +141,7 @@ __all__ = [
     "molecule",
     "phase",
     "pi",
+    "power_series_tail",
     "quantity",
     "question",
     "reaches",
