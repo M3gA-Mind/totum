@@ -248,8 +248,8 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     path accepts only polynomials in t, sin(t), cos(t), and fixed ordinary coefficients, with
     exactly the rate map t' = 1 and zero, fixed ordinary-angle, or direct whole-turn ends. Neither
     takes a root, inverse, nested integral, or nested wave. The only end values in the certificate
-    are the parameter's. The rate of the antiderivative is checked against the integrand, and the value is
-    recomputed as `F(end) - F(start)`, including semantic endpoint waves (FTC part 2).
+    are the parameter's. The rate of the antiderivative is checked against the integrand, and the
+    value is recomputed as `F(end) - F(start)`, including semantic endpoint waves (FTC part 2).
     """
     n = len(atoms)
     _ask(isinstance(data, dict), "an integral is not written as a list of its parts")
