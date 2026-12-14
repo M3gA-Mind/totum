@@ -37,6 +37,13 @@ def _is_scalar(x: object) -> bool:
     return not isinstance(x, Vector | Matrix) and not isinstance(x, Iterable | str)
 
 
+def _divided(a: Any, b: Any) -> Any:
+    """`a / b`, exactly: Python would round a quotient of two whole numbers to a float."""
+    if isinstance(a, int | Fraction) and isinstance(b, int | Fraction):
+        return Fraction(a) / Fraction(b)
+    return a / b
+
+
 def _sum(terms: Iterable[Any]) -> Any:
     """The sum of at least one term, without starting from a plain 0 that a unit could refuse."""
     return reduce(lambda a, b: a + b, terms)
@@ -102,7 +109,7 @@ class Vector:
     def __truediv__(self, other: object) -> "Vector":
         if not _is_scalar(other):
             raise ChemError("a vector is divided by a number")
-        return Vector(a / other for a in self.entries)
+        return Vector(_divided(a, other) for a in self.entries)
 
     def __eq__(self, other: object) -> bool:
         """Whether every entry is equal, as each entry's own `==` decides it."""
@@ -176,7 +183,7 @@ class Matrix:
     def __truediv__(self, other: object) -> "Matrix":
         if not _is_scalar(other):
             raise ChemError("a matrix is divided by a number")
-        return Matrix([a / other for a in r] for r in self.rows)
+        return Matrix([_divided(a, other) for a in r] for r in self.rows)
 
     def __matmul__(self, other: object) -> "Matrix | Vector":
         """A matrix times a vector, which is a vector, or times a matrix, which is a matrix."""

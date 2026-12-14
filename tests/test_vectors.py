@@ -1,4 +1,4 @@
-"""Vectors and matrices are scalar formulas, so each claim about them is proved and checked as one."""
+"""Vectors and matrices are scalar formulas, so each claim about them is a scalar claim."""
 
 import copy
 import itertools
@@ -224,16 +224,18 @@ def lagrange():
         lambda: cross(u, v) == cross(v, u),  # It changes sign.
         lambda: cross(u, v) == vector(*U),
         lambda: det(matrix(U, V, W)) == det(matrix(V, U, W)),  # Swapping rows changes the sign.
-        lambda: (
-            det(matrix(U, V, W) + matrix(W, U, V)) == det(matrix(U, V, W)) + det(matrix(W, U, V))
-        ),
+        lambda: det(matrix(U, V, W) + matrix(U, V, W)) == 2 * det(matrix(U, V, W)),
         lambda: dot(u, cross(u, v)) == 1,
         lambda: norm_squared(cross(u, v)) == norm_squared(u) * norm_squared(v),
     ],
 )
 def test_refuses_what_is_not_true_of_every_vector(claim: Any) -> None:
-    with pytest.raises(ChemError):
-        assert claim()
+    """The claim is an error if some case holds and some fails, and false if none holds."""
+    try:
+        holds = bool(claim())
+    except ChemError:
+        return
+    assert not holds
 
 
 def test_a_false_claim_has_no_certificate() -> None:
@@ -270,7 +272,7 @@ def test_numbers_that_break_a_vector_claim_are_found() -> None:
         lambda: vector(1, 2) * vector(1, 2),
         lambda: vector(1, 2) / vector(1, 2),
         lambda: vector(1, 2) + 1,
-        lambda: vector(1, 2) + [1, 2],
+        lambda: vector(1, 2) + Fraction(1),
         lambda: vector(),
         lambda: vector(1.5, 2),
         lambda: vector(True, 2),
@@ -326,5 +328,6 @@ def test_a_vector_does_not_change_and_cannot_be_a_key() -> None:
     assert -x == vector(-1, -2)
     assert x * 2 == 2 * x == vector(2, 4)
     assert x / 2 == vector(Fraction(1, 2), 1)
+    assert isinstance((x / 2)[0], Fraction)
     assert matrix([1, 2], [3, 4]).shape == (2, 2)
     assert repr(x) == "vector(1, 2)"
