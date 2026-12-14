@@ -60,8 +60,8 @@
   the edge of a black hole, with a picture of one
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
-- how stars burn and age, with the Sun from its birth on, what their light tells, and how far away
-  things are, up to exploding stars half way across the universe
+- how stars burn and age, with the Sun from its birth on, helium burning in a giant's core, what
+  their light tells, and how far away things are, up to exploding stars half way across the universe
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
