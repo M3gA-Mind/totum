@@ -590,6 +590,69 @@ def _change(
     return total
 
 
+_SMOOTH = ("unknown", "pi", "sin", "cos", "root", "inverse")
+
+
+def _is_smooth(atoms: Sequence[Atom], a: Polynomial) -> bool:
+    """Whether every atom in a formula, and in what it is made of, is of a kind with a rate.
+
+    An unknown, the exact angle pi, a sine, a cosine, a root, and one over something are. In
+    where each has a value, and where the root and one over something are not zero, they are
+    differentiable, and `_change` gives the derivative by the chain rule. A floor, a whole number,
+    a whole turn, a least, and an integral are not taken here.
+    """
+    seen: set[int] = set()
+    waiting = list(_atoms_in(a))
+    while waiting:
+        atom = waiting.pop()
+        if atom not in seen:
+            seen.add(atom)
+            if atoms[atom].kind not in _SMOOTH:
+                return False
+            waiting += _atoms_in(atoms[atom].of)
+    return True
+
+
+def _at(atoms: Sequence[Atom], a: Polynomial, by: int, end: Polynomial) -> Polynomial:
+    """A formula where the unknown `by` is the formula `end`, and each atom is rebuilt with it.
+
+    An atom that is about `by` is another atom there: the sine of its angle there, one over what is
+    under the line there, the root of what is under the root there. It has to be an atom that is
+    already in the list, of the same kind and of the same formula, so that nothing is taken on
+    trust: for a wave at a known angle there is the exact value, and one over a number is that
+    number's inverse. A formula that is not about `by` is as it was.
+    """
+    put: dict[int, Polynomial] = {by: end}
+
+    def rebuilt(atom: int) -> Polynomial:
+        if atom in put:
+            return put[atom]
+        if by not in _unknowns(atoms, _atom(atom)):
+            return _atom(atom)
+        one = atoms[atom]
+        _ask(one.kind in ("sin", "cos", "root", "inverse"), "an atom of this kind has no end")
+        of = _put_atoms(one.of, {x: rebuilt(x) for x in _atoms_in(one.of)}, keep=True)
+        found: Polynomial
+        exact = _exact_angle_wave(atoms, one.kind, of) if one.kind in ("sin", "cos") else None
+        if exact is not None:
+            found = _number(exact)
+        elif one.kind == "inverse" and set(of) == {()}:
+            found = _number(1 / of[()])
+        else:
+            same = next(
+                (n for n, b in enumerate(atoms) if b.kind == one.kind and b.of == of), None
+            )
+            _ask(same is not None, "an atom at an end is not in the list of atoms")
+            assert same is not None
+            found = _atom(same)
+        put[atom] = found
+        return found
+
+    for atom in _atoms_in(a):
+        rebuilt(atom)
+    return _put_atoms(a, put, keep=True)
+
+
 # --- Steps of a proof. ---
 
 
