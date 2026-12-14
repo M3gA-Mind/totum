@@ -91,3 +91,12 @@ spec. The tests narrow it:
   a reader should see.
 - A float matrix, or a numeric `det`. A float run is a guess, not a proof.
 - A vector order such as `u <= v`. It does not say one thing.
+
+## Review round: complex entries
+
+A breaker made `norm_squared(vector(turn(1/4), 0)) < 0` pass. The scalar claim `i * i < 0` is true, so the
+prover and the checker were right. What was wrong was the entry type: `dot(u, u)` has no conjugate, so
+it is not a squared length for a complex vector. The fix is at the root, in `vectors.py`. An entry may now
+be only an int, a Fraction, a Quantity, or an Unknown. Nothing else of the `OwnArithmetic` family gets in.
+The prover and the checker are unchanged, and so is no claim they accept. A Hermitian `dot` with a
+conjugate is not done. It would need a conjugate on `Algebraic` first.

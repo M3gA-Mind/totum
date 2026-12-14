@@ -311,7 +311,9 @@ def test_a_complex_entry_is_refused_so_no_squared_length_is_negative() -> None:
     for build in (lambda: vector(i, 0), lambda: vector(1, i), lambda: matrix([i, 0], [0, 1])):
         with pytest.raises(ChemError):
             build()
-    body = "i = turn(Fraction(1, 4))\n@theorem\ndef t():\n    return norm_squared(vector(i, 0)) < 0\n"
+    body = (
+        "i = turn(Fraction(1, 4))\n@theorem\ndef t():\n    return norm_squared(vector(i, 0)) < 0\n"
+    )
     result = check("from fractions import Fraction\nfrom chemlean import *\n" + body, "c.chem.py")
     assert not result.ok
 
