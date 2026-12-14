@@ -468,3 +468,25 @@ def a_sine_is_at_most_one():
     problems = certificates.check(data).problems
     assert problems
     assert "may stand only for itself" in problems[0]
+
+
+@pytest.mark.parametrize("fixed", ["sin(u)", "pi_angle", "k", "whole_turn(k)"])
+def test_no_fixed_atom_can_be_placed_by_a_formula(fixed: str) -> None:
+    result = check(
+        "from chemlean import *\n"
+        'u = angle("u")\n'
+        "s = sin(u)\n"
+        'k = integer("k")\n'
+        'y = unknown("y")\n'
+        "\n"
+        "@theorem\n"
+        "def a_sine_is_at_most_one():\n"
+        "    return show(s <= 1)\n"
+        "\n"
+        "@theorem\n"
+        "def a_false_bound():\n"
+        f"    return show(y <= 1, using=[a_sine_is_at_most_one.where([({fixed}, y)])])\n",
+        "waves.chem.py",
+    )
+    assert not result.ok
+    assert "cannot put a formula in for" in result.problems[0].message
