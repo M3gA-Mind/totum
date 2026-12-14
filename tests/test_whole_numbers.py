@@ -12,7 +12,6 @@ from chemlean import certificates
 from chemlean.certificates import Checked
 
 
-
 def by_hand(rule: str = "numbers", **parts: Any) -> dict[str, Any]:
     """A file with one statement, for proofs that the prover would never write."""
     theorem = {"name": "it", "file": "", "shows": [0]}
@@ -60,10 +59,10 @@ def test_a_whole_number_above_zero_is_not_below_one() -> None:
 
 def test_sums_and_products_of_whole_numbers_are_whole() -> None:
     atoms = [{"whole": "n"}, {"whole": "m"}]
+    shown = poly(("1", [[0, 2]]), ("2", [[0, 1], [1, 1]]))
     goal = poly(("1", [[0, 2]]), ("2", [[0, 1], [1, 1]]), ("-1", []))
-    steps = [["given", ">", goal[:2] + [], False], ["whole", goal[:2], 0]]
-    # n^2 + 2 n m above zero, so not below 1.
-    shown = goal[:2]
+    steps = [["given", ">", shown, False], ["whole", shown, 0]]
+    # n^2 + 2 n m is above zero, so not below 1.
     data = by_hand(atoms=atoms, always=[[">=", goal]], proofs=[steps])
     ok(with_given(data, [">", shown]))
 
@@ -126,7 +125,6 @@ def test_a_floor_is_below_one_where_the_formula_is_below_one() -> None:
     """x < 1 gives floor(x) <= 0, as floor(x) is whole and below 1."""
     one_less = poly(("1", []), ("-1", [[0, 1]]))
     f_one_less = poly(("1", []), ("-1", [[1, 1]]))
-    below = poly(("1", [[0, 1]]), ("-1", [[1, 1]]))
     steps = [
         ["given", ">", one_less, False],
         ["floor", 1, "below"],
@@ -134,7 +132,6 @@ def test_a_floor_is_below_one_where_the_formula_is_below_one() -> None:
         ["whole", f_one_less, 2],
     ]
     data = by_hand(atoms=FLOOR, always=[[">=", poly(("-1", [[1, 1]]))]], proofs=[steps])
-    assert below
     ok(with_given(data, [">", one_less]))
 
 
@@ -209,7 +206,7 @@ def test_a_divisor_that_does_not_follow_is_refused(atoms: Any, steps: Any, messa
 
 def test_a_divisor_shows_nothing_more_than_it_says() -> None:
     """a | a k gives a k - a >= 0, and not a k - a > 0: k = 1."""
-    steps = [*DIVIDES, ["sum", ">", AK_MINUS_A, [["1", [3], []]]]]
+    steps = [*DIVIDES, ["sum", ">", AK_MINUS_A, [["1", [2], []]]]]
     data = by_hand(atoms=TWO, always=[[">", AK_MINUS_A]], proofs=[steps])
     assert "may add up to zero" in why(with_given(data, [">", A], [">", AK]))
 
@@ -258,7 +255,7 @@ def test_a_floor_is_not_put_in_for_another_value() -> None:
         "rule": "numbers",
         "atoms": [{"name": "y"}],
         "given": [],
-        "always": [[">=", poly(("1", [[0, 1]]), ("-1", [[0, 1]]))]],
+        "always": [[">=", []]],
         "proofs": [[["use", 0, 0, [X, X], [], []]]],
     }
     data = {
