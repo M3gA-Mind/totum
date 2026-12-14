@@ -17,7 +17,7 @@ from chemlean import (
     whole_turn,
 )
 from chemlean.checker import check
-from chemlean.prover import Unknown
+from chemlean.checker import check
 from chemlean.witness import Book
 
 
