@@ -422,6 +422,32 @@ leave the young universe with the helium that is seen, and with three times too 
 [Experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
 draw a black hole, find a planet of another star, and see in the galaxies of 1929 that space grows.
 
+### Genes and genomes
+
+DNA, RNA, and proteins are written as letters, with `dna(...)`, `rna(...)`, and `protein(...)`.
+The [`genetics`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/genetics) programs read
+genes with the genetic code, weigh proteins, and say what a change of one base does:
+
+```python
+from chemlean import *
+
+code = use("genetic_code")
+mutations = use("mutations")
+
+# The haemoglobin gene, from RefSeq, spells the protein that UniProt sequenced.
+assert code.translate(code.haemoglobin_beta_gene, code.standard) == code.haemoglobin_beta
+
+# Base 20 changed from A to T turns amino acid 7, glutamate, into valine: haemoglobin S.
+change = mutations.protein_change(code.haemoglobin_beta_gene, 20, "T", code.standard)
+assert change == ("missense", "p.Glu7Val")
+```
+
+`read_genotypes` reads the raw file of 23andMe or AncestryDNA on your own computer, and
+[`variants`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/genetics/variants.chem.py)
+says how many copies of five cited variants it shows, with what was measured about each molecule.
+It never says anything about health; see
+[`reading_a_genome.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/reading_a_genome.chem.py).
+
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments)
