@@ -198,6 +198,7 @@ def test_the_words_of_the_proofs_are_words_of_the_language() -> None:
         "power_series_tail",
         "encloses",
         "enclosure",
+        "comes_back",
         "increases",
         "mean_value",
         "taylor_bound",

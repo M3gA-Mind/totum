@@ -110,6 +110,7 @@ Words that look for what a motion keeps, or follow a motion from a box. See [fin
 | `kept(rates)`, `rising(rates, during)`, `reasons(rates, always, start)` | [searches](../discovery.md) for what a motion never changes, and for why something lasts |
 | `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](../orbits.md) every motion from a box to a goal, with a bound on each error; `reaches` shows it, while `arrival` only gives the bounds, which show nothing until they are passed to `reaches` |
 | `encloses(rates, start, time, goal, always)`, `enclosure(rates, start, time, of)` | [holds](../flows.md) the one motion from an exact start in boxes for a stretch of time, with that it exists and is the only one; `enclosure` only gives the bounds |
+| `comes_back(theorem, rates, clock)` | [shows](../rounds.md) that a motion goes round for ever, from a theorem that it is back exactly where it began at a later moment |
 
 ## Laws and reductions
 

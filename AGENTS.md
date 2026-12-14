@@ -41,7 +41,7 @@ src/totum/
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
 ├── witness.py      # writes proofs down, step by step
 ├── certificates.py # checks written proofs, and shares no code with what found them
-├── joins.py        # puts theorems about one motion together, and checks that they fit
+├── joins.py        # puts theorems about one motion together, and says when it goes round
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts
 ├── orbits.py       # follows every motion from a box, for `certificates.py` to check each step
 ├── flows.py        # follows one motion from an exact start in boxes, for `encloses` to check

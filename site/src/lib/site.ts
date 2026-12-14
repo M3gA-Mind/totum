@@ -72,6 +72,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
       page("Finding what lasts", "/discovery/"),
       page("Following motions", "/orbits/"),
       page("One motion in boxes", "/specs/flows/"),
+      page("Going round", "/specs/rounds/"),
       page("First hits", "/specs/first-hits/"),
       page("How motions drift apart", "/specs/growth/"),
     ],

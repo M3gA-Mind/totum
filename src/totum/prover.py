@@ -6015,6 +6015,8 @@ class Shown:
     """For "each_n": the unknowns that are other numbers for each n."""
     grows: int | None = None
     """For "each_n": the one among them that passes every number."""
+    back: Shown | None = None
+    """For "comes_back": what says that the motion is where it began, at a later moment."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")
@@ -6160,6 +6162,11 @@ def _used(what: Usable | Placed, caller: CodeType) -> list[Claim]:
         raise ChemError(
             f"theorem '{placed.of.name}' encloses one motion from one start, and nothing builds "
             "on it yet: it can only be read as it is"
+        )
+    if not numbers and all(one.rule == "comes_back" for one in about):
+        raise ChemError(
+            f"theorem '{placed.of.name}' says that a motion goes round, and nothing builds on it "
+            "yet: it can only be read as it is"
         )
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
