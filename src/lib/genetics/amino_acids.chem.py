@@ -119,7 +119,7 @@ _elements = [C, H, N, O, S]
 
 
 def three_letters(letter):
-    """The three-letter name of an amino acid, such as Glu for E, as the change of one is written."""
+    """The three-letter name of an amino acid, such as Glu for E, or Ter for a stop."""
     if letter == "*":
         return "Ter"
     return amino_acids[letter][0]
