@@ -30,6 +30,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import product
+from math import comb
 from pathlib import Path
 from typing import Any
 
@@ -158,10 +159,33 @@ def _read_atoms(data: Json) -> list[Atom]:
             atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
         elif "integral" in one:
             atoms.append(_read_integral(one["integral"], atoms))
+        elif "whole" in one:
+            name = one["whole"]
+            _ask(isinstance(name, str) and name not in names, "two unknowns have the same name")
+            names.add(name)
+            atoms.append(Atom("whole", name))
         else:
             [(kind, of)] = one.items()
-            _ask(kind in ("root", "inverse"), f"nothing is known of atoms of the kind {kind}")
-            atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
+            _ask(
+                kind in ("root", "inverse", "pi", "whole_turn", "sin", "cos"),
+                f"nothing is known of atoms of the kind {kind}",
+            )
+            if kind == "pi":
+                _ask(not any(atom.kind == "pi" for atom in atoms), "there are two angles pi")
+                _ask(not _polynomial(of, len(atoms)), "the angle pi is not a formula")
+                atoms.append(Atom("pi"))
+            elif kind in ("sin", "cos"):
+                atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
+            elif kind == "whole_turn":
+                count = _polynomial(of, len(atoms))
+                _ask(
+                    all(atoms[atom].kind == "whole" for atom in _atoms_in(count))
+                    and all(number.denominator == 1 for number in count.values()),
+                    "a whole turn is not a whole number of turns",
+                )
+                atoms.append(Atom(kind, of=count))
+            else:
+                atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
     return atoms
 
 
@@ -270,13 +294,15 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
 
     - Let i be one over D. Times a power of D, which is not zero, each power of i is one of D.
     - Let r be the root of p. Then r^2 is p, so what is left is A + B r. It is zero if A and B are.
+    - A sine squared and its cosine squared are one, and a wave of a whole turn is known.
     - What is left is a polynomial in unknowns, which is zero if it has no terms.
     """
+    a = _settle_waves(atoms, a)
     while a:
         last = max(_atoms_in(a), default=None)
-        if last is None or atoms[last].kind == "unknown":
+        if last is None or atoms[last].kind in _OPAQUE:
             # All that are left are unknowns, as each other atom comes after one that it is made of.
-            others = [atom for atom in _atoms_in(a) if atoms[atom].kind != "unknown"]
+            others = [atom for atom in _atoms_in(a) if atoms[atom].kind not in _OPAQUE]
             if not others:
                 return False
             last = max(others)
@@ -303,6 +329,101 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     return True
 
 
+_OPAQUE = frozenset(("unknown", "pi", "whole", "whole_turn", "sin", "cos"))
+
+
+def _exact_wave(atoms: Sequence[Atom], atom: int) -> Fraction | None:
+    """The exact value of a sine or cosine, when its angle is a known one, or `None`."""
+    one = atoms[atom]
+    if not one.of:
+        return Fraction(0 if one.kind == "sin" else 1)
+    if len(one.of) != 1:
+        return None
+    [(monomial, number)] = one.of.items()
+    powers = dict(monomial)
+    if len(powers) != 1:
+        return None
+    ((base, power),) = powers.items()
+    if power != 1:
+        return None
+    if atoms[base].kind == "whole_turn" and number.denominator == 1:
+        return Fraction(0 if one.kind == "sin" else 1)
+    if atoms[base].kind != "pi" or number.denominator not in (1, 2):
+        return None
+    quarter = number % 2
+    if quarter == 0:
+        return Fraction(0 if one.kind == "sin" else 1)
+    if quarter == 1:
+        return Fraction(0 if one.kind == "sin" else -1)
+    if quarter == Fraction(1, 2):
+        return Fraction(1 if one.kind == "sin" else 0)
+    if quarter == Fraction(3, 2):
+        return Fraction(-1 if one.kind == "sin" else 0)
+    return None
+
+
+def _settle_waves(atoms: Sequence[Atom], a: Polynomial) -> Polynomial:
+    """Find what the circle and the whole turns make of a formula, and take every sine down.
+
+    A sine squared is one less the cosine squared, so a sine that is left has power zero or one.
+    A wave of a whole turn is 0 or 1, and a wave of a whole or half number of pi is known too.
+    """
+    while True:
+        for atom, one in enumerate(atoms):
+            if atom not in _atoms_in(a) or one.kind not in ("sin", "cos"):
+                continue
+            value = _exact_wave(atoms, atom)
+            if value is not None:
+                a = _put_atoms(a, {atom: _number(value)}, keep=True)
+                break
+        else:
+            pairs: dict[object, dict[str, int]] = {}
+            for atom, one in enumerate(atoms):
+                if one.kind in ("sin", "cos"):
+                    pairs.setdefault(frozenset(one.of.items()), {})[one.kind] = atom
+            for pair in pairs.values():
+                sine, cosine = pair.get("sin"), pair.get("cos")
+                if sine is None or cosine is None or sine not in _atoms_in(a):
+                    continue
+                if max(_by_power(a, sine)) < 2:
+                    continue
+                a = _take_down_sines(a, sine, cosine)
+                break
+            else:
+                return a
+
+
+def _take_down_sines(a: Polynomial, sine: int, cosine: int) -> Polynomial:
+    """Replace `sin^2` by `1 - cos^2` wherever it appears."""
+    total: Polynomial = {}
+    for monomial, number in a.items():
+        powers = dict(monomial)
+        power = powers.pop(sine, 0)
+        if power < 2:
+            total = _add(total, {monomial: number})
+            continue
+        for taken in range(power // 2 + 1):
+            made = dict(powers)
+            if power % 2:
+                made[sine] = 1
+            if taken:
+                made[cosine] = made.get(cosine, 0) + 2 * taken
+            key = tuple(sorted(made.items()))
+            size = number * comb(power // 2, taken) * (-1) ** taken
+            total[key] = total.get(key, Fraction(0)) + size
+    return {monomial: number for monomial, number in total.items() if number}
+
+
+def _wave_partner(atoms: Sequence[Atom], atom: int) -> int | None:
+    """The cosine of the same angle as a sine, or the sine of the same angle as a cosine."""
+    one = atoms[atom]
+    other = "cos" if one.kind == "sin" else "sin"
+    return next(
+        (n for n, b in enumerate(atoms) if b.kind == other and b.of == one.of),
+        None,
+    )
+
+
 def _change(
     atoms: Sequence[Atom], a: Polynomial, rates: dict[int, Polynomial], needed: set[int]
 ) -> Polynomial:
@@ -317,7 +438,19 @@ def _change(
     total: Polynomial = {}
     for atom in _atoms_in(a):
         one = atoms[atom]
-        if one.kind == "unknown":
+        if one.kind in ("pi", "whole", "whole_turn"):
+            continue
+        if one.kind in ("sin", "cos"):
+            rate = _change(atoms, one.of, rates, needed)
+            if rate:
+                partner = _wave_partner(atoms, atom)
+                _ask(partner is not None, "the change of a wave needs the other one")
+                assert partner is not None
+                rate = _times(_atom(partner), rate)
+                if one.kind == "cos":
+                    rate = _times(_number(-1), rate)
+                needed.add(partner)
+        elif one.kind == "unknown":
             rate = rates.get(atom, {})
         elif one.kind == "integral":
             # Its value may still depend on names that move in this motion.
@@ -360,7 +493,23 @@ class Run:
         """Begin with nothing. `moves` are the atoms in the rates of a motion, if this is in one."""
         self.atoms, self.statements = atoms, statements
         self.moves = set(moves)
-        self.exist = {n for n, atom in enumerate(atoms) if atom.kind == "unknown"}
+        self.exist = {
+            n
+            for n, atom in enumerate(atoms)
+            if atom.kind in ("unknown", "pi", "whole", "whole_turn")
+        }
+        # A wave has a value wherever its angle has one, so it is there with the angle.
+        waiting = [n for n, atom in enumerate(atoms) if atom.kind in ("sin", "cos")]
+        while waiting:
+            left = []
+            for n in waiting:
+                if _atoms_in(atoms[n].of) <= self.exist:
+                    self.exist.add(n)
+                else:
+                    left.append(n)
+            if len(left) == len(waiting):
+                break
+            waiting = left
         self.facts: list[Claim] = []
         self.whole: list[Claim] = []
         """What was taken for true, and with it that all in it has a value."""
@@ -647,6 +796,62 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
 _STEPS |= {"square", "integral", "use", "kept"}
 
+_FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
+_KIND_WORDS = {
+    "pi": "angle pi",
+    "whole": "whole number",
+    "whole_turn": "whole turn",
+    "sin": "sine",
+    "cos": "cosine",
+}
+
+
+def _in_words(kind: str) -> str:
+    """An atom's kind as a sentence says it."""
+    return _KIND_WORDS[kind]
+
+
+def _atom_key(atoms: Sequence[Atom], atom: int) -> str:
+    """What an atom is, in a form that says whether another statement has the same one."""
+    one = atoms[atom]
+    if one.kind in ("unknown", "whole"):
+        return repr((one.kind, one.name))
+    return repr((one.kind, _formula_key(atoms, one.of)))
+
+
+def _formula_key(atoms: Sequence[Atom], a: Polynomial) -> str:
+    """A formula in a form that says whether another statement has the same one."""
+    terms = []
+    for monomial, number in sorted(a.items()):
+        powers = tuple(sorted((_atom_key(atoms, atom), power) for atom, power in monomial))
+        terms.append((str(number), powers))
+    return repr(tuple(terms))
+
+
+def _same_atom(run: "Run", other: "Statement", there: int, value: Polynomial) -> bool:
+    """Whether a formula here is exactly the atom that another statement has there."""
+    if len(value) != 1:
+        return False
+    [(monomial, number)] = value.items()
+    if number != 1 or len(monomial) != 1 or monomial[0][1] != 1:
+        return False
+    here = monomial[0][0]
+    return run.atoms[here].kind == other.atoms[there].kind and _atom_key(
+        run.atoms, here
+    ) == _atom_key(other.atoms, there)
+
+
+def _wave_angle_atoms(atoms: Sequence[Atom]) -> set[int]:
+    """Every atom that a wave's angle is made of, also inside a root or below a line."""
+    found: set[int] = set()
+    waiting = [atom for one in atoms if one.kind in ("sin", "cos") for atom in _atoms_in(one.of)]
+    while waiting:
+        atom = waiting.pop()
+        if atom not in found:
+            found.add(atom)
+            waiting += _atoms_in(atoms[atom].of)
+    return found
+
 
 class Placed:
     """Another statement, with formulas in for its unknowns.
@@ -655,6 +860,10 @@ class Placed:
     a root, it is `[formula, fact]`, where the square of the formula is what that is the root of,
     and the fact says that it is not below zero. For one over something, it is a formula
     that gives 1 times that. It is null for what is not needed.
+
+    A sine, a cosine, pi, a whole number, and a whole turn are not free: each may stand only for
+    the same one, and never for a formula that merely has the same kind. Nor may an angle that a
+    wave is made of be replaced, as the wave would then no longer be the one that was shown.
     """
 
     def __init__(self, run: Run, other: "Statement", into: Json) -> None:
@@ -662,12 +871,18 @@ class Placed:
         self.run, self.other = run, other
         _ask(len(into) == len(other.atoms), "each atom needs an entry")
         self.by: list[Polynomial | None] = []
-        for atom, entry in zip(other.atoms, into, strict=True):
+        for there, (atom, entry) in enumerate(zip(other.atoms, into, strict=True)):
             if entry is None:
                 self.by.append(None)
                 continue
             _ask(atom.kind != "integral", "an integral is not put in for another value yet")
-            if atom.kind == "root":
+            if atom.kind in _FIXED_ATOMS:
+                value = run.read(entry)
+                _ask(
+                    _same_atom(run, other, there, value),
+                    f"a {_in_words(atom.kind)} may stand only for itself",
+                )
+            elif atom.kind == "root":
                 value, why = run.read(entry[0]), run.fact(entry[1])
                 _ask(why[0] in (">", ">=") and run.same(why[1], value), "a root may be below zero")
                 _ask(run.same(_times(value, value), self.put(atom.of)), "it is another root")
@@ -677,6 +892,13 @@ class Placed:
                     one = _times(value, self.put(atom.of))
                     _ask(run.same(one, _number(1)), "it is one over something else")
             self.by.append(value)
+        for angle in _wave_angle_atoms(other.atoms):
+            angle_value = self.by[angle]
+            if angle_value is not None:
+                _ask(
+                    _same_atom(run, other, angle, angle_value),
+                    "an angle of a wave may stand only for itself",
+                )
 
     def put(self, formula: Polynomial) -> Polynomial:
         """A formula from there, in terms of what is here."""
@@ -1426,6 +1648,10 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     _ask(whole and len(most) == 3 and most[2] <= many, "the size of the tubes is not given")
     one = 1 << bits
     n = len(s.atoms)
+    _ask(
+        all(what.kind in ("unknown", "root", "inverse") for what in s.atoms),
+        "a reach has no whole number, exact angle, or wave",
+    )
     unknowns = {atom for atom, what in enumerate(s.atoms) if what.kind == "unknown"}
     _ask(unknowns <= s.rates.keys() | s.fixed, "an unknown has no rate, and is not fixed")
     _ask(not _unknowns(s.atoms, *(of for _, of in s.given)) & s.rates.keys(), "it moves")
@@ -1535,6 +1761,7 @@ def _turned(
             missed += abs(one * one * (at == n) - product) * (gap.size() + gap.off)
         _ask(missed <= new[atom].off * one * one, "a tube does not hold the one before it")
     for atom, what in enumerate(s.atoms):
+        _ask(what.kind in ("unknown", "root", "inverse"), "a reach has no wave")
         if what.kind != "unknown":
             _solves(what, new[atom], new, most)
 
@@ -1574,6 +1801,7 @@ def _check_start(s: Statement, tubes: Sequence[Tube], most: Sequence[int]) -> No
         left = []
         for atom in waiting:
             what, tube = s.atoms[atom], tubes[atom]
+            _ask(what.kind in ("unknown", "root", "inverse"), "a reach has no wave")
             if what.kind != "unknown":
                 if not _atoms_in(what.of) <= settled:
                     left.append(atom)
@@ -1649,6 +1877,14 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
         inside = _formula_in_words(atoms, one.of)
         if one.kind == "integral":
             word = f"integral({inside})"
+        elif one.kind == "pi":
+            word = "pi"
+        elif one.kind == "whole":
+            word = one.name
+        elif one.kind == "whole_turn":
+            word = f"whole_turn({inside})"
+        elif one.kind in ("sin", "cos"):
+            word = f"{one.kind}({inside})"
         else:
             word = {"unknown": one.name, "root": f"sqrt({inside})", "inverse": f"(1 / ({inside}))"}[
                 one.kind

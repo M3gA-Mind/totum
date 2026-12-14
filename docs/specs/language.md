@@ -196,7 +196,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `with digits(n):` | keeps `n` digits of inexact numbers, from 48 to 3000, instead of 48 |
 | `sqrt(x)` | square root; also of a quantity whose unit is a square |
 | `exp(x)`, `log(x)` | e to a power, and the natural logarithm |
-| `sin(x)`, `cos(x)`, `pi` | waves, with angles in radians |
+| `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
 | `@main` | marks the function that the program starts from |
 | `@law` | states a rule of nature; call it with a concrete case to test it |
 | `@law(when=range)` | the same, for a law whose range can be computed |
@@ -298,15 +298,15 @@ assert left * left + right * right == 0
 
 - `turn(share)` is the point of a circle of size one at that share of the way around, so
   `turn(1 / 2)` is -1. The share is an exact number, and not an angle.
-- Adding, multiplying, and dividing them, also with whole numbers and fractions, stays exact.
-  Equality is a fact, and so is the order of real ones. A claim that needs nothing else rests on
-  nothing but its own numbers.
+- Adding, multiplying, and dividing them, also with whole numbers and fractions, stays exact; equality and the order of real ones are facts.
 - With a unit, a measured number, or anything that has an error, the result is a quantity or an
   amplitude with a bound, as everywhere else.
 - `matrices.root(x)` is the exact square root of a fraction. `sqrt(x)` still has a bound.
 - `phase(angle)` takes radians, and has a bound because pi does.
-- `.re`, `.im`, `.conjugate`, and `.probability` work for these, for an `amplitude`, and for a
-  quantity, which is an amplitude with no imaginary part.
+- `.re`, `.im`, `.conjugate`, and `.probability` work for these, for an `amplitude`, and for a quantity.
+- `sin(angle("u"))` and `cos(angle("u"))` are exact, and change by the chain rule; for an
+  `integer("k")`, `2 * pi_angle * k` is a whole turn, with sine 0 and cosine 1. `pi_angle` is
+  the exact pi, and the `pi` above is still inexact. See [exact waves](../adr/0034-exact-waves-at-a-symbolic-angle.md).
 - A printed one ends in `...`, to show that digits were left out: `1.414213562...`.
 
 ## What a result rests on
