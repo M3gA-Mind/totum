@@ -76,7 +76,8 @@ def encloses(
     claim of `goal` at the end of the time, and each claim of `always` at every moment from 0 to
     the end. A claim is `>`, `>=`, `<` or `<=`. Each is shown from boxes that hold the motion, so a
     claim that is true but finer than the boxes is refused. `digits` is how fine the ends of each
-    box are: a multiple of 1 / 16^digits.
+    box are: a multiple of 1 / 16^digits. `steps` is how many steps to use at least: more of them
+    make the boxes at the end narrower, at the cost of time. It takes more where it has to.
 
     It says nothing of any other start, or of a time past the end. Nothing builds on it yet.
     """
