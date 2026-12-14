@@ -40,38 +40,36 @@ def burn_methane():
     print(burn)
 `
 
-/** The experiments the front page offers, first to last. Those without a picture yet are left out. */
-const EXPERIMENTS = [
-  "double_slit",
-  "trinity_test",
-  "eclipse_of_1919",
-  "oil_drop",
-  "bell_test",
-  "burning_mercury",
-  "weighing_the_earth",
-  "michelson_morley",
-]
-
-/** One experiment to play with, and buttons that show each of the others in its place. */
+/** Every experiment with a picture, one to play with and buttons that show each of the others. */
 function DoExperiments() {
-  const names = EXPERIMENTS.filter((name) => PICTURED.includes(name))
-  const [shown, choose] = useState(names[0])
+  const [shown, choose] = useState(
+    PICTURED.includes("double_slit") ? "double_slit" : PICTURED[0]
+  )
   return (
     <Part
+      wide
       title="Famous experiments, done again"
       text={
-        <div className="space-y-6">
+        <p>
+          Each is a program that builds on the library, and compares what comes
+          out with what was measured. Choose one to play with.
+        </p>
+      }
+    >
+      <Choices names={PICTURED} shown={shown} choose={choose} />
+      <div className="mt-12 grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="space-y-6 text-[1.0625rem] leading-relaxed">
           <ExperimentAbout name={shown} />
-          <Choices names={names} shown={shown} choose={choose} />
           <p>
             <a className="link font-medium" href={to("/experiments/")}>
               All experiments
             </a>
           </p>
         </div>
-      }
-    >
-      <ExperimentPicture name={shown} />
+        <div className="min-w-0">
+          <ExperimentPicture name={shown} />
+        </div>
+      </div>
     </Part>
   )
 }
