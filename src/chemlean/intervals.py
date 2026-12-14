@@ -14,6 +14,7 @@ it cannot make a false one: if it writes a claim that does not follow, the check
 """
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from fractions import Fraction
 from math import factorial
 
@@ -29,12 +30,10 @@ from chemlean.prover import (
     _is_plain_zero,
     _mentions,
     _named,
-    _names,
     _not_shown,
     _now,
     _replaced,
 )
-from dataclasses import dataclass
 
 
 @dataclass(frozen=True, eq=False)
@@ -88,7 +87,7 @@ def _end(value: object, runner: Unknown, word: str) -> Unknown:
 class Increasing(Claim):
     """The claim `F(end) - F(start) >= 0`, whose proof is that `F` does not fall between."""
 
-    __slots__ = ("end", "of_runner", "poly", "runner", "start", "using")
+    __slots__ = ("end", "poly", "runner", "start", "using")
 
     def __init__(
         self,
@@ -108,33 +107,45 @@ class Increasing(Claim):
 
     def proof(self, hints: Sequence[object] = (), quickly: bool = False) -> Proof | None:
         """A proof, if the ends are in order here and the rate is shown not to be below zero."""
-        from chemlean.prover import _help_from  # It is not needed to build this module.
-
         name = _alone(self.runner)
         assert name is not None
-        mine = {name.number}
         if not _is_defined(self.of):
             return None
         ordered = Claim(self.end - self.start, ">=").proof()
         if ordered is None:
             return None
-        outside = tuple(claim for claim in _now.given if not _mentions(claim.of, mine))
+        outside = tuple(claim for claim in _now.given if not _mentions(claim.of, {name.number}))
         low = Claim(self.runner - self.start, ">=")
         high = Claim(self.end - self.runner, ">=")
-        rate = Claim(self.poly.change({name.number: _formula(1) or self.poly}), ">=")
+        one = _formula(1)
+        assert one is not None
+        rate = Claim(self.poly.change({name.number: one}), ">=")
         saved = _now.given[:]
         try:
+            # Inside, only the two ends of the runner and what says nothing of it are given.
             _now.given[:] = [low, high, *outside]
-            helpers = _help_from([*self.using, *hints], _caller())
+            helpers = [hint for hint in hints if isinstance(hint, dict)]
+            for hint in self.using:
+                if isinstance(hint, Unknown):
+                    helpers.append(hint.top)
+                elif isinstance(hint, Claim):
+                    shown = hint.proof()
+                    if shown is None:
+                        raise _not_shown(hint)
+                    _now.given.append(hint.once_shown(shown))
+                else:
+                    raise ChemError("an interval takes claims and formulas in `using`, not theorems")
             inner = rate.proof(helpers)
             if inner is None:
                 from chemlean.monotone import term_by_term
 
                 inner = term_by_term(rate, helpers)
+            given_inside = tuple(_now.given)
         finally:
             _now.given[:] = saved
         if inner is None:
             return None
+        _ = given_inside
         return Increase(
             self,
             tuple(saved),
@@ -147,12 +158,6 @@ class Increasing(Claim):
             seeds=(low, high),
             outside=outside,
         )
-
-
-def _caller() -> object:
-    import sys
-
-    return sys._getframe(2).f_code
 
 
 def increases(
@@ -301,22 +306,23 @@ def taylor_bound(
     def room(level: int, place: Unknown) -> Unknown:
         return big * (place - low) ** (order + 1 - level) / factorial(order + 1 - level)
 
-    def chain(level: int, sign: int, place: Unknown, running: Unknown) -> Claim:
-        def shape(x: Unknown) -> Unknown:
-            return room(level, x) - sign * remainder(level, x)
+    def chain(level: int, sign: int, place: Unknown) -> Claim:
+        """The claim at this level, for the end `place`: `room - sign * remainder` is not below 0.
 
+        Its rate by the runner is the same claim one level up, at the runner. At the last level the
+        rate is `bound - sign * f^(order + 1)`, and that is left to be shown.
+        """
+        runner_here = _fresh(runner, f"{name.text}_{level}")
+        shape = room(level, runner_here) - sign * remainder(level, runner_here)
         helpers: list[object] = list(using)
         if level < order:
-            inner = _fresh(runner, f"{name.text}_{level + 1}")
-            helpers.append(chain(level + 1, sign, running, inner))
-        return Increasing(shape(running), running, low, place, helpers)
+            helpers.append(chain(level + 1, sign, runner_here))
+        return Increasing(shape, runner_here, low, place, helpers)
 
     claims = []
     for sign in (1, -1):
-        top = _fresh(runner, f"{name.text}_0")
-        claims.append(chain(0, sign, last, top))
+        claims.append(chain(0, sign, last))
     return claims
 
 
 __all__ = ["Increase", "Increasing", "increases", "mean_value", "taylor_bound"]
-_ = (_names, _not_shown)
