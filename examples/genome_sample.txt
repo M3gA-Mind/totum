@@ -1,0 +1,10 @@
+# This file was made up for an example of Chemlean. It is no person's genome.
+# It is laid out as the raw data that 23andMe gives its customers.
+# We are using reference human assembly build 37 (also known as Annotation Release 104).
+# rsid	chromosome	position	genotype
+rs4477212	1	82154	AA
+rs1801133	1	11856378	GA
+rs4988235	2	136608646	AA
+rs334	11	5248232	TT
+rs671	12	112241766	GG
+rs4680	22	19951271	--
