@@ -144,6 +144,8 @@ class Atom:
     rates: dict[int, Polynomial] = field(default_factory=dict)
     at_from: dict[int, Polynomial] = field(default_factory=dict)
     at_to: dict[int, Polynomial] = field(default_factory=dict)
+    against: int | None = None
+    """For an integral that closes an open one: the open integral that its value takes away."""
 
 
 def _read_atoms(data: Json) -> list[Atom]:
@@ -158,6 +160,8 @@ def _read_atoms(data: Json) -> list[Atom]:
             atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
         elif "integral" in one:
             atoms.append(_read_integral(one["integral"], atoms))
+        elif "open_integral" in one:
+            atoms.append(_read_open_integral(one["open_integral"], atoms))
         elif "whole" in one:
             name = one["whole"]
             _ask(isinstance(name, str) and name not in names, "two unknowns have the same name")
@@ -253,6 +257,8 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     """
     n = len(atoms)
     _ask(isinstance(data, dict), "an integral is not written as a list of its parts")
+    if data.get("against") is not None:
+        return _read_closing_integral(data, atoms)
     of = _polynomial(data["of"], n)
     antiderivative = _polynomial(data["antiderivative"], n)
     by = data["by"]
@@ -325,6 +331,152 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         rates=rates,
         at_from=at_from,
         at_to=at_to,
+    )
+
+
+def _read_motion(
+    data: Json, atoms: Sequence[Atom]
+) -> tuple[int, dict[int, Polynomial], dict[int, Polynomial], dict[int, Polynomial]]:
+    """The parameter, rates and ends of an open integral, and of the one that closes it."""
+    n = len(atoms)
+    _ask(isinstance(data, dict), "an integral is not written as a list of its parts")
+    by = data["by"]
+    _ask(type(by) is int and 0 <= by < n, "an integral is over no such atom")
+    _ask(atoms[by].kind == "unknown", "an integral is only over an unknown")
+    rates: dict[int, Polynomial] = {}
+    for atom, rate in data["rates"]:
+        _ask(type(atom) is int and 0 <= atom < n, "a rate is for no such atom")
+        _ask(atoms[atom].kind == "unknown", "only an unknown changes at a rate")
+        _ask(atom not in rates, "an unknown has two rates")
+        rates[atom] = _polynomial(rate, n)
+    return by, rates, _read_ends(data["at_from"], atoms), _read_ends(data["at_to"], atoms)
+
+
+def _check_motion(
+    atoms: Sequence[Atom],
+    by: int,
+    rates: dict[int, Polynomial],
+    at_from: dict[int, Polynomial],
+    at_to: dict[int, Polynomial],
+    inside: Sequence[Polynomial],
+    waves: bool,
+) -> tuple[set[int], set[int]]:
+    """Check what makes an open integral one that a real motion has. Give what moves, and rates.
+
+    Each unknown that changes along the integral is any C^1 function. Its rate is one other
+    unknown that nothing else here is, so the rate is a free continuous function and is never
+    itself differentiated. Any end values are then reached by some such function, if the ends of
+    the parameter differ, and the closing step asks for that. The ends are values of unknowns that
+    do not change along the integral. The parameter has the rate 1, and a sine or cosine is only
+    of the parameter itself.
+    """
+    _ask(rates.get(by) == _number(1), "an integral is over a parameter that changes at the rate 1")
+    moving = {atom for atom in rates if atom != by}
+    drivers: list[int] = []
+    for atom in sorted(moving):
+        rate = rates[atom]
+        _ask(
+            len(rate) == 1 and next(iter(rate.values())) == 1 and len(next(iter(rate))) == 1,
+            "an unknown that changes along an open integral changes at one other unknown",
+        )
+        [(driver, power)] = next(iter(rate))
+        _ask(power == 1 and atoms[driver].kind == "unknown", "a rate is one other unknown")
+        drivers.append(driver)
+    bound = {by, *moving, *drivers}
+    _ask(
+        len(bound) == 1 + 2 * len(moving),
+        "an unknown is the parameter, or changes, or is the rate of one change, and is only one",
+    )
+    _ask(set(at_from) == {by, *moving}, "an open integral has the start of each unknown that moves")
+    _ask(set(at_to) == {by, *moving}, "an open integral has the end of each unknown that moves")
+    for one in inside:
+        for atom in _atoms_in(one):
+            _ask(
+                atoms[atom].kind == "unknown"
+                or (atoms[atom].kind in ("sin", "cos") and atoms[atom].of == _atom(by)),
+                "an open integral is only of polynomials in unknowns, sin(t), and cos(t)",
+            )
+    for ends in (at_from, at_to):
+        for atom, end in ends.items():
+            wave_end = atom == by and waves
+            _ask(
+                all(atoms[a].kind == "unknown" or (wave_end and atoms[a].kind == "whole_turn")
+                    for a in _atoms_in(end)),
+                "the end of an open integral is a polynomial in unknowns",
+            )
+            _ask(_atoms_in(end).isdisjoint(bound), "an end is a value that does not change")
+            if wave_end:
+                _ask(
+                    _is_wave_integral_end(atoms, end, by),
+                    "a wave integral end is only 0, one fixed ordinary angle, or whole_turn(k)",
+                )
+    return moving, set(drivers)
+
+
+def _has_waves(atoms: Sequence[Atom], *formulas: Polynomial) -> bool:
+    return any(atoms[atom].kind in ("sin", "cos") for one in formulas for atom in _atoms_in(one))
+
+
+def _read_open_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
+    """An integral that is left open: a number that is not worked out, and has a value.
+
+    Nothing says what it is. It is the integral of a continuous function, so it is a real number.
+    Only a closing integral over the same motion and ends relates it to anything.
+    """
+    by, rates, at_from, at_to = _read_motion(data, atoms)
+    of = _polynomial(data["of"], len(atoms))
+    _check_motion(atoms, by, rates, at_from, at_to, [of], _has_waves(atoms, of))
+    return Atom("open", of=of, by=by, rates=rates, at_from=at_from, at_to=at_to)
+
+
+def _read_closing_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
+    """An integral whose value is `F(end) - F(start)` less an open integral, by the rule of parts.
+
+    If F changes at A + B along the motion, then B is F at the ends less A. For F = u v, A is the
+    integral of u v' and B that of u' v. The value is recomputed here from the rates of the motion,
+    the ends are evaluated exactly, and the open integral has to be over the same motion and ends.
+    """
+    n = len(atoms)
+    of = _polynomial(data["of"], n)
+    antiderivative = _polynomial(data["antiderivative"], n)
+    against = data["against"]
+    _ask(type(against) is int and 0 <= against < n, "an integral closes no such atom")
+    other = atoms[against]
+    _ask(other.kind == "open", "only an open integral may be closed")
+    by, rates, at_from, at_to = _read_motion(data, atoms)
+    _ask(
+        (by, rates, at_from, at_to) == (other.by, other.rates, other.at_from, other.at_to),
+        "an integral has to be over the same motion and ends as the open one that it closes",
+    )
+    waves = _has_waves(atoms, of, antiderivative, other.of)
+    _, drivers = _check_motion(atoms, by, rates, at_from, at_to, [of, antiderivative], waves)
+    _ask(
+        _atoms_in(antiderivative).isdisjoint(drivers),
+        "the antiderivative may not be made of a rate, as a rate is never differentiated",
+    )
+    needed: set[int] = set()
+    change = _change(atoms, antiderivative, rates, needed)
+    _ask(
+        _vanishes(atoms, _add(_add(change, other.of, -1), of, -1)),
+        "the antiderivative does not change at the sum of the two integrands",
+    )
+    if waves:
+        at_end = _put_wave_end(atoms, antiderivative, by, at_to[by], at_to)
+        at_start = _put_wave_end(atoms, antiderivative, by, at_from[by], at_from)
+    else:
+        at_end = _put_atoms(antiderivative, at_to, keep=True)
+        at_start = _put_atoms(antiderivative, at_from, keep=True)
+    value = _add(_add(at_end, at_start, -1), _atom(against), -1)
+    return Atom(
+        "integral",
+        of=of,
+        value=value,
+        by=by,
+        antiderivative=antiderivative,
+        rates=rates,
+        at_from=at_from,
+        at_to=at_to,
+        against=against,
     )
 
 
@@ -843,14 +995,19 @@ class Run:
 
 
 def _put_wave_end(
-    atoms: Sequence[Atom], antiderivative: Polynomial, by: int, end: Polynomial
+    atoms: Sequence[Atom],
+    antiderivative: Polynomial,
+    by: int,
+    end: Polynomial,
+    ends: dict[int, Polynomial] | None = None,
 ) -> Polynomial:
     """Evaluate a wave antiderivative at one end, rebuilding every wave at that angle.
 
     No endpoint value is read from the certificate. At a symbolic angle, the exact wave atom must
     already be present with the same kind and angle; this local rule never invents a new atom.
     """
-    replacements = {by: end}
+    replacements = {atom: value for atom, value in (ends or {}).items() if atom != by}
+    replacements[by] = end
     for atom in _atoms_in(antiderivative):
         one = atoms[atom]
         if one.kind not in ("sin", "cos"):
