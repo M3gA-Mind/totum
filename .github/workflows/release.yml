@@ -51,6 +51,15 @@ jobs:
           cd "$RUNNER_TEMP"
           uvx --from "$wheel" totum examples
 
+      # The guide for agents is not in the repository: the build makes it. Show that the wheel
+      # carries it and prints it away from the source, and that the archive can build it too.
+      - name: Check the guide for agents in the built package
+        run: |
+          wheel="$(realpath dist/*.whl)"
+          unzip -l "$wheel" | grep -q 'totum/llms-full.txt'
+          cd "$RUNNER_TEMP"
+          uvx --from "$wheel" totum --llms | grep -q '^### acids$'
+
       - uses: actions/upload-artifact@v7
         with:
           name: dist

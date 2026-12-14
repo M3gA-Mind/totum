@@ -15,10 +15,25 @@ dependencies = []
 keywords = ["chemistry", "physics", "quantum mechanics", "agents", "language"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/examples", "/tests", "/docs", "/uv.lock"]
+# `site/` is here for `hatch_build.py`: a wheel built from the archive makes its guide for agents
+# from these two files and the documents.
+include = [
+  "/src",
+  "/examples",
+  "/tests",
+  "/docs",
+  "/uv.lock",
+  "/hatch_build.py",
+  "/site/scripts/llms.py",
+  "/site/package.json",
+]
 
 [tool.hatch.build.targets.wheel.force-include]
 "src/lib" = "totum/lib"
+
+# Makes `totum/llms-full.txt` for the wheel, so that no copy of it is checked in.
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
 
 [project.scripts]
 totum = "totum.cli:main"
