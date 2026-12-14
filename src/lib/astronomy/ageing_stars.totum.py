@@ -29,6 +29,7 @@ library, the last two are off by 5% and 6%.
 """
 
 from dataclasses import dataclass
+from fractions import Fraction
 from itertools import pairwise
 from math import ceil
 
@@ -287,6 +288,41 @@ def _skin(state, star, layer):
     return rules
 
 
+# Newton's way only needs a guess, so its equations are solved in whole numbers: each number x is held
+# as the whole number nearest to x * 2^_BITS, and each product and quotient is rounded to that. The
+# rounding is never more than 2^-256, and every number in those equations is above 1e-31 or zero.
+_BITS = 256
+_HALF = 1 << (_BITS - 1)
+
+
+def _whole(x):
+    """The whole number nearest to x * 2^_BITS. Any bound on the error of x is left behind."""
+    if isinstance(x, Quantity) and x.ball is not None:
+        middle_, _, exponent = x.ball
+        shift = exponent + _BITS
+        if shift >= 0:
+            return middle_ << shift
+        return (middle_ + (1 << (-shift - 1))) >> -shift
+    x = x.value if isinstance(x, Quantity) else x
+    return _over(x.numerator, x.denominator)
+
+
+def _times(a, b):
+    """The product of two such whole numbers, as one."""
+    return (a * b + _HALF) >> _BITS
+
+
+def _over(a, b):
+    """The quotient of two such whole numbers, as one."""
+    return ((a << (_BITS + 1)) // b + 1) >> 1
+
+
+def _wholes(rows):
+    """Each number of some rows as such a whole number, and whether any of them was measured."""
+    marked = any(isinstance(x, Quantity) and x.measured for row in rows for x in row)
+    return [[_whole(x) for x in row] for row in rows], marked
+
+
 def _cleared(rows, count):
     """Work the first `count` unknowns out of some equations, with the largest factor first.
 
@@ -294,7 +330,7 @@ def _cleared(rows, count):
     are dropped, as they would grow from layer to layer until a division seems to be by zero. That
     does no harm: this only finds the next guess, and a guess is judged by whether its layers fit.
     """
-    rows, done = [[middle(x * exact(1)) for x in row] for row in rows], []
+    done = []
 
     # Each time the row with the largest factor goes first, and is taken out of
     # the others.
@@ -302,10 +338,12 @@ def _cleared(rows, count):
         best = max(range(len(rows)), key=lambda k: abs(rows[k][i]))
         pivot = rows.pop(best)
         for row in rows:
-            if row[i] != 0:
-                part = middle(row[i] / pivot[i])
+            if row[i]:
+                part = _over(row[i], pivot[i])
                 for j in range(i + 1, len(row)):
-                    row[j] = middle(row[j] - part * pivot[j])
+                    # Where the pivot has a zero, nothing is taken away.
+                    if pivot[j]:
+                        row[j] -= _times(part, pivot[j])
         done.append(pivot)
     return done, rows
 
@@ -315,22 +353,31 @@ def _better(star):
 
     Two neighbours must differ by what the four rules say for the mean of both.
     """
-    layers = star.layers()
-    known, states = [], star.states
+    layers, states = star.layers(), star.states
+
+    # Each layer's changes, and how they depend on its four numbers, as whole numbers.
+    changes, marked = _wholes([layer.change for layer in layers])
+    by, measured_ = _wholes([x for layer in layers for x in layer.by])
+    states_, measured = _wholes(states)
+    marked = marked or measured_ or measured
+    one = 1 << _BITS
 
     # The rules for the middle come first.
-    rows = _centre(states[0], star.inside[0], layers[0])
+    rows, measured_ = _wholes(_centre(states[0], star.inside[0], layers[0]))
+    marked = marked or measured_
+    known = []
     for i in range(len(states) - 1):
         # Between neighbours, each number changes by half the mass between them
         # times the sum of its changes at both.
-        half = (star.inside[i + 1] - star.inside[i]) / 2
-        here, there = layers[i], layers[i + 1]
+        half = _whole((star.inside[i + 1] - star.inside[i]) / 2)
+        here, there = by[4 * i : 4 * i + 4], by[4 * i + 4 : 4 * i + 8]
         block = [[*row[:4], 0, 0, 0, 0, row[4]] for row in rows]
         for k in range(4):
-            off = states[i + 1][k] - states[i][k] - half * (here.change[k] + there.change[k])
+            change = changes[i][k] + changes[i + 1][k]
+            off = states_[i + 1][k] - states_[i][k] - _times(half, change)
             block.append(
-                [-int(k == j) - half * here.by[k][j] for j in range(4)]
-                + [int(k == j) - half * there.by[k][j] for j in range(4)]
+                [-one * (k == j) - _times(half, here[k][j]) for j in range(4)]
+                + [one * (k == j) - _times(half, there[k][j]) for j in range(4)]
                 + [-off]
             )
 
@@ -340,22 +387,29 @@ def _better(star):
         rows = [row[4:] for row in left]
 
     # The last layer also has the rules for the skin.
-    last, _ = _cleared(rows + _skin(states[-1], star, layers[-1]), 4)
+    skin, measured_ = _wholes(_skin(states[-1], star, layers[-1]))
+    marked = marked or measured_
+    last, _ = _cleared(rows + skin, 4)
 
     # Then go back inwards, and work out each correction from those after it.
     steps, after = [], []
     for done in [last, *reversed(known)]:
         found = [0] * 4
         for i in reversed(range(4)):
-            rest = done[i][-1]
+            row = done[i]
+            rest = row[-1]
             for j in range(i + 1, 4):
-                rest = rest - done[i][j] * found[j]
+                rest -= _times(row[j], found[j])
             for j, x in enumerate(after):
-                rest = rest - done[i][4 + j] * x
-            found[i] = middle(rest / done[i][i])
+                rest -= _times(row[4 + j], x)
+            found[i] = _over(rest, row[i])
         steps.append(found)
         after = found
-    return steps[::-1]
+
+    # Back to fractions. A step rests on a measurement if anything that went into it did.
+    return [
+        [Quantity(Fraction(x, one), measured=marked) for x in found] for found in reversed(steps)
+    ]
 
 
 def _short(number):
@@ -395,8 +449,17 @@ class _Star:
             object.__setattr__(self, name, rows)
 
     def layers(self):
-        """What each layer is like, from its four numbers."""
-        return [_layer(*x) for x in zip(self.states, self.inside, self.hydrogen, strict=True)]
+        """What each layer is like, from its four numbers.
+
+        They are worked out once, as a star cannot change, and then kept with it.
+        """
+        found = self.__dict__.get("_layers")
+        if found is None:
+            found = tuple(
+                _layer(*x) for x in zip(self.states, self.inside, self.hydrogen, strict=True)
+            )
+            object.__setattr__(self, "_layers", found)
+        return found
 
     def in_the_tables(self):
         """This star, if the opacity of all of its gas is known."""

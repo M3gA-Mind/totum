@@ -10,6 +10,8 @@ of millions of lines, which this library cannot make. So it is read from the tab
 project, which computed them, between points a tenth apart in the logarithm of the temperature.
 """
 
+from functools import lru_cache as _remembered
+
 from totum.units import middle
 
 _constants = use("constants")
@@ -128,18 +130,13 @@ def read(log_temperature, log_ratio, hydrogen):
     j = min(max(int(getattr(along, "value", along)), 0), 8)
     down, along = down - i, along - j
 
-    # A parabola through the three shares of hydrogen: 0, 0.35, and 0.7.
-    weights = (
-        (hydrogen - exact("0.35")) * (hydrogen - exact("0.7")) / exact("0.245"),
-        -hydrogen * (hydrogen - exact("0.7")) / exact("0.1225"),
-        hydrogen * (hydrogen - exact("0.35")) / exact("0.245"),
-    )
-
-    # The four corners around the point, each mixed over hydrogen.
-    a, b, c, d = (
-        sum(w * table[row][column] for w, table in zip(weights, _rows.values(), strict=True))
-        for row, column in ((i, j), (i, j + 1), (i + 1, j), (i + 1, j + 1))
-    )
+    # The four corners around the point, each mixed over hydrogen. An exact share of hydrogen is
+    # asked about again and again, so those are kept. One that is not exact has its own corners.
+    if isinstance(hydrogen, Quantity) and hydrogen.ball is not None:
+        a, b, c, d = _mixed(hydrogen, i, j)
+    else:
+        measured_ = isinstance(hydrogen, Quantity) and hydrogen.measured
+        a, b, c, d = _corners(type(hydrogen), measured_, hydrogen, i, j)
 
     # Along the rows first, then down. Also the slopes per unit of log10.
     cool, hot = a + along * (b - a), c + along * (d - c)
@@ -148,6 +145,30 @@ def read(log_temperature, log_ratio, hydrogen):
         (hot - cool) * 10,
         ((b - a) * (1 - down) + (d - c) * down) * 2,
     )
+
+
+def _mixed(hydrogen, i, j):
+    """The four corners from row i and column j on, each mixed over the share of hydrogen."""
+    # A parabola through the three shares of hydrogen: 0, 0.35, and 0.7.
+    weights = (
+        (hydrogen - exact("0.35")) * (hydrogen - exact("0.7")) / exact("0.245"),
+        -hydrogen * (hydrogen - exact("0.7")) / exact("0.1225"),
+        hydrogen * (hydrogen - exact("0.35")) / exact("0.245"),
+    )
+    return tuple(
+        sum(w * table[row][column] for w, table in zip(weights, _rows.values(), strict=True))
+        for row, column in ((i, j), (i, j + 1), (i + 1, j), (i + 1, j + 1))
+    )
+
+
+@_remembered(maxsize=4096)
+def _corners(kind, measured, hydrogen, i, j, /):
+    """`_mixed`, kept for an exact share of hydrogen.
+
+    The kind of number, and whether it was measured, are part of what is asked, so that corners
+    worked out from one never stand for those of another that is equal to it.
+    """
+    return _mixed(hydrogen, i, j)
 
 
 def covers(density, temperature, hydrogen):
