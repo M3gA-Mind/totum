@@ -48,6 +48,8 @@ builds only on those before it.
 | Atom | What it is |
 | --- | --- |
 | `{"name": "x"}`, `{"name": "w", "above": "0"}` | an unknown number, perhaps above a bound |
+| `{"whole": "n"}` | an unknown that is a whole number, with no bound |
+| `{"floor": P}` | the floor of the polynomial P: the greatest whole number not above it |
 | `{"root": P}` | the square root of the polynomial P |
 | `{"inverse": P}` | one over P |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
@@ -91,6 +93,20 @@ number.
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
+| `floor`, atom, `below` or `above` | that `P - f >= 0`, or that `f + 1 - P > 0`, for the floor `f` of P, where P has a value |
+| `whole`, P, fact | that `P - 1 >= 0`, from the fact that `P > 0`, where P is a whole number |
+| `multiple`, a, b, k, fact, fact | that `b - a >= 0`, from `a > 0` and `b > 0`, where `b` is `a * k` and all three are whole numbers |
+
+**Whole numbers.** A formula is a whole number if each number in it is whole, and each atom in it is a
+`whole` unknown or a `floor`. Sums and products of whole numbers are whole, so that is all the checker asks.
+The one thing a whole number has that a number does not is that none lies above 0 and below 1. That is the
+step `whole`, and nothing else uses it. A real unknown is never taken for a whole number: `x > 0` gives
+`x >= 1` only for a `whole` unknown, and for `x` a refusal. `multiple` carries the witness `k` of
+`a | b` in the file. The checker asks that `a * k` and `b` are the same formula, that the three are whole,
+and that `a` and `b` are above 0. Then `k` is above 0, as `a * k` is, so it is not below 1, and
+`b - a = a (k - 1)` is not below 0. A statement that has a `whole` or a `floor` is of the rule `numbers` or
+`cases` only. A statement may be used for other formulas in its whole unknowns only if they are whole
+numbers. A `floor` cannot be put in for another value yet.
 
 **A definite integral.** An integral atom is not an axiom. Its declaration carries the exhibited
 antiderivative, the parameter, and the rate of every name that changes. The integral is over the parameter
@@ -126,6 +142,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `cases` | one claim twice: once with `on` given too, and once with its other side. `on` is a comparison whose formula has a value where the rest is given |
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
+| `hits` | that the rise is above zero, that the level rises at least so fast while it is below zero, and that it has a value without that. The checker makes `start` and `goal` itself from the level, the rise, and the clock |
 | `settles` | that the formula is never beyond its `bound`, and that it never turns back, with `falls` for which way it goes. The `margin` has to be above 0, and it and the limit may be in nothing that is assumed |
 | `each_n` | each claim of `always` from `given`, `each`, and `large`, with no unknown of `varies` in `given` or `always`. Each claim of `large` is `grows * a + b >= 0`, with `a` and `b` of unknowns outside `varies`, and `a > 0` among `given`, or a constant above 0 |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
@@ -201,6 +218,8 @@ authors.
   of a number below zero.
 - A review found what these changes did not: a goal that `joined` took over from another theorem was not asked to
   have a value, so one with the root of -1 in it was accepted. Now each goal needs a proof of its own.
+- For `hits`, the tests change the statement, the clock, the fixed names, and the proofs of a file, and each is refused.
+  Motions were also followed in small steps, 300 of them, as a guess and not a proof: each hit zero by its deadline.
 - For `settles`, we changed 1,948,047 files with limits in them. It took 36,250. We tried 30,323 of those against motions
   whose limits are known, in 528,108 runs, and none was false.
 
@@ -210,7 +229,7 @@ authors.
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.
-- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `settles`, `repeats`, `joined`, and
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `repeats`, `joined`, and
   `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the file. Nor are
   comparisons of numbers, measurements, and
   claims in an `assert`.

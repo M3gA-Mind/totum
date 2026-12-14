@@ -44,7 +44,7 @@ FORMAT = 1
 _KINDS = (">", ">=", "==", "!=")
 _NUMBERS = ("numbers", "cases")
 _OPPOSITE = {">": ">=", ">=": ">"}
-_MOTIONS = ("lasts", "happens", "settles", "joined", "reaches")
+_MOTIONS = ("lasts", "happens", "hits", "settles", "joined", "reaches")
 
 
 class Refused(Exception):
@@ -121,12 +121,26 @@ def _atoms_in(a: Polynomial) -> set[int]:
     return {atom for monomial in a for atom, _ in monomial}
 
 
+def _whole_valued(atoms: Sequence["Atom"], a: Polynomial) -> bool:
+    """Whether a formula is a whole number wherever its atoms have a value.
+
+    It is, if each number in it is whole, and each atom in it is a whole unknown or a floor. The
+    whole numbers are closed under sums and products, so this is all that has to be asked.
+    """
+    return all(number.denominator == 1 for number in a.values()) and all(
+        atoms[atom].kind in ("whole", "floor") for atom in _atoms_in(a)
+    )
+
+
 # --- Atoms. ---
 
 
 @dataclass(frozen=True)
 class Atom:
-    """An unknown, the root of `of`, one over `of`, or a definite integral.
+    """An unknown, a whole unknown, a floor, the root of `of`, one over `of`, or an integral.
+
+    A whole unknown (`whole`) is one of ..., -1, 0, 1, ...; it has no bound and never moves. A
+    floor is the greatest whole number not above `of`, and has a value where `of` does.
 
     An integral is `of` integrated by the parameter `by` from the value `at_from[by]` to
     `at_to[by]`. Only the parameter's end values are kept. `value` is what the fundamental theorem
@@ -156,13 +170,17 @@ def _read_atoms(data: Json) -> list[Atom]:
             _ask(above is None or isinstance(above, str), "a bound is inexact")
             names.add(name)
             atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
-        elif "integral" in one:
-            atoms.append(_read_integral(one["integral"], atoms))
         elif "whole" in one:
+            _ask(len(one) == 1, "a whole unknown has only a name")
             name = one["whole"]
             _ask(isinstance(name, str) and name not in names, "two unknowns have the same name")
             names.add(name)
             atoms.append(Atom("whole", name))
+        elif "floor" in one:
+            _ask(len(one) == 1, "a floor has only what it is the floor of")
+            atoms.append(Atom("floor", of=_polynomial(one["floor"], len(atoms))))
+        elif "integral" in one:
+            atoms.append(_read_integral(one["integral"], atoms))
         else:
             [(kind, of)] = one.items()
             _ask(
@@ -385,7 +403,7 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     return True
 
 
-_OPAQUE = frozenset(("unknown", "pi", "whole", "whole_turn", "sin", "cos"))
+_OPAQUE = frozenset(("unknown", "pi", "whole", "whole_turn", "sin", "cos", "floor"))
 
 
 def _exact_angle_wave(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Fraction | None:
@@ -499,6 +517,7 @@ def _change(
     total: Polynomial = {}
     for atom in _atoms_in(a):
         one = atoms[atom]
+        _ask(one.kind != "floor", "a floor does not move")
         if one.kind in ("pi", "whole", "whole_turn"):
             continue
         if one.kind in ("sin", "cos"):
@@ -662,6 +681,52 @@ class Run:
         _ask(one.kind in ("root", "inverse") and kind in allowed, "that does not give it a value")
         self.exist.add(atom)
         self.facts.append((">=" if one.kind == "root" else "!=", _atom(atom)))
+
+    def _floor(self, atom: Json, side: Json) -> None:
+        """The floor `f` of P is not above P, and P is below f + 1. Both need P to have a value.
+
+        That is what the greatest whole number not above P is. `below` adds `P - f >= 0`, and
+        `above` adds `f + 1 - P > 0`.
+        """
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == "floor", "only a floor has this step")
+        _ask(_atoms_in(one.of) <= self.exist, "a floor is of what may have no value")
+        _ask(side in ("below", "above"), "a floor is below or above what it is of")
+        self.exist.add(atom)
+        if side == "below":
+            self.facts.append((">=", _add(one.of, _atom(atom), -1)))
+        else:
+            self.facts.append((">", _add(_add(_atom(atom), _number(1)), one.of, -1)))
+
+    def _whole(self, data: Json, why: Json) -> None:
+        """What is a whole number and above zero is not below 1.
+
+        The formula has to have whole numbers only, and whole unknowns and floors only. Then it
+        is a whole number, and no whole number lies above 0 and below 1. This adds `P - 1 >= 0`.
+        """
+        goal, (kind, shown) = self.read(data), self.fact(why)
+        _ask(_whole_valued(self.atoms, goal), "that may not be a whole number")
+        _ask(kind == ">" and self.same(shown, goal), "a whole number is shown above zero first")
+        self.facts.append((">=", _add(goal, _number(1), -1)))
+
+    def _multiple(self, small: Json, big: Json, by: Json, why_small: Json, why_big: Json) -> None:
+        """A positive whole number that divides a positive one is not above it.
+
+        `by` is the witness: a whole number k with big = small * k, as formulas. With small and
+        big above zero, k is above zero, as small * k is, and k is whole, so k is not below 1.
+        Then big - small = small * (k - 1) is not below zero. This adds `big - small >= 0`.
+        """
+        a, b, k = self.read(small), self.read(big), self.read(by)
+        _ask(
+            all(_whole_valued(self.atoms, one) for one in (a, b, k)),
+            "a divisor, a multiple and a witness are whole numbers",
+        )
+        _ask(self.same(_times(a, k), b), "the witness does not make the multiple")
+        (first, shown_a), (second, shown_b) = self.fact(why_small), self.fact(why_big)
+        _ask(first == second == ">", "both are shown above zero first")
+        _ask(self.same(shown_a, a) and self.same(shown_b, b), "another formula")
+        self.facts.append((">=", _add(b, a, -1)))
 
     def _sum(self, kind: Json, data: Json, parts: Json) -> None:
         """The goal is a sum of parts: a number, times known facts, times squares.
@@ -883,7 +948,7 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
 
 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
-_STEPS |= {"square", "integral", "use", "kept"}
+_STEPS |= {"square", "integral", "use", "kept", "floor", "whole", "multiple"}
 
 _FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
 _KIND_WORDS = {
@@ -982,17 +1047,27 @@ class Placed:
         self.run, self.other = run, other
         _ask(len(into) == len(other.atoms), "each atom needs an entry")
         self.by: list[Polynomial | None] = []
+        # A whole number that a whole turn counts may stand only for itself, as the turn is fixed.
+        turn_counts = {
+            n for one in other.atoms if one.kind == "whole_turn" for n in _atoms_in(one.of)
+        }
         for there, (atom, entry) in enumerate(zip(other.atoms, into, strict=True)):
             if entry is None:
                 self.by.append(None)
                 continue
             _ask(atom.kind != "integral", "an integral is not put in for another value yet")
-            if atom.kind in _FIXED_ATOMS:
+            _ask(atom.kind != "floor", "a floor is not put in for another value yet")
+            if atom.kind in _FIXED_ATOMS and not (
+                atom.kind == "whole" and there not in turn_counts
+            ):
                 value = run.read(entry)
                 _ask(
                     _same_atom(run, other, there, value),
                     f"a {_in_words(atom.kind)} may stand only for itself",
                 )
+            elif atom.kind == "whole":
+                value = run.read(entry)
+                _ask(_whole_valued(run.atoms, value), "a whole number is only for a whole number")
             elif atom.kind == "root":
                 value, why = run.read(entry[0]), run.fact(entry[1])
                 _ask(why[0] in (">", ">=") and run.same(why[1], value), "a root may be below zero")
@@ -1114,6 +1189,10 @@ def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
 def _read_statement(data: Json) -> Statement:
     atoms = _read_atoms(data["atoms"])
     n = len(atoms)
+    _ask(
+        data["rule"] in _NUMBERS or all(atom.kind not in ("whole", "floor") for atom in atoms),
+        "whole numbers and floors are only for what is about numbers",
+    )
 
     def claims(word: str) -> list[Claim]:
         found = [(kind, _polynomial(of, n)) for kind, of in data.get(word, [])]
@@ -1176,6 +1255,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "each_n": _check_each_n,
         "lasts": _check_lasts,
         "happens": _check_happens,
+        "hits": _check_hits,
         "settles": _check_settles,
         "repeats": _check_repeats,
         "joined": _check_joined,
@@ -1438,6 +1518,70 @@ def _check_happens(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         _allow(run, [*s.given, *s.throughout], [opposite])
         _shows(run, wanted, of, needed if of is falls else _atoms_in(count))
     _check_fixed(s, count, rate)
+
+
+def _check_hits(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """A first hit: what starts below zero, and rises at a fixed rate, comes to zero.
+
+    Three things are shown. While `level` is below zero, the rise is above zero, and `level`
+    rises at least so fast. And `level` has a value at every moment, without taking it that it is
+    below zero, so that it has no jump where it first is not. Then, if the motion goes on for
+    `-level / rise` from the start, `level` is not below zero by then. The first moment at which it
+    is not has `level` at zero, as it was below zero just before, and has no jump.
+
+    With a clock, whose rate is exactly 1, and a deadline that never changes, `start` also has
+    `level + rise * (deadline - clock) >= 0`. That makes `-level / rise` at most the time to the
+    deadline, so `deadline - clock >= 0` is true at that moment too. The statement is made here
+    from `counts` and `clocked`, and has to be the one that the file has.
+    """
+    n = len(s.atoms)
+    _ask(
+        bool(s.rates) and not s.always,
+        "a first hit is about a motion, and it says nothing from then on",
+    )
+    level, rise = (_polynomial(one, n) for one in data["counts"])
+    _ask(not _unknowns(s.atoms, rise) & s.rates.keys(), "the rate has to be fixed")
+    unmet: Claim = (">", _add({}, level, -1))
+    starts: list[Claim] = [unmet]
+    goals: list[Claim] = [("==", level)]
+    deadline: Polynomial = {}
+    clocked = data["clocked"]
+    if clocked is not None:
+        _ask(type(clocked) is list and len(clocked) == 2, "a clock has a deadline")
+        clock, deadline = (_polynomial(one, n) for one in clocked)
+        ticks = _atoms_in(clock)
+        _ask(len(ticks) == 1 and clock == _atom(next(iter(ticks))), "a clock is one unknown")
+        (tick,) = ticks
+        _ask(tick in s.rates, "a clock has a rate")
+        _ask(_vanishes(s.atoms, _add(s.rates[tick], _number(1), -1)), "a clock has the rate 1")
+        _ask(not _unknowns(s.atoms, deadline) & s.rates.keys(), "the deadline has to be fixed")
+        left = _add(deadline, clock, -1)
+        starts.append((">=", _add(level, _times(rise, left))))
+        goals.append((">=", left))
+    for said, shown in ((s.start, starts), (s.goal, goals)):
+        _ask(
+            len(said) == len(shown)
+            and all(
+                a[0] == b[0] and _vanishes(s.atoms, _add(a[1], b[1], -1))
+                for a, b in zip(said, shown, strict=True)
+            ),
+            "a first hit says something else than it shows",
+        )
+    _ask(len(data["proofs"]) == 3, "three things have to be shown")
+    needed: set[int] = set()
+    rises = _add(_change(s.atoms, level, s.rates, needed), rise, -1)
+    # The last proof may not take it for true that `level` is below zero: it has to hold at the hit.
+    for steps, (wanted, of), taken, more in zip(
+        data["proofs"],
+        ((">", rise), (">=", rises), (">=", _times(level, level))),
+        ([unmet], [unmet], []),
+        (set(), needed, _atoms_in(level) | _atoms_in(deadline)),
+        strict=True,
+    ):
+        run = _run(s, steps, before)
+        _allow(run, [*s.given, *s.throughout], taken)
+        _shows(run, wanted, of, more)
+    _check_fixed(s, level, rise, deadline)
 
 
 def _check_settles(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -1997,9 +2141,13 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
         elif one.kind in ("sin", "cos"):
             word = f"{one.kind}({inside})"
         else:
-            word = {"unknown": one.name, "root": f"sqrt({inside})", "inverse": f"(1 / ({inside}))"}[
-                one.kind
-            ]
+            word = {
+                "unknown": one.name,
+                "whole": one.name,
+                "floor": f"floor({inside})",
+                "root": f"sqrt({inside})",
+                "inverse": f"(1 / ({inside}))",
+            }[one.kind]
         return word + (f"**{power}" if power > 1 else "")
 
     text = ""
@@ -2023,7 +2171,14 @@ def in_words(s: Statement) -> list[str]:
     def names(found: Iterable[int]) -> str:
         return ", ".join(s.atoms[atom].name for atom in sorted(found))
 
-    lines = [
+    lines = []
+    whole = [one.name for one in s.atoms if one.kind == "whole"]
+    if whole:
+        # Without this line a claim about a whole number reads as a claim about every real number.
+        lines.append(
+            f"{', '.join(whole)} {'is a whole number' if len(whole) == 1 else 'are whole numbers'}"
+        )
+    lines += [
         f"{s.atoms[atom].name} changes at the rate {_formula_in_words(s.atoms, rate)}"
         for atom, rate in sorted(s.rates.items())
     ]
@@ -2062,6 +2217,7 @@ def in_words(s: Statement) -> list[str]:
         "repeats": "so, after any number of steps",
         "lasts": "so, from then on",
         "happens": "so, at some later moment",
+        "hits": "so",
         "settles": "so, from some moment on",
         "reaches": "so",
         "joined": "so, from some moment on" if s.goal and not s.at_once else "so, from then on",
