@@ -48,7 +48,8 @@ are of, written with one over each divisor. The prover knows the signs, the two 
 for the names that are in a claim or in what is given. The witness writes the step for each.
 
 `exp(0)` is 1 and `log(1)` is 0, as formulas, before the checker sees them. That is the same as `x - x`
-being 0, which [the certificate spec](../specs/certificates.md#limits) says is not seen.
+being 0, which [the certificate spec](../specs/certificates.md#limits) says is not seen. Since
+[ADR 54](0054-a-name-for-e-to-the-power-zero.md) a proof may also have e to the power 0 as an atom, with the step `exp_zero`.
 
 ## Why it is sound
 
@@ -116,5 +117,10 @@ They include a log of `x - 1` for which only `x > 0` is shown, a log with `x >= 
   its declaration through `use`, as the integral does.
 - `exp` and `log` in `reaches`, with a tube for each.
 - Laws that the search does not make names for: `exp(x + y)` from `exp(x)` and `exp(y)` where it is not in the claim.
+  [ADR 54](0054-a-name-for-e-to-the-power-zero.md) makes the first of these names, e to the power 0, so that
+  `exp(x) * exp(-x) == 1` is found. [ADR 55](0055-names-that-the-laws-of-e-and-log-need.md) makes the rest:
+  e to a sum, e to a log, and e to each side of a claim about logs.
 - `e^x > 1 + x` for `x != 0`, and the bounds `e^x <= 1 / (1 - x)` for `x < 1`.
+  [ADR 58](0058-one-step-for-every-function-with-a-rate.md) lets the mean value step take e and logs, which
+  shows the second, and every other bound that follows from a rate. The strict one is still open.
 - The three-body leaf files can use these, with `given(p > 0)` for each log.

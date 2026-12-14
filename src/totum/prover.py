@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, fields, is_dataclass
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
-from math import comb, isqrt
+from math import comb, isqrt, lcm
 from types import CodeType, FrameType
 from typing import Protocol, cast
 
@@ -1021,11 +1021,12 @@ class FromLaw:
     """A fact from a law of e and log, for which the checker has a step of its own.
 
     `says` is "exp add" for `e^(a + b) = e^a e^b`, with the names `(e^(a + b), e^a, e^b)`;
-    "exp log" for `e^(log x) = x`, with `(e^(log x), log x)`; "log exp" for `log(e^x) = x`, with
-    `(log(e^x), e^x)`; and "exp mono" or "log mono" for a power or number above (or not below)
-    another, with `(high, low)`. The first three are written as two facts, and the second is
-    "turned", for minus the first. `fact` is, for the last two, the given fact that the power or
-    the number of the first is above that of the second.
+    "exp zero" for `e^0 = 1`, with `(e^0,)`; "exp log" for `e^(log x) = x`, with
+    `(e^(log x), log x)`; "log exp" for `log(e^x) = x`, with `(log(e^x), e^x)`; and "exp mono" or
+    "log mono" for a power or number above (or not below) another, with `(high, low)`. The first
+    four are written as two facts, and the second is "turned", for minus the first. `fact` is,
+    for the last two, the given fact that the power or the number of the first is above that of
+    the second.
     """
 
     says: str
@@ -1245,13 +1246,20 @@ def _apart(one: _Integral, facts: Sequence[_Fact]) -> bool:
     return any(fact.strict and fact.of in (gap, add({}, gap, -1)) for fact in facts)
 
 
-def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
-    """All that is given, and what the names in it and in `about` say of themselves."""
+def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> list[_Fact]:
+    """All that is given, and what the names in it and in `about` say of themselves.
+
+    With `helped`, the first of `about` is the goal of a search that found nothing, and it has e
+    to a power or a log. Then the names that the laws of e and log need are made and are here too,
+    and the order of two powers is looked for where it is not given word for word.
+    """
     facts = []
     for claim in _now.given:
         facts += claim.facts(split)
     given_facts = facts[:]
     names = _all_names_in(*about, *(fact.of for fact in facts))
+    if helped:
+        names = [*names, *_names_that_help(names, about[0], [fact.of for fact in facts])]
     circled: set[frozenset[int]] = set()
     for name in names:
         alone: Polynomial = {((name.number, 1),): Fraction(1)}
@@ -1327,28 +1335,41 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))
             if name.above > 0:
                 facts.append(_Fact(alone, True, FromName(name, "sign")))
-    return facts + _window_facts(names, facts) + _laws_of_e_and_log(names, given_facts)
+    # The order of two powers may need the sign of a name, as x > 0 from x > 1.
+    laws = _laws_of_e_and_log(names, given_facts, _with_signs(facts) if helped else None)
+    return facts + _window_facts(names, facts) + laws
 
 
 def _one(name: _Name) -> Polynomial:
     return {((name.number, 1),): Fraction(1)}
 
 
-def _laws_of_e_and_log(names: Sequence[_Name], given: Sequence[_Fact]) -> list[_Fact]:
+def _laws_of_e_and_log(
+    names: Sequence[_Name], given: Sequence[_Fact], known: Sequence[_Fact] | None = None
+) -> list[_Fact]:
     """What the laws of e and log say of the names that are here, and of what is given.
 
     Each names the step of the checker that shows it, and the checker does not take it from here.
+    A larger power gives a larger e, and a larger number a larger log. That one is larger is taken
+    from what is given, word for word. With `known`, it is also looked for with those facts.
     """
     exps = [name for name in names if name.exp is not None]
     logs = [name for name in names if name.log is not None]
     found: list[_Fact] = []
+    cases = _cases_for_orders([*exps, *logs], known) if known is not None else []
 
     def equal(gap: Polynomial, says: str, *of: _Name) -> None:
         found.append(_Fact(gap, False, FromLaw(says, of)))
         found.append(_Fact(add({}, gap, -1), False, FromLaw(says, of, True)))
 
-    for first, second in itertools.combinations_with_replacement(exps, 2):
+    for power in exps:
+        if not power.exp:
+            equal(add(_one(power), constant(1), -1), "exp zero", power)
+    # e to the power 0 is 1, which the step above says. Its products say nothing more.
+    for first, second in itertools.combinations_with_replacement([e for e in exps if e.exp], 2):
         both = add(first.exp or {}, second.exp or {})
+        if not both:
+            found += _opposite_powers(first, second)
         for whole in exps:
             if whole.exp == both:
                 gap = add(_one(whole), _multiply(_one(first), _one(second)), -1)
@@ -1356,6 +1377,9 @@ def _laws_of_e_and_log(names: Sequence[_Name], given: Sequence[_Fact]) -> list[_
                 found += [
                     _Fact(add({}, gap, -1), False, FromLaw("exp add", (whole, first, second), True))
                 ]
+    if known is not None:
+        for power in exps:
+            found += _e_to_logs(power)
     for power in exps:
         for number in logs:
             if power.exp == _one(number):  # e^(log x) is x.
@@ -1365,13 +1389,343 @@ def _laws_of_e_and_log(names: Sequence[_Name], given: Sequence[_Fact]) -> list[_
     for kind, named in (("exp", exps), ("log", logs)):
         for high, low in itertools.permutations(named, 2):
             gap = add(getattr(high, kind), getattr(low, kind), -1)
-            for fact in given:
-                if fact.of == gap:
-                    # The power (or number) of one is above that of the other, so it is above it.
-                    one = add(_one(high), _one(low), -1)
-                    found.append(
-                        _Fact(one, fact.strict, FromLaw(f"{kind} mono", (high, low), False, fact))
-                    )
+            orders = [fact for fact in given if fact.of == gap]
+            if not orders and known is not None:
+                # The order of two numbers may rest on the laws of e that were found above.
+                orders = _order(gap, [*known, *found] if kind == "log" else known, cases)
+            for fact in orders:
+                # The power (or number) of one is above that of the other, so it is above it.
+                one = add(_one(high), _one(low), -1)
+                above = _Fact(one, fact.strict, FromLaw(f"{kind} mono", (high, low), False, fact))
+                found.append(above)
+                if kind == "log" and known is not None:
+                    found += _as_powers(above, high, low)
+    return found
+
+
+def _as_powers(above: _Fact, high: _Name, low: _Name) -> list[_Fact]:
+    """That one log is above another, with the power written for each that is the log of e to it.
+
+    `log(e^p) >= log(x)` says `p >= log(x)`, as the log of e to a power is that power. A search
+    would take a round for each of the two, and this takes none.
+    """
+    steps = [above]
+    said = above.of
+    for name, turned in ((high, True), (low, False)):
+        power = _names[next(iter(name.log or {}))[0][0]] if _is_log_of_e(name) else None
+        if power is not None:
+            # log(e^p) - p is zero. Add it for the lower one, and take it away for the higher.
+            gap = add(_one(name), power.exp or {}, -1)
+            sign = -1 if turned else 1
+            steps.append(
+                _Fact(add({}, gap, sign), False, FromLaw("log exp", (name, power), turned))
+            )
+            said = add(said, gap, sign)
+    if len(steps) == 1:
+        return []
+    parts: list[_Part] = [(Fraction(1), (step,), ()) for step in steps]
+    if not _adds_up(said, above.strict, parts, steps):
+        return []
+    return [_Fact(said, above.strict, Sum(said, above.strict, parts))]
+
+
+def _is_log_of_e(name: _Name) -> bool:
+    """Whether this is the log of e to a power, and of nothing more."""
+    number = name.log or {}
+    if len(number) != 1:
+        return False
+    [(monomial, count)] = number.items()
+    alone = len(monomial) == 1 and monomial[0][1] == 1 and count == 1
+    return alone and _names[monomial[0][0]].exp is not None
+
+
+def _cases_for_orders(names: Sequence[_Name], known: Sequence[_Fact]) -> "list[_Case]":
+    """A few cases that meet what is given, with a number for all that these names are made of.
+
+    A name that a fact holds above zero, or below it, is only tried there.
+    """
+    about = [formula for name in names for formula in (name.exp, name.log) if formula]
+    signs: dict[int, int] = {}
+    for fact in known:
+        monomial = next(iter(fact.of), ONE)
+        if fact.strict and len(fact.of) == 1 and len(monomial) == 1 and monomial[0][1] == 1:
+            signs[monomial[0][0]] = 1 if fact.of[monomial] > 0 else -1
+    return list(itertools.islice(_cases(_now.given, 400, about, signs), _ORDER_CASES))
+
+
+def _order(gap: Polynomial, known: Sequence[_Fact], cases: "Sequence[_Case]") -> list[_Fact]:
+    """That the gap is above zero, or not below it, with its proof, if a short search finds one.
+
+    Most pairs of powers are in no order at all, and a search that finds nothing is the slowest.
+    So the gap is first worked out in each of the cases, which meet what is given. If it is below
+    zero in one, there is no proof to look for. With no case to try, none is looked for either.
+    """
+    if not gap or not cases:
+        return []
+    formula, strictly = Unknown(gap, {}, _PLAIN), True
+    for case in cases:
+        try:
+            value = _value(formula, case)
+            if value < 0:
+                return []
+            strictly = strictly and bool(value > 0)
+        except ChemError:
+            strictly = False  # It has no value there, or none that can be told from zero.
+    for strict in (True, False) if strictly else (False,):
+        parts = _searched(gap, strict, (), list(known), sorted(gap), quick=True)
+        if parts is not None:
+            return [_Fact(gap, strict, Sum(gap, strict, parts))]
+    return []
+
+
+def _in_logs(power: Polynomial) -> tuple[list[_Name], Polynomial]:
+    """The logs that are alone in a term of a power, each as often as its number, and the rest.
+
+    `2 log(x) + log(y) + z` has `log(x)` twice and `log(y)` once, and the rest is `z`. A log with
+    a number that is not whole and above zero is left in the rest.
+    """
+    logs: list[_Name] = []
+    rest = dict(power)
+    for monomial, number in sorted(power.items()):
+        name = _log_alone(monomial)
+        if name is not None and number > 0 and number.denominator == 1:
+            del rest[monomial]
+            logs += [name] * int(number)
+    return logs, rest
+
+
+def _e_to_logs(whole: _Name) -> list[_Fact]:
+    """That e to a sum of logs is the product of what they are logs of, with its proof.
+
+    `e^(log x + log y)` is `x y`. It follows from the law of sums, once for each log, and from
+    `e^(log x) = x`. A search finds that too, a step at a time, and gives up before the end where
+    there are many steps. Here the steps are added up, as they are known: with `w` for e to the
+    sum so far, `p` for e to the next log, and `v` for what that log is of, each `w' - w p` and
+    each `p - v` is zero, and each is taken times what the others leave of the product.
+    """
+    logs, rest = _in_logs(whole.exp or {})
+    if not logs or (len(logs) == 1 and not rest):
+        return []
+    parts = [(_e_to(_one(log)), log.log or {}, log) for log in logs]
+    values = [value for _, value, _ in parts]
+    names = [name for name, _, _ in parts]
+    if rest:
+        names.append(_e_to(rest))
+        values.append(_one(names[-1]))
+    zero: list[tuple[_Fact, _Fact, Polynomial]] = []
+    """Each formula that is zero, as it is and turned, and what it is taken times."""
+
+    def after(index: int) -> Polynomial:
+        left = constant(1)
+        for name in names[index + 1 :]:
+            left = _multiply(left, _one(name))
+        return left
+
+    so_far, before = names[0], constant(1)
+    power: Polynomial = names[0].exp or {}
+    for index, name in enumerate(names):
+        if index:
+            power = add(power, name.exp or {})
+            longer = _e_to(power)
+            gap = add(_one(longer), _multiply(_one(so_far), _one(name)), -1)
+            three = (longer, so_far, name)
+            zero.append(
+                (
+                    _Fact(gap, False, FromLaw("exp add", three)),
+                    _Fact(add({}, gap, -1), False, FromLaw("exp add", three, True)),
+                    after(index),
+                )
+            )
+            so_far = longer
+        if index < len(parts):
+            gap = add(_one(name), values[index], -1)
+            two = (name, parts[index][2])
+            zero.append(
+                (
+                    _Fact(gap, False, FromLaw("exp log", two)),
+                    _Fact(add({}, gap, -1), False, FromLaw("exp log", two, True)),
+                    _multiply(before, after(index)),
+                )
+            )
+        # A root times itself is written as what it is the root of, as it is in every formula.
+        before = _written_out(_multiply(before, values[index]))
+    is_product = add(_one(whole), before, -1)
+    found: list[_Fact] = []
+    for turned in (False, True):
+        of_sum = add({}, is_product, -1 if turned else 1)
+        proof: list[_Part] = []
+        for as_is, other, times_what in zero:
+            first, second = (other, as_is) if turned else (as_is, other)
+            if times_what == constant(1):
+                proof.append((Fraction(1), (first,), ()))
+            else:
+                # With e >= 0 and - e >= 0, e q is (e (q + 1)^2 + (- e) (q - 1)^2) / 4.
+                proof.append((Fraction(1, 4), (first,), (add(times_what, constant(1)),)))
+                proof.append((Fraction(1, 4), (second,), (add(times_what, constant(1), -1),)))
+        steps = [fact for pair in zero for fact in pair[:2]]
+        if _adds_up(of_sum, False, proof, steps):
+            found.append(_Fact(of_sum, False, Sum(of_sum, False, proof)))
+    return found
+
+
+_ORDER_CASES = 12
+"""The cases that the order of two powers is held against, before a search for its proof."""
+
+_HELPERS = 12
+"""The most names that are made to help one search, so that the laws between them stay few."""
+
+_LOG_TERMS = 6
+"""The most logs on the two sides of a goal, counted with their numbers, for e to each side."""
+
+
+def _e_to(power: Polynomial) -> _Name:
+    """The name of e to a power, which is made here if no formula had it yet."""
+    if not power:
+        return _e_to_zero()
+    one = _exps.get(_key(power))
+    if one is None:
+        one = _named(f"exp({_text(power)})", _PLAIN, exp=power, arg=Unknown(power, {}, _PLAIN))
+        _exps[_key(power)] = one
+    return one
+
+
+def _log_of_e(power: _Name) -> _Name:
+    """The name of the log of e to a power. It has a value, as e to any power is above zero."""
+    number = _one(power)
+    one = _logs.get(_key(number))
+    if one is None:
+        one = _named(f"log({_text(number)})", _PLAIN, log=number, arg=Unknown(number, {}, _PLAIN))
+        _logs[_key(number)] = one
+    return one
+
+
+def _log_alone(monomial: Monomial) -> _Name | None:
+    """The log that is this term, if the term is one log and nothing more."""
+    if len(monomial) != 1 or monomial[0][1] != 1:
+        return None
+    name = _names[monomial[0][0]]
+    return name if name.log is not None else None
+
+
+def _names_that_help(
+    names: Sequence[_Name], goal: Polynomial, given: Sequence[Polynomial]
+) -> list[_Name]:
+    """Names that no formula here has, and that a law of e and log needs to say something.
+
+    A law is a step between names: e to a sum is a product, of three names, and a larger power
+    gives a larger e, of two. So a claim with one name of the three has no law. These are made:
+
+    - e to the power 0, which is 1, so that e to a power can be held against 1;
+    - e to each log, which is what the log is of;
+    - e to each side of the goal, where the goal has a log alone in a term, and the log of each.
+      The log of e to a side is that side, and the two are in the order of what they are logs of;
+    - e to the sum of the powers, for each product of e to some powers.
+
+    Each is the name of a number that there is: e to any power has a value, and so does the log
+    of it. Nothing is taken to hold of them but what the steps of the checker say.
+    """
+    exps = [name for name in names if name.exp is not None]
+    logs = [name for name in names if name.log is not None]
+    if not exps and not logs:
+        return []
+    have = {name.number for name in names}
+    found: dict[int, _Name] = {}
+
+    def take(name: _Name) -> _Name:
+        if name.number not in have and len(found) < _HELPERS:
+            found[name.number] = name
+        return name
+
+    take(_e_to_zero())
+    for name in logs:
+        take(_e_to(_one(name)))
+    for side in _sides(goal):
+        logs_of_side, rest = _in_logs(side)
+        parts = [_e_to(_one(log)) for log in logs_of_side]
+        if rest:
+            parts.append(take(_e_to(rest)))
+        if len(parts) == 1 and not rest:
+            continue  # The side is one log, which is in the goal.
+        take(_log_of_e(_e_to_sum(parts, take)))
+    for formula in (goal, *given):
+        for monomial in formula:
+            powers = [_names[x] for x, n in monomial for _ in range(n) if _names[x].exp is not None]
+            if len(powers) > 1:
+                _e_to_sum(powers, take)
+    return list(found.values())
+
+
+def _e_to_sum(parts: Sequence[_Name], take: Callable[[_Name], _Name]) -> _Name:
+    """e to the sum of the powers of these, with each sum on the way there, one part at a time."""
+    power: Polynomial = {}
+    whole = take(_e_to_zero())
+    for part in parts:
+        power = add(power, part.exp or {})
+        whole = take(_e_to(power))
+    return whole
+
+
+def _sides(goal: Polynomial) -> list[Polynomial]:
+    """The goal as one side less another, if a term of it is a log alone, with whole logs.
+
+    `log(x y) - log(x) - log(y)` has the sides `log(x y)` and `log(x) + log(y)`. The goal is
+    first made a whole number of each log, as e to half a log is not made from e to the log.
+    """
+    logs = [number for monomial, number in goal.items() if _log_alone(monomial) is not None]
+    if not logs:
+        return []
+    scale = lcm(*(number.denominator for number in logs))
+    if sum(abs(number) * scale for number in logs) > _LOG_TERMS:
+        return []
+    up = {monomial: number * scale for monomial, number in goal.items() if number > 0}
+    down = {monomial: -number * scale for monomial, number in goal.items() if number < 0}
+    return [up, down]
+
+
+def _has_e_or_log(*formulas: Polynomial) -> bool:
+    """Whether e to a power or a log is in one of these."""
+    return any(name.exp is not None or name.log is not None for name in _all_names_in(*formulas))
+
+
+def _e_to_zero() -> _Name:
+    """The name of e to the power 0, which no formula has: `exp` of 0 is written as the number 1.
+
+    It is only for a proof to go through. The checker has it as any other e to a power, and has
+    a step that says that it is 1.
+    """
+    one = _exps.get(_key({}))
+    if one is None:
+        one = _named("exp(0)", _PLAIN, exp={}, arg=Unknown({}, {}, _PLAIN))
+        _exps[_key({})] = one
+    return one
+
+
+def _opposite_powers(first: _Name, second: _Name) -> list[_Fact]:
+    """That e to a power times e to the opposite power is 1, as two facts, each with its proof.
+
+    The powers add up to 0. So the product is e to the power 0, by the law of sums, and that is
+    1. The claim has no e to the power 0 for the law to be about, so it is named here, and each
+    fact is the sum of the two steps, in which that name cancels.
+    """
+    zero = _e_to_zero()
+    product = _multiply(_one(first), _one(second))
+    is_product = add(_one(zero), product, -1)
+    is_one = add(_one(zero), constant(1), -1)
+    found: list[_Fact] = []
+    for turned in (False, True):
+        sign = -1 if turned else 1
+        steps = [
+            _Fact(
+                add({}, is_product, -sign),
+                False,
+                FromLaw("exp add", (zero, first, second), not turned),
+            ),
+            _Fact(add({}, is_one, sign), False, FromLaw("exp zero", (zero,), turned)),
+        ]
+        of = add({}, add(product, constant(1), -1), sign)
+        parts: list[_Part] = [(Fraction(1), (step,), ()) for step in steps]
+        if _adds_up(of, False, parts, steps):
+            found.append(_Fact(of, False, Sum(of, False, parts)))
     return found
 
 
@@ -1483,6 +1837,11 @@ def _found(
         if parts is None and bounds:
             known = [*known, *bounds]
             parts = _searched(goal, strict, hints, known, sorted(goal), quick=True)
+    if parts is None and _has_e_or_log(goal, *hints, *(fact.of for fact in known)):
+        # A law of e and log may need a name that is not here. The names are made only now, so a
+        # claim that was shown without them is shown as before.
+        helped = _with_signs(_known(goal, *hints, split=split, helped=True))
+        parts = _searched(goal, strict, hints, helped, sorted(goal), quick=True)
     if parts is not None:
         return Sum(goal, strict, parts)
     # Suppose that it is not so. If what is known then adds up to 0 > 0, it is.
@@ -2334,6 +2693,21 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
     angle could give. A wave of an angle with `pi` or a whole turn in it is left out, as a number
     cannot tell that angle from one very near it.
     """
+    return next(_cases(claims, tries), None)
+
+
+def _cases(
+    claims: Sequence[Claim],
+    tries: int,
+    about: Sequence[Polynomial] = (),
+    signs: Mapping[int, int] | None = None,
+) -> Iterator[_Case]:
+    """Each case that `_a_case` would find in which all of these hold, the first one first.
+
+    The names of `about` are given a number too, though no claim has them. A name in `signs` is
+    drawn on the side of zero that it has there, 1 for above. Without that, three names that are
+    given above zero are all drawn so once in 27 tries.
+    """
     for claim in claims:
         for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
             angle = name.wave_angle
@@ -2341,11 +2715,11 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
                 continue
             inside = _all_names_in(angle.top, *(key.base for key in angle.below))
             if any(one.pi_symbol or one.whole_turn for one in inside):
-                return None
+                return
     names = [
         name
         for name in _all_names_in(
-            *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below)))
+            *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below))), *about
         )
         if name.square is None
         and name.least is None
@@ -2365,6 +2739,8 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
             return Fraction(chance.randint(-3, 3))
         low = None if name.number in _now.moving else name.above
         size = chance.choice(_SIZES)
+        if signs and name.number in signs:
+            return size * signs[name.number]
         if low is None:
             size *= chance.choice((1, -1, 0))
         return size + (low or 0)
@@ -2372,11 +2748,11 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
     for _ in range(tries):
         case = {name.number: drawn(name) for name in names}
         if _is_met(claims, case):
-            return case
+            yield case
     between = {name.number: _left_open(name, claims) for name in names}
     settled = _settled(claims, {name.number for name in names})
     if not settled and not any(between.values()):
-        return None
+        return
     for n in range(min(tries, 20)):
         case = {}
         for name in names:
@@ -2390,8 +2766,7 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
             and _keeps_whole(case)
             and _is_met(claims, case)
         ):
-            return case
-    return None
+            yield case
 
 
 def _keeps_whole(case: _Case) -> bool:
@@ -5825,11 +6200,16 @@ def _mentions(formula: Unknown, numbers: Container[int]) -> bool:
     )
 
 
-def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
+def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
     """The formula with other formulas for some of its names, all put in at once.
 
     It is worked out again from its parts, by the same arithmetic that made it. So what is divided
     by has to be shown not to be zero, and what a root is taken of not to be below it.
+
+    With `with_e`, e to a power and a log are made again too, and a log needs what it is the log
+    of to be shown above zero where it is asked for. Only `intervals.py` asks for it, to write a
+    formula at an end of an interval or along a segment. A theorem is still not put in for other
+    names so (`where`, `repeats`, `joined`), as the second checker has no step that does it.
     """
     if not _mentions(formula, by):
         return formula
@@ -5839,37 +6219,42 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
         for name in names
     ):
         raise ChemError("an integral or a least cannot be put in for another name yet")
-    if any(name.exp is not None or name.log is not None for name in names):
+    if not with_e and any(name.exp is not None or name.log is not None for name in names):
         raise ChemError("e to a power, or a log, cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
     for under, top in formula.pieces.items():
-        part = _put_in(top, by)
+        part = _put_in(top, by, with_e)
         for key, power in under:
-            part = part / _put_in(key.base, by) ** power
+            part = part / _put_in(key.base, by, with_e) ** power
         result = result + part
     # It is only compared from here on, so it does not say whether it can be below zero.
     return Unknown(result.top, result.below, formula.dimension, pieces=result.pieces)
 
 
-def _put_in(a: Polynomial, by: Mapping[int, Unknown]) -> Unknown:
+def _put_in(a: Polynomial, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
     total = Unknown({}, {}, _PLAIN, True, None, True)
     for monomial, number in a.items():
         part = Unknown(constant(number), {}, _PLAIN, number >= 0, None, number >= 0)
         for x, power in monomial:
-            part = part * _one_put_in(_names[x], by) ** power
+            part = part * _one_put_in(_names[x], by, with_e) ** power
         total = total + part
     return total
 
 
-def _one_put_in(name: _Name, by: Mapping[int, Unknown]) -> Unknown:
+def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
     if name.number in by:
         one = by[name.number]
         return Unknown(one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere)
+    if with_e and name.arg is not None and _mentions(name.arg, by):
+        inside = _replaced(name.arg, by, with_e)
+        again = inside.exponential() if name.exp is not None else inside.logarithm()
+        assert isinstance(again, Unknown)
+        return again
     if name.trig is not None and name.wave_angle is not None:
         angle = name.wave_angle
         if _mentions(angle, by):
-            put = wave(_replaced(angle, by), name.trig)
+            put = wave(_replaced(angle, by, with_e), name.trig)
             assert put is not None
             return put
     alone = Unknown(
@@ -5877,4 +6262,4 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown]) -> Unknown:
     )
     if name.square is None or not _mentions(alone, by):
         return alone
-    return _put_in(name.square, by).square_root()
+    return _put_in(name.square, by, with_e).square_root()

@@ -660,7 +660,12 @@ class _Writer:
         atoms = [self.table.name(one) for one in why.names]
         formula = self.table.polynomial(fact.of)
         self.let_exist(_atoms_in(formula), given)
-        steps = {"exp add": "exp_add", "exp log": "exp_log", "log exp": "log_exp"}
+        steps = {
+            "exp add": "exp_add",
+            "exp zero": "exp_zero",
+            "exp log": "exp_log",
+            "log exp": "log_exp",
+        }
         if why.says in ("exp mono", "log mono"):
             assert why.fact is not None
             return self.add(why.says.replace(" ", "_"), *atoms, self.fact(why.fact, given))
@@ -823,7 +828,7 @@ class _Writer:
         assert proof.seeds is not None
         ordered = self.proof(proof.ordered)
         inside = _Inside(self, proof)
-        steps = inside.end(proof.inner)
+        steps = inside.end(proof.inner, self._valued_inside(proof))
         runner = self.table.name(_names[_runner_number(proof.variable)])
         # A wave at an end may be made from the two waves of another angle, and the circle can
         # leave only one of them in what is claimed. The second checker needs both in the list.
@@ -839,6 +844,26 @@ class _Writer:
             ordered,
             steps,
         )
+
+    def _valued_inside(self, proof: Increase) -> set[int]:
+        """The atoms that the proof of a rate gives a value, though the rate may not name them.
+
+        The second checker asks that every atom of the formula has a value at each point between
+        the ends. A root and one over something are in their own rates, so the proof of the rate
+        gives them one. e to a power and a log may not be: the rate of `log(u b) - log(u)` is zero.
+        And the rate of a log that changes is over what it is the log of, so the checker looks for
+        the atom of one over that, whether the prover wrote the rate with it or not.
+        """
+        assert proof.of is not None
+        runner = _runner_number(proof.variable)
+        names = _all_names_in(proof.of.top, *(key.base for key in proof.of.below))
+        if not any(name.exp is not None or name.log is not None for name in names):
+            return set()
+        needed = set(_atoms_in(self.table.formula(proof.of)))
+        for name in names:
+            if name.log is not None and name.arg is not None and _mentions(name.arg, {runner}):
+                needed.add(self.table.inverse(name.log))
+        return needed
 
     def proof(self, proof: Proof) -> int:
         """A whole proof of a claim, whose formula is its top times one over what is below."""

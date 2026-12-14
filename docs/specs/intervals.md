@@ -1,7 +1,8 @@
 # Intervals: the mean value theorem and Taylor bounds
 
 `increases(F, by=u, start=a, end=b)` is the claim `F(b) - F(a) >= 0` for a polynomial `F`, or for a formula with
-waves, roots, and division in it (see [below](#waves-roots-and-quotients)). It is shown
+waves, roots, and division in it (see [below](#waves-roots-and-quotients)), or with `exp` and `log`
+(see [below](#e-to-a-power-and-logs)). It is shown
 if the derivative of `F` by `u` is not below zero for any `u` from `a` to `b`. The mean value theorem
 and the Taylor bounds are chains of it. There is one new step in the checker, and no other rule.
 
@@ -90,8 +91,10 @@ bound. This is the integral form of the remainder, without an integral.
 
 ## What it does not do
 
-- **It has no `exp` and `log`.** They are not in the checker yet. See below for what is: waves, roots, and quotients,
-  with a proof that each is differentiable between the ends ([ADR 50](../adr/0050-rational-and-wave-taylor-bounds.md)).
+- **It takes only what has a rate.** That is a polynomial, waves, roots, quotients, `exp`, and `log`, with a proof
+  that each has a value between the ends ([ADR 50](../adr/0050-rational-and-wave-taylor-bounds.md),
+  [ADR 58](../adr/0058-one-step-for-every-function-with-a-rate.md)). A floor, a whole number, a least, and an
+  integral are refused.
 - **It gives no point.** The mean value theorem says that there is a `c` with `f(b) - f(a) = f'(c)(b - a)`.
   Only the inequality, from bounds on `f'`, is here. For the three-body work that is what is used.
 - **It has no strict form.** `f' > 0` does not give `f(b) > f(a)` here. Use `increases` on a polynomial with
@@ -162,6 +165,68 @@ a formula of `t`. Then `mean_value(F, by=t, start=0, end=1, lower=-M, upper=M)` 
 function of several unknowns, along the segment between two points. That the segment lies in a set where `f`
 is defined and bounded is shown by the same step, for each `t`.
 
+## e to a power and logs
+
+`F` may have `exp` and `log` in it too. `exp(P)` changes as `exp(P)` times the rate of `P`, and `log(P)` as the rate
+of `P` over `P`. So a bound that no law of e says is shown from the rate:
+
+```python
+from totum import *
+
+u, a, b = unknown("u"), unknown("a"), unknown("b")
+
+
+@theorem
+def e_is_above_its_taylor_polynomial_of_the_second_degree():
+    with given(b >= 0):
+        return show(increases(exp(u) - 1 - u - u**2 / 2, by=u, start=0, end=b))
+
+
+@theorem
+def a_log_is_below_its_tangent_at_b():
+    with given(b > 0, a >= b):
+        with given(u >= b, u <= a):
+            f = log(b) + u / b - 1 - log(u)
+        return show(increases(f, by=u, start=b, end=a))
+```
+
+The first has the rate `exp(u) - 1 - u`, which is not below zero. It is 0 at 0, so `exp(b) >= 1 + b + b^2 / 2` for
+`b >= 0`. The second has the rate `1 / b - 1 / u`, and is 0 at `b`, so `log(a) <= log(b) + a / b - 1`: a log is
+below its tangent at any point `b`, and not only at 1. Both take under a second.
+
+A log is written as a division is: where the `u` is taken to be between the ends. The proof of the rate has to show
+that what it is the log of is above zero for each such `u`, and the claim is refused if it does not. `log(u**2)` has
+the value 0 at -1 and at 1, and the claim from -1 to 1 is refused, as it has no value at 0.
+
+At an end, `exp` of 0 is 1 and `log` of 1 is 0. `exp` and `log` of another number are names there, such as `exp(1)`
+and `log(2)`. They are exact, and are not the numbers 2.718... and 0.693...: the claim
+`increases(exp(u), by=u, start=0, end=1)` is `exp(1) - 1 >= 0`, and it does not say how large `exp(1)` is.
+
+**The laws of e and log follow from this step.** [The page on `exp` and `log`](exp-log.md) has a step of the
+checker for each law, such as `exp_add` for `e^(a + b) = e^a e^b`. Each of them is also shown from the rate alone,
+and the tests hold that: the file that the checker accepts has none of those steps in it.
+
+| Law | The formula whose rate is used |
+| --- | --- |
+| `exp(b) >= 1` for `b >= 0` | `exp(u)`, with the rate `exp(u) > 0`, from 0 to `b` |
+| `exp(a + b) * exp(-a) == exp(b)` | `exp(u + b) * exp(-u)`, with the rate 0, from 0 to `a` |
+| `exp(a) <= exp(b)` for `a <= b` | `exp(u)` from `a` to `b` |
+| `log(a * b) == log(a) + log(b)` | `log(u * b) - log(u)`, with the rate 0, from 1 to `a` |
+| `log(a) <= log(b)` for `0 < a <= b` | `log(u)`, with the rate `1 / u`, from `a` to `b` |
+| `log(exp(a)) == a` | `log(exp(u)) - u`, with the rate 0, from 0 to `a` |
+| `exp(log(a)) == a` | `exp(log(u)) / u`, with the rate 0, from 1 to `a` |
+
+An equality is `mean_value` with `lower=0` and `upper=0`. Each row is for an end on one side of the start, as
+`start <= end` has to be shown. The other side is the same claim with the ends swapped.
+
+**What it does not do with them.**
+
+- **`show` does not look for the formula.** You write the `increases`, and name it in `using=[...]`.
+- **It does not work out `exp(1)`.** A bound with a number in it follows only from a claim that gives it:
+  `increases(exp(u) - u, by=u, start=0, end=1)` is `exp(1) - 2 >= 0`.
+- **A theorem with `exp` or `log` is still not put in for other names.** Only the words of this page put a point
+  into them: an end, the point of a Taylor polynomial, and a segment.
+
 ## What the checker asks
 
 It is the step `increases` in [the certificate file](certificates.md#what-is-in-the-file). It reads the
@@ -170,8 +235,9 @@ asks all of these:
 
 - The runner is an unknown without a bound. The ends say nothing of it, not even inside a root, below a line,
   or in the value of an integral.
-- The formula is of unknowns, the exact pi, waves, roots, and one over a polynomial of these. Its rate by the
-  runner is worked out by the checker. A floor, a whole number, a whole turn, a least, and an integral are refused.
+- The formula is of unknowns, the exact pi, waves, roots, one over a polynomial of these, e to a power, and
+  logs. Its rate by the runner is worked out by the checker. A floor, a whole number, a whole turn, a least, and
+  an integral are refused.
 - The proof of the rate begins with two facts, that the runner is not below the start and not above the end.
   It may import a fact of the proof around it, with the step `import`, only if that says nothing of the runner.
 - It may not take anything for true with `given`. It may use `above` for other unknowns, `use`, and the rest.
@@ -179,10 +245,13 @@ asks all of these:
 - Each atom of the formula and of the rate, and each atom that those are made of, has a value in that proof.
   A root and one over something have one only after a step that shows what is under the root not below zero, or
   what is under the line not zero. For a root the rate has one over the root, so that its radicand is above zero.
+  A log has a value only after a step that shows what it is the log of above zero, and its rate is over that, so
+  the list of atoms has to have one over it. e to a power has a value wherever its power has.
 
 Then the step adds that the formula at the end, less at the start, is not below zero. Where the runner was in a wave,
-a root, or a denominator, the checker rebuilds it at the end itself, as the atom of the same kind and formula at the
-end, which has to be in the list, as the exact value of a wave at a known angle, or as the inverse of a number. It asks
+a root, a denominator, e to a power, or a log, the checker rebuilds it at the end itself, as the atom of the same
+kind and formula at the end, which has to be in the list, as the exact value of a wave at a known angle, as the
+inverse of a number, as 1 for e to the power 0, or as 0 for the log of 1. It asks
 that each atom of the result has a value outside, as the ends are not points that the proof inside spoke of.
 
 For a wave, an end may also be the opposite of an angle, a multiple of one, or a sum: `-a`, `2 * a`, `3 * a / 2`,
