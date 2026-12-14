@@ -178,7 +178,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `dna_melting` | two strands that match base for base, and their concentration | the nearest-neighbour model of SantaLucia: H and S summed over each two pairs in a row, and the melting temperature from them | 1 M NaCl; no mismatch, folding, or magnesium; within 1 K of four duplexes of 8 pairs, 3.8 K off for GTAGCTAC | `nucleic_acids` | defined |
 | `genetic_code` | genes as codons; NCBI's standard and vertebrate mitochondrial tables | 64 codons for 20 amino acids and stop; a gene spells its protein; RefSeq's insulin and haemoglobin genes spell UniProt's proteins | the coding sequence, after splicing; no rare 21st or 22nd amino acid; nothing done to the protein afterwards | - | defined |
 | `amino_acids` | the 20 amino acids, drawn; proteins as chains of them | a protein is its amino acids less a water for each bond; its mass from its formula; ubiquitin weighs what its sequence says | the chain the gene spells, with no bonds between cysteines or groups added | - | defined |
-| `mutations` | a change of one base in a gene | synonymous, missense, or nonsense, from the code alone, named in HGVS; transitions and transversions; HBB c.20A>T is p.Glu7Val | what changes in the protein, not what that does to a body | `genetic_code` | defined |
+| `mutations` | a change of one base in a gene | synonymous, missense, nonsense, or stop lost, from the code alone, named in HGVS, and a changed start as p.Met1?; transitions and transversions; HBB c.20A>T is p.Glu7Val | what changes in the protein, not what that does to a body | `genetic_code` | defined |
 
 ## Matter in bulk
 
