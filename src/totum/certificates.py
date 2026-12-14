@@ -31,7 +31,7 @@ says nothing of units, as the prover has checked those.
 import json
 import re
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import product
@@ -2427,6 +2427,16 @@ class Statement:
       claim is `>` or `>=`.
     - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
       is true at each step.
+    - "comes_back": all of it is made of plain unknowns, so `rates` are polynomials. Each unknown
+      that changes is a clock or comes back. A clock changes at the rate 1 and is in no other rate;
+      `start` says that it is 0, and `goal` that it is above 0. One that comes back begins at a
+      formula of what is fixed, by a claim with `==` in `start`, and `goal` has that claim too.
+      The rest is as for "joined": for each motion that obeys `rates` and begins as `start` says,
+      there is a later moment at which all of `goal` is true, or the motion ends first. A turn is
+      the time from the start to that moment. If there is such a moment, then from it on, for as
+      long as the motion goes on, each unknown that comes back is what it was one turn before. And
+      then nothing ends it: one motion from that start goes on for ever, and any other from there
+      is a part of it.
 
     `bounds` has the unknowns that also have to be above their bound.
     """
@@ -2503,6 +2513,10 @@ def _read_statement(data: Json) -> Statement:
         _ask(
             atom not in in_rates and atom in fixed, "a limit is a number that the rates are without"
         )
+    _ask(
+        data["rule"] == "comes_back" or "back" not in data,
+        "only a motion that goes round builds on one that is back",
+    )
     time = None
     if data["rule"] == "encloses":
         time = _fraction(data.get("time"), "the time is not an exact number")
@@ -2555,6 +2569,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "joined": _check_joined,
         "reaches": _check_reaches,
         "encloses": _check_encloses,
+        "comes_back": _check_comes_back,
     }
     _ask(statement.rule in rules, f"there is no rule {statement.rule}")
     rules[statement.rule](statement, data, before)
@@ -3036,6 +3051,140 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     ):
         _shows(at(steps, number >= len(s.always)), kind, wanted)
     _check_fixed(s, *followed)
+
+
+# --- Motions that go round. ---
+
+
+def _moved(a: Polynomial, to: Mapping[int, int]) -> Polynomial:
+    """A polynomial with other numbers for its atoms."""
+    found: Polynomial = {}
+    for monomial, number in a.items():
+        _ask(all(atom in to for atom, _ in monomial), "it builds on what is not a plain unknown")
+        found[tuple(sorted((to[atom], power) for atom, power in monomial))] = number
+    return found
+
+
+def _says(claims: Sequence[Claim], kind: str, of: Polynomial) -> bool:
+    """Whether one of the claims is this one. `a == 0` and `-a == 0` are one claim."""
+    sides = [of, _add({}, of, -1)] if kind == "==" else [of]
+    return any(known == kind and here in sides for known, here in claims)
+
+
+def _check_comes_back(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """A motion that is back where it began goes round for ever. See `comes_back` in `joins.py`.
+
+    `back` is the number of an earlier statement about this motion, which says that at a later
+    moment all of `goal` is true. Nothing is searched for and no proof is read here: this rule
+    asks that both speak of one motion, and that `goal` says what is needed.
+
+    1. **It builds on that statement as it is.** Each unknown here is the one by that name there,
+       with the same bound. The rates and what is fixed are the same. All that it takes for true
+       there is taken for true here, and `goal` here has nothing that it does not show there.
+    2. **The moment is a later one.** A clock changes at the rate 1, is 0 at the start, and above 0
+       by `goal`. So that moment is not the first. Nothing in `throughout` is about a clock: what
+       is so at every moment is then so one turn later too.
+    3. **Everything else is back.** No rate has a clock in it, and each unknown in a rate has a
+       rate itself or is fixed. So the other unknowns move by rates in themselves and in what never
+       changes, and nothing pushes them from outside. Each begins at a formula of what is fixed,
+       and `goal` says that it is that again.
+
+    **Why that is enough.** Say that some motion gets to that moment, T after the start. If none
+    does, this says nothing, as the statement that it builds on does. The motion from T on, with the
+    clock set back by T, obeys the same rates, as none of them has a clock in it, and begins where
+    the motion began. The rates are polynomials, so they change by at most a fixed multiple of
+    how far two states are apart, near any state. Then two motions from one start are the same for
+    as long as both go on (Picard and Lindelof). So at each moment m from T on, the unknowns that
+    come back are what they were at m - T. The piece from the start to T, laid end to end again
+    and again, obeys the rates too, also where two pieces meet. That is a motion from the start
+    that never ends, and by the same theorem any other is a part of it. A clock adds nothing to
+    this: it is the time, and it never ends.
+
+    What this trusts beside the statement that it builds on: that theorem of Picard and Lindelof.
+    """
+    number = data.get("back")
+    _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
+    other = before[number]
+    waits = other.rule in _MOTIONS and bool(other.goal) and not other.at_once
+    _ask(waits, "it builds on nothing that is so at a later moment")
+    _ask(not other.limits and not other.events, "it builds on what settles, or jumps")
+    lone = not (s.always or s.limits or s.at_once or s.events or s.steps or s.each or s.large)
+    _ask(lone, "it says only what is so at the later moment, and that it goes round")
+    _ask(
+        all(atom.kind == "unknown" for atom in s.atoms),
+        "a motion goes round by this rule only if all that is said of it is of plain unknowns",
+    )
+    here = {atom.name: n for n, atom in enumerate(s.atoms)}
+    to: dict[int, int] = {}
+    for there, atom in enumerate(other.atoms):
+        if atom.kind == "unknown" and atom.name in here:
+            _ask(s.atoms[here[atom.name]] == atom, "an unknown is not the one that it builds on")
+            to[there] = here[atom.name]
+    _ask(len(to) == len(s.atoms), "an unknown is not the one that it builds on")
+    same = "it is about another motion than what it builds on"
+    _ask(all(atom in to for atom in (*other.rates, *other.fixed)), same)
+    _ask({to[atom]: _moved(rate, to) for atom, rate in other.rates.items()} == s.rates, same)
+    _ask({to[atom] for atom in other.fixed} == s.fixed, same)
+    less = "it takes less for true than what it builds on"
+    for needed, taken in (
+        (other.given, s.given),
+        (other.throughout, s.throughout),
+        (other.start, s.start),
+    ):
+        _ask(all(_says(taken, kind, _moved(of, to)) for kind, of in needed), less)
+    _ask(all(atom in to for atom in other.bounds), less)
+    s.bounds |= {to[atom] for atom in other.bounds}
+    shown = [(kind, _moved(of, to)) for kind, of in other.goal]
+    _ask(
+        all(_says(shown, kind, of) for kind, of in s.goal),
+        "it says more of the later moment than what it builds on",
+    )
+    # One that may be another number at each moment would push the motion from outside. Then the
+    # same place at a later time is another start.
+    said = [of for _, of in (*s.given, *s.throughout, *s.start, *s.goal)]
+    _ask(
+        _atoms_in_all(*said, *s.rates.values()) <= s.rates.keys() | s.fixed,
+        "an unknown has no rate, and is not said to be fixed",
+    )
+    held = _atoms_in_all(*(of for _, of in s.given)) | s.bounds
+    _ask(not held & s.rates.keys(), "what is given is about something that moves")
+    clocks = _clocks(s)
+    # A clock never comes back. What is taken as true of it at every moment is not true of a
+    # motion that goes on for ever, or is said of nothing.
+    timed = _atoms_in_all(*(of for _, of in s.throughout)) & clocks
+    _ask(not timed, "what is so at every moment is about a clock")
+    for atom in s.rates.keys() - clocks:
+        _ask(_is_back(s, atom), f"{s.atoms[atom].name} is not said to be back where it began")
+    _ask(bool(clocks), "no clock says that the moment is a later one")
+
+
+def _atoms_in_all(*formulas: Polynomial) -> set[int]:
+    return {atom for one in formulas for atom in _atoms_in(one)}
+
+
+def _clocks(s: Statement) -> set[int]:
+    """The unknowns that only tell the time: see `_check_comes_back`."""
+    found = set()
+    for atom, rate in s.rates.items():
+        others = _atoms_in_all(*(of for one, of in s.rates.items() if one != atom))
+        if (
+            rate == _number(1)
+            and atom not in others
+            and _says(s.start, "==", _atom(atom))
+            and _says(s.goal, ">", _atom(atom))
+        ):
+            found.add(atom)
+    return found
+
+
+def _is_back(s: Statement, atom: int) -> bool:
+    """Whether `start` says where this unknown begins, and `goal` says that it is there again."""
+    alone = ((atom, 1),)
+    for kind, of in s.start:
+        rest = {monomial: number for monomial, number in of.items() if monomial != alone}
+        if kind == "==" and alone in of and _atoms_in(rest) <= s.fixed and _says(s.goal, "==", of):
+            return True
+    return False
 
 
 # --- Motions that are followed. ---
@@ -3753,6 +3902,7 @@ def in_words(s: Statement) -> list[str]:
         "settles": "so, from some moment on",
         "reaches": "so",
         "encloses": "so",
+        "comes_back": "so",
         "joined": "so, from some moment on" if s.goal and not s.at_once else "so, from then on",
     }
     encloses = s.rule == "encloses"
@@ -3774,6 +3924,16 @@ def in_words(s: Statement) -> list[str]:
     ):
         if found:
             lines.append(f"{word}: {claims(found)}")
+    if s.rule == "comes_back":
+        clocks = _clocks(s)
+        back = [s.atoms[atom].name for atom in sorted(s.rates.keys() - clocks)]
+        clock = names(clocks)
+        lines.append(
+            f"so, from that moment on: {' and '.join(back)} "
+            f"{'is what it was' if len(back) == 1 else 'are what they were'} one turn before, "
+            f"where a turn is as long as it took to that moment by the clock {clock}"
+        )
+        lines.append("and then nothing ends it: one motion from that start goes on for ever")
     return lines
 
 

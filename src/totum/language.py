@@ -33,6 +33,7 @@ from totum.intervals import along_segment as along_segment
 from totum.intervals import increases as increases
 from totum.intervals import mean_value as mean_value
 from totum.intervals import taylor_bound as taylor_bound
+from totum.joins import comes_back as comes_back
 from totum.prover import Usable
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral

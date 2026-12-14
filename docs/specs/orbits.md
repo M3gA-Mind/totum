@@ -101,8 +101,9 @@ The far ends are known from energy and spin, which the program did not use.
   they do, so each further stretch of time needs more digits. For ever needs something else, such as `lasts`.
 - It does not say that the goal is met for the *first* time.
 - It says nothing of the time between. For one exact start and an interval, see [`encloses`](flows.md).
-- It shows that each motion comes back to a place, if you ask for that. That it then does so again and again needs a
-  rule that Totum does not have yet.
+- It shows that each motion comes back to a place, if you ask for that, and how near to where it began. That it is
+  back exactly, and then goes round again and again, takes something that the motion keeps, and
+  [`comes_back`](rounds.md).
 - All motions of a box have to pass an equality within one step. If the box is too wide for that, split it.
 - It stops near a collision, and where a root gets to 0.
 - Time goes up quickly with the number of unknowns that start between two numbers, and with `bends`.

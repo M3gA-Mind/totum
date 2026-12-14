@@ -25,6 +25,8 @@
   through a whole period of the figure of eight
 - [one motion from an exact start](docs/specs/flows.md) shown to exist, to be the only one, and to stay in
   boxes for a whole time, with every box checked again by the small checker
+- [a motion that goes round for ever](docs/specs/rounds.md), shown from one turn: a stiff spring that is back
+  exactly where it began, as it keeps its energy
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
