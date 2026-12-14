@@ -83,10 +83,10 @@ def test_the_checker_takes_the_proof_of_a_geometric_sum() -> None:
 
 
 def test_the_checker_says_the_four_claims_in_words() -> None:
-    [lines] = [many for _, many in certificates.check(written(GEOMETRIC, SUM)).theorems]
-    text = " ".join(lines[0])
+    [(_, many)] = certificates.check(written(GEOMETRIC, SUM)).theorems
+    text = " ".join(" ".join(lines) for lines in many)
     assert "after any number of steps" in text
-    assert "first - " in text or "- first" in text
+    assert "first" in text and "starts at 0" in text
 
 
 def test_a_tail_of_a_power_series_is_below_a_geometric_bound() -> None:
@@ -231,7 +231,7 @@ def test_the_checker_refuses_a_step_of_the_tail_that_adds_a_larger_bound() -> No
         for term in piece[1]:
             if term[0] == "1":
                 term[0] = "2"
-                assert certificates.check(copy.deepcopy(data)).problems or True
+                assert certificates.check(data).problems
                 term[0] = "1"
                 broken += 1
     assert broken >= 6
