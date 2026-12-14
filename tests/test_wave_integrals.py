@@ -83,8 +83,7 @@ def _written(body: str) -> dict[str, Any]:
 
 @pytest.mark.parametrize("which", range(4))
 def test_certificates_check_sine_and_cosine_wave_integrals(which: int) -> None:
-    antiderivative, end, _ = _sine_and_cosine_cases()[which]
-    source = "sin(t)" if antiderivative(0, 0).top == sin(angle("unused")).top else "-cos(t)"
+    _, source, end, _ = _sine_and_cosine_cases()[which]
     data = _written(
         f"""
 t, a, k = angle("t"), angle("a"), integer("k")
