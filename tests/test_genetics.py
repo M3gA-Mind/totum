@@ -114,3 +114,15 @@ def test_only_dna_is_melted_by_these_parameters(strand: object) -> None:
         melting.melting_temperature(strand, quantity("0.0001 mol/L"))
     with pytest.raises(ChemError, match="these parameters were measured for DNA"):
         melting.enthalpy_and_entropy(strand)
+
+
+@pytest.mark.parametrize("gene", [rna("AUGGCC"), "ATGGCC"])
+def test_only_a_gene_of_dna_is_changed(gene: object) -> None:
+    with pytest.raises(ChemError, match="a gene is changed as DNA, written dna"):
+        mutations.changed(gene, 4, "A")
+
+
+@pytest.mark.parametrize(("before", "after"), [("A", "U"), ("A", "AG"), (1, "A")])
+def test_a_transition_is_between_bases_of_dna(before: object, after: object) -> None:
+    with pytest.raises(ChemError, match="a base of DNA is A, C, G, or T"):
+        mutations.transition(before, after)
