@@ -82,7 +82,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Solids | Part | `solids`, `bands`, `waves_of_atoms`, `electron_gas`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
 | Soft matter | Part | `polymers` | liquid crystals, gels, glasses, foams |
 | Plasma | Part | `plasma`, `starlight`, `star_fusion` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
-| Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `starlight`, `compact_stars`, `neutron_stars`, `accretion`, `galaxies`, `distances`, `expansion` | giants, how stars make elements past helium, the crust of a neutron star, the shape of the dark matter around a galaxy |
+| Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `small_stars`, `starlight`, `compact_stars`, `neutron_stars`, `accretion`, `galaxies`, `distances`, `expansion` | giants, helium that sinks, how stars make elements past helium, the crust of a neutron star, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `light_nuclei`, `first_atoms`, `oldest_light`, and the growth of lumps in `galaxies` | the heights of the peaks in the oldest light, inflation |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 

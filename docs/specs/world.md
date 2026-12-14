@@ -275,6 +275,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `star_fusion` | nuclei in the hot gas of a star | how often they fuse; the chain of protons and the cycle of carbon; the power of a star; its neutrinos | gas that has burned for a while, and is not so dense that electrons change much | `nuclear_reactions`, `star_interiors` | defined |
 | `star_opacity` | light on its way through the hot gas of a star | none of its own: how much area the gas puts in the way, read from published tables, and held against free electrons | 0.63 to 63 million kelvin; 2% of the mass heavier than helium, in the proportions of the Sun, which has a little less | `quantum_electrodynamics` | defined |
 | `ageing_stars` | a star in layers that gives off light and burns its hydrogen, from its birth on | none of its own: weight, heat, and power fit in every layer at once; the Sun at any age, and which stars boil inside | 0.9 to 1.2 and 1.5 to 6 suns, while the middle has hydrogen; all atoms have lost their electrons; one number is set by the size of the Sun, so sizes up to 1.2 suns are no prediction | `star_fusion`, `star_opacity`, `star_interiors` | defined |
+| `small_stars` | red dwarfs that boil all through, and the mass below which none shines | a boiling star is a ball of index 3/2; burning by protons sets its size; the hottest middle of a star with cold electrons peaks, which gives an edge at 0.07 to 0.083 suns; red dwarfs outlive the universe | stars of 0.35 suns or less; electrons at the edge of degeneracy are taken as ideal; bare nuclei where screening is strong; the edge of 0.35 suns is quoted, not derived; no spots, fields, or atmosphere | `star_fusion`, `star_interiors`, `compact_stars`, `expansion` | defined |
 | `starlight` | light from a star, and the atoms it passed | magnitudes; colour and heat; how many atoms lose an electron (Saha), and which lines show | stars as black surfaces; thin gas in balance | `statistical_mechanics`, `hydrogen` | defined |
 | `distances` | stars and galaxies, and how far away they are | parallax; stars that pulse; light in a universe that grows; exploding stars | flat space with matter and dark energy, and no dust left in the light | `expansion`, `starlight` | defined |
 | `exoplanets` | a star and a planet that is not seen | how fast the star comes and goes; how much light the planet hides; its mass, size, and warmth | orbits that close, seen from their edge; stars as bright at the edge as in the middle | `stars`, `orbits` | defined |
@@ -417,8 +418,12 @@ and proposes an order for filling the gaps:
   nuclei are followed up to beryllium-7, and atoms with two levels. The small corrections
   to the decay of neutrons, which add 1.84% to helium, are quoted and not worked out.
 - **Giants, and how stars die.** Stars age until the hydrogen in their middle runs out. What comes
-  after, a giant that burns helium, is missing. So are stars lighter than 0.9 suns, how fast gas
-  boils near a surface, and helium that sinks. The opacity of gas is read from tables. Dust between
+  after, a giant that burns helium, is missing. `small_stars` has red dwarfs of 0.35 suns or less as balls that
+  boil all through, with their size set by burning, and an edge for fusion at 0.07 to 0.083 suns, next
+  to 0.070 to 0.077 in detailed models. Its sizes are rough: CM Draconis comes out 0.5% to 7% too large,
+  and stars of 0.6 suns 18% too small. Missing there are why 0.35 suns is the edge of boiling (the
+  cool gas of a red dwarf has no opacity here), atmospheres, spots, and how brown dwarfs cool. Also
+  missing are how fast gas boils near a surface, and helium that sinks. The opacity of gas is read from tables. Dust between
   the stars and the shape of the dark matter around a galaxy are missing too.
 - **How planets form and change.** They are given as they are today. `tidal_friction` has the time that
   a tide takes for the Moon and the Earth, for a lag of fixed angle, with its k2 / Q taken from laser
