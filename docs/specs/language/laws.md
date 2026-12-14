@@ -4,6 +4,10 @@ description: How to state a law with its range, a reduction that replaces a simu
 
 # Laws, searches, and worlds
 
+This page is for writing down a rule of nature, and for the words that go beyond a single check: a reduction that
+replaces a simulation, a search for new laws, and a world that moves in time. It is part of
+[the language reference](../language.md).
+
 ## Laws and the library
 
 A law is a function that says whether a concrete case obeys it. Its docstring is

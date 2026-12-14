@@ -4,6 +4,8 @@ declare module "virtual:repository" {
     documents: {
       file: string
       path: string
+      /** The addresses of the pages it was split into, in the order it lists them. */
+      parts: string[]
       title: string
       /** What the page is for, in one sentence, if it says so at its top. */
       description?: string

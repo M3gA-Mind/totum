@@ -1,6 +1,11 @@
 /** Makes the rest of the repository part of the site: its documents, its programs, and its checker. */
 
-import { createReadStream, readdirSync, readFileSync } from "node:fs"
+import {
+  createReadStream,
+  existsSync,
+  readdirSync,
+  readFileSync,
+} from "node:fs"
 import { basename, resolve } from "node:path"
 import type { Plugin } from "vite"
 
@@ -59,6 +64,11 @@ function documentPath(file: string): string {
     "ROADMAP.md": "/roadmap/",
     "CONTRIBUTING.md": "/contributing/",
   }
+  // A part of a page that was split lives under that page: docs/specs/language/limits.md is
+  // /reference/limits/, after docs/specs/language.md at /reference/.
+  const part = /^(docs\/specs\/[\w-]+)\/([\w-]+)\.md$/.exec(file)
+  if (part && existsSync(resolve(repository, `${part[1]}.md`)))
+    return `${documentPath(`${part[1]}.md`)}${part[2]}/`
   return (
     fixed[file] ??
     `/${file
@@ -92,6 +102,23 @@ function specifications(): string[] {
   )
 }
 
+/**
+ * The parts of a page that was split, in the order its own text first links to them, then any it
+ * does not link to by name.
+ */
+function partsOf(file: string): string[] {
+  const folder = file.replace(/\.md$/, "")
+  if (!existsSync(resolve(repository, folder))) return []
+  const text = read(file)
+  const place = (part: string) => {
+    const at = text.indexOf(`${part.slice(folder.length + 1)}`)
+    return at < 0 ? Infinity : at
+  }
+  return files(folder, ".md").sort(
+    (a, b) => place(a) - place(b) || a.localeCompare(b)
+  )
+}
+
 function documents() {
   return [
     "docs/learn.md",
@@ -108,6 +135,7 @@ function documents() {
     return {
       file,
       path: documentPath(file),
+      parts: partsOf(file).map(documentPath),
       title,
       description,
       about: description ?? summary(body),

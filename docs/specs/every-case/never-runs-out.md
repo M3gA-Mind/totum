@@ -4,6 +4,9 @@ description: Show that an amount which shrinks in proportion to itself stays abo
 
 # What never runs out
 
+This page is part of [proofs for every case](../every-case.md). Read it when you want to show that an amount which a process uses up never reaches zero, as with a
+reactant, a drug in the blood, or a cooling cup.
+
 An amount that a reaction uses up shrinks more slowly as there is less of it. It comes near zero and never
 reaches it. The first rule of `lasts` cannot show that, because where `a` is only just zero its change is zero
 too, and not above it. `lasts` has a second rule for a claim in `always` that something is above zero:
@@ -29,6 +32,8 @@ and Tan, J. ACM 67, 2020).
 [`nothing_runs_out.totum.py`](../../../examples/nothing_runs_out.totum.py) proves it for a reaction, for the SIR
 model of an epidemic, and for a cup of coffee that cools.
 
+## More than one unknown
+
 The claim may be about more than one unknown. A cup at `T` in a room at `room` cools at `-k (T - room)`, by
 Newton's law of cooling. That is `T - room` times `-k`, so the gap never closes:
 
@@ -43,12 +48,15 @@ def coffee_is_never_colder_than_the_room():
     return lasts([(hot, -k * (hot - room))], always=[hot - room > 0])
 ```
 
+## How the share is found
+
 For one unknown, the share is what is left of each term with it in it. For a formula such as `T - room`, no term
 has it in it, so a share has to be found. The search for proofs looks for it, as one more column of each sign for
 each monomial that it may have. What it finds is checked like any other proof: the code that adds up the parts
 also adds the share times the formula.
 
-What the rule accepts and refuses:
+## What the rule accepts and refuses
+
 
 - What comes in may rest on other claims. For A and B that turn into each other, `a` gains `k2 b`, which is
   above zero while `b > 0` is in `always`.
