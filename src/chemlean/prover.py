@@ -2631,10 +2631,16 @@ def integral(
     from_end = {name.number: first}
     to_end = {name.number: last}
     integrand = formula.change(changing)
-    if not _is_plain(integrand):
+    if wave_aware:
+        if not _is_wave_polynomial(integrand, name):
+            raise ChemError("the wave integrand is not a polynomial in t, sin(t), and cos(t)")
+    elif not _is_plain(integrand):
         raise ChemError("the integrand is not a polynomial in unknowns")
     value = _replaced(formula, to_end) - _replaced(formula, from_end)
-    if not _is_plain(value):
+    if wave_aware:
+        if value.below:
+            raise ChemError("the value of a wave integral is not a polynomial")
+    elif not _is_plain(value):
         raise ChemError("the value of the integral is not a polynomial in unknowns")
     key = (
         _key(formula.top),
