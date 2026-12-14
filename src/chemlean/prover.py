@@ -64,10 +64,18 @@ class _Name:
     """What that polynomial is the square of, if it is only above zero for being one."""
     integral: "_Integral | None" = None
     """For a definite integral: its integrand, antiderivative, rates, parameter, and ends."""
+    exp: Polynomial | None = None
+    """For e to a power: the power, written in names, with one over what it is divided by."""
+    log: Polynomial | None = None
+    """For a natural log: what it is the log of, in the same way. It was shown above zero."""
+    arg: "Unknown | None" = None
+    """For e to a power, or a log: the formula that is its power, or that it is the log of."""
 
 
 _names: list[_Name] = []
 _roots: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+_exps: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+_logs: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _inverses: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _new_names = threading.Lock()
 
@@ -507,11 +515,23 @@ def _named(
     square: Polynomial | None = None,
     inverse: Polynomial | None = None,
     integral: _Integral | None = None,
+    exp: Polynomial | None = None,
+    log: Polynomial | None = None,
+    arg: "Unknown | None" = None,
 ) -> _Name:
     """A name with a number that no other has, whichever thread asks."""
     with _new_names:
         name = _Name(
-            len(_names), text, dimension, above, square, inverse=inverse, integral=integral
+            len(_names),
+            text,
+            dimension,
+            above,
+            square,
+            inverse=inverse,
+            integral=integral,
+            exp=exp,
+            log=log,
+            arg=arg,
         )
         _names.append(name)
         return name
@@ -556,7 +576,8 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                     # Only the value is a formula in the state; the rest is how it was checked.
                     waiting.append(name.integral.value)
                 else:
-                    waiting += [a for a in (name.square, name.inverse) if a is not None]
+                    inside = (name.square, name.inverse, name.exp, name.log)
+                    waiting += [a for a in inside if a is not None]
     return list(found.values())
 
 
