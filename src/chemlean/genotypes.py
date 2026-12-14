@@ -84,7 +84,9 @@ class Genotypes:
     def __getitem__(self, rsid: str) -> Genotype:
         """The genotype of one variant."""
         if not isinstance(rsid, str):
-            raise ChemError(f"a variant is named by its rsid as text, such as 'rs671', not {rsid!r}")
+            raise ChemError(
+                f"a variant is named by its rsid as text, such as 'rs671', not {rsid!r}"
+            )
         if rsid not in self._rows:
             raise ChemError(f"{self.file} has no row for {rsid}")
         chromosome, position, alleles = self._rows[rsid]
@@ -103,7 +105,9 @@ def _build(comments: list[str], stated: str | None, name: str) -> str:
     if len(found) > 1:
         raise ChemError(f"{name} names several reference genomes: {', '.join(sorted(found))}")
     if stated is not None and stated not in _BUILDS.values():
-        raise ChemError(f"a reference genome is one of {', '.join(_BUILDS.values())}, not {stated!r}")
+        raise ChemError(
+            f"a reference genome is one of {', '.join(_BUILDS.values())}, not {stated!r}"
+        )
     if found and stated is not None and stated not in found:
         raise ChemError(f"{name} says its positions are on {found.pop()}, not {stated}")
     if found:

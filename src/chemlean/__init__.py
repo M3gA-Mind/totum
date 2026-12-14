@@ -18,6 +18,7 @@ from chemlean.chemistry import Mixture, Reaction, Species, Structure, electron
 from chemlean.errors import ChemError, TheoremError
 from chemlean.flows import encloses, enclosure
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
+from chemlean.genotypes import Genotype, Genotypes, read_genotypes
 from chemlean.inchi import read_inchi
 from chemlean.intervals import along_segment, increases, mean_value, taylor_bound
 from chemlean.joins import joined
@@ -84,6 +85,7 @@ from chemlean.questions import Question, Verdict, question
 from chemlean.records import Record, record
 from chemlean.reductions import Reduction, reduction
 from chemlean.series import geometric_sum, power_series_tail
+from chemlean.sequences import Sequence, dna, protein, read_fasta, rna
 from chemlean.smiles import read_smiles, write_smiles
 from chemlean.turns import Algebraic, turn
 from chemlean.units import Quantity, agrees, digits, measured, quantity
@@ -104,6 +106,8 @@ __all__ = [
     "Algebraic",
     "Amplitude",
     "ChemError",
+    "Genotype",
+    "Genotypes",
     "Law",
     "Main",
     "Matrix",
@@ -115,6 +119,7 @@ __all__ = [
     "Record",
     "Reduction",
     "Rule",
+    "Sequence",
     "Species",
     "Structure",
     "Theorem",
@@ -147,6 +152,7 @@ __all__ = [
     "describe",
     "det",
     "digits",
+    "dna",
     "dot",
     "double",
     "electron",
@@ -186,10 +192,13 @@ __all__ = [
     "pi",
     "pi_angle",
     "power_series_tail",
+    "protein",
     "quantity",
     "question",
     "reaches",
     "reaction",
+    "read_fasta",
+    "read_genotypes",
     "read_inchi",
     "read_smiles",
     "reasons",
@@ -198,6 +207,7 @@ __all__ = [
     "repeats",
     "ring",
     "rising",
+    "rna",
     "rule",
     "same_bonds",
     "sample",
