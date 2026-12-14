@@ -36,6 +36,29 @@ _SQUARE = ((1, 0), (-1, 0), (0, 1), (0, -1))
 _CUBE = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 
 
+def _printed(text):
+    """A number as it is printed in a docstring here, with its unit if it has one.
+
+    Its last digit is rounded, so it stands for half a unit of that digit either way.
+    """
+    number, _, unit = text.partition(" ")
+    half = exact("0.5") / 10 ** len(number.partition(".")[2])
+    if not unit:
+        return Quantity(exact(number), error=half, measured=True)
+    one = quantity(f"1 {unit}")
+    return Quantity(exact(number) * one.value, one.dimension, half * one.value, measured=True)
+
+
+def _reads(value, text):
+    """The value is the number printed in `text`, to the error of its sources and the rounding.
+
+    The two together are what `agrees` is told to allow, so that a value with a wide error is
+    held to the digits, and is not turned away for being wide. Nothing else is allowed.
+    """
+    printed = _printed(text)
+    return agrees(value, printed, within=Quantity(value.error + printed.error, value.dimension))
+
+
 def _positive_steps(steps):
     """Refuse a number of steps that is not a whole number of 1 or more."""
     if steps != int(steps) or steps < 1:
@@ -583,8 +606,10 @@ def real_polyethylene_is_far_stiffer_than_a_freely_rotating_chain():
     the longest chains, which is why it carries no number of steps.
     """
     free = characteristic_ratio(exact("1/3"))
+    # The two may differ by what their errors add up to, and by no more.
+    errors = polyethylene_ratio_by_viscosity.error + polyethylene_ratio_by_scattering.error
     return (
-        agrees(polyethylene_ratio_by_viscosity, polyethylene_ratio_by_scattering, within=3)
+        agrees(polyethylene_ratio_by_viscosity, polyethylene_ratio_by_scattering, within=errors)
         and polyethylene_ratio_by_viscosity > exact("5/2") * free
         and polyethylene_ratio_by_scattering > exact("5/2") * free
     )
@@ -594,12 +619,15 @@ def real_polyethylene_is_far_stiffer_than_a_freely_rotating_chain():
 def a_polyethylene_chain_of_10000_bonds_is_about_40_nanometres_across():
     """A chain of 10000 bonds of 0.154 nm and a ratio near 7 has ends about 40 nm apart.
 
-    With the error of the ratio, that is 30 to 50 nm, against 15 nm for the freely-jointed chain.
+    With the error of the ratio, as the library bounds it (three standard uncertainties, and the
+    bound of a root is not halved), that is 40 nm to 5 nm, against 15 nm for the freely-jointed
+    chain. The claim is that the size reads 40 nm to the error of its source and the rounding of
+    the digits printed here.
     """
     size = sqrt(polyethylene_ratio_by_viscosity * ideal_size_squared(10000, quantity("0.154 nm")))
-    return quantity("30 nm") < size < quantity("50 nm") and ideal_size(
-        10000, quantity("0.154 nm")
-    ) == 100 * quantity("0.154 nm")
+    return _reads(size, "40 nm") and ideal_size(10000, quantity("0.154 nm")) == 100 * quantity(
+        "0.154 nm"
+    )
 
 
 @theorem
@@ -619,7 +647,10 @@ def a_chain_that_cannot_cross_itself_grows_faster_than_a_root():
     From 6 to 10 steps, and 7 to 11, the counted walks give an exponent of 0.72 and 0.72, and 0.5
     for the ideal chain. Walks this short still show a wobble between even and odd lengths, and
     their exponent is still creeping up, so this does not fix it to 3/4. It shows the exponent is
-    well above 1/2, as Flory said, and that it falls between 0.69 and 0.76.
+    well above 1/2, as Flory said, and below the 3/4 that is exact on a sheet (Nienhuis, 1982, as
+    `flory_is_exact_in_one_two_and_four_dimensions_and_off_in_three` says). Both ends come from
+    theory: they were not chosen from the counts. The counts show no more than that, and no error
+    of the finite walks is budgeted: there is no source for it here.
     """
     ideal = size_exponent(6, 10, lambda n: exact(n))
     avoiding = (
@@ -627,7 +658,7 @@ def a_chain_that_cannot_cross_itself_grows_faster_than_a_root():
         size_exponent(7, 11, avoiding_size_squared),
     )
     return agrees(ideal, exact("1/2")) and all(
-        exact("0.69") < nu < exact("0.76") for nu in avoiding
+        flory_exponent(4) < nu < flory_exponent(2) for nu in avoiding
     )
 
 
@@ -684,7 +715,7 @@ def flory_is_exact_in_one_two_and_four_dimensions_and_off_in_three():
         and flory_exponent(4) == Fraction(1, 2)
         and not agrees(flory, three_dimensional_exponent)
         and flory > three_dimensional_exponent
-        and flory < exact("1.03") * three_dimensional_exponent
+        and _reads(flory / three_dimensional_exponent - 1, "0.02")
     )
 
 
@@ -703,7 +734,7 @@ def flory_size_needs_a_swollen_chain_and_a_dimension_to_four():
 def a_stretched_chain_pulls_back_harder_when_hot():
     """Its force is proportional to the temperature and to the stretch: 3 k T R / (N b^2).
 
-    A chain of 100 bonds of 0.5 nm that is stretched to 2 nm at 300 K pulls with 3 pN or so.
+    A chain of 100 bonds of 0.5 nm that is stretched to 2 nm at 300 K pulls with 1 pN or so.
     """
     nm = quantity("1 nm")
     pull = spring_force(2 * nm, 100, nm / 2, quantity("300 K"), 3)
@@ -711,7 +742,7 @@ def a_stretched_chain_pulls_back_harder_when_hot():
     return (
         agrees(hot, 2 * pull)
         and agrees(spring_force(4 * nm, 100, nm / 2, quantity("300 K"), 3), 2 * pull)
-        and quantity("0.9 pN") < pull < quantity("1.0 pN")
+        and _reads(pull, "1.0 pN")
         and entropic_pull.applies(5 * nm, 50, nm, quantity("300 K"), 1)
         and not entropic_pull.applies(40 * nm, 50, nm, quantity("300 K"), 1)
     )
@@ -781,9 +812,10 @@ def natural_rubber_is_stiffer_than_its_crosslinks_predict_by_a_few_percent():
     predicted = shear_modulus(strands, quantity("1 K")) / quantity("1 K")
     excess = rate / predicted - 1
     return (
-        agrees(predicted, quantity("555.35 Pa K^-1"), within=quantity("1 Pa K^-1"))
+        _reads(predicted, "555.35 Pa/K")
         and not agrees(rate, predicted)
-        and exact("0.06") < excess < exact("0.075")
+        and excess > 0
+        and _reads(excess, "0.067")
     )
 
 

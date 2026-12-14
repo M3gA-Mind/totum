@@ -6,9 +6,11 @@ import sys
 from collections.abc import Sequence
 from contextlib import nullcontext
 from pathlib import Path
+from runpy import run_path
 
 from totum import certificates
 from totum.checker import OLD_SUFFIX, SUFFIX, Result, run
+from totum.errors import ChemError
 from totum.evidence import Sorry
 from totum.library import check_once, forget
 from totum.questions import REJECTED
@@ -19,8 +21,21 @@ from totum.witness import Book, NotWritten
 
 
 def guide() -> str:
-    """The text of `llms-full.txt`: the guide, the core documents, and an index of the library."""
-    return (Path(__file__).parent / "llms-full.txt").read_text(encoding="utf-8")
+    """The text of `llms-full.txt`: the guide, the core documents, and an index of the library.
+
+    The wheel carries it, made when the wheel was built (`hatch_build.py`). A checkout does not
+    keep a copy, which would go old with every program, so it makes the text from its own pages.
+    """
+    packaged = Path(__file__).parent / "llms-full.txt"
+    if packaged.is_file():
+        return packaged.read_text(encoding="utf-8")
+    generator = Path(__file__).parent.parent.parent / "site/scripts/llms.py"
+    if not generator.is_file():
+        raise ChemError(
+            "this copy of totum has neither llms-full.txt nor the pages to make it from; "
+            "install it from PyPI, or read https://tinyhumansai.github.io/totum/llms-full.txt"
+        )
+    return str(run_path(str(generator))["full"]())
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -62,7 +77,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
     )
     options = parser.parse_args(arguments)
     if options.llms:
-        sys.stdout.write(guide())
+        try:
+            text = guide()
+        except ChemError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 1
+        sys.stdout.write(text)
         return 0
     if not options.paths:
         parser.error("the following arguments are required: paths")

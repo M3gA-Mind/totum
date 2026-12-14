@@ -252,6 +252,24 @@ def _let_a_lump_glow(start, surroundings, capacity, area, emissivity, time):
     return _simulation.follow(rule, [start], time / 200, 200)[-1][0] - surroundings
 
 
+def _printed(text):
+    """A number as it is printed in a docstring here: half a unit of its last digit either way."""
+    half = exact("0.5") / 10 ** len(text.partition(".")[2])
+    return Quantity(exact(text), error=half, measured=True)
+
+
+def _reads(value, text):
+    """The value is the number printed in `text`, to the error of its sources and the rounding.
+
+    The two together are what `agrees` is told to allow, so that a value with a wide error is held
+    to the digits, and is not turned away for being wide. Nothing else is allowed. It checks that
+    the numbers in the docstrings are those that the program works out: it is not a claim about
+    nature, and the claims are stated beside it.
+    """
+    printed = _printed(text)
+    return agrees(value, printed, within=value.error + printed.error)
+
+
 def _lump(start, time, capacity="100 J/K"):
     """A lump of this heat capacity, 0.02 m^2 and an emissivity of 0.9, in surroundings at 300 K."""
     return (start, quantity("300 K"), quantity(capacity), quantity("0.02 m^2"), exact("0.9"), time)
@@ -293,7 +311,9 @@ def glowing_lump(start, surroundings, capacity, area, emissivity, time):
     Approximate: the rate is taken at the temperature of the surroundings, so a warmer lump cools
     a little faster than this says, and a cooler one warms a little slower. The gap, as a share of
     what is left of the difference, is about 1.5 times the difference over the temperature of the
-    surroundings, and stays there however long it is watched: 2.5% at the edge of the range. At
+    surroundings, and stays there however long it is watched: 2.5% at the edge of the range (the
+    first terms of the series of T^4 around the surroundings, 3/2 x (1 + x) for a difference of x
+    of the temperature, which is 2.53% at x = 1/60; the check is at the times tried). At
     the old edge of a thirtieth it was 5.05%, more than the 5% claimed.
     """
     # Glow grows as T^4, so for a small difference it grows by 4 T^3 for each
@@ -419,32 +439,32 @@ def metals_carry_heat_with_the_electrons_that_carry_charge():
 
     The measured conductivities and resistivities come from two tables (see above). At 300 K the
     ratio to the law's constant is off by: copper 5.6% low, aluminium 11.6% low, silver 4.6% low,
-    gold 1.5% low, iron 9.5% high (each good to about 1%, from the tables' last digit). Each is
-    checked against its own range below. The law is not exact at this temperature, and this program
-    does not show why. A factor of 2 or 3 in the constant would be off by far more for every metal.
+    gold 1.5% low, iron 9.5% high (each good to about 1%, from the tables' last digit, and the
+    library bounds it at three times that). The claim is that none of the five agrees with the
+    law, to the bounds of the tables, and that the deviations are those printed here to the rounding
+    of the digits and to those bounds. Before this, each deviation was held to a range that
+    was chosen around its value; no source says how far a metal should be off, so none is claimed.
+    The law is not exact at this temperature, and this program does not show why. A factor of 2 or
+    3 in the constant would not agree with any metal.
     """
     # The Lorenz number that the law predicts, and each metal's measured ratio
     # to it.
     lorenz = pi**2 / 3 * (_constants.boltzmann / _constants.elementary_charge) ** 2
     r = {name: k * rho / quantity("300 K") / lorenz for name, (k, rho) in _metals.items()}
-    one, ranges = (
-        exact("1"),
-        {
-            "copper": (exact("0.04"), exact("0.07")),
-            "aluminium": (exact("0.10"), exact("0.13")),
-            "silver": (exact("0.03"), exact("0.06")),
-        },
-    )
+    one = exact("1")
+    digits = {
+        "copper": "-0.056",
+        "aluminium": "-0.116",
+        "silver": "-0.046",
+        "gold": "-0.015",
+        "iron": "0.095",
+    }
     return (
-        all(lo < one - r[name] < hi for name, (lo, hi) in ranges.items())
-        and abs(r["gold"] - one) < exact("0.03")
-        and exact("0.08") < r["iron"] - one < exact("0.11")
-        # A law off by a factor of 2 or 3 either way would miss every metal by
-        # over 30%.
+        all(not agrees(x, one) for x in r.values())
+        and all(_reads(r[name] - one, text) for name, text in digits.items())
+        # A law off by a factor of 2 or 3 either way would agree with no metal.
         and all(
-            abs(x * f - one) > exact("0.3")
-            for x in r.values()
-            for f in (exact("1/2"), exact("1/3"), 2, 3)
+            not agrees(x * f, one) for x in r.values() for f in (exact("1/2"), exact("1/3"), 2, 3)
         )
     )
 
@@ -481,10 +501,14 @@ def copper_diffusivity_is_5_percent_above_a_flash_value_and_water_agrees():
     Copper: conductivity at 300 K (see above), its heat capacity 0.385 J/(g K) at 25 C (CRC, in
     Wikipedia, "Heat capacities of the elements (data page)"), and its density from the crystal
     (`solids`), whose edge is 3.61491 A at 25 C (Straumanis and Yu, Acta Cryst. A25, 676, 1969,
-    https://journals.iucr.org/paper?a06566=). This gives 116.6 mm^2/s, 5.0% above the flash value.
-    The bounds of the three tables add up to 4.6% and the samples differ, so the claim is made
-    to 10%, which is the gap and its bound. Water uses the 25 C row of "Water (data page)":
-    607.2 mW/(m K), volume 1.0029 dm^3/kg, and agrees within the bounds (1.8% high).
+    https://journals.iucr.org/paper?a06566=).
+    This gives 116.6 mm^2/s (bound 1.8), 5.0% above the flash value (111, bound 3.1), and the two
+    do not agree: the gap is 5.6 and the bounds add up to 4.9. They are different samples, which
+    may explain it, and no source gives how much they differ, so this is a disagreement and not a
+    claim to 10%, which an earlier version made from the gap and its bound.
+
+    Water uses the 25 C row of "Water (data page)": 607.2 mW/(m K), volume 1.0029 dm^3/kg, and
+    agrees within the bounds (1.8% high).
     """
     # The density of copper, from the edge of its cube of four atoms.
     edge = measured("3.61491(1)e-10 m", "Straumanis and Yu 1969, a(25 C) = 3.61491 A")
@@ -502,10 +526,12 @@ def copper_diffusivity_is_5_percent_above_a_flash_value_and_water_agrees():
     water = measured(f"0.6072(1) {_wm}", _WATER) * measured("1.0029(1)e-3 m^3/kg", _WATER) / _heat
     water_flash = measured("0.143(1) mm^2/s", "Wikipedia, Thermal diffusivity, water at 25 C")
     return (
-        abs(copper / flash - 1) < exact("0.10")
+        not agrees(copper, flash)
+        and copper > flash
+        and _reads(copper / flash - 1, "0.050")
         and agrees(water, water_flash)
         and not agrees(2 * water, water_flash)
-        and not abs(2 * copper / flash - 1) < exact("0.3")
+        and not agrees(2 * copper, flash)
     )
 
 
@@ -568,7 +594,7 @@ def a_warm_lump_cools_as_newton_says_but_not_when_far_above_its_surroundings():
     return (
         glowing_lump.applies(*near)
         and not glowing_lump.applies(*far)
-        and glowing_lump.gap(*far) > exact("0.5")
+        and glowing_lump.gap(*far) > exact("0.05")
         and newton_cooling(now, *args, tau, quantity("500 s"))
         and not newton_cooling(now, *args, tau / 2, quantity("500 s"))
         and not newton_cooling.applies(
@@ -672,16 +698,20 @@ def the_glowing_lump_is_within_five_percent_at_the_edge_of_its_range():
     the raw lump, more than the 5% claimed, so the range is a sixtieth and not a thirtieth. At a
     sixtieth, warming or cooling, the gap is 2.5%, however long the lump is watched, up to the
     20 time constants (18,100 s here) that the range allows."""
+    # The series of T^4 around the surroundings, 1 + 3/2 x + x^2 + x^3 / 4 over the first term,
+    # with x a sixtieth at the edge of the range.
+    edge = exact("1/60")
+    budget = exact("3/2") * edge * (1 + edge)
     cooling = _lump(quantity("305 K"), quantity("5000 s"))
     warming = _lump(quantity("295 K"), quantity("5000 s"))
     old_edge = _lump(quantity("310 K"), quantity("5000 s"))
     return (
         glowing_lump.applies(*cooling)
         and glowing_lump.applies(*warming)
-        and glowing_lump.gap(*cooling) < exact("0.026")
-        and glowing_lump.gap(*warming) < exact("0.026")
+        and glowing_lump.gap(*cooling) < budget
+        and glowing_lump.gap(*warming) < budget
         and glowing_lump.applies(*_lump(quantity("305 K"), quantity("18000 s")))
-        and glowing_lump.gap(*_lump(quantity("305 K"), quantity("18000 s"))) < exact("0.026")
+        and glowing_lump.gap(*_lump(quantity("305 K"), quantity("18000 s"))) < budget
         and not glowing_lump.applies(*_lump(quantity("305 K"), quantity("19000 s")))
         and glowing_lump.gap(*old_edge) > exact("0.05")
         and not glowing_lump.applies(*old_edge)

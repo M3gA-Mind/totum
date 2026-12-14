@@ -2,6 +2,8 @@
 __pycache__/
 .venv/
 /dist/
+# Made when a wheel is built, and by `totum --llms` from the pages; see hatch_build.py
+src/totum/llms-full.txt
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/

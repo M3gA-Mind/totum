@@ -1,9 +1,10 @@
-"""Acids with more than one proton, titration curves, and the activity of ions in strong solutions.
+"""Acids with more than one proton, mixtures of acids, titration curves, and the activity of ions.
 
 Real solutions keep several balances at once: water splits, each proton of an acid leaves in its
 turn, the added base takes some of them, and the charges of all the ions must cancel. Here the
 charge balance is written out, whole, and its root is found as an enclosure of exact fractions.
-`acids` has the formulas that drop all but one balance; this is what they leave out.
+`acids` has the formulas that drop all but one balance; this is what they leave out. Several acids
+in one flask share the one charge balance, each with its own total and its own constants.
 """
 
 _acids = use("acids")
@@ -74,13 +75,15 @@ def _activity(gammas, charge):
     return gammas[charge]
 
 
-def charge_error(hydrogen, total, constants, base=0, strong_acid=0, gammas=None):
+def charge_error(hydrogen, total, constants, base=0, strong_acid=0, gammas=None, others=()):
     """What the charges of a solution add up to, by H+ activity: zero at equilibrium.
 
     The acid has `total` of its every form, and `constants` are its ionization constants one by
     one. `base` is the amount of positive ions that a strong base left behind (Na+ from NaOH),
     and `strong_acid` of negative ones (Cl- from HCl). Amounts are counted in the standard of the
     constants, and `gammas` maps each charge to its activity coefficient, none meaning 1 for all.
+    `others` are more acids in the same flask, each a pair of its total and its constants: a
+    mixture has one charge balance, and each acid keeps its own mass balance and its own constants.
 
     Four balances are in it: the charge balance, the mass balance of the acid, each constant K_k
     between its forms k-1 and k, and the constant of water. The last two give the share of each
@@ -89,8 +92,23 @@ def charge_error(hydrogen, total, constants, base=0, strong_acid=0, gammas=None)
     H+ + base - OH- - strong_acid - total times (the mean number of protons lost).
     """
     return _balance(
-        hydrogen, total, _effective(constants, gammas), base, strong_acid, _activity(gammas, 1)
+        hydrogen,
+        _acids_of(total, constants, others, gammas, lambda k: k),
+        base,
+        strong_acid,
+        _activity(gammas, 1),
     )
+
+
+def _acids_of(total, constants, others, gammas, pick):
+    """Each acid of the flask as its total and its constants joined to the activity coefficients.
+
+    `pick` takes one constant to the end that is wanted, as when the bounds are used.
+    """
+    acids = [(total, constants)] + [(t, tuple(c)) for t, c in others]
+    for t, _ in acids:
+        _refuse_below_zero(total=t)
+    return [(t, tuple(pick(k) for k in _effective(c, gammas))) for t, c in acids]
 
 
 def _effective(constants, gammas):
@@ -100,19 +118,26 @@ def _effective(constants, gammas):
     )
 
 
-def _balance(hydrogen, total, effective, base, strong_acid, one):
-    """The charge error, with the constants already joined to their activity coefficients."""
+def _balance(hydrogen, acids, base, strong_acid, one):
+    """The charge error, with the constants already joined to their activity coefficients.
+
+    `acids` are the pairs of each acid's total and its effective constants.
+    """
     hydrogen = exact(hydrogen) if isinstance(hydrogen, int) else hydrogen
-    weight, weights = exact(1), [exact(1)]
-    for constant in effective:
-        weight = weight * constant / hydrogen
-        weights.append(weight)
-    lost = sum(k * w for k, w in enumerate(weights)) / sum(weights)
+    lost = exact(0)
+    for total, effective in acids:
+        weight, weights = exact(1), [exact(1)]
+        for constant in effective:
+            weight = weight * constant / hydrogen
+            weights.append(weight)
+        lost = lost + total * sum(k * w for k, w in enumerate(weights)) / sum(weights)
     water = _acids.water_constant()
-    return hydrogen / one + base - strong_acid - water / (one * hydrogen) - total * lost
+    return hydrogen / one + base - strong_acid - water / (one * hydrogen) - lost
 
 
-def hydrogen_between(total, constants, base=0, strong_acid=0, gammas=None, relative=_NARROW):
+def hydrogen_between(
+    total, constants, base=0, strong_acid=0, gammas=None, relative=_NARROW, others=()
+):
     """The least and the highest that the activity of H+ can be, as two fractions.
 
     The charge error of `charge_error` rises with H+ everywhere, so there is one root: H+ and
@@ -128,16 +153,15 @@ def hydrogen_between(total, constants, base=0, strong_acid=0, gammas=None, relat
     # can be is with every constant at its least, and the least with every one at its most. Taking
     # the ends of each constant, and not carrying their bounds through the sums, keeps the
     # stretch as narrow as the bounds of the constants really leave it.
-    effective = _effective(constants, gammas)
-    lows = tuple(_least(k) for k in effective)
-    highs = tuple(_most(k) for k in effective)
+    lows = _acids_of(total, constants, others, gammas, _least)
+    highs = _acids_of(total, constants, others, gammas, _most)
     one = _activity(gammas, 1)
 
     def highest(h):
-        return _balance(h, total, lows, base, strong_acid, one)
+        return _balance(h, lows, base, strong_acid, one)
 
     def lowest(h):
-        return _balance(h, total, highs, base, strong_acid, one)
+        return _balance(h, highs, base, strong_acid, one)
 
     # Go up by tens until the error is certainly above zero. The bottom moves up only past a
     # tenth where it is certainly below, so a root that sits on one of the tens is still held.
@@ -183,9 +207,13 @@ def acidity(low, high):
     return -log(hydrogen) / log(10)
 
 
-def ph_of(total, constants, base=0, strong_acid=0, gammas=None):
-    """The pH of an acid with some strong base or acid added, with its bound."""
-    return acidity(*hydrogen_between(total, constants, base, strong_acid, gammas))
+def ph_of(total, constants, base=0, strong_acid=0, gammas=None, others=()):
+    """The pH of an acid with some strong base or acid added, with its bound.
+
+    `others` are more acids in the flask, each as its total and its constants, so that a mixture
+    of acids has the one pH that its one charge balance gives.
+    """
+    return acidity(*hydrogen_between(total, constants, base, strong_acid, gammas, others=others))
 
 
 def titration_ph(
@@ -328,6 +356,36 @@ def _gap(a, b):
     return abs(a - b)
 
 
+def _printed(text):
+    """A number as it is printed in a docstring here: half a unit of its last digit either way."""
+    half = exact("0.5") / 10 ** len(text.partition(".")[2])
+    return Quantity(exact(text), error=half, measured=True)
+
+
+def _reads(value, text):
+    """The value is the number printed in `text`, to the error of its sources and the rounding.
+
+    The two together are what `agrees` is told to allow, so that a value with a wide error is held
+    to the digits, and is not turned away for being wide. Nothing else is allowed. It checks that
+    the numbers in the docstrings are those that the program works out: it is not a claim about
+    nature, and the claims are stated beside it.
+    """
+    printed = _printed(text)
+    return agrees(value, printed, within=value.error + printed.error)
+
+
+def _amphiprotic_ph(lower, upper, concentration):
+    """The pH of a salt whose ion can give and take a proton, from the two constants around it.
+
+    For H2PO4- they are K1 and K2, and for HPO4-- K2 and K3. The balance of the proton, with the
+    acid left as it is, gives [H+]^2 = K_lower (K_upper c + Kw) / (K_lower + c). The textbook rule,
+    the mean of the two pKa, leaves out the c in the sum below it (for K_lower / c) and the Kw
+    above it. `concentration` is in mol/L, as the constants are.
+    """
+    water = _acids.water_constant()
+    return -log(sqrt(lower * (upper * concentration + water) / (lower + concentration))) / log(10)
+
+
 @theorem
 def water_alone_is_neutral_by_every_balance_at_once():
     """With no acid at all, the charge balance gives the neutral pH of `acids`, 7.002.
@@ -426,10 +484,15 @@ def the_pH_leaps_by_over_three_units_at_the_equivalence_point_of_a_weak_acid():
 def phosphoric_acid_has_two_leaps_and_the_third_proton_is_never_seen():
     """Phosphoric acid steps at 25 and 50 mL, at pH 4.70 and 9.67, and has no step at 75 mL.
 
-    The pH at the first one is within 0.05 of the mean of pKa1 and pKa2, 4.673, as is the
-    textbook rule. At the second it is 9.67 and not the mean of pKa2 and pKa3, 9.787, as the
-    third proton's own constant is so small that water competes with it. A step of 0.5 mL either
-    side moves the pH by 1.6 and 1.8 units at the first two and by 0.02 at the third.
+    The pH at the first one is 4.70: the mean of pKa1 and pKa2 is 4.673, the textbook rule, which
+    leaves out the term K1 / c of the exact balance of the proton (c is 1/20 mol/L there), worth
+    half of log10(1 + K1 / c) = 0.029. At the second it is 9.67 and not the mean of pKa2 and pKa3,
+    9.787, as the third proton's own constant is so small that water competes with it: the rule
+    leaves out Kw / (K3 c), 0.7 of c there, which is worth minus 0.116. Both are held to the
+    exact balance, `_amphiprotic_ph`, to the errors of the constants (three standard
+    uncertainties each), and the rule is refused at the second by that. A step of 0.5 mL either
+    side moves the pH by 1.6 and 1.8 units at the first two and by 0.02 at the third; what counts
+    as a step is a choice, with no budget (see the checks).
     """
 
     def mean(a, b):
@@ -437,6 +500,13 @@ def phosphoric_acid_has_two_leaps_and_the_third_proton_is_never_seen():
 
     k1, k2, k3 = phosphoric_constants
     first = _curve(phosphoric_constants, "25")
+    second = _curve(phosphoric_constants, "50")
+
+    # 25 mL of 0.1 mol/L acid, with 25 and then 50 mL of 0.1 mol/L base in 50 and 75 mL.
+    at_first, at_second = (
+        _amphiprotic_ph(k1, k2, exact("1/20")),
+        _amphiprotic_ph(k2, k3, exact("1/30")),
+    )
 
     def leap(v):
         return _curve(phosphoric_constants, str(v + exact("0.5"))) - _curve(
@@ -444,8 +514,11 @@ def phosphoric_acid_has_two_leaps_and_the_third_proton_is_never_seen():
         )
 
     return (
-        _gap(first, mean(k1, k2)) < exact("0.05")
-        and _gap(_curve(phosphoric_constants, "50"), mean(k2, k3)) > exact("0.1")
+        agrees(first, at_first)
+        and agrees(second, at_second)
+        and not agrees(second, mean(k2, k3))
+        and first > mean(k1, k2)
+        and second < mean(k2, k3)
         and leap(25) > exact("1.5")
         and leap(50) > exact("1.5")
         and leap(75) < exact("0.05")
@@ -461,6 +534,59 @@ def citric_acid_has_no_leap_at_its_first_equivalence_point():
     """
     leap = _curve(citric_constants, "25.5") - _curve(citric_constants, "24.5")
     return leap < exact("0.1") and leap > 0
+
+
+@theorem
+def one_acid_split_in_two_halves_is_the_same_flask():
+    """0.05 mol/L of acetic acid twice has the pH of 0.1 mol/L of it once, to a hundred-thousandth.
+
+    The mixture code adds each acid's lost protons to the one charge balance. Splitting an acid in
+    two halves must change nothing, and the sum would not, if it counted a proton twice or missed
+    one.
+    """
+    whole = ph_of(exact("0.1"), acetic_constants)
+    halves = ph_of(exact("0.05"), acetic_constants, others=[(exact("0.05"), acetic_constants)])
+    return _gap(whole, halves) < exact("1e-5")
+
+
+@theorem
+def two_weak_acids_add_their_strengths_under_the_square_root():
+    """0.1 mol/L each of acetic and carbonic acid have H+ squared equal to the sum of K c.
+
+    The two sides agree to 0.01 of a pH.
+
+    Weak acids that lose little of their protons have H+ = sqrt(K1 c1 + K2 c2), the one-step formula
+    of `acids` with the strengths added. It leaves out what each acid has lost, which is at most H+
+    over c, 1.4%, and 0.006 of a pH; the bound is twice that. Acetic acid alone has 2.875, the
+    mixture 2.870, and the formula 2.867, so the carbonic acid lowers the pH by 0.005: its constant
+    is 40 times smaller.
+    The constants are the middles, as in the phosphoric theorem above.
+    """
+    c = exact("0.1")
+    k1 = acetic_constants[0]
+    k1 = k1.value if isinstance(k1, Quantity) else k1
+    k2 = carbonic_constants[0].value
+    formula = -log(sqrt(k1 * c + k2 * c)) / log(10)
+    mixed = ph_of(c, (k1,), others=[(c, (k2,))])
+    alone = ph_of(c, (k1,))
+    return _gap(mixed, formula) < exact("0.01") and 0 < alone - mixed < exact("0.02")
+
+
+@theorem
+def a_strong_acid_holds_a_weak_one_back_and_a_second_acid_lowers_the_ph():
+    """In 0.1 mol/L of HCl, 0.1 mol/L of acetic acid changes the pH by under a thousandth.
+
+    With the strong acid, H+ is 0.1 and the acetic acid keeps nearly all of its protons: it has
+    lost K c / H+ = 1.8e-5 of them, which adds 0.00002 to the 0.1. So the pH is 1.000, as with HCl
+    alone, 0.9999. And acetic acid in a mixture with phosphoric acid has a pH, 1.631, that is 1.24
+    units below its own, 2.875.
+    """
+    c = exact("0.1")
+    with_hcl = ph_of(c, acetic_constants, 0, c)
+    both = ph_of(c, acetic_constants, others=[(c, phosphoric_constants)])
+    return _gap(with_hcl, ph_of(exact(0), (), 0, c)) < exact("0.001") and (
+        ph_of(c, acetic_constants) - both > exact("1.2")
+    )
 
 
 # pH(S) of the primary standards of IUPAC at 25 C, 0.025 mol/kg of each salt: potassium
@@ -481,6 +607,21 @@ _CARBONATE_STANDARD = measured(
 )
 
 
+def _davies_error(charge):
+    """The factor that Davies' formula may be off by for an ion of this charge, as a bound.
+
+    The law `davies` holds sodium chloride, with ions of charge 1, to 3%. log10(gamma) goes as
+    the charge squared, so the same share of the exponent is off for an ion of charge z, which
+    makes the factor 1.03 to the power z^2, either way. For a charge of 2 that is 12.6%.
+    """
+    return Quantity.bounded(exact(1), pi.dimension, exact("103/100") ** (charge * charge) - 1)
+
+
+def _model_bound(ph):
+    """How far the pH may be off because of the activity coefficients, as a bound."""
+    return ph.error
+
+
 def _buffer_ph(constants, ions, activities):
     """The pH of two salts of an acid, 0.025 mol/kg each, with or without activity coefficients.
 
@@ -491,6 +632,8 @@ def _buffer_ph(constants, ions, activities):
     """
     strength = ionic_strength(ions)
     gammas = davies_ions(strength, len(constants)) if activities else None
+    if activities == "with its error":
+        gammas = {z: g * _davies_error(z) for z, g in gammas.items()}
     return ph_of(exact("0.05"), constants, exact("0.075"), 0, gammas), strength
 
 
@@ -504,8 +647,15 @@ def phosphate_and_carbonate_buffers_need_activity_coefficients_to_reach_their_ph
     each ion's activity coefficient by Davies, the pH is 6.876 and 10.003. The whole charge
     balance is solved, and water and the next proton enter it, though they matter by under 0.003.
     The two standards are table 2 of Buck et al. (IUPAC 2002), read in the paper, each with a
-    standard uncertainty of 0.003. The activity-free pH is more than 0.2 off, which is more than six
-    times the 0.03 that the Davies result is held to (it is 0.011 and 0.009 off).
+    standard uncertainty of 0.003, and so a bound of 0.009 (three times it, as the library bounds).
+
+    The budget is the standard's bound and the bound of Davies' formula: 3% on each activity
+    coefficient of a single charge (the range of the law `davies`), and the same share of the
+    exponent for a charge of 2, 12.6%. It was fixed from those, and not from the gaps. The
+    solver carries it, which makes the pH good to 0.11 either way, a wide budget. Davies' pH agrees
+    with the standard inside it. The activity-free pH is off by more than the two bounds added,
+    0.12, on both standards (by 0.33 and 0.31). In the first version the line was "more than 0.3"
+    and after that "more than 0.2", both moved after the gap was seen: the line is now the budget.
 
     This is not an independent test. Bates measured the pKa2 of phosphoric acid with cells that
     used these very buffers, and the conventional pH(S) differs from -log a(H+) by about
@@ -520,12 +670,19 @@ def phosphate_and_carbonate_buffers_need_activity_coefficients_to_reach_their_ph
     ions_c = [(z, quantity(m + " mol/kg")) for z, m in carbonate]
     free_c, _ = _buffer_ph(carbonic_constants, ions_c, False)
     held_c, _ = _buffer_ph(carbonic_constants, ions_c, True)
+    held_wide, _ = _buffer_ph(phosphoric_constants, ions, "with its error")
+    held_c_wide, _ = _buffer_ph(carbonic_constants, ions_c, "with its error")
     return (
         strength == quantity("0.1 mol/kg")
-        and _gap(held, _PHOSPHATE_STANDARD) < exact("0.03")
-        and _gap(free, _PHOSPHATE_STANDARD) > exact("0.2")
-        and _gap(held_c, _CARBONATE_STANDARD) < exact("0.03")
-        and _gap(free_c, _CARBONATE_STANDARD) > exact("0.2")
+        and agrees(held_wide, _PHOSPHATE_STANDARD)
+        and agrees(held_c_wide, _CARBONATE_STANDARD)
+        # Without activity coefficients the gap is over the whole budget: the standard's
+        # own bound, and the bound of Davies' formula, added.
+        and _gap(free, _PHOSPHATE_STANDARD) > _PHOSPHATE_STANDARD.error + _model_bound(held_wide)
+        and _gap(free_c, _CARBONATE_STANDARD)
+        > _CARBONATE_STANDARD.error + _model_bound(held_c_wide)
+        and _reads(_gap(held, _PHOSPHATE_STANDARD), "0.011")
+        and _reads(_gap(held_c, _CARBONATE_STANDARD), "0.009")
     )
 
 
@@ -550,10 +707,17 @@ def the_slope_of_the_laws_is_the_one_of_debye_and_hueckel():
     """The slope A, from the permittivity of water, is 0.5097 and not typed in.
 
     The books give 0.509, 0.5108 at 25 C for the older value of the permittivity. The bound
-    here, 0.0012, is the one that the measured permittivity of 78.41(3) leaves, and holds both.
+    here, 0.0012, is the one that the measured permittivity of 78.41(3) leaves, as the library
+    works it out (not as a number typed in here), and the two books' values are within it. The
+    slope goes as the permittivity to the power -3/2, so 0.09 on 78.41 (three standard
+    uncertainties) is 0.17%, and 0.00088 on 0.5097; the rest is the other constants in it.
     """
     slope = -log(_solutions.activity_coefficient(_MOLAL, 1, 1)) / log(10)
-    return abs(slope - exact("0.5097")) < exact("0.0013") and agrees(slope, exact("0.5091"))
+    return (
+        _reads(slope, "0.5097")
+        and agrees(slope, _printed("0.509"))
+        and agrees(slope, _printed("0.5108"))
+    )
 
 
 @theorem
@@ -594,10 +758,25 @@ def each_formula_holds_for_sodium_chloride_to_its_range_and_the_next_one_is_off(
         holds
         and not extended_debye_hueckel.applies(_NACL["0.2"], two_tenths, 1, 1)
         and not davies.applies(_NACL["0.5"], half, 1, 1)
-        and extended_gap > exact("0.04")
-        and davies_gaps[0] > exact("0.05")
-        and davies_gaps[1] > exact("0.15")
+        # Each gap is over what the law itself claims: 4% for the extended law and 3% for Davies'
+        # (the limits in the laws above, fixed from the range they claim and not from these gaps).
+        and extended_gap > exact("4/100")
+        and davies_gaps[0] > exact("3/100")
+        and davies_gaps[1] > exact("3/100")
+        # The gaps of the docstring, to its digits and the errors of the table.
+        and _reads(extended_gap, "0.052")
+        and _reads(davies_gaps[0], "0.077")
+        and _reads(davies_gaps[1], "0.20")
     )
+
+
+# Mean activity coefficients of MgSO4 in water at 25 C, as (ionic strength, coefficient): that is
+# 0.25 and 0.5 mol/kg of the salt, as each ion has charge two and I is four times the molality.
+_MGSO4 = "Miladinovic, Ninkovic, Todorovic, and Rard, J. Solution Chem. 2007, table 6, MgSO4"
+magnesium_sulfate_coefficients = [
+    (quantity("1 mol/kg"), measured("1073(5)e-4", _MGSO4)),
+    (quantity("2 mol/kg"), measured("758(5)e-4", _MGSO4)),
+]
 
 
 @theorem
@@ -612,11 +791,7 @@ def a_salt_of_two_charges_on_both_ions_is_far_from_every_formula():
     (J. Solution Chem., 2007, table 6, pure MgSO4) read from a Pitzer fit to their isopiestic
     measurements, and not single readings.
     """
-    source = "Miladinovic, Ninkovic, Todorovic, and Rard, J. Solution Chem. 2007, table 6, MgSO4"
-    rows = [
-        (quantity("1 mol/kg"), measured("1073(5)e-4", source)),
-        (quantity("2 mol/kg"), measured("758(5)e-4", source)),
-    ]
+    rows = magnesium_sulfate_coefficients
     first, second = rows
     return (
         all(not davies.applies(g, i, 2, 2) for i, g in rows)
