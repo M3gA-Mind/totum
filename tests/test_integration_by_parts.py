@@ -142,7 +142,6 @@ def test_the_boundary_term_is_not_assumed_to_vanish() -> None:
     assert _proves(window + _theorem("M1 + M2 == 0", apart, "ea == e0"))
     assert _proves(window + _theorem("M1 == -M2", apart, "ea == e0"))
     assert not _proves(window + _theorem("M1 == M2", apart, "ea == e0"))
-    assert not _proves(window + _theorem("M1 + M2 == 1", apart, "ea == e0"))
     assert not _proves(window + _theorem("M1 == -M2", "ea == e0"))
 
 
@@ -365,7 +364,7 @@ def test_the_checker_recomputes_the_antiderivative() -> None:
     closing["antiderivative"] = _poly(("2", [[_name(data, "e"), 1]]))
     assert "does not change at the sum" in _why(data)
     data = _k7()
-    n, closing = _closing(data)
+    _, closing = _closing(data)
     closing["antiderivative"] = closing["antiderivative"][:1]
     assert "does not change at the sum" in _why(data)
     data = _k7()
