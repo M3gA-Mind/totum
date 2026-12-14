@@ -73,6 +73,8 @@ number.
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
+| `increases`, atom, start, end, P, fact, steps | that the polynomial P at `end`, less at `start`, is not below zero. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends. `fact` is that `start` is not above `end` |
+| `import`, fact | only inside `steps` of `increases`: a fact of the proof around it that says nothing of the unknown that runs |
 
 **A definite integral.** An integral atom is not an axiom. Its declaration carries the exhibited
 antiderivative, the parameter, and the rate of every name that changes. The integral is over the parameter
@@ -85,6 +87,13 @@ value is a formula in the state; it moves with any name in that formula that mov
 motion. There is no unverified path: every name in the antiderivative except the parameter is held fixed.
 See [definite integrals](integrals.md). An integral cannot be put in for another atom or used by another
 theorem yet.
+
+**An increase.** The step `increases` is the mean value theorem for a polynomial. The checker works out the
+change of P by the unknown, and asks the proof inside for a run of its own. It starts with two facts: the unknown is
+not below `start` and not above `end`. It may take, with `import`, only the facts around it that say nothing of the
+unknown, also inside a root, below a line, or in the value of an integral. It may not use `given`, and the unknown
+may have no bound. A fact about the unknown itself could be true only at its one value, and the proof is for each value
+between the ends. See [intervals](intervals.md).
 
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and

@@ -25,3 +25,4 @@ step of a proof open. [`every-case.md`](every-case.md) says how to prove somethi
 [`mechanisms.md`](mechanisms.md) says how to describe a kind of reaction.
 [`growth.md`](growth.md) says how to bound how far two nearby motions drift apart.
 [`integrals.md`](integrals.md) says how a definite integral is taken from the fundamental theorem.
+[`intervals.md`](intervals.md) says how the mean value theorem and Taylor bounds are shown for a polynomial.
