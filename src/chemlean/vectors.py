@@ -2,10 +2,10 @@
 
 A vector or a matrix here is a fixed list of numbers or formulas. Every operation on one is worked
 out at once, entry by entry, with the scalar arithmetic that already exists. `dot` is a sum of
-products, `cross` is three differences of products, and `det` is a cofactor sum. What comes out is an
-ordinary formula, or a list of them. So a claim about vectors is a claim about formulas, and the prover and
-the checker see nothing new. A mistake in this file can make a program say the wrong thing. It
-cannot make a wrong proof pass, because every proof is still of a scalar claim.
+products, `cross` is three differences of products, and `det` is a cofactor sum. What comes out is
+an ordinary formula, or a list of them. So a claim about vectors is a claim about formulas, and the
+prover and the checker see nothing new. A mistake in this file can make a program say the wrong
+thing. It cannot make a wrong proof pass, because every proof is still of a scalar claim.
 
 The sizes are fixed when a vector is made, and a mismatch is an error. There is no
 broadcasting, and no float entry.
