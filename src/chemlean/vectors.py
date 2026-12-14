@@ -25,11 +25,15 @@ _LARGEST_DETERMINANT = 6
 
 
 def _entry(x: object) -> Any:
-    """An entry must be an exact number, a quantity, or a formula in unknowns."""
+    """An entry must be a real exact number, a quantity, or a formula in unknowns.
+
+    A complex number is refused. `dot(u, u)` has no conjugate, so `norm_squared` of a vector with
+    an entry `i` would be negative, and that is no squared length.
+    """
     if isinstance(x, bool) or not isinstance(x, int | Fraction | Quantity | Unknown):
-        if isinstance(x, OwnArithmetic):
-            return x
-        raise ChemError(f"cannot use {x!r} as an entry: it is not an exact number or formula")
+        raise ChemError(
+            f"cannot use {x!r} as an entry: it is not a real exact number, quantity, or formula"
+        )
     return x
 
 
