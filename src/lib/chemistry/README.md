@@ -39,6 +39,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`reaction_heats`](reaction_heats.totum.py) | The heat of a reaction from nuclei and electrons, and how far off it is: 4 to 14 kJ/mol in five reactions. |
 | [`reaction_kinds`](reaction_kinds.totum.py) | Kinds of organic reactions as curly arrows, which find their own products; heavy oxygen and flipped hands tell one road from another. |
 | [`solutions`](solutions.totum.py) | Solutes lower the chemical potential of water, which gives Raoult's law, boiling and freezing constants and osmotic pressure; gases follow Henry's law, sparingly soluble salts their solubility product, and dilute ions the Debye-Hueckel law. |
+| [`titrations`](titrations.totum.py) | Several balances at once: the charge balance of an acid with up to three protons, solved as an enclosure; titration curves with their equivalence points (acetic, phosphoric, citric); phosphate and carbonate buffers at pH 6.865 and 10.012; and activity coefficients by Guentelberg and Davies against sodium chloride, with magnesium sulfate where they fail. |
 | [`weak_attractions`](weak_attractions.totum.py) | The weak pulls between molecules (dipole-dipole, Keesom, Debye, London) held against raw sums, with argon's pair, the Lennard-Jones shape, and a crude comparison that leaves water boiling 100 K later than its weak pulls suggest. |
 
 ## How to check

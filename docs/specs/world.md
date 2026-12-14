@@ -152,6 +152,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains, rings, and any other links; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
 | `flat_molecules` | flat molecules as atoms and links, all shapes at once | bounds on how many levels lie above 1, between -1 and 1, or at zero, from the number of links or double bonds | one piece, and for four of the six at most three links for each atom; theorems about the model of `conjugation`, and as rough as that about real molecules | `conjugation` | defined |
 | `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
+| `titrations` | an acid with one to three protons, a strong acid or base added, and salts in water | the charge balance with the balances of mass, of each proton, and of water, solved as an enclosure of H+; titration curves and their equivalence points; the pH of phosphate and carbonate buffers; activity coefficients by the extended law of Debye and Hueckel and by Davies | 25 C; ions of single charge up to 0.1 mol/kg (extended) or 0.2 mol/kg (Davies); H+ from pH -1 to 15; one acid, no complexes or ion pairs; neutral molecules have activity 1 | `acids`, `solutions` | defined |
 | `kinetics` | reactions with a rate | rate laws; half-life; the Arrhenius equation | the mechanism does not change with temperature | `statistical_mechanics` | defined |
 | `equilibrium` | reversible reactions and concentrations | the reaction quotient; mass action | dilute mixtures | `thermodynamics` | defined |
 | `electrochemistry` | electrodes, cells, and charge passed | Faraday's law of electrolysis; cell energy; the Nernst equation | no side reactions | `thermodynamics` | defined |
@@ -355,8 +356,9 @@ and proposes an order for filling the gaps:
 - **Everyday mechanics.** Rubbing friction, and swings that are driven or damped, are missing.
 - **Heat that flows.** Heat carried away by a moving fluid is missing, and so is boiling. When a warmed
   layer starts to churn is a published number here, and not worked out.
-- **Chemistry in water and on surfaces.** Strong solutions, several balances at once, reactions on metals,
-  soaps, and the strength of a hydrogen bond are missing. So are the swings of molecules with more than
+- **Chemistry in water and on surfaces.** Salts whose ions pair (such as MgSO4), solutions stronger than
+  0.2 mol/kg, mixtures of several acids, reactions on metals, soaps, and the strength of a hydrogen bond
+  are missing. So are the swings of molecules with more than
   two atoms.
 - **Organic reactions.** Named kinds of reactions are covered, and which product wins where that was
   measured. What happens in any flask, and how much a reaction yields, are not. Missing too are the side
