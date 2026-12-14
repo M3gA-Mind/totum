@@ -67,16 +67,17 @@ each state, and the atom has a value in each. They are all that is known of it: 
 
 ## What was tried to fool it
 
-- 14 random claims `least(..) - c >= 0` and `c - greatest(..) >= 0`, with one floor given, that the search shows and
-  refuses, were compared on a grid of 512 points with the true least and greatest. The test keeps them. Every
-  one that was shown was true on the grid and was written down and accepted by the checker, and there were
-  refusals of false ones among them. A wider run, with other shapes and a time limit, showed 5 and refused 295
-  claims in 300, and none of the 5 was false on its grid. Both runs had a seed, and are in the scratch notes of
-  the work, not in the repository.
-- 24 hand-made files that the checker has to refuse: an atom with no member, with a member that is a root, a member
-  changed, dropped, or added; a `lower` that leaves out a member, names one twice, has another rest, a rest that
-  is made of the least, a `>` from facts that are not `>`, the wrong atom, or no `least` step before it; a `least` step
-  for a member or an atom that is not there; a least in a statement about motion; the rate of a least.
+- 30 random claims `least(..) - c >= 0` and `c - greatest(..) >= 0`, with a floor given and one member of about half
+  of them lowered so that the claim is false, were made with a fixed seed. The search showed 13 and refused
+  17. Each of the 13 was compared on a grid of 512 points with the true least or greatest, and was true at each
+  point where the floor holds. Each was also written down and accepted by the checker. The test keeps them. A
+  wider run of 160 claims of other shapes, with a time limit for each, showed 3 and refused 157, and none of
+  the 3 was false on its grid. That run is not kept.
+- Hand-made files that the checker has to refuse, 21 of them in `tests/test_finite_sets.py`: an atom with no member, with a member
+  that is a root, a member changed, dropped, or added; a `lower` that leaves out a member, names one twice, has
+  another rest, a rest that is made of the least, a `>` from facts that are not `>`, the wrong atom, or no `least`
+  step before it; a `least` step for a member or an atom that is not there; a least in a statement about
+  motion; the rate of a least; a least that another statement uses as an atom.
 - The prover is asked for the claims that are false: `least(a, b) >= a`, `== a`, `> 0`, `greatest(a, b) <= a`, a floor
   under only some members, a strict floor from facts that are not strict. All are refused.
 
