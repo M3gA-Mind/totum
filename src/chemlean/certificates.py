@@ -312,11 +312,13 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         _vanishes(atoms, _add(change, of, -1)),
         "the antiderivative does not change at the integrand",
     )
-    value = _add(
-        _put_atoms(antiderivative, at_to, keep=True),
-        _put_atoms(antiderivative, at_from, keep=True),
-        -1,
-    )
+    if wave_aware:
+        at_end = _put_wave_end(atoms, antiderivative, by, at_to[by])
+        at_start = _put_wave_end(atoms, antiderivative, by, at_from[by])
+    else:
+        at_end = _put_atoms(antiderivative, at_to, keep=True)
+        at_start = _put_atoms(antiderivative, at_from, keep=True)
+    value = _add(at_end, at_start, -1)
     return Atom(
         "integral",
         of=of,
