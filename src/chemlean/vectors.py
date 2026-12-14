@@ -14,7 +14,7 @@ broadcasting, and no float entry.
 from collections.abc import Iterable, Iterator, Sequence
 from fractions import Fraction
 from functools import reduce
-from typing import Any
+from typing import Any, overload
 
 from chemlean.errors import ChemError
 from chemlean.prover import Unknown
@@ -184,6 +184,15 @@ class Matrix:
         if not _is_scalar(other):
             raise ChemError("a matrix is divided by a number")
         return Matrix([_divided(a, other) for a in r] for r in self.rows)
+
+    @overload
+    def __matmul__(self, other: "Vector") -> "Vector": ...
+
+    @overload
+    def __matmul__(self, other: "Matrix") -> "Matrix": ...
+
+    @overload
+    def __matmul__(self, other: object) -> "Matrix | Vector": ...
 
     def __matmul__(self, other: object) -> "Matrix | Vector":
         """A matrix times a vector, which is a vector, or times a matrix, which is a matrix."""

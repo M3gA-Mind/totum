@@ -289,9 +289,9 @@ def test_numbers_that_break_a_vector_claim_are_found() -> None:
         lambda: matrix([1, 2], [3, 4]) * matrix([1, 2], [3, 4]),
         lambda: matrix([1, 2], [3, 4]) + matrix([1, 2]),
         lambda: matrix([1, 2], [3, 4]) == matrix([1, 2]),
-        lambda: dot(vector(1, 2), (1, 2)),
-        lambda: det(vector(1, 2)),
-        lambda: transpose(vector(1, 2)),
+        lambda: dot(vector(1, 2), (1, 2)),  # type: ignore[arg-type]
+        lambda: det(vector(1, 2)),  # type: ignore[arg-type]
+        lambda: transpose(vector(1, 2)),  # type: ignore[arg-type]
     ],
 )
 def test_refuses_what_does_not_fit(action: Any) -> None:
@@ -316,7 +316,7 @@ def test_units_carry_through_a_dot_and_a_cross() -> None:
 def test_a_vector_does_not_change_and_cannot_be_a_key() -> None:
     x = vector(1, 2)
     with pytest.raises(AttributeError):
-        x.entries = (3, 4)  # type: ignore[misc]
+        x.entries = (3, 4)
     with pytest.raises(TypeError):
         hash(x)
     assert isinstance(x, Vector)
