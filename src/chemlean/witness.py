@@ -53,9 +53,11 @@ from chemlean.prover import (
     _names,
     _not_zero,
     _now,
+    _names_in,
     _one_put_in,
     _Part,
     _put_in,
+    _replaced,
     _shown,
     _written_out,
 )
@@ -179,6 +181,12 @@ class _Table:
             self.name(_names[number]): self.polynomial(at.top)
             for number, at in sorted(one.at_to.items())
         }
+        # The checker rebuilds each wave of the antiderivative at both ends from atoms that are
+        # there already. They are written even where they cancel in the value, as at `start == end`.
+        if any(name.trig is not None for name in _names_in(one.antiderivative)):
+            wide = Unknown(one.antiderivative, {}, _PLAIN)
+            for ends in (one.at_from, one.at_to):
+                self.polynomial(_replaced(wide, ends).top)
         value = self.polynomial(one.value)
         atom = self._new(
             Atom(
