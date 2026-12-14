@@ -94,15 +94,25 @@ number.
 
 **A definite integral.** An integral atom is not an axiom. Its declaration carries the exhibited
 antiderivative, the parameter, and the rate of every name that changes. The integral is over the parameter
-alone. The checker asks that the parameter changes at the rate 1, that the rates and ends are polynomials in
-unknowns, that the rate of the antiderivative along the rates is the integrand `of`, and that every name in
-the antiderivative is the parameter or a name that does not change along the integral. The only ends in the
-atom are the parameter's, and they are values of names that do not change. The checker computes the
-antiderivative at the end, less at the start, and the `integral` step puts that value in for the atom. The
-value is a formula in the state; it moves with any name in that formula that moves in the surrounding
-motion. There is no unverified path: every name in the antiderivative except the parameter is held fixed.
-See [definite integrals](integrals.md). An integral cannot be put in for another atom or used by another
-theorem yet.
+alone. The checker asks that the parameter changes at the rate 1 and that the rate of the antiderivative
+along the rates is the integrand `of`. The only ends in the atom are the parameter's. The checker computes
+the antiderivative at the end, less at the start, and the `integral` step puts that value in for the atom.
+
+There are two conservative fragments. The original one has polynomials in the parameter and ordinary names
+that do not change along it. The wave-aware one has exactly the rate map `t' = 1` and polynomials in `t`,
+`sin(t)`, `cos(t)`, and fixed ordinary unknown coefficients. Its ends are only zero, one fixed ordinary
+unknown angle, or a direct `whole_turn(k)`. Roots, inverses, nested integrals and waves, other angles, and
+other rates are refused.
+
+Endpoint substitution replaces the parameter and every wave together. At zero and whole turns the checker
+uses the exact angle-level sine and cosine values. At a symbolic ordinary angle, each endpoint wave it needs
+must already be an atom before the integral, with exactly the required kind and angle. There is no serialized
+integral value or auxiliary endpoint wave value to trust. A changed end therefore gives a newly computed
+value, not the old one.
+
+The value is a formula in the state; it moves with any name in that formula that moves in the surrounding
+motion, including by the wave chain rule. See [definite integrals](integrals.md). An integral cannot be put
+in for another atom or used by another theorem yet.
 
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
