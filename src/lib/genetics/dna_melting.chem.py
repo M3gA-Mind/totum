@@ -11,12 +11,18 @@ where C is the total concentration of strands, in mol/L, when a strand pairs wit
 quarter of it when two different strands pair in equal amounts.
 
 The parameters are the unified ones of SantaLucia (1998), PNAS 95:1460, Table 2, for 1 M NaCl.
-They were fit to 108 double strands measured by Allawi and SantaLucia (1997). The paper does not
-say how long those were, nor how close it puts Tm at 1 M; the duplexes here all have 8 pairs. They
-are from Bommarito, Peyret, and SantaLucia (2000), Nucleic Acids Research 28:1929, Table 1, in
+They were fit to 108 double strands measured by Allawi and SantaLucia (1997). The paper puts the
+Tm of 26 duplexes shorter than 17 pairs within 2.2 C on average; the duplexes here all have 8
+pairs. They are from Bommarito, Peyret, and SantaLucia (2000), Nucleic Acids Research 28:1929, Table 1, in
 1 M NaCl at pH 7, where each Tm is worked out at 0.1 mM of strands from the H and S that were
 measured at 8 to 10 concentrations. TTAGCTAA and ACAGCTGT were first measured there, after the
 parameters were fit. The others are older, and may have been among the 108.
+
+The paper prints its H and S without an uncertainty, and says they are less accurate than the
+free energy at 37 C, since their errors cancel there. So the numbers below are written exactly:
+they define the model, as the coefficients of a formula do, and no bound is made up for them.
+Whether the model fits nature is asked only of measured melting temperatures, through
+`melts_within`, and those claims rest on the measurements.
 
 The model holds for two strands that match base for base, with no other salt. It knows nothing
 of a mismatch, a strand that folds on itself, or magnesium.
