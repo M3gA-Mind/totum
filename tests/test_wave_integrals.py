@@ -24,8 +24,8 @@ def _sine_and_cosine_cases() -> list[
     tuple[Callable[[Any], Any], str, str, Callable[[Any], Any]]
 ]:
     return [
-        (lambda t: sin(t), "sin(t)", "0", lambda a: sin(a)),
-        (lambda t: -cos(t), "-cos(t)", "0", lambda a: 1 - cos(a)),
+        (lambda t: sin(t), "sin(t)", "a", lambda a: sin(a)),
+        (lambda t: -cos(t), "-cos(t)", "a", lambda a: 1 - cos(a)),
         (lambda t: sin(t), "sin(t)", "whole_turn(k)", lambda a: 0),
         (lambda t: -cos(t), "-cos(t)", "whole_turn(k)", lambda a: 0),
     ]
