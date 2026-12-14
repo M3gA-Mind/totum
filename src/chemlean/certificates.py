@@ -1762,7 +1762,12 @@ def in_words(s: Statement) -> list[str]:
     def names(found: Iterable[int]) -> str:
         return ", ".join(s.atoms[atom].name for atom in sorted(found))
 
-    lines = [
+    lines = []
+    whole = [one.name for one in s.atoms if one.kind == "whole"]
+    if whole:
+        # Without this line a claim about a whole number reads as a claim about every real number.
+        lines.append(f"{', '.join(whole)} {'is a whole number' if len(whole) == 1 else 'are whole numbers'}")
+    lines += [
         f"{s.atoms[atom].name} changes at the rate {_formula_in_words(s.atoms, rate)}"
         for atom, rate in sorted(s.rates.items())
     ]

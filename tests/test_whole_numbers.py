@@ -276,7 +276,7 @@ def test_what_a_whole_number_is_said_in_words() -> None:
     steps = [["given", ">", N, False], ["whole", N, 0]]
     data = by_hand(atoms=WHOLE, always=[[">=", N_MINUS_1]], proofs=[steps])
     [(_, [lines])] = ok(with_given(data, [">", N])).theorems
-    assert lines == ["given: n > 0", "so: n - 1 >= 0"]
+    assert lines == ["n is a whole number", "given: n > 0", "so: n - 1 >= 0"]
 
 
 def test_a_floor_is_said_in_words() -> None:
@@ -290,3 +290,10 @@ def test_a_floor_is_said_in_words() -> None:
 
 
 ONE = [["1", []]]
+
+
+def test_a_claim_over_whole_numbers_never_reads_as_a_claim_over_every_number() -> None:
+    steps = [["given", ">", N, False], ["whole", N, 0]]
+    data = by_hand(atoms=WHOLE, always=[[">=", N_MINUS_1]], proofs=[steps])
+    [(_, [lines])] = ok(with_given(data, [">", N])).theorems
+    assert lines[0] == "n is a whole number"
