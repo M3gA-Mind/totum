@@ -491,8 +491,11 @@ class Unknown(OwnArithmetic):
                 rate = square.change(rates)
                 rate = rate / (2 * root) if rate.top else None
             elif name.integral is not None:
-                value = Unknown(name.integral.value, {}, name.dimension)
-                rate = value.change(rates)
+                if name.integral.opaque:
+                    _refuse_moving_window(name, rates)
+                else:
+                    value = Unknown(name.integral.value, {}, name.dimension)
+                    rate = value.change(rates)
             if rate is not None:
                 total = total + self._partly(name) * rate
         return total
@@ -570,6 +573,11 @@ class _Integral:
     at_from: dict[int, Unknown]
     at_to: dict[int, Unknown]
     value: Polynomial
+    wave: str = ""
+    """For an integral of `factor * |wave|`: "sin" or "cos". Empty for an ordinary integral."""
+    factor: Polynomial | None = None
+    opaque: bool = False
+    """For a window with no antiderivative: it has no value here, and only the window rule meets it."""
 
 
 def _named(
@@ -627,6 +635,10 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                 if name.integral is not None:
                     # Only the value is a formula in the state; the rest is how it was checked.
                     waiting.append(name.integral.value)
+                    if name.integral.opaque:
+                        # A window has no value, so what it is made of is its ends.
+                        for end in (*name.integral.at_from.values(), *name.integral.at_to.values()):
+                            waiting.append(end.top)
                 else:
                     waiting += [a for a in (name.square, name.inverse) if a is not None]
                 if name.whole_turn_of is not None:
@@ -1749,6 +1761,8 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
             for x, n in monomial:
                 one_name = _names[x]
                 if one_name.integral is not None:
+                    if one_name.integral.opaque:
+                        raise ChemError("a window integral has no number of its own to draw")
                     one = of(one_name.integral.value)
                 elif one_name.trig is not None:
                     wave_angle = one_name.wave_angle
