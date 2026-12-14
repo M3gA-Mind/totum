@@ -130,6 +130,13 @@ The value is a formula in the state; it moves with any name in that formula that
 motion, including by the wave chain rule. See [definite integrals](integrals.md). An integral cannot be put
 in for another atom or used by another theorem yet.
 
+**Boxes.** An `encloses` statement has `rates`, `fixed`, `start` (one `==` for each unknown), `goal`, `always`, a `time`,
+and `steps`. Each step has a `time`, a `box`, and an `end`, as lists of `[low, high]` for the unknowns that have a
+rate, in the order of their atoms. All numbers are strings that hold a whole number or a fraction. The checker works
+out the interval of every rate over the box, and asks that the box holds the start and is mapped into itself, that
+`time` times the size of the slopes is below 1, and that the `end` holds what a step of the first and of the second
+order gives. Then it shows each claim from intervals. See [boxes](flows.md).
+
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
 `(-e) (m - 1)^2 / 4`, which add up to `e m`. So neither needs a step of its own.
@@ -148,13 +155,14 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
 | `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
+| `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. See [boxes](flows.md) |
 
 The checker works out the other side of `on` itself: of `>` it is `<=`, of `>=` it is `<`, and `==` and `!=` are
 each the other's. A number is on one side or the other, so the two are every case. The file does not say which
 paths a theorem took at an `if`. It has what each path showed, with the sides of the path given.
 
 The reason why each is enough is in [proofs for every case](every-case.md), for `cases` in [taking cases](cases.md),
-and for the last in [following motions](orbits.md).
+and for `reaches` in [following motions](orbits.md), and for `encloses` in [boxes](flows.md).
 
 `reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which powers
 are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a tube for each

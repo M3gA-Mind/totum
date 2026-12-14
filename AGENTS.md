@@ -43,6 +43,7 @@ src/chemlean/
 ├── joins.py        # puts theorems about one motion together, and checks that they fit
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts
 ├── orbits.py       # follows every motion from a box, for `certificates.py` to check each step
+├── flows.py        # follows one motion from an exact start in boxes, for `encloses` to check
 ├── polynomials.py  # exact polynomials, and the search for proofs with them
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
 ├── claims.py       # what a search may guess: comparisons that cannot run code

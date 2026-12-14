@@ -94,8 +94,7 @@ def test_a_geometric_sum_keeps_the_units_of_the_first_term() -> None:
 
 def test_a_geometric_sum_with_units_is_still_refused_without_the_facts() -> None:
     head = dedent(HEAD) + (
-        "\nu = unknown('u', 'm')\n"
-        "@theorem\ndef it():\n    return geometric_sum(exact('1/2'), u)\n"
+        "\nu = unknown('u', 'm')\n@theorem\ndef it():\n    return geometric_sum(exact('1/2'), u)\n"
     )
     assert not check(head, "series.chem.py").ok
 
