@@ -968,7 +968,8 @@ class Run:
         kind, shown = self.fact(ordered)
         _ask(kind in (">", ">=", "=="), "that the start is not above the end is not shown")
         _ask(self.same(shown, _add(high, low, -1)), "what is shown of the ends is another thing")
-        rate = _change(self.atoms, poly, {by: _number(1)}, set())
+        needed: set[int] = set()
+        rate = _change(self.atoms, poly, {by: _number(1)}, needed)
         inside = Run(self.atoms, self.statements)
         inside.outer, inside.outer_exist, inside.free = list(self.facts), set(self.exist), by
         inside._let_exist(_atoms_in(low) | _atoms_in(high))
