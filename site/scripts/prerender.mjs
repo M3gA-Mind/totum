@@ -52,7 +52,7 @@ function head({ path, title, name, about, card }) {
     named("description", short(about)),
     `<link rel="canonical" href="${site}${path}" />`,
     property("og:type", path === "/" ? "website" : "article"),
-    property("og:site_name", "Chemlean"),
+    property("og:site_name", "Totum"),
     property("og:title", name),
     property("og:description", short(about)),
     property("og:url", `${site}${path}`),
@@ -60,12 +60,12 @@ function head({ path, title, name, about, card }) {
     property("og:image:type", "image/jpeg"),
     property("og:image:width", String(WIDTH)),
     property("og:image:height", String(HEIGHT)),
-    property("og:image:alt", `Chemlean: ${card.heading}`),
+    property("og:image:alt", `Totum: ${card.heading}`),
     named("twitter:card", "summary_large_image"),
     named("twitter:title", name),
     named("twitter:description", short(about)),
     named("twitter:image", picture),
-    named("twitter:image:alt", `Chemlean: ${card.heading}`),
+    named("twitter:image:alt", `Totum: ${card.heading}`),
   ].join("\n    ")
 }
 

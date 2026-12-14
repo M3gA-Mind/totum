@@ -8,11 +8,11 @@ from typing import Any
 
 import pytest
 
-from chemlean import certificates, given, show, unknown
-from chemlean.checker import check
-from chemlean.evidence import gather
-from chemlean.prover import nothing_given
-from chemlean.witness import Book
+from totum import certificates, given, show, unknown
+from totum.checker import check
+from totum.evidence import gather
+from totum.prover import nothing_given
+from totum.witness import Book
 
 
 @pytest.fixture(autouse=True)
@@ -23,7 +23,7 @@ def _inside_a_claim(request: pytest.FixtureRequest) -> Iterator[None]:
 
 
 HEAD = """
-from chemlean import *
+from totum import *
 a, b, c, d, e, f = (unknown(n) for n in "abcdef")
 """
 UP = "a >= 0, a <= b, c >= 0, c <= d, e >= 0, e <= f"
@@ -91,7 +91,7 @@ def test_the_steps_are_given_to_the_proof_and_not_kept_after_it() -> None:
 
 
 def prover_given() -> list[object]:
-    from chemlean import prover
+    from totum import prover
 
     return list(prover._now.given)
 

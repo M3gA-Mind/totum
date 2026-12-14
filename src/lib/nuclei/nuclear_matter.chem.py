@@ -13,7 +13,7 @@ on measurements. Further up, the shape of the formula is a guess that has not be
 and the spread between soft and stiff matter shows how much hangs on it.
 """
 
-from chemlean import *
+from totum import *
 
 _binding = use("binding")
 _calculus = use("calculus")

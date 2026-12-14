@@ -7,7 +7,7 @@
 
 [ADR 51](0051-describe-the-chemistry-of-life.md) brought biochemistry and genetics into the library,
 and with them a person's genome. Biology stores DNA, RNA, and proteins as letters, and genomes as
-rows of letters in files. Chemlean needs to read both before the library can say what they mean.
+rows of letters in files. Totum needs to read both before the library can say what they mean.
 
 Laws belong in `src/lib/`, and the language gains only words that many laws need
 ([ADR 3](0003-describe-the-physical-world.md)). Reading a file is not a law.

@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     arrival,
     certificates,
@@ -18,16 +18,16 @@ from chemlean import (
     sqrt,
     unknown,
 )
-from chemlean.certificates import Tube
-from chemlean.checker import Result, check
-from chemlean.prover import Claim, _now
-from chemlean.witness import Book
+from totum.certificates import Tube
+from totum.checker import Result, check
+from totum.prover import Claim, _now
+from totum.witness import Book
 
 x, v, t, x0 = (unknown(name) for name in ("x", "v", "t", "x0"))
 SPRING = [(x, v), (v, -x)]
 PI = Fraction("3.14159265358979323846264338327950288419716939937510")
 HEAD = """
-from chemlean import *
+from totum import *
 x, v, t, x0 = (unknown(name) for name in ("x", "v", "t", "x0"))
 y, u = unknown("y"), unknown("u")
 SPRING = [(x, v), (v, -x)]
@@ -248,7 +248,7 @@ def test_an_unknown_that_is_only_in_the_rates_needs_numbers_too() -> None:
 
 def test_what_it_shows_is_not_an_assumption_of_others() -> None:
     with pytest.raises(ChemError, match="inside a theorem"):
-        from chemlean import reaches
+        from totum import reaches
 
         reaches(SPRING, [x == 1, v == 0], x < 0, within=2)
 

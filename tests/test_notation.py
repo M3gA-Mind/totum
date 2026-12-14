@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import (
+from totum import (
     C,
     ChemError,
     Cl,

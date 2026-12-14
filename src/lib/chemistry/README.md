@@ -44,7 +44,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 ## How to check
 
 ```sh
-uv run chemlean src/lib/chemistry
+uv run totum src/lib/chemistry
 ```
 
 Library programs print nothing and have no `@main`. They are used by other programs with

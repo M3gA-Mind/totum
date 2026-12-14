@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import (
+from totum import (
     C,
     ChemError,
     H,
@@ -22,11 +22,11 @@ from chemlean import (
     sqrt,
     use,
 )
-from chemlean.checker import check
-from chemlean.cli import main
-from chemlean.library import LIBRARY, check_once
+from totum.checker import check
+from totum.cli import main
+from totum.library import LIBRARY, check_once
 
-PROGRAM = """from chemlean import *
+PROGRAM = """from totum import *
 
 def small(n):
     "n is below a hundred."

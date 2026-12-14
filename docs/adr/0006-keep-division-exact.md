@@ -24,8 +24,8 @@ break for some values of `total`.
 
 ## Consequences
 
-- A program means something slightly different under `chemlean` than under plain `python`,
-  which [ADR 0002](0002-embed-the-language-in-python.md) otherwise avoids. The `chemlean`
+- A program means something slightly different under `totum` than under plain `python`,
+  which [ADR 0002](0002-embed-the-language-in-python.md) otherwise avoids. The `totum`
   command is the one that decides whether a program is right.
 - `4 / 2` is the fraction 2, not the whole number 2. Use `//` to count things.
 - Python code that a program imports is not rewritten. A float it returns is caught when the

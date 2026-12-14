@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import (
+from totum import (
     Amplitude,
     ChemError,
     Rule,
@@ -23,12 +23,12 @@ from chemlean import (
     turn,
     world,
 )
-from chemlean.checker import check
-from chemlean.cli import main
-from chemlean.units import middle
+from totum.checker import check
+from totum.cli import main
+from totum.units import middle
 
 MS = quantity("1 ms")
-HEAD = """from chemlean import *
+HEAD = """from totum import *
 @rule(reverses=True)
 def grows(w):
     "Steady growth."

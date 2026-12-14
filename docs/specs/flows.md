@@ -5,7 +5,7 @@ A return map, a twist map, or a section of a flow needs more: *the solution of `
 exact start exists, is the only one, and stays in these boxes for the whole interval.* `encloses` says that.
 
 ```python
-from chemlean import *
+from totum import *
 
 x, v = unknown("x"), unknown("v")
 spring = [(x, v), (v, -x)]

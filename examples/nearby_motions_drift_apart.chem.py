@@ -15,7 +15,7 @@ The prover has no exponential of an unknown, so `gronwall` gives it as `E`, the 
 here. The last theorems keep `E` below 2 while `3 t <= 1/2`, with no exponential at all.
 """
 
-from chemlean import *
+from totum import *
 
 _x, _y, _push = unknown("x"), unknown("y"), unknown("d")
 _clock, _growth, _added = unknown("t"), unknown("E"), unknown("W")

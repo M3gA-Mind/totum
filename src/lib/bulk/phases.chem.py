@@ -1,6 +1,6 @@
 """Solids, liquids, and gases, and the heat it takes to turn one into another."""
 
-from chemlean import *
+from totum import *
 
 _R = use("constants").gas_constant
 _matter = use("matter")

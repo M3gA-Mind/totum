@@ -6,7 +6,7 @@
 
 ## Context
 
-Chemlean began as a language for checking chemistry. Its library already reaches into
+Totum began as a language for checking chemistry. Its library already reaches into
 mechanics and light, because chemistry rests on them. The goal is now wider: describe the
 physical world from particles to the cosmos, then run experiments on it as programs.
 
@@ -20,8 +20,8 @@ and gravity have not been unified.
   states its range and names the deeper theory it must agree with inside that range.
 - A program goes on the map before it is written, and experiments wait until every program
   they need is defined.
-- Laws stay in `src/lib/`. The language in `src/chemlean/` gains only words that many laws need.
-- The package keeps the name Chemlean.
+- Laws stay in `src/lib/`. The language in `src/totum/` gains only words that many laws need.
+- The package keeps the name Totum.
 
 ## Consequences
 

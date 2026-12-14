@@ -1,6 +1,6 @@
 """Where a reversible reaction settles."""
 
-from chemlean import *
+from totum import *
 
 _thermodynamics = use("thermodynamics")
 _STANDARD = quantity("1 mol/L")

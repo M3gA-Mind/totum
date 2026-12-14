@@ -10,7 +10,7 @@ A CRN is a finite set of species and reactions such as `A + B → 2C`. It can be
 
 | Reading | State | Step | Used by |
 | --- | --- | --- | --- |
-| Rate-free (Petri net) | whole counts | any applicable reaction fires | reachability, population protocols, Chemlean's `simulate` |
+| Rate-free (Petri net) | whole counts | any applicable reaction fires | reachability, population protocols, Totum's `simulate` |
 | Stochastic (CTMC) | whole counts | reaction `j` fires at rate `k_j` times a count product | Gillespie's SSA, PRISM |
 | Deterministic (mass action) | real concentrations | polynomial ODE | Catalyst, CRN++, most of systems biology |
 
@@ -84,9 +84,9 @@ leave the unit interval", repaired with a saturating filter
 ([Chen, Huang et al. 2026](https://arxiv.org/abs/2607.13531)). Ripple was written mainly by AI
 agents; its authors report this as a feature (reproducible workflow). I did not build it.
 
-### What this means for Chemlean
+### What this means for Totum
 
-- Rate-free theorems are the strongest and cheapest kind. Chemlean already has a rate-free
+- Rate-free theorems are the strongest and cheapest kind. Totum already has a rate-free
   semantics.
 - A language that promises "the answer, whatever the rates" can only promise piecewise linear
   answers. It can check the noncompetitive condition syntactically.
@@ -246,8 +246,8 @@ results about P systems say little about real chemistry.
   documented Python scripting library, and a human-readable file format, so designs are
   programs.
 
-For Chemlean these matter mainly as a contrast: they describe *geometry and binding*, which
-Chemlean's species lack. The kinetic tile model is a CRN over assemblies; the abstract one is
+For Totum these matter mainly as a contrast: they describe *geometry and binding*, which
+Totum's species lack. The kinetic tile model is a CRN over assemblies; the abstract one is
 not about rates at all.
 
 ## Sources

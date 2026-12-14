@@ -11,7 +11,7 @@ and the total angular momentum with spin.
 
 from itertools import pairwise as _pairwise
 
-from chemlean import *
+from totum import *
 
 _angular = "spdfghij"
 _binding = use("binding")

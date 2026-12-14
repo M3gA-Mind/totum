@@ -7,7 +7,7 @@ each other (Smoluchowski). `kinetics` has the Arrhenius equation that these refi
 `statistical_mechanics` the counting that they use.
 """
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _R, _k, _h = _constants.gas_constant, _constants.boltzmann, _constants.planck

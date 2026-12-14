@@ -22,8 +22,8 @@ Nothing here says what a flask will do or how much it yields.
 
 from random import Random as _Random
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 

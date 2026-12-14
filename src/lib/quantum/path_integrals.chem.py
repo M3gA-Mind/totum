@@ -10,8 +10,8 @@ Lengths, times, and energies are such that hbar and the mass are 1.
 from itertools import pairwise as _pairwise
 from itertools import product as _product
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _calculus = use("calculus")
 _m = use("matrices")

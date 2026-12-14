@@ -5,7 +5,7 @@ its mirror image does not happen in nature. At low energy it is a contact betwee
 particles with one strength, the Fermi constant. `electroweak` says what lies behind it.
 """
 
-from chemlean import *
+from totum import *
 
 _beta = use("beta_spectrum")
 _constants = use("constants")

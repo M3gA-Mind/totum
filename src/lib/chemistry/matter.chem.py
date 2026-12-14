@@ -1,6 +1,6 @@
 """Matter: moles, mass, and the number of particles."""
 
-from chemlean import *
+from totum import *
 
 constants = use("constants")
 _isotopes = use("isotopes")

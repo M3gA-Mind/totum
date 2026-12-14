@@ -9,11 +9,11 @@ from typing import Any
 
 import pytest
 
-from chemlean import certificates
-from chemlean.checker import check
-from chemlean.evidence import gather
-from chemlean.prover import nothing_given
-from chemlean.witness import Book
+from totum import certificates
+from totum.checker import check
+from totum.evidence import gather
+from totum.prover import nothing_given
+from totum.witness import Book
 
 
 @pytest.fixture(autouse=True)
@@ -24,7 +24,7 @@ def _inside_a_claim(request: pytest.FixtureRequest) -> Iterator[None]:
 
 
 HEAD = """
-from chemlean import *
+from totum import *
 a, b, c, d, e, f, g, h = (unknown(n) for n in "abcdefgh")
 X, Y = unknown("X", above=0), unknown("Y", above=0)
 """

@@ -69,7 +69,7 @@ force fields are "wholly unreliable for conformer screening".
 | Full CI | exact answer in a basis; benchmarks | exponential ([Hermann, Schätzle, Noé 2020](https://doi.org/10.1038/s41557-020-0544-y)) | exact within the basis | yes |
 | Neural wave functions (FermiNet, PauliNet) | strongly correlated small systems | polynomial, large prefactor | FermiNet beat CCSD(T) on N2 and hydrogen-chain dissociation, per the authors ([Pfau et al. 2020](https://doi.org/10.1103/PhysRevResearch.2.033429)) | yes (variational Monte Carlo) |
 
-"Variational" matters for Chemlean. A variational method returns an energy that is an upper
+"Variational" matters for Totum. A variational method returns an energy that is an upper
 bound on the exact energy of its model, whatever the error. Coupled cluster, perturbation
 theory and approximate DFT have no such property: their error can have either sign. See
 [error-bounds.md](error-bounds.md#the-variational-principle-and-its-limits).

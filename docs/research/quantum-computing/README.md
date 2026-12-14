@@ -1,7 +1,7 @@
 # Quantum programming and quantum simulation languages
 
 What thirty years of languages for quantum computers teach a language that describes nature.
-Chemlean already writes `amplitude`, `phase` and `sample`, and its library has programs on
+Totum already writes `amplitude`, `phase` and `sample`, and its library has programs on
 [superposition](../../../src/lib/quantum/superposition.chem.py) and
 [spin](../../../src/lib/quantum/spin.chem.py), where a state is a dictionary from outcomes to
 amplitudes. This page asks what states, operators, measurement and Hamiltonians should look
@@ -18,7 +18,7 @@ the circuit SDKs, IRs, linear types, verification), [`simulation-and-exactness.m
 - **Most amplitudes in practice are exact algebraic numbers.** A unitary can be built exactly
   from Clifford+T gates (with one spare qubit) if and only if its entries lie in the ring
   Z[1/√2, i] ([Giles and Selinger 2013](https://doi.org/10.1103/PhysRevA.87.032332)).
-  Chemlean computes `1/sqrt(2)` as a bounded decimal, so its interferometer and Bell theorems
+  Totum computes `1/sqrt(2)` as a bounded decimal, so its interferometer and Bell theorems
   can only say `agrees`. An exact cyclotomic number type would make them exact equalities,
   with no new dependency.
 - **The useful split is "cheap structure or not".** Clifford circuits are simulated exactly
@@ -34,13 +34,13 @@ the circuit SDKs, IRs, linear types, verification), [`simulation-and-exactness.m
   Guppy reject copying a qubit at compile time; Quipper, embedded in Haskell, could not
   ([Rios and Selinger 2018](https://doi.org/10.4204/EPTCS.266.11)), and Q# still cannot
   ([arXiv:2206.03532](https://arxiv.org/abs/2206.03532)). Copying a description of a state
-  is not cloning a state, so Chemlean needs linear types only if it writes programs for
+  is not cloning a state, so Totum needs linear types only if it writes programs for
   hardware.
 - **Checking beats trusting.** VOQC is a circuit optimizer proved correct in Coq
   ([Hietala et al. 2021](https://doi.org/10.1145/3434318)); Giallar verified 44 of 56 Qiskit
   passes and found three bugs ([Tao et al. 2022](https://doi.org/10.1145/3519939.3523431)).
 - **OpenQASM 3 is the one export format worth supporting.** Most toolchains read or write
-  it, it keeps angles symbolic (`pi/4`), and Chemlean could emit it with no dependency.
+  it, it keeps angles symbolic (`pi/4`), and Totum could emit it with no dependency.
   Pulse formats are too unstable: IBM removed pulse access from its machines and Qiskit in
   2025.
 - **Chemistry on quantum computers is still a resource estimate, not a result.** The FeMoco
@@ -188,7 +188,7 @@ def teleport(src: qubit @ owned, tgt: qubit) -> None:
 exactly once.
 
 **Right.** It shows that an embedded Python language can still have its own static checks
-if it reads the source rather than running it, which is close to what Chemlean's checker
+if it reads the source rather than running it, which is close to what Totum's checker
 already does when it rejects float literals before running a program.
 
 **Stopped.** It is a programming language for Quantinuum's machines, not a description of
@@ -201,7 +201,7 @@ matrix, and it still matched unverified optimizers of its day
 ([Hietala et al. 2021](https://doi.org/10.1145/3434318)). Giallar verified 44 of 56 Qiskit
 passes with no manual proofs and found three real bugs; it could not verify approximate
 synthesis, because nothing specified the error bound
-([Tao et al. 2022](https://doi.org/10.1145/3519939.3523431)). Chemlean's bounded quantities
+([Tao et al. 2022](https://doi.org/10.1145/3519939.3523431)). Totum's bounded quantities
 are that missing specification. All of these need Coq or an SMT solver. Details, CoqQ,
 Qbricks and Quantum Hoare logic are in [`history-and-types.md`](history-and-types.md).
 
@@ -320,7 +320,7 @@ the fermion-to-qubit mapping has a checkable property: it preserves the spectrum
 **Stopped.** Coefficients are floats (`3.17`, `1. + 2.j`), and the spectrum is computed in
 floating point. Nothing records where a coefficient came from or how accurate it is.
 
-## What Chemlean should take
+## What Totum should take
 
 Every syntax sketch below is a proposal, not a feature. None exists today.
 
@@ -332,7 +332,7 @@ The text below is the proposal as it was made.*
 Evidence: Clifford+T unitaries are exactly the unitaries over Z[1/√2, i]
 ([Giles and Selinger 2013](https://doi.org/10.1103/PhysRevA.87.032332)); the π/4 fragment
 of ZX represents exactly the matrices over a finite extension of the dyadic rationals
-([Jeandel et al. 2018](https://doi.org/10.1145/3209108.3209131)). Today Chemlean's
+([Jeandel et al. 2018](https://doi.org/10.1145/3209108.3209131)). Today Totum's
 [spin program](../../../src/lib/quantum/spin.chem.py) proves the Tsirelson bound with
 `agrees(abs(total), 2 * sqrt(2))`, and the interferometer's dark detector with `agrees(0, ...)`.
 Both are exact facts that bounded arithmetic can only fail to refute.
@@ -360,7 +360,7 @@ Evidence: every simulation language in this review (SimuQ, OpenFermion, QuTiP) m
 operator the value and the basis a set of labels; the `superposition` program already uses
 dictionaries from outcomes to amplitudes. Keep that: it is readable and it names outcomes.
 
-Proposal, in `src/lib/` before `src/chemlean/` (as the project rules ask):
+Proposal, in `src/lib/` before `src/totum/` (as the project rules ask):
 
 ```python
 # Proposal, not a feature.
@@ -413,16 +413,16 @@ symbolic. Pulse formats are vendor-specific and IBM has already withdrawn its ow
 Proposal: an optional `to_openqasm(circuit)` that emits text for circuits whose gates are in
 a named set with exact angles (multiples of π/4, or rational multiples of π), and rejects
 anything else. Text output needs no dependency. Check round trips exactly: the exported
-circuit's matrix, recomputed in the exact ring, equals the source's. That is Chemlean's
+circuit's matrix, recomputed in the exact ring, equals the source's. That is Totum's
 "do not trust the solver" rule applied to a compiler, in the style of Giallar and VOQC.
 
 ### What not to copy
 
 - **Floating-point amplitudes**, which every mainstream SDK uses.
 - **Probabilistic equivalence checks as proof.** QUESO's filter is right with high
-  probability; a Chemlean theorem must be checked exactly, or labelled a test.
+  probability; a Totum theorem must be checked exactly, or labelled a test.
 - **Linear types for descriptions.** A State value is mathematics; reusing it is not
-  cloning. Linear types (QPL, Guppy) matter only if Chemlean writes programs that run on
+  cloning. Linear types (QPL, Guppy) matter only if Totum writes programs that run on
   qubits. If it ever does, Guppy shows the check can be a static pass over the source, which
   fits ADR 0002 better than relying on Python's types, the trap Quipper fell into.
 - **Pulse-level and vendor formats**, except as plug-ins: they change faster than a language.

@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, agrees, amplitude, exact, measured, pi, quantity, sqrt, turn, use
+from totum import ChemError, agrees, amplitude, exact, measured, pi, quantity, sqrt, turn, use
 
 HALF = exact("1/2")
 NM = quantity("1 nm")

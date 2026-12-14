@@ -9,7 +9,7 @@ is what makes a numerical path, or a path with an error, a proof about the real 
 [`nearby_motions_drift_apart.chem.py`](../../examples/nearby_motions_drift_apart.chem.py) has the whole proof.
 
 ```python
-from chemlean import *
+from totum import *
 
 x, y, push, small = unknown("x"), unknown("y"), unknown("d"), unknown("s")
 start, growth, added = unknown("a"), unknown("E"), unknown("W")

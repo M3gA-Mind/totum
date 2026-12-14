@@ -71,9 +71,9 @@ Quipper has no formal semantics; its behavior is only defined by its implementat
 stand-alone fragment with a categorical model that distinguishes parameters, known when the
 circuit is generated, from state, known when it runs.
 
-**Lesson for Chemlean.** An embedded language inherits its host's type system. Chemlean is
+**Lesson for Totum.** An embedded language inherits its host's type system. Totum is
 embedded in Python on purpose ([ADR 0002](../../adr/0002-embed-the-language-in-python.md)),
-so any guarantee Python cannot express has to come from Chemlean's own checker, not from
+so any guarantee Python cannot express has to come from Totum's own checker, not from
 Python's types.
 
 ### LIQUi|> (2014)
@@ -117,7 +117,7 @@ user, and Hamiltonian simulation in the same system as circuits.
   exactly one edge, "treating qubit as a linear type", and that rule is re-checked between
   optimisation passes ([HUGR 2025](https://arxiv.org/abs/2510.11420)).
 
-These matter to Chemlean only if it someday compiles to hardware. The idea worth keeping is
+These matter to Totum only if it someday compiles to hardware. The idea worth keeping is
 the value-semantics view: a gate takes a qubit value and returns a new one, which makes
 linearity a property of the data-flow graph.
 
@@ -147,17 +147,17 @@ escape for indexing, and the paper says so.
 The no-cloning theorem forbids a physical operation that maps every state ψ to ψ ⊗ ψ. A
 type system enforces it by refusing to use a qubit variable twice. That protects programs
 that act on physical qubits. It does not apply to a value that describes a state: writing
-`plus` twice in a Chemlean theorem builds two descriptions, which nature allows.
+`plus` twice in a Totum theorem builds two descriptions, which nature allows.
 
-So for Chemlean:
+So for Totum:
 
 - States, operators and Hamiltonians, as library values, are ordinary immutable values.
 - The no-cloning theorem itself belongs in the library as a law with a theorem, checkable
   exactly on one qubit: no linear map sends both |0> and |+> to |00> and |++>, since
   linearity applied to |+> = (|0> + |1>)/√2 gives (|00> + |11>)/√2, which is not |++>. This
   is the textbook argument, written here as an illustration, not taken from a source above.
-- If Chemlean ever adds a circuit subset meant for hardware, linearity should be checked by
-  its own checker reading the source, as Guppy does, and as Chemlean's checker already reads
+- If Totum ever adds a circuit subset meant for hardware, linearity should be checked by
+  its own checker reading the source, as Guppy does, and as Totum's checker already reads
   source to reject float literals. Python's types cannot do it, as Quipper showed.
 
 ## Verified languages and program logics
@@ -227,13 +227,13 @@ Dirac notation, and proofs can use local and parallel reasoning
 ### What the verified languages teach
 
 - **Exact semantics first.** Every one of them fixes a precise mathematical meaning
-  (matrices, superoperators, path sums) and proves programs against it. Chemlean's exact
+  (matrices, superoperators, path sums) and proves programs against it. Totum's exact
   amplitudes would give it the same footing without a proof assistant, for concrete cases.
 - **Approximation is the gap.** Giallar's unverifiable pass is the one that approximates.
   A rewrite that is correct "within ε" needs ε as part of the value, which is what
-  Chemlean's `Quantity` bound is.
-- **Concrete checks are cheaper than proofs, and Chemlean already relies on them.** ADR 0002
-  records that Chemlean has no proof kernel and that theorems cover the concrete cases they
+  Totum's `Quantity` bound is.
+- **Concrete checks are cheaper than proofs, and Totum already relies on them.** ADR 0002
+  records that Totum has no proof kernel and that theorems cover the concrete cases they
   compute. Translation validation (compute both sides exactly and compare) is the
   verification style that fits.
 

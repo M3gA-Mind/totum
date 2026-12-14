@@ -51,7 +51,7 @@ One file per area. Tests are deterministic and offline.
 From the repository root:
 
 ```sh
-uv run pytest --cov=chemlean                                   # everything, with coverage
+uv run pytest --cov=totum                                   # everything, with coverage
 uv run pytest tests/test_graphs.py                             # one file
 uv run pytest tests/test_graphs.py::test_the_order_of_atoms_never_matters  # one test
 ```

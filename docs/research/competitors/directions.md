@@ -1,4 +1,4 @@
-# Where Chemlean could discover something
+# Where Totum could discover something
 
 Part of [the competitor analysis](README.md). Seven ideas, ranked by the chance of something new, and
 what has to exist first. All of this is a proposal. Nothing here is built, apart from the record, the search of idea 2,
@@ -66,7 +66,7 @@ The first control works today. This program starts three bodies on the figure-ei
 exist [in 2000](https://arxiv.org/abs/math/0011268):
 
 ```python
-from chemlean import *
+from totum import *
 
 _bodies = use("moving_bodies")
 _forces = use("interacting_bodies")
@@ -156,7 +156,7 @@ Newton fail. **Each reduction should first say which failures its raw physics ca
 
 - **Space.** Pairs of laws about the same things, where neither applies, or both apply and disagree.
 - **Interesting.** A wide seam with no deeper program for it.
-- **Judge.** Raw physics where there is some. Otherwise the seam is recorded as open *in Chemlean*.
+- **Judge.** Raw physics where there is some. Otherwise the seam is recorded as open *in Totum*.
 - **First try.** `rayleigh` holds for specks much smaller than a wave of light, and `thin_lens` for openings much
   larger. Between them lies a theory from 1908, by Mie, that the library lacks.
 - **Scale.** Pairs are independent, and agents can search the literature for each.
@@ -196,7 +196,7 @@ coincidences. It is useful as the shuffled control for the others.
 ## How it scales
 
 1. **Propose anywhere.** Many machines and agents, with any tool and with floats. Each gets its own odd constraint.
-2. **Decide in one way.** Chemlean checks every candidate. It is slow, and it sees only what passed a quick filter.
+2. **Decide in one way.** Totum checks every candidate. It is slow, and it sees only what passed a quick filter.
 3. **Write to one record**, with failures, so that no one repeats them.
 4. **Try to break it.** Other machines do nothing but look for counterexamples to what was accepted.
 5. **Look it up last.** Searching the literature was the [hardest part](https://math.berkeley.edu/~fengt/Erdos.pdf) for
@@ -220,4 +220,4 @@ Each needs its own decision, and a new word of the language needs a row in
 Orbits: [Šuvakov and Dmitrašinović](https://arxiv.org/abs/1303.0181), [Li and Liao](https://arxiv.org/abs/1705.00527),
 [Li, Jing, and Liao](https://arxiv.org/abs/1709.04775), and [Chenciner and Montgomery](https://arxiv.org/abs/math/0011268).
 We read these as abstracts. Graphs: [the theorem on middle levels](https://arxiv.org/html/2502.13139v2). The trials ran
-on 2026-12-10, and only the figure-eight is a Chemlean program.
+on 2026-12-10, and only the figure-eight is a Totum program.

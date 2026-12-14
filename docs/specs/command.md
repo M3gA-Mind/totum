@@ -2,12 +2,12 @@
 
 - **Status:** Implemented
 
-`chemlean` checks programs. It runs each one, says what is false or wrong in it and on which line, and then
+`totum` checks programs. It runs each one, says what is false or wrong in it and on which line, and then
 starts it from its `@main`. This page is about the command and its options, and about how the Python in a
 program differs from Python elsewhere.
 
 ```sh
-chemlean burn.chem.py
+totum burn.chem.py
 ```
 
 ```text
@@ -16,11 +16,11 @@ burn.chem.py: ok (1 assertions, 1 theorems)
 ```
 
 The first line is what the program printed from its `@main`. The second is what the command says of it.
-`python -m chemlean` is the same command, and `uvx chemlean` runs it without installing anything.
+`python -m totum` is the same command, and `uvx totum` runs it without installing anything.
 
 ## What it does
 
-`chemlean PATH...` takes programs and folders. A folder stands for every `*.chem.py` file in it, at any depth,
+`totum PATH...` takes programs and folders. A folder stands for every `*.chem.py` file in it, at any depth,
 in the order of their names. For each program:
 
 1. It reads the file. A rounded number in it, or a misplaced `@main`, stops here, before anything runs.
@@ -57,7 +57,7 @@ wrong.chem.py:5: error: NameError: name 'watr' is not defined
 ```
 
 Here two assertions were false, and then line 5 stopped the program. An assertion on line 6 was never tried.
-A message of Chemlean's own stands alone. Any other error of Python has its name in front, as `NameError`
+A message of Totum's own stands alone. Any other error of Python has its name in front, as `NameError`
 does.
 
 | Exit code | When |
@@ -84,7 +84,7 @@ Every option goes with any other, and before or after the paths.
 | `--proofs FILE` | writes each proof about every case to `FILE`, and checks them all again from that file |
 
 The first three and `--sorries` only say more. `--frozen`, `--no-sorry`, and `--proofs` can make the command
-exit with 1. CI runs `chemlean --no-sorry --proofs proofs.json src/lib examples`.
+exit with 1. CI runs `totum --no-sorry --proofs proofs.json src/lib examples`.
 
 `--evidence` lists every claim, with those that rest on nothing more:
 
@@ -135,11 +135,11 @@ numbers have no proof to write, and are not counted.
 
 ## Python in a program
 
-A program is Python, so functions, loops, classes, and the standard library all work. Chemlean changes what
+A program is Python, so functions, loops, classes, and the standard library all work. Totum changes what
 would let a rounded number decide a claim:
 
 ```python
-from chemlean import *
+from totum import *
 
 assert 1 / 10 + 2 / 10 == 3 / 10
 assert 10**-1 == 1 / 10
@@ -169,10 +169,10 @@ In Python alone the first line is false, because `1 / 10` is rounded there.
 A float that reaches a comparison gets this message, whichever way it was made:
 
 ```text
-2.0000000000000004 is a rounded float, so it cannot be compared; use exact(...), or the functions that come with Chemlean
+2.0000000000000004 is a rounded float, so it cannot be compared; use exact(...), or the functions that come with Totum
 ```
 
-`sqrt`, `exp`, `log`, `sin`, `cos`, and `pi` come with Chemlean. Each gives a quantity with a bound on its
+`sqrt`, `exp`, `log`, `sin`, `cos`, and `pi` come with Totum. Each gives a quantity with a bound on its
 error, and never a float. [Error bounds](language.md#error-bounds) says how those compare.
 
 ## Limits

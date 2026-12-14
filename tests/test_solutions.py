@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, exact, quantity, use
+from totum import ChemError, exact, quantity, use
 
 K = quantity("1 K")
 
@@ -160,7 +160,7 @@ def test_solubility_finds_constants_far_below_and_above_one() -> None:
 
 def _silver_chloride_in_salt(extra: str) -> tuple[Any, ...]:
     """Silver chloride dissolving in a solution of KBr that sets the ionic strength."""
-    from chemlean import Ag, Br, Cl, K, ion, molecule, reaction
+    from totum import Ag, Br, Cl, K, ion, molecule, reaction
 
     chloride, silver = ion(Cl, -1), ion(Ag, 1)
     salt = molecule(Ag + Cl)

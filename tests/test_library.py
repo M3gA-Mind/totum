@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     Fe,
     H,
@@ -24,11 +24,11 @@ from chemlean import (
     reaction,
     use,
 )
-from chemlean.checker import check_file
-from chemlean.cli import main
-from chemlean.library import LIBRARY, check_once
+from totum.checker import check_file
+from totum.cli import main
+from totum.library import LIBRARY, check_once
 
-HEADER = "from chemlean import *\n"
+HEADER = "from totum import *\n"
 
 
 @pytest.mark.xdist_group("library")

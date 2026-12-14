@@ -10,7 +10,7 @@ values that the Particle Data Group lists.
 
 from itertools import pairwise as _pairwise
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _c = _constants.speed_of_light

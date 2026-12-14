@@ -5,7 +5,7 @@
   version of the search is [`counting_levels`](../../../examples/counting_levels.chem.py), with its
   [record](../../../examples/counting_levels.jsonl)
 
-This is idea 2 of [where Chemlean could discover something](../competitors/directions.md#2-conjectures-about-molecules-as-graphs):
+This is idea 2 of [where Totum could discover something](../competitors/directions.md#2-conjectures-about-molecules-as-graphs):
 let a program guess laws about flat carbon molecules, hunt for what breaks them, and prove what is left.
 
 ## Conclusions
@@ -77,7 +77,7 @@ These five held through all of the hunt. They may be false.
 7. **Prove.** The agent tried the shortest, and stopped after six laws. About 200 others are left. Nobody tried to prove them, or looked them
    up, and some follow from the six.
 
-The first four steps used floats, and they only propose. Chemlean counts levels exactly, on 54 molecules in the record and 50 in the
+The first four steps used floats, and they only propose. Totum counts levels exactly, on 54 molecules in the record and 50 in the
 library. The programs for the large search are not in this repository, since they need numpy and nauty. Steps 1 to 5 take a few
 minutes on a large machine.
 

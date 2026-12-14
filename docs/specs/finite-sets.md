@@ -5,7 +5,7 @@ A set of costs that is written out has a least member. The language had no word 
 `greatest` say it, and `certificates.py` checks it again.
 
 ```python
-from chemlean import *
+from totum import *
 
 a, b, c, d = unknown("a"), unknown("b"), unknown("c"), unknown("d")
 
@@ -93,5 +93,5 @@ has the argument for `lower`.
   costs is up to the reader.
 
 The rules are checked by `_read_least`, `Run._least`, and `Run._lower` in
-[`certificates.py`](../../src/chemlean/certificates.py), and [the checker's page](certificates.md) says what the
+[`certificates.py`](../../src/totum/certificates.py), and [the checker's page](certificates.md) says what the
 file holds.

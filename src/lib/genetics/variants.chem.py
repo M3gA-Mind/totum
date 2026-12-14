@@ -20,7 +20,7 @@ other, such as rs334 (T and A), where the two strands cannot be told apart.
 
 from textwrap import wrap as _wrap
 
-from chemlean import *
+from totum import *
 
 _code = use("genetic_code")
 _amino_acids = use("amino_acids")

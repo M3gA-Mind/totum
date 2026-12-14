@@ -1,6 +1,6 @@
 """A pendulum, moved step by step under gravity, against the formulas for its period."""
 
-from chemlean import *
+from totum import *
 
 gravity = use("constants").standard_gravity
 mechanics = use("mechanics")

@@ -15,7 +15,7 @@ bonds between two cysteines, which give off two hydrogens each, groups added to 
 from it.
 """
 
-from chemlean import *
+from totum import *
 
 # One letter for each amino acid: its three letters, its drawing, and the formula PubChem gives.
 amino_acids = {

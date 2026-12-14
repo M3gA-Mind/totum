@@ -10,13 +10,13 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, certificates, cos, enclosure, sin, unknown
-from chemlean.checker import Result, check
-from chemlean.witness import Book
+from totum import ChemError, certificates, cos, enclosure, sin, unknown
+from totum.checker import Result, check
+from totum.witness import Book
 
 x, v = unknown("x"), unknown("v")
 HEAD = """
-from chemlean import *
+from totum import *
 x, v, a = unknown("x"), unknown("v"), unknown("a")
 SPRING = [(x, v), (v, -x)]
 """

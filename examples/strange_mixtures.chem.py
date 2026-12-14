@@ -1,4 +1,4 @@
-"""Mix things that nobody told Chemlean about, and see what it predicts.
+"""Mix things that nobody told Totum about, and see what it predicts.
 
 Nothing here looks a reaction up. `mix` takes the atoms that go in, tries every mixture of the
 molecules on a shelf that has the same atoms, and picks the one with the strongest bonds. Change
@@ -18,7 +18,7 @@ If a molecule on the shelf has a bond whose energy is not listed, `mix` names it
 from functools import cache
 from math import ceil
 
-from chemlean import *
+from totum import *
 
 bonds = use("molecules")
 heats = use("thermodynamics")

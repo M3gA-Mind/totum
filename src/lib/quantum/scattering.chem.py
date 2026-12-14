@@ -10,8 +10,8 @@ A phase shift is given as its tangent. The raw steps are exact arithmetic cut in
 their bounds do not cover the size of the steps.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _hbar = _constants.reduced_planck

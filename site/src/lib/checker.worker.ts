@@ -1,4 +1,4 @@
-/** Runs Chemlean itself in the browser, on Python compiled to WebAssembly. */
+/** Runs Totum itself in the browser, on Python compiled to WebAssembly. */
 
 import driver from "./driver.py?raw"
 
@@ -19,14 +19,14 @@ async function start() {
     import(/* @vite-ignore */ address) as Promise<{
       loadPyodide(options: { indexURL: string }): Promise<Python>
     }>,
-    fetch(`${base}chemlean.json`).then((response) => {
+    fetch(`${base}totum.json`).then((response) => {
       if (!response.ok) throw new Error("the checker could not be downloaded")
       return response.json() as Promise<Record<string, string>>
     }),
   ])
   const python = await loadPyodide({ indexURL: `${base}pyodide/` })
   for (const [path, source] of Object.entries(files)) {
-    const file = `/chemlean/${path}`
+    const file = `/totum/${path}`
     python.FS.mkdirTree(file.slice(0, file.lastIndexOf("/")))
     python.FS.writeFile(file, source)
   }

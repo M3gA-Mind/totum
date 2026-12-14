@@ -11,7 +11,7 @@ matrices (Jordan and Wigner). That is how a quantum computer holds electrons.
 from itertools import permutations as _permutations
 from itertools import product as _product
 
-from chemlean import *
+from totum import *
 
 _identical = use("identical_particles")
 _ladder = use("ladder_states")

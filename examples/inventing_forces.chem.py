@@ -6,7 +6,7 @@ force can have for its parts. Random forces agreed with the first ones, and it t
 the forces here that break them. The story is told in `docs/research/invented-forces`.
 """
 
-from chemlean import *
+from totum import *
 
 _invented = use("invented_forces")
 _force = _invented.force

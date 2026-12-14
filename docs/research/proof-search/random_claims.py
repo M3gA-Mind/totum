@@ -18,10 +18,10 @@ import signal
 import time
 from fractions import Fraction
 
-from chemlean import given, show, unknown
-from chemlean.errors import ChemError
-from chemlean.evidence import gather
-from chemlean.prover import nothing_given
+from totum import given, show, unknown
+from totum.errors import ChemError
+from totum.evidence import gather
+from totum.prover import nothing_given
 
 NAMES = ["x", "y", "z"]
 UNKNOWNS = {name: unknown(name) for name in NAMES}

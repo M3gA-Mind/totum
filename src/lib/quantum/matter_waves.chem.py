@@ -1,6 +1,6 @@
 """Moving particles as waves (de Broglie), for particles that are not made or destroyed."""
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _particles = use("particles")

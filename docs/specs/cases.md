@@ -6,7 +6,7 @@ true in some cases only. In a theorem, an `if` does not stop there. It takes cas
 Some things are so for one reason where `x > 0`, and for another where it is not. Write the `if`:
 
 ```python
-from chemlean import *
+from totum import *
 
 x = unknown("x")
 
@@ -20,7 +20,7 @@ def a_size_is_the_number_or_its_opposite():
 
 `x > 0` is true in some cases only. So the theorem is run twice: once with `x > 0` given, and once with `x <= 0`
 given. Each run is a *path*, named by the sides that it took, and the theorem has to hold on each. Every case is on
-one of them. `chemlean --evidence` lists the paths:
+one of them. `totum --evidence` lists the paths:
 
 ```text
   theorem 'a_size_is_the_number_or_its_opposite': rests on nothing but its own numbers
@@ -43,7 +43,7 @@ one of them. `chemlean --evidence` lists the paths:
 its own. Other theorems can then build on it:
 
 ```python
-from chemlean import *
+from totum import *
 
 x, y = unknown("x"), unknown("y")
 

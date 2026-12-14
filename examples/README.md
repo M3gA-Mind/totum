@@ -4,8 +4,8 @@ Complete programs, checked in CI. Start with `combustion.chem.py`: it is the sho
 the language.
 
 ```sh
-uv run chemlean examples/combustion.chem.py   # check one program, then run its @main
-uv run chemlean examples                      # check them all
+uv run totum examples/combustion.chem.py   # check one program, then run its @main
+uv run totum examples                      # check them all
 ```
 
 Each program starts from its `@main` function, which is called last, and only if every
@@ -18,7 +18,7 @@ program and fails if that comment is out of date.
 | [`bigger_term_by_term.chem.py`](bigger_term_by_term.chem.py) | Claims that one side is larger than the other because each part of it is: two sums each cubed, and a quotient of products. |
 | [`by_cases.chem.py`](by_cases.chem.py) | Proofs with an `if` on unknown numbers: a rope that only pulls, the larger of two lengths, and a push forwards or backwards. Each is shown on every path. |
 | [`carbon_monoxide_and_steam.chem.py`](carbon_monoxide_and_steam.chem.py) | A reaction that average bonds get wrong, worked out from electrons. Takes several minutes. |
-| [`combustion.chem.py`](combustion.chem.py) | Burning methane. Check this with `uv run chemlean examples/combustion.chem.py`. |
+| [`combustion.chem.py`](combustion.chem.py) | Burning methane. Check this with `uv run totum examples/combustion.chem.py`. |
 | [`benzene.chem.py`](benzene.chem.py) | How much stronger benzene is than its bonds, from its nuclei and electrons. Takes about a minute. |
 | [`bouncing_ball.chem.py`](bouncing_ball.chem.py) | A ball that bounces is never above where it was dropped: a proof through every flight and every bounce. |
 | [`bounces_add_up.chem.py`](bounces_add_up.chem.py) | A ball that bounces for ever travels a finite way: three inductions, one resting on the other two, for every bounce. |
@@ -41,7 +41,7 @@ program and fails if that comment is out of date.
 | [`nearby_motions_drift_apart.chem.py`](nearby_motions_drift_apart.chem.py) | Two paths of one law, one of them pushed a little: Gronwall's inequality bounds how far apart they get, with and without the exponential. |
 | [`the_limit_of_a_row.chem.py`](the_limit_of_a_row.chem.py) | Two numbers that are within `first / 2^n` of each other for each n are the same: a claim for each n, shown with one n that is large enough. |
 | [`sliding_puck.chem.py`](sliding_puck.chem.py) | A puck on ice that nobody has measured: its speed settles at some number, and unless that is zero, it passes every mark. |
-| [`strange_mixtures.chem.py`](strange_mixtures.chem.py) | Mixing things nobody told Chemlean about: what it predicts from bond energies, and where it is wrong. Change its last lines to try your own. |
+| [`strange_mixtures.chem.py`](strange_mixtures.chem.py) | Mixing things nobody told Totum about: what it predicts from bond energies, and where it is wrong. Change its last lines to try your own. |
 | [`why_methane_condenses.chem.py`](why_methane_condenses.chem.py) | What holds molecules together that have no charge, no dipole, and no hydrogen bond. Takes about four minutes. |
 | [`world_in_time.chem.py`](world_in_time.chem.py) | Sand sinks through whirling water, followed through time and back to the start. |
 

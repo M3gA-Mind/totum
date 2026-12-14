@@ -30,7 +30,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 ## How to check
 
 ```sh
-uv run chemlean src/lib/bulk
+uv run totum src/lib/bulk
 ```
 
 Library programs print nothing and have no `@main`. They are used by other programs with

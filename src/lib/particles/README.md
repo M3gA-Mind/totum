@@ -15,7 +15,7 @@ The Standard Model: quarks, leptons, force carriers, and the hadrons built from 
 ## How to check
 
 ```sh
-uv run chemlean src/lib/particles
+uv run totum src/lib/particles
 ```
 
 Library programs print nothing and have no `@main`. They are used by other programs with

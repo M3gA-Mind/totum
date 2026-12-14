@@ -51,7 +51,7 @@ never rose, and in 75 the rate of w^(3/2) was at most 0.64 of the bound here. 51
 and late in the sense of 3, and none of them got away.
 """
 
-from chemlean import *
+from totum import *
 
 # --- 1. How fast r / t changes takes a part of S, the kinetic energy of the places x / t. ---
 
