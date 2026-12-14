@@ -9,7 +9,7 @@
 1. **No, it does not cover everything, and it is still uneven.** The library is strong on particles,
    quantum mechanics, nuclei, relativity, magnetism, and electrons in atoms and small molecules. It was
    weak on ordinary matter, and most of the programs that this audit proposed for that are built now.
-   What remains thinnest is soft matter, polymers, the analysis of mixtures, and fluids with depth.
+   What remains thinnest is soft matter (liquid crystals, gels, glasses, foams), the analysis of mixtures, and fluids with depth.
 2. **Magnetism was half covered, and is now mostly covered.** Fields, the force on a moving charge,
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
@@ -65,7 +65,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains` | critical points in three dimensions, most exponents, why unlike materials share them |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
 | Solids | Part | `solids`, `bands`, `waves_of_atoms`, `electron_gas`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
-| Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
+| Soft matter | Part | `polymers` | liquid crystals, gels, glasses, foams |
 | Plasma | Part | `plasma`, `starlight`, `star_fusion` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
 | Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `starlight`, `compact_stars`, `neutron_stars`, `accretion`, `galaxies`, `distances`, `expansion` | giants, how stars make elements past helium, the crust of a neutron star, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `light_nuclei`, `first_atoms`, `oldest_light`, and the growth of lumps in `galaxies` | the heights of the peaks in the oldest light, inflation |
@@ -92,7 +92,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Ionic and metal solids | Part | `ionic_crystals`, and density from the unit cell in `solids` | salts that are not built like rock salt, alloys, phase diagrams |
 | Metal complexes | Part | `metal_complexes` | the size of the splitting from the electrons, flat and stretched shapes |
 | Organic chemistry | Part | `reaction_kinds`, `carbon_acids`, `carbon_cations`, `competing_products`, `radical_chains`, `closing_rings` | which side a group adds from, sulfur and nitrogen compounds in general, metals that join carbon atoms, planning a synthesis |
-| Polymers | Missing | - | chain length, size of a coil, rubber |
+| Polymers | Part | `polymers` | branched, ring, and copolymer chains, tangled melts, crystallising chains, viscoelasticity, measured spreads of chain length |
 | Nuclear chemistry | Strong | `decay`, `nuclides`, `isotopes` | dose |
 | Analysis | Missing | - | titration curves, separation, mass spectra |
 
@@ -159,7 +159,6 @@ in `decoherence` and `open_systems`, and the layers of a star are in `star_inter
 
 | Program | What it would say | Check against |
 | --- | --- | --- |
-| `polymers` | the size of a chain in a solvent, rubber, how long chains grow | random walks, step by step |
 | `titrations` | several balances at once, acids with more than one proton, titration curves | `acids`, and published curves |
 | `alloys` | phase diagrams of two metals, and why some do not mix | measured melting lines |
 | `heat_and_pressure` | how a balance or a heat of reaction shifts with both (Le Chatelier, Gibbs and Helmholtz) | measured equilibria at several temperatures |
