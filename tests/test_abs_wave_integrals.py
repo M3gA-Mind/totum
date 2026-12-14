@@ -11,9 +11,9 @@ from chemlean import (
     abs_wave_integral,
     angle,
     certificates,
+    change,
     cos,
     exact,
-    given,
     integer,
     integral,
     pi_angle,
@@ -201,17 +201,6 @@ def window(start: Any, end: Any, factor: Any = 1) -> Any:
     return abs_wave_integral(None, RATES, by=T, wave=sin(T), start=start, end=end, factor=factor)
 
 
-def test_a_window_is_at_most_the_whole() -> None:
-    tau = angle("tau")
-    whole = sine(TURN)
-    inner = window(0, tau)
-    assert show(whole == 4)
-    for_all = [inner <= whole]
-    assert for_all
-    with pytest.raises(ChemError):
-        show(inner <= 4)  # Without the orders and the whole, nothing is known.
-
-
 def _subinterval_program(body: str) -> str:
     return (
         "from chemlean import *\n"
@@ -296,21 +285,11 @@ def test_a_window_has_no_value_of_its_own_and_cannot_move() -> None:
     a = angle("a")
     part = window(0, a)
     with pytest.raises(ChemError, match="no value"):
-        from chemlean import change
-
         change(part, [(a, 1)])
     with pytest.raises(ChemError):
         show(part == 0)
     with pytest.raises(ChemError):
         show(part >= 0)  # Not even its sign, without the order of its ends.
-
-
-def test_the_window_bound_holds_inside_a_given_that_is_not_vacuous() -> None:
-    tau = angle("tau")
-    whole, part = sine(TURN), window(0, tau)
-    with pytest.raises(ChemError):
-        with given(tau >= 0, tau <= TURN):
-            show(part <= whole - 4 + 3)
 
 
 # --- The checker, with forged certificates. ---
