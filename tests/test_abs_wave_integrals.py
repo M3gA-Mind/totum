@@ -466,13 +466,13 @@ def test_checker_refuses_a_window_step_whose_orders_are_other_facts() -> None:
     assert "not the order of these ends" in _problems(data)
 
 
-def test_checker_refuses_windows_with_different_factors() -> None:
+def test_checker_refuses_windows_of_different_integrands() -> None:
     data = _written(_BOUND)
-    for statement, n, one in _integrals(data):
+    for _, _, one in _integrals(data):
         if one["opaque"]:
             one["factor"] = [["2", []]]
             one["of"] = [["2", p[1]] for p in one["of"]]
-    assert "different factors" in _problems(data)
+    assert "different integrands" in _problems(data)
 
 
 def test_checker_only_takes_a_factor_that_is_never_below_zero() -> None:
