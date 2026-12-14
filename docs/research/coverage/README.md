@@ -64,7 +64,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides`, `rubbing` | wet or rolling friction; drag by the square of the speed; Hamilton's equations |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides`, `tidal_friction`, `rubbing` | wet or rolling friction; drag by the square of the speed; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `radiating_charges` | insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `opposite_spins`, `remembering_magnets`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
