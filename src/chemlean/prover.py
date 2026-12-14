@@ -3676,8 +3676,9 @@ def hits(
     moment the `clock` is at most the `deadline`. Both are shown at the same moment. The first
     claim of `goal` is `level == 0`, and the second is `deadline - clock >= 0`.
 
-    Both claims after "at the start" are taken from the start and are not assumed: a user of this
-    theorem, such as `joined`, has to show them at the moment where this one begins. As with
+    Both claims after "at the start" are taken from the start and are not assumed by the proof: a
+    user of this theorem, such as `joined`, has to show them at the moment where this one begins.
+    The evidence of a theorem lists them, as the claim rests on them. As with
     `happens`, the motion may end first, and what is in `throughout` is assumed, and not shown. It
     is true at every moment, also at the first one at which `level` is zero, so that the proof can
     rest on `level` having no jump there. This says nothing about what happens after that moment.
