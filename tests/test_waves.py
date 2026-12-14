@@ -18,6 +18,7 @@ from chemlean import (
     pi_angle,
     show,
     sin,
+    sqrt,
     unknown,
     whole_turn,
 )
