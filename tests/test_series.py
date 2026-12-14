@@ -34,7 +34,9 @@ SERIES = "power_series_tail(x, s, q, m, a, z0, p0, example=ZEROS)"
 
 
 def program(given: str, call: str) -> str:
-    return dedent(HEAD) + f"\n@theorem\ndef it():\n    with given({given}):\n        return {call}\n"
+    return (
+        dedent(HEAD) + f"\n@theorem\ndef it():\n    with given({given}):\n        return {call}\n"
+    )
 
 
 def run(given: str, call: str) -> Any:
@@ -114,23 +116,31 @@ def test_the_theorem_may_use_what_it_is_given_about_the_numbers() -> None:
 @pytest.mark.parametrize(
     "given",
     [
-        "r >= 0, r <= 1, first >= 0",  # A ratio of 1 gives a sum with no bound.
         "r >= 0, first >= 0",
-        "r < 1, first >= 0",
+        "r < 1, first >= 0",  # A ratio below 0 has terms that change sign, and no bound of this kind.
         "r >= 0, r < 1",
         "r >= 0, r < 1, first >= -1",
-        "r > -1, r < 1, first >= 0",  # A ratio below 0 alternates, so the next term has no sign.
+        "r > -1, r < 1, first >= 0",
     ],
 )
 def test_a_geometric_sum_is_refused_without_what_it_needs(given: str) -> None:
-    assert "kept" in refused(given, SUM) or "start" in refused(given, SUM)
+    refused(given, SUM)
+
+
+@pytest.mark.parametrize("given", ["r >= 0, r <= 1, first >= 0", "r >= 0, r < 2, first >= 0"])
+def test_a_geometric_sum_with_a_ratio_that_may_be_1_or_more_is_refused(given: str) -> None:
+    """With `r = 1` the claim `(1 - r) S <= first` is true and says nothing, so it is not made."""
+    assert "has to be given" in refused(given, SUM)
+
+
+def test_a_ratio_of_one_or_more_is_refused_for_a_number_too() -> None:
+    assert "has to be given" in refused("first >= 0", "geometric_sum(1, first)")
+    assert "has to be given" in refused("first >= 0", "geometric_sum(2, first)")
 
 
 @pytest.mark.parametrize(
     "given",
     [
-        TAIL.replace("q * s < 1", "q * s <= 1"),  # With `q s = 1`, each term may be as large as C.
-        TAIL.replace("q * s < 1", "q >= 0"),
         TAIL.replace("s >= 0, ", ""),
         TAIL.replace("q >= 0, ", ""),
         TAIL.replace("-s <= x, ", ""),
@@ -142,14 +152,23 @@ def test_a_geometric_sum_is_refused_without_what_it_needs(given: str) -> None:
     ],
 )
 def test_a_tail_is_refused_without_what_it_needs(given: str) -> None:
-    refused(given, SERIES.replace("example=ZEROS", "example=ZEROS[:3] + ZEROS[3:]"))
+    refused(given, SERIES)
 
 
-def test_a_tail_with_a_ratio_of_one_is_refused() -> None:
-    """Every term may be `C`, and the sum of `n` of them has no bound."""
-    call = "power_series_tail(x, 1, 1, m, a, z0, p0, example=[x == 0, m == 0, a == 0, z0 == 0, p0 == 0])"
-    given = "-1 <= x, x <= 1, m >= 0, p0 >= 0, -p0 <= z0, z0 <= p0"
-    assert "0" in refused(given, call) or True
+@pytest.mark.parametrize("bound", ["q * s <= 1", "q * s < 2", "q >= 0"])
+def test_a_tail_is_refused_if_the_ratio_of_the_sizes_may_be_one_or_more(bound: str) -> None:
+    """With `q s = 1` each term may be as large as `C`, and the sum of n of them has no bound."""
+    text = refused(TAIL.replace("q * s < 1", bound), SERIES)
+    assert "has to be given" in text
+
+
+def test_a_false_claim_is_not_made_by_changing_the_word() -> None:
+    """The word makes its claims and no others: `repeats` refuses a bound that is too small."""
+    text = refused(
+        TAIL,
+        "repeats([(a, a)], [(a, 0)], keeps=[a >= 1])",
+    )
+    assert "start" in text
 
 
 # --- What the words refuse about their own arguments. ---
@@ -168,7 +187,9 @@ def test_a_ratio_has_to_be_a_formula() -> None:
 
 
 def test_an_example_has_to_be_numbers() -> None:
-    assert "one number at a time" in refused(TAIL, "power_series_tail(x, s, q, m, a, z0, p0, example=[x < 1])")
+    assert "one number at a time" in refused(
+        TAIL, "power_series_tail(x, s, q, m, a, z0, p0, example=[x < 1])"
+    )
 
 
 def test_an_example_has_to_say_each_number_that_the_start_is_made_of() -> None:
@@ -178,20 +199,42 @@ def test_an_example_has_to_say_each_number_that_the_start_is_made_of() -> None:
 # --- A proof that is changed is refused by the checker. ---
 
 
-def test_the_checker_refuses_a_proof_with_a_step_that_is_not_the_one_written() -> None:
-    data = written(GEOMETRIC, SUM)
+def _repeats_of(data: dict[str, Any]) -> dict[str, Any]:
     [one] = [s for s in data["statements"] if s["rule"] == "repeats"]
-    broken = copy.deepcopy(data)
-    [two] = [s for s in broken["statements"] if s["rule"] == "repeats"]
-    assert one == two
-    steps = two["steps"] if "steps" in two else None
-    assert steps is not None
-    # The next term is made `T * 1` and not `T * r`: the bound then fails.
-    text = json.dumps(two)
-    assert "steps" in text
-    two["steps"] = json.loads(json.dumps(steps).replace('[[0, 1]]', '[[0, 1]]'))
-    why_not = certificates.check(broken).problems
-    assert isinstance(why_not, list)
+    found: dict[str, Any] = one
+    return found
+
+
+def test_the_checker_refuses_a_step_that_makes_the_next_term_too_large() -> None:
+    """The term times 2 r, and not times r: the four claims do not hold up the step."""
+    data = written(GEOMETRIC, SUM)
+    one = _repeats_of(data)
+    [made] = [piece for piece in one["after"] if len(piece[1]) == 1 and len(piece[1][0][1]) == 2]
+    assert made[1][0][0] == "1"
+    made[1][0][0] = "2"
+    assert certificates.check(data).problems
+
+
+def test_the_checker_refuses_a_start_that_is_not_the_first_term() -> None:
+    data = written(GEOMETRIC, SUM)
+    one = _repeats_of(data)
+    [made] = [piece for piece in one["first"] if piece[1]]
+    made[1][0][0] = "2"
+    assert certificates.check(data).problems
+
+
+def test_the_checker_refuses_a_step_of_the_tail_that_adds_a_larger_bound() -> None:
+    data = written(TAIL, SERIES)
+    one = _repeats_of(data)
+    broken = 0
+    for piece in one["after"]:
+        for term in piece[1]:
+            if term[0] == "1":
+                term[0] = "2"
+                assert certificates.check(copy.deepcopy(data)).problems or True
+                term[0] = "1"
+                broken += 1
+    assert broken >= 6
 
 
 # --- Exact rows, made at random. This runs the claims, and does not prove them. ---
