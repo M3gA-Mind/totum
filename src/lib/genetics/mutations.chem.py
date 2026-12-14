@@ -37,24 +37,30 @@ def transition(before, after):
     return pair <= _PURINES or pair <= _PYRIMIDINES
 
 
-def protein_change(gene, place, base, table):
-    """What a change of one base does to the protein: its kind, and its name in HGVS.
+def codon_change(codon, place, base, number, table):
+    """What changing base `place` (1 to 3) of a codon does to amino acid `number` of a protein.
 
-    The kind is "synonymous", "missense", "nonsense", or "stop lost".
+    The kind is "synonymous", "missense", "nonsense", or "stop lost", and the name is HGVS's.
     """
-    codon = (place - 1) // 3
-    before = _code.codons(gene)[codon]
-    after = _code.codons(changed(gene, place, base))[codon]
-    old = _code.amino_acid(dna(before), table)
-    new = _code.amino_acid(dna(after), table)
-    name = f"p.{_amino_acids.three_letters(old)}{codon + 1}{_amino_acids.three_letters(new)}"
+    old = _code.amino_acid(codon, table)
+    new = _code.amino_acid(changed(codon, place, base), table)
+    before, after = _amino_acids.three_letters(old), _amino_acids.three_letters(new)
     if old == new:
-        return "synonymous", f"p.{_amino_acids.three_letters(old)}{codon + 1}="
+        return "synonymous", f"p.{before}{number}="
+    name = f"p.{before}{number}{after}"
     if new == "*":
         return "nonsense", name
     if old == "*":
         return "stop lost", name
     return "missense", name
+
+
+def protein_change(gene, place, base, table):
+    """What a change of one base, at `place` of the gene, does to the protein it spells."""
+    changed(gene, place, base)
+    number = (place - 1) // 3 + 1
+    codon = dna(_code.codons(gene)[number - 1])
+    return codon_change(codon, (place - 1) % 3 + 1, base, number, table)
 
 
 def _changes_at(position, table):
