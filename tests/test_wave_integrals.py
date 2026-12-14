@@ -143,6 +143,7 @@ def sine_cubed_value():
     return show(sine_cubed == 0)
 """
     )
+    assert len(data["statements"]) == 6
     assert not certificates.check(data).problems
 
 
