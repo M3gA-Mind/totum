@@ -5,14 +5,13 @@ Two words show a bound on a sum that has any number of terms. Both are
 you. They have **no rule of their own**: what they show is what `repeats` shows, and
 [the second checker](certificates.md) takes it as that.
 
-```python
-from totum import *
-
+```python totum
 ratio, first = unknown("ratio"), unknown("first")
 
 
 @theorem
 def a_geometric_sum_is_at_most_the_first_term_over_one_less_the_ratio():
+    """first (1 + r + r^2 + ...), for 0 <= r < 1, is at most first / (1 - r)."""
     with given(ratio >= 0, ratio < 1, first >= 0):
         return geometric_sum(ratio, first)
 ```

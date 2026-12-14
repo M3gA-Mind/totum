@@ -11,12 +11,15 @@ electrons gets the sign of the Hall voltage wrong for some metals, such as beryl
 from bisect import bisect_right as _bisect
 from zlib import crc32 as _crc
 
-from totum import *
-
+# The charge of an electron, the constants of Boltzmann and Planck,
+# and the electron's mass.
 _constants = use("constants")
 _e, _k, _h = _constants.elementary_charge, _constants.boltzmann, _constants.planck
 _hbar = _constants.reduced_planck
 _electron = use("particles").electron.mass
+
+# The quantum rule for a crowd of fermions, and the force of a
+# magnetic field on a charge.
 _identical = use("identical_particles")
 _magnetism = use("magnetism")
 
@@ -191,6 +194,7 @@ _WIKI = "Wikipedia, article on the element, infobox: lattice constant at 20 C"
 
 
 def _density_of_cube(atoms, edge, electrons_per_atom):
+    """Free electrons per volume in a cube of this edge with these atoms."""
     return electrons_per_atom * atoms / edge**3
 
 
@@ -199,6 +203,9 @@ def _density_of_hexagon(a, c, electrons_per_atom):
     return electrons_per_atom * 2 / (sqrt(3) / 2 * a**2 * c)
 
 
+# Free electrons per volume, counting the valence electrons of each
+# atom. A cubic cell holds two atoms in lithium (body-centred), and
+# four in the others (face-centred).
 _valence = {
     "Li": _density_of_cube(2, measured("350.93(1) pm", _WIKI), 1),
     "Cu": _density_of_cube(4, measured("361.50(1) pm", _WIKI), 1),
@@ -221,6 +228,7 @@ def _kiel(number):
 
 
 # Armen's table is in 1e-12 ohm cm/G, which is 1e-10 m^3/C per unit; it prints one digit.
+# Measured Hall coefficients, mostly from Kiel's table; zinc is from Armen's.
 _hall = {
     "Li": _kiel("-1.89(1)"),
     "Cu": _kiel("-0.6(1)"),
@@ -229,11 +237,14 @@ _hall = {
     "Be": _kiel("2.7(1)"),
     "Zn": measured("1.0(1)e-10 m^3/C", _ARMEN + ": +1.0e-12 ohm cm/G"),
 }
+
+# Armen's values for the noble metals, to set beside Kiel's.
 _armen_hall = {
     "Cu": measured("-5(1)e-11 m^3/C", _ARMEN + ": -0.5e-12 ohm cm/G"),
     "Ag": measured("-8(1)e-11 m^3/C", _ARMEN + ": -0.8e-12 ohm cm/G"),
     "Au": measured("-7(1)e-11 m^3/C", _ARMEN + ": -0.7e-12 ohm cm/G"),
 }
+
 # Lorenz numbers at 273 K, in 1e-8 V^2 K^-2.
 _kittel = dict(
     row.split()
@@ -252,10 +263,15 @@ Zn 2.31""".splitlines()
 
 
 def _lorenz(metal):
+    """The Lorenz number of this metal in Kittel's table, give or take
+    one in its last digit.
+    """
     return measured(f"{_kittel[metal].replace('.', '')}(1)e-10 V^2 K^-2", _KITTEL)
 
 
 _THROWS = 1000  # a die is thrown this many times in `time`
+
+# How many runs from one collision to the next the dice play out.
 _RUNS = 800_000
 _simulation = use("simulation")
 _SPAN = 1 << 32  # the dice give whole numbers below this
@@ -274,6 +290,7 @@ def _run_ends():
     return ends
 
 
+# The table is the same for every case, so it is made once.
 _RUN_ENDS = _run_ends()
 
 
@@ -291,8 +308,12 @@ def _bumped_by_dice(field, time, mass_, charge_):
     `simulation`'s.
     """
     dice = _simulation.Dice(_crc(f"{field} {time} {mass_} {charge_}".encode()))
+
+    # A run of j throws gains speed on all but the last, so it adds
+    # 0 + 1 + ... + (j - 1) steps of speed, over j throws.
     below, ends, total, kept = dice.below, _RUN_ENDS, 0, 0
     for _ in range(_RUNS):
+        # One draw from the table says how long this run lasts.
         length = _bisect(ends, below(_SPAN)) + 1
         total, kept = total + length * (length - 1) // 2, kept + length
     return charge_ * field / mass_ * time / _THROWS * (exact(total) / kept)
@@ -329,6 +350,8 @@ def dice_drift_speed(field, time, mass_, charge_):
     return drift_speed(field, time, mass_, charge_)
 
 
+# Free electrons per volume in copper, one per atom, and the freezing
+# point of water, where Kittel's table is measured.
 _copper = _valence["Cu"]
 _hot = quantity("273 K")
 
@@ -341,10 +364,18 @@ def collisions_every_25_femtoseconds_make_the_resistivity_of_copper():
     collisions at the Fermi speed is over a hundred atoms is one: collisions are not with the
     ions one by one, which Drude assumed.
     """
+    # The measured resistivity of copper, and the collision time that
+    # gives it.
     rho = measured("1.69(1)e-8 ohm m", _ARMEN + ": 1.69 uohm cm")
     time = resistivity_time(_copper, rho)
+
+    # Electrons at the top of the crowd move at the Fermi speed,
+    # sqrt(2 E_F / m).
     fermi = _identical.fermi_energy(_copper, _electron)
     path = sqrt(2 * fermi / _electron) * time
+
+    # Neighbouring atoms in copper's face-centred cube are half a face
+    # diagonal apart.
     spacing = measured("361.50(1) pm", _WIKI) / sqrt(2)
     return (
         quantity("20 fs") < time < quantity("30 fs")
@@ -358,6 +389,8 @@ def collisions_every_25_femtoseconds_make_the_resistivity_of_copper():
 @theorem
 def a_field_that_turns_between_collisions_is_refused():
     """In red light, 4e14 Hz, the field turns through 60 radians during a 25 fs collision time."""
+    # Copper's resistivity, as in the theorem above, gives a collision
+    # time of about 25 fs.
     rho = quantity("1.69e-8 ohm m")
     time = resistivity_time(_copper, rho)
     return not drude.applies(1 / rho, _copper, time, _electron, quantity("4e14 Hz"))
@@ -368,6 +401,9 @@ def a_conductivity_20_percent_too_high_is_false():
     """Copper with a 25 fs collision time is what the law says, and not 20% over."""
     time = quantity("25 fs")
     sigma = conductivity(_copper, time, _electron)
+
+    # Also refused: a negative mass, a negative frequency, no time
+    # between collisions, and no field.
     return (
         not drude(sigma * exact("1.2"), _copper, time, _electron, quantity("0 Hz"))
         and not drude.applies(sigma, _copper, time, -_electron, quantity("0 Hz"))
@@ -389,8 +425,13 @@ def the_hall_voltage_makes_the_force_on_a_carrier_balance():
     current, thickness, width = quantity("10 A"), quantity("0.1 mm"), quantity("1 cm")
     field = quantity("1 T")
     voltage = hall_voltage(current, field, _copper, -_e, thickness)
+
+    # The drift speed of the electrons: the current over their charge per
+    # length of the strip.
     speed = current / (_copper * _e * width * thickness)
     zero, still, no_field = quantity("0 V/m"), quantity("0 m/s"), quantity("0 T")
+
+    # The electric field of the Hall voltage points across the strip, along y.
     force = _magnetism.force_on_charge(
         -_e, (-speed, still, still), (zero, voltage / width, zero), (no_field, no_field, field)
     )
@@ -410,6 +451,7 @@ def valence_electrons_get_the_size_of_the_hall_coefficient_of_four_metals_roughl
     between a fifth and 1.4 and that lithium is over 1.1. A factor of 2 in n is not excluded for
     copper. The gaps are real: the cause lies in the bands, which Drude's model does not have.
     """
+    # Each measured coefficient over what one free electron per atom predicts.
     metals = ("Li", "Cu", "Ag", "Au")
     ratio = {m: _hall[m] / hall_coefficient(_valence[m], -_e) for m in metals}
     armen = {m: _armen_hall[m] / hall_coefficient(_valence[m], -_e) for m in _armen_hall}
@@ -430,6 +472,7 @@ def beryllium_and_zinc_have_the_wrong_sign():
     bands of the crystal, which Drude's model does not have: an almost-full band conducts
     like a few positive charges.
     """
+    # A weak field of 1 T and a 25 fs collision time, so that the law applies.
     case = (quantity("1 T"), quantity("25 fs"), _electron)
     return all(
         _hall[m] > quantity("0 m^3/C")
@@ -456,6 +499,9 @@ def aluminium_has_two_hall_coefficients_one_for_weak_and_one_for_strong_fields()
     """
     kiel = _kiel("1.136(1)")
     armen = measured("-4(1)e-11 m^3/C", _ARMEN + ": -0.4e-12 ohm cm/G")
+
+    # Three free electrons per atom, against one positive carrier, a
+    # hole, per atom.
     free = hall_coefficient(_valence["Al"], -_e)
     one_hole = hall_coefficient(_valence["Al"] / 3, _e)
     zero = quantity("0 m^3/C")
@@ -473,6 +519,7 @@ def aluminium_has_two_hall_coefficients_one_for_weak_and_one_for_strong_fields()
 @theorem
 def a_field_of_a_thousand_tesla_leaves_the_hall_law():
     """Copper's electrons turn through 4 radians between collisions there, and not at 1 T."""
+    # e B time / m is 4 at 1000 T for a 25 fs collision time, and 0.004 at 1 T.
     case = (_valence["Cu"], -_e, quantity("1000 T"), quantity("25 fs"), _electron)
     inside = hall_coefficient(_valence["Cu"], -_e)
     return not hall.applies(inside, *case) and hall.applies(
@@ -488,6 +535,8 @@ def eleven_metals_have_a_lorenz_number_within_30_percent_of_the_sommerfeld_one()
     which the 30% fails on. Copper: 9% under. At 1e5 K, a plasma and no metal, kT rivals the
     Fermi energy and the law is refused.
     """
+    # Copper's Fermi energy, some 7 eV, is far above k T at 273 K,
+    # about 0.024 eV.
     fermi = _identical.fermi_energy(_copper, _electron)
     return (
         all(wiedemann_franz(_lorenz(m), _hot, fermi) for m in _kittel)
@@ -510,6 +559,9 @@ def fermi_electrons_carry_less_heat_but_move_faster_and_their_number_stays_the_s
     """
     fermi = _identical.fermi_energy(_copper, _electron)
     time = quantity("25 fs")
+
+    # The heat capacity per volume of a Fermi crowd, and of a classical gas,
+    # each used in k = (1/3) C v^2 time with its own squared speed.
     heat = pi**2 / 2 * _copper * _k * (_k * _hot / fermi)
     thermal = heat * (2 * fermi / _electron) * time / 3
     classical = exact("3/2") * _copper * _k * (3 * _k * _hot / _electron) * time / 3
@@ -519,6 +571,8 @@ def fermi_electrons_carry_less_heat_but_move_faster_and_their_number_stays_the_s
     )
 
 
+# Electrons in gallium arsenide move as if they had 0.063 of the mass
+# of a free electron.
 _gaas_mass = (
     measured(
         "0.063(1)", "https://www.ioffe.ru/SVA/NSM/Semicond/GaAs/bandstr.html: m_Gamma = 0.063 m_o"
@@ -530,6 +584,8 @@ _gaas_mass = (
 @theorem
 def gallium_arsenide_at_9_5_tesla_and_1_5_kelvin_is_inside_the_steps_and_room_temperature_is_not():
     """The sample of Janssen et al. had the second step (n = 2) there, 12906 ohm."""
+    # At 9.5 T the levels are some 17 meV apart, while k T is 0.13 meV
+    # at 1.5 K and 26 meV at 300 K.
     gap = landau_gap(quantity("9.5 T"), _gaas_mass)
     step = von_klitzing / 2
     return (
@@ -548,6 +604,8 @@ def graphene_and_gallium_arsenide_have_steps_that_differ_by_under_a_part_in_1e9(
     This compares one material's step with the other's, so it does not compare either with
     h / (2 e^2). It rules out that a step depends on the material by 1e-9 or more.
     """
+    # The relative difference between the two steps, give or take
+    # 8.6e-11.
     both = measured("-4.7(86)e-11", _JANSSEN + ": (-4.7 +- 8.6)e-11")
     return (
         agrees(both, 0)
@@ -560,10 +618,13 @@ def graphene_and_gallium_arsenide_have_steps_that_differ_by_under_a_part_in_1e9(
 @theorem
 def the_classical_hall_line_crosses_each_step_at_its_centre():
     """B / (n e) is the Drude answer; it equals h / (f e^2) where the filling f is n h / (e B)."""
+    # A sheet with 3e15 electrons per m^2, and the field at which
+    # exactly two levels are full.
     density = quantity("3e15 m^-2")
     field = density * _h / (2 * _e)
     step = von_klitzing / 2
     return agrees(hall_resistance(field, density), step) and all(
         not agrees(hall_resistance(field * x, density), step, within=quantity("1 ohm"))
+        # 10% off that field, the classical line is well off the step.
         for x in (exact("0.9"), exact("1.1"))
     )

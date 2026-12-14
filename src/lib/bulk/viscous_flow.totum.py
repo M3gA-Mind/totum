@@ -5,8 +5,6 @@ nobody knows whether a smooth flow always stays smooth in three dimensions. A fe
 known exactly, and each of them is put into the equations here.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _fluids = use("fluids")
 _mechanics = use("mechanics")
@@ -27,11 +25,16 @@ class Flow:
     def __init__(self, flow, friction, event):
         """Take the slopes that the equations need."""
         event = [exact(x) if isinstance(x, int | str) else x for x in event]
+
+        # Evaluate the flow with slopes carried up to the second, at this place
+        # and time.
         pressure, *speeds = flow(*_calculus.variables(*event, order=2))
         zero = 0 * pressure
         speeds = [zero + v for v in speeds]
+
         # How much more fluid leaves a place than enters it.
         self.spreading = sum(_d(speeds[i - 1], i) for i in (1, 2, 3))
+
         # What is left of force = mass x acceleration, for each direction.
         self.left_over = tuple(
             _d(v, 0)
@@ -40,6 +43,8 @@ class Flow:
             - friction * sum(_d(v, j, j) for j in (1, 2, 3))
             for i, v in zip((1, 2, 3), speeds, strict=True)
         )
+
+        # How fast a small piece of fluid turns about the z axis: dv/dx - du/dy.
         self.spin = _d(speeds[1], 1) - _d(speeds[0], 2)
 
 
@@ -59,6 +64,9 @@ def navier_stokes(flow):
 
 
 def _obeys(flow, friction, event):
+    """Whether a flow keeps its volume and obeys Navier and Stokes at this place
+    and time.
+    """
     found = Flow(flow, friction, event)
     return nothing_piles_up(found) and navier_stokes(found)
 
@@ -67,6 +75,9 @@ def through_a_pipe(radius, drop, viscosity):
     """The speed at a distance from the middle of a round pipe. `drop` is pressure per length."""
 
     def speed(away):
+        """The speed at this distance from the middle: fastest there, and still
+        at the wall.
+        """
         return drop * (radius**2 - away**2) / (4 * viscosity)
 
     return speed
@@ -106,6 +117,7 @@ def stokes_drag(force, density, viscosity, radius, speed):
     return abs(force / slow_drag(viscosity, radius, speed) - 1) < exact("0.02")
 
 
+# One time and place, t, x, y, z, at which each flow below is checked.
 _event = (exact("1/2"), exact("1/3"), exact("1/4"), 1)
 
 
@@ -121,9 +133,13 @@ def in_a_pipe_the_speed_is_a_parabola():
     friction, drop = exact(2), exact(8)
 
     def right(t, x, y, z):
+        """The pressure, and a speed along the pipe that falls as a parabola
+        away from its axis.
+        """
         return -drop * z, 0, 0, drop * (1 - x**2 - y**2) / (4 * friction)
 
     def flatter(t, x, y, z):
+        """A speed flatter in the middle, which this pressure cannot drive."""
         return -drop * z, 0, 0, drop * (1 - (x**2 + y**2) ** 2) / (4 * friction)
 
     found = Flow(flatter, friction, _event)
@@ -133,8 +149,11 @@ def in_a_pipe_the_speed_is_a_parabola():
 @theorem
 def twice_as_wide_a_pipe_carries_sixteen_times_as_much():
     """The volume is the sum of the speed over the whole opening."""
+    # A pipe 1 cm in radius, with a liquid about as thick as water.
     radius, drop, viscosity = quantity("1 cm"), quantity("1 Pa/m"), quantity("1 mPa s")
     speed = through_a_pipe(radius, drop, viscosity)
+
+    # Add up the speed over thin rings of the opening, each 2 pi r wide.
     added = _calculus.integral(lambda r: 2 * pi * r * speed(r), 0 * radius, radius, 2, 6)
     return agrees(added, pipe_flow(radius, drop, viscosity)) and agrees(
         pipe_flow(2 * radius, drop, viscosity) / pipe_flow(radius, drop, viscosity), 16
@@ -149,7 +168,12 @@ def a_pattern_of_whirls_dies_away_by_friction():
     friction = exact("1/10")
 
     def whirls(fading):
+        """Whirls side by side, which fade at this rate."""
+
         def flow(t, x, y, z):
+            """The pressure and the velocity of the whirls at this time and
+            place.
+            """
             left = _calculus.exponential(-fading * t)
             u = _calculus.cosine(x) * _calculus.sine(y) * left
             v = -_calculus.sine(x) * _calculus.cosine(y) * left
@@ -158,6 +182,8 @@ def a_pattern_of_whirls_dies_away_by_friction():
 
         return flow
 
+    # They must fade at twice the friction, not at any other rate, and with no
+    # friction not at all.
     return (
         _obeys(whirls(2 * friction), friction, _event)
         and not navier_stokes(Flow(whirls(friction), friction, _event))
@@ -172,6 +198,9 @@ def a_shaken_plate_moves_only_the_fluid_near_it():
     pace = 2 * friction * k**2
 
     def flow(t, x, y, z):
+        """A sideways wave, sent into the fluid by the plate at y = 0, that
+        fades as it goes.
+        """
         return 0 * t, _calculus.exponential(-k * y) * _calculus.cosine(pace * t - k * y), 0, 0
 
     return _obeys(flow, friction, _event)
@@ -185,6 +214,9 @@ def a_whirlpool_can_turn_without_any_spin():
     """
 
     def flow(t, x, y, z):
+        """Water circling the z axis, at a speed of 1 / r, with the pressure
+        that holds it there.
+        """
         square = x**2 + y**2
         return -1 / (2 * square), -y / square, x / square, 0
 
@@ -195,20 +227,32 @@ def a_whirlpool_can_turn_without_any_spin():
 @theorem
 def fog_hangs_in_the_air():
     """A drop 10 um wide falls 3 mm a second. Weight and drag are then equal."""
+    # The density of air and of water, and the viscosity of air, near room
+    # temperature.
     air, water = quantity("1.2 kg/m^3"), quantity("998 kg/m^3")
     viscosity, radius = quantity("1.81e-5 Pa s"), quantity("5 um")
+
+    # The weight of the drop, less the push of the air it displaces.
     weight = 4 * pi * radius**3 / 3 * (water - air) * use("constants").standard_gravity
+
+    # It falls at the speed at which drag holds up that weight.
     speed = weight / (6 * pi * viscosity * radius)
     left = weight - slow_drag(viscosity, radius, speed)
     return (
         quantity("2.9 mm/s") < speed < quantity("3.1 mm/s")
         and stokes_drag(weight, air, viscosity, radius, speed)
+        # With no force left over, the drop, of about 5.2e-13 kg, does not speed
+        # up.
         and _mechanics.newton_second(left, quantity("5.2e-13 kg"), quantity("0 m s^-2"))
     )
 
 
 @theorem
 def a_falling_stone_is_too_fast_for_this_drag():
+    """A stone 2 cm wide falling at 10 m/s through air is far outside the range
+    of Stokes drag.
+    """
+    # A force, the density and viscosity of air, and the radius of the stone.
     ball = (quantity("1 N"), quantity("1.2 kg/m^3"), quantity("1.81e-5 Pa s"), quantity("1 cm"))
     return not stokes_drag.applies(*ball, quantity("10 m/s"))
 
@@ -216,6 +260,8 @@ def a_falling_stone_is_too_fast_for_this_drag():
 @theorem
 def a_finer_fog_slips_through_the_air():
     """Molecules of air fly about 66 nm. A drop 1 um wide falls an eighth faster for it."""
+    # How far a molecule of air flies between hits, near room temperature and
+    # pressure.
     path = quantity("66 nm")
     small, large = slip(path / quantity("0.5 um")), slip(path / quantity("0.1 mm"))
     return abs(small - exact("1.115")) < exact("0.001") and large < exact("1.001")

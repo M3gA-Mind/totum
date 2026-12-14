@@ -7,8 +7,6 @@ mixture. If the whole is itself a mixture, it takes more to tell.
 States of qubits are dictionaries, as in `qubits`, and mixtures are matrices, as in `mixed_states`.
 """
 
-from totum import *
-
 _m = use("matrices")
 _mixed = use("mixed_states")
 _q = use("qubits")
@@ -27,6 +25,10 @@ def seen_from(state, *places):
         raise ChemError(f"there is no part made of qubits {places}, of {_q.count(state)}")
     if not _superposition.state_is_complete(state):
         raise ChemError("the chances of this state do not add up to 1")
+
+    # Sort the outcomes by what the unseen qubits show. For each, what
+    # is left of the seen qubits is a state on its own. Someone who
+    # cannot see the rest gets a mixture of them: their matrices add.
     names = _q.rows(len(places))
     table = {}
     for bits, x in state.items():
@@ -82,6 +84,12 @@ def are_entangled(rho):
 def pair_tangle(rho):
     """The same as `tangle` for two qubits in a mixture of at most two states (Wootters)."""
     _mixed.must_be_state(rho)
+
+    # Wootters: multiply the matrix by its "spin-flipped" self, the
+    # complex conjugate between two Pauli y matrices. With eigenvalues l1
+    # and l2 of that product, the tangle is (sqrt(l1) - sqrt(l2)) squared,
+    # which is l1 + l2 - 2 sqrt(l1 l2): the sum and the product of the
+    # eigenvalues, read from `sums_of_products` without solving for them.
     both = _m.together(_m.pauli_y, _m.pauli_y)
     conjugate = rho.dagger.transpose
     once, twice, *rest = _mixed.sums_of_products(rho @ both @ conjugate @ both)
@@ -102,6 +110,8 @@ def one_partner_at_a_time(whole, *pairs):
 
 def noisy_singlet(share):
     """The singlet with this share, and otherwise two qubits about which nothing is known."""
+    # Mixing with the identity, divided by 4, adds
+    # noise: each of the four outcomes equally likely.
     rho = density(singlet)
     return rho * share + _m.identity(4) * ((1 - share) / 4)
 
@@ -113,23 +123,31 @@ bell_states = {
 }
 """The four states of two qubits that are as entangled as can be, by what they were made from."""
 
+# Made from 1 and 1, the pair is (01 - 10) / sqrt(2):
+# the singlet, whose two spins always disagree.
 singlet = bell_states[1, 1]
 
 
 def measure_bell(state, first, second):
     """Ask two qubits which of the four states they are in. They end up as the name of it."""
+    # Undo the gates that made the pair. Each of the four states then
+    # becomes the outcome it was made from, which a plain measurement reads.
     back = (_q.controlled_not(first, second), _q.hadamard(first))
     return _q.measure(_q.run(state, *back), first, second)
 
 
 def cat(count):
     """All 0 and all 1 at once (Greenberger, Horne, and Zeilinger)."""
+    # A Hadamard on the first qubit, then a chain of
+    # controlled flips that copies it into all others.
     steps = (_q.controlled_not(k, k + 1) for k in range(count - 1))
     return _q.run(_q.start(count), _q.hadamard(0), *steps)
 
 
 def lone_one(count):
     """A single 1 that could be at any of the qubits (Dur, Vidal, and Cirac call it W)."""
+    # Each outcome with a single 1 has the same amplitude,
+    # 1/sqrt(count), so the chances add up to 1.
     size = _m.root(1 / count)
     return {tuple(int(j == k) for j in range(count)): size for k in range(count)}
 
@@ -137,6 +155,8 @@ def lone_one(count):
 @theorem
 def a_pair_shares_one_whole_bit():
     """Each of the four states does. Qubits that were only put side by side share none."""
+    # Two qubits each turned on their own, with
+    # nothing done to both: they share nothing.
     apart = _q.run(_q.start(2), _q.hadamard(0), _q.turned(1, 1 / 3))
     return (
         all(abs(shared_bits(state, 0) - 1) < exact("1e-9") for state in bell_states.values())
@@ -158,6 +178,7 @@ def the_four_states_can_be_told_apart():
 @theorem
 def both_sides_share_the_same():
     """In a state that is fully known, a part is as uncertain as everything else put together."""
+    # A state of three qubits, mixed up by a few gates chosen with no pattern.
     state = _q.run(_q.start(3), _q.turned(0, 1 / 3), _q.controlled_not(0, 1), _q.hadamard(2))
     state = _q.run(state, _q.controlled_not(1, 2), _q.eighth(2), _q.turned(1, 1 / 8, "x"))
     return all(
@@ -169,6 +190,12 @@ def both_sides_share_the_same():
 
 @theorem
 def seeing_a_part_is_the_partial_trace():
+    """What one side sees, found by sorting outcomes,
+    is the partial trace of the whole matrix.
+
+    The partial trace is the usual way to forget
+    a part of a system, so the two must agree.
+    """
     state = cat(3)
     whole = density(state)
     return all(
@@ -190,6 +217,9 @@ def entanglement_cannot_be_shared_freely():
     """The cat shares all of it among the three at once, and the lone one all of it in pairs."""
 
     def shares(state):
+        """The tangle of qubit 0 with the other two,
+        then with qubit 1 alone, then with 2 alone.
+        """
         return tangle(state, 0), *(pair_tangle(seen_from(state, 0, k)) for k in (1, 2))
 
     return (
@@ -204,6 +234,8 @@ def entanglement_cannot_be_shared_freely():
 @theorem
 def noise_destroys_entanglement_below_a_third():
     """Such a mixture is entangled exactly if over a third of it is the singlet (Werner)."""
+    # Just above a third the mixture is entangled;
+    # at a third, or with no singlet, it is not.
     third, little = 1 / 3, exact("1/1000000")
     return (
         are_entangled(noisy_singlet(third + little))
@@ -219,6 +251,8 @@ def two_that_never_met_can_be_entangled():
 
     Whichever of the four results is found, they are left in the state of that name (swapping).
     """
+    # Qubits 0 and 1 are one pair, and 2 and 3 another.
+    # Measure 1 and 2 together, and look at 0 and 3.
     both = _q.beside(bell_states[0, 0], bell_states[0, 0])
     before = seen_from(both, 0, 3)
     results = measure_bell(both, 1, 2)

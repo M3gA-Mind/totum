@@ -1,8 +1,9 @@
 """Electric charges at rest. Places are written as (x, y, z)."""
 
-from totum import *
-
 _constants = use("constants")
+
+# Coulomb's constant, k = 1 / (4 pi eps), sets the strength of the force
+# between charges.
 _k, _eps = _constants.coulomb, _constants.vacuum_permittivity
 _electromagnetism = use("electromagnetism")
 _mechanics = use("mechanics")
@@ -28,6 +29,9 @@ def field(charges, place):
     total = [quantity("0 V/m")] * 3
     for charge_, where in charges:
         offset = [a - b for a, b in zip(place, where, strict=True)]
+
+        # Each charge adds a field k q / d^2 that points away from it, along the
+        # offset.
         distance = sqrt(sum(step**2 for step in offset))
         total = [
             sum_ + _k * charge_ * step / distance**3
@@ -41,6 +45,9 @@ def potential(charges, place):
     result = quantity("0 V")
     for charge_, where in charges:
         offset = [a - b for a, b in zip(place, where, strict=True)]
+
+        # Each charge adds k q / d. Potentials are numbers, not arrows, so they
+        # simply add.
         result += _k * charge_ / sqrt(sum(step**2 for step in offset))
     return result
 
@@ -59,6 +66,7 @@ def closest_approach(charge_a, charge_b, energy):
 
 def _add_up_a_shell(charge_, radius, distance):
     """Cut a charged shell into 1600 equal pieces, and add up the push of every one."""
+    # 40 bands from pole to pole, each cut into 40 pieces round the axis.
     rings = around = 40
     here = (0 * radius, 0 * radius, distance)
     pieces = []
@@ -81,6 +89,8 @@ def _outside(charge_, radius, distance):
 @reduction(
     of=_add_up_a_shell,
     when=_outside,
+    # Two shells to hold the shortcut against: a small positive one and a large
+    # negative one.
     tried=[
         (quantity("1 uC"), quantity("10 cm"), quantity("25 cm")),
         (quantity("-3 uC"), quantity("1 m"), quantity("9 m")),
@@ -105,12 +115,19 @@ def flux_through_sphere(charge_, radius, offset, rings=200):
     total = quantity("0 V m")
     for i in range(rings):
         u = exact(2 * i + 1) / rings - 1
+
+        # The ring at height u, as a share of the radius: its distance from the
+        # charge, and the part of the charge's field that points straight out of
+        # the sphere there.
         distance = sqrt(radius**2 + offset**2 - 2 * radius * offset * u)
         outward = _k * charge_ * (radius - offset * u) / distance**3
+
+        # Each ring covers an equal share of the sphere's area, 4 pi r^2.
         total += outward * 4 * pi * radius**2 / rings
     return total
 
 
+# The charge of a proton. An electron carries minus this.
 _e = _constants.elementary_charge
 _nanometre, _nothing = quantity("1 nm"), quantity("0 m")
 
@@ -119,6 +136,9 @@ _nanometre, _nothing = quantity("1 nm"), quantity("0 m")
 def electricity_beats_gravity_by_42_powers_of_ten():
     """Two electrons repel 4.17e42 times more strongly than they attract."""
     mass_ = _particles.electron.mass
+
+    # Both forces fall with the square of the distance, so their ratio is the
+    # same at any distance.
     push = force(-_e, -_e, _nanometre)
     pull = _mechanics.gravity(mass_, mass_, _nanometre)
     return coulomb_law(push, _e, _e, _nanometre) and abs(push / pull - exact("4.166e42")) < exact(
@@ -130,6 +150,9 @@ def electricity_beats_gravity_by_42_powers_of_ten():
 def the_field_of_one_charge_obeys_gauss():
     """Around a centred charge the field is the same everywhere on a sphere."""
     outward = field([(_e, (_nothing, _nothing, _nothing))], (_nanometre, _nothing, _nothing))[0]
+
+    # The field 1 nm away, times the area of a sphere of that radius, is the
+    # flux leaving it.
     return _electromagnetism.gauss_law(outward * 4 * pi * _nanometre**2, _e)
 
 
@@ -137,6 +160,9 @@ def the_field_of_one_charge_obeys_gauss():
 def inside_a_shell_there_is_no_field():
     """The pieces cancel there, so the formula for outside must refuse it."""
     charge_, radius, distance = quantity("1 uC"), quantity("1 m"), quantity("30 cm")
+
+    # 30 cm from the centre of a shell of radius 1 m, the pieces should cancel
+    # almost entirely.
     inside = field_of_shell.raw(charge_, radius, distance)
     return not field_of_shell.applies(charge_, radius, distance) and (
         abs(inside) < _k * charge_ / radius**2 / 1000
@@ -145,12 +171,23 @@ def inside_a_shell_there_is_no_field():
 
 @theorem
 def it_does_not_matter_where_inside_the_charge_sits():
+    """A charge sends the same flux through a sphere wherever inside it sits.
+
+    Here it sits half a radius from the centre, so the field on the sphere is
+    far from even. The flux is still what Gauss's law says.
+    """
+    # Gauss's law: the flux times eps is the charge inside.
     flux = flux_through_sphere(_e, _nanometre, _nanometre / 2)
     return abs(flux * _eps / _e - 1) < exact("0.0001")
 
 
 @theorem
 def opposite_charges_cancel_halfway_in_potential_but_not_in_field():
+    """Halfway between +e and -e the potential is zero, but the field is not.
+
+    The two fields both point from + to -, so they add. The pair has negative
+    energy: it takes work to pull them apart.
+    """
     left, right = (-_nanometre, _nothing, _nothing), (_nanometre, _nothing, _nothing)
     pair, middle = [(_e, left), (-_e, right)], (_nothing, _nothing, _nothing)
     return (
@@ -164,12 +201,19 @@ def opposite_charges_cancel_halfway_in_potential_but_not_in_field():
 def alpha_particles_stop_outside_the_gold_nucleus():
     """A 5 MeV alpha particle gets no closer than about 45.5 fm. The nucleus is about 7 fm wide
     from centre to edge."""
+    # An alpha particle carries 2e and gold has 79 protons. The alpha stops
+    # where all its 5 MeV has turned into the energy of the two charges.
     nearest = closest_approach(2 * _e, 79 * _e, quantity("5 MeV"))
     return abs(nearest - quantity("45.5 fm")) < quantity("0.1 fm")
 
 
 @theorem
 def a_positive_charge_pushes_away_from_itself():
+    """The field of a positive charge points away from it on both sides.
+
+    Beyond the charge it points outwards along x, and before the charge it
+    points back along -x.
+    """
     charge_at = (_nanometre, _nothing, _nothing)
     beyond, before = (2 * _nanometre, _nothing, _nothing), (_nothing, _nothing, _nothing)
     expected = force(_e, _e, _nanometre) / _e

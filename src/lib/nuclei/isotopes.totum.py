@@ -8,11 +8,11 @@ To find a small difference between masses, subtract `daltons` rather than `mass`
 has an uncertainty of its own, which would otherwise count once for each mass.
 """
 
-from totum import *
-
 _dalton = use("constants").dalton
 _particles = use("particles")
 _nuclides = use("nuclides")
+
+# Each isotope once looked up, so that a later lookup gives back that one.
 _found = {}
 
 
@@ -23,6 +23,8 @@ def atomic_number(atom):
     return next(iter(atom.atoms)).number
 
 
+# Totum gives every program one name for each element, such as C. Collect
+# them all here.
 elements = {
     next(iter(x.atoms)).number: x for x in list(vars().values()) if isinstance(x, Structure)
 }
@@ -34,6 +36,9 @@ def nucleus(protons, mass_number):
     key = (protons, mass_number)
     if key not in _found:
         known = dict(_nuclides.nuclide(*key).properties)
+
+        # A dalton is a twelfth of the mass of a carbon-12 atom; this gives the
+        # mass with its unit.
         if "daltons" in known:
             known["mass"] = known["daltons"] * _dalton
         _found[key] = thing(_nuclides.nuclide(*key).name, **known)
@@ -59,6 +64,8 @@ def mass_number_counts_nucleons(isotope_):
 
 def average_weight(atom):
     """The average atomic weight of an element, from its natural isotopes."""
+    # Only isotopes found in nature have an abundance: the share of atoms that
+    # are this one.
     found = [i for i in isotopes_of(atom) if "abundance" in i.properties]
     total = sum(i.abundance for i in found)
     if abs(total - 1) > exact("0.001"):
@@ -77,6 +84,10 @@ def isotopes_give_the_atomic_weight(atom, weight):
 
 @theorem
 def every_isotope_counts_its_nucleons():
+    """Every isotope of tin adds up its nucleons.
+
+    Tin is the element with the most stable isotopes.
+    """
     return all(mass_number_counts_nucleons(i) for i in isotopes_of(Sn))
 
 
@@ -86,6 +97,7 @@ def isotopes_explain_the_weight_of_every_natural_element():
 
     Lithium is the exception: its isotopes are often separated for industry, so samples differ.
     """
+    # The elements with at least one isotope found in nature.
     natural = [
         x for x in elements.values() if any("abundance" in i.properties for i in isotopes_of(x))
     ]
@@ -97,10 +109,16 @@ def isotopes_explain_the_weight_of_every_natural_element():
 def an_atom_weighs_less_than_its_parts():
     """The missing mass is the energy that binds the nucleus."""
     helium = isotope(He, 4)
+
+    # Two protons, two neutrons and two electrons, weighed one by one.
     parts = 2 * _particles.proton.mass + 2 * _particles.neutron.mass + 2 * _particles.electron.mass
     return parts * exact("0.992") < helium.mass < parts * exact("0.993")
 
 
 @theorem
 def chlorine_does_not_weigh_a_whole_number():
+    """Chlorine is no single isotope of mass 35.
+
+    Its weight is an average of chlorine-35 and chlorine-37.
+    """
     return not isotopes_give_the_atomic_weight(Cl, exact(35))

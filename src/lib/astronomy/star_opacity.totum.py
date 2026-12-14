@@ -10,7 +10,6 @@ of millions of lines, which this library cannot make. So it is read from the tab
 project, which computed them, between points a tenth apart in the logarithm of the temperature.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")
@@ -100,13 +99,18 @@ The Sun has those atoms in these proportions, but fewer of them: it was born wit
 model of Bahcall and others (2001). Fewer of them let more light through.
 """
 
+# The tables as numbers: log10 of the opacity, for each share of hydrogen.
 _rows = {
     share: [
         [exact(x) / 1000 for x in line.split()[1:]] for line in text.split("\n") if line.strip()
     ]
     for share, text in _TABLES.items()
 }
+
+# The edges of the tables, in log10 T and log10 R.
 _COOLEST, _HOTTEST, _THINNEST, _DENSEST = exact("5.8"), exact("7.8"), exact(-5), exact("-0.5")
+
+# ln 10, to turn natural logarithms into those of base 10.
 _TEN = middle(log(exact(10)))
 
 
@@ -118,19 +122,26 @@ def read(log_temperature, log_ratio, hydrogen):
     of the table the last line goes on. `opacity` refuses that, but a search for a star may pass
     through such gas on its way.
     """
+    # Where the point falls: row i and column j, and how far past each it is.
     down, along = (log_temperature - _COOLEST) * 10, (log_ratio - _THINNEST) * 2
     i = min(max(int(getattr(down, "value", down)), 0), 19)
     j = min(max(int(getattr(along, "value", along)), 0), 8)
     down, along = down - i, along - j
+
+    # A parabola through the three shares of hydrogen: 0, 0.35, and 0.7.
     weights = (
         (hydrogen - exact("0.35")) * (hydrogen - exact("0.7")) / exact("0.245"),
         -hydrogen * (hydrogen - exact("0.7")) / exact("0.1225"),
         hydrogen * (hydrogen - exact("0.35")) / exact("0.245"),
     )
+
+    # The four corners around the point, each mixed over hydrogen.
     a, b, c, d = (
         sum(w * table[row][column] for w, table in zip(weights, _rows.values(), strict=True))
         for row, column in ((i, j), (i, j + 1), (i + 1, j), (i + 1, j + 1))
     )
+
+    # Along the rows first, then down. Also the slopes per unit of log10.
     cool, hot = a + along * (b - a), c + along * (d - c)
     return (
         cool + down * (hot - cool),
@@ -155,6 +166,7 @@ def covers(density, temperature, hydrogen):
 
 
 def _where(density, temperature):
+    """log10 T and log10 R of this gas, as the tables use them."""
     log_t = middle(log(temperature / quantity("1 K")) / _TEN)
     return log_t, middle(log(density / quantity("1 g/cm^3")) / _TEN) - 3 * (log_t - 6)
 
@@ -185,6 +197,7 @@ def hot_thin_gas_stops_light_with_its_electrons_alone():
 
     The area comes from quantum electrodynamics and the table from OPAL.
     """
+    # The hottest row, 10^6.9 K, and the thinnest column, where log10 R = -5.
     hot = quantity("7.9433e6 K")
     thin = quantity("1.0001e-5 g/cm^3") * (hot / quantity("1e6 K")) ** 3
     return all(
@@ -201,6 +214,7 @@ def atoms_do_most_of_it_in_the_cooler_parts_of_the_sun():
     second gas is close to that where the stirred layers of the Sun begin, with 2.18 million kelvin
     and 0.19 g/cm^3 (Bahcall and others, ApJ 555, 990, 2001).
     """
+    # The middle of the Sun, and gas near where its stirred layers begin.
     centre = opacity(quantity("150 g/cm^3"), quantity("15.6e6 K"), exact("0.35"))
     edge = opacity(quantity("0.2 g/cm^3"), quantity("2.2e6 K"), exact("0.7"))
     return (
@@ -214,11 +228,17 @@ def atoms_do_most_of_it_in_the_cooler_parts_of_the_sun():
 def light_in_the_sun_gets_less_than_a_tenth_of_a_millimetre_far():
     """Then it bounces or is swallowed, in the middle of the Sun. The surface is 700,000 km away."""
     stops = opacity(quantity("150 g/cm^3"), quantity("15.6e6 K"), exact("0.35"))
+
+    # On average light goes 1 / (opacity times density) before it is stopped.
     return quantity("0.01 mm") < 1 / (stops * quantity("150 g/cm^3")) < quantity("0.1 mm")
 
 
 @theorem
 def gas_outside_the_tables_is_refused():
+    """Gas too cool, hot, thin, or dense, or with too much hydrogen, is refused.
+
+    Gas as dense as water at 10 million kelvin is in the tables.
+    """
     water = quantity("1 g/cm^3")
     return covers(water, quantity("1e7 K"), exact("0.7")) and not any(
         (

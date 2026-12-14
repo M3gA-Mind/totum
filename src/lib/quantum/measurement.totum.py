@@ -9,13 +9,12 @@ projector, the measurement is sharp, and asking again gives the same answer.
 
 from itertools import pairwise as _pairwise
 
-from totum import *
-
 _m = use("matrices")
 _mixed = use("mixed_states")
 
 
 def _must_be_complete(ways):
+    """Refuse a measurement whose results do not add up to certainty."""
     if not results_are_complete(ways):
         raise ChemError("the results of this measurement do not add up to certainty")
 
@@ -81,6 +80,8 @@ def no_two_sharp(a, b, rho):
     This is the uncertainty principle for any two of them (Robertson). It is compared squared, so
     that exact states are compared exactly.
     """
+    # The average of the commutator is a complex number. Its size squared, over
+    # 4, is the limit.
     least = (_m.commutator(a, b) @ rho).trace * turn(0)
     product = spread_squared(a, rho) * spread_squared(b, rho)
     return agrees(product, least.probability / 4) or product > least.probability / 4
@@ -93,9 +94,15 @@ def chance_to_stay(share, looks):
     """
     if looks < 1:
         raise ChemError("look at least once, at the end")
+
+    # Between two looks it turns by `share / looks` of a turn, and is found
+    # unturned with the chance cos^2 of half that angle. That has to happen at
+    # every look.
     return turn(share / (2 * looks)).re ** (2 * looks)
 
 
+# A spin up and a spin down, as columns; the two sideways spins halfway between
+# them; and the sharp measurement that asks "up or down?".
 _up, _down = _m.column(turn(0), 0), _m.column(0, turn(0))
 _sideways = [(_up + _down) * _m.root(1 / 2), (_up - _down) * _m.root(1 / 2)]
 _upright = sharp(_up, _down)
@@ -104,12 +111,17 @@ _half = exact("1/2")
 
 def _spin_along(share):
     """The state of a spin that points at this share of a turn from upright."""
+    # A spin's state turns by half the angle that its arrow turns.
     half = turn(share / 2)
     return _m.column(half.re * turn(0), half.im)
 
 
 @theorem
 def asking_again_gives_the_same_answer():
+    """Once a sharp measurement has found a spin up, asking again finds it up
+    for sure."""
+    # Tilted by an eighth of a turn, a spin is found up with the chance (2 +
+    # root 2) / 4.
     rho = _mixed.pure(_spin_along(1 / 8))
     found = after(_upright, rho, 0)
     return chances(_upright, rho)[0] == (2 + _m.root(2)) / 4 and chances(_upright, found) == [1, 0]
@@ -126,6 +138,8 @@ def another_question_in_between_spoils_the_answer():
 @theorem
 def questions_about_different_parts_do_not_disturb_each_other():
     """The two observables commute, so either may be asked first."""
+    # Two spins that are both up or both down. One is asked up or down, the
+    # other sideways.
     pair = (_m.together(_up, _up) + _m.together(_down, _down)) * _m.root(1 / 2)
     one, rho = _m.identity(2), _mixed.pure(pair)
     first = [_m.together(way, one) for way in _upright]
@@ -148,6 +162,9 @@ def looking_away_does_not_undo_a_measurement():
 def spins_obey_the_uncertainty_principle():
     """Upright, the two sideways parts meet the limit exactly. In between they stay above it."""
     x, y, z = _m.pauli
+
+    # X, Y and Z are the Pauli matrices: the spin along three axes. The tilted
+    # state has an arrow of length 1 that lies along none of them.
     up, tilted = _mixed.pure(_up), _mixed.from_arrow(exact("1/3"), exact("2/3"), exact("2/3"))
     product = spread_squared(x, up) * spread_squared(y, up)
     return (
@@ -171,9 +188,13 @@ def a_measurement_may_have_more_results_than_states():
     No sharp measurement has three results here. This one is sharp on something larger: the three
     rows are one unitary matrix with a column covered up (Naimark).
     """
+    # Each result is a spin state, scaled so that the three effects add up to 1.
     weight = _m.root(2 / 3)
     ways = [_mixed.pure(_spin_along(k / 3)) * weight for k in range(3)]
     rho = _mixed.pure(_spin_along(exact(0)))
+
+    # One row for each result. A third column makes the three rows one unitary
+    # matrix.
     rows = [
         [(_spin_along(k / 3) * weight).rows[0][0], (_spin_along(k / 3) * weight).rows[1][0]]
         for k in range(3)
@@ -195,6 +216,8 @@ def a_watched_spin_turns_more_slowly():
 
     With ever more looks it never turns (Misra and Sudarshan call this the Zeno effect).
     """
+    # Half a turn takes a spin from up to down. These are its chances to stay
+    # up, with 1 to 16 looks on the way.
     stays = [chance_to_stay(_half, looks) for looks in (1, 2, 4, 8, 16)]
     return (
         stays[:2] == [0, _half**2]

@@ -14,6 +14,8 @@ from totum.errors import ChemError
 
 _ROUNDED = (float, complex)
 """A tuple, because `isinstance` is much slower with `float | complex`, and runs very often."""
+_NUMBERS = (int, Fraction, float, complex)
+"""What Python itself raises a fraction to."""
 _PLAIN = {int, bool, str, Fraction, type(None)}
 """What most values in a comparison are. Nothing in here can be a float or hold one."""
 _COLLECTIONS = {list, tuple, set, frozenset, dict}
@@ -34,6 +36,12 @@ def power(a: Any, b: Any) -> Any:
         if a == 0:
             raise ChemError("division by zero")
         return Fraction(a) ** b
+    if type(a) is Fraction and not isinstance(b, _NUMBERS):
+        # Python 3.11 makes the fraction a float before the power sees it.
+        raised = getattr(type(b), "__rpow__", None)
+        found = NotImplemented if raised is None else raised(b, a)
+        if found is not NotImplemented:
+            return found
     result = a**b
     if isinstance(result, _ROUNDED) and not isinstance(a, _ROUNDED):
         raise ChemError(

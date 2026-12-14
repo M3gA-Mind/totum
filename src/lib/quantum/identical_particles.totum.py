@@ -6,9 +6,9 @@ Swapping two fermions (spin 1/2, 3/2, ...) flips the sign of their state. Swappi
 
 from math import comb as _comb
 
-from totum import *
-
 _constants = use("constants")
+
+# Boltzmann's constant k, which turns a temperature into an energy.
 _k = _constants.boltzmann
 _particles = use("particles")
 _superposition = use("superposition")
@@ -26,6 +26,7 @@ def both_found(first_in_a, first_in_b, second_in_a, second_in_b, fermions):
     first state at place a. Which particle came from which state is not recorded, so the two
     ways add, with a minus sign for fermions.
     """
+    # The second way: each particle ends up at the place of the other.
     swapped = second_in_a * first_in_b
     ways = [first_in_a * second_in_b, -swapped if fermions else swapped]
     return _superposition.chance(ways) / 2
@@ -39,6 +40,8 @@ def exclusion(occupation):
 
 def arrangements(particles, states, fermions):
     """How many ways there are to share identical particles among states of equal energy."""
+    # Fermions take a set of states, one each; bosons may pile any number into
+    # one state.
     return _comb(states, particles) if fermions else _comb(states + particles - 1, particles)
 
 
@@ -48,6 +51,8 @@ def mean_occupation(energy, filling_level, temperature, fermions):
     `filling_level` is the chemical potential. Fermi-Dirac for fermions, and Bose-Einstein for
     bosons, whose states must all lie above the filling level.
     """
+    # How far the state lies above the filling level, in units of k T, as an
+    # exponential.
     factor = exp((energy - filling_level) / (_k * temperature))
     if fermions:
         return 1 / (factor + 1)
@@ -58,6 +63,8 @@ def mean_occupation(energy, filling_level, temperature, fermions):
 
 def fermi_energy(density, mass_):
     """The highest filled energy of cold spin-1/2 fermions, from how many there are per volume."""
+    # Two spins and a sphere of states in momentum: the radius k_F has k_F^3 = 3
+    # pi^2 n.
     number = 3 * pi**2 * density * quantity("1 m^3")
     wave_number = exp(log(number) / 3) * quantity("1 m^-1")
     return (_constants.reduced_planck * wave_number) ** 2 / (2 * mass_)
@@ -65,18 +72,26 @@ def fermi_energy(density, mass_):
 
 @theorem
 def electrons_are_fermions_and_photons_are_bosons():
+    """The electron has spin 1/2, so it is a fermion; the photon has spin 1, so
+    it is a boson."""
     return is_fermion(_particles.electron) and not is_fermion(_particles.photon)
 
 
 @theorem
 def fermions_are_never_found_in_one_state():
     """Two particles in the same state have the same amplitudes, so the two ways cancel."""
+    # Two amplitudes whose chances, 0.36 and 0.64, add up to 1.
     a, b = amplitude(exact("0.6")), amplitude(0, exact("0.8"))
     return both_found(a, b, a, b, fermions=True) == 0
 
 
 @theorem
 def bosons_like_company():
+    """Two bosons are found together twice as often as two particles that are
+    told apart.
+
+    Their two ways add, where those of fermions cancel.
+    """
     a, b = amplitude(exact("0.6")), amplitude(0, exact("0.8"))
     apart = a.probability * b.probability
     return both_found(a, b, a, b, fermions=False) == 2 * apart
@@ -84,16 +99,22 @@ def bosons_like_company():
 
 @theorem
 def two_electrons_cannot_share_a_state():
+    """One electron in each of two states is allowed; two in one state are
+    not."""
     return exclusion([1, 1, 0]) and not exclusion([2, 0, 0])
 
 
 @theorem
 def two_particles_in_three_states():
+    """Two fermions fit 3 ways into three states, and two bosons 6, as they may
+    share one."""
     return arrangements(2, 3, fermions=True) == 3 and arrangements(2, 3, fermions=False) == 6
 
 
 @theorem
 def a_fermion_state_at_the_filling_level_is_half_full():
+    """At the filling level, the chance that a fermion state is taken is exactly
+    one half."""
     level, room = quantity("5 eV"), quantity("300 K")
     return mean_occupation(level, level, room, fermions=True) == exact("1/2")
 
@@ -101,6 +122,8 @@ def a_fermion_state_at_the_filling_level_is_half_full():
 @theorem
 def far_above_the_filling_level_the_difference_vanishes():
     """Both then follow the same exponential, which `statistical_mechanics` uses."""
+    # One electronvolt above the filling level at room temperature, about 39 k
+    # T.
     case = (quantity("1 eV"), quantity("0 eV"), quantity("300 K"))
     fermion, boson = (mean_occupation(*case, fermions=kind) for kind in (True, False))
     return abs(fermion / boson - 1) < exact("1e-16")
@@ -109,6 +132,9 @@ def far_above_the_filling_level_the_difference_vanishes():
 @theorem
 def electrons_in_copper_reach_about_7_electronvolts():
     """Copper has 8.96 g/cm^3 and gives one electron per atom to the whole metal."""
+    # Copper's density over the mass of one mole of it gives moles per volume;
+    # times Avogadro's number, 6.022e23 a mole, it gives atoms, and so free
+    # electrons, per volume.
     per_volume = quantity("8.96 g cm^-3") / (mass(Cu) * quantity("1 g/mol"))
     highest = fermi_energy(per_volume * _constants.avogadro, _particles.electron.mass)
     return abs(highest - quantity("7.04 eV")) < quantity("0.02 eV")

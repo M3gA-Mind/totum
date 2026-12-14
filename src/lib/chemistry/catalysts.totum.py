@@ -11,14 +11,15 @@ is not shown to be a perfect enzyme: the numbers behind that claim do not settle
 
 from math import lcm as _lcm
 
-from totum import *
-
+# The gas constant and Avogadro's number; Arrhenius,
+# Stokes and Einstein, and steps in time.
 _R = use("constants").gas_constant
 _avogadro = use("constants").avogadro
 _kinetics = use("kinetics")
 _diffusion = use("diffusion")
 _simulation = use("simulation")
 
+# One per second, to take the unit off a rate, and no concentration at all.
 _per_second = quantity("1 s^-1")
 _none = quantity("0 mol/L")
 
@@ -29,6 +30,8 @@ def catalyst_keeps_the_balance(plain, catalysed, catalyst):
 
     The catalyst comes out as it went in. A reaction that used some up would not be catalysed.
     """
+    # As much on each side, more than none, and
+    # balanced exactly when the plain one is.
     return (
         amount(catalyst, catalysed.reactants) == amount(catalyst, catalysed.products)
         and amount(catalyst, catalysed.reactants) > 0
@@ -38,6 +41,7 @@ def catalyst_keeps_the_balance(plain, catalysed, catalyst):
 
 def rate_constant(prefactor, barrier, temperature):
     """How fast one molecule crosses a barrier of this height per mole (Arrhenius)."""
+    # The share of molecules with the energy to cross falls as exp(-E / RT).
     return prefactor * exp(-barrier / (_R * temperature))
 
 
@@ -53,15 +57,21 @@ def catalyst_leaves_equilibrium(forward, back, forward_catalysed, back_catalysed
 
 def _two_states(forward, back, duration):
     """Follow a substance that turns into another and back, in small steps, until it settles."""
+    # All of it starts as the first substance,
+    # and the time is cut into 160 steps.
     one = quantity("1 mol/L")
     steps = 160
     start = (one, quantity("0 mol/L"))
 
     def rule(state):
+        """How fast each amount changes: the
+        net flow from the first to the second.
+        """
         here, there = state
         flow = forward * here - back * there
         return (-flow, flow)
 
+    # The second over the first at the end; at rest, that is forward over back.
     end = _simulation.follow(rule, start, duration / steps, steps)[-1]
     return end[1] / end[0]
 
@@ -89,12 +99,20 @@ def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
     """
 
     def rule(state):
+        """How fast free enzyme, substrate, the
+        pair, and product change, by mass action.
+        """
         free, left, joined, _made = state
         join, split, turn = binds * free * left, unbinds * joined, turns_over * joined
         return (-join + split + turn, -join + split, join - split - turn, turn)
 
+    # How fast the pair settles; each step is a
+    # quarter of the time that takes, or less.
     quick = binds * (substrate + michaelis_constant(binds, unbinds, turns_over)) + unbinds
     step = 1 / (4 * (quick + turns_over))
+
+    # Wait 48 steps for the pair to settle,
+    # then count the product made over 48 more.
     wait = 48
     path = _simulation.follow(rule, (enzyme, substrate, _none, _none), step, 2 * wait)
     return (path[2 * wait][3] - path[wait][3]) / (wait * step)
@@ -121,11 +139,18 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
     """
     reach = substrate + michaelis_constant(binds, unbinds, turns_over)
     quick = binds * reach + unbinds
+
+    # The first keeps the enzyme small. The second keeps the
+    # share of substrate used while the steps run, which is
+    # 24 (turns over) [E] over (quick + turns over) times
+    # `reach`, at 1/250 or less.
     return 1000 * enzyme <= reach and 6000 * turns_over * enzyme <= reach * (quick + turns_over)
 
 
 @reduction(
     of=_let_the_enzyme_work,
+    # Substrate and enzyme, then binds, unbinds and
+    # turns over where they differ from the usual.
     tried=[
         _enzyme("1 mmol/L", "1 umol/L"),
         _enzyme("0.1 mmol/L", "1 umol/L"),
@@ -158,25 +183,40 @@ def _share_held(sticking, leaving, pressures, seed=1):
     (each rounded down). The bounds of the quantities do not cover the dice or the settling.
     """
     dice, sites, settle, events, fine = _simulation.Dice(seed), 200, 3_000, 120_000, 10**30
+
+    # The rate at which one site takes each gas,
+    # and lets each go, per second, without units.
     land = [(a * p / _per_second).value for a, p in zip(sticking, pressures, strict=True)]
     go = [(d / _per_second).value for d in leaving]
+
+    # Times the least common multiple of their
+    # denominators, they are all whole numbers.
     scale = _lcm(*(r.denominator for r in (*land, *go)))
     land, go = [int(r * scale) for r in land], [int(r * scale) for r in go]
     held, waited, seen = [0] * len(land), 0, 0
     for event in range(events):
+        # Every event that can happen next: a gas
+        # lands on a free site, or a held one leaves.
         free = sites - sum(held)
         chances = [(1, kind, free * on) for kind, on in enumerate(land)]
         chances += [(-1, kind, held[kind] * off) for kind, off in enumerate(go)]
         total = sum(weight for _, _, weight in chances)
+
+        # Once settled, add the mean wait, and
+        # the first gas's count over that wait.
         if event >= settle:
             waited += fine // total
             seen += held[0] * fine // total
+
+        # Draw one event, each as likely as its weight.
         mark = dice.below(total)
         for change, kind, weight in chances:
             if mark < weight:
                 held[kind] += change
                 break
             mark -= weight
+
+    # The share of sites held by the first gas, averaged over time.
     return exact(seen) / (exact(waited) * sites)
 
 
@@ -205,6 +245,9 @@ def _refuse_for_the_surface(sticking, leaving, pressures):
 def shares_covered(sticking, leaving, pressures):
     """The share of sites held by each gas when they compete (Langmuir)."""
     _refuse_for_the_surface(sticking, leaving, pressures)
+
+    # K p for each gas, K being sticking over
+    # leaving. Free sites count as 1 among them.
     weights = [a / d * p for a, d, p in zip(sticking, leaving, pressures, strict=True)]
     return [w / (1 + sum(weights)) for w in weights]
 
@@ -228,12 +271,17 @@ def _first_gas_has_half_of_the_events(sticking, leaving, pressures):
     that mean is noisy. Leaving the range claims nothing about the law.
     """
     _refuse_for_the_surface(sticking, leaving, pressures)
+
+    # How often each gas lands on one free
+    # site: its sticking times its pressure.
     landing = [a * p for a, p in zip(sticking, pressures, strict=True)]
     return landing[0] > 0 * landing[0] and 2 * landing[0] >= sum(landing, 0 * landing[0])
 
 
 @reduction(
     of=_share_held,
+    # For each gas: sticking in bar^-1 s^-1,
+    # leaving in s^-1, and pressure in bar.
     tried=[
         _gases(("2", "4", "1")),
         _gases(("2", "4", "10")),
@@ -277,6 +325,7 @@ def swing(a, b, steps=600):
     """
 
     def rule(state):
+        """How fast X and Y change, by mass action, with A and B held fixed."""
         x, y = state
         return (a - (b + 1) * x + x * x * y, b * x - x * x * y)
 
@@ -284,7 +333,11 @@ def swing(a, b, steps=600):
         raise ChemError(f"A and B must be above zero: they are {a} and {b}")
     if steps < 2:
         raise ChemError(f"the run needs at least 2 steps to have a second half: it has {steps}")
+
+    # Start a little off the steady point: X at A, and Y one above B over A.
     path = _simulation.follow(rule, (a, b / a + 1), exact("1/10"), steps)
+
+    # Only the second half counts, once the start has been forgotten.
     late = [x for x, _ in path[steps // 2 :]]
     return min(late), max(late)
 
@@ -326,6 +379,8 @@ def sustained_swing(a, b, low, high):
 # Water at 25 C, "about 0.89 mPa s" (https://en.wikipedia.org/wiki/Viscosity, the section on
 # temperature); no error is given, so one unit in the last digit is taken.
 _water = measured("0.89(1) mPa s", "Wikipedia: Viscosity, water at 25 C")
+
+# 25 C, in kelvin.
 _room = quantity("298.15 K")
 
 
@@ -344,9 +399,14 @@ def meeting_rate(viscosity, temperature, radius, other_radius):
     ):
         if not value > 0 * value:
             raise ChemError(f"the {name} must be above zero: it is {value}")
+
+    # Each spreads at Einstein's rate for
+    # Stokes's drag, and the two spreads add.
     spread = _diffusion.spread_rate(
         temperature, _diffusion.friction(viscosity, radius)
     ) + _diffusion.spread_rate(temperature, _diffusion.friction(viscosity, other_radius))
+
+    # They meet at the sum of their radii; per mole, times Avogadro's number.
     return 4 * pi * spread * (radius + other_radius) * _avogadro
 
 
@@ -370,6 +430,8 @@ def no_faster_than_meeting(specificity, limit, charge, other_charge):
     return specificity < limit
 
 
+# 10^8 L/mol/s, the low end of the range of
+# perfect enzymes (see `kinetically_perfect`).
 _PERFECT = quantity("100000000 L/mol/s")
 
 
@@ -394,7 +456,11 @@ def kinetically_perfect(specificity):
 _source_tim = "Yeast TIM, pH 7.5, 25 C, Table 3 of PMC2890037, standard errors"
 _tim_turns_over = measured("7.3(4)e3 s^-1", _source_tim)
 _tim_michaelis = measured("1.1(2)e-3 mol/L", _source_tim)
+
+# kcat/Km: how fast the enzyme acts when its
+# substrate is scarce, per mole of each.
 _tim_specificity = _tim_turns_over / _tim_michaelis
+
 # The same paper says glyceraldehyde 3-phosphate is 95% hydrate and 5% free carbonyl (the
 # reactive form), but "in D2O at pD 7.9" and from another reference, so it is not a measurement
 # for these conditions in water. It is not used as a number here; see the theorem on TIM.
@@ -415,6 +481,7 @@ _average_specificity = quantity("100000 L/mol/s")
 _floor = meeting_rate(_water, _room, quantity("1 nm"), quantity("1 nm"))
 
 
+# Hydrogen peroxide breaks down to water and oxygen, and iodide speeds it up.
 _iodide = ion(I, -1)
 _peroxide = reaction(2 * hydrogen_peroxide >> 2 * water + oxygen)
 
@@ -422,6 +489,7 @@ _peroxide = reaction(2 * hydrogen_peroxide >> 2 * water + oxygen)
 @theorem
 def iodide_takes_part_in_the_peroxide_breakdown_and_is_not_used():
     """Iodide takes part in the breakdown of hydrogen peroxide and comes out whole."""
+    # The same reaction, with one iodide on each side.
     catalysed = reaction(_peroxide.reactants + _iodide >> _peroxide.products + _iodide)
     return catalyst_keeps_the_balance(_peroxide, catalysed, _iodide)
 
@@ -429,6 +497,8 @@ def iodide_takes_part_in_the_peroxide_breakdown_and_is_not_used():
 @theorem
 def a_catalyst_that_is_used_up_is_refused():
     """Iodide lost on the way, or never there, is no catalyst of the reaction."""
+    # Iodide goes in and does not come out; then
+    # the plain reaction, with no iodide at all.
     lost = 2 * hydrogen_peroxide + _iodide >> 2 * water + oxygen
     return not catalyst_keeps_the_balance(_peroxide, lost, _iodide) and not (
         catalyst_keeps_the_balance(_peroxide, _peroxide, _iodide)
@@ -438,10 +508,15 @@ def a_catalyst_that_is_used_up_is_refused():
 @theorem
 def a_lower_barrier_both_ways_leaves_the_equilibrium():
     """A drop of 30 kJ/mol speeds each way over 100,000 times, and the ratio stays."""
+    # Round numbers, not a measured reaction:
+    # barriers of 80 kJ/mol one way and 60 the other.
     warm, drop = quantity("298.15 K"), quantity("30 kJ/mol")
     prefactor, there, back = quantity("1e13 s^-1"), quantity("80 kJ/mol"), quantity("60 kJ/mol")
     slow = [rate_constant(prefactor, b, warm) for b in (there, back)]
     quick = [rate_constant(prefactor, b - drop, warm) for b in (there, back)]
+
+    # Lowering the barrier one way only would
+    # move the equilibrium, and is refused.
     return (
         catalyst_leaves_equilibrium(*slow, *quick)
         and quick[0] > 100_000 * slow[0]
@@ -455,6 +530,9 @@ def barrier_rates_follow_the_arrhenius_law_of_kinetics():
     """Warming from 298.15 K to 310 K changes a rate as `kinetics` says."""
     barrier, cold, warm = quantity("60 kJ/mol"), quantity("298.15 K"), quantity("310 K")
     one = quantity("1 s^-1")
+
+    # The ratio of the rates at the two temperatures,
+    # as found here and as `kinetics` gives it.
     ratio = rate_constant(one, barrier, warm) / rate_constant(one, barrier, cold)
     return agrees(ratio, _kinetics.rate_constant_at(warm, cold, one, barrier) / one)
 
@@ -462,6 +540,9 @@ def barrier_rates_follow_the_arrhenius_law_of_kinetics():
 @theorem
 def stepping_in_time_reaches_one_equilibrium_with_or_without_a_catalyst():
     """With rates a thousand times larger, the mixture settles at the same ratio, much sooner."""
+    # Forward four times as fast as back, so the settled ratio is 4.
+    # The catalysed run is a thousand times quicker and a thousand
+    # times shorter; the plain one, stopped as soon, is not done.
     slow, fast = quantity("1 s^-1"), quantity("1000 s^-1")
     plain = _two_states(slow, slow / 4, quantity("20 s"))
     catalysed = _two_states(fast, fast / 4, quantity("0.02 s"))
@@ -474,6 +555,8 @@ def stepping_in_time_reaches_one_equilibrium_with_or_without_a_catalyst():
 @theorem
 def michaelis_and_menten_agree_with_every_step_when_substrate_is_plentiful():
     """Inside its range the formula is within 1% of the steps. With equal amounts it is far off."""
+    # A thousand times more substrate than
+    # enzyme, then as much enzyme as substrate.
     inside, equal = _enzyme("1 mmol/L", "1 umol/L"), _enzyme("1 mmol/L", "1 mmol/L")
     return (
         turnover_rate.applies(*inside)
@@ -492,6 +575,9 @@ def half_the_top_speed_at_the_michaelis_constant_and_second_order_far_below_it()
     """
     turns, michaelis, enzyme = quantity("100 s^-1"), quantity("1 mmol/L"), quantity("1 nmol/L")
     half = saturation(michaelis, enzyme, turns, michaelis)
+
+    # A thousandth of Km, against the second-order
+    # rate law with kcat/Km as its constant.
     little = michaelis / 1000
     second = _kinetics.rate(turns / michaelis, [enzyme, little], [1, 1])
     return half == top_speed(enzyme, turns) / 2 and abs(
@@ -502,6 +588,7 @@ def half_the_top_speed_at_the_michaelis_constant_and_second_order_far_below_it()
 @theorem
 def one_gas_on_a_surface_follows_langmuir():
     """Half of the sites are held when K p is 1, and nine tenths when it is 9."""
+    # K is 2 / 4 = 1/2 per bar, so 2 bar gives K p = 1, and 18 bar gives 9.
     a, d = quantity("2 bar^-1 s^-1"), quantity("4 s^-1")
     return (
         langmuir_isotherm(exact("1/2"), a, d, quantity("2 bar"))
@@ -518,9 +605,14 @@ def a_second_gas_crowds_out_the_first():
     landings, and the dice are within 3% of the formula. When the second gas lands a little more
     often (K2 p2 = 1.02) or much more often (5), the range does not hold and nothing is claimed.
     """
+    # Each gas is (sticking, leaving, pressure).
+    # K p is 2 / 4 x 1 = 1/2 for the first gas.
     both = _gases(("2", "4", "1"), ("2", "4", "1"))
     just_over = _gases(("2", "4", "1"), ("2", "4", "1.02"))
     crowded = _gases(("2", "4", "1"), ("6", "2", "5"))
+
+    # With no pressure the second gas is absent:
+    # the first holds 1/2 / (1 + 1/2), a third.
     alone = _gases(("2", "4", "1"), ("6", "2", "0"))
     return (
         share_covered.applies(*both)
@@ -534,6 +626,7 @@ def a_second_gas_crowds_out_the_first():
 
 def _swings_at_both_edges(a):
     """Whether the law is asked, and holds, at the lowest and the highest B of its range."""
+    # B at 10% and at 20% above 1 + A^2.
     for edge in (exact("11/10"), exact("6/5")):
         b = edge * (1 + a * a)
         low, high = swing(a, b)
@@ -550,6 +643,8 @@ def the_brusselator_swings_above_its_threshold_and_settles_below_it():
     law is not asked, and its claim is false there. At both edges of B, for A of 1/2, 1, and 2,
     and inside for A of 3/4, 3/2, and 7/4, it holds. A of 5, and A of 1/4, are outside the range.
     """
+    # Runs below the threshold, at the low edge of the range, just above
+    # the threshold, and two more in the range, for A = 2 and A = 1/2.
     one, calm = exact(1), swing(exact(1), exact("3/2"))
     edge = exact("11/5")
     low, high = swing(one, edge)
@@ -575,6 +670,8 @@ def the_brusselator_swings_above_its_threshold_and_settles_below_it():
 
 def _refused_for_zero_or_less():
     """Whether a specificity of zero or less is refused, with the reason."""
+    # Each must raise a ChemError that says
+    # "above zero"; one that passes is a failure.
     for bad in (-_ca_specificity, 0 * _ca_specificity):
         try:
             no_faster_than_meeting(bad, _floor, 0, 0)
@@ -589,12 +686,16 @@ def _refused_for_zero_or_less():
 @theorem
 def a_brusselator_without_its_feed_and_a_rate_of_zero_or_less_are_refused():
     """A of zero divided by zero, and a negative A or rate passed the laws; now each is refused."""
+    # A steady point with A of zero, and a run
+    # with A below zero, must each be refused.
     refused = 0
     for ask in (lambda: steady_point(exact(0), exact(1)), lambda: swing(exact(-1), exact(3))):
         try:
             ask()
         except ChemError as error:
             refused += "above zero" in str(error)
+
+    # The law's range refuses a negative A, and the law a negative lowest X.
     one, three = exact(1), exact(3)
     return (
         refused == 2
@@ -611,6 +712,7 @@ def the_meeting_rate_for_equal_spheres_is_8_rt_over_3_eta():
     comes from adding the two. The size does not matter, and two spheres of different size meet
     faster than equal ones.
     """
+    # The closed form, a pair of bigger spheres, and an unequal pair.
     closed = 8 * _R * _room / (3 * _water)
     bigger = meeting_rate(_water, _room, quantity("3 nm"), quantity("3 nm"))
     unequal = meeting_rate(_water, _room, quantity("2 nm"), quantity("0.4 nm"))
@@ -635,6 +737,8 @@ def carbonic_anhydrase_is_perfect_and_the_average_enzyme_is_not():
     The average enzyme, at 10^5, is not perfect. The errors of the carbonic anhydrase number are
     small enough to settle that it is over 10^8.
     """
+    # 5e7 is under the edge. CO2 has no charge, so the meeting limit
+    # is asked of it; it is not asked of two charged molecules.
     return (
         kinetically_perfect(_ca_specificity)
         and not kinetically_perfect(_average_specificity)
@@ -658,7 +762,12 @@ def yeast_tim_is_not_shown_to_be_perfect_by_these_numbers():
     a phosphate group, charged at pH 7.5, so the meeting rate is not a limit that is asked of
     it: a pull can raise it. The charges shown (-1 and -2) are to say that, not measured here.
     """
+    # The share of free carbonyl at or below which
+    # TIM would be perfect on the reactive form.
     needed = _tim_specificity / _PERFECT
+
+    # Under 1/5 on any reading, and the 1/20
+    # of the paper lies inside its bounds.
     return (
         not kinetically_perfect(_tim_specificity)
         and not no_faster_than_meeting.applies(_tim_specificity, _floor, -1, -2)

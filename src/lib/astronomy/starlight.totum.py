@@ -5,7 +5,6 @@ there is, how much of it is blue, and which colours are missing. Dark lines are 
 took on the way out. Which lines show says more about heat than about what the star is made of.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")
@@ -18,8 +17,11 @@ _orbits = use("orbits")
 _stars = use("stars")
 _statistical = use("statistical_mechanics")
 
+# Hydrogen-1, whose levels give the lines of hydrogen.
 _proton = _isotopes.isotope(H, 1)
 
+# A parsec: where 1 au looks one arcsecond wide. A radian is 648000 / pi
+# arcseconds.
 _parsec = 648000 / pi * quantity("1 au")
 _faintest = quantity("3.0128e28 W")
 """A star with this power has absolute magnitude 0, by definition (IAU, 2015, resolution B2)."""
@@ -48,6 +50,7 @@ def absolute_magnitude(power):
 
 def apparent_magnitude(power, distance):
     """How bright it looks from here, if nothing lies in between."""
+    # The light that arrives from a star of magnitude 0 at 10 parsecs.
     near = _stars.brightness_at(_faintest, 10 * _parsec)
     return magnitudes_apart(near, _stars.brightness_at(power, distance))
 
@@ -62,6 +65,7 @@ def five_magnitudes_for_each_tenfold_distance(nearer, further, times_as_far):
     return agrees(further - nearer, 5 * log(times_as_far) / log(exact(10)))
 
 
+# Where the two filters come from.
 _FILTERS = "Filter Profile Service of the Spanish Virtual Observatory, Generic/Bessell"
 blue = thing("the blue filter", wavelength=quantity("438.07 nm"), zero=quantity("3908.5e-26 J/m^2"))
 """Where the filter B lets light through, and how much of it counts as magnitude 0.
@@ -84,10 +88,12 @@ def colour(temperature):
         raise ChemError(f"a star needs a temperature above zero, not {temperature}")
 
     def light(filter_):
+        """A black surface's light in this filter, over that of magnitude 0."""
         # The zero is given per frequency, and the law of Planck per wavelength.
         per_wavelength = _statistical.blackbody(filter_.wavelength, temperature)
         return per_wavelength * filter_.wavelength**2 / filter_.zero
 
+    # B - V: the blue magnitude less the yellow, 2.5 log10 of yellow over blue.
     return 5 * log(light(yellow) / light(blue)) / log(exact(100))
 
 
@@ -101,10 +107,15 @@ def _count_waves_in_a_box(temperature):
     # Hotter electrons are shorter waves, so a smaller box holds as many.
     side = quantity("12 nm") * sqrt(quantity("3000 K") / temperature)
     weight = _electron.mass
+
+    # Add up the Boltzmann factor of each wave along one side, from 25 waves one
+    # way to 25 the other.
     one_way = 0
     for waves in range(-25, 26):
         energy = (_h * waves / side) ** 2 / (2 * weight)
         one_way += _statistical.boltzmann_ratio(energy, temperature)
+
+    # Three directions, and two states for the spin, per volume.
     return middle(2 * (one_way / side) ** 3)
 
 
@@ -147,6 +158,7 @@ def ions_for_each_atom(energy, temperature, electrons, states=1):
         raise ChemError(f"the ion and the atom have at least some states, not {states}")
     if not _thin(temperature, electrons):
         raise ChemError("the electrons are too crowded for this formula")
+
     # A free electron has two states, for its spin.
     return _statistical.parted(_electron.mass, energy, temperature, 2 * states) / electrons
 
@@ -158,6 +170,8 @@ def electrons_at(pressure, temperature):
     return pressure / (_k * temperature)
 
 
+# What frees hydrogen from its first level, 13.6 eV, what lifts it to the
+# second, and what lifts it to each level from 3 to 20.
 _loose = -_hydrogen.energy(1, _proton)
 _lifted = _hydrogen.energy(2, _proton) - _hydrogen.energy(1, _proton)
 _HIGHER = [(n, _hydrogen.energy(n, _proton) - _hydrogen.energy(1, _proton)) for n in range(3, 21)]
@@ -175,11 +189,17 @@ def hydrogen_ready_for_lines(temperature, electron_pressure):
     on heat and crowding of `places` and `ions_for_each_atom` hold too.
     """
     electrons = electrons_at(electron_pressure, temperature)
+
     # The atom has 2 states in its first level, and the bare proton counts as 1.
     free = ions_for_each_atom(_loose, temperature, electrons, exact("1/2"))
+
+    # The second level has four times the states of the first: 8 against 2.
     lifted = 4 * _statistical.boltzmann_ratio(_lifted, temperature)
+
     # Both are for each atom in the first level.
     all_ = 1 + lifted + free
+
+    # Level n has n^2 times the states of the first: 2 n^2 against 2.
     higher = sum(n**2 * _statistical.boltzmann_ratio(up, temperature) for n, up in _HIGHER)
     if higher > all_ / 100:
         raise ChemError(
@@ -199,6 +219,7 @@ def a_hundred_times_the_light_is_five_magnitudes():
 @theorem
 def the_sun_is_a_star_of_magnitude_4_74():
     """It would be a faint star from 10 parsecs away. From here it is at -26.83 (IAU, 2015)."""
+    # The Sun seen from here, and from 10 parsecs, about 2 million times as far.
     power = _orbits.sun.brightness
     seen = apparent_magnitude(power, quantity("1 au"))
     ratio = 10 * _parsec / quantity("1 au")
@@ -212,6 +233,7 @@ def the_sun_is_a_star_of_magnitude_4_74():
 @theorem
 def the_sun_is_as_yellow_as_a_black_body_but_for_a_tenth():
     """Measured on stars just like it: 0.653(5) (Ramirez and others, ApJ 752, 5, 2012)."""
+    # Cooler stars are redder, and hotter ones bluer.
     found = colour(_orbits.sun.temperature)
     return abs(found - exact("0.653")) < exact("0.1") and (
         colour(quantity("3500 K")) > found > colour(quantity("10000 K"))
@@ -236,9 +258,11 @@ def lines_of_hydrogen_are_strongest_near_9900_kelvin():
     """
 
     def best(push):
+        """The heat, from 8000 K to 11,900 K, where hydrogen is most ready."""
         heats = [quantity("100 K") * n for n in range(80, 120)]
         return max(heats, key=lambda t: middle(hydrogen_ready_for_lines(t, quantity(push))))
 
+    # Electrons with the pressure in the Sun, in the books, and ten times more.
     return [best(push) for push in ("1.5 Pa", "20 Pa", "200 Pa")] == [
         quantity(heat) for heat in ("8700 K", "9900 K", "11200 K")
     ]
@@ -248,6 +272,8 @@ def lines_of_hydrogen_are_strongest_near_9900_kelvin():
 def half_of_hydrogen_is_broken_at_a_tenth_of_the_expected_heat():
     """13.6 eV is kT at 158,000 K. But a free electron has many places to go, so 9,600 K will do."""
     heat = quantity("9600 K")
+
+    # Free over whole atoms is near 1, so about half of the hydrogen is broken.
     free = ions_for_each_atom(_loose, heat, electrons_at(quantity("20 Pa"), heat), exact("1/2"))
     return exact("0.8") < free < exact("1.25") and _loose / _k > quantity("157000 K")
 
@@ -262,7 +288,12 @@ def the_sun_shows_more_calcium_than_hydrogen_although_it_has_half_a_million_time
     levels of calcium are left out. The electrons have 1.5 Pa.
     """
     heat, push = _orbits.sun.temperature, quantity("1.5 Pa")
+
+    # Calcium holds its outer electron with 6.113 eV. Its ion has twice the
+    # states of the atom.
     free = ions_for_each_atom(quantity("6.113 eV"), heat, electrons_at(push, heat), exact(2))
+
+    # The share of calcium that lost one electron, times calcium per hydrogen.
     ready = free / (1 + free) * exact("2.19e-6")
     return free > 100 and 200 < ready / hydrogen_ready_for_lines(heat, push) < 800
 
@@ -277,6 +308,11 @@ def inside_a_star_the_formula_does_not_hold():
     the speed of light, and `places` stops as well.
     """
     heat, weight = quantity("15.7e6 K"), quantity("153 g/cm^3")
+
+    # Electrons per volume: hydrogen gives one per nucleon, and helium one for
+    # every two.
     electrons = weight / _constants.dalton * (1 + exact("0.34")) / 2
     crowded = 4 < places(heat) / electrons < 6 and not _thin(heat, electrons)
+
+    # At a billion kelvin electrons near light speed, and `places` is refused.
     return crowded and not places.applies(quantity("1e9 K"))

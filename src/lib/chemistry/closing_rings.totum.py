@@ -14,7 +14,6 @@ never says that a reaction does not happen: a forbidden one has a higher barrier
 measured one below goes by another route. It says nothing of a yield, or of what any flask does.
 """
 
-from totum import *
 from totum.units import Quantity
 
 _conjugation = use("conjugation")
@@ -38,13 +37,18 @@ def _chain(atoms, doubles):
 
 
 def _sites(count):
+    """A new carbon site for each of `count` atoms, for the arrows to name."""
     return [site(C) for _ in range(count)]
 
 
 def _diels_alder():
     """A diene and an alkene: the pair of the alkene reaches the diene, which moves along."""
+    # The diene is c0=c1-c2=c3, and the alkene e0=e1.
     c = _sites(4)
     e = _sites(2)
+
+    # The pair of e0=e1 joins e0 to c0, the pair of c0=c1 moves to c1-c2,
+    # and the pair of c2=c3 joins c3 to e1. That closes a ring of six.
     return mechanism(
         (_chain(c, {0, 2}), _chain(e, {0})),
         arrow(e[0] - e[1], e[0] - c[0]),
@@ -55,6 +59,7 @@ def _diels_alder():
 
 def _retro_diels_alder():
     """The same arrows backwards: the ring comes apart into a diene and an alkene."""
+    # Cyclohexene: a0 to a5 round a ring, with its double bond a3=a4.
     a = _sites(6)
     return mechanism(
         (_chain(a, {3}), a[5] - a[0]),
@@ -66,6 +71,7 @@ def _retro_diels_alder():
 
 def _two_plus_two():
     """Two alkenes close a ring of four."""
+    # The pair of each double bond makes one of the two new bonds.
     a, b = _sites(2), _sites(2)
     return mechanism(
         (_chain(a, {0}), _chain(b, {0})),
@@ -78,6 +84,9 @@ def closing(count):
     """A chain of alternate double bonds joins its ends: butadiene to cyclobutene."""
     if count < 4 or count % 2:
         raise ChemError(f"a chain that closes has an even number of atoms, at least 4: {count}")
+
+    # Each double bond but the last moves one place along. The pair of the
+    # last one joins the two ends.
     c = _sites(count)
     steps = [arrow(c[i] - c[i + 1], c[i + 1] - c[(i + 2) % count]) for i in range(0, count - 2, 2)]
     return mechanism(_chain(c, set(range(0, count, 2))), *steps, arrow(c[-2] - c[-1], c[-1] - c[0]))
@@ -87,6 +96,10 @@ def opening(count):
     """The reverse: the single bond between the ends of a ring of `count` atoms breaks."""
     if count < 4 or count % 2:
         raise ChemError(f"a ring that opens has an even number of atoms, at least 4: {count}")
+
+    # The ring has double bonds a1=a2, a3=a4, ..., and its ends are a0 and
+    # the last atom. Their bond becomes a double bond a0=a1, and each double
+    # bond of the ring moves one place along.
     a = _sites(count)
     steps = [arrow(a[j] - a[j + 1], a[j + 1] - a[j + 2]) for j in range(1, count - 2, 2)]
     return mechanism(
@@ -97,6 +110,9 @@ def opening(count):
 
 
 diels_alder, retro_diels_alder, two_plus_two = _diels_alder(), _retro_diels_alder(), _two_plus_two()
+
+# The molecules here, read from SMILES, which writes a molecule as one line:
+# C for a carbon, = for a double bond, and a digit where a ring closes.
 _butadiene, _cyclobutene = read_smiles("C=CC=C"), read_smiles("C1C=CC1")
 _hexatriene, _cyclohexadiene = read_smiles("C=CC=CC=C"), read_smiles("C1=CC=CCC1")
 _cyclohexene, _cyclopentadiene = read_smiles("C1CCC=CC1"), read_smiles("C1C=CC=C1")
@@ -143,6 +159,10 @@ def chains_close_and_rings_open_by_the_same_arrows():
 
 
 def _twisted_rows(count, twists):
+    """The table of steps of a ring of `count` atoms, with one twist or none.
+
+    The twist flips the sign of the link between the last atom and the first.
+    """
     rows = _conjugation.ring(count)
     if twists == 1:
         rows[0][count - 1] = rows[count - 1][0] = exact(1)
@@ -165,6 +185,8 @@ def twisted_levels(count, twists):
         )
     if twists == 0:
         return _conjugation.ring_levels(count)
+
+    # With a twist, the angles are pi / n, pi / n, 3 pi / n, 3 pi / n, ...
     return [-2 * cos(pi * (2 * (k // 2) + 1) / count) for k in range(count)]
 
 
@@ -192,6 +214,9 @@ def steady(count, electrons, twists=0, lit=False):
             f"an even number of electrons, at least 2 and at most the {count} atoms: {electrons}"
         )
     levels = twisted_levels(count, twists)
+
+    # Half the electrons have each spin; in light, one has moved from one
+    # spin to the other.
     up, down = electrons // 2 + lit, electrons // 2 - lit
     return _closed(levels, up) and _closed(levels, down)
 
@@ -252,6 +277,8 @@ def suprafacial_cycloaddition(first, second):
 
     4 and 2 go (Diels-Alder), and 2 and 2 do not. Each system has one electron for each atom.
     """
+    # Face to face, the ring of overlaps has no twist, and has an atom and
+    # an electron for each of both systems.
     return steady(first + second, first + second, 0) == ((first + second) % 4 == 2)
 
 
@@ -261,6 +288,8 @@ def thermal_motion(count, lit=False):
     Whichever of the two makes a steady ring is the one that goes. If both or neither do, this
     is an error.
     """
+    # Ends that turn opposite ways keep the sign round the ring; ends that
+    # turn the same way flip it once.
     flat, twisted = (steady(count, count, twists, lit) for twists in (0, 1))
     if flat == twisted:
         raise ChemError(f"neither or both turns are steady for {count} atoms")
@@ -279,6 +308,7 @@ def electrocyclic_closing(count, lit=False):
     In light it is the other way. Conrotatory is when both ends turn the same way, and
     disrotatory when they turn opposite ways.
     """
+    # An even number of pairs is 4n electrons. Light swaps the answer.
     pairs_even = (count // 2) % 2 == 0
     expected = "conrotatory" if pairs_even != lit else "disrotatory"
     return thermal_motion(count, lit) == expected
@@ -288,6 +318,8 @@ def ring_of(m):
     """The number of atoms a mechanism joins in a ring, and the electrons that its arrows move."""
     if not isinstance(m, Mechanism):
         raise ChemError(f"give the `mechanism` whose arrows make the ring, not {m!r}")
+
+    # A ring needs one electron for each site, and an arrow at every site.
     atoms, electrons = len(m.sites), sum(move.electrons for move in m.arrows)
     if electrons != atoms or any(all(s not in _ends(move) for move in m.arrows) for s in m.sites):
         raise ChemError(f"these arrows do not take one electron round each of {atoms} sites")
@@ -402,6 +434,8 @@ def each_mechanism_here_is_held_to_the_rule_by_its_own_arrows():
 @theorem
 def arrows_that_do_not_go_round_a_ring_are_refused():
     """A substitution moves four electrons round three atoms, so there is no ring to count."""
+    # An oxygen with a negative charge pushes bromine off a carbon, and
+    # bromine leaves with the pair of its bond.
     base, carbon, leaving = site(O, charge=-1), site(C), site(Br)
     substitution = mechanism(
         (base, carbon - leaving),
@@ -429,6 +463,8 @@ def opened_dienes(arrangement, motion):
     """
     if arrangement not in ("cis", "trans") or motion not in ("conrotatory", "disrotatory"):
         raise ChemError("say cis or trans, and conrotatory or disrotatory")
+
+    # One methyl out and one in is (2E,4Z); both out (2E,4E); both in (2Z,4Z).
     mixed = (arrangement == "cis") == (motion == "conrotatory")
     return {"EZ"} if mixed else {"EE", "ZZ"}
 
@@ -453,6 +489,7 @@ def cis_dimethylcyclobutene_opens_to_the_cis_trans_diene_so_the_turn_is_conrotat
     of crowding and not of orbitals. A disrotatory opening of the cis ring would give both methyls
     out or both in, never one of each, so the one seen is not what it gives.
     """
+    # The ring of 3,4-dimethylcyclobutene opens through a chain of 4 atoms.
     motion = thermal_motion(4)
     return all(
         seen <= opened_dienes(arrangement, motion) for arrangement, seen in _seen_opening.items()
@@ -493,13 +530,21 @@ _formed = {
         "-4.32(98) kJ/mol", f"{_NIST}?ID=C110838, Steele, Chirico, et al., 1996"
     ),
 }
+
+# The Diels-Alder reaction measured here, and the entropy of each gas at
+# 298 K. Entropy grows with the ways the molecules can move and be placed.
 _ADDITION = _butadiene + ethylene >> _cyclohexene
 _s_cyclohexene = measured("310.45(1) J/mol/K", f"{_NIST}?ID=C110838, Beckett, 1948")
 _s_ethylene = measured("219.32(1) J/mol/K", f"{_NIST}?ID=C74851, Chase, 1998")
 _s_butadiene = measured("66.6(1) cal/mol/K", f"{_BENSON}, page 307, S(298) of butadiene")
+
+# How much less heat the ring takes up than its parts, per degree. It
+# changes the heat and the entropy as the temperature moves from 298 K.
 _cooling = measured(
     "-4.3(1) cal/mol/K", f"{_BENSON}, page 307, heat capacity change, sign reversed"
 )
+
+# The temperature of the tables, 25 degrees Celsius.
 _ROOM = quantity("298.15 K")
 
 
@@ -516,6 +561,9 @@ def addition_entropy():
 def gibbs_change_at(temperature, enthalpy, entropy, heat_capacity):
     """The Gibbs energy change at a temperature, with the heat capacity change held at 298 K."""
     _above_zero("temperature", temperature)
+
+    # G = H - T S. Away from 298 K, the heat grows by C (T - 298 K), and the
+    # entropy by C ln(T / 298 K), with C the heat capacity change.
     return (
         enthalpy
         + heat_capacity * (temperature - _ROOM)
@@ -534,6 +582,9 @@ def _find(above, low="300 K", high="3000 K"):
     cold, hot = quantity(low), quantity(high)
     if above(cold) or not above(hot):
         raise ChemError(f"the answer is not between {low} and {high}")
+
+    # Keep the half that is still false at its cold end and true at its hot
+    # end. 2700 K halved 30 times leaves about 3 millionths of a kelvin.
     for _ in range(30):
         middle_ = (cold + hot) / 2
         cold, hot = (cold, middle_) if above(middle_) else (middle_, hot)
@@ -551,6 +602,8 @@ def turnover(enthalpy, entropy, heat_capacity):
         _simulation.middle(entropy),
         _simulation.middle(heat_capacity),
     )
+
+    # Above zero, the ring is worth less than its parts, so it falls apart.
     return _find(lambda t: gibbs_change_at(t, h, s, c) > quantity("0 J/mol"))
 
 
@@ -558,6 +611,8 @@ def arrhenius_rate(log_a, energy, temperature, unit):
     """A rate constant of the form A exp(-E / RT), with A given as a power of ten."""
     _above_zero("temperature", temperature)
     _above_zero("barrier energy", energy)
+
+    # 10^log_a e^(-E / RT), written as one exponential.
     return unit * exp(log(10) * log_a - energy / (_R * temperature))
 
 
@@ -573,6 +628,8 @@ _backward = (
     measured("15.18(1)", f"{_BENSON}, page 307, preferred"),
     measured("66.2(1) kcal/mol", f"{_BENSON}, page 307, preferred"),
 )
+
+# The units of the two rates: one molecule breaking, and two meeting.
 _PER_SECOND, _LITRE = quantity("1 s^-1"), quantity("1 L/mol/s")
 
 
@@ -581,6 +638,9 @@ def standard_constant(temperature, backward=_backward):
     log A and the energy of the ring breaking; the preferred line unless another is given)."""
     forward = arrhenius_rate(_forward[0], _forward[1], temperature, _LITRE)
     breaking = arrhenius_rate(backward[0], backward[1], temperature, _PER_SECOND)
+
+    # Their ratio is in litres per mole. A mole of gas at 1 bar takes up
+    # RT / (1 bar), and that turns it into a pure number.
     return forward / breaking * quantity("1 bar") / (_R * temperature)
 
 
@@ -598,6 +658,9 @@ def the_addition_gives_off_about_165_kilojoules_and_loses_187_of_entropy():
     the two. The entropy is -187.5 J/mol/K, and Benson's table gives -187.4.
     """
     heat, entropy = addition_enthalpy(), addition_entropy()
+
+    # Benson's numbers, -169.5 kJ/mol and -44.8 cal/mol/K, against the NIST
+    # ones and their bounds.
     return (
         agrees(heat, quantity("-169.5 kJ/mol"))
         and abs(_simulation.middle(heat) + quantity("165.5 kJ/mol")) < quantity("0.1 kJ/mol")
@@ -612,6 +675,8 @@ def the_ring_forms_when_cool_and_falls_apart_when_hot():
     heat, entropy = addition_enthalpy(), addition_entropy()
     cool = gibbs_change_at(quantity("400 K"), heat, entropy, _cooling)
     hot = gibbs_change_at(quantity("1000 K"), heat, entropy, _cooling)
+
+    # Below zero the ring forms, and above zero it falls apart.
     return cool < quantity("-70 kJ/mol") and hot > quantity("20 kJ/mol")
 
 
@@ -628,9 +693,14 @@ def the_turnover_from_heats_is_within_its_bound_of_the_one_from_rates_which_is_n
     other studies.
     """
     heat, entropy = addition_enthalpy(), addition_entropy()
+
+    # The heat at each end of its bound. The more heat the ring gives off,
+    # the hotter it must be before it falls apart.
     one = quantity("1 J/mol")
     least, most = (_simulation.middle(heat) + sign * heat.error * one for sign in (-1, 1))
     hot, cold = (turnover(h, entropy, _cooling) for h in (least, most))
+
+    # The middle, the same with no heat capacity change, and the rates.
     meant, flat = turnover(heat, entropy, _cooling), turnover(heat, entropy, 0 * _cooling)
     seen = turnover_from_rates()
     return (
@@ -667,6 +737,7 @@ _studies = {
 }
 
 
+# The five lines of the ring breaking: the four studies, and Uchiyama's.
 _lines = {name: (a, e) for name, (a, e, _) in _studies.items()} | {"Uchiyama 1964, flow": _backward}
 
 
@@ -684,11 +755,17 @@ def carried_rate(known_temperature, known_rate, energy, temperature):
     ):
         _above_zero(name, value)
     known_rate, energy = _simulation.middle(known_rate), _simulation.middle(energy)
+
+    # Eyring: k = (kB T / h) e^(-G / RT), with G the free energy of the
+    # barrier. Solve it for G at the known point.
     free = (
         -_R
         * known_temperature
         * log(known_rate * _constants.planck / (_constants.boltzmann * known_temperature))
     )
+
+    # Split G into enthalpy and entropy, and rebuild it at the new
+    # temperature.
     enthalpy = energy - _R * known_temperature
     entropy = (enthalpy - free) / known_temperature
     return _barriers.eyring_constant(enthalpy - temperature * entropy, temperature, 1)
@@ -722,6 +799,8 @@ def a_rate_carries_to_another_temperature(
     """
     expected = _simulation.middle(carried_rate(known_temperature, known_rate, energy, temperature))
     seen = _simulation.middle(observed)
+
+    # Within a factor of two either way.
     return expected / 2 < seen < expected * 2
 
 
@@ -736,14 +815,21 @@ def one_flow_study_of_cyclohexene_predicts_two_others_and_misses_a_third_by_near
     at each temperature. The ranges are tried on both sides: 753 K and 1025 K are inside, 300 K,
     1100 K and zero are outside.
     """
+    # Uchiyama's rate at 860 K, and what each study's own line gives at the
+    # middle of its range.
     start = quantity("860 K")
     known = arrhenius_rate(_backward[0], _backward[1], start, _PER_SECOND)
     seen = {name: arrhenius_rate(a, e, t, _PER_SECOND) for name, (a, e, t) in _studies.items()}
+
+    # Carry the first to each of those temperatures, with Uchiyama's barrier.
     carry = a_rate_carries_to_another_temperature
     fits = {
         name: carry(seen[name], start, known, _backward[1], t)
         for name, (_, _, t) in _studies.items()
     }
+
+    # Half the barrier, which must fail everywhere, and temperatures outside
+    # the range. A bare 1025 is no temperature, so it is outside too.
     wrong = _backward[1] / 2
     outside = (quantity("300 K"), quantity("1100 K"), quantity("0 K"), quantity("-5 K"))
     return (
@@ -770,6 +856,8 @@ def the_turnover_does_not_hang_on_the_study_chosen():
     lie close to 860 K, where the lines cross and little is carried from one temperature to another.
     """
     found = [turnover_from_rates(line) for line in _lines.values()]
+
+    # Every line between 830 and 890 K, and the one from heats among them.
     return all(quantity("830 K") < t < quantity("890 K") for t in found) and (
         min(found)
         < _simulation.middle(turnover(addition_enthalpy(), addition_entropy(), _cooling))
@@ -784,6 +872,8 @@ _cyclobutane = (
     measured("15.6(1)", f"{_BENSON}, page 269, Genaux, Kern, and Walters 1953"),
     measured("62.5(1) kcal/mol", f"{_BENSON}, page 269, Genaux, Kern, and Walters 1953"),
 )
+
+# The heat taken up by the splitting at 298 K, and how it grows per degree.
 _splitting_heat = measured(
     "18.7(1) kcal/mol", f"{_BENSON}, page 269, cyclobutane -> 2 ethylene at 298 K"
 )
@@ -804,11 +894,18 @@ def the_ring_of_four_splits_by_a_biradical_and_that_route_costs_sixteen_more_tha
     way, at a higher cost than the allowed one. The two barriers are of different pairs of
     molecules, one pair of numbers each.
     """
+    # The rate of the splitting at 717 K, from its measured line.
     t = quantity("717 K")
     seen = arrhenius_rate(_cyclobutane[0], _cyclobutane[1], t, _PER_SECOND)
+
+    # The heat of the splitting at 717 K, then the barrier back: that of the
+    # splitting less the heat, and plus RT, as one molecule makes two.
     heat = _splitting_heat + _splitting_cooling * (t - _ROOM)
     joining = _cyclobutane[1] - (heat - _R * t)
     allowed = _forward[1]
+
+    # log k = -3.45 at 717 K, as Benson gives it, and a gap of 14 to 19
+    # kcal/mol between the two barriers.
     return (
         abs(log(_simulation.middle(seen) / _PER_SECOND) / log(10) + exact("3.45")) < exact("0.05")
         and agrees(joining, quantity("43.8 kcal/mol"), within=quantity("1 kcal/mol"))
@@ -831,6 +928,8 @@ def a_temperature_of_zero_an_odd_ring_and_a_lone_electron_are_refused():
     """Each says what to change: the temperature, the sign changes, the electrons."""
     heat, entropy = addition_enthalpy(), addition_entropy()
     zero, known = quantity("0 K"), quantity("860 K")
+
+    # Each case, and the words its message must hold.
     return (
         _refuses(
             lambda: gibbs_change_at(zero, heat, entropy, _cooling), "temperature must be above"

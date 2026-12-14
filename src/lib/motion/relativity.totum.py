@@ -1,7 +1,5 @@
 """Energy and momentum at any speed, without gravity (Einstein)."""
 
-from totum import *
-
 _c = use("constants").speed_of_light
 _mechanics = use("mechanics")
 _spacetime = use("spacetime")
@@ -50,6 +48,7 @@ def _weigh_a_box_of_light(energy_, length, push):
     what light weighs. It only moves at c, carries energy / c of momentum, and changes its energy
     by the Doppler shift when a moving mirror throws it back.
     """
+    # The time light takes to cross the box once.
     half = length / _c
 
     def meet(since, near, far, way):
@@ -62,12 +61,24 @@ def _weigh_a_box_of_light(energy_, length, push):
         """The energy of light after a mirror, which recedes from it at this speed, returns it."""
         return doppler(doppler(carried, speed), speed)
 
+    # Up: the pulse leaves the floor one crossing before the box is at rest. The
+    # top mirror, then moving with the box at push times the time, throws it
+    # back.
     up = meet(-half, push * half**2 / 2, length, 1)
     after_top = bounce(energy_, push * up)
+
+    # Down: the floor, which moves towards the pulse, throws it back up with
+    # more energy.
     down = meet(up, length + push * up**2 / 2, 0 * length, -1)
     after_floor = bounce(after_top, -push * down)
+
+    # In all, the mirrors give the light this much momentum, and the push must
+    # make it up.
     # Each bounce turns the momentum around, so a mirror takes what came and what left.
     given = (after_top + after_floor) / _c - (energy_ + after_top) / _c
+
+    # Over the time of the round trip that is a force, and a force per push is a
+    # mass.
     return given / (down + half) / push
 
 
@@ -79,6 +90,9 @@ def _gentle_push(energy_, length, push):
 @reduction(
     of=_weigh_a_box_of_light,
     when=_gentle_push,
+    # A joule in a metre at about Earth's gravity; about a gram's worth of
+    # energy in a kilometre; an electronvolt, the energy of one electron through
+    # a volt, in a nanometre, pushed hard.
     tried=[
         (quantity("1 J"), quantity("1 m"), quantity("9.8 m s^-2")),
         (quantity("90 TJ"), quantity("1 km"), quantity("1 m s^-2")),
@@ -94,12 +108,16 @@ def mass_of_trapped_energy(energy_, length, push):
     return energy_ / _c**2
 
 
+# A kilogram, and three fifths of light speed, where gamma is exactly 5/4.
 _kilogram = quantity("1 kg")
 _fast = _c * exact("3/5")
 
 
 @theorem
 def energy_and_momentum_fit_together():
+    """At three fifths of light speed, energy and momentum still fit E^2 = (p
+    c)^2 + (m c^2)^2.
+    """
     return energy_momentum(energy(_kilogram, _fast), momentum(_kilogram, _fast), _kilogram)
 
 
@@ -121,6 +139,9 @@ def a_violent_push_shakes_the_light_too_much():
 
 @theorem
 def light_carries_momentum():
+    """A joule of light carries a joule over c of momentum, though it has no
+    mass.
+    """
     return energy_momentum(quantity("1 J"), quantity("1 J") / _c, quantity("0 kg"))
 
 
@@ -134,17 +155,28 @@ def at_low_speed_this_agrees_with_newton():
 
 @theorem
 def at_high_speed_newton_falls_short():
+    """At three fifths of light speed, the true energy of motion is over 1.38
+    times Newton's.
+    """
     newton = _kilogram * _fast**2 / 2
     return kinetic_energy(_kilogram, _fast) > newton * exact("1.38")
 
 
 @theorem
 def a_source_moving_away_looks_redder():
+    """Light from a source receding at three fifths of light speed arrives at
+    half its frequency.
+
+    Redder light has a lower frequency.
+    """
     return doppler(quantity("100 Hz"), _fast) == quantity("50 Hz")
 
 
 @theorem
 def momentum_follows_from_kinetic_energy():
+    """Momentum worked out from the energy of motion is the momentum worked out
+    from the speed.
+    """
     return agrees(
         momentum_from_kinetic_energy(_kilogram, kinetic_energy(_kilogram, _fast)),
         momentum(_kilogram, _fast),

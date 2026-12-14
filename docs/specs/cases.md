@@ -5,14 +5,13 @@ true in some cases only. In a theorem, an `if` does not stop there. It takes cas
 
 Some things are so for one reason where `x > 0`, and for another where it is not. Write the `if`:
 
-```python
-from totum import *
-
+```python totum
 x = unknown("x")
 
 
 @theorem
 def a_size_is_the_number_or_its_opposite():
+    """The size of x is x where x is above zero, and -x where it is not."""
     if x > 0:
         return show(abs(x) == x)
     return show(abs(x) == -x)
@@ -42,14 +41,13 @@ one of them. `totum --evidence` lists the paths:
 **One claim on every path.** If the paths show the same claim, it is kept with neither side given, by a rule of
 its own. Other theorems can then build on it:
 
-```python
-from totum import *
-
+```python totum
 x, y = unknown("x"), unknown("y")
 
 
 @theorem
 def a_number_is_at_most_its_size():
+    """x times the size of y is at most the size of x y."""
     claim = x * abs(y) <= abs(x * y)
     if x >= 0:
         return show(claim)
@@ -58,6 +56,7 @@ def a_number_is_at_most_its_size():
 
 @theorem
 def so_is_any_formula():
+    """The same for x - 1, by the theorem above with x - 1 for x."""
     lemma = a_number_is_at_most_its_size.where([(x, x - 1)])
     return show((x - 1) * abs(y) <= abs((x - 1) * y), using=[lemma])
 ```

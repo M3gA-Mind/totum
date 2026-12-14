@@ -10,8 +10,6 @@ A hum from the mains is not noise in this sense. It has one frequency, so waitin
 removes it, while noise only shrinks as the root of the time.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _constants = use("constants")
 _diffusion = use("diffusion")
@@ -19,6 +17,9 @@ _errors = use("errors")
 _probability = use("probability")
 _simulation = use("simulation")
 _statistical = use("statistical_mechanics")
+
+# Planck's constant, Boltzmann's constant (the energy of heat per kelvin), and
+# the charge of a proton.
 _h, _k, _e = _constants.planck, _constants.boltzmann, _constants.elementary_charge
 
 _WINDOWS = 2000
@@ -57,11 +58,15 @@ def shot_noise(mean_square, current, band):
 def _count_at_random(expected):
     """Let events happen at random times, and count them in 2000 stretches of time."""
     dice, counts = _simulation.Dice(1), [0] * _WINDOWS
+
+    # Each event lands in one stretch, picked at random. The spread is the root
+    # of the average squared gap from the expected count.
     for _ in range(round(_WINDOWS * expected)):
         counts[dice.below(_WINDOWS)] += 1
     return sqrt(sum((count_ - expected) ** 2 for count_ in counts) / _WINDOWS)
 
 
+# Held against the raw count at 4, 25, and 100 events expected in each stretch.
 @reduction(of=_count_at_random, tried=[4, 25, 100], within=exact("0.07"))
 def spread_of_counts(expected):
     """Events that know nothing of each other are counted with a spread of the root of the count."""
@@ -81,9 +86,13 @@ def band_of_average(time):
 def hum_left(frequency, time):
     """What a steady wave adds to an average that starts where the wave crosses zero."""
     turns = 2 * pi * frequency * time
+
+    # The average of a sine over a time is (1 - cos 2 pi f t) / (2 pi f t):
+    # zero after whole periods.
     return (1 - cos(turns)) / turns
 
 
+# Room temperature, and a band of a thousand cycles a second.
 _room, _kilohertz = quantity("300 K"), quantity("1 kHz")
 
 
@@ -91,6 +100,8 @@ _room, _kilohertz = quantity("300 K"), quantity("1 kHz")
 def a_resistor_on_a_desk_makes_0_4_microvolts():
     """For 1 kohm, and a band of 10 kHz."""
     size, band = quantity("1 kohm"), 10 * _kilohertz
+
+    # 4 k T R times the band is about 1.66e-13 V^2, whose root is 0.407 uV.
     found = thermal_noise(size, _room, band)
     return johnson_nyquist(found, size, _room, band, band) and (
         quantity("0.40 uV") < sqrt(found) < quantity("0.41 uV")
@@ -105,9 +116,13 @@ def noise_fills_a_capacitor_with_the_energy_of_heat():
     gives a mean square of k T / C, and knows nothing of noise or of the resistor.
     """
     size, plates = quantity("1 kohm"), quantity("1 nF")
+
+    # Voltages are counted in units of the root of k T / C, so the weights
+    # below are plain numbers.
     unit = sqrt(_k * _room / plates)
 
     def likely(x):
+        """The Boltzmann weight of a voltage x units from zero, not scaled."""
         return _calculus.exponential(-(x**2) / 2)
 
     # Beyond 8 units, less than 10 * e^-32 is left out.
@@ -131,9 +146,11 @@ def at_very_high_frequencies_the_rule_stops():
     low, high = quantity("100 GHz"), quantity("10 THz")
 
     def held(frequency):
+        """The share of k T that one wave of this frequency holds at 300 K."""
         return _statistical.mode_energy(frequency, _room) / (_k * _room)
 
     def covers(frequency):
+        """Whether `johnson_nyquist` holds for a band up to this frequency."""
         case = (quantity("1 V^2"), quantity("1 ohm"), _room, _kilohertz)
         return johnson_nyquist.applies(*case, frequency)
 
@@ -152,7 +169,14 @@ def a_wire_and_a_grain_in_water_obey_one_rule():
     Over a time, the kicks then move a grain as far as Einstein says in `diffusion`.
     """
     friction, time = quantity("9.4e-9 kg/s"), quantity("1 s")
+
+    # A friction of 9.4e-9 kg/s, as of a small grain in water, over one second.
+    # The kicks are a random force, with the mean square 4 k T times the
+    # friction times the band.
     push = 4 * _k * _room * friction * band_of_average(time)
+
+    # A force F moves the grain at F over the friction, so in a time t it goes
+    # F t / friction.
     moved = push * (time / friction) ** 2
     return agrees(moved, _diffusion.mean_square(_diffusion.spread_rate(_room, friction), time))
 
@@ -161,8 +185,13 @@ def a_wire_and_a_grain_in_water_obey_one_rule():
 def shot_noise_is_the_luck_of_counting():
     """Count the charges of 1 mA for a time. The spread of the count is the noise."""
     current, time = quantity("1 mA"), quantity("50 us")
+
+    # 1 mA for 50 us is about 3.1e11 charges. Their count is spread by its root.
     charges = current * time / _e
     trembles = spread_of_counts(charges) * _e / time
+
+    # Twice that mean square does not fit: the 2 in 2 e I is exact, not a
+    # rough factor.
     return shot_noise(trembles**2, current, band_of_average(time)) and not shot_noise(
         2 * trembles**2, current, band_of_average(time)
     )
@@ -178,6 +207,12 @@ def counts_spread_as_poisson_says():
 
 @theorem
 def twice_as_clear_takes_four_times_as_long():
+    """A signal stands out twice as clearly when counted four times as long.
+
+    The signal grows with the time, and its noise only as the root. Here
+    3 counts a second on a background of 20, counted for a minute, stand out
+    by between 4 and 5 spreads.
+    """
     signal, background, time = quantity("3 Hz"), quantity("20 Hz"), quantity("60 s")
     once, longer = (signal_to_noise(signal, background, n * time) for n in (1, 4))
     return agrees(longer, 2 * once) and 4 < once < 5
@@ -197,11 +232,15 @@ def a_hum_cancels_over_whole_periods_and_not_otherwise():
     """At 50 Hz, 20 ms or 100 ms remove it. Half a period keeps 2 / pi, and noise never cancels."""
     mains = quantity("50 Hz")
     half = quantity("10 ms")
+
+    # Half a period of a sine averages 2 / pi. Here it is found a second way,
+    # by integrating it.
     added = _calculus.integral(lambda t: _calculus.sine(2 * pi * mains * t), quantity("0 s"), half)
     return (
         all(agrees(hum_left(mains, quantity(time)), 0) for time in ("20 ms", "100 ms"))
         and agrees(hum_left(mains, half), 2 / pi)
         and agrees(added / half, 2 / pi)
+        # Noise always leaves something, however long one waits.
         and thermal_noise(quantity("1 ohm"), _room, band_of_average(quantity("20 ms")))
         > quantity("0 V^2")
     )

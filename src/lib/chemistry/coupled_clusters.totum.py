@@ -26,8 +26,6 @@ are pulled apart. Lengths are in Bohr radii and energies in hartrees.
 from itertools import combinations as _combinations
 from itertools import permutations as _permutations
 
-from totum import *
-
 _bonds = use("covalent_bonds")
 _correlation = use("electron_correlation")
 _molecules = use("molecules")
@@ -60,21 +58,37 @@ class Clusters:
         """
         if molecule_.filled[0] != molecule_.filled[1]:
             raise ChemError("coupled clusters need electrons that are all in pairs here")
+
+        # An atom beyond helium has one pair close to its nucleus, which takes
+        # no part in bonds.
         if inner is None:
             inner = sum(1 for z in molecule_.protons if z > 2)
         orbitals = _correlation.Orbitals(molecule_, inner)
+
+        # Count the pairs that may move, and the empty orbitals they may move
+        # to.
         self.full = molecule_.filled[0] - inner
         self.empty = orbitals.count - self.full
         if self.full < 1 or self.empty < 1:
             raise ChemError("there must be active electrons, and empty orbitals for them")
+
+        # `electron_correlation` keeps its tables in steps of 2^-64, and
+        # `tensors` in coarser ones. Round each entry, and add 2 steps to the
+        # bound `off` on how far it is from the truth.
         self.core, n = orbitals.core, orbitals.count
         shift = 64 - _tensors.BITS
         self._off = (orbitals.off >> shift) + 2
         self._single = _Table((n, n), [_nearest(x, shift) for row in orbitals.single for x in row])
+
+        # The pushes between electrons, with four indices: two for each
+        # electron's orbitals.
         pairs = [k for row in orbitals.pair for k in row]
         short = [[_nearest(x, shift) for x in row] for row in orbitals.push]
         self._push = _Table((n,) * 4, [short[k][m] for k in pairs for m in pairs])
         self._levels = self._field(self._single, self._push)
+
+        # Start with no moves at all, and solve until each equation is off by at
+        # most `close`.
         o, v = self.full, self.empty
         self.singles = _Table((v, o), [0] * (v * o))
         self.doubles = _Table((v, o, v, o), [0] * (v * o) ** 2)
@@ -89,6 +103,10 @@ class Clusters:
         """The energy of one electron in the field of all pairs."""
         n, full = single.sizes[0], range(self.full)
         entries, flat = list(single.entries), push.entries
+
+        # Each full orbital k holds two electrons, and both push on this one.
+        # The one with the same spin also swaps places with it, which takes off
+        # one push of the form (p k | k q).
         for k in full:
             near = flat[k * n + k :: n * n]
             for p in range(n):
@@ -123,6 +141,8 @@ class Clusters:
             rows = _sums("px -> xp", _Table((n, width), entries))
             return _Table(table.sizes, rows.entries)
 
+        # Dress each index of each table once: the two of `single`, and the four
+        # of `push`.
         single, push = self._single, self._push
         for step in ("new", "old"):
             single = turned(single, step)
@@ -136,16 +156,25 @@ class Clusters:
         field = self._field(single, push)
 
         def g(kinds):
+            """The part of the dressed pushes with indices of these kinds, such
+            as "ovov"."""
             return push.part(*self._ranges(kinds))
 
         def f(kinds):
+            """The part of the dressed field with indices of these kinds, such
+            as "vo"."""
             return field.part(*self._ranges(kinds))
 
+        # Two electrons of opposite spin see the amounts `t`. Those of equal
+        # spin also see them swapped, with the opposite sign: `u` holds both at
+        # once, and `crossed` does so for pushes.
         t = self.doubles
         u = _swapped(t, "aibj", "ajbi")
         ovov = g("ovov")
         crossed = _swapped(ovov, "ldkc", "lckd")
 
+        # One electron moves: the field that moves it, and how the pairs that
+        # move pull on it.
         one = f("vo") + _sums("ckdi, adkc -> ai", u, g("vvov"))
         one -= _sums("akcl, kilc -> ai", u, g("ooov"))
         one += _sums("aick, kc -> ai", u, f("ov"))
@@ -167,6 +196,9 @@ class Clusters:
         new = f("vv") - _sums("bkdl, ldkc -> bc", u, ovov)
         old = f("oo") + _sums("cldj, kdlc -> kj", u, ovov)
         half += _sums("aicj, bc -> aibj", t, new) - _sums("aibk, kj -> aibj", t, old)
+
+        # `half` was for one way around only, so add it again with the two
+        # electrons swapped.
         return one, two + half + _sums("bjai -> aibj", half)
 
     def _solve(self, rounds, close):
@@ -175,20 +207,30 @@ class Clusters:
         The best mixture of the last few rounds is used each time (Pulay, Chem. Phys. Lett. 73,
         393 (1980)). None of this has to be trusted, as `missed` says how good the result is.
         """
+        # The energy of each orbital, along the diagonal of the field. A move
+        # costs the energy of the empty orbital less that of the full one, and
+        # two moves cost the sum of both.
         n = self._levels.sizes[0]
         level = self._levels.entries[:: n + 1]
         gaps = [a - i for a in level[self.full :] for i in level[: self.full]]
         if min(gaps) <= 0:
             raise ChemError("an empty orbital is below a full one, so this is no fair start")
+
         tried, changes = [], []
         for _ in range(rounds):
+            # Stop once no equation is off by more than `close`.
             one, two = self._wrong()
             self.missed = exact(max(map(abs, one.entries + two.entries))) / _ONE
             if self.missed * _ONE <= close:
                 return
+
+            # Change each amount by its error over the cost of its move.
             step = [-x * _ONE // gap for x, gap in zip(one.entries, gaps, strict=True)]
             both = [gap + other for gap in gaps for other in gaps]
             step += [-x * _ONE // gap for x, gap in zip(two.entries, both, strict=True)]
+
+            # Keep the last 6 tries and their changes, and go on from the best
+            # mixture of them.
             now = self.singles.entries + self.doubles.entries
             tried = [*tried, list(map(int.__add__, now, step))][-6:]
             changes = [*changes, step][-6:]
@@ -206,12 +248,18 @@ class Clusters:
         The amounts are used exactly as they are, so only the tables of energies are off. This
         says nothing about how far the amounts are from the right ones: see `missed`.
         """
+        # The energy of the first arrangement: two electrons in each full
+        # orbital, each pair pushed by every other, less what electrons of equal
+        # spin gain by swapping places.
         full, n, flat = range(self.full), self._single.sizes[0], self._push.entries
         total = 2 * sum(self._single.entries[i * n + i] for i in full) * _ONE
         for i in full:
             for j in full:
                 both, apart = ((i * n + i) * n + j) * n + j, ((i * n + j) * n + i) * n + j
                 total += (2 * flat[both] - flat[apart]) * _ONE
+
+        # What the moves add: each single move through the field, and each pair
+        # of moves, two single ones at once among them, through the pushes.
         field = self._levels.part(*self._ranges("ov"))
         singles = _sums("ai -> ia", self.singles)
         total += 2 * sum(map(int.__mul__, field.entries, singles.entries))
@@ -219,6 +267,7 @@ class Clusters:
         pairs = self.doubles + _sums("ai, bj -> aibj", self.singles, self.singles)
         pairs = _sums("aibj -> iajb", pairs)
         total += sum(map(int.__mul__, push.entries, pairs.entries))
+
         # An entry of `push` counts up to three times for each two electron pairs and for each
         # amount, and one of `field` holds three for each pair. Amounts were rounded by 2 steps.
         reach = 2 * self.full + 3 * self.full**2
@@ -233,6 +282,8 @@ class Clusters:
         This is the correction known as (T), in the form of Rendell, Lee, and Komornicki, Chem.
         Phys. Lett. 178, 462 (1991).
         """
+        # The energy of each orbital, and a slice for each full orbital to hold
+        # it fixed.
         o, v = range(self.full), self.empty
         n = self._levels.sizes[0]
         level = self._levels.entries[:: n + 1]
@@ -245,8 +296,10 @@ class Clusters:
             fixed = [r in each for r in ranges]
             return _Table([m for m, x in zip(kept, fixed, strict=True) if not x], found.entries)
 
+        # Only three kinds of push take part.
         push = {k: self._push.part(*self._ranges(k)) for k in ("vvvo", "vooo", "vovo")}
         t = self.doubles
+
         # With i, or j and k, held fixed.
         rise = [cut(push["vvvo"], every, every, every, i) for i in each]
         fall = [[cut(push["vooo"], every, k, j, every) for j in each] for k in each]
@@ -254,9 +307,16 @@ class Clusters:
         pair = [[cut(t, every, k, every, j) for j in each] for k in each]
         some = [cut(t, every, i, every, every) for i in each]
         alone = [cut(self.singles, every, i) for i in each]
+
+        # The energy of every three empty orbitals together, in the order of the
+        # tables below.
         high = [a + b + c for a in level[-v:] for b in level[-v:] for c in level[-v:]]
         total = 0
+
+        # Each three full orbitals i <= j <= k at once, taken once.
         for i, j, k in _triples(o):
+            # `joined` is what the pairs pass on to a third electron. `apart`
+            # adds a single move beside a pair that the pushes make.
             joined = apart = _Table((v,) * 3, [0] * v**3)
             for (p, x), (q, y), (r, z) in _permutations(zip((i, j, k), "abc", strict=True)):
                 # p takes x, and so on. One of three pushes another on to y, or is pushed back.
@@ -267,26 +327,41 @@ class Clusters:
                 if y < z:
                     apart += _sums(f"{x}, {y}{z} -> abc", alone[p], near[q][r])
             apart += joined
+
+            # The mixtures of the orders of a, b, c that the form of Rendell,
+            # Lee, and Komornicki asks for, once the spins of the electrons are
+            # added up.
             one = joined.times(4) + _sums("bca -> abc", joined) + _sums("cab -> abc", joined)
             two = apart.times(3) - _sums("cba -> abc", apart)
             two = two - _sums("bac -> abc", apart) - _sums("acb -> abc", apart)
+
+            # Divide by the energy of the three full orbitals less that of the
+            # three empty ones, which is below zero, so three electrons that
+            # dodge at once lower the energy.
             low = level[i] + level[j] + level[k]
             share = sum(
                 x * y // (low - top)
                 for x, y, top in zip(one.entries, two.entries, high, strict=True)
             )
+
+            # i, j, k stand for every order of themselves: 6 if all differ, 3 if
+            # two are alike.
             total += share * (1 if i == k else 6 if i < j < k else 3)
         return exact(total) / (9 * _ONE)
 
 
 def _triples(places):
+    """Every three places i <= j <= k, each set of three once, with places
+    counted from 0."""
     return [(i, j, k) for i in places for j in places[i:] for k in places[j:] if i <= j <= k]
 
 
 def _best(tried, changes):
     """The mixture of tries whose changes cancel as well as possible."""
+    # How much each change goes along each other one.
     size = range(len(tried))
     products = [[sum(map(int.__mul__, x, y)) for y in changes] for x in changes]
+
     # A little more for using each, which also helps where two are alike.
     rows = [
         [
@@ -296,11 +371,17 @@ def _best(tried, changes):
         + [exact(1)]
         for i in size
     ]
+
+    # Solve those products times the shares = 1, exactly, by eliminating row by
+    # row.
     for i in size:
         rows[i] = [x / rows[i][i] for x in rows[i]]
         for k in size:
             if k != i:
                 rows[k] = [x - rows[k][i] * y for x, y in zip(rows[k], rows[i], strict=True)]
+
+    # Scale the shares to add up to 1. Then their changes, mixed, are the
+    # smallest they can be.
     whole = sum(row[-1] for row in rows)
     shares = _Table((len(tried),), [round(row[-1] / whole * _ONE) for row in rows])
     table = _Table((len(tried), len(tried[0])), [x for one in tried for x in one])
@@ -332,6 +413,10 @@ def dodging_is_found(clusters, plain, lowest):
     return abs(estimate(clusters) - lowest) < (plain - lowest) / 20
 
 
+# Nitrogen and water at their measured shapes, in Bohr radii, as in
+# `molecular_orbitals` (NIST CCCBDB): N2 is 1.0977 angstroms long, and water has
+# bonds of 0.9578 angstroms at 104.478 degrees. Water is solved here once, for
+# the theorems below.
 _length = exact("2.074353")
 _nitrogen = _orbitals.in_pairs(N, N, _length)
 _water = _orbitals.water("104.478", exact("1.80998"))
@@ -342,7 +427,10 @@ def _moved(state, i, a):
     """The state with one electron taken from i and put in a, for arrangements as whole numbers."""
     found = {}
     for arrangement, weight in state.items():
+        # Only if place i is taken and place a is free.
         if arrangement >> i & 1 and not arrangement >> a & 1:
+            # Electrons change sign when two swap, so count those the moving one
+            # passes over.
             low, high = min(i, a), max(i, a)
             passed = (arrangement >> low + 1 & (1 << high - low - 1) - 1).bit_count()
             found[arrangement ^ 1 << i ^ 1 << a] = -weight if passed & 1 else weight
@@ -351,8 +439,13 @@ def _moved(state, i, a):
 
 def _written_out(clusters):
     """The state e^T of the first arrangement, as the weight of every arrangement in it."""
+    # Places with spin up come first, then those with spin down. At the start,
+    # the lowest `o` of each are taken.
     o, v = clusters.full, clusters.empty
     n, first = o + v, (1 << o) - 1 | (1 << o) - 1 << o + v
+
+    # Every double move, for each spin of each of its two electrons: where its
+    # amount is in `doubles`, then from where and to where each electron goes.
     moves = [
         (v * o * (a * o + i) + b * o + j, i + s, o + a + s, j + r, o + b + r)
         for a in range(v)
@@ -362,13 +455,22 @@ def _written_out(clusters):
         for s in (0, n)
         for r in (0, n)
     ]
+
+    # e^T is 1 + T + T^2 / 2 + ...: each term is T applied to the last, divided
+    # by its power. Stop when the terms round to nothing.
     state, term, power = {first: _ONE}, {first: _ONE}, 0
     while term:
         power, sums = power + 1, {}
+
+        # Single moves, for either spin. They are doubled here, as all is halved
+        # below.
         for k, amount in enumerate(clusters.singles.entries):
             for s in (0, n):
                 for new, x in _moved(term, k % o + s, o + k // o + s).items():
                     sums[new] = sums.get(new, 0) + 2 * x * amount
+
+        # Double moves. Each comes up twice, once in each order, hence the half
+        # below.
         for k, i, a, j, b in moves:
             for new, x in _moved(_moved(term, j, b), i, a).items():
                 sums[new] = sums.get(new, 0) + x * clusters.doubles.entries[k]
@@ -391,12 +493,19 @@ def the_equations_are_those_of_the_state():
     rules = _correlation.Mixture(
         _correlation.Orbitals(_water, 1), (_water_clusters.full,) * 2, exact(1)
     )
+
+    # The energy of the moving electrons only, as `rules` leaves out the inner
+    # pair and nuclei.
     energy = (_water_clusters.energy - _water_clusters.core).value
     places, full = _water_clusters.full + _water_clusters.empty, _water_clusters.full
     each = [sum(1 << k for k in some) for some in _combinations(range(places), full)]
+
     # The first arrangement, and those with one or two electrons moved.
     near = [up | down << places for up in each for down in each]
     near = [one for one in near if (one ^ first).bit_count() <= 4]
+
+    # Apply H to the state, seen from each of those, and compare with the energy
+    # times the state. `between` counts in steps of 2^-64.
     worst = exact(0)
     for one in near:
         pulled = sum(rules.between(one, two) * x for two, x in state.items())
@@ -411,6 +520,9 @@ def two_electrons_are_solved_exactly():
 
     The result is that of `covalent_bonds`, and triples add nothing but the last digits rounded.
     """
+    # Two protons 1.4 Bohr radii apart, near the measured bond (0.7414e-10 m in
+    # `covalent_bonds`), with the orbitals of `covalent_bonds` and one electron
+    # of each spin.
     distance = exact("1.4")
     table = _bonds.integrals(distance)
     model = thing("H2", integrals=table, fields=[table.energies] * 2, filled=(1, 1))
@@ -423,8 +535,12 @@ def two_electrons_are_solved_exactly():
 @theorem
 def nearly_everything_is_found():
     """In water and nitrogen, compared with every arrangement. Three at once matter in nitrogen."""
+    # Nearly every arrangement, mixed by `electron_correlation`, leaving out
+    # those that pull on the state by less than 1e-6 hartrees.
     every = [_correlation.correlated(x, exact("1e-6")).energy for x in (_water, _nitrogen)]
     nitrogen = Clusters(_nitrogen)
+
+    # In nitrogen, the three at once take off over 40% of what is left to find.
     return (
         dodging_is_found(_water_clusters, _water.energy, every[0])
         and dodging_is_found(nitrogen, _nitrogen.energy, every[1])
@@ -435,6 +551,7 @@ def nearly_everything_is_found():
 @theorem
 def far_molecules_do_not_notice_each_other():
     """Two molecules of water, 200 Bohr radii apart, have twice the energy of one."""
+    # A second copy of water, moved 200 Bohr radii along y.
     here = _water.atoms
     both = _orbitals.Molecule(here + [(atom, (x, y + 200, z)) for atom, (x, y, z) in here])
     return abs(estimate(Clusters(both)) - 2 * estimate(_water_clusters)) < exact("1e-6")
@@ -449,6 +566,9 @@ def it_is_no_bound_for_torn_molecules():
     """
     torn = _orbitals.in_pairs(N, N, exact("3.5"))
     clusters, every = Clusters(torn), _correlation.correlated(torn, exact("1e-5"))
+
+    # Over 0.03 hartrees below the mixture of arrangements, and the law refuses
+    # the case.
     return clusters.energy < every.energy - exact("0.03") and (
         not dodging_is_found.applies(clusters, torn.energy, every.energy)
     )
@@ -461,17 +581,25 @@ def both_ways_to_count_agree():
     They leave out different things. The bonds of nitrogen and water come out within 15%, and
     three electrons at once give over 25 kJ/mol of the one in nitrogen.
     """
+    # The same two molecules with richer orbitals, solved here and by mixing
+    # arrangements.
     rich = (_correlation.rich_nitrogen, _correlation.rich_water)
     nitrogen, water_ = (Clusters(x, close=exact("1e-5")) for x in rich)
     found = [estimate(x) for x in (nitrogen, water_)]
     mixed = [
         _correlation.estimate(x) for x in (_correlation.mixed_nitrogen, _correlation.mixed_water)
     ]
+
+    # A bond's energy is what the atoms apart have more than the molecule, in kJ
+    # per mole.
     parts = [
         2 * _correlation.nitrogen_atom,
         _correlation.oxygen_atom + 2 * _correlation.hydrogen_atom,
     ]
     bonds = [(x - y) * _correlation.kilojoules for x, y in zip(parts, found, strict=True)]
+
+    # The triple bond of N2, and the two O-H bonds of water, against
+    # `molecules`.
     return (
         all(abs(x - y) < exact("0.003") for x, y in zip(found, mixed, strict=True))
         and _correlation.gives_the_bond(bonds[0], _molecules.bond_energy(N, N, 3))
@@ -483,6 +611,8 @@ def both_ways_to_count_agree():
 @theorem
 def what_makes_no_sense_is_refused():
     """Unpaired electrons, no empty orbitals, and equations that are given too few rounds."""
+    # A nitrogen atom with three unpaired electrons, helium with no empty
+    # orbital to move to, and water given only 2 rounds.
     cases = [
         lambda: Clusters(_orbitals.Molecule([(N, (0, 0, 0))], unpaired=3)),
         lambda: Clusters(_orbitals.Molecule([(He, (0, 0, 0))])),

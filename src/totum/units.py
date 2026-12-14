@@ -340,11 +340,39 @@ class Quantity:
 
     __rmul__ = __mul__
 
-    def __pow__(self, power: int) -> "Quantity":
-        if not isinstance(power, int):
-            return NotImplemented
+    def __pow__(self, power: object) -> "Quantity":
+        if isinstance(power, int):
+            return self._to_whole(power)
+        exponent = None if isinstance(power, OwnArithmetic) else as_quantity(power)
+        return NotImplemented if exponent is None else exponent._as_power_of(self)
+
+    def __rpow__(self, base: object) -> "Quantity":
+        value = None if isinstance(base, OwnArithmetic) else as_quantity(base)
+        return NotImplemented if value is None else self._as_power_of(value)
+
+    def _as_power_of(self, base: "Quantity") -> "Quantity":
+        """`base` to this power, which has to come to a whole number and have no unit.
+
+        No other power of a number is exact, and this does not make digits of one: `sqrt`, and
+        `exp` of a `log`, do that, each with a bound on its error.
+        """
+        if any(self._dimension):
+            raise ChemError(
+                f"cannot raise {base} to the power {self}: "
+                "the unit of a power is not 1, so divide by a unit"
+            )
+        if self._ball is None and self._exact.denominator == 1:
+            found = base._to_whole(int(self._exact))
+            # A power that was measured leaves its mark, as a factor that was measured does.
+            return found * Quantity(Fraction(1), measured=True) if self._measured else found
+        power = self if self._ball is not None else self._exact
+        raise ChemError(
+            f"{base} to the power {power} is not exact; use sqrt(x), or exp(y * log(x)) for x ** y"
+        )
+
+    def _to_whole(self, power: int) -> "Quantity":
         if power < 0:
-            return self._inverse() ** -power
+            return self._inverse()._to_whole(-power)
         dimension = tuple(d * power for d in self._dimension)
         if self._ball is None or not power:
             return Quantity(self._exact**power, dimension, measured=self._measured)

@@ -14,8 +14,7 @@ direction, the atom is kicked, and the next flash comes from a moving atom. Then
 weighed.
 """
 
-from totum import *
-
+# The laws this experiment builds on.
 calculus = use("calculus")
 constants = use("constants")
 binding = use("binding")
@@ -26,6 +25,7 @@ relativity = use("relativity")
 simulation = use("simulation")
 sun = use("orbits").sun
 
+# The speed of light and Planck's constant.
 c, h = constants.speed_of_light, constants.planck
 
 # The argument. Two flashes with this much energy in all leave a body at rest. They push equally
@@ -35,6 +35,8 @@ flashes = quantity("1 J")
 
 def seen_in_passing(speed):
     """The energy of both flashes for someone who moves along their line (the Doppler shift)."""
+    # The flash ahead is seen with more energy, and the one behind with less, by
+    # these factors.
     share = speed / c
     ahead = calculus.root((1 + share) / (1 - share))
     behind = calculus.root((1 - share) / (1 + share))
@@ -57,6 +59,8 @@ lost_mass = calculus.slope(lost_motion, quantity("0 m/s"), times=2)
 @theorem
 def light_has_the_doppler_shift_of_relativity():
     """One J of light arrives as the same share of a J that its frequency does."""
+    # At 3/5 of the speed of light: the shifts of a frequency of 1 Hz, seen from
+    # both sides.
     speed, one = c * exact("3/5"), quantity("1 Hz")
     both = relativity.doppler(one, speed) + relativity.doppler(one, -speed)
     return agrees(both / one / 2, seen_in_passing(speed) / flashes)
@@ -95,6 +99,10 @@ def energy_given_off(wavelengths, atom):
     )
 
 
+# Hydrogen catches a neutron and becomes heavy hydrogen, with one flash. For
+# silicon and sulfur: the energy of their flashes, less that of hydrogen, and
+# the mass that went, as it was weighed. The two were measured apart. E = mc^2
+# is the prediction that they match.
 hydrogen = energy_given_off(["0.557671328(99)"], isotope(H, 2))
 caught = {
     "silicon": (
@@ -109,6 +117,8 @@ caught = {
 }
 
 
+# The play: dice with a fixed seed, so every run is the same, and energies in
+# keV, a thousand electronvolts.
 middle = simulation.middle
 dice = simulation.Dice(1905)
 kev = quantity("1 keV")
@@ -125,12 +135,20 @@ def give_off(body, rest_flash):
     `body` is its energy and its momentum times c, along three lines. Both are kept in all.
     Gives the flash as the detector sees it, and the body after it.
     """
+    # What the body weighs, times c^2, is sqrt(E^2 - (pc)^2), whatever its
+    # speed.
     energy, *push = body
     weight = middle(sqrt(energy**2 - sum(p**2 for p in push))).value
+
+    # The flash leaves in a direction picked at random.
     way = dice.direction()
+
     # The Doppler shift of a source that moves: energies are as `rest_flash` to the body at rest.
     ahead = energy - sum(p * w for p, w in zip(push, way, strict=True))
     flash = middle(rest_flash * weight / ahead)
+
+    # The body keeps the energy that the flash did not take, and is pushed back
+    # by it.
     return flash, (
         energy - flash,
         *(middle(p - flash * w) for p, w in zip(push, way, strict=True)),
@@ -142,13 +160,20 @@ def catch_neutrons(atom, flashes, times):
 
     Also gives what the last atom weighs less than at first, times c^2, and how fast it goes.
     """
+    # At first the atom and the neutron are at rest: all they have is what they
+    # weigh, times c^2.
     start = plain(atom.mass * c**2 + use("particles").neutron.mass * c**2)
     seen_ = [[] for _ in flashes]
+
+    # Each atom starts at rest, and sends out the flashes in turn, kicked by
+    # each one.
     for _ in range(times):
         body = (start, exact(0), exact(0), exact(0))
         for number, energy in enumerate(flashes):
             flash, body = give_off(body, energy)
             seen_[number].append(flash)
+
+    # Weigh the last atom, as above.
     energy, *push = body
     weight = middle(sqrt(energy**2 - sum(p**2 for p in push))).value
     return [simulation.average(x) for x in seen_], start - weight
@@ -159,6 +184,9 @@ def flashes_of(wavelengths):
     return [plain(light.photon_energy(exact(text) * quantity("1e-12 m"))) for text in wavelengths]
 
 
+# What goes in: the atom before it catches the neutron, and the energy of each
+# of its flashes, from the wavelengths above without their errors. Then 200
+# atoms of each are played out.
 put_in = {
     "hydrogen": (isotope(H, 1), flashes_of(["0.557671328"])),
     "silicon": (isotope(Si, 28), flashes_of(["0.35034013", "0.25128808"])),
@@ -173,12 +201,22 @@ def split_lithium(hits, speed_up, dice):
     Seen by somebody who moves with the whole, they leave in opposite directions, with half of the
     energy each. That is then told as seen in the room.
     """
+    # Masses as energies in keV, then the momentum of the proton times c, from
+    # its energy of motion.
     proton, target = (middle(isotope(*x).mass * c**2 / kev).value for x in ((H, 1), (Li, 7)))
     helium = middle(isotope(He, 4).mass * c**2 / kev).value
     push = middle(sqrt(speed_up * (speed_up + 2 * proton))).value  # Of the proton, along one line.
+
+    # All the energy there is, what proton and lithium weigh together as one
+    # body, and the momentum of each helium nucleus as seen by somebody who
+    # moves with the whole.
     total = proton + target + speed_up
     whole = middle(sqrt(total**2 - push**2)).value
     each = middle(sqrt((whole / 2) ** 2 - helium**2)).value
+
+    # For each hit, a direction at random, for one helium nucleus and the
+    # opposite for the other. Then both are told as seen in the room, where the
+    # whole moves along the first line.
     pairs_ = []
     for _ in range(hits):
         along, *aside = dice.direction()
@@ -204,6 +242,8 @@ def what_is_left_weighs_less_by_the_flashes():
 
     Silicon less hydrogen, as in the real test. The kicks are in it too.
     """
+    # The weight lost in play, less that of hydrogen, against the mass lost as
+    # weighed.
     _, base = played["hydrogen"]
     return all(
         abs((played[name][1] - base) * kev / (caught[name][1] * c**2) - 1) < exact("2e-6")
@@ -237,6 +277,7 @@ def two_tracks_leave_in_opposite_directions():
     """
 
     def opposite(one, other):
+        """Whether two tracks point away from each other."""
         return sum(a * b for a, b in zip(one[1:], other[1:], strict=True)) < 0
 
     both = [one[0] + other[0] for one, other in tracks]
@@ -283,6 +324,9 @@ def splitting_lithium_agreed_already_in_the_1930s():
 
 @theorem
 def the_sun_gets_lighter_by_four_million_tonnes_a_second():
+    """The Sun's light of one second, over c^2, is the mass it loses then."""
+    # The Sun's power, 3.828e26 W, as listed in `orbits`: the nominal value of
+    # IAU 2015 Resolution B3.
     each_second = sun.brightness * quantity("1 s") / c**2
     return quantity("4.2e9 kg") < each_second < quantity("4.3e9 kg")
 
@@ -299,10 +343,16 @@ def the_sun_gets_lighter_by_four_million_tonnes_a_second():
 #
 @main
 def weigh_light():
+    """Print the mass of 1 J of light, the test against c, and the play."""
+    # The mass of 1 J of light, then the square root of E / m for each weighed
+    # atom, against c.
     print(f"1 J of light takes away {lost_mass.show('kg')}")
     for name, (energy, mass_) in caught.items():
         print(f"{name}: the square root of E / m is {sqrt(energy / mass_).show('m/s')}")
     print(f"the speed of light is      {c.show('m/s')}")
+
+    # Each atom played out: the light the detector saw, and the weight it lost,
+    # times c^2.
     for name, (seen_flashes, lost) in played.items():
         flashes_ = " and ".join(f"{float(energy):.1f}" for energy, _ in seen_flashes)
         print(

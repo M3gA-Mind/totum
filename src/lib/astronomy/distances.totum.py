@@ -6,7 +6,6 @@ other galaxies. Exploding stars reach halfway across the universe, and showed in
 faster and faster.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")
@@ -16,6 +15,8 @@ _errors = use("errors")
 _expansion = use("expansion")
 _light = use("starlight")
 
+# A parsec, about 3.26 light years, is where a star sways by one arcsecond. A
+# light year is how far light goes in a year of 365.25 days.
 parsec = _expansion.parsec
 light_year = _c * quantity("365.25 day")
 
@@ -32,6 +33,8 @@ def distance_from_parallax(angle):
 
 def distance_from_magnitudes(seen, real):
     """How far a lamp is that is seen with one magnitude and would have another from 10 parsecs."""
+    # Five magnitudes are a factor of 100 in brightness. Light falls as the
+    # distance squared, so 5 magnitudes fainter is 10 times as far.
     return 10 * parsec * exp((seen - real) * log(exact(10)) / 5)
 
 
@@ -41,16 +44,23 @@ def _line(points):
     Each point is x, y, and one standard error of y. Also gives the middle, and the errors of the
     height and the slope, which know nothing of each other there.
     """
+    # Each point counts by one over its error squared.
     weights = [1 / error**2 for _, _, error in points]
     total = sum(weights)
+
+    # The weighted middles of x and of y.
     centre = sum(w * x for w, (x, _, _) in zip(weights, points, strict=True)) / total
     height = sum(w * y for w, (_, y, _) in zip(weights, points, strict=True)) / total
+
+    # The slope by least squares, about the middle of x.
     spread = sum(w * (x - centre) ** 2 for w, (x, _, _) in zip(weights, points, strict=True))
     slope = sum(w * (x - centre) * y for w, (x, y, _) in zip(weights, points, strict=True)) / spread
     return height, slope, centre, middle(sqrt(1 / total)), middle(sqrt(1 / spread))
 
 
+# Where the near pulsing stars come from.
 _BENEDICT = "Benedict and others, AJ 133, 1810 (2007), tables 2 and 11"
+
 # The period in days, the magnitudes in yellow and in near infrared light, and the yearly sway in
 # thousandths of an arcsecond with its error.
 _PULSING = """
@@ -69,6 +79,8 @@ _PULSING = """
 
 def without_dust(yellow, infrared):
     """A magnitude that dust does not change. It dims yellow light more than infrared light."""
+    # Dust dims and reddens together. Taking off 2.45 times the reddening,
+    # yellow minus infrared, leaves the dimming out.
     return yellow - exact("2.45") * (yellow - infrared)
 
 
@@ -82,9 +94,18 @@ def pulsing_stars():
         if row.strip():
             _, days, yellow, infrared, sway, error = row.split()
             days, yellow, infrared, error = (exact(x) for x in (days, yellow, infrared, error))
+
+            # The sway in thousandths of an arcsecond, with its error in the
+            # last digits.
             sway = middle(measured(f"{sway}({int(100 * error)})", _BENEDICT))
             away = 5 * log(sway / 100) / log(exact(10))  # 10 parsecs sway by 100 of the units.
+
+            # The real magnitude: what the star would have at 10 parsecs,
+            # without dust.
             real = middle(without_dust(yellow, infrared) + away)
+
+            # An error in the sway, as a share, is 5 / ln(10) times that in
+            # magnitudes.
             stars.append(
                 (
                     middle(log(days) / log(exact(10))),
@@ -117,8 +138,15 @@ def way_of_light(redshift, matter=_MATTER, steps=32):
         raise ChemError(f"space is flat here, with a share of matter from 0 to 1, not {matter}")
     if steps < 1:
         raise ChemError("it takes at least one step")
+
+    # Equal steps in the logarithm of the stretch: each one stretches light by
+    # the same factor.
     step = middle(log(1 + exact(redshift)) / steps)
     way = 0
+
+    # Each step adds d(ln a) / (a H), with a the size of the universe in its
+    # middle and H the rate of growth then. Dividing by a counts what was
+    # crossed early, which has grown since.
     for i in range(steps):
         now = middle(exp(-step * (i + exact("1/2"))))  # The size of the universe, if 1 is today.
         way += step / middle(now * _expansion.expansion_rate(now, 1, matter))
@@ -166,7 +194,9 @@ def distance_by_size(redshift):
     return distance_in_space(redshift) / (1 + redshift)
 
 
+# Where the exploding stars come from.
 _PANTHEON = "Pantheon: Scolnic and others, ApJ 859, 101 (2018), file lcparam_DS17f.txt"
+
 # 1048 exploding stars of type Ia in 40 groups: the redshift, the magnitude at its brightest, and
 # its error by chance.
 _EXPLODING = """
@@ -219,11 +249,14 @@ def exploding_stars():
     for row in _EXPLODING.split("\n"):
         if row.strip():
             redshift, seen, error = row.split()
+
+            # Written to four decimals, with the error in the last digits.
             magnitude = middle(measured(f"{seen}0({int(10_000 * exact(error))})", _PANTHEON))
             stars.append((exact(redshift), magnitude, exact(error)))
     return stars
 
 
+# The exploding stars are read once.
 _stars = exploding_stars()
 
 
@@ -236,9 +269,15 @@ def misfit(matter):
     """
     off = []
     for redshift, seen, error in _stars:
+        # How far each star is by its light, in units of c / H, as a magnitude.
         far = (1 + redshift) * way_of_light(redshift, matter, 16)
         off.append((seen - middle(5 * log(far) / log(exact(10))), 1 / error**2))
+
+    # How bright the stars really are is not assumed: the offset that fits best
+    # is taken out.
     usual = sum(x * w for x, w in off) / sum(w for _, w in off)
+
+    # Chi squared: each misfit squared, weighted by one over its error squared.
     return middle(sum(w * (x - usual) ** 2 for x, w in off))
 
 
@@ -247,12 +286,18 @@ def best_share_of_matter():
 
     Near its lowest point the misfit is a parabola. One standard error away, it is larger by 1.
     """
+    # The misfit just below, at, and just above a guess near the answer.
     step, guess = exact("0.01"), exact("0.28")
     less, here, more = (misfit(guess + k * step) for k in (-1, 0, 1))
+
+    # Through those three points a parabola: its lowest point, and how wide it
+    # is.
     bend = less - 2 * here + more
     return guess + step * (less - more) / bend / 2, step * sqrt(2 / bend)
 
 
+# Gaia's third data release (DR3) gives each star's sway in thousandths of an
+# arcsecond, with the star's number in its catalogue.
 sways = {
     name: measured(text, f"Gaia DR3 {number}") / 1000
     for name, text, number in (
@@ -274,6 +319,7 @@ def bessel_found_how_far_a_star_is():
 
     Gaia measures 0.28600(6), and 11.4 light years. Bessel was a tenth too close.
     """
+    # Bessel's sway, and Gaia's.
     first = distance_from_parallax(exact("0.314") * _curved.arcsecond)
     now = distance_from_parallax(sways["61 Cygni"] * _curved.arcsecond)
     return exact("11.35") < now / light_year < exact("11.45") and (
@@ -297,6 +343,7 @@ def stars_that_pulse_more_slowly_are_brighter():
     Stars in the Large Magellanic Cloud, which are others, give 3.29(1) (OGLE, in Benedict and
     others, table 15).
     """
+    # The slope of the magnitude against the logarithm of the period.
     _, slope, _, _, error = _line(pulsing_stars())
     cloud = measured("-3.29(1)", "OGLE, in Benedict and others (2007), table 15")
     return slope < -3 * error and _same(slope, cloud, error, exact("0.01"))
@@ -312,10 +359,16 @@ def pulsing_stars_and_eclipses_agree_on_the_next_galaxy():
     sure to 3%, so it is partly luck that the two come within a thousandth.
     """
     height, slope, centre, *errors = _line(pulsing_stars())
+
+    # The real magnitude on the line at a period of ten days, where the log of
+    # the period is 1.
     real = middle(height + slope * (1 - centre))
+
+    # The magnitude that the Cloud's pulsing stars are seen with at ten days.
     seen = middle(measured("12.65(1)", "OGLE, in Benedict and others (2007), table 15"))
     away = distance_from_magnitudes(seen, real) / (1000 * parsec)
     pairs = measured("49.59(55)", "Pietrzynski and others (2019)")
+
     # An error in magnitudes is a share of the distance, by this factor.
     unsure = _errors.together(errors[0], errors[1] * (1 - centre), exact("0.01"))
     share = unsure * log(exact(10)) / 5
@@ -345,13 +398,19 @@ def the_universe_grows_faster_and_faster():
 @theorem
 def it_began_to_speed_up_six_billion_years_ago():
     """Matter thins out and dark energy does not. Once it has half the weight of matter, it wins."""
+    # The growth speeds up once dark energy weighs half as much as matter, which
+    # thins as 1 / a^3.
     matter = _MATTER
     turned = exp(log(matter / (2 * (1 - matter))) / 3)
 
     def pace(size):
+        """How fast a far point moves away: the size times the rate."""
         return size * _expansion.expansion_rate(size, 1, matter)
 
+    # The time from then until now.
     ago = _expansion.age(1, matter=matter) - _expansion.age(middle(turned), matter=matter)
+
+    # The pace is least at that size: it slowed before and has sped up since.
     least = middle(turned)
     return pace(least * exact("0.9")) > pace(least) < pace(least * exact("1.1")) and quantity(
         "5.5e9 yr"
@@ -361,6 +420,8 @@ def it_began_to_speed_up_six_billion_years_ago():
 @theorem
 def very_far_galaxies_look_larger_again():
     """Beyond a redshift of about 1.6, things were so close when light left that they look big."""
+    # The distance by size, at three redshifts. Where it peaks, things look
+    # smallest.
     looks = [way_of_light(exact(z)) / (1 + exact(z)) for z in ("1", "1.6", "3")]
     return looks[0] < looks[1] > looks[2]
 
@@ -377,6 +438,8 @@ def far_away_the_simple_rule_fails():
 
     With the matter that there is, it happens to come out right there, and is a tenth off at 2.
     """
+    # The simple rule over the true way of light: at a redshift of 1 with matter
+    # alone, and at 2 with the matter that there is.
     far, alone, real = exact(1), exact(1), _MATTER
     half = far * (1 - exact("3/4") * alone * far) / way_of_light(far, alone)
     tenth = 2 * (1 - exact("3/4") * real * 2) / way_of_light(exact(2), real)

@@ -15,8 +15,8 @@ it, and not the stretch of the genome), the rare codons that are read as a 21st 
 and the cutting of the protein after it is made.
 """
 
-from totum import *
-
+# All 64 codons, in the order NCBI writes its tables: TTT, TTC, TTA, TTG, TCT,
+# and so on.
 _ORDER = "TCAG"
 _CODONS = [a + b + c for a in _ORDER for b in _ORDER for c in _ORDER]
 
@@ -29,6 +29,8 @@ def _table(letters, starts):
     }
 
 
+# The first line gives the amino acid of each codon, with * for stop; in the
+# second, M marks a codon that can start a gene.
 standard = _table(
     "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
     "---M------**--*----M---------------M----------------------------",
@@ -52,6 +54,9 @@ def _bases(gene):
 def codons(gene):
     """The codons of a gene, as DNA letters, three at a time from its start."""
     bases = _bases(gene)
+
+    # A gene is read three bases at a time, so a base left over means it was cut
+    # wrong.
     if len(bases) % 3:
         raise ChemError(f"a gene of {len(bases)} bases is not a whole number of codons")
     return [bases[i : i + 3] for i in range(0, len(bases), 3)]
@@ -68,6 +73,8 @@ def translate(gene, table):
     A stop before the end is refused: the cell would stop there, so translate what comes before.
     """
     letters = [amino_acid(dna(codon), table) for codon in codons(gene)]
+
+    # Only the last codon may be a stop.
     if "*" in letters[:-1]:
         at = letters.index("*") + 1
         raise ChemError(f"codon {at} of {len(letters)} is a stop; translate the gene up to it")
@@ -77,6 +84,8 @@ def translate(gene, table):
 def _one_whole_gene(gene, made, table):
     """The gene is whole codons, begins with a start codon, and ends with its only stop."""
     bases = _bases(gene)
+
+    # The shortest whole gene is a start codon and a stop codon: six bases.
     if len(bases) % 3 or len(bases) < 6:
         return False
     letters = [amino_acid(dna(codon), table) for codon in codons(gene)]
@@ -91,6 +100,8 @@ def encodes(gene, made, table):
     do, so a gene in mitochondria that starts with ATA also starts its protein with M.
     """
     spelled = translate(gene, table)
+
+    # Put methionine in place of whatever the table reads for the start codon.
     return protein("M") + spelled[1:] == made
 
 
@@ -148,6 +159,7 @@ def sixty_four_codons_name_twenty_amino_acids_and_stop():
 @theorem
 def only_methionine_and_tryptophan_have_one_codon():
     """Most amino acids have two codons or more, so many changes of one base change nothing."""
+    # Count how many codons stand for each amino acid.
     counts = {}
     for letter in standard["amino acids"].values():
         counts[letter] = counts.get(letter, 0) + 1
@@ -157,6 +169,8 @@ def only_methionine_and_tryptophan_have_one_codon():
 @theorem
 def animal_mitochondria_read_four_codons_otherwise():
     """AGA and AGG are stops there, TGA is tryptophan, and ATA is methionine."""
+    # Every codon that the mitochondrial table reads differently from the
+    # standard one.
     changed = {
         codon: letter
         for codon, letter in vertebrate_mitochondrial["amino acids"].items()
@@ -175,6 +189,7 @@ def the_insulin_gene_spells_insulin():
 def the_haemoglobin_gene_spells_its_beta_chain():
     """The same for the beta chain of human haemoglobin, 146 amino acids after its first M."""
     return (
+        # 148 letters: the first M, 146 amino acids, and the stop.
         encodes(haemoglobin_beta_gene, haemoglobin_beta, standard) and len(haemoglobin_beta) == 148
     )
 
@@ -190,6 +205,8 @@ def a_piece_of_a_gene_is_outside_the_law():
     """Without its start or its stop, a stretch of a gene is not read as a whole protein."""
     return (
         encodes.applies(insulin_gene, insulin, standard)
+        # Cut off the start codon, then the stop codon: neither piece is a whole
+        # gene.
         and not encodes.applies(insulin_gene[3:], insulin[1:], standard)
         and not encodes.applies(insulin_gene[:-3], insulin[:-1], standard)
     )

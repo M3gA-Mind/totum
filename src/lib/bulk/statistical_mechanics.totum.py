@@ -2,8 +2,8 @@
 
 from random import Random as _Random
 
-from totum import *
-
+# Planck's constant, the speed of light, and Boltzmann's constant, which turns a
+# temperature into an energy.
 _constants = use("constants")
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
 _identical = use("identical_particles")
@@ -20,6 +20,8 @@ def places(mass_, temperature):
 
     One for each cube of the wavelength that its heat gives a particle.
     """
+    # One over the square of the thermal wavelength; cubed, by taking its root,
+    # it is per volume.
     square = 2 * pi * mass_ * _k * temperature / _h**2
     return square * sqrt(square)
 
@@ -37,6 +39,8 @@ def parted(mass_, energy, temperature, states=1):
 
 def populations(levels, temperature):
     """The chance of each level. `levels` maps a name to its energy and its number of states."""
+    # Each level weighs its Boltzmann factor once for each of its states; the
+    # chances share 1.
     weights = {
         name: states * boltzmann_ratio(energy, temperature)
         for name, (energy, states) in levels.items()
@@ -47,6 +51,7 @@ def populations(levels, temperature):
 
 def mean_energy(levels, temperature):
     """The average energy of a system with these levels."""
+    # Each level's energy, weighed by how likely it is.
     chances = populations(levels, temperature)
     return sum(chances[name] * energy for name, (energy, _) in levels.items())
 
@@ -84,12 +89,16 @@ def likeliest_speed(mass_, temperature):
 
 def speed_density(speed, mass_, temperature):
     """The chance per unit of speed that a molecule moves at this speed (Maxwell)."""
+    # The number of directions grows with the speed squared; the Boltzmann
+    # factor shrinks it.
     spread = mass_ / (2 * _k * temperature)
     return 4 * pi * sqrt(spread / pi) ** 3 * speed**2 * exp(-spread * speed**2)
 
 
 def mode_energy(frequency, temperature):
     """The average energy of one mode of light or sound, above its lowest state (Planck)."""
+    # A mode holds whole quanta of h times its frequency, as bosons with no cost
+    # to make them.
     quantum = _h * frequency
     return quantum * _identical.mean_occupation(quantum, 0 * quantum, temperature, fermions=False)
 
@@ -116,9 +125,13 @@ def _pass_quanta_around(level, average):
     In each trade, one particle picked at random hands a quantum to another, if it has any. After
     50,000 trades to forget the start, the share with `level` quanta is averaged over 200,000.
     """
+    # A fixed seed, so that every run makes the same trades.
     draw, people = _Random(1), 500
     held = [average] * people
     having, total = people * (level == average), 0
+
+    # `having` counts the particles with `level` quanta, kept up to date at each
+    # trade.
     for trade in range(250_000):
         giver, taker = draw.randrange(people), draw.randrange(people)
         if held[giver] and giver != taker:
@@ -144,6 +157,9 @@ def chance_of_quanta(level, average):
     return (average / exact(1 + average)) ** level / (1 + average)
 
 
+# Room temperature, the mass of a molecule of nitrogen made of two atoms of
+# nitrogen-14, and a system with one low state and three states 0.05 eV above
+# it.
 _room = quantity("300 K")
 _nitrogen = 2 * _isotopes.isotope(N, 14).mass
 _levels = {"low": (quantity("0 eV"), 1), "high": (quantity("0.05 eV"), 3)}
@@ -161,6 +177,8 @@ def two_levels_follow_the_distribution():
 @theorem
 def random_trades_are_what_temperature_means():
     """The factor between levels is e^(-gap / kT), at the temperature with this average."""
+    # At this temperature a mode with quanta of this size holds one quantum on
+    # average.
     gap = quantity("0.02 eV")
     warm = gap / (_k * log(2))
     factor = chance_of_quanta(5, 1) / chance_of_quanta(4, 1)
@@ -172,6 +190,7 @@ def random_trades_are_what_temperature_means():
 @theorem
 def thinly_spread_particles_all_follow_boltzmann():
     """Fermions and bosons in `identical_particles` both tend to this when states are sparse."""
+    # A state 1 eV up at room temperature is very rarely filled.
     gap, level = quantity("1 eV"), quantity("0 eV")
     share = boltzmann_ratio(gap, _room)
     return all(
@@ -183,16 +202,25 @@ def thinly_spread_particles_all_follow_boltzmann():
 
 @theorem
 def both_kinds_of_entropy_agree():
+    """Gibbs's entropy of eight equal chances is Boltzmann's entropy of eight
+    ways.
+    """
     return agrees(entropy([exact("1/8")] * 8), entropy_of_count(8))
 
 
 @theorem
 def nitrogen_moves_at_about_480_metres_per_second():
+    """At 300 K, a molecule of nitrogen in the air moves at 476 m/s on average,
+    give or take 1.
+    """
     return abs(mean_speed(_nitrogen, _room) - quantity("476 m/s")) < quantity("1 m/s")
 
 
 @theorem
 def the_likeliest_speed_is_the_peak():
+    """Maxwell's spread of speeds is highest at the likeliest speed, and lower
+    1% to either side.
+    """
     peak = likeliest_speed(_nitrogen, _room)
     top = speed_density(peak, _nitrogen, _room)
     return all(
@@ -203,12 +231,17 @@ def the_likeliest_speed_is_the_peak():
 @theorem
 def slow_modes_hold_kt_each():
     """Where quanta are small, the old classical answer returns."""
+    # A radio wave at 1 MHz has quanta far smaller than kT at room temperature.
     energy = mode_energy(quantity("1 MHz"), _room)
     return abs(energy / (_k * _room) - 1) < exact("1e-6")
 
 
 @theorem
 def the_blackbody_peak_is_where_wien_says():
+    """Planck's law is brightest at Wien's wavelength, and dimmer a thousandth
+    to either side.
+    """
+    # The temperature of the surface of the Sun.
     hot = quantity("5772 K")
     peak = peak_wavelength(hot)
     top = blackbody(peak, hot)
@@ -218,6 +251,8 @@ def the_blackbody_peak_is_where_wien_says():
 @theorem
 def adding_up_all_wavelengths_gives_stefan_boltzmann():
     """Add slices from 100 nm to 100 micrometres, each 3.5% wider than the last."""
+    # Slices equal in the logarithm of the wavelength, each weighed at its
+    # middle.
     hot, slices = quantity("5772 K"), 200
     step = log(1000) / slices
     widths = [quantity("100 nm") * exp((i + exact("1/2")) * step) for i in range(slices)]
@@ -229,6 +264,8 @@ def adding_up_all_wavelengths_gives_stefan_boltzmann():
 def the_speeds_add_up_and_average_out():
     """Add slices of 10 m/s up to 4000 m/s, which hardly any molecule exceeds."""
     step = quantity("10 m/s")
+
+    # The middle of each slice, and the chance of a speed in it.
     speeds = [(i + exact("1/2")) * step for i in range(400)]
     chances = [speed_density(speed, _nitrogen, _room) * step for speed in speeds]
     average = sum(s * c for s, c in zip(speeds, chances, strict=True))

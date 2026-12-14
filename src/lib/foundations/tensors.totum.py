@@ -21,12 +21,14 @@ from itertools import compress as _compress
 from math import prod as _prod
 from operator import itemgetter as _itemgetter
 
-from totum import *
-
+# Exact matrices, to check the quick sums against.
 _matrices = use("matrices")
 
+# Entries are whole numbers of steps of 2^-56, and ONE is the number 1 in steps.
 BITS = 56
 ONE = 1 << BITS
+
+# Each entry of a packed row takes 128 bits.
 _SLOT = 128
 
 
@@ -44,22 +46,27 @@ class Table:
     """Numbers in a block with sides of these sizes, the last index moving fastest."""
 
     def __init__(self, sizes, entries):
+        """Check that the entries fill a block of these sizes exactly."""
         self.sizes, self.entries = tuple(sizes), entries
         if len(entries) != _prod(self.sizes):
             raise ChemError(f"{len(entries)} entries do not fill a table of {self.sizes}")
 
     def _with(self, other, work):
+        """Combine two tables of the same sizes entry by entry."""
         if self.sizes != other.sizes:
             raise ChemError(f"tables of {self.sizes} and {other.sizes} cannot be added")
         return Table(self.sizes, list(map(work, self.entries, other.entries)))
 
     def __add__(self, other):
+        """The sum, entry by entry."""
         return self._with(other, int.__add__)
 
     def __sub__(self, other):
+        """The difference, entry by entry."""
         return self._with(other, int.__sub__)
 
     def __neg__(self):
+        """Minus every entry."""
         return Table(self.sizes, list(map(int.__neg__, self.entries)))
 
     def times(self, whole):
@@ -72,9 +79,13 @@ class Table:
 
     def part(self, *ranges):
         """The entries with each index in the given slice, as a table of its own."""
+        # The positions that each index keeps.
         kept = [range(size)[some] for size, some in zip(self.sizes, ranges, strict=True)]
         if any(some.step < 1 for some in kept):
             raise ChemError("a part of a table takes its entries from low to high")
+
+        # Where the first entry kept lies, and how far
+        # apart the kept ones are along each index.
         strides = _strides(self.sizes)
         base = sum(some.start * stride for some, stride in zip(kept, strides, strict=True))
         apart = [some.step * stride for some, stride in zip(kept, strides, strict=True)]
@@ -89,6 +100,7 @@ def _strides(sizes):
 
 def _picked(entries, base, sizes, strides):
     """Entries in the order of new indices, each with a size and a stride in the old table."""
+    # Every place where a run along the last index starts, then each run itself.
     places = [base]
     for size, stride in zip(sizes[:-1], strides[:-1], strict=True):
         places = [place + k * stride for place in places for k in range(size)]
@@ -103,6 +115,9 @@ def _ordered(table, old, new):
     """The same entries with the indices in another order."""
     if old == new or not new:
         return table.entries
+
+    # Read the old entries in the new order of
+    # indices, each index keeping its old stride.
     strides = dict(zip(old, _strides(table.sizes), strict=True))
     sizes = dict(zip(old, table.sizes, strict=True))
     return _picked(table.entries, 0, [sizes[x] for x in new], [strides[x] for x in new])
@@ -119,8 +134,11 @@ def _packed(rows, width):
     signs = _everywhere(63, width)
     found = []
     for row in rows:
+        # Two 64-bit halves for each slot: the entry goes
+        # in the low half, and the high one is zero.
         slots = _array("q", bytes(width * _SLOT // 8))
         slots[::2] = _array("q", row)
+
         # Read without signs, a negative entry is too large by 2^64. Flipping its highest bit and
         # taking that bit off again puts this right.
         found.append((int.from_bytes(slots.tobytes(), "little") ^ signs) - signs)
@@ -130,13 +148,18 @@ def _packed(rows, width):
 def _unpacked(long, width):
     """The entries of such a number, after a product, in steps again."""
     size = width * _SLOT // 8
+
     # Half a step more in every slot, so that cutting off the rest rounds to the nearest.
     long += _everywhere(BITS - 1, width)
+
     # An entry below 2^7 is below 2^119 here. With 2^119 more, it is positive and leaves the
     # highest byte of its slot empty.
     raised = long + _everywhere(2 * BITS + 7, width)
     if raised < 0 or any(raised.to_bytes(size + 8, "little")[_SLOT // 8 - 1 :: _SLOT // 8]):
         raise ChemError("an entry of a product is 2^7 or more, which is too large for a table")
+
+    # Drop the extra BITS that the product
+    # added, and read the low half of each slot.
     data = memoryview((long >> BITS).to_bytes(size, "little", signed=True))
     return data.cast("q")[::2].tolist()
 
@@ -146,8 +169,11 @@ def _blocks(rows, width):
 
     A row with entries in two groups makes them one. Outside of its group, a row is zero.
     """
+    # One bit for each column in which a row has an entry.
     marks = [int.from_bytes(bytes(map(bool, row)), "big") for row in rows]
     groups = []
+
+    # Each row joins every group it touches into one.
     for mark in marks:
         if mark:
             apart = []
@@ -163,14 +189,19 @@ def _blocks(rows, width):
 def _multiplied(left, right, shared, width):
     """The product of two matrices, whose rows have `shared` and `width` entries."""
     most = [max(max(entries), -min(entries)) for entries in (left, right)]
+
     # Below this, no entry of the result can reach the next slot, where it would go unnoticed.
     if max(most) >= ONE << 7 or most[0] * most[1] * shared >= 1 << _SLOT - 1:
         raise ChemError("the entries of these tables are too large to multiply")
     if width == 1:
+        # With one column, plain sums of products are quickest.
         return [
             nearest(sum(map(int.__mul__, left[k : k + shared], right)), BITS)
             for k in range(0, len(left), shared)
         ]
+
+    # Split the columns of the right table into
+    # blocks, and pack the rows of each block.
     rows = [right[k : k + width] for k in range(0, len(right), width)]
     blocks, places = [], []
     for columns, reached in _blocks(rows, width):
@@ -178,16 +209,21 @@ def _multiplied(left, right, shared, width):
         places += _compress(range(width), columns)
         some = (list(_compress(row, columns)) for row in _compress(rows, reached))
         blocks.append((reached, _packed(some, size), size, [0] * size))
+
     # Where each column is, once the blocks stand one after another with a zero at the end.
     where = [len(places)] * width
     for k, place in enumerate(places):
         where[place] = k
     in_order = None if places == list(range(width)) else _itemgetter(*where)
     found = []
+
+    # Each row of the left table times the packed
+    # rows of each block, all columns at once.
     for k in range(0, len(left), shared):
         row, made = left[k : k + shared], []
         for reached, packed, size, nothing in blocks:
             amounts = list(_compress(row, reached))
+
             # What is multiplied by zero adds nothing.
             long = sum(map(int.__mul__, filter(None, amounts), _compress(packed, amounts)))
             made += _unpacked(long, size) if long else nothing
@@ -197,9 +233,12 @@ def _multiplied(left, right, shared, width):
 
 def sums(rule, one, two=None):
     """Add up products of two tables, such as "ik, kj -> ij", or only reorder one: "ij -> ji"."""
+    # Read the rule: the indices of each table, and those of the result.
     given, out = (side.replace(" ", "") for side in rule.split("->"))
     names = given.split(",")
     tables = [one] if two is None else [one, two]
+
+    # Each letter must have one size wherever it appears.
     sizes = {}
     for letters, table in zip(names, tables, strict=True):
         if len(set(letters)) != len(letters) or len(letters) != len(table.sizes):
@@ -207,6 +246,9 @@ def sums(rule, one, two=None):
         for letter, size in zip(letters, table.sizes, strict=True):
             if sizes.setdefault(letter, size) != size:
                 raise ChemError(f"'{letter}' has two sizes in '{rule}': {sizes[letter]} and {size}")
+
+    # The result keeps the letters named once; with
+    # one table it only puts them in another order.
     once = "".join(names) if two is None else "".join(x for x in sizes if given.count(x) == 1)
     if sorted(once) != sorted(out):
         raise ChemError(f"'{rule}' must keep the indices that it names once, and no others")
@@ -216,7 +258,11 @@ def sums(rule, one, two=None):
     if _prod(sizes[x] for x in free[0]) > _prod(sizes[x] for x in free[1]):
         # A long row costs little more than a short one, so the longer ones are packed.
         (one, two), names, free = (two, one), names[::-1], free[::-1]
+
+    # The shared indices go last in the left table and first in
+    # the right, so that the sum is a product of two matrices.
     shared = [x for x in names[1] if x in names[0]]
+
     # In the order of the result where that is possible, which saves a reordering.
     free = [sorted(letters, key=out.index) for letters in free]
     left = _ordered(one, list(names[0]), free[0] + shared)
@@ -237,6 +283,8 @@ def _made_up(sizes, seed):
     """A table of numbers between -1 and 1 without any pattern."""
     entries, x = [], seed
     for _ in range(_prod(sizes)):
+        # A simple generator of numbers that look random:
+        # multiply, add, and keep the last 64 bits.
         x = (x * 6364136223846793005 + 1442695040888963407) % 2**64
         entries.append((x >> 7) - ONE if x >> 63 else x >> 8)
     return Table(sizes, entries)
@@ -246,6 +294,9 @@ def _made_up(sizes, seed):
 def packing_gives_the_same_sums():
     """The sums over k and m of a(i, k, m) b(m, j, k, n), one product at a time."""
     a, b = _made_up((3, 4, 5), 1), _made_up((5, 2, 4, 6), 2)
+
+    # Each sum worked out one product at a time,
+    # in the order of the result: n, i, j.
     slowly = [
         sum(
             a.entries[(i * 4 + k) * 5 + m] * b.entries[((m * 2 + j) * 4 + k) * 6 + n]
@@ -266,6 +317,9 @@ def packing_gives_the_same_sums():
 def blocks_give_the_same_sums():
     """Half of the entries of b are zero, in two blocks that are mixed up. One column is empty."""
     a, b = _made_up((5, 6), 8), _made_up((6, 7), 9)
+
+    # Keep the entries of b where k + j is even,
+    # which makes two blocks, and empty column 3.
     kept = [
         b.entries[k * 7 + j] if (k + j) % 2 == 0 and j != 3 else 0
         for k in range(6)
@@ -285,6 +339,8 @@ def blocks_give_the_same_sums():
 def with_two_indices_they_are_matrices():
     """The same product with the exact fractions of `matrices`."""
     a, b = _made_up((3, 4), 6), _made_up((4, 2), 7)
+
+    # The same tables as exact fractions.
     grids = [
         _matrices.Matrix(
             [exact(x) / ONE for x in t.entries[k : k + t.sizes[1]]]
@@ -303,6 +359,8 @@ def products_can_be_grouped_in_any_way():
     a, b, c = _made_up((7, 8), 3), _made_up((8, 9), 4), _made_up((9, 5), 5)
     first = sums("ij, jk -> ik", sums("ij, jk -> ik", a, b), c)
     last = sums("ij, jk -> ik", a, sums("ij, jk -> ik", b, c))
+
+    # The two ways round differ only by rounding, fewer than 100 steps.
     return max(map(abs, (first - last).entries)) < 100
 
 

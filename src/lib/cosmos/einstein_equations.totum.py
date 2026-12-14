@@ -9,10 +9,9 @@ Lengths, times, and masses are all plain numbers, in units where G = c = 1. The 
 coordinate angle is replaced by its cosine, which turns every metric here into fractions.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 
+# The four directions: time and three of space.
 _ALL = range(4)
 
 
@@ -31,9 +30,14 @@ def kerr(mass_, turn, stretch=0):
         raise ChemError("give either a turn or a cosmological constant, not both")
 
     def metric(t, r, u, angle):
+        """The metric at an event: time, distance, cosine u, and angle."""
         around = r**2 + turn**2 * u**2
+
+        # `around` and `edge` are the Sigma and Delta of Kerr's metric.
         edge = r**2 - 2 * mass_ * r + turn**2 - stretch * r**4 / exact(3)
         side = 1 - u**2
+
+        # How the turning drags time along the angle round.
         drag = -2 * mass_ * turn * r * side / around
         return [
             [-1 + 2 * mass_ * r / around + stretch * r**2 / exact(3), 0, 0, drag],
@@ -49,6 +53,7 @@ def charged(mass_, charge_):
     """Outside a mass with electric charge (Reissner and Nordstrom)."""
 
     def metric(t, r, u, angle):
+        """The metric at an event: time, distance, cosine u, and angle."""
         f = 1 - 2 * mass_ / r + charge_**2 / r**2
         return [
             [-f, 0, 0, 0],
@@ -64,6 +69,7 @@ def expanding(size):
     """Flat space that grows. `size` is a function of time, counted in steps of `size` itself."""
 
     def metric(t, x, y, z):
+        """The metric at an event: every entry grows with the size squared."""
         s = size(t) ** 2
         return [[-s, 0, 0, 0], [0, s, 0, 0], [0, 0, s, 0], [0, 0, 0, s]]
 
@@ -74,6 +80,7 @@ def wave(shape):
     """A gravitational wave of any shape and any strength that moves along z (Brinkmann)."""
 
     def metric(t, x, y, z):
+        """The metric at an event: the wave stretches x and squeezes y."""
         h = shape(t - z) * (x**2 - y**2)
         return [[-1 + h, 0, 0, -h], [0, 1, 0, 0], [0, 0, 1, 0], [-h, 0, 0, 1 + h]]
 
@@ -83,8 +90,11 @@ def wave(shape):
 def _inverse(table):
     """The inverse of a table of fractions, by elimination."""
     size = len(table)
+
+    # Put the unit table beside the table, and clear one column at a time.
     rows = [[*row, *(exact(int(i == j)) for j in range(size))] for i, row in enumerate(table)]
     for i in range(size):
+        # A row with a factor in this column goes up, and is scaled to 1.
         pivot = next(k for k in range(i, size) if rows[k][i] != 0)
         rows[i], rows[pivot] = rows[pivot], rows[i]
         rows[i] = [x / rows[i][i] for x in rows[i]]
@@ -108,16 +118,23 @@ class Curvature:
     def __init__(self, metric, event):
         """Work out the slopes of the metric, and from them the curvature."""
         event = [exact(x) if isinstance(x, (int, str)) else x for x in event]
+
+        # The metric as numbers that carry their own first and second slopes.
         table = metric(*_calculus.variables(*event, order=2))
+
+        # Its value, and its slopes along each direction, once and twice.
         at = [[_slope(x) for x in row] for row in table]
         first = [[[_slope(x, e) for x in row] for row in table] for e in _ALL]
         second = [[[[_slope(x, e, f) for x in row] for row in table] for f in _ALL] for e in _ALL]
         self.metric, self.inverse = at, _inverse(at)
+
         # How falling things turn, with every index down (Christoffel).
         self.turning = [
             [[(first[b][m][c] + first[c][m][b] - first[m][b][c]) / 2 for c in _ALL] for b in _ALL]
             for m in _ALL
         ]
+
+        # The same with one index up, which says how a path turns.
         raised = [
             [
                 [sum(self.inverse[n][m] * self.turning[m][b][c] for m in _ALL) for c in _ALL]
@@ -128,6 +145,7 @@ class Curvature:
         self.paths = raised
 
         def riemann(a, b, c, d):
+            """One entry of the Riemann curvature, with every index down."""
             bent = second[b][c][a][d] + second[a][d][b][c]
             bent = bent - second[a][c][b][d] - second[b][d][a][c]
             turned = sum(
@@ -139,6 +157,8 @@ class Curvature:
         self.riemann = [
             [[[riemann(a, b, c, d) for d in _ALL] for c in _ALL] for b in _ALL] for a in _ALL
         ]
+
+        # The Ricci curvature, its average over directions, and its trace.
         self.ricci = [
             [
                 sum(self.inverse[a][c] * self.riemann[a][b][c][d] for a in _ALL for c in _ALL)
@@ -147,6 +167,7 @@ class Curvature:
             for b in _ALL
         ]
         self.scalar = sum(self.inverse[a][b] * self.ricci[a][b] for a in _ALL for b in _ALL)
+
         # What matter sets (Einstein).
         self.einstein = [
             [self.ricci[a][b] - self.scalar * at[a][b] / 2 for b in _ALL] for a in _ALL
@@ -156,6 +177,8 @@ class Curvature:
     def strength(self):
         """The sum of all squared curvatures, which no choice of coordinates can hide."""
         g = self.inverse
+
+        # Only the entries of the inverse metric that are not zero.
         links = [(a, b, g[a][b]) for a in _ALL for b in _ALL if g[a][b] != 0]
         return sum(
             self.riemann[a][b][c][d] * self.riemann[e][f][h][k] * p * q * r * s
@@ -167,6 +190,7 @@ class Curvature:
 
 
 def _nothing(table):
+    """Whether every entry of a table is zero."""
     return all(x == 0 for row in table for x in row)
 
 
@@ -191,12 +215,14 @@ def matter_tells_space_how_to_curve(curvature, density, pressure, motion):
     )
 
 
+# An event outside the masses: t = 0, r = 7, u = 3/5, and an angle of 1.
 _event = (0, 7, exact("3/5"), 1)
 
 
 @theorem
 def flat_space_has_no_curvature():
     """In any coordinates: around a center without a mass, only the coordinates are curved."""
+    # Flat space, and the space around no mass in round coordinates.
     plain, round_ = Curvature(flat, (0, 1, 2, 3)), Curvature(kerr(0, 0), _event)
     return all(
         x == 0 for c in (plain, round_) for a in c.riemann for b in a for d in b for x in d
@@ -215,6 +241,7 @@ def a_slightly_wrong_metric_is_caught():
     """If time slowed by 2M/r and lengths did not stretch, space would not be empty."""
 
     def wrong(t, r, u, angle):
+        """Schwarzschild's metric, with lengths along r left unstretched."""
         table = kerr(2, 0)(t, r, u, angle)
         table[1][1] = 1
         return table
@@ -232,6 +259,7 @@ def a_turning_mass_also_solves_it():
 @theorem
 def nothing_special_happens_at_the_edge():
     """The curvature at the horizon is finite. It grows without limit only at the center."""
+    # Just outside and just inside the edge at 2 M, and close to the middle.
     strengths = [
         Curvature(kerr(1, 0), (0, r, exact("3/5"), 1)).strength for r in ("2001/1000", "1999/1000")
     ]
@@ -263,6 +291,9 @@ def a_universe_of_dust_grows_as_the_square():
     t = exact(3)
     size = t**2
     found = Curvature(expanding(lambda x: x**2), (t, 1, 2, 3))
+
+    # The density, times 8 pi, that this growth asks for. The dust is at rest,
+    # so its motion points along time.
     density = 3 * (2 / t) ** 2 / size**2
     return matter_tells_space_how_to_curve(found, density, 0, (-size, 0, 0, 0))
 
@@ -272,6 +303,8 @@ def a_universe_of_light_grows_in_step():
     """Light pushes with a third of its energy, and then s = t."""
     t = exact(3)
     found = Curvature(expanding(lambda x: x), (t, 1, 2, 3))
+
+    # The density, times 8 pi. Light presses with a third of it; dust would not.
     density = 3 / t**4
     return matter_tells_space_how_to_curve(found, density, density / 3, (-t, 0, 0, 0)) and (
         not matter_tells_space_how_to_curve(found, density, 0, (-t, 0, 0, 0))
@@ -281,6 +314,7 @@ def a_universe_of_light_grows_in_step():
 @theorem
 def waves_of_any_shape_pass_through_empty_space():
     """Einstein doubted it in 1936. This is exact, and not only for weak waves."""
+    # Two shapes for the wave, and the curvature of each.
     shapes = (lambda u: u**3 - 2 * u, lambda u: 1 / (1 + u**2))
     waves = [Curvature(wave(s), (2, 1, 3, exact("1/2"))) for s in shapes]
     return all(empty_space(w) and w.riemann[0][1][0][1] != 0 for w in waves)
@@ -296,6 +330,7 @@ def a_wave_has_no_strength_of_its_own():
 @theorem
 def far_away_the_equation_is_newtons():
     """A thing at rest far from a mass falls with M / r^2, up to one part in r / (2 M)."""
+    # A million times M away, at rest.
     r = exact(10**6)
     fall = -Curvature(kerr(1, 0), (0, r, exact("3/5"), 1)).paths[1][0][0]
     return abs(fall / (-1 / r**2) - 1) < exact("3e-6")

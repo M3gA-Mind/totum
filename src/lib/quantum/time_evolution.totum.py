@@ -7,7 +7,6 @@ a proven bound on what is left out, so a result can be trusted as far as its err
 Energies and times may have units, with `hbar` from `constants`. With plain numbers hbar is 1.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")
@@ -15,6 +14,8 @@ _m = use("matrices")
 _magnetic = use("magnetic_moments")
 _perturbation = use("perturbation")
 _half = exact("1/2")
+
+# The dimension of a plain number: no power of any of the seven base units.
 _NONE = (0,) * 7
 
 MOST_TURNING = 400
@@ -24,8 +25,11 @@ They are counted as the largest sum of sizes along a row of the energy matrix, t
 No level turns faster than that, and often all of them are slower.
 """
 
+# The most that a piece of the series may leave out, and a zero that is a
+# `Quantity`.
 _LEFT_OUT = exact("1e-25")
 _ZERO = quantity("0")
+
 # One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
 _ROUND = Quantity.bounded(exact(1), _NONE, exact("1e-45"))
 
@@ -47,11 +51,14 @@ def _size(x):
 
 
 def _must_be_matrices(*given):
+    """Nothing, if each of these is a `Matrix`; otherwise a `ChemError`."""
     if not all(isinstance(one, _m.Matrix) for one in given):
         raise ChemError("states and energies are each a `Matrix`, as made by `matrices`")
 
 
 def _must_be_above_zero(hbar):
+    """Nothing, if hbar is above zero; otherwise a `ChemError` that says how
+    to go back in time."""
     if not hbar > 0 * hbar:
         raise ChemError(
             f"hbar is above zero, not {hbar}; to go back in time, use a time below zero"
@@ -81,6 +88,10 @@ def _turning(energy, time, hbar):
             "energy times time over hbar must be a plain number: with units, give the "
             "`reduced_planck` of `constants` as hbar"
         )
+
+    # Average each entry with the mirror image of the one across the diagonal,
+    # conjugated, so that the middle equals its own dagger. Half the errors of
+    # both are how far off that is.
     rows, sizes, gaps = ([[] for _ in energy.rows], *([exact(0)] * energy.shape[0] for _ in "ab"))
     none = (_ZERO, _ZERO)
     for i, j in {*parts, *((j, i) for i, j in parts)}:
@@ -116,12 +127,21 @@ def evolved(state, energy, time, hbar=1):
         )
     if energy.shape[1] != state.shape[0] or state.shape[1] != 1:
         raise ChemError(f"a state for this energy is a column of {energy.shape[1]} rows")
+
+    # Cut the time into pieces that each turn by at most 8 radians, so that the
+    # series is short.
     pieces = int(size // 8) + 1
     each = size / pieces
     now = [_parts(x) for (x,) in state.rows]
     traced = traced or any(x.measured for pair in now for x in pair)
+
+    # The error so far: that of the state, and what the error of the energy can
+    # add.
     length = sqrt(sum(abs(x).most ** 2 for pair in now for x in pair)).most
     off = sum(re.error + im.error for re, im in now) + min(gap, 2) * length
+
+    # Each piece adds the terms (-i H t / hbar)^n / n! of the series until what
+    # is left is tiny.
     for _ in range(pieces):
         term = [(_centre(re), _centre(im)) for re, im in now]
         total, order = list(term), 0
@@ -130,16 +150,20 @@ def evolved(state, energy, time, hbar=1):
             order += 1
             bound = bound * each / order
             turned_ = (_row_times(row, term) for row in rows)
+
             # Times -i: the real part becomes the imaginary one, with its sign reversed.
             term = [(im / (pieces * order), -re / (pieces * order)) for re, im in turned_]
             total = [(a + c, b + d) for (a, b), (c, d) in zip(total, term, strict=True)]
             ratio = each / (order + 1)
             if ratio < _half and 2 * ratio * bound < _LEFT_OUT:
                 break
+
+        # What the series left out, and what rounding added.
         off += 2 * ratio * bound + sum(re.error + im.error for re, im in total)
         now = total
     unknown = Quantity(exact(0), _NONE, off, measured=traced)
     after = ([Amplitude(_centre(re) + unknown, _centre(im) + unknown)] for re, im in now)
+
     # The energy may link the parts of a system, but does not change which states belong to which.
     return _m.Matrix(after, (_m.cuts_that_fit(state.cuts[0], energy.cuts[0]), ()))
 
@@ -216,6 +240,8 @@ def earlier_view(observable, energy, time, hbar=1):
     return step.dagger @ observable @ step
 
 
+# The Pauli matrices, a spin that points up, and one that points sideways, along
+# x.
 _x, _y, _z = _m.pauli
 _up = _m.column(1, 0)
 _sideways = _m.column(_m.root(1 / 2), _m.root(1 / 2))
@@ -228,6 +254,7 @@ def driven(drive, offset):
 
 # Runaway into a crowd of levels, for the golden rule.
 
+# How many levels the crowd has.
 _CROWD = 81
 
 
@@ -242,6 +269,8 @@ def _short_enough(link, spacing, time):
 
 def _leak_into_the_crowd(link, spacing, time, crowd=_CROWD):
     """Follow one level that is linked to each of 81 others, by Schroedinger's equation."""
+    # Level 0 is linked to each level of the crowd, which lie at even steps
+    # around it.
     rows = [[exact(0)] * (crowd + 1) for _ in range(crowd + 1)]
     for k in range(1, crowd + 1):
         rows[0][k] = rows[k][0] = link
@@ -281,7 +310,10 @@ def _sweep_is_wide(link, speed):
 
 def _sweep_two_levels(link, speed):
     """Start in the lower level, sweep the energies past each other in small steps, and look."""
+    # Sweep from 24 units of time before the crossing to 24 after, in 1600
+    # steps.
     reach, steps = exact(24), 1600
+
     # One unit of time in which the sweep changes the energies as much as the link does.
     scale = middle(sqrt(speed)).value
     g, step = exact(link) / scale, 2 * reach / steps
@@ -296,12 +328,15 @@ def _sweep_two_levels(link, speed):
         )
         return tuple(middle(x) for x in parts)
 
+    # Start in the lower level, as the real part and the imaginary part of two
+    # amplitudes.
     a, b = lower(-reach)
     now = [a, 0 * a, b, 0 * b]
     for k in range(steps):
         tilt = (-reach + (k + _half) * step) / 2
         whole = middle(sqrt(tilt**2 + g**2))
         c, s = middle(cos(whole * step)), middle(sin(whole * step) / whole)
+
         # cos - i sin (H / whole) keeps the chances adding up to 1, whatever the step.
         ar, ai, br, bi = now
         now = [
@@ -313,6 +348,8 @@ def _sweep_two_levels(link, speed):
                 c * bi - s * (g * ar - tilt * br),
             )
         ]
+
+    # What is still in the lower level at the end stayed; the rest jumped.
     a, b = lower(reach)
     stayed = (a * now[0] + b * now[2]) ** 2 + (a * now[1] + b * now[3]) ** 2
     return 1 - stayed
@@ -342,6 +379,8 @@ def chance_to_jump(link, speed):
 @theorem
 def a_steady_wave_flips_a_spin_as_rabi_found():
     """`magnetic_moments` has the formula. Here the same comes from Schroedinger's equation."""
+    # Each case is the strength of the drive, how far off resonance it is, and
+    # the time.
     cases = (("3", "4", "1/2"), ("1", "0", "5"), ("2", "1/3", "7"))
     return all(
         agrees(
@@ -373,6 +412,9 @@ def a_state_of_definite_energy_only_turns_its_phase():
 def two_energies_beat_at_their_gap():
     """With energies 0.1 eV apart, a mixture of both is back after 41 fs, and opposite halfway."""
     hbar, electronvolt = _constants.reduced_planck, quantity("1 eV")
+
+    # Two levels at plus and minus 0.05 eV, so 0.1 eV apart; h / 0.1 eV is
+    # 41.357 fs.
     energy = _z * (electronvolt / 20)
     round_trip = _constants.planck / (electronvolt / 10)
     there, back = (_m.average(_x, evolved(_sideways, energy, round_trip / k, hbar)) for k in (2, 1))
@@ -437,6 +479,12 @@ def the_decay_rate_is_fermis():
 
 @theorem
 def a_slow_sweep_stays_low_and_a_fast_one_jumps():
+    """Swept slowly, the system nearly always stays in the lower level; swept
+    fast, it jumps.
+
+    A link so strong that the chance to jump would be below a thousandth is out
+    of range.
+    """
     link = exact("1/2")
     slow, fast = chance_to_jump(link, exact("1/4")), chance_to_jump(link, exact(100))
     return (

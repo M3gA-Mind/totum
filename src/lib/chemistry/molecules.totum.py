@@ -4,8 +4,8 @@ A bond shares one, two, or three pairs of electrons, which is its order. `around
 atom of a molecule drawn with bonds, and `compound` at a small one with a single centre.
 """
 
-from totum import *
-
+# The library's electron shells, for valence electrons, and its table of
+# elements.
 _shells = use("shells")
 _isotopes = use("isotopes")
 
@@ -15,16 +15,26 @@ def compound(centre, *neighbours, charge=0):
 
     Write a neighbour as an atom for a single bond, or as a pair of an atom and an order.
     """
+    # A bare atom is a single bond to it.
     bonds = [n if isinstance(n, tuple) else (n, 1) for n in neighbours]
+
+    # Draw the centre with a bond of the right order to each neighbour, then
+    # name what it makes.
     drawn = centre(*[_ORDERS[order] - atom for atom, order in bonds], charge=charge)
     species = ion(drawn) if charge else molecule(drawn)
     return _centre(str(species), species, centre, bonds, charge)
 
 
+# The bond that each order draws: one, two, or three shared pairs.
 _ORDERS = {1: single, 2: double, 3: triple}
 
 
 def _centre(name, species, centre, bonds, charge, unpaired=0):
+    """A central atom with its bonds and its lone pairs, as a thing that the
+    laws here can read.
+
+    Its outer electrons, less the charge and one for each shared pair, that are
+    not unpaired go two by two into lone pairs."""
     lone = _shells.valence_electrons(centre) - charge - sum(order for _, order in bonds)
     pairs = (lone - unpaired) // 2
     return thing(name, species=species, centre=centre, bonds=bonds, lone_pairs=pairs)
@@ -38,6 +48,9 @@ def around(species, element):
     graph = _drawing(species)
     number = _isotopes.atomic_number(element)
     found = []
+
+    # For each atom of the element, list the element and order of each bond,
+    # read off the drawing.
     for i, atom in enumerate(graph.atoms):
         if atom.element.number == number:
             bonds = [
@@ -50,6 +63,8 @@ def around(species, element):
 
 
 def _drawing(species):
+    """The bonds of a molecule as a graph, or a refusal if it was written
+    without bonds."""
     if species.graph is None:
         raise ChemError(f"the bonds of {species} are not known; draw it, as in H - O - H")
     return species.graph
@@ -72,6 +87,9 @@ def octet_rule(compound_):
 
 def bonds_formed(atom):
     """How many bonds a main-group atom usually forms (its valence)."""
+    # The first row fills at two electrons, the others at eight. An atom with
+    # few outer electrons shares them all; one with many shares just enough to
+    # fill its shell.
     outer = _shells.valence_electrons(atom)
     return 2 - outer if _shells.period(atom) == 1 else min(outer, 8 - outer)
 
@@ -96,6 +114,7 @@ _SHAPES = {
 
 def shape(compound_):
     """The shape that keeps groups of electrons as far apart as they can be (VSEPR)."""
+    # A group is a bond of any order, or a lone pair.
     groups = len(compound_.bonds) + compound_.lone_pairs
     if (groups, compound_.lone_pairs) not in _SHAPES:
         raise ChemError(f"no shape is known for {groups} groups of electrons")
@@ -178,6 +197,8 @@ _ENERGIES = {
 
 def bond_energy(first, second, order=1):
     """The energy needed to break one mole of a bond, averaged over many molecules."""
+    # The table lists each pair once, with the two symbols in alphabetical
+    # order.
     pair = (*sorted((str(first), str(second))), order)
     if pair not in _ENERGIES:
         raise ChemError(f"no energy is listed for a bond of order {order} in {first}-{second}")
@@ -191,6 +212,7 @@ def energy_from_bonds(broken, formed):
     """
 
     def total(bonds):
+        """The listed energy of every bond on one side, added up."""
         return sum(number * bond_energy(a, b, order) for number, a, b, order in bonds)
 
     return total(broken) - total(formed)
@@ -198,12 +220,16 @@ def energy_from_bonds(broken, formed):
 
 def bonds_in(mixture):
     """Every bond in a mixture of molecules, as (how many, atom, atom, order)."""
+    # Count each kind of bond, by the atomic numbers of its ends and its order,
+    # in every molecule. `1 *` makes a single molecule into a mixture too.
     found = {}
     for species, amount_ in (1 * mixture).amounts.items():
         graph = _drawing(species)
         for ends, order in graph.orders.items():
             first, second = sorted(graph.atoms[i].element.number for i in ends)
             found[first, second, order] = found.get((first, second, order), 0) + amount_
+
+    # Turn the atomic numbers back into elements.
     elements = _isotopes.elements
     return [(n, elements[a], elements[b], order) for (a, b, order), n in found.items()]
 
@@ -224,17 +250,22 @@ def bonds_give_the_heat(enthalpy, broken, formed):
     return abs(enthalpy - energy_from_bonds(broken, formed)) < quantity("10 kJ/mol")
 
 
+# Four small molecules with one centre each, for the theorems below.
 _water, _ammonia = compound(O, H, H), compound(N, H, H, H)
 _methane, _carbon_dioxide = compound(C, H, H, H, H), compound(C, (O, 2), (O, 2))
 
 
 @theorem
 def common_molecules_obey_the_octet_rule():
+    """Water, ammonia, methane, and carbon dioxide each have eight electrons
+    around the centre."""
     return all(octet_rule(c) for c in (_water, _ammonia, _methane, _carbon_dioxide))
 
 
 @theorem
 def boron_stops_at_six_and_sulfur_goes_to_twelve():
+    """The octet rule has exceptions both ways: BF3 has six electrons around
+    boron, SF6 twelve."""
     boron, sulfur = compound(B, F, F, F), compound(S, F, F, F, F, F, F)
     return electrons_around(boron) == 6 and electrons_around(sulfur) == 12
 
@@ -247,11 +278,15 @@ def outer_electrons_set_the_number_of_bonds():
 
 @theorem
 def water_is_bent_and_carbon_dioxide_is_straight():
+    """Two lone pairs push water's hydrogens together; carbon dioxide has none,
+    so it is a line."""
     return shape(_water) == "bent" and shape(_carbon_dioxide) == "linear"
 
 
 @theorem
 def methane_and_ammonium_have_the_same_shape():
+    """NH4+ has four bonds and no lone pair, as CH4 does, so both are
+    tetrahedra."""
     ammonium = compound(N, H, H, H, H, charge=1)
     return shape(_methane) == shape(ammonium) == "tetrahedral"
 
@@ -274,6 +309,8 @@ def adding_hydrogen_to_a_double_bond_gives_heat():
 # values (Cox, Wagman, and Medvedev, 1989). The rest: NIST Chemistry WebBook,
 # https://webbook.nist.gov. A stated error is taken as the standard uncertainty.
 _CODATA, _NIST = "CODATA key values 1989", "NIST Chemistry WebBook"
+
+# Free atoms in the gas, from CODATA: the heat to make each from its element.
 _ATOMS = {
     H: "217.998(6)",
     C: "716.68(45)",
@@ -287,9 +324,13 @@ _ATOMS = {
     Br: "111.87(12)",
     I: "106.76(4)",
 }
+
+# Three molecules that the theorems below name.
 _silane = molecule(Si(H * 4))
 _tetrafluoromethane = molecule(C(F * 4))
 _fluoromethane = molecule(C(H * 3) - F)
+
+# Molecules whose heats are CODATA key values.
 _KEY_VALUES = {
     carbon_monoxide: "-110.53(17)",
     hydrogen_sulfide: "-20.6(5)",
@@ -299,6 +340,8 @@ _KEY_VALUES = {
     bromine: "30.91(11)",
     iodine: "62.42(8)",
 }
+
+# Molecules from the WebBook, with the error it states.
 _WITH_ERROR = {
     _tetrafluoromethane: "-930(20)",
     molecule(C(H * 3) - Cl): "-81.9(15)",
@@ -306,6 +349,7 @@ _WITH_ERROR = {
     molecule(C(H * 3) - I): "14.6(10)",
     molecule(C(H * 3) - S - H): "-22.80(59)",
 }
+
 # The WebBook states no error for these. 5 kJ/mol is an assumption, and not from the source. Its
 # bound of 15 covers the widest disagreement seen between values for one of them: -234.3 and -247
 # for CH3F.
@@ -328,6 +372,8 @@ _WITHOUT_ERROR = {
     molecule(Br - F): "-58.46(500)",
     molecule(Cl - F): "-50.29(500)",
 }
+
+# Every heat of formation above, as a measurement that names its source.
 _formation = {
     species: measured(f"{heat} kJ/mol", source)
     for table, source in [(_KEY_VALUES, _CODATA), (_WITH_ERROR, _NIST), (_WITHOUT_ERROR, _NIST)]
@@ -337,6 +383,8 @@ _formation = {
 
 def _taken_apart(species):
     """The measured energy to take a molecule apart into atoms."""
+    # Make the free atoms from the elements, less what making the molecule
+    # gave: Hess's law, one route against another.
     atoms = (
         count(atom, species) * measured(f"{heat} kJ/mol", _CODATA) for atom, heat in _ATOMS.items()
     )
@@ -356,6 +404,7 @@ def listed_bonds_add_up_to_measured_molecules():
     Taking the measurements at face value, 20 are within 5%, and the furthest off is oxygen
     difluoride, by 17%.
     """
+    # Silane is left out, as its Si-H bond is not listed.
     compared = [species for species in _formation if species != _silane]
     return len(compared) == 28 and all(
         abs(_share_listed(species) - 1) < exact("0.21") for species in compared
@@ -375,6 +424,8 @@ def fluorines_share_a_carbon_more_tightly():
 @theorem
 def hydrogen_iodide_follows_from_its_bonds():
     """H2 and iodine vapour make two molecules of it."""
+    # The heat of the reaction: what the products took to form, less what
+    # the iodine did (hydrogen, an element as it is found, takes none).
     iodide = molecule(H - I)
     make = reaction(hydrogen + iodine >> 2 * iodide)
     return bonds_give_the_heat(2 * _formation[iodide] - _formation[iodine], *bonds_changed(make))
@@ -383,6 +434,7 @@ def hydrogen_iodide_follows_from_its_bonds():
 @theorem
 def silicon_and_hydrogen_are_refused():
     """The source says 395, but measured silane gives 322 for each bond, and surely below 340."""
+    # The bond is refused, and silane taken apart is under 340 for each bond.
     try:
         bond_energy(Si, H)
     except ChemError:
@@ -393,6 +445,7 @@ def silicon_and_hydrogen_are_refused():
 @theorem
 def isomers_differ_in_shape():
     """Ethanol and dimethyl ether have the same atoms, but only one has an O-H bond."""
+    # The one oxygen of each: both are bent, but bonded to different atoms.
     ether = molecule(C(H * 3) - O - C(H * 3))
     (in_ethanol,), (in_ether,) = around(ethanol, O), around(ether, O)
     return (
@@ -412,6 +465,9 @@ def carbon_is_flat_at_a_double_bond():
 
 @theorem
 def every_atom_of_caffeine_has_eight_electrons():
+    """Each carbon, nitrogen, and oxygen of caffeine, as drawn, has an octet.
+
+    A larger molecule than the others here, with rings and double bonds."""
     return all(octet_rule(atom) for element in (C, N, O) for atom in around(caffeine, element))
 
 
@@ -443,6 +499,8 @@ def shapes_match_those_measured():
 @theorem
 def making_ammonia_and_hydrogen_chloride_follows_from_bonds():
     """Two molecules of each. Formation takes -45.94 and -92.31 kJ/mol (CODATA)."""
+    # Bonds broken and formed: N2 + 3 H2 makes six N-H bonds, and H2 + Cl2
+    # makes two H-Cl bonds.
     ammonia = [(1, N, N, 3), (3, H, H, 1)], [(6, N, H, 1)]
     chloride = [(1, H, H, 1), (1, Cl, Cl, 1)], [(2, H, Cl, 1)]
     return bonds_give_the_heat(2 * quantity("-45.94 kJ/mol"), *ammonia) and bonds_give_the_heat(

@@ -9,8 +9,6 @@ Lengths are in units of sqrt(hbar / m w), momenta in sqrt(hbar m w), and energie
 
 from itertools import pairwise as _pairwise
 
-from totum import *
-
 _calculus = use("calculus")
 _d = _calculus.derivative
 _m = use("matrices")
@@ -18,8 +16,12 @@ _oscillations = use("oscillations")
 _superposition = use("superposition")
 _wells = use("wells")
 _half = exact("1/2")
+
+# i, a quarter turn, and the least chance that a state cut off short may leave
+# out.
 _i = turn(1 / 4)
 _NEGLIGIBLE = exact("1e-30")
+
 # One, give or take 1e-45. An exact number times this has bounds that can be asked for.
 _ROUND = Quantity.bounded(exact(1), (0,) * 7, exact("1e-45"))
 
@@ -41,6 +43,7 @@ def added(*states):
     total = {}
     for state in states:
         for n, x in state.items():
+            # The amplitudes for the same number of quanta add up.
             total[n] = total[n] + x if n in total else x
     return {n: x for n, x in total.items() if not _m.is_zero(x)}
 
@@ -72,6 +75,8 @@ def pushed(state):
 
 def _share_of(state, other, whole):
     """The overlap of two states, next to the squared length of the one that they come from."""
+    # Every amplitude here is turned into a turn-based amplitude first, so that
+    # plain numbers work too.
     length = (_superposition.overlap(whole, whole) * turn(0)).re
     if _m.is_zero(length):
         raise ChemError("nothing is in this state, so there is nothing to measure")
@@ -111,13 +116,20 @@ def steady(size):
     forever, and are cut off where all the rest together has a chance below 1e-30.
     """
     expected = (size * turn(0)).probability
+
+    # The average number of quanta, with room for rounding, so that the loop can
+    # stop safely.
     bounds = expected * _ROUND
     if bounds.least > 100:
         raise ChemError("a steady state with over 100 quanta on average needs too many states")
+
+    # The amplitudes are e^(-|a|^2 / 2) a^n / sqrt(n!), each made from the one
+    # before.
     found, n = {0: exp(-expected / 2) * turn(0)}, 0
     while True:
         n += 1
         found[n] = found[n - 1] * size / sqrt(n)
+
         # Each further chance is below half of the one before it, from here on.
         if n > 2 * bounds.most and found[n].probability < _NEGLIGIBLE / 2:
             return found
@@ -130,6 +142,9 @@ def squeezed(share):
     """
     if not 0 <= share < exact("9/10"):
         raise ChemError("the share is from 0 to below 9/10, as more needs too many states")
+
+    # Each even number of quanta comes from the one two below it, by -share
+    # sqrt((n - 1) / n).
     found, n = {0: sqrt(sqrt(1 - share**2)) * turn(0)}, 0
     while share:
         n += 2
@@ -141,6 +156,8 @@ def squeezed(share):
 
 def later(state, angle):
     """The state after the swing has gone through this angle, in radians (a round trip is 2 pi)."""
+    # n quanta have energy n + 1/2, so their phase turns back by that much times
+    # the angle.
     return {n: x * phase(-(n + _half) * angle) for n, x in state.items()}
 
 
@@ -152,6 +169,7 @@ def place_and_momentum_do_not_commute(wave, points):
     """
 
     def holds(at):
+        """Whether x f' - (x f)' = -f at this point."""
         (x,) = _calculus.variables(at)
         f = wave(x)
         return agrees(at * _d(f, 0).value - _d(x * f, 0).value, -f.value)
@@ -167,6 +185,7 @@ def slopes_push(potential, wave, points):
     """
 
     def holds(at):
+        """Whether (V f)' - V f' = V' f at this point."""
         (x,) = _calculus.variables(at)
         v, f = potential(x), wave(x)
         return agrees(_d(v * f, 0).value - v.value * _d(f, 0).value, _d(v, 0).value * f.value)
@@ -174,7 +193,9 @@ def slopes_push(potential, wave, points):
     return all(holds(at) for at in points)
 
 
+# A few points at which to test laws about waves.
 _PLACES = [exact(x) for x in ("1/3", "-5/4", "2")]
+
 # A state with a few numbers of quanta at once.
 _mixed = {0: turn(0) / 2, 2: turn(1 / 3) / 2, 3: _m.root(1 / 2) * turn(1 / 8)}
 
@@ -189,6 +210,11 @@ def adding_and_taking_away_a_quantum_do_not_commute():
 
 @theorem
 def place_and_momentum_differ_by_i():
+    """x p - p x = i, from the quanta alone and from the slope of a wave.
+
+    This is the root of the uncertainty principle, found here in two ways that
+    agree.
+    """
     return all(
         commuted(placed, pushed, state) == scaled(state, _i)
         for state in (*map(quanta, range(8)), _mixed)
@@ -208,12 +234,16 @@ def no_finite_matrix_can_do_that():
     """
 
     def single(size, i, j):
+        """The matrix of this size with a single 1, in row i and column j."""
         return _m.Matrix([int((a, b) == (i, j)) for b in range(size)] for a in range(size))
 
     for size in (1, 2, 3):
         units = [single(size, i, j) for i in range(size) for j in range(size)]
         if any(_m.commutator(a, b).trace != 0 for a in units for b in units):
             return False
+
+    # Raising and lowering cut off after six states: the commutator is 1 down
+    # the diagonal but -5 at the end, so its trace is still zero.
     size = 6
     lower = _m.Matrix(
         [_m.root(j) if j == i + 1 else turn(0) * 0 for j in range(size)] for i in range(size)
@@ -227,6 +257,7 @@ def energy_is_counted_in_quanta():
     """(p^2 + x^2) / 2 is the number of quanta and a half, as `wells` says of a swing."""
 
     def energy(state):
+        """The energy of a swing, (p^2 + x^2) / 2, applied to a state."""
         both = added(placed(placed(state)), pushed(pushed(state)))
         return scaled(both, _half)
 
@@ -248,15 +279,18 @@ def only_the_lowest_state_is_as_sharp_as_allowed():
 @theorem
 def a_steady_state_hardly_notices_the_loss_of_a_quantum():
     """Taking one away only multiplies it by its size. Its numbers of quanta follow Poisson."""
+    # An amplitude of size 3/2 at an eighth of a turn: 9/4 quanta on average.
     size = turn(1 / 8) * exact("3/2")
     state = steady(size)
     less = lowered(state)
     expected = exact("9/4")
     return (
+        # Lowering the state gives back the state, times the amplitude.
         all(
             abs(gap.re) < exact("1e-12") and abs(gap.im) < exact("1e-12")
             for gap in (less[n] - state[n] * size for n in less)
         )
+        # A Poisson count has a spread, squared, as large as its average.
         and abs(average(counted, state) - expected) < exact("1e-12")
         and abs(spread_squared(counted, state) - expected) < exact("1e-12")
     )
@@ -266,9 +300,14 @@ def a_steady_state_hardly_notices_the_loss_of_a_quantum():
 def a_steady_state_swings_like_a_weight_on_a_spring():
     """Its middle moves as Newton says, and it stays as sharp as a state can be."""
     start = steady(exact(2))
+
+    # An amplitude of 2 starts the swing at 2 sqrt(2) from the middle, in these
+    # units.
     reach = 2 * sqrt(2)
 
     def as_newton(angle):
+        """Whether the state after this angle is where Newton puts it, and as
+        sharp as allowed."""
         now = later(start, angle)
         place = _oscillations.position(reach, 2 * pi, angle)
         return (
@@ -285,6 +324,8 @@ def a_squeezed_state_is_sharper_on_one_side():
     """Its place is three times less uncertain than without quanta, squared, for a share of 1/2."""
     state = squeezed(_half)
     place, momentum = spread_squared(placed, state), spread_squared(pushed, state)
+
+    # A quarter of a swing later, place and momentum have traded their spreads.
     quarter = later(state, pi / 2)
     return (
         abs(place - 1 / 6) < exact("1e-12")
@@ -300,8 +341,10 @@ def forces_come_from_slopes():
     """For a spring, and for a well that is not one."""
 
     def wave(x):
+        """A wave of no special shape."""
         return _calculus.exponential(-x * x) * (2 + x)
 
+    # The potential of a spring, x^2 / 2, and one that is not a spring, x^4 - x.
     return slopes_push(lambda x: x * x / 2, wave, _PLACES) and slopes_push(
         lambda x: x**4 - x, wave, _PLACES
     )

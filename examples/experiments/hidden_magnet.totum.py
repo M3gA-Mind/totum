@@ -10,15 +10,18 @@ shift by nothing or by half of their spacing, and by nothing in between. That is
 The numbers are from Phys. Rev. Lett. 56, 792 and Phys. Rev. A 34, 815 (1986).
 """
 
-from totum import *
-
+# Library programs: constants of nature, the phase a field gives a wave, and
+# superconductors.
 constants = use("constants")
 geometric_phase = use("geometric_phase")
 superconductivity = use("superconductivity")
 
+# The charge of an electron, the Planck constant, and the step of flux a
+# superconductor holds.
 e, h = constants.elementary_charge, constants.planck
 step = superconductivity.flux_quantum
 
+# Where the measured field comes from.
 source = "Osakabe and others, Phys. Rev. A 34, 815 (1986)"
 
 # The magnet in the ring is 1 um wide and 20 nm thick, and its field was 0.95 T when warm. The paper
@@ -34,6 +37,8 @@ def shift(flux):
 
 def brightness(flux, place):
     """How bright it is at a place, counted in stripes, if both ways are as strong."""
+    # Add the two waves: 1 for one way, and a turn of the phase for the other.
+    # In step, it is 1.
     return (1 + phase(2 * pi * (place + shift(flux)))).probability / 4
 
 
@@ -44,6 +49,8 @@ def the_way_does_not_matter_but_the_flux_does():
     This takes one step of flux, at 0, and corners in any unit of length. Seen from close
     by, the part of the ring that the two ways enclose is a long thin magnet.
     """
+    # Three square loops: one close around the hole, one wider, and one beside
+    # the ring.
     near = [(exact(x), exact(y)) for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
     wide = [(5 * x, 2 * y) for x, y in near]
     missed = [(x + 4, y) for x, y in near]
@@ -56,6 +63,7 @@ def the_way_does_not_matter_but_the_flux_does():
 @theorem
 def a_cold_ring_moves_the_stripes_by_half_or_not_at_all():
     """An odd number of steps makes bright stripes dark, and an even number changes nothing."""
+    # In the middle of a bright stripe, 1 is bright and 0 is dark.
     middle_ = exact(0)
     return all(agrees(brightness(n * step, middle_), int(n % 2 == 0)) for n in range(12))
 
@@ -66,6 +74,8 @@ def half_a_shift_shows_that_charges_pair_up():
 
     So one picture showed two things: the hidden field acts, and superconductors use pairs.
     """
+    # A step of h / e turns the phase by a whole turn, so the stripes would not
+    # move.
     alone = h / e
     return all(agrees(brightness(n * alone, exact(0)), 1) for n in range(6)) and agrees(
         alone, 2 * step
@@ -79,6 +89,7 @@ def a_leak_cannot_explain_it():
     The paper puts the leak below h / 20e just above the temperature where niobium lets go, and far
     below h / 200e in the cold. This takes the larger one, and adds nothing to what the paper says.
     """
+    # The most that the paper says can leak out.
     most = h / (20 * e)
     return abs(shift(step) - 1 / 2) < exact("1e-9") and shift(most) < shift(step) / 9
 
@@ -92,6 +103,8 @@ def the_shift_follows_the_flux_when_it_is_not_held():
     makes the magnet 5% stronger. So the stripes should move by 0.23 of their spacing. The paper
     says a quarter.
     """
+    # The shift when warm, in stripes. Cooling adds 5% to it, which is a fifth
+    # to a quarter more.
     held = shift(warm_flux)
     return exact("4.4") < held < exact("4.8") and 1 / 5 < held * exact("0.05") < 1 / 4
 
@@ -117,8 +130,12 @@ def the_shift_follows_the_flux_when_it_is_not_held():
 #
 @main
 def look_through_the_hole():
+    """Draw the stripes beside the ring and behind it, for 0 to 3 steps."""
+    # Marks for how bright a place is, from a space for dark to # for bright.
     marks = " .:*#"
     for steps in (0, 1, 2, 3):
+        # 48 places, 12 to a stripe, outside the ring (no flux) and behind the
+        # hole.
         outside, inside = (
             "".join(
                 marks[round(float(brightness(flux, exact(k) / 12).value) * 4)] for k in range(48)

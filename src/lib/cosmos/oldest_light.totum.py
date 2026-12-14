@@ -9,8 +9,6 @@ and measures its spots: the sound that travelled before then, and the angle that
 sky. It also compares three measurements of the dipole, and what the sky says about flat space.
 """
 
-from totum import *
-
 _constants = use("constants")
 _c, _h, _k = _constants.speed_of_light, _constants.planck, _constants.boltzmann
 _stat = use("statistical_mechanics")
@@ -21,6 +19,7 @@ _trends = use("periodic_trends")
 _particles = use("particles")
 _qed = use("quantum_electrodynamics")
 
+# Where the measured numbers come from.
 _PLANCK = "Planck 2018 results VI (arXiv:1807.06209), table 2, TT,TE,EE+lowE+lensing"
 _FIXSEN = "Fixsen et al., ApJ 473, 576 (1996), arXiv:astro-ph/9605054"
 _PAGE = "Page et al., ApJS 148, 233 (2003), arXiv:astro-ph/0302220"
@@ -28,16 +27,26 @@ _DIPOLE = "Planck 2018 results I (arXiv:1807.06205), table 2"
 
 megaparsec = _expansion.megaparsec
 temperature_today = _expansion.background_temperature
+
+# By Planck: the redshift when the light was let go, how far sound had gone by
+# then, and the angle that this fills in the sky.
 last_scattering = measured("1089.92(25)", _PLANCK)
 sound_horizon_measured = measured("144.43(26)", _PLANCK) * megaparsec
 angle_measured = measured("1.04110(31)e-2", _PLANCK)
+
+# Where WMAP saw the first peak, and how much the gas pulls it down.
 first_peak_measured = measured("220.1(8)", _PAGE + ", abstract")
 peak_shift = measured("0.265(6)", _PAGE + ", p. 7, from Doran and Lilley")
+
+# How curved space is, and when matter weighed as much as light.
 curvature_measured = measured("0.0007(19)", _PLANCK.replace("table 2, ", "eq. 47b, ") + "+BAO")
 equality_measured = measured("3402(26)", _PLANCK + ", z_eq")
+
+# The dipole, the warmth that our own motion adds ahead of us, seen three times.
 dipole_planck = measured("3.36208(99) mK", _DIPOLE)
 dipole_cobe = measured("3.358(24) mK", _DIPOLE)
 dipole_wmap = measured("3.355(8) mK", _DIPOLE)
+
 # Fixsen 1996 gives no error for the summaries below, so each has one unit in its last digit.
 firas_rms = measured("50(1)e-6", _FIXSEN + ", section 6.1 and abstract: 50 ppm of the peak")
 firas_dipole_rms = measured("14(1)", _FIXSEN + ", table 3 caption: 14 kJy/sr rms, in kJy/sr")
@@ -47,8 +56,13 @@ firas_dipole_rms = measured("14(1)", _FIXSEN + ", table 3 caption: 14 kJy/sr rms
 # them checks our integral against that code, and is not a second measurement.
 _hubble = quantity("67.36 km/s") / megaparsec  # table 2, H0 = 67.36
 _matter, _baryons, _helium = exact("0.3153"), exact("0.02237"), exact("0.2454")
+
+# The weight of baryons is given for 100 km/s per Mpc. Then the glow today.
 _h100 = quantity("100 km/s") / megaparsec
 _background = quantity("2.7255 K")
+
+# Neutrinos next to light: 7/8 as fermions, (4/11)^(4/3) as they are cooler, and
+# 3.046 families in effect.
 _neutrino_share = exact("7/8") * exp(exact("4/3") * log(exact("4/11"))) * exact("3.046")
 
 
@@ -61,6 +75,7 @@ def _zeta_three():
     return total
 
 
+# Apery's constant, zeta(3), and some units.
 _zeta3 = _zeta_three()
 _K, _PER_M3, _PER_S, _PER_M = (quantity(x) for x in ("1 K", "1 m^-3", "1 s^-1", "1 m^-1"))
 
@@ -73,15 +88,19 @@ def _need_positive(unit, **named):
 
 
 def _need_slices(slices):
+    """Refuse a number of slices that is not a whole number from 1 up."""
     if not isinstance(slices, int) or isinstance(slices, bool) or slices < 1:
         raise ChemError(f"the number of slices must be a whole number from 1 up: it is {slices!r}")
 
 
 def _need_redshift(redshift):
+    """Refuse a redshift below zero."""
     if not redshift >= 0:
         raise ChemError(f"the redshift must not be below zero: it is {redshift}")
 
 
+# The electron's mass, hydrogen-1, and what frees one electron from hydrogen and
+# from helium.
 _electron = _particles.electron.mass
 _hydrogen_atom = _isotopes.isotope(H, 1)
 _binding = -_hydrogen.energy(1, _hydrogen_atom)
@@ -94,10 +113,15 @@ def photon_density_raw(temperature):
     Each slice holds 8 pi f^2 df / c^3 modes of light, and each mode holds the average number of
     quanta of `statistical_mechanics`. The slices run from 1/1000 to 40 times kT/h.
     """
+    # Slices from 1/1000 to 40 times kT / h, equal in the logarithm.
     reach, slices = _k * temperature / _h, 150
     low, width = log(exact("1/1000")), log(40000) / slices
+
+    # The middle frequency of each slice, and the modes of light in it.
     freqs = [reach * exp(low + (i + exact("1/2")) * width) for i in range(slices)]
     modes = [8 * pi * f**3 * width / _c**3 for f in freqs]
+
+    # Each mode holds its mean energy, which is that many photons of h f.
     return sum(
         m * _stat.mode_energy(f, temperature) / (_h * f) for m, f in zip(modes, freqs, strict=True)
     )
@@ -134,6 +158,7 @@ def ionised_share(temperature, atoms):
     """The share of hydrogen that is split into protons and electrons, by the Saha balance."""
     _need_positive(_PER_M3, atoms=atoms)
     factor = saha_factor(temperature) / atoms
+
     # The root of x^2 / (1 - x) = factor is (sqrt(f^2 + 4 f) - f) / 2, which loses all its digits
     # when f is large (a gas that is nearly all free), so it is written 2 / (1 + sqrt(1 + 4 / f)).
     return 2 / (1 + sqrt(1 + 4 / factor))
@@ -144,6 +169,8 @@ def _helium_keeps_its_electrons(share, temperature, atoms):
     a hundredth ionised, so hydrogen gives nearly all the electrons."""
     if not (0 < share < 1 and temperature > 0 * _K and atoms > 0 * _PER_M3):
         return False
+
+    # How far helium is split, next to the free electrons.
     ratio = 4 * saha_factor(temperature, _helium_binding) / (share * atoms)
     return ratio * 100 < 1
 
@@ -162,6 +189,9 @@ def hydrogen_atoms(redshift):
     """Hydrogen nuclei in a cubic metre at this redshift: 75% of the baryon mass (Planck)."""
     if not redshift > -1:
         raise ChemError(f"the redshift must be above -1: it is {redshift}")
+
+    # Hydrogen per cubic metre today: the baryons' weight, less helium, over the
+    # mass of an atom. They crowd as the cube of 1 + redshift.
     today = (1 - _helium) * _baryons * _expansion.critical_density(_h100) / _hydrogen_atom.mass
     return today * (1 + redshift) ** 3
 
@@ -171,9 +201,12 @@ def half_ionised_temperature():
 
     It stops when the share is 1/2 to within the error of the measured constants.
     """
+    # The answer lies between 3000 K and 5000 K.
     low, high = quantity("3000 K"), quantity("5000 K")
     for _ in range(40):
         middle = (low + high) / 2
+
+        # The hydrogen in a cubic metre, when the glow had this heat.
         share = ionised_share(middle, hydrogen_atoms(middle / _background - 1))
         if agrees(share, exact("1/2")):
             return middle
@@ -183,7 +216,10 @@ def half_ionised_temperature():
 
 def _rate_ratio(plus, matter, radiation, curvature):
     """How much faster space expanded when distances were 1 / plus of today's."""
+    # What is not matter, light, or curvature is dark energy.
     dark = 1 - matter - radiation - curvature
+
+    # Matter thins as plus^3, light as plus^4, and curvature as plus^2.
     square = matter * plus**3 + radiation * plus**4 + curvature * plus**2 + dark
     if not square > 0:
         raise ChemError(
@@ -197,6 +233,8 @@ def radiation_share(temperature=_background, hubble=_hubble):
     """The share of today's critical density that light and neutrinos hold: 9.2e-5."""
     _need_positive(_K, temperature=temperature)
     _need_positive(_PER_S, hubble=hubble)
+
+    # The energy of light per volume, a T^4, as a mass, and neutrinos with it.
     light = 4 * _constants.stefan_boltzmann * temperature**4 / _c**3
     return light * (1 + _neutrino_share) / _expansion.critical_density(hubble)
 
@@ -226,11 +264,16 @@ def comoving_distance(redshift, curvature=0, slices=100):
     _need_redshift(redshift)
     _need_slices(slices)
     radiation = radiation_share()
+
+    # Add up c dz / H in slices of the log of 1 + z.
     points, width = _slices(log(1 + redshift), slices)
     area = sum(exp(u) / _rate_ratio(exp(u), _matter, radiation, curvature) for u in points) * width
     reach = _c / _hubble
     if curvature == 0:
         return reach * area
+
+    # Curved space: sin for closed and sinh for open, of the root of the
+    # curvature times the distance.
     root = sqrt(abs(curvature))
     if curvature < 0 and not root * area < pi:
         raise ChemError(
@@ -253,17 +296,25 @@ def sound_horizon(redshift, slices=100):
         raise ChemError(
             f"the sum starts at redshift 10^7, so the redshift must be below it: {redshift}"
         )
+
+    # The sum runs from this redshift up to 10^7.
     top = log(1 + 10**7)
     start = log(1 + redshift)
     radiation = radiation_share()
+
+    # R: three quarters of the weight of baryons over that of light. It grows as
+    # 1 / plus.
     light = 4 * _constants.stefan_boltzmann * _background**4 / _c**3
     weight = 3 * _baryons * _expansion.critical_density(_h100) / (4 * light)
     points, width = _slices(top - start, slices)
     total = exact(0)
     for step in points:
+        # The speed of sound, and how far it goes in this slice.
         plus = exp(start + step)
         speed = 1 / sqrt(3 * (1 + weight / plus))
         total += speed * plus / _rate_ratio(plus, _matter, radiation, 0)
+
+    # Beyond 10^7, light alone, where sound goes at c / sqrt(3).
     tail = 1 / (sqrt(3) * sqrt(radiation) * (1 + 10**7))
     return _c / _hubble * (total * width + tail)
 
@@ -330,25 +381,32 @@ def saha_last_scattering(slices=200):
     It adds Thomson scattering of the free electrons from redshift 700 up, and stops at 1.
     """
     _need_slices(slices)
+
+    # Light is stopped by free electrons from redshift 700 up to 1700.
     radiation, atoms_now = radiation_share(), hydrogen_atoms(0)
     start, width = log(701), (log(1701) - log(701)) / slices
     depth = exact(0)
     for i in range(slices):
+        # How often the light is stopped in this slice, by Thomson scattering.
         plus = exp(start + (i + exact("1/2")) * width)
         share = ionised_share(_background * plus, atoms_now * plus**3)
         rate = atoms_now * plus**3 * share * _qed.thomson_area * _c / _hubble
         step = rate / _rate_ratio(plus, _matter, radiation, 0) * width
+
+        # The depth reaches 1 within this slice, on a straight line inside it.
         if depth + step > 1:
             return exp(start + (i + (1 - depth) / step) * width) - 1
         depth += step
     raise ChemError("the light was not stopped below redshift 1700")
 
 
+# The peak of the 2.728 K blackbody, at 5.35 per cm, to measure FIRAS against.
 _PEAK = intensity(exact("5.35") / quantity("1 cm"), quantity("2.728 K"))
 _JY = quantity("1e-23 J m^-2")  # a kilojansky per steradian, in SI
 
 
 def _table(text):
+    """Rows of numbers, split by semicolons."""
     return [tuple(exact(x) for x in row.split()) for row in text.split(";") if row.strip()]
 
 
@@ -369,6 +427,7 @@ monopole_table = _table(
     "18.15 26 32; 18.61 -26 33; 19.06 -6 35; 19.51 8 41; 19.97 26 55; 20.42 57 88; "
     "20.87 -116 155; 21.33 -432 282"
 )
+
 # Fixsen 1996, table 3: wavenumber, the dipole's brightness in kJy/sr, and its error.
 dipole_table = _table(
     "2.27 458 7; 2.72 605 9; 3.18 770 12; 3.63 956 11; 4.08 1106 11; 4.54 1218 10; "
@@ -396,6 +455,7 @@ def space_holds_411_photons_in_each_cubic_centimetre():
 
 @theorem
 def the_zeta_series_gives_apery_s_constant():
+    """The series of `_zeta_three` gives Apery's constant to 15 digits."""
     return abs(_zeta3 - exact("1.2020569031595942")) < exact("1e-15")
 
 
@@ -440,7 +500,11 @@ def atoms_form_when_light_is_one_fortieth_of_13_6_electronvolts():
     half = half_ionised_temperature()
     heat = _k * half
     atoms = hydrogen_atoms(half / _background - 1)
+
+    # Free states per photon, with nothing to pay to be free.
     states = saha_factor(half, quantity("0 J")) / photon_density(half)
+
+    # B / kT from the counts alone, by the balance.
     by_photons = log(2 * photon_density(half) / atoms * states)
     return (
         40 < _binding / heat < 44
@@ -489,8 +553,11 @@ def the_glow_is_a_blackbody_to_50_parts_per_million():
     is one unit of the last digit, and `agrees` rests on that. A glow 2% hotter misses by
     thousands of kJy/sr.
     """
+    # The gaps of table 4 in SI units, and their weighted rms.
     gaps = [(r * _JY, e * _JY) for _, r, e in monopole_table]
     rms = _weighted_rms(gaps)
+
+    # A glow 2% hotter, at the peak.
     hot = intensity(exact("5.35") / quantity("1 cm"), quantity("2.78 K")) - _PEAK
     return (
         agrees(rms / _PEAK, firas_rms)
@@ -513,14 +580,20 @@ def the_dipole_spectrum_is_the_blackbody_shifted_in_temperature():
     here = quantity("2.728 K")
 
     def gaps(amplitude):
+        """What table 3 leaves once a dipole of this size is taken away."""
         out = []
         for n, brightness, error in dipole_table:
             wave = n / quantity("1 cm")
+
+            # Warmer by `amplitude` ahead and cooler behind: half the
+            # difference.
             shift = (intensity(wave, here + amplitude) - intensity(wave, here - amplitude)) / 2
             out.append((brightness * _JY - shift, error * _JY))
         return out
 
+    # The amplitude that Fixsen fits, and twice it.
     near, far = _weighted_rms(gaps(quantity("3.372 mK"))), _weighted_rms(gaps(quantity("6.744 mK")))
+
     # Three times the last digit is 3 kJy/sr, over a tenth of 14, so `within` says it is accepted.
     return agrees(near, firas_dipole_rms * _JY, within=4 * _JY) and not agrees(
         far, firas_dipole_rms * _JY, within=4 * _JY
@@ -529,6 +602,7 @@ def the_dipole_spectrum_is_the_blackbody_shifted_in_temperature():
 
 @theorem
 def three_experiments_measure_the_same_dipole_of_3_36_millikelvin():
+    """Planck, COBE, and WMAP find the same dipole, within their errors."""
     return agrees(dipole_planck, dipole_cobe) and agrees(dipole_planck, dipole_wmap)
 
 
@@ -538,6 +612,8 @@ def light_and_neutrinos_make_matter_equal_light_at_redshift_3400():
 
     Here it is 3419, 0.5% above Planck's. Planck counts the 0.06 eV neutrino in the matter.
     """
+    # Matter thins as 1 / size^3 and light as 1 / size^4. They are equal at this
+    # redshift.
     equal = _matter / radiation_share() - 1
     return agrees(equal, equality_measured)
 
@@ -574,6 +650,7 @@ def sound_horizon_over_distance_is_the_angle_of_1_04_hundredths_of_a_radian():
 
 @theorem
 def doubling_the_slices_changes_the_distances_by_less_than_a_hundredth_of_a_percent():
+    """Twice the slices move the distance to the oldest light by under 1e-4."""
     z = exact("1089.92")
     return abs(comoving_distance(z, slices=200) / comoving_distance(z) - 1) < exact("1e-4")
 
@@ -589,6 +666,7 @@ def the_first_peak_is_at_220_and_not_at_302():
     models of where the peaks fall, so this agreement is not independent: what it shows is that the
     angle and the shift together land on the peak, and that the angle alone does not.
     """
+    # Pi over the angle, without the shift.
     naive = pi / angle_measured
     return (
         first_peak(first_peak_measured, angle_measured, peak_shift)
@@ -620,6 +698,8 @@ def a_closed_universe_would_make_the_spots_6_percent_larger():
     which is why the CMB alone cannot fix the curvature.
     """
     z = exact("1089.92")
+
+    # Flat space, closed to -0.044, and closed a little, to -0.01.
     flat, closed = comoving_distance(z), comoving_distance(z, exact("-0.044"))
     slight = comoving_distance(z, exact("-0.01"))
     return (

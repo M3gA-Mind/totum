@@ -19,10 +19,11 @@ A number close to one step keeps few digits: the logarithm of 1e-30 is off by 1e
 from functools import cache as _cache
 from math import isqrt as _isqrt
 
-from totum import *
-
+# Exact series, with bounds, for numbers and for checking the slopes found here.
 _calculus = use("calculus")
 
+# Every number is a whole count of steps of
+# 2^-160, and ONE is the number 1 in steps.
 BITS = 160
 ONE = 1 << BITS
 
@@ -58,6 +59,9 @@ class Column:
         return [exact(x) / ONE for x in self.entries]
 
     def _matching(self, other):
+        """The entries of `other`, after checking
+        that it has as many as this column.
+        """
         if len(other.entries) != len(self.entries):
             raise ChemError(
                 f"columns of {len(self.entries)} and {len(other.entries)} numbers do not match"
@@ -65,42 +69,60 @@ class Column:
         return other.entries
 
     def __add__(self, other):
+        """The sum, place by place, with a column or a plain number."""
         if isinstance(other, Column):
+            # A sum changes one for one with each
+            # of its parts, so each slope is 1.
             found = list(map(int.__add__, self.entries, self._matching(other)))
             return Column(entries=found, after=((self, ONE), (other, ONE)))
+
+        # A plain number moves every entry; only the column has a slope.
         more = steps(other)
         return Column(entries=[x + more for x in self.entries], after=((self, ONE),))
 
     __radd__ = __add__
 
     def __neg__(self):
+        """Minus each number, with slope -1."""
         return Column(entries=[-x for x in self.entries], after=((self, -ONE),))
 
     def __sub__(self, other):
+        """This column minus a column or a plain number."""
         return self + -other
 
     def __rsub__(self, other):
+        """A plain number minus this column."""
         return -self + other
 
     def __mul__(self, other):
+        """The product, place by place, with a column or a plain number."""
         if isinstance(other, Column):
             theirs = self._matching(other)
+
+            # A product of two counts of steps is in steps squared, so shift
+            # it back by BITS. Its slope by each factor is the other factor.
             found = [x * y >> BITS for x, y in zip(self.entries, theirs, strict=True)]
             return Column(entries=found, after=((self, theirs), (other, self.entries)))
+
+        # A plain number scales every entry, and is the slope.
         times = steps(other)
         return Column(entries=[x * times >> BITS for x in self.entries], after=((self, times),))
 
     __rmul__ = __mul__
 
     def __pow__(self, power):
+        """A whole power of this column from 1 up, by repeated products."""
         if not isinstance(power, int) or isinstance(power, bool) or power < 1:
             raise ChemError("a column takes whole powers from 1 up; see root and cube_root")
+
+        # Multiplying step by step keeps the slopes of each product.
         found = self
         for _ in range(power - 1):
             found = found * self
         return found
 
     def __truediv__(self, other):
+        """This column divided by a column or a plain number."""
         if isinstance(other, Column):
             return self * (1 / other)
         if not steps(other):
@@ -108,8 +130,11 @@ class Column:
         return self * (exact(1) / other)
 
     def __rtruediv__(self, other):
+        """A plain number divided by this column, place by place."""
         if not all(self.entries):
             raise ChemError("a column with a zero in it cannot divide")
+
+        # 1 / x at each place, whose slope is -1 / x^2.
         found = [(1 << 2 * BITS) // x for x in self.entries]
         return other * self._through(found, [-x * x >> BITS for x in found])
 
@@ -123,23 +148,33 @@ def slopes(result, *inputs):
     for x in (result, *inputs):
         if not isinstance(x, Column):
             raise ChemError(f"slopes are of a column, by columns, and {x!r} is none")
+
+    # Find every column that led to the result, by
+    # walking back through what each came from.
     waiting, met, stack = {}, {result.number: result}, [result]
     while stack:
         for source, _ in stack.pop().after:
             if source.number not in met:
                 met[source.number] = source
                 stack.append(source)
+
+    # The result changes one for one with itself.
     waiting[result.number] = [ONE] * len(result.entries)
+
     # What was made later never led to what was made earlier.
     for number in sorted(met, reverse=True):
         mine = waiting[number]
         for source, slope in met[number].after:
+            # A slope is one number for all places,
+            # or a list with one for each place.
             if isinstance(slope, int):
                 more = mine if slope == ONE else [x * slope >> BITS for x in mine]
             else:
                 more = [x * y >> BITS for x, y in zip(mine, slope, strict=True)]
             old = waiting.get(source.number)
             waiting[source.number] = more if old is None else list(map(int.__add__, old, more))
+
+    # An input that did not lead to the result has slope zero.
     nothing = [0] * len(result.entries)
     return [Column(entries=waiting.get(x.number, nothing)) for x in inputs]
 
@@ -150,20 +185,26 @@ def slopes(result, *inputs):
 @_cache
 def _logarithms():
     """For 128 parts of the numbers from 1 to 2: about 1 / x, and minus the logarithm of that."""
+    # The middle of each part, 1 + (j + 1/2) / 128, turned over.
     near = [steps(exact(256) / (2 * j + 257)) for j in range(128)]
     return near, [steps(-log(exact(x) / ONE)) for x in near]
 
 
+# The logarithm of 2, in steps.
 _LOG_2 = steps(log(2))
 
 
 def _log(x):
     """In steps. The number is 2^k times y, and y times a number from the table is nearly 1."""
+    # Split off a power of two, so that y lies between 1 and 2.
     k = x.bit_length() - 1 - BITS
     y = x << -k if k < 0 else x >> k
     near, logs = _logarithms()
+
+    # Find which 128th part of [1, 2) y lies in, and scale y by about its 1 / y.
     j = (y >> BITS - 7) - 128
     z = y * near[j] >> BITS
+
     # log z = 2 (u + u^3 / 3 + ...) with u = (z - 1) / (z + 1), which is below 2^-8 here.
     u = (z - ONE << BITS) // (z + ONE)
     square = u * u >> BITS
@@ -183,13 +224,22 @@ def _exponentials():
 def _exp(x):
     """In steps. The number is k log 2, plus some 128th parts, plus a rest below 1/128."""
     k, rest = divmod(x, _LOG_2)
+
+    # Below 2^-160 the result rounds to zero steps.
     if k < -BITS:
         return 0
+
+    # Take off as many 128ths as the rest holds; the table gives e to those.
     j = rest >> BITS - 7
     rest -= j << BITS - 7
     total = ONE
+
+    # What is left is below 1/128: e^r by its
+    # series, 1 + r (1 + r/2 (1 + r/3 (...))).
     for m in range(17, 0, -1):
         total = ONE + (total * rest >> BITS) // m
+
+    # Put back e to the 128ths from the table, then the power of two.
     total = total * _exponentials()[j] >> BITS
     return total << k if k >= 0 else total >> -k
 
@@ -203,7 +253,11 @@ def _third(x):
     """The cube root in steps, by Newton's rule from above."""
     if not x:
         return 0
+
+    # The cube root of x steps, counted in steps, is that of x * 2^(2 BITS).
     whole = x << 2 * BITS
+
+    # Start above the root, and step down until Newton's rule stops going down.
     root_ = 1 << (whole.bit_length() + 2) // 3
     while True:
         lower = (2 * root_ + whole // (root_ * root_)) // 3
@@ -226,6 +280,8 @@ def logarithm(x):
     if not isinstance(x, Column):
         return _calculus.logarithm(x)
     _positive(x, "the logarithm")
+
+    # The slope of log y is 1 / y.
     return x._through(list(map(_log, x.entries)), [(1 << 2 * BITS) // y for y in x.entries])
 
 
@@ -234,6 +290,8 @@ def exponential(x):
     if not isinstance(x, Column):
         return _calculus.exponential(x)
     found = exp_steps(x.entries)
+
+    # e^y is its own slope.
     return x._through(found, found)
 
 
@@ -242,6 +300,8 @@ def root(x):
     if not isinstance(x, Column):
         return _calculus.root(x)
     _positive(x, "the square root")
+
+    # The slope of the square root of y is 1 / (2 root y).
     found = [_isqrt(y << BITS) for y in x.entries]
     return x._through(found, [(1 << 2 * BITS - 1) // y for y in found])
 
@@ -249,20 +309,25 @@ def root(x):
 def cube_root(x):
     """The cube root of a number, a series, or a column."""
     if not isinstance(x, Column):
+        # For a number or a series: the cube root of x is e^(log x / 3).
         return _calculus.exponential(_calculus.logarithm(x) / 3)
     _positive(x, "the cube root")
     found = list(map(_third, x.entries))
+
+    # The slope of the cube root of y is 1 / (3 y^(2/3)).
     return x._through(found, [(1 << 3 * BITS) // (3 * y * y) for y in found])
 
 
 # --- Checks -----------------------------------------------------------------------------------
 
+# Numbers from a billionth to forty, at which the quick functions are tested.
 _samples = [exact(x) for x in ("1e-9", "0.03", "0.7", "1", "2.5", "40")]
 
 
 @theorem
 def functions_match_those_with_bounds():
     """To 40 digits after the point, over eleven powers of ten."""
+    # Each quick function on a column, beside the exact one that carries bounds.
     pairs = [
         (logarithm, log),
         (root, sqrt),
@@ -288,6 +353,8 @@ def slopes_are_those_of_calculus():
     x, y = Column(xs), Column(ys)
     by_x, by_y = slopes(_formula(x, y), x, y)
     for k in range(3):
+        # The same formula on series in x and y,
+        # to first order, gives the exact slopes.
         known = _formula(*_calculus.variables(xs[k], ys[k], order=1))
         for axis, found in enumerate((by_x, by_y)):
             apart = _calculus.derivative(known, axis).value - found.numbers()[k]
@@ -299,6 +366,7 @@ def slopes_are_those_of_calculus():
 @theorem
 def what_has_no_logarithm_is_refused():
     """Zero has no logarithm, and columns of different lengths do not match."""
+    # Each of these must raise ChemError; one that runs makes the theorem false.
     for wrong in (
         lambda: logarithm(Column([1, 0])),
         lambda: 1 / Column([0]),

@@ -8,15 +8,18 @@ is what makes a numerical path, or a path with an error, a proof about the real 
 `gronwall` shows it for a motion that nobody has a formula for. The program
 [`nearby_motions_drift_apart.totum.py`](../../examples/nearby_motions_drift_apart.totum.py) has the whole proof.
 
-```python
-from totum import *
-
+```python totum
+# Two paths x and y, one pushed by d, with d^2 at most s.
+# a, E, and W make up the bound.
 x, y, push, small = unknown("x"), unknown("y"), unknown("d"), unknown("s")
 start, growth, added = unknown("a"), unknown("E"), unknown("W")
 
 
 @theorem
 def two_paths_drift_apart_at_most_like_e():
+    """The squared gap stays below a E + W, with E = e^(3 t)."""
+    # The gap changes at most as 3 times itself, plus s.
+    # The squares in `using` help to show it.
     return gronwall(
         (x - y) ** 2,
         [(x, x - x**3), (y, y - y**3 + push)],

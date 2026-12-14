@@ -4,7 +4,10 @@
 
 ## Programs
 
-A program is a Python file named `*.totum.py` that starts with `from totum import *`. `totum FILE...` runs
+A program is a Python file named `*.totum.py`. It is given every word of Totum, every element, and every
+common molecule without importing them, as if it began with `from totum import *`. A name the program
+defines itself, such as its own `water`, takes the place of Totum's from then on. A program may still start
+with that line, so that an editor knows the names; nothing else changes. `totum FILE...` runs
 each one and reports problems as `file:line: error: message`. It exits with 1 if there were any. Given a folder,
 it checks every program inside.
 
@@ -22,19 +25,20 @@ float made any other way, such as by `math.sqrt(2)`, is an error. Printing one i
 
 Mark the function that a program starts from with `@main`:
 
-```python
-from totum import *
-
+```python totum
+# `balance` finds the smallest whole numbers that make the reaction balance.
 burn = balance(methane + oxygen >> carbon_dioxide + water)
 
 
 @theorem
 def nothing_is_lost():
+    """Mass is kept: what reacts weighs as much as what it makes."""
     return mass(burn.reactants) == mass(burn.products)
 
 
 @main
 def burn_methane():
+    """Print the balanced reaction."""
     print(burn)
 ```
 
@@ -216,6 +220,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `with digits(n):` | keeps `n` digits of inexact numbers, from 48 to 3000, instead of 48 |
 | `sqrt(x)` | square root; also of a quantity whose unit is a square |
 | `exp(x)`, `log(x)` | e to a power, and the natural logarithm. Of an unknown, `exp(x)` has any `x` without a unit, and `log(x)` is made only where `x > 0` is shown: [exp and log of an unknown](exp-log.md) |
+| `x ** y` | a power. A whole number as the power is the product. Of an unknown, a half is `sqrt`, and any other power is `exp(y * log(x))`, for a base that is shown above zero: [a power that is not a whole number](exp-log.md#a-power-that-is-not-a-whole-number) |
 | `exact_log(n)` | the natural logarithm of an exact number above zero, with no digits, for proofs: `exact_log(2) / k` is a half-life. `log(2)` has digits and a bound: [the log of a number](exp-log.md#the-log-of-a-number) |
 | `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
 | `@main` | marks the function that the program starts from |
@@ -239,13 +244,14 @@ A reaction also has `.reactants`, `.products`, and `.reverse()`.
 
 Write a plain `assert` for each thing that should be true. There is nothing to import or set up:
 
-```python
-from totum import *
-
+```python totum
 phases = use("phases")
 
+# Water is two hydrogens bonded to one oxygen, and weighs 18.015 u.
 assert water == H - O - H
 assert mass(water) == exact("18.015")
+
+# What each is in a room. The second is false, and says why after the comma.
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.liquid, "oxygen is a gas in a room"
 ```
@@ -254,7 +260,7 @@ Run the file with `totum`. Every false line is reported, not only the first, wit
 after the comma if you gave one:
 
 ```text
-water.totum.py:8: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
+water.totum.py:9: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
 ```
 
 Use `@theorem` instead when a claim needs a name or takes several steps.
@@ -471,6 +477,8 @@ rules, and how good a world is are in [worlds](worlds.md).
 - An `integral` is for polynomials and e to a power of them, with a separate path only for polynomials in `t`, `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and whole-turn ends. With a log, a division, or a root, an integral has its value only between ends in a known order, where each of them has a value, and it does not move in a motion. Waves do not mix with any of these, no end is at infinity, there is no generic substitution, and an integral cannot be put in for another name. `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic end a value only for an antiderivative that is zero where the wave is. `by_parts` is the only rule that lets an unknown change along an integral, and it leaves one of its two integrals open.
 - `exact_log(2)` has no digits, so it is not compared with a decimal, and bounds on it are shown by hand. A
   time cannot be given as equal to it: see [the log of a number](exp-log.md#the-log-of-a-number).
+- A power of an unknown that is not a whole number or a half is `exp` of a `log`, so its base has to be shown above
+  zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint: see [a power that is not a whole number](exp-log.md#a-power-that-is-not-a-whole-number).
 - `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no
   index range with a symbolic length, and no change of a least; it cannot be put in for another name.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
@@ -481,5 +489,8 @@ rules, and how good a world is are in [worlds](worlds.md).
 - Masses use the abridged IUPAC standard atomic weights and neglect the mass of
   electrons that ions gain or lose.
 - `balance` fails if the coefficients are not unique up to scale.
+- A program is checked by `totum`, which gives it Totum's names. `python file.totum.py` does not, unless
+  the program starts with `from totum import *`. Ruff and editors cannot see the given names either, so
+  a misspelt one is found when the checker runs the program.
 - A sequence is letters, not atoms. `read_genotypes` reads only the raw files of 23andMe and AncestryDNA,
   and does not move positions from one reference genome to another.

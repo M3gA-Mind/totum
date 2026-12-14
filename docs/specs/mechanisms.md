@@ -7,9 +7,8 @@ molecules, and it answers with every reaction of that kind that they can have. Y
 products. They follow from counting the electrons that moved, so no atom, electron, or charge is lost.
 [ADR 15](../adr/0015-describe-kinds-of-reactions.md) says why it works this way.
 
-```python
-from totum import *
-
+```python totum
+# Hydroxide, a carbon with four bonds, and a halogen that leaves.
 hydroxide, carbon, leaving = site(O, charge=-1), site(C, joined=4), site(Cl, Br, I)
 substitution = mechanism(
     (hydroxide, carbon - leaving),
@@ -21,6 +20,7 @@ substitution = mechanism(
 
 @theorem
 def hydroxide_takes_the_place_of_bromide():
+    """Hydroxide and bromomethane give methanol and a bromide ion."""
     (found,) = substitution(ion(O(H, charge=-1)), molecule(C(H * 3) - Br))
     return found.products == methanol + ion(Br, -1)
 ```

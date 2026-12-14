@@ -3,15 +3,15 @@
 `happens` shows that a goal comes true in the end. `hits` shows more: that something which starts
 below zero comes to exactly zero, and by when.
 
-```python
-from totum import *
-
+```python totum
+# A level g that rises at a, a clock t, the least rate c, and a deadline T.
 g, a, t = unknown("g"), unknown("a"), unknown("t")
 c, T = unknown("c", above=0), unknown("T")
 
 
 @theorem
 def it_hits_by_the_deadline():
+    """A level below zero that rises at least at c comes to zero by T."""
     return hits(
         g,
         [(g, a), (t, 1)],

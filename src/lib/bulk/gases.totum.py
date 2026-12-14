@@ -1,7 +1,7 @@
 """Gases. These laws are approximations, best at low pressure and high temperature."""
 
-from totum import *
-
+# The gas constant R, about 8.314 J/(mol K): the energy a mole of gas holds per
+# kelvin.
 _constants = use("constants")
 _R = _constants.gas_constant
 _isotopes = use("isotopes")
@@ -41,6 +41,7 @@ def ideal_gas_volume(pressure, n, temperature):
     return n * _R * temperature / pressure
 
 
+# The mass of one nitrogen molecule, N2: two atoms of nitrogen-14.
 _nitrogen = 2 * _isotopes.isotope(N, 14).mass
 
 
@@ -50,18 +51,23 @@ def _let_molecules_hit_the_walls(number, side, size, temperature):
     They start in random directions at random speeds. Only their average squared speed is set, by
     the temperature. Seven hundred bounces are followed one by one.
     """
+    # Temperature fixes the average squared speed: each direction of motion
+    # holds kT/2.
     fast = _statistical.mean_square_speed(_nitrogen, temperature)
     return _molecules.Gas(number, side, size, _nitrogen, fast).run(700).pressure
 
 
 def _far_apart(number, side, size, temperature):
     """The molecules fill less than 1/500 of the box."""
+    # A ball of diameter `size` fills pi/6 of the cube around it.
     return number * pi / 6 * size**3 * 500 < side**3
 
 
 @reduction(
     of=_let_molecules_hit_the_walls,
     when=_far_apart,
+    # Each case: how many molecules, the side of the box, their diameter, and
+    # the temperature.
     tried=[
         (27, quantity("8 nm"), quantity("0.4 nm"), quantity("300 K")),
         (12, quantity("20 nm"), quantity("1 nm"), quantity("77 K")),
@@ -77,6 +83,9 @@ def pressure_of_molecules(number, side, size, temperature):
 
 
 def _van_der_waals(name, attraction, size):
+    """A gas with its van der Waals constants: how its molecules attract, and
+    their room.
+    """
     return thing(
         name,
         attraction=exact(attraction) * quantity("1 L^2 bar mol^-2"),
@@ -92,9 +101,14 @@ helium = _van_der_waals("helium", "0.0346", "0.0238")
 
 def real_pressure(volume, n, temperature, gas):
     """The pressure of a gas whose molecules have a size and attract each other."""
+    # The molecules themselves take up some of the volume, leaving less room to
+    # move in.
     room = volume - n * gas.size
     if not room > 0 * room:
         raise ChemError("the molecules do not fit in this volume")
+
+    # Attraction pulls molecules back from the walls, and grows with the square
+    # of how crowded.
     return n * _R * temperature / room - gas.attraction * (n / volume) ** 2
 
 
@@ -112,31 +126,45 @@ def critical_temperature(gas):
     return 8 * gas.attraction / (27 * _R * gas.size)
 
 
+# The volume of a mole of ideal gas at 1 bar and 0 degrees Celsius.
 _molar_volume = ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 
 
 @theorem
 def a_mole_of_gas_fills_about_22_7_litres():
+    """A mole of gas, 6.022e23 molecules, fills 22.711 litres at 1 bar and
+    0 degrees Celsius.
+    """
     return abs(_molar_volume - quantity("22.711 L")) < quantity("0.001 L")
 
 
 @theorem
 def the_volume_obeys_the_law():
+    """The volume worked out for a mole of gas obeys the ideal gas law."""
     return ideal_gas(quantity("1 bar"), _molar_volume, quantity("1 mol"), quantity("273.15 K"))
 
 
 @theorem
 def halving_the_volume_doubles_the_pressure():
+    """Squeeze a gas into half the room, at the same temperature, and it pushes
+    twice as hard.
+    """
     return boyle(quantity("1 atm"), quantity("2 L"), quantity("2 atm"), quantity("1 L"))
 
 
 @theorem
 def heating_expands_a_gas():
+    """At a fixed pressure, doubling the absolute temperature doubles the volume
+    of a gas.
+    """
     return charles(quantity("1 L"), quantity("300 K"), quantity("2 L"), quantity("600 K"))
 
 
 @theorem
 def air_pressure_is_shared():
+    """In air, 79 kPa from nitrogen and 21 kPa from oxygen add up to its
+    100 kPa.
+    """
     return dalton(quantity("100 kPa"), [quantity("79 kPa"), quantity("21 kPa")])
 
 
@@ -144,17 +172,29 @@ def air_pressure_is_shared():
 def pressure_is_molecules_hitting_the_walls():
     """Count the push of moving molecules, with their speeds from `statistical_mechanics`."""
     warm, volume = quantity("300 K"), quantity("1 m^3")
+
+    # A mole of nitrogen molecules, N2, each two atoms of nitrogen-14.
     each = 2 * _isotopes.isotope(N, 14).mass
     number = _constants.avogadro * quantity("1 mol")
+
+    # Kinetic theory: the pressure is two thirds of the energy of motion in each
+    # unit of volume.
     pressure = number * each * _statistical.mean_square_speed(each, warm) / (3 * volume)
     return ideal_gas(pressure, volume, quantity("1 mol"), warm)
 
 
 @theorem
 def thin_gases_are_nearly_ideal_and_dense_ones_are_not():
+    """A mole of carbon dioxide is within 0.1% of ideal in a cubic metre, but
+    over 10% off in half a litre, where the size and attraction of its
+    molecules matter.
+    """
     one, warm = quantity("1 mol"), quantity("300 K")
 
     def excess(volume):
+        """How far, as a share, van der Waals strays from the ideal gas in this
+        volume.
+        """
         ideal = one * _R * warm / volume
         return abs(real_pressure(volume, one, warm, carbon_dioxide) / ideal - 1)
 
@@ -168,8 +208,12 @@ def crowded_molecules_push_harder():
     Van der Waals took four times their own volume from the room. That is a little too much here,
     as balls by the walls have fewer neighbours.
     """
+    # 27 molecules of diameter 1.2 nm, in a box 8 nm on a side, at 300 K.
     case = 27, quantity("8 nm"), quantity("1.2 nm"), quantity("300 K")
     number, side, size, _ = case
+
+    # The van der Waals `b`: four times the volume of the balls, as a share of
+    # the box.
     share = number * 4 * pi / 6 * size**3 / side**3
     return (
         not pressure_of_molecules.applies(*case)
@@ -183,6 +227,9 @@ def crowded_molecules_push_harder():
 def nitrogen_cannot_be_liquid_in_a_room():
     """Its measured critical temperature is 126.2 K."""
     critical = critical_temperature(nitrogen)
+
+    # At its critical temperature, a mole in a litre still obeys van der Waals,
+    # and the temperature is within 0.1 K of the measured one.
     return van_der_waals(
         real_pressure(quantity("1 L"), quantity("1 mol"), critical, nitrogen),
         quantity("1 L"),

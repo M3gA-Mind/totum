@@ -4,13 +4,14 @@ A decay or collision is a list of particles before and a list after. The conserv
 say what cannot happen. They do not say how likely the rest is.
 """
 
-from totum import *
-
 _c = use("constants").speed_of_light
 _particles = use("particles")
 
 
 def _total(particles, number):
+    """The sum of one conserved number, such
+    as the charge, over a list of particles.
+    """
     return sum(particle.properties[number] for particle in particles)
 
 
@@ -30,6 +31,9 @@ def baryon_number_is_conserved(before, after):
 def lepton_number_is_conserved(before, after):
     """Leptons minus antileptons never changes. No exception has been seen."""
     families = ("electron_number", "muon_number", "tau_number")
+
+    # An electron may turn into a muon here, as long
+    # as the count of all leptons stays the same.
     return sum(_total(before, f) for f in families) == sum(_total(after, f) for f in families)
 
 
@@ -41,6 +45,8 @@ def lepton_families_are_conserved(before, after):
     made or caught.
     """
     families = ("electron_number", "muon_number", "tau_number")
+
+    # Stricter: the electron, muon, and tau numbers must each stay the same.
     return all(_total(before, f) == _total(after, f) for f in families)
 
 
@@ -68,6 +74,9 @@ def can_decay(particle, products):
     as the one that decayed is no decay. So fewer than two products is never a decay.
     """
     before = [particle]
+
+    # It must keep every conserved number, and
+    # the products must weigh less than the particle.
     return (
         len(products) >= 2
         and charge_is_conserved(before, products)
@@ -93,10 +102,15 @@ def momentum_of_two_products(particle, first, second):
             f"{particle.name} is lighter than {first.name} and {second.name} together, "
             "so it cannot split into them at rest"
         )
+
+    # Each mass times c is a rest energy over c. Both products
+    # share one momentum, in opposite directions, and energy
+    # is conserved: this is the one momentum that does both.
     whole, a, b = (p.mass * _c for p in (particle, first, second))
     return sqrt((whole**2 - (a + b) ** 2) * (whole**2 - (a - b) ** 2)) / (2 * whole)
 
 
+# A neutron becomes a proton, an electron, and an antineutrino: beta decay.
 _p = _particles
 _anti = _particles.antiparticle
 _neutron_decay = [_p.proton, _p.electron, _anti(_p.electron_neutrino)]
@@ -104,17 +118,26 @@ _neutron_decay = [_p.proton, _p.electron, _anti(_p.electron_neutrino)]
 
 @theorem
 def a_free_neutron_decays_into_a_proton():
+    """A neutron on its own may decay into
+    a proton, an electron, and an antineutrino.
+    """
     return can_decay(_p.neutron, _neutron_decay)
 
 
 @theorem
 def neutron_decay_frees_about_782_kiloelectronvolts():
+    """The mass that disappears when a neutron
+    decays frees 782.3 keV, shared by its products.
+    """
     released = energy_released([_p.neutron], _neutron_decay)
     return abs(released - quantity("782.3 keV")) < quantity("0.1 keV")
 
 
 @theorem
 def a_free_proton_cannot_become_a_neutron():
+    """A proton at rest is lighter than a neutron,
+    so it cannot decay into one by itself.
+    """
     return not can_decay(_p.proton, [_p.neutron, _p.positron, _p.electron_neutrino])
 
 
@@ -129,6 +152,11 @@ def a_proton_cannot_decay_into_a_positron_and_a_pion():
 
 @theorem
 def a_muon_needs_two_neutrinos_to_decay():
+    """A muon decays into an electron and two
+    neutrinos, never into an electron and a photon.
+
+    The neutrinos carry away its muon number and the electron's opposite.
+    """
     allowed = [_p.electron, _anti(_p.electron_neutrino), _p.muon_neutrino]
     return can_decay(_p.muon, allowed) and not can_decay(_p.muon, [_p.electron, _p.photon])
 
@@ -153,6 +181,9 @@ def an_electron_cannot_split_into_a_muon_and_a_photon():
 
 @theorem
 def a_pion_at_rest_gives_a_muon_about_29_8_megaelectronvolts_of_momentum():
+    """A charged pion at rest splits into a muon
+    and a neutrino, each with 29.79 MeV/c.
+    """
     push = momentum_of_two_products(_p.charged_pion, _anti(_p.muon), _p.muon_neutrino)
     return abs(push * _c - quantity("29.79 MeV")) < quantity("0.01 MeV")
 
@@ -160,6 +191,8 @@ def a_pion_at_rest_gives_a_muon_about_29_8_megaelectronvolts_of_momentum():
 @theorem
 def an_electron_and_a_positron_make_two_photons():
     """One photon alone could not carry the energy without carrying momentum too."""
+    # The electron and positron sit still. Two photons
+    # fly apart with equal and opposite momenta.
     still = quantity("0 kg m/s")
     energy = _p.electron.mass * _c**2
     pair = [(energy, still), (energy, still)]

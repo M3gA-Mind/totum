@@ -10,8 +10,8 @@ of them at once. The gun and the detector are then turned through the same volta
 electrons are fired one by one.
 """
 
-from totum import *
-
+# Library programs: waves of matter, crystals, adding amplitudes, and tools to
+# simulate.
 calculus = use("calculus")
 constants = use("constants")
 matter_waves = use("matter_waves")
@@ -34,6 +34,9 @@ def length(volts):
 
 def in_step(angle, order=1, angle_in=0):
     """The wavelength that would be in step at this angle, from the crystal alone."""
+    # Waves from neighbouring rows are in step when their paths differ by whole
+    # wavelengths: the spacing times the change in the sine of the angle is the
+    # order times the wavelength.
     turn = pi / 180
     return rows * abs(sin(exact(angle) * turn) - sin(exact(angle_in) * turn)) / order
 
@@ -46,9 +49,11 @@ surface_beams = [(32, 85), (33, 80), (35, 75), (36, 70), (exact("38.5"), 65), (e
 # below the last, and its rows are shifted by a third of their distance. On one side of the
 # crystal that makes a path shorter, and on the other side longer.
 deep = edge / sqrt(3)
+
 # Inside the metal electrons are faster, as if they had fallen through some more volts. This number
 # is put in by hand, to place the beam on the first side at 54 V. All else then follows.
 pulled_in = 13
+
 # An electron that goes one layer deeper and comes back has this amplitude left. It loses energy
 # after some 0.5 nm in a metal, and then is not counted.
 left_over = exact("0.6")
@@ -57,17 +62,26 @@ left_over = exact("0.6")
 def from_rows(volts, angle, count_=20):
     """The share that all rows of one layer send this way: 1 if every path is in step."""
     wave, slant = length(volts), sin(exact(angle) * pi / 180)
+
+    # The path from row k is k times the spacing times the sine longer than that
+    # from the first.
     paths = [matter_waves.path_amplitude(k * rows * slant, wave) for k in range(count_)]
     return simulation.middle(superposition.chance(paths) / count_**2)
 
 
 def from_layers(volts, angle, side, count_=6):
     """How strongly the layers together send electrons this way, against the top one alone."""
+    # Inside the metal the wave is shorter, so it goes back out more steeply, as
+    # light bends in glass. `steep` is the cosine of its angle inside.
     outside, inside = length(volts), length(volts + pulled_in)
     slant = sin(exact(angle) * pi / 180)
     steep = sqrt(1 - (slant * inside / outside) ** 2)
+
     # Down one layer and out again, in wavelengths, less what the shift of the rows saves.
     extra = deep * (1 + steep) / inside - side * rows * slant / outside / 3
+
+    # Each layer deeper adds `extra` to the path, and keeps less of the
+    # amplitude.
     paths = [
         left_over**k * matter_waves.path_amplitude(k * extra * outside, outside)
         for k in range(count_)
@@ -86,6 +100,8 @@ def strongest(volts, side):
     return max((strength(volts, angle, side), angle) for angle in angles)
 
 
+# Turn the gun from 38 to 86 V, 4 V at a time, and find the strongest beam on
+# each side.
 gun = range(38, 90, 4)
 beams = {side: {volts: strongest(volts, side) for volts in gun} for side in (1, -1)}
 
@@ -174,9 +190,12 @@ def fifty_rows_make_a_sharp_beam():
     wave = length(54)
 
     def strength(sine):
+        """The share that 50 rows send at this sine: 1 if all are in step."""
         paths = [matter_waves.path_amplitude(k * rows * sine, wave) for k in range(50)]
         return superposition.chance(paths) / 50**2
 
+    # The first beam is where the sine of the angle is the wavelength over the
+    # spacing.
     peak = wave / rows
     beam = calculus.arctangent(peak / sqrt(1 - peak**2))
     return (
@@ -219,6 +238,11 @@ def fifty_rows_make_a_sharp_beam():
 #
 @main
 def turn_the_detector():
+    """Print two wavelengths for each beam that was seen.
+
+    One is from the speed of the electrons, and one from the crystal. Then
+    the electrons fired one by one, and where the strongest beams come out.
+    """
     for volts, angle in [(54, 50), *surface_beams]:
         moving, seen = (float(x.value * 10**12) for x in (length(volts), in_step(angle)))
         print(

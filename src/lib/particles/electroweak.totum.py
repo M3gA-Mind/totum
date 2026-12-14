@@ -5,8 +5,6 @@ Higgs field, stops three of them and lets one mixture through, which is light. T
 gives mass to every quark and charged lepton. (Glashow, Weinberg, and Salam.)
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _constants = use("constants")
 _c, _hbar = _constants.speed_of_light, _constants.reduced_planck
@@ -16,6 +14,8 @@ _electric = use("quantum_electrodynamics")
 _strong = use("strong_force")
 _weak = use("weak_force")
 _PDG = "Particle Data Group 2025"
+
+# Spins come in halves, and quark charges in thirds of the elementary charge.
 _half, _third = exact("1/2"), exact("1/3")
 
 
@@ -24,6 +24,8 @@ def energy(particle):
     return particle.mass * _c**2
 
 
+# The rest energies of the W, Z, and Higgs
+# bosons, from their masses in `particles`.
 _w, _z, _higgs = (energy(p) for p in (_particles.w_boson, _particles.z_boson, _particles.higgs))
 
 # From the strength of the weak force at low energy: v^2 = 1 / (sqrt(2) G).
@@ -36,12 +38,16 @@ mixing = measured("0.23122(6)", _PDG)
 
 def carrier_masses(weak_pull, hidden_pull, strength):
     """The squared masses of the two neutral carriers as a matrix, from how the field pulls."""
+    # The field gives the carrier of the weak force
+    # and the hidden carrier masses that mix them.
     g, h = weak_pull * amplitude(1), hidden_pull * amplitude(1)
     return _m.Matrix([[g * g, -g * h], [-g * h, h * h]]) * (strength**2 / 4)
 
 
 def height(push, stiffness, first, second):
     """The energy of the Higgs field, for two of its four parts. It is lowest off the middle."""
+    # A push down near the middle and a stiffness
+    # that wins far out make a valley in a ring.
     size = first**2 + second**2
     return -push * size / 2 + stiffness * size**2 / 4
 
@@ -52,6 +58,7 @@ def family():
     Right-handed particles are listed as their left-handed antiparticles.
     """
     return (
+        # Quarks come in three colors, so each counts three times.
         ("up", _half, exact("1/6"), 3),
         ("down", -_half, exact("1/6"), 3),
         ("neutrino", _half, -_half, 1),
@@ -68,6 +75,9 @@ def z_rate(spin, charge_, colors=1):
     It answers to the weak spin of left-handed particles, less a part that goes with charge.
     Quarks get a little more, from the strong force.
     """
+    # The left-handed part feels the weak spin less the share
+    # that goes with charge, and the right-handed part only
+    # that share. The strong force adds a little for quarks.
     push = (spin - 2 * charge_ * mixing) ** 2 + spin**2
     strong = 1 + _strong.strength_at_z / pi if colors > 1 else 1
     return colors * _weak.fermi_constant * _z**3 / (6 * sqrt(2) * pi) * push * strong
@@ -75,6 +85,8 @@ def z_rate(spin, charge_, colors=1):
 
 def w_rate():
     """The width of the W boson: three pairs of leptons, and two of quarks in three colors."""
+    # The width for each pair. Quarks come in three
+    # colors, and the strong force adds a little.
     one = _weak.fermi_constant * _w**3 / (6 * sqrt(2) * pi)
     return one * (3 + 6 * (1 + _strong.strength_at_z / pi))
 
@@ -136,6 +148,9 @@ def the_mass_of_the_w_follows_from_three_numbers():
     """
 
     def found(strength, heavy):
+        """The W mass from the strength of light,
+        the muon, the Z, and the top's share `heavy`.
+        """
         square = pi * strength / (sqrt(2) * _weak.fermi_constant)
         z = _z**2 * (1 + heavy)
         return sqrt(z / 2 * (1 + sqrt(1 - 4 * square / z)))
@@ -149,6 +164,9 @@ def the_mass_of_the_w_follows_from_three_numbers():
 
 @theorem
 def charges_follow_from_spin_and_hidden_charge():
+    """Each particle's charge is its weak spin plus
+    its hidden charge, in every row of a family.
+    """
     p = _particles
     charges = {
         "up": p.up.charge,
@@ -170,6 +188,9 @@ def quarks_and_leptons_need_each_other():
     """
 
     def sums(members):
+        """The four sums: over all, of cubes, over
+        those with weak spin, and over quarks.
+        """
         return (
             sum(n * y for _, _, y, n in members),
             sum(n * y**3 for _, _, y, n in members),
@@ -187,8 +208,13 @@ def the_z_counts_three_families():
 
     Each kind takes 166, so there are three kinds of light neutrinos, and not four.
     """
+    # The part of the Z's width that leaves
+    # no trace, from the Particle Data Group.
     unseen = measured("499.3(15) MeV", _PDG)
     kinds = unseen / z_rate(_half, exact(0))
+
+    # Three kinds, and the measured width of the Z
+    # into a charged lepton and its antiparticle.
     return abs(kinds - 3) < exact("0.05") and z_boson_pairs(
         measured("83.984(86) MeV", _PDG), -_half, -1, 1
     )
@@ -197,6 +223,8 @@ def the_z_counts_three_families():
 @theorem
 def the_widths_of_both_carriers_add_up():
     """Z: 2.4955 GeV measured. W: 2.14, where the best theory says 2.09."""
+    # The Z is too light for top quarks, so it makes pairs of two
+    # kinds of up quark, three of down, and three families of leptons.
     ups, downs = z_rate(_half, 2 * _third, 3), z_rate(-_half, -_third, 3)
     leptons = z_rate(-_half, -1) + z_rate(_half, 0)
     whole = 2 * ups + 3 * downs + 3 * leptons
@@ -215,6 +243,8 @@ def the_higgs_particle_is_a_ripple_across_the_valley():
     Across it, the curve gives the squared mass of the Higgs, 2 x stiffness x v^2. The three
     level directions are what the W and Z took up to become heavy.
     """
+    # Simple numbers for the shape of the valley,
+    # and derivatives of the energy at its bottom.
     push, stiffness = exact(2), exact("1/2")
     bottom = exact(2)  # Where push = stiffness x size^2.
     a, b = _calculus.variables(bottom, exact(0), order=2)
@@ -232,6 +262,8 @@ def the_higgs_particle_is_a_ripple_across_the_valley():
 @theorem
 def the_higgs_mass_fixes_the_shape_of_the_valley():
     """The stiffness is 0.129. Theory alone does not give this number."""
+    # The curve across the valley is the Higgs
+    # mass squared, 2 x stiffness x v^2.
     stiffness = _higgs**2 / (2 * field_strength**2)
     return exact("0.128") < stiffness < exact("0.131")
 
@@ -239,6 +271,7 @@ def the_higgs_mass_fixes_the_shape_of_the_valley():
 @theorem
 def the_top_quark_is_held_with_full_strength():
     """The electron is held 340 thousand times more weakly, and nobody knows why."""
+    # The top quark's grip is very nearly 1; the electron's is very nearly 0.
     top, electron = grip(_particles.top), grip(_particles.electron)
     return exact("0.98") < top < exact("1.00") and 330000 < top / electron < 345000
 

@@ -296,7 +296,7 @@ def test_refuses_files_from_anywhere_else(tmp_path: Path, text: str, message: st
 
 def test_the_programs_that_specify_sequences_pass(tmp_path: Path) -> None:
     page = (Path(__file__).parent.parent / "docs/specs/sequences.md").read_text(encoding="utf-8")
-    sources = re.findall(r"^```python\n(.*?)^```", page, re.M | re.S)
+    sources = re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
     assert len(sources) == 2
     write(tmp_path, "genome.txt", TWENTY_THREE)
     for number, source in enumerate(sources):

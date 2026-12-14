@@ -6,7 +6,6 @@ gate. The same holds for two levels of an atom, the two ways that light can shak
 superconducting circuit, as long as the wave leaves all other levels alone.
 """
 
-from totum import *
 from totum.units import as_quantity, middle
 
 _angular = use("angular_momentum")
@@ -19,11 +18,15 @@ _polarization = use("polarization")
 _q = use("qubits")
 _statistical = use("statistical_mechanics")
 _chains = use("spin_chains")
+
+# The Planck constant h, and h divided by 2 pi,
+# which links an energy to a rate of turning.
 _h, _hbar = _constants.planck, _constants.reduced_planck
 _half = exact("1/2")
 
 
 def _has_units_of(x, unit):
+    """Whether x is a quantity with the same units as `unit`."""
     number = as_quantity(x)
     return number is not None and number.dimension == unit.dimension
 
@@ -36,6 +39,9 @@ def levels(particle, g, field):
     """
     if abs(particle.charge) != 1:
         raise ChemError(f"{particle.name} has charge {particle.charge}, and this needs 1 or -1")
+
+    # The magneton of this particle, e hbar / 2m: the
+    # size of a magnet that its charge and mass make.
     unit = _magnetic.magneton(particle.mass)
     sign = 1 if particle.charge > 0 else -1
     return [
@@ -51,6 +57,9 @@ def frequency(particle, g, field):
         raise ChemError(f"{particle.name} has {len(found)} levels in a field, and a qubit has 2")
     if agrees(found[0], found[1]):
         raise ChemError("without a field both levels are the same, and no frequency turns the spin")
+
+    # A photon of this frequency carries just the
+    # energy between the two levels: E = h f.
     return abs(found[0] - found[1]) / _h
 
 
@@ -63,6 +72,9 @@ def turning_rate(g, unit, wave):
     """
     if not (_has_units_of(wave, _tesla) and _has_units_of(unit, _magnetic.bohr_magneton)):
         raise ChemError("a magnetic field in T turns a magnet, whose size `magneton` gives in J/T")
+
+    # The magnet turns at g times the magneton times
+    # the field, over hbar; half of that field counts.
     return abs(g) * unit * wave / (2 * _hbar)
 
 
@@ -72,6 +84,9 @@ def pulse_time(share, rate):
         raise ChemError("the rate of a pulse is an angle per time, such as `turning_rate` gives")
     if not (share > 0 and rate > 0 * rate):
         raise ChemError("a pulse turns by a share above zero, at a rate above zero")
+
+    # A whole turn is 2 pi radians, so a share of
+    # it takes 2 pi times the share, over the rate.
     return 2 * pi * share / rate
 
 
@@ -86,27 +101,43 @@ def _shake_the_spin(strength, share):
     Both halves of the wave are there, and nothing turns along. Time is counted in radians of the
     spin. The answer is an estimate: twice as many steps change it by about 2e-5.
     """
+    # How long to follow, in radians of the spin, for the pulse
+    # to turn it by the share, and how many steps that takes.
     total = middle(2 * pi * share / strength).value
     steps = int(share / strength * 40) + 1
     step = total / steps
+
+    # The spin starts up: amplitude 1 for up, and 0 for
+    # down, each split into its real and imaginary parts.
     ar, ai, br, bi = exact(1), exact(0), exact(0), exact(0)
+
     # Half of the turn around the field goes before the shaking, and half after it.
     c, s = middle(cos(step / 4)).value, middle(sin(step / 4)).value
     for k in range(steps):
+        # The push of the wave in this step, at the middle of it: its strength
+        # times the cosine of the time, as the field shakes along one line.
         push = strength * middle(cos((k + _half) * step)).value * step
+
         # For a push this small, three terms of each series are right to 1e-12.
         co, si = 1 - push**2 / 2 + push**4 / 24, push - push**3 / 6 + push**5 / 120
         for turned_ in (True, False, True):
             if turned_:  # e^(-i step/4) for up, and its opposite for down.
                 ar, ai, br, bi = c * ar + s * ai, c * ai - s * ar, c * br - s * bi, c * bi + s * br
             else:
+                # The push turns the spin around x: up and down
+                # each take a share of the other's amplitude.
                 ar, ai, br, bi = (
                     co * ar + si * bi,
                     co * ai - si * br,
                     co * br + si * ai,
                     co * bi - si * ar,
                 )
+
+        # Keep the middle of each amplitude, to 24 digits,
+        # and leave its bound behind: an estimate.
         ar, ai, br, bi = (middle(x) for x in (ar, ai, br, bi))
+
+    # The chance to find the spin down: the squared size of its amplitude.
     return br**2 + bi**2
 
 
@@ -140,12 +171,18 @@ def pulse(share, shift=0):
     `shift` says by which share of a whole turn the wave is delayed. It picks the axis: 0 for x
     and 1/4 for y.
     """
+    # The delay of the wave turns its axis from x towards y.
     axis = _m.pauli_x * turn(shift).re + _m.pauli_y * turn(shift).im
+
+    # The wave turns the spin as the energy axis / 2
+    # would, for 2 pi times the share.
     return _evolution.change(axis * _half, 2 * pi * share)
 
 
 def same_but_for_a_phase(one, other):
     """Whether two gates do the same to every state. A phase of the whole cannot be seen."""
+    # One gate after the other undone. If they are the same, what is left is
+    # a phase times the identity, and it is unitary, so the phase has size 1.
     left = one @ other.dagger
     size = left.shape[0]
     return _m.same(left, _m.identity(size) * left.rows[0][0]) and _m.unitary(left)
@@ -157,6 +194,8 @@ def linked(rounds):
     The energy is h J / 4 for spins that are alike, and minus that for opposite ones. `rounds` is
     J times the time, a plain number, so the result is exact.
     """
+    # The outcomes 00 and 11 are alike and get the
+    # conjugate turn; 01 and 10 get the turn itself.
     ahead = turn(exact(rounds) / 4)
     return _m.diagonal(ahead.conjugate, ahead, ahead, ahead.conjugate)
 
@@ -166,6 +205,9 @@ def linked(rounds):
 
 def _circuit_levels(junction, charging, offset=0, reach=16):
     """The two lowest steps of energy, counted from the charge on the island, pair by pair."""
+    # The charges on the island, counted in pairs of electrons, from
+    # -reach to reach. The energy has 4 E_C (n - offset)^2 on the
+    # diagonal, for charging, and -E_J / 2 for one pair tunnelling.
     pairs = range(-reach, reach + 1)
     rows = [
         [
@@ -174,6 +216,9 @@ def _circuit_levels(junction, charging, offset=0, reach=16):
         ]
         for a in pairs
     ]
+
+    # Find the three lowest eigenvalues by halving,
+    # between a bound below and one above them all.
     energy, top = _m.Matrix(rows), 3 * junction + 12 * charging
     found = [_m.eigenvalue(energy, k, -junction - charging, top, halvings=30) for k in range(3)]
     return found[1] - found[0], found[2] - found[1]
@@ -207,6 +252,7 @@ def circuit_gap(junction, charging):
     return sqrt(8 * junction * charging) - charging
 
 
+# A field of one tesla, and the two particles that are made into qubits.
 _tesla = quantity("1 T")
 _electron, _proton = _particles.electron, _particles.proton
 
@@ -218,6 +264,7 @@ def a_particle_says_at_which_frequency_it_is_a_qubit():
     CODATA gives both frequencies for each tesla. They are not independent of the g and the mass
     used here, which come from the same adjustment, so this checks the way from one to the other.
     """
+    # Each frequency of the theorem is compared with the CODATA value for 1 T.
     electron = frequency(_electron, _magnetic.electron_g, _tesla)
     proton = frequency(_proton, _magnetic.proton_g, _tesla)
     return (
@@ -242,6 +289,9 @@ def a_stronger_wave_makes_a_faster_gate():
     """A wave of 1 mT flips an electron in 36 ns, and a proton in 23 us. One of 2 mT takes half."""
 
     def times(wave):
+        """How long a pulse takes to flip the electron,
+        then the proton, in a wave this strong.
+        """
         return [
             pulse_time(_half, turning_rate(g, unit, quantity(wave)))
             for g, unit in (
@@ -267,6 +317,8 @@ def a_strong_wave_is_not_a_clean_gate():
 
     After a fifth of a turn the chance is then over 40% away from that of a weak wave.
     """
+    # A wave that turns the spin at half its own
+    # rate, for a fifth of a turn: out of range.
     case = (exact("1/2"), 1 / 5)
     return not chance_flipped.applies(*case) and chance_flipped.gap(*case) > exact("0.4")
 
@@ -284,6 +336,9 @@ def pulses_are_gates():
 @theorem
 def two_pulses_make_a_hadamard():
     """A quarter turn around y, then half a turn around x. Pulses around x and y make any gate."""
+    # A quarter turn around y and half a turn around x give a
+    # Hadamard. A turn around z, the eighth, is made of turns
+    # around x and y, a quarter there and a quarter back.
     steps = (_q.turned(0, 1 / 4, "y"), _q.turned(0, 1 / 2, "x"))
     around_z = (_q.turned(0, 1 / 4, "x"), _q.turned(0, 1 / 8, "y"), _q.turned(0, -1 / 4, "x"))
     return same_but_for_a_phase(_q.as_matrix(1, *steps), _q.as_matrix(1, _q.hadamard(0))) and any(
@@ -299,6 +354,8 @@ def waiting_links_two_spins():
     With a Hadamard on one side before and after, that is a controlled flip. A link of 200 Hz
     between two nuclei in a molecule does it in 2.5 ms.
     """
+    # A link left on for 1 / 2J, with a quarter turn
+    # of each spin undone, is a controlled sign flip.
     alone = (_q.phase_by(0, -1 / 4), _q.phase_by(1, -1 / 4))
     waited = _q.as_matrix(2, *alone) @ linked(1 / 2)
     sign = _q.controlled(_q.sign_flip(1), 0)
@@ -314,9 +371,14 @@ def electrons_that_touch_trade_places():
 
     This is how electrons in neighbouring traps are entangled.
     """
+    # The energy J S.S of two spins, written
+    # as a matrix over their four outcomes.
     names = _q.outcomes(2)
     columns = [_chains.swapping({name: turn(0)}) for name in names]
     energy = _m.Matrix([column.get(name, 0) for column in columns] for name in names)
+
+    # A whole round of J swaps the two; half
+    # a round is the square root of the swap.
     whole, part = (_evolution.change(energy, pi * share) for share in (1, _half))
     swap = _q.as_matrix(2, _q.swap(0, 1))
     return same_but_for_a_phase(whole, swap) and same_but_for_a_phase(part @ part, swap)
@@ -325,6 +387,8 @@ def electrons_that_touch_trade_places():
 @theorem
 def a_slice_of_crystal_is_a_gate_for_light():
     """A slice that delays one way of shaking by half a wave flips a photon, or makes a Hadamard."""
+    # A delay of pi is half a wave. The slice at 45 degrees
+    # flips the photon, at 22.5 degrees it makes a Hadamard.
     delay = pi
     flip = _polarization.retarder(pi / 4, delay)
     half = _polarization.retarder(pi / 8, delay)
@@ -339,6 +403,8 @@ def a_spring_cannot_be_a_qubit():
 
     A circuit with a junction has a second step that is smaller, by 5% to 15% here.
     """
+    # The energies of a junction 50 times stronger than
+    # the charging: the second step against the first.
     first, second = _circuit_levels(exact(50), exact(1))
     return exact("0.05") < 1 - second / first < exact("0.15")
 
@@ -348,6 +414,9 @@ def a_stronger_junction_ignores_stray_charges():
     """A charge nearby shifts the gap by over a third at E_J = E_C, and by under 1e-4 at 50."""
 
     def shift(junction):
+        """How much a stray half pair of charge
+        changes the first gap, as a share of it.
+        """
         still, moved = (
             _circuit_levels(exact(junction), exact(1), offset)[0] for offset in (0, _half)
         )
@@ -363,6 +432,7 @@ def a_stronger_junction_ignores_stray_charges():
 @theorem
 def qubits_must_be_cold():
     """At 5 GHz and 20 mK, fewer than 1 in 100,000 are excited by heat. At 300 K it is half."""
+    # The energy of a photon at 5 GHz, against the heat at each temperature.
     gap = _h * quantity("5 GHz")
     cold, warm = (_statistical.boltzmann_ratio(gap, quantity(heat)) for heat in ("20 mK", "300 K"))
     return cold < exact("1e-5") and warm > exact("0.999")
@@ -376,6 +446,8 @@ def an_atom_is_a_qubit_that_everyone_agrees_on():
     after one round of it. Every caesium atom has the same levels, while each circuit has to be
     measured.
     """
+    # One period of the caesium wave, and the energy
+    # of half the gap times Z, run for that long.
     round_ = 1 / quantity("9192631770 Hz")
     level = _evolution.change(_m.pauli_z * (_h / round_ / 2), round_, _hbar)
     return same_but_for_a_phase(level, _m.identity(2)) and 9192631770 * round_ == quantity("1 s")

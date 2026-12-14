@@ -15,8 +15,7 @@ derivatives, and see whether the two sides are equal.
 
 from math import factorial as _factorial
 
-from totum import *
-
+# The type of an exact fraction, so that an exact zero can be told apart.
 _fraction = type(exact(1))
 
 
@@ -32,6 +31,7 @@ def _simple(x):
 
 
 def _is_nothing(x):
+    """Whether `x` is an exact zero, which a series need not keep."""
     return isinstance(x, int | _fraction) and x == 0
 
 
@@ -56,6 +56,9 @@ class Series:
         return self.terms.get((0,) * self.count, exact(0))
 
     def _read(self, other):
+        """`other` as a series in the same variables:
+        a plain number becomes a constant series.
+        """
         if not isinstance(other, Series):
             return Series({(0,) * self.count: other}, self.count, self.order)
         if other.count != self.count:
@@ -63,29 +66,40 @@ class Series:
         return other
 
     def __add__(self, other):
+        """The sum of two series, or of a series and a number."""
         other = self._read(other)
         terms = dict(self.terms)
         for powers, x in other.terms.items():
             terms[powers] = terms[powers] + x if powers in terms else x
+
+        # A sum is known only as far as the shorter of the two series goes.
         return Series(terms, self.count, min(self.order, other.order))
 
     __radd__ = __add__
 
     def __neg__(self):
+        """Minus every coefficient."""
         return Series({p: -x for p, x in self.terms.items()}, self.count, self.order)
 
     def __sub__(self, other):
+        """This series minus a series or a number."""
         return self + -self._read(other)
 
     def __rsub__(self, other):
+        """A number minus this series."""
         return -self + other
 
     def __mul__(self, other):
+        """The product of two series, or of a series and a number."""
         other = self._read(other)
+
+        # A product is known only up to the lower of the two orders.
         order = min(self.order, other.order)
         terms = {}
         for p, x in self.terms.items():
             for q, y in other.terms.items():
+                # A power x^p times x^q is x^(p + q);
+                # terms beyond the order are dropped.
                 if sum(p) + sum(q) <= order:
                     powers = tuple(a + b for a, b in zip(p, q, strict=True))
                     found = x * y
@@ -95,8 +109,11 @@ class Series:
     __rmul__ = __mul__
 
     def __pow__(self, power):
+        """This series to a whole power, which may be negative."""
         if not isinstance(power, int) or isinstance(power, bool):
             raise ChemError("write other powers of a series with exponential and logarithm")
+
+        # A negative power is a whole power of the reciprocal.
         if power < 0:
             return _reciprocal(self) ** -power
         result = self._read(exact(1))
@@ -105,9 +122,11 @@ class Series:
         return result
 
     def __truediv__(self, other):
+        """This series divided by a series or a number."""
         return self * (_reciprocal(other) if isinstance(other, Series) else exact(1) / other)
 
     def __rtruediv__(self, other):
+        """A number divided by this series."""
         return _reciprocal(self) * other
 
 
@@ -117,6 +136,9 @@ def variables(*point, order=2):
     Keep `order` at least as high as the number of derivatives you will take.
     """
     count_ = len(point)
+
+    # Each variable is its value at the point,
+    # plus one times the distance from it.
     zero = (0,) * count_
     steps = [tuple(int(i == j) for j in range(count_)) for i in range(count_)]
     return tuple(
@@ -127,6 +149,8 @@ def variables(*point, order=2):
 
 def _compose(x, coefficients):
     """Put a series into a function whose own Taylor coefficients are known at its value."""
+    # Horner's rule, in the part of x that moves away
+    # from the point: c0 + d (c1 + d (c2 + ...)).
     rest = Series({p: y for p, y in x.terms.items() if any(p)}, x.count, x.order)
     result = x._read(coefficients[-1])
     for coefficient in reversed(coefficients[:-1]):
@@ -135,6 +159,9 @@ def _compose(x, coefficients):
 
 
 def _reciprocal(x):
+    """The series of 1 / x: with a the value
+    at the point, 1/a - d/a^2 + d^2/a^3 - ...
+    """
     first = 1 / _simple(x.value) if not _is_nothing(x.value) else None
     if first is None:
         raise ChemError("this series is zero at its point, so it has no reciprocal there")
@@ -145,6 +172,8 @@ def exponential(x):
     """The number e to a power, for a number or a series."""
     if not isinstance(x, Series):
         return exp(x)
+
+    # Every derivative of e^x is e^x, so the k-th coefficient is e^a / k!.
     start = exp(x.value)
     return _compose(x, [start / _factorial(k) for k in range(x.order + 1)])
 
@@ -170,6 +199,8 @@ def logarithm(x):
     """The natural logarithm of a number or a series."""
     if not isinstance(x, Series):
         return log(x)
+
+    # log(a + d) = log a + d/a - d^2/(2 a^2) + d^3/(3 a^3) - ...
     start = _simple(x.value)
     return _compose(x, [log(start)] + [-((-1 / start) ** k) / k for k in range(1, x.order + 1)])
 
@@ -195,6 +226,9 @@ def derivative(f, *by):
     for i in by:
         if f.order < 1:
             raise ChemError("this series has too few terms; ask variables for a higher order")
+
+        # Differentiating x^p by a variable brings
+        # that power down as a factor, and lowers it.
         terms = {(*p[:i], p[i] - 1, *p[i + 1 :]): x * p[i] for p, x in f.terms.items() if p[i] > 0}
         f = Series(terms, f.count, f.order - 1)
     return f
@@ -212,16 +246,26 @@ def integral(f, start, end, pieces=8, order=12):
     Each piece is summed from the series at its centre. What the series leaves out is at most
     the next coefficient, taken over the whole piece at once, times the next power.
     """
+    # Split the range into pieces, each 2 * half wide.
     half = (end - start) / (2 * pieces)
     parts = []
     for i in range(pieces):
         centre = start + (2 * i + 1) * half
+
+        # The series around the centre, and one
+        # around an unknown point of the piece.
         (x,) = variables(centre, order=order - 1)
         (anywhere,) = variables(centre + half * _unknown_sign, order=order)
         near, over = x._read(f(x)), anywhere._read(f(anywhere))
+
+        # Odd powers cancel across a piece centred on
+        # its point, so only the even ones add area.
         for k in range(0, order, 2):
             if (k,) in near.terms:
                 parts.append(near.terms[(k,)] * 2 * half ** (k + 1) / (k + 1))
+
+        # The first term left out, at its largest
+        # anywhere in the piece, bounds the error.
         if (order,) in over.terms:
             left_out = over.terms[(order,)] * 2 * half ** (order + 1) / (order + 1)
             parts.append(left_out * _unknown_sign)
@@ -239,16 +283,25 @@ def integral_from_zero(f, power, end, pieces=8, order=12):
     if not power > 0:
         raise ChemError(f"the area is endless for the power {power}: it must be above 0")
     first = end / pieces
+
+    # f as a series around 0, and around an unknown point of the first piece.
     (x,) = variables(0 * end, order=order - 1)
     (anywhere,) = variables(first * (1 + _unknown_sign) / 2, order=order)
     near, over = x._read(f(x)), anywhere._read(f(anywhere))
     terms = [near.terms.get((k,)) for k in range(order)] + [over.terms.get((order,))]
+
+    # first^power, worked out with logarithms
+    # because the power need not be whole.
     size = exp(power * log(first))
+
+    # Each term c x^k, times x^(power - 1), has area
+    # c first^(k + power) / (power + k) from 0.
     start = [c * first**k * size / (power + k) for k, c in enumerate(terms) if c is not None]
     if pieces == 1:
         return sum(start)
 
     def whole(x):
+        """The whole curve, f(x) x^(power - 1), which is smooth away from 0."""
         return f(x) * exponential((power - 1) * logarithm(x))
 
     return sum(start) + integral(whole, first, end, pieces - 1, order)
@@ -261,6 +314,8 @@ _unknown_sign = Quantity.bounded(exact(0), (0,) * 7, exact(1))
 def arctangent(x):
     """The angle, between -pi/2 and pi/2, whose tangent is this number or series."""
     if isinstance(x, Series):
+        # The slope of the arctangent is 1 / (1 + t^2);
+        # integrating each term gives the next one.
         (t,) = variables(x.value, order=max(x.order - 1, 0))
         slopes = 1 / (1 + t * t)
         rest = [slopes.terms.get((k,), exact(0)) / (k + 1) for k in range(x.order)]
@@ -268,11 +323,14 @@ def arctangent(x):
     if abs(x) > 1:
         # The angles whose tangents are x and 1/x add up to a right angle.
         return (pi / 2 if x > 0 else -pi / 2) - arctangent(1 / x)
+
+    # Otherwise the arctangent is the area under 1 / (1 + t^2) from 0 to x.
     return integral(lambda t: 1 / (1 + t * t), exact(0), x)
 
 
 def arccosine(x):
     """The angle, between 0 and pi, whose cosine is this number above -1."""
+    # The half-angle rule: tan(a/2) = root((1 - cos a) / (1 + cos a)).
     return 2 * arctangent(sqrt((1 - x) / (1 + x)))
 
 
@@ -280,6 +338,8 @@ def arccosine(x):
 def product_rule(f, g, at):
     """The derivative of a product is f' g + f g'."""
     together = slope(lambda x: f(x) * g(x), at)
+
+    # The values of f and g at the point itself.
     (x,) = variables(at, order=0)
     apart = slope(f, at) * x._read(g(x)).value + x._read(f(x)).value * slope(g, at)
     return agrees(together, apart)
@@ -294,12 +354,17 @@ def fundamental_theorem(f, start, end):
 
 def _derived(f, x):
     """The series of f', around the same point as the series `x`."""
+    # One order more, so that the derivative keeps the order of x.
     (wider,) = variables(x.value, order=x.order + 1)
     return derivative(wider._read(f(wider)), 0)
 
 
 @theorem
 def powers_have_exact_slopes():
+    """The slope of x^5 at 2 is exactly 80, and that of 1/x is exactly -1/4.
+
+    Series give derivatives with no rounding at all, so these hold with `==`.
+    """
     return slope(lambda x: x**5, exact(2)) == 80 and slope(lambda x: 1 / x, exact(2)) == exact(
         "-1/4"
     )
@@ -307,12 +372,20 @@ def powers_have_exact_slopes():
 
 @theorem
 def the_exponential_is_its_own_slope():
+    """The first, second, and fifth derivatives
+    of e^x all equal e^x, here at x = 7/5.
+    """
     at = exact("7/5")
     return all(agrees(slope(exponential, at, times=n), exp(at)) for n in (1, 2, 5))
 
 
 @theorem
 def mixed_derivatives_do_not_depend_on_the_order():
+    """The order in which a smooth function is
+    differentiated does not change the result.
+
+    At (2, 3) both orders give 72 - 6/625, the answer worked out by hand.
+    """
     x, y = variables(exact(2), exact(3), order=3)
     f = x**3 * y**2 + 1 / (x + y)
     one, other = derivative(f, 0, 1, 0).value, derivative(f, 1, 0, 0).value
@@ -321,6 +394,11 @@ def mixed_derivatives_do_not_depend_on_the_order():
 
 @theorem
 def a_sine_obeys_the_wave_equation():
+    """A sine wave moving at speed 5 solves the wave equation.
+
+    Its second derivative in time is 25 times, 5^2 times,
+    its second derivative in space.
+    """
     x, t = variables(exact(3), exact(2))
     wave = sine(x - 5 * t)
     return agrees(derivative(wave, 1, 1).value, 25 * derivative(wave, 0, 0).value)
@@ -328,6 +406,9 @@ def a_sine_obeys_the_wave_equation():
 
 @theorem
 def products_and_compositions_follow_the_rules():
+    """The product rule holds for a sine times
+    x^2, and for a root times a logarithm.
+    """
     return product_rule(sine, lambda x: x**2, exact("1/3")) and product_rule(
         root, logarithm, exact("9/4")
     )
@@ -335,6 +416,9 @@ def products_and_compositions_follow_the_rules():
 
 @theorem
 def the_root_undoes_the_square():
+    """The series of root(x), squared, is x
+    again, in every term up to the fourth power.
+    """
     (x,) = variables(exact(9), order=4)
     back = root(x) ** 2 - x
     return not back.terms
@@ -342,6 +426,9 @@ def the_root_undoes_the_square():
 
 @theorem
 def integrals_undo_derivatives():
+    """Integrating the slope of a sine, a logarithm,
+    and x^7 gives back their whole change.
+    """
     return (
         fundamental_theorem(sine, exact(0), exact(2))
         and fundamental_theorem(logarithm, exact(1), exact(3))
@@ -371,12 +458,20 @@ def areas_next_to_an_endless_height_are_found():
 
 @theorem
 def a_quarter_circle_gives_pi():
+    """The area under 1 / (1 + x^2) from 0 to 1
+    is pi/4, the arctangent of 1, to within 1e-8.
+    """
     area = integral(lambda x: 1 / (1 + x * x), exact(0), exact(1))
     return agrees(4 * area, pi) and abs(4 * area - pi) < exact("1e-8")
 
 
 @theorem
 def angles_can_be_found_from_their_tangents_and_cosines():
+    """Known angles come back: tan(pi/4) = 1,
+    cos(pi/3) = 1/2, and the arctangent is odd.
+
+    The cosine of the arccosine of -3/5 is -3/5 again.
+    """
     return (
         agrees(arctangent(exact(1)), pi / 4)
         and agrees(arctangent(exact(-3)), -arctangent(exact(3)))

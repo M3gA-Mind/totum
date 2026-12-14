@@ -5,16 +5,21 @@ flights, and a bounce joins each flight to the next. The theorems hold for every
 strength of gravity, and every floor that gives back no more speed than it got.
 """
 
-from totum import *
-
+# Any height and speed, any pull of gravity above zero, and the top of the fall.
 _height, _speed = unknown("x", "m"), unknown("v", "m/s")
 _pull = unknown("g", "m/s^2", above=0)
 _top = unknown("top", "m")
 _share = unknown("e")  # The share of its speed that the floor gives back.
 
+# In flight, the height changes at the speed, and the speed falls at `g`.
 _flight = [(_height, _speed), (_speed, -_pull)]
+
+# The ball is never below the floor.
 _floor = [_height >= 0]
+
+# At the floor the speed turns round, and only the share `e` of it is kept.
 _bounce = event([(_speed, -_share * _speed)], when=[_height == 0])
+
 # Twice the energy of each kilogram, which is that of a ball at rest at the top, or less.
 _no_more_energy = _speed**2 + 2 * _pull * _height <= 2 * _pull * _top
 
@@ -62,10 +67,14 @@ def a_ball_on_a_perfect_floor_keeps_its_energy():
 #     after bounce 3 it rises to 0.25 m
 @main
 def follow_one_ball():
+    """Three bounces of one ball, in a gravity weaker than the Earth's."""
     pull, top, share = quantity("2 m/s^2"), quantity("16 m"), exact("1/2")
     print(f"A ball dropped from {top}, on a floor that gives back half of its speed:")
     peak = top
     for bounce in range(1, 4):
         speed_squared = 2 * pull * peak  # What it has on the floor, from the height it fell.
+
+        # It leaves the floor with the share `e` of that speed, so with `e^2` of
+        # the energy, and climbs until that is used up.
         peak = share**2 * speed_squared / (2 * pull)
         print(f"after bounce {bounce} it rises to {peak}")

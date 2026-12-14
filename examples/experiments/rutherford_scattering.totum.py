@@ -5,19 +5,25 @@ saw what it meant: all the positive charge sits in a tiny spot. Here each partic
 step by step under the electric force, and the angles are compared with Rutherford's formula.
 """
 
-from totum import *
-
+# Library programs: constants of nature, electric forces, isotopes, and motion.
 constants = use("constants")
 electrostatics = use("electrostatics")
 isotopes = use("isotopes")
 mechanics = use("mechanics")
 
+# An alpha particle is the nucleus of helium-4. Each nucleus has the charge of
+# its protons.
 alpha, gold = isotopes.isotope(He, 4), isotopes.isotope(Au, 197)
 charge_alpha = alpha.protons * constants.elementary_charge
 charge_gold = gold.protons * constants.elementary_charge
+
+# Each alpha particle starts with 5 MeV of motion, which gives its speed.
 energy = quantity("5 MeV")
 mass_alpha = alpha.mass
 speed = sqrt(2 * energy / mass_alpha)
+
+# Fired straight at the nucleus, it stops where all that energy has turned into
+# electric energy.
 head_on = electrostatics.closest_approach(charge_alpha, charge_gold, energy)
 
 
@@ -26,9 +32,13 @@ def fly(miss, steps=600):
 
     Gold is heavy enough to stay put. Each step uses the force at its middle (leapfrog).
     """
+    # Start 60 head-on distances to the left, flying right, for long enough to
+    # get as far past.
     x, y = -60 * head_on, miss
     along, across = speed, 0 * speed
     step = 120 * head_on / speed / steps
+
+    # Half a step, a push from the force at the middle, and the other half.
     for _ in range(steps):
         x, y = _tidy(x + along * step / 2), _tidy(y + across * step / 2)
         distance = sqrt(x**2 + y**2)
@@ -55,6 +65,8 @@ def tangent_of_half_found(velocity):
     return across / (sqrt(along**2 + across**2) + along)
 
 
+# Four particles, aimed to miss by a half, one, two, and four times the head-on
+# distance.
 misses = [head_on * exact(share) for share in ("1/2", "1", "2", "4")]
 flights = {miss: fly(miss) for miss in misses}
 
@@ -64,10 +76,15 @@ def chance_beyond_right_angle(thickness):
 
     That takes a miss of less than half the head-on distance, from any of its nuclei.
     """
+    # Gold atoms in each volume: the density of gold over the mass of one atom.
+    # Each nucleus is a small disc that the particle must hit, of radius half
+    # the head-on distance.
     per_volume = quantity("19.3 g cm^-3") / gold.mass
     return per_volume * thickness * pi * (head_on / 2) ** 2
 
 
+# Fire 100,000 particles at a foil 400 nm thick, with dice that give the same
+# throws each run.
 foil = quantity("400 nm")
 back = chance_beyond_right_angle(foil)
 bounced = sample({"back": back, "on": 1 - back}, 100_000, seed=1).count("back")
@@ -97,6 +114,8 @@ def a_smeared_out_charge_could_never_do_this():
 
     The most energy an alpha particle could gain at its edge is far too small to stop it.
     """
+    # The electric energy at the edge of the atom. Inside a ball of even charge,
+    # at its centre, it is 3/2 of that, the most there is.
     hill = electrostatics.potential_energy(charge_alpha, charge_gold, quantity("144 pm"))
     return hill * exact("3/2") < energy / 1000
 
@@ -114,5 +133,6 @@ def few_bounce_back_but_some_do():
 #
 @main
 def fire_alpha_particles_at_gold():
+    """Print how close one comes head on, and how many bounced back."""
     print(f"aimed straight at gold, it stops {float((head_on * 10**15).value):.1f} fm away")
     print(f"{bounced} of 100000 alpha particles bounced back")

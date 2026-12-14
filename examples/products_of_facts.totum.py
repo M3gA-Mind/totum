@@ -6,14 +6,15 @@ product comes with its own proof, made of the facts that it is the product of, s
 needs nothing that a smaller one does not.
 """
 
-from totum import *
-
+# Six unknown numbers. A theorem about them must hold for every value they could
+# take.
 a, b, c, d, e, f = (unknown(name) for name in "abcdef")
 
 
 @theorem
 def a_cube_of_what_is_not_below_zero_is_not_below_zero():
     """From a >= b: (a - b)^3 >= 0. Without the products, it had to be shown in two steps."""
+    # The proof multiplies the fact a - b >= 0 by itself three times.
     with given(a >= b):
         return show((a - b) ** 3 >= 0)
 
@@ -38,4 +39,5 @@ def a_gap_and_the_square_of_another():
 #         given: 'a - b >= 0'
 @main
 def say_what_the_first_one_rests_on():
+    """Print what the first theorem rests on: only the fact given."""
     print(a_cube_of_what_is_not_below_zero_is_not_below_zero.evidence)

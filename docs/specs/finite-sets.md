@@ -4,26 +4,27 @@ A set of costs that is written out has a least member. The language had no word 
 "the cheapest of these is at most any of them, and is one of them" stopped at the claim. `least` and
 `greatest` say it, and `certificates.py` checks it again.
 
-```python
-from totum import *
-
+```python totum
 a, b, c, d = unknown("a"), unknown("b"), unknown("c"), unknown("d")
 
 
 @theorem
 def the_least_is_below_every_member_and_is_one_of_them():
+    """The least of a, b, c is at most each, and equal to one of them."""
     m = least(a, b, c)
     return show(m <= a) and show(m <= b) and show(m <= c) and show((a - m) * (b - m) * (c - m) == 0)
 
 
 @theorem
 def a_floor_under_every_member_is_under_the_least():
+    """What is at most each of a, b, c is at most the least of them."""
     with given(d <= a, d <= b, d <= c):
         return show(d <= least(a, b, c))
 
 
 @theorem
 def the_least_and_the_greatest_of_two_add_up_to_the_two():
+    """The least and the greatest of a and b add up to a + b."""
     return show(least(a, b) + greatest(a, b) == a + b)
 ```
 

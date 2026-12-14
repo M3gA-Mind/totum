@@ -15,8 +15,7 @@ Nuclear Technology 207, 321, 2021).
 
 from itertools import accumulate
 
-from totum import *
-
+# The library's laws of blast waves, of fission, of nuclei, and of moving gas.
 blast_waves = use("blast_waves")
 constants = use("constants")
 fission = use("fission")
@@ -25,13 +24,18 @@ moving_gas = use("moving_gas")
 reactions = use("nuclear_reactions")
 simulation = use("simulation")
 
+# Chance that can be repeated: the same seed always gives the same neutrons.
 dice = simulation.Dice(1945)
 plutonium = fission.plutonium_239
 kiloton = quantity("4.184 TJ")  # By convention, 1000 tonnes of TNT.
+
+# The measurement of the energy, from what was left in the glass (see the top).
 found_later = measured("24.8(20)", "Selby et al. 2021") * kiloton
 whole = simulation.middle(found_later)
 
 # Part one: the chain, neutron by neutron.
+# Each neutron splits a nucleus with a chance of 2 in 3, and then throws out
+# 0 to 8 new ones, 2.876 on average. Each way to split frees its own energy.
 finds_a_nucleus = exact("2/3")
 at_once = fission.likely_neutrons(exact("2.876"))  # The mean is from Holden and Zucker, 1984.
 thrown_out = simulation.piled(at_once)
@@ -41,6 +45,7 @@ freed = {way: simulation.middle(fission.energy_of(plutonium, way)) for way in wa
 
 def next_generation(neutrons, tally):
     """Send each neutron on its way. If it splits a nucleus, what that throws out takes over."""
+    # Note how each split went, and count the neutrons of the next generation.
     born = 0
     for _ in range(neutrons):
         if dice.happens(finds_a_nucleus):
@@ -57,6 +62,8 @@ def chain(most):
     return sizes, tally
 
 
+# 1500 chains, each from one neutron, to see how many die out by themselves.
+# The sum over all histories says what share should.
 starts = [chain(most=100)[0] for _ in range(1500)]
 died = exact(sum(1 for sizes in starts if sizes[-1] == 0)) / len(starts)
 expected_to_die = fission.dies_out(
@@ -70,16 +77,22 @@ while True:  # A source keeps sending neutrons, until one of them starts a chain
         break
 
 # With many neutrons, luck evens out, and each generation is the one before times the same number.
+# That number is the chance to split times the mean number of neutrons.
 factor = simulation.middle(finds_a_nucleus * sum(n * chance for n, chance in at_once.items())).value
+
+# The mean energy of a split, over all those followed one by one.
 each = sum(freed[way] for way in tally) / len(tally)
 splits = [size * finds_a_nucleus for size in sizes[:-1]]
 neutrons, energy = exact(sizes[-1]), sum(splits) * each
 while energy < whole:
     sizes.append(neutrons)
+
     # The chain is stopped once enough has split, which is partway through the last generation.
     splits.append(min(neutrons * finds_a_nucleus, ((whole - energy) / each).value))
     energy += splits[-1] * each
     neutrons = simulation.middle(neutrons * factor)
+
+# How much energy has been freed by the end of each generation.
 energy_so_far = list(accumulate(split * each for split in splits))
 
 # Part two: the air. Its density in Taylor's paper is 1.25 kg for each cubic metre.
@@ -91,10 +104,12 @@ table = """
 1.36 42.8; 1.50 44.4; 1.65 46.0; 1.79 46.9; 1.93 48.7; 3.26 59.0; 3.53 61.1; 3.80 62.9; 4.07 64.3;
 4.34 65.6; 4.61 67.3; 15.0 106.5; 25.0 130.0; 34.0 145.0; 53.0 175.0; 62.0 185.0
 """
+# The measurement: the radius of the ball in each photograph.
 photographs = [
     (quantity(f"{time} ms"), quantity(f"{radius} m"))
     for time, radius in (row.split() for row in table.split(";"))
 ]
+
 # The first is too early, as Taylor says: the ball must first sweep up far more than the bomb and
 # its tower weighed, and only air is followed here. He trusts his formula from a radius of 20 m.
 early, *late = photographs
@@ -103,10 +118,12 @@ times, seen = [time for time, _ in late], [radius for _, radius in late]
 
 def fireball(energy):
     """The radius of the front at the time of each photograph, for this much energy in the air."""
+    # 230 shells of air, each 1 m thick, with all the energy in the 4 innermost.
     air = moving_gas.Burst(energy, air_density, air_pressure, 4, quantity("1 m"), 230)
     return air.radii(times)
 
 
+# The first prediction, to set against the photographs.
 # All of the energy from the nuclei, put into air.
 followed = fireball(whole)
 
@@ -114,6 +131,8 @@ followed = fireball(whole)
 # best line through their logarithms gives the mean of the logarithms.
 read_off = [blast_waves.blast_energy(air_density, radius, time) for time, radius in late]
 blast = exp(sum(log(e / kiloton) for e in read_off) / len(read_off)) * kiloton
+
+# The ball of fire again, with only the energy that the photographs need.
 refollowed = fireball(simulation.middle(blast))
 
 
@@ -125,12 +144,16 @@ def off(radii):
 @theorem
 def many_chains_die_at_once():
     """About 4 in 10 neutrons start nothing lasting. The share fits the sum over all histories."""
+    # How far luck may move a share of 1500 chains: within three of these.
     chance = sqrt(expected_to_die * (1 - expected_to_die) / len(starts))
     return abs(died - expected_to_die) < 3 * chance and exact("0.3") < died < exact("0.5")
 
 
 @theorem
 def each_split_keeps_every_proton_and_neutron():
+    """Every way that a nucleus split, of over 10,000 splits, keeps every
+    proton and neutron that went in.
+    """
     return len(tally) > 10_000 and all(
         fission.split_is_complete(plutonium, way) for way in set(tally)
     )
@@ -139,18 +162,21 @@ def each_split_keeps_every_proton_and_neutron():
 @theorem
 def one_neutron_is_enough_after_about_90_generations():
     """For 3.4e24 splits. `nuclear_reactions` gives the growth, and luck shifts the start."""
+    # The number of generations, and of nuclei split in all of them.
     return 80 < len(sizes) < 95 and quantity("3e24") < sum(splits) < quantity("4e24")
 
 
 @theorem
 def nearly_all_the_energy_comes_in_the_last_few():
     """Five generations before the end, 4% of it is free. The first sixty free next to nothing."""
+    # Five before the end, under 6%. After sixty, under a millionth.
     return energy_so_far[-6] < whole * exact("0.06") and energy_so_far[59] < whole / 10**6
 
 
 @theorem
 def a_bit_over_a_kilogram_split_and_a_gram_is_gone():
     """The energy was worked out from that gram, by E = mc^2. All the rest is now lighter atoms."""
+    # The plutonium that split, and the mass that the energy was made from.
     used = sum(splits) * plutonium.mass
     gone = energy / constants.speed_of_light**2
     return quantity("1.3 kg") < used < quantity("1.4 kg") and quantity("1.1 g") < gone < quantity(
@@ -166,6 +192,7 @@ def the_ball_of_fire_grows_as_photographed():
     energy left as light and heat rays, which the shells of air here do not let go. Their
     thickness adds about 2%.
     """
+    # Ahead of every photograph, and by less than a tenth on average.
     shares = off(followed)
     return all(share > 0 for share in shares) and sum(shares) / len(shares) < exact("0.1")
 
@@ -193,6 +220,7 @@ def with_that_energy_the_front_follows_the_photographs():
     only 14 to 15 kilotons. So a fixed energy in simple air is not the whole story. The early ball
     was heavy with the tower, and very hot air stores heat in ways left out here.
     """
+    # The photograph at 20 m, those from 0.4 to 4.6 ms, and the last five.
     first, *middle_ones = off(refollowed)
     late_ones = middle_ones[-5:]
     return (
@@ -229,11 +257,17 @@ def with_that_energy_the_front_follows_the_photographs():
 #
 @main
 def follow_the_chain_and_the_fireball():
+    """Prints the chain, generation by generation, then the ball of fire with
+    each energy beside the photographs.
+    """
+    # The first generations, then every twentieth, and the last.
     print("neutrons in each generation:")
     for number in (*range(0, 16, 3), *range(20, len(sizes), 20), len(sizes) - 1):
         share = float((energy_so_far[min(number, len(splits) - 1)] / whole).value)
         print(f"  {number:3}: {float(sizes[number]):9.3g} neutrons, {share:8.2g} of the energy")
     print(f"{float(sum(splits)):.2g} nuclei split, {float(each.to('MeV')):.0f} MeV each")
+
+    # Every third photograph after the first, with the two predictions of it.
     print("the ball of fire, in metres:   all 24.8 kt   17.3 kt   photograph")
     for number in range(0, len(late), 3):
         row = (followed[number], refollowed[number], seen[number])

@@ -22,7 +22,6 @@ Steps in time have no bound on their error. Steps half as long move helium by 2 
 the traces by 1%.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")
@@ -32,6 +31,8 @@ _isotopes = use("isotopes")
 _minutes = use("first_minutes")
 _reactions = use("nuclear_reactions")
 _statistical = use("statistical_mechanics")
+
+# Units: an MeV, a second, and a cubic centimetre.
 _MEV, _SECOND, _CC = quantity("1 MeV"), quantity("1 s"), quantity("1 cm^3")
 
 # Where the rates come from. They are fits to measured cross sections, for a gas of a given heat.
@@ -41,6 +42,7 @@ _PLANCK = "Planck 2018 results VI (arXiv:1807.06209), eq. 24"
 
 # Deuterium for each hydrogen atom, in clouds of gas that stars have hardly touched.
 deuterium_seen = measured("2.527(30)e-5", _COOKE)
+
 # The weight of ordinary matter, next to what would make space flat at 100 km/s for each Mpc. It
 # comes from the spots in the oldest light. `first_minutes.baryons_per_photon` would not do here, as
 # it was chosen to explain the light nuclei.
@@ -67,12 +69,14 @@ def _charged(slope, factors):
     """Two charges that tunnel together: T^(-2/3) exp(-slope / T^(1/3)) times a sum of thirds."""
 
     def rate(t, third, half):
+        """The rate at t billion kelvin, with the third and half powers of t."""
         return exp(-exact(slope) / third) / third**2 * _sum(third, factors)
 
     return rate
 
 
 def _hydrogen_burns(t, third, half):
+    """Tritium and deuterium give a neutron and helium-4."""
     wide = exp(-exact("1.34274") / third - exact("0.233098") * t**2) / third**2
     peak = exact("6.22657e8") * exp(-exact("0.567854") * log(t) - exact("0.497116") / t)
     return peak + wide * _sum(
@@ -82,6 +86,7 @@ def _hydrogen_burns(t, third, half):
 
 
 def _helion_burns(t, third, half):
+    """Helium-3 and deuterium give a proton and helium-4."""
     wide = exp(-exact("1.45406") / third - exact("0.00623408") * t**2) / third**2
     peak = exact("3.10384e8") * exp(-exact("0.121595") * log(t) - exact("1.6191") / t)
     return peak + wide * _sum(
@@ -93,6 +98,7 @@ def _helion_burns(t, third, half):
 
 
 def _beryllium_catches(t, third, half):
+    """Beryllium-7 catches a neutron and gives a proton and lithium-7."""
     low = exact("2.28294e7") * exp(-exact("0.0503518") / t) / half**3
     return -low + _sum(
         half,
@@ -105,6 +111,7 @@ def _helium_meets(fall, width, factors):
     """Helium-4 that catches a light nucleus and sheds light."""
 
     def rate(t, third, half):
+        """The rate at t billion kelvin."""
         return exp(-exact(fall) * t) / half / (1 + exact(width) * t) ** 3 * _sum(t, factors)
 
     return rate
@@ -114,6 +121,7 @@ def _helium_meets(fall, width, factors):
 # the same paper, as functions of the temperature in billions of kelvin, and of its third and half
 # power. The second has a minus where the paper has a plus, as the top of this program explains.
 _REACTIONS = (
+    # A neutron and a proton make deuterium.
     (
         (_neutron, _proton),
         (_deuteron,),
@@ -125,6 +133,7 @@ _REACTIONS = (
             )
         ),
     ),
+    # Deuterium and a proton make helium-3.
     (
         (_deuteron, _proton),
         (_helion,),
@@ -133,6 +142,7 @@ _REACTIONS = (
             "-15.7097 126.821 -206.509 -721.914 2120.73 -369.613 173.239 127.838 100.688 -77.3717",
         ),
     ),
+    # Two deuterons make a neutron and helium-3.
     (
         (_deuteron, _deuteron),
         (_neutron, _helion),
@@ -143,6 +153,7 @@ _REACTIONS = (
             "911550 -252211",
         ),
     ),
+    # Two deuterons make a proton and tritium.
     (
         (_deuteron, _deuteron),
         (_proton, _triton),
@@ -151,8 +162,11 @@ _REACTIONS = (
             "-5.85032e6 5.23171e7 -1.70199e8 2.32242e8 -1.18812e8 5.28874e7 -9.85542e6",
         ),
     ),
+    # Tritium and deuterium make a neutron and helium-4.
     ((_triton, _deuteron), (_neutron, _alpha), _hydrogen_burns),
+    # Helium-3 and deuterium make a proton and helium-4.
     ((_helion, _deuteron), (_proton, _alpha), _helion_burns),
+    # Helium-3 and a neutron make a proton and tritium.
     (
         (_helion, _neutron),
         (_proton, _triton),
@@ -164,7 +178,9 @@ _REACTIONS = (
             )
         ),
     ),
+    # Beryllium-7 and a neutron make a proton and lithium-7.
     ((_beryllium, _neutron), (_proton, _lithium), _beryllium_catches),
+    # Helium-3 and helium-4 make beryllium-7.
     (
         (_helion, _alpha),
         (_beryllium,),
@@ -176,6 +192,7 @@ _REACTIONS = (
             "3.60069 -0.343228 0.0181067 -0.000356815",
         ),
     ),
+    # Tritium and helium-4 make lithium-7.
     (
         (_triton, _alpha),
         (_lithium,),
@@ -187,6 +204,7 @@ _REACTIONS = (
             "0.00311188 -0.0000871447",
         ),
     ),
+    # Lithium-7 and a proton make two helium-4.
     (
         (_lithium, _proton),
         (_alpha, _alpha),
@@ -201,15 +219,22 @@ _REACTIONS = (
 
 def _prepared(before, after, rate):
     """What a reaction needs at every temperature: its energy, and how the states compare."""
+    # Where each nucleus is in `nuclei`, and the energy freed, in MeV.
     places = [tuple(nuclei.index(x) for x in side) for side in (before, after)]
     freed = middle(_reactions.energy_freed(before, after) / _MEV)
+
+    # The states after, over those before.
     states = exact(1)
     for side, way in zip(places, (1, -1), strict=True):
         for x in side:
             states *= exact(_STATES[x]) ** way
+
         # Two that are alike can be swapped without any change, so half as many pairs count.
         if len(side) == 2 and side[0] == side[1]:
             states /= exact(2) ** way
+
+    # One nucleus made: light carries the energy off, and light splits it again.
+    # Two made: the reverse goes by their masses to the power 3/2.
     if len(after) == 1:
         light = middle(before[0].mass * before[1].mass / after[0].mass)
         weight = None
@@ -220,8 +245,13 @@ def _prepared(before, after, rate):
     return (*places, rate, freed, states, light, weight)
 
 
+# Every reaction, prepared once.
 _prepared_reactions = [_prepared(*reaction) for reaction in _REACTIONS]
+
+# Avogadro's number, to turn rates per mole into rates per pair.
 _avogadro = _constants.avogadro * quantity("1 mol")
+
+# From 200 keV down to 10 keV in 36 rows, and the tables once they are made.
 _HOT, _COLD = exact("1/5"), exact("1/100")
 _ROWS = 36
 _STEP = log(_HOT / _COLD) / _ROWS
@@ -233,6 +263,7 @@ def _table(families):
     if families not in _tables:
         rows = []
         for i in range(_ROWS + 1):
+            # The temperature of this row, in MeV, and the plasma there.
             t = middle(_HOT * exp(-_STEP * i)) if i < _ROWS else _COLD
             now = _minutes.conditions(t * _MEV, families)
             rows.append(
@@ -253,11 +284,15 @@ def _table(families):
 
 def _between(rows, cooled):
     """The plasma after the logarithm of the temperature fell by this, between two rows."""
+    # Which row, and how far towards the next.
     at = middle(cooled / _STEP).value
     i = min(int(at), _ROWS - 1)
     part = at - i
     here, there = rows[i], rows[i + 1]
+
+    # A straight line between the logarithms of the two rows.
     neutrinos, *rates = (exp(a + part * (b - a)) for a, b in zip(here, there, strict=True))
+
     # Space grows as the neutrinos cool. The light is warmed a little by the last electron pairs.
     return neutrinos, *rates, middle((here[0] - there[0]) / _STEP)
 
@@ -270,16 +305,23 @@ def _speeds(rows, cooled, ratio):
     """
     t = _HOT * exp(-cooled)
     neutrinos, growth, out, back, cooling = _between(rows, cooled)
+
+    # The time it takes to cool by one unit of the logarithm.
     time = cooling / growth
+
     # The nucleons thin out with space, as the neutrinos do, and end at `ratio` for each photon. The
     # neutrinos then are cooler than the light by (4/11)^(1/3).
     photons = _photons_at_one_mev * neutrinos**3 * 11 / 4
     crowd = ratio * photons
+
+    # The heat in kelvin, and in billions of kelvin with its third and half
+    # powers.
     heat = t * _MEV / _k
     billions = heat / quantity("1e9 K")
     third, half = exp(log(billions) / 3), sqrt(billions)
     powers = []
     for before, after, rate, freed, states, light, weight in _prepared_reactions:
+        # Pairs that meet per second, then per unit of cooling.
         meet = rate(billions, third, half) / _avogadro
         forwards = meet * crowd * time
         if light is None:
@@ -288,9 +330,12 @@ def _speeds(rows, cooled, ratio):
             parted = _statistical.parted(light, freed * _MEV, heat, states)
             backwards = meet * parted * _CC * time
         powers.append((before, after, forwards, backwards))
+
+    # Neutrons decay, and protons turn back, as in `first_minutes`.
     return powers, out * time, back * exp(-_gap / t) * time
 
 
+# Photons per cm^3 at 1 MeV, and how much heavier a neutron is, in MeV.
 _photons_at_one_mev = middle(_minutes.photon_crowd(_MEV) * _CC)
 _gap = middle(_minutes.mass_difference / _MEV)
 
@@ -303,9 +348,12 @@ def _changes(amounts, speeds):
     slopes = [[exact(0)] * count for _ in range(count)]
 
     def flow(sources, targets, rate):
+        """Move amounts from `sources` to `targets` at this rate."""
         # Two that are alike meet half as often as two that differ.
         if len(sources) == 2 and sources[0] == sources[1]:
             rate = rate / 2
+
+        # How fast they meet, and how that changes with each of them.
         whole = rate
         for x in sources:
             whole = whole * amounts[x]
@@ -315,12 +363,15 @@ def _changes(amounts, speeds):
             for other in sources[:i] + sources[i + 1 :]:
                 rest = rest * amounts[other]
             by[x] = by.get(x, 0) + rest
+
+        # The sources lose what the targets gain.
         for side, sign in ((sources, -1), (targets, 1)):
             for x in side:
                 change[x] += sign * whole
                 for y, slope in by.items():
                     slopes[x][y] += sign * slope
 
+    # Each reaction both ways, then the decay of neutrons and its reverse.
     for before, after, forwards, backwards in powers:
         flow(before, after, forwards)
         flow(after, before, backwards)
@@ -336,6 +387,8 @@ def _solved(rows):
     column is on the diagonal, or close to it, and the division is safe.
     """
     count = len(rows)
+
+    # Clear each column below the diagonal.
     for i in range(count):
         pivot = rows[i]
         for row in rows[i + 1 :]:
@@ -345,6 +398,8 @@ def _solved(rows):
             for j in range(i + 1, count + 1):
                 if pivot[j] != 0:
                     row[j] -= part * pivot[j]
+
+    # Then work back up from the last row.
     found = [exact(0)] * count
     for i in reversed(range(count)):
         rest = rows[i][count] - sum(rows[i][j] * found[j] for j in range(i + 1, count))
@@ -358,6 +413,7 @@ _EARLY = 1 - 1 / sqrt(2)
 
 
 def _stage(start, guess, speeds, step):
+    """One stage: the amounts at its end, by Newton's way on the changes."""
     change, slopes = _changes(guess, speeds)
     count = len(start)
     rows = [
@@ -370,13 +426,18 @@ def _stage(start, guess, speeds, step):
 
 def _count_nucleons(matter):
     """How many nucleons there are for each photon, from their weight today."""
+    # The weight that would make space flat at 100 km/s per Mpc.
     flat = _expansion.critical_density(quantity("100 km/s") / _expansion.megaparsec)
+
     # A quarter of the mass is helium, which weighs 0.7% less than the hydrogen it was made of.
     each = 1 / (exact("0.75") / _proton.mass + 4 * exact("0.25") / _alpha.mass)
+
+    # Photons per volume today.
     light = _minutes.photon_crowd(_k * _expansion.background_temperature)
     return matter * flat / each / light
 
 
+# Nucleons per photon, from the weight of ordinary matter that Planck saw.
 nucleons_per_photon = _count_nucleons(matter_seen)
 
 
@@ -417,23 +478,37 @@ def burn(families=3, ratio=None, until=None, careful="0.4"):
             f"the nuclei are followed from 200 keV down to 10 keV, not to {until.show('keV')}"
         )
     rows = _table(families)
+
+    # It starts with the neutrons and protons of `first_minutes` at 200 keV, and
+    # nothing else.
     neutrons = _minutes.neutron_share(_HOT * _MEV, families)
     amounts = [neutrons, 1 - neutrons] + [exact(0)] * 6
+
+    # How far the logarithm of the temperature falls, and the first and longest
+    # steps.
     end = middle(log(_HOT * _MEV / until))
     cooled, step, longest = exact(0), exact("1/100"), exact("1/10")
     steps = 0
     while cooled < end:
         step = min(step, end - cooled)
+
+        # Two stages: the first ends early in the step, the second at its end.
         early = middle(_EARLY * step)
         first = _stage(amounts, amounts, _speeds(rows, cooled + early, ratio), early)
         ahead = [
             middle(x + (y - x) * (1 - _EARLY) / _EARLY) for x, y in zip(amounts, first, strict=True)
         ]
         last = _stage(ahead, first, _speeds(rows, cooled + step, ratio), early)
+
+        # The largest change of neutrons, deuterium, tritium, or helium-3.
         jump = max(abs(last[i] - amounts[i]) / (amounts[i] + exact("1e-5")) for i in (0, 2, 3, 4))
+
+        # Too large: try again with a shorter step.
         if jump > 2 * careful:
             step = middle(step * max(exact("0.3"), careful / jump))
             continue
+
+        # Keep it, and let the next step grow if this one changed little.
         amounts, cooled, steps = last, middle(cooled + step), steps + 1
         wanted = 2 if jump * 2 < careful else careful / jump
         step = middle(min(longest, step * min(exact(2), exact("0.9") * wanted)))
@@ -452,6 +527,7 @@ def burn(families=3, ratio=None, until=None, careful="0.4"):
     )
 
 
+# The nuclei with three neutrino families and Planck's nucleons per photon.
 _usual = burn()
 
 
@@ -469,7 +545,10 @@ def _for_each_proton(made):
 
 @theorem
 def every_reaction_keeps_its_nucleons_and_charge():
+    """Every reaction keeps the number of nucleons and the charge."""
+
     def held(side):
+        """The nucleons and the charge of one side of a reaction."""
         return sum(x.mass_number for x in side), sum(x.protons for x in side)
 
     return all(held(before) == held(after) for before, after, _ in _REACTIONS)
@@ -515,6 +594,8 @@ def hot_deuterium_is_in_balance():
     """
     t = quantity("100 keV")
     made = burn(until=t)
+
+    # Nucleons per photon at 100 keV, before the last pairs warmed the light.
     then = nucleons_per_photon * (_minutes.conditions(t, 3).neutrinos / t) ** 3 * 11 / 4
     expected = _minutes.deuterium_per_neutron(t, then, made.protons)
     return abs(made.deuterium / made.neutrons / middle(expected) - 1) < exact("0.01") and (
@@ -582,6 +663,7 @@ def another_program_found_the_same_traces():
     errors are what the doubt about the rates does. It follows many more reactions, and the eleven
     here come within one such error.
     """
+    # At a weight of 0.023, as in the paper.
     found = _for_each_proton(burn(ratio=_count_nucleons(exact("0.023"))))
     given = ("2.44e-5", "0.04e-5"), ("1.01e-5", "0.03e-5"), ("4.9e-10", "0.4e-10")
     return all(abs(x - exact(y)) < exact(error) for x, (y, error) in zip(found, given, strict=True))
@@ -599,6 +681,7 @@ def a_fourth_kind_of_neutrino_would_show():
 
 @theorem
 def temperatures_out_of_reach_are_refused():
+    """Following the nuclei below 10 keV, to 5 keV, is refused."""
     try:
         burn(until=quantity("5 keV"))
     except ChemError:
