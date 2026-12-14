@@ -790,3 +790,83 @@ def test_a_joined_through_another_joined_refuses_a_rate_only_wave_angle() -> Non
     result = check("from chemlean import *\n" + source + inner + outer, "waves.chem.py")
     assert not result.ok
     assert "angle of a wave" in result.problems[0].message
+
+
+_LINK_HEADER = (
+    "from chemlean import *\n"
+    'u, v = angle("u"), angle("v")\n'
+    "s, c = sin(u), cos(u)\n"
+    "sv, cv = sin(v), cos(v)\n"
+    'x, y = unknown("x"), unknown("y")\n'
+    'z = unknown("z", above=0)\n'
+)
+
+# Each source is about a number, without a wave in what it says. The wave comes only into the
+# proof that the theorem fits, when its number is put in as sin(u) * sin(u).
+_LINK_FIELDS = [
+    (
+        "start",
+        "def source():\n"
+        "    return joined([], [(x, 0)], start=[x >= 0], always=[x - x >= 0], example=[x == 1])\n",
+        "(x, s * s)",
+    ),
+    (
+        "given",
+        "def source():\n"
+        "    with given(y >= 0):\n"
+        "        return joined([], [(x, 0)], start=[x - x >= 0], always=[x - x >= 0],\n"
+        "                      example=[x == 0, y == 0])\n",
+        "(y, s * s)",
+    ),
+    (
+        "throughout",
+        "def source():\n"
+        "    return joined([], [(x, 0)], throughout=[x >= 0], always=[x - x >= 0],\n"
+        "                  example=[x == 1])\n",
+        "(x, s * s)",
+    ),
+    (
+        "bounds",
+        "def source():\n"
+        "    return joined([], [(x, 0)], start=[x - x >= 0], always=[z - z >= 0],\n"
+        "                  example=[x == 0, z == 1])\n",
+        "(z, s * s)",
+    ),
+]
+
+
+def _link_field_program(source: str, placed: str) -> tuple[str, str, str]:
+    """The source, a theorem that fits it with a wave, and two that place the wave's angle."""
+    base = _LINK_HEADER + "\n@theorem\n" + source
+    middle = (
+        "\n@theorem\n"
+        "def middle():\n"
+        f"    return joined([source.where([{placed}])], [(x, 0)], start=[x - x >= 0],\n"
+        "                  always=[x - x >= 0], example=[x == 0])\n"
+    )
+    outer = (
+        "\n@theorem\n"
+        "def outer():\n"
+        "    return joined([middle.where([(u, {other})])], [(x, 0)], start=[x - x >= 0],\n"
+        "                  always=[x - x >= 0], example=[x == 0])\n"
+    )
+    return base, middle, outer
+
+
+@pytest.mark.parametrize("field, source, placed", _LINK_FIELDS)
+def test_a_joined_theorem_refuses_a_wave_only_in_a_link_proof(
+    field: str, source: str, placed: str
+) -> None:
+    """The wave is in the proof that an earlier theorem fits, not in what it says."""
+    base, middle, outer = _link_field_program(source, placed)
+    fitted = check(base + middle, "waves.chem.py")
+    assert fitted.ok, (field, fitted.problems)
+    assert not certificates.check(written(base + middle)).problems
+
+    identity = check(base + middle + outer.format(other="u"), "waves.chem.py")
+    assert identity.ok, (field, identity.problems)
+    assert not certificates.check(written(base + middle + outer.format(other="u"))).problems
+
+    result = check(base + middle + outer.format(other="v"), "waves.chem.py")
+    assert not result.ok
+    assert "angle of a wave" in result.problems[0].message
