@@ -93,3 +93,16 @@ def test_two_different_strands_count_a_quarter_of_the_concentration() -> None:
     assert melting.melting_temperature(strand, total) < melting.melting_temperature(
         strand, 4 * total
     )
+
+
+def test_the_shortest_gene_encodes_its_protein() -> None:
+    assert code.encodes(dna("ATGTAA"), protein("M*"), code.standard)
+
+
+@pytest.mark.parametrize("base", ["T", "C", "G"])
+def test_a_change_in_the_start_codon_is_not_called_a_substitution(base: str) -> None:
+    # TTG still starts proteins in the standard table, CTG and GTG are named starts too: whether
+    # the protein is still made cannot be told from the code, so HGVS writes p.Met1?.
+    gene = dna("ATGGGGTAA")
+    assert mutations.protein_change(gene, 1, base, code.standard) == ("start changed", "p.Met1?")
+    assert mutations.protein_change(gene, 3, "A", code.standard) == ("start changed", "p.Met1?")
