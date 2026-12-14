@@ -12,6 +12,7 @@ from totum import (
     ChemError,
     Genotypes,
     Sequence,
+    checker,
     dna,
     protein,
     read_fasta,
@@ -319,3 +320,12 @@ def test_a_reference_genome_named_below_the_header_counts_too(tmp_path: Path) ->
     assert read_genotypes(file).build == "GRCh37"
     with pytest.raises(ChemError, match="says its positions are on GRCh37, not GRCh38"):
         read_genotypes(file, build="GRCh38")
+
+
+def test_a_program_named_but_not_on_disk_reads_files_beside_its_name(tmp_path: Path) -> None:
+    # The site checks each program as /programs/program.totum.py, which is never written to disk.
+    write(tmp_path, "genome.txt", TWENTY_THREE)
+    source = 'from totum import *\n\ngenome = read_genotypes("genome.txt")\n'
+    result = checker.check(source, str(tmp_path / "program.totum.py"))
+    assert not (result.problems or checker.run(result))
+    assert len(result.names["genome"]) == 5

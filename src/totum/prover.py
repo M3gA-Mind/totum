@@ -1710,6 +1710,10 @@ def _names_that_help(
 
     - e to the power 0, which is 1, so that e to a power can be held against 1;
     - e to each log, which is what the log is of;
+    - e to the opposite power, beside e to a power that has a log alone with a number below zero,
+      as `e^(-2 log x)` is one over `e^(2 log x)`, and that is `x^2`;
+    - the log of e to the power 0, which is 0, beside the log of a number, so that the two are in
+      the order of the number and 1;
     - e to each side of the goal, where the goal has a log alone in a term, and the log of each.
       The log of e to a side is that side, and the two are in the order of what they are logs of;
     - e to the sum of the powers, for each product of e to some powers.
@@ -1732,6 +1736,13 @@ def _names_that_help(
     take(_e_to_zero())
     for name in logs:
         take(_e_to(_one(name)))
+    for name in exps:
+        opposite = add({}, name.exp or {}, -1)
+        if _in_logs(opposite)[0]:
+            take(_e_to(opposite))
+    if any(set(name.log or {}) == {ONE} for name in logs):
+        # The log of a number is above zero, or below it, as the number is above 1, or below it.
+        take(_log_of_e(_e_to_zero()))
     for side in _sides(goal):
         logs_of_side, rest = _in_logs(side)
         parts = [_e_to(_one(log)) for log in logs_of_side]
@@ -2680,6 +2691,9 @@ class Claim:
 
 def _not_shown(claim: Claim) -> ChemError:
     case = _a_case([*_now.given, claim.opposite()])
+    if case is not None and not case:
+        # A case is a number for each unknown. The claim has none, so there is one case and no more.
+        return ChemError(f"'{claim}' does not hold: there is no unknown in it, and it is false")
     if case is not None:
         return ChemError(f"'{claim}' does not hold in every case: it fails for {_spoken(case)}")
     return ChemError(
@@ -2762,20 +2776,28 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
 
 
 def _is_met(claims: Sequence[Claim], case: _Case) -> bool:
-    """Whether all hold in this case, beyond doubt."""
-    try:
-        for claim in claims:
+    """Whether all hold in this case, beyond doubt.
+
+    A claim that was shown from the claims before it holds wherever they do. Its value may have a
+    bound on its error that reaches zero, as that of `log(6) - log(2) - log(3)` does: no digits
+    tell it from zero. Such a claim is met, as it is shown, and the case does not say otherwise.
+    """
+    for claim in claims:
+        try:
             value = _value(claim.of, case)
+        except ChemError:
+            return False
+        try:
             good = {
                 ">": lambda v: v > 0,
                 ">=": lambda v: v >= 0,
                 "==": lambda v: v == 0,
                 "!=": lambda v: v != 0,
             }[claim.kind](value)
-            if not good:
-                return False
-    except ChemError:
-        return False
+        except ChemError:
+            good = isinstance(claim.shown_by, Proof)
+        if not good:
+            return False
     return True
 
 
@@ -3308,6 +3330,36 @@ def _pi_angle() -> Unknown:
 
 pi_angle: Unknown = _pi_angle()
 """The exact angle pi, which may be used with `sin` and `cos` and is not the inexact `pi`."""
+
+
+def exact_log(number: object) -> Unknown:
+    """The exact natural log of an exact number above zero, as a name that a proof can use.
+
+    `log(2)` is a number with digits and a bound on its error, so nothing is shown for every case
+    with it. This is the log itself, with no digits: e to it is the number, and it is in the order
+    of the numbers. So `exact_log(2) / k` is the time in which half is left of what decays at the
+    rate `k`, and `log(x) / exact_log(10)` is the log of `x` to the base ten. `exact_log(1)` is 0.
+
+    It is the name that `log` makes of a formula that comes to this number, so the second checker
+    asks of it what it asks of any log: that the number is shown to be above zero.
+    """
+    if isinstance(number, Unknown):
+        raise ChemError(f"exact_log is for a number, not for {number}: for an unknown, use `log`")
+    value = None if isinstance(number, OwnArithmetic) else as_quantity(number)
+    if value is None:
+        raise ChemError(
+            f"exact_log needs an exact number, such as 2 or Fraction(1, 2), not {number!r}"
+        )
+    if value.ball is not None:
+        raise ChemError(
+            f"exact_log needs an exact number, and {value} is not exact: "
+            "use `log` for a number with a bound on its error"
+        )
+    if any(value.dimension):
+        raise ChemError(f"cannot take log of {value}: its unit is not 1, so divide by a unit")
+    if value.value <= 0:
+        raise ChemError(f"cannot take log of {value}: it must be above zero")
+    return Unknown(constant(value.value), {}, _PLAIN, True, None, True).logarithm()
 
 
 def _listed(values: object, word: str, what: str) -> list[object]:

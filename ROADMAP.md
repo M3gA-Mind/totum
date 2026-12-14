@@ -15,7 +15,7 @@
   runs out, nor does a cup of coffee cool past the room, that the speed of a sliding puck settles at some
   number, how far two nearby motions drift apart (Gronwall's inequality), definite integrals from an
   exhibited antiderivative (also with e to a power, and with a log, a division, or a root between ends where
-  each has a value), e to a power and the log of an unknown (the log only where it is above zero), long proofs whose steps are checked to fit
+  each has a value), e to a power and the log of an unknown (the log only where it is above zero), a half-life with the exact log of 2, long proofs whose steps are checked to fit
   together, and proofs that [take cases](docs/specs/cases.md) at an `if`. The search for a proof [uses signs, what
   is given as equal or as not zero, and squares of sums](docs/specs/every-case.md#what-the-search-finds). Each
   proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover
@@ -81,6 +81,8 @@
   from the raw file of 23andMe or AncestryDNA, never showing a genotype
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
   one base does, amino acids and the mass of a protein, and when two strands of DNA melt
+- a person's genome, from the raw file of 23andMe or AncestryDNA, read against five cited variants
+  with a measured effect on a molecule each; never health
 
 ## Next
 
@@ -90,8 +92,8 @@
 - more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
   measured
 - the rest of astronomy: how galaxies turn, and the first minutes of the universe
-- proofs for every case that need three or more given things multiplied, and exponentials and logarithms of
-  an unknown, which rates, equilibria, and decay are written with
+- proofs for every case that need three or more given things multiplied, and the library's rates,
+  equilibria, and decay written with the exponentials and logarithms of an unknown
 - genetics ([ADR 51](docs/adr/0051-describe-the-chemistry-of-life.md)): the genetic code, and a
   person's genome read for a short list of variants with a measured effect on a molecule
 - more experiments, each named on the map first

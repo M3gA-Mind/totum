@@ -164,7 +164,12 @@ const MODULES: Record<string, () => unknown> = {
 
 /** The checker and the library, as the browser's Python will find them. */
 function checker(): string {
-  const sources = [...files("src/totum", ".py"), ...files("src/lib", SUFFIX)]
+  // Text files that an example reads, such as a made-up genome, go too, so it runs on the site.
+  const sources = [
+    ...files("src/totum", ".py"),
+    ...files("src/lib", SUFFIX),
+    ...files("examples", ".txt"),
+  ]
   return JSON.stringify(
     Object.fromEntries(sources.map((file) => [file, read(file)]))
   )
@@ -180,7 +185,7 @@ function llms(): string {
   if (map < 0) throw new Error("world.md has no '## How to read it' heading")
   return [
     "# Totum\n",
-    "> A simple, agent-friendly programming language to understand our world. Specialized for chemistry, physics, and quantum mechanics.\n",
+    "> A simple programming language to understand our entire world, with the laws of nature built in.\n",
     "Programs are Python files.\n",
     "Check a program with this command:\n",
     "```sh\nuvx totum file.totum.py\n```\n",
