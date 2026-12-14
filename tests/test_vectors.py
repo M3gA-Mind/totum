@@ -1,4 +1,4 @@
-"""Vectors and matrices are scalar formulas, so each claim about them is a scalar claim, proved and checked as one."""
+"""Vectors and matrices are scalar formulas, so each claim about them is proved and checked as one."""
 
 import copy
 import itertools
@@ -217,7 +217,7 @@ def lagrange():
     [
         lambda: dot(u, v) ** 2 >= norm_squared(u) * norm_squared(v),  # Cauchy-Schwarz backwards.
         lambda: dot(u, v) ** 2 < norm_squared(u) * norm_squared(v),  # Strict, and equal for u = v.
-        lambda: dot(u, v) <= norm_squared(u) + norm_squared(v),  # Fails: u = v = (2, 0, 0).
+        lambda: dot(u, v) <= norm_squared(u),  # Fails for u = (1, 0, 0), v = (2, 0, 0).
         lambda: sqrt(norm_squared(u + v)) >= sqrt(norm_squared(u)) + sqrt(norm_squared(v)),
         lambda: sqrt(norm_squared(u + v)) <= sqrt(norm_squared(u)) + sqrt(norm_squared(v)) - 1,
         lambda: norm_squared(u + v) <= norm_squared(u) + norm_squared(v),  # Needs u . v <= 0.
@@ -240,14 +240,15 @@ def test_a_false_claim_has_no_certificate() -> None:
     result = check(
         'from chemlean import *\nu = vector(*[unknown(n) for n in "abc"])\n'
         'v = vector(*[unknown(n) for n in "def"])\n'
-        "@theorem\ndef backwards():\n    return dot(u, v)**2 >= norm_squared(u) * norm_squared(v)\n",
+        "@theorem\ndef backwards():\n"
+        "    return dot(u, v)**2 >= norm_squared(u) * norm_squared(v)\n",
         "vectors.chem.py",
     )
     assert not result.ok
 
 
 def test_numbers_that_break_a_vector_claim_are_found() -> None:
-    assert not (vector(1, 2, 3) == vector(1, 2, 4))
+    assert vector(1, 2, 3) != vector(1, 2, 4)
     assert cross(vector(1, 0, 0), vector(1, 0, 0)) == vector(0, 0, 0)
     assert dot(vector(1, 2, 3), vector(4, 5, 6)) ** 2 < norm_squared(
         vector(1, 2, 3)
@@ -269,7 +270,7 @@ def test_numbers_that_break_a_vector_claim_are_found() -> None:
         lambda: vector(1, 2) * vector(1, 2),
         lambda: vector(1, 2) / vector(1, 2),
         lambda: vector(1, 2) + 1,
-        lambda: vector(1, 2) + (1, 2),
+        lambda: vector(1, 2) + [1, 2],
         lambda: vector(),
         lambda: vector(1.5, 2),
         lambda: vector(True, 2),
