@@ -439,3 +439,32 @@ def test_an_integer_example_has_to_be_a_whole_number() -> None:
     )
     assert not result.ok
     assert "not a whole number" in result.problems[0].message
+
+
+def test_the_checker_refuses_a_wave_of_another_angle() -> None:
+    """Having the same kind is not enough: a sine may stand only for the same sine."""
+    data = written(
+        """
+u = angle("u")
+s = sin(u)
+
+@theorem
+def a_sine_is_at_most_one():
+    return show(s <= 1)
+"""
+    )
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "atoms": [{"name": "v"}, {"sin": [["1", [[0, 1]]]]}],
+            "given": [],
+            "always": [[">=", [["1", []], ["-1", [[1, 1]]]]]],
+            "proofs": [[["use", 0, 0, [None, [["1", [[1, 1]]]], None], [], []]]],
+            "start": [],
+            "throughout": [],
+            "goal": [],
+        }
+    )
+    problems = certificates.check(data).problems
+    assert problems
+    assert "may stand only for itself" in problems[0]
