@@ -74,12 +74,18 @@ Every program in `examples/` does this, and a test fails if the comment differs 
 
 ## The parts of the reference
 
-- [Chemistry](language/chemistry.md): formulas, bonds, ready-made molecules, kinds of reactions, and
-  sequences.
-- [Vocabulary](language/vocabulary.md): every word, with what it returns.
-- [Numbers](language/numbers.md): quantities, error bounds, and exact amplitudes.
-- [Claims](language/claims.md): unit tests with `assert`, and what a passing claim rests on.
-- [Laws, searches, and worlds](language/laws.md): laws and their ranges, reductions, searching, and worlds.
-- [Limits](language/limits.md): what the language does not do.
+Each page below is a part of this reference. Start with the one that matches what you want to do.
+
+- [Chemistry](language/chemistry.md): how to write a formula, a bond, a reaction, and a sequence, and which
+  molecules come ready to use.
+- [Vocabulary](language/vocabulary.md): every word of the language in tables by topic, with what each
+  returns. Look here when you meet a word.
+- [Numbers](language/numbers.md): quantities with units, numbers with a bound on their error, and exact
+  amplitudes made of turns.
+- [Claims](language/claims.md): unit tests with `assert`, and the seven things that a passing claim can rest on.
+- [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction that replaces a simulation,
+  a search for new laws, and a world with a clock.
+- [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that
+  explains each limit.
 
 [Values](values.md) says what kind of value each word gives back.

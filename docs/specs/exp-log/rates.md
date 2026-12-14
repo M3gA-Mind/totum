@@ -4,6 +4,9 @@ description: How exp and log change in a motion, how increases proves bounds fro
 
 # Rates, bounds, and integrals
 
+This page is part of [e to a power and the log of an unknown](../exp-log.md). Read it when you want to prove a bound on e or a log
+from how fast it changes, or to take an integral of one.
+
 `exp` and `log` each have a rate, so everything that works from a rate works with them: `change`, the
 interval claims, and `integral`.
 

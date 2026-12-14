@@ -85,6 +85,14 @@ the library that way, and run each example once, with nothing unfinished and its
 So CI does not run the command, and neither need you. Do not add a job that checks every example a
 second time.
 
+CI splits the tests into four parts, each on its own machine, with `--shard 1/4` to `--shard 4/4`.
+The parts are made as alike in time as `tests/durations.json` says. A file of tests, or a group,
+stays in one part, so that a part checks each library program it needs once. When a test becomes
+much slower or faster, write the times again with `uv run pytest -n 4 --dist loadgroup
+--write-durations`. Old times only make the parts less even: every test still runs in one of them.
+The `library` group cannot be split, so its part takes as long as checking the whole library. That
+is the least that CI takes, so keep the programs of the library quick.
+
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
 rather than copying them. Pages for laws and theorems are made from their names and docstrings.
 Programs on the site are checked in the browser by Totum itself, on Pyodide. The build writes

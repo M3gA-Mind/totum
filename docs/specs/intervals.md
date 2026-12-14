@@ -90,6 +90,14 @@ its proof of the rate is the claim at level `j + 1`, at `u`. At level `n` the ra
 is the bound that has to be shown. With `B_j + E_j`, the same gives the other side. The claim at level 0, at
 `b`, is the bound. This is the integral form of the remainder, without an integral.
 
+## The parts
+
+- [Waves, roots, and quotients](intervals/waves-roots-quotients.md): how a formula with a sine, a cosine, a root, or a
+  division is taken, and why each has to have a value between the ends. It also has `along_segment`, for several
+  unknowns.
+- [E to a power and logs](intervals/e-and-log.md): how `exp` and `log` are taken, and how the laws of e and log
+  follow from their rates.
+
 ## What it does not do
 
 - **It takes only what has a rate.** That is a polynomial, waves, roots, quotients, `exp`, and `log`, with a proof

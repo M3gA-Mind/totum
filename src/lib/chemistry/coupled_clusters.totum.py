@@ -215,6 +215,7 @@ class Clusters:
         gaps = [a - i for a in level[self.full :] for i in level[: self.full]]
         if min(gaps) <= 0:
             raise ChemError("an empty orbital is below a full one, so this is no fair start")
+        both = [gap + other for gap in gaps for other in gaps]
 
         tried, changes = [], []
         for _ in range(rounds):
@@ -226,7 +227,6 @@ class Clusters:
 
             # Change each amount by its error over the cost of its move.
             step = [-x * _ONE // gap for x, gap in zip(one.entries, gaps, strict=True)]
-            both = [gap + other for gap in gaps for other in gaps]
             step += [-x * _ONE // gap for x, gap in zip(two.entries, both, strict=True)]
 
             # Keep the last 6 tries and their changes, and go on from the best
@@ -625,3 +625,19 @@ def what_makes_no_sense_is_refused():
             continue
         return False
     return True
+
+
+@theorem
+def far_molecules_are_found_without_their_pushes():
+    """The same two molecules of water, with the pushes that Schwarz puts under 10^-8 left out.
+
+    Most blocks of pushes are never worked out, as the molecules are 200 Bohr radii apart. The
+    energy is the same to within the bounds of both, and the bound is below 10^-7 hartrees.
+    """
+    here = _water.atoms
+    atoms = here + [(atom, (x, y + 200, z)) for atom, (x, y, z) in here]
+    whole = Clusters(_orbitals.Molecule(atoms))
+    screened = Clusters(_orbitals.Molecule(atoms, screen=exact("1e-8")))
+    return abs(
+        whole.energy.value - screened.energy.value
+    ) <= whole.energy.error + screened.energy.error and screened.energy.error < exact("1e-7")

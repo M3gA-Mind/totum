@@ -34,7 +34,8 @@
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
 - molecules up to naphthalene from the density of their electrons (density functional theory), and
-  the gas of electrons behind it
+  the gas of electrons behind it; orbitals alone up to anthracene, with the small pushes left out
+  and counted in the bound
 - the weak attraction between molecules, from two hydrogen atoms with a proven bound, to three atoms
   at once, to pairs of molecules from the density of their electrons
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding

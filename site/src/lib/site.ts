@@ -10,12 +10,23 @@ export function to(path: string): string {
   return import.meta.env.BASE_URL + path.replace(/^\//, "")
 }
 
-export type NavItem = { title: string; href: string }
+export type NavItem = {
+  title: string
+  href: string
+  /** The pages it was split into, which the menu shows while one of them is open. */
+  parts?: NavItem[]
+}
 
-const page = (title: string, path: string): NavItem => ({
-  title,
-  href: to(path),
-})
+/** A page of the site, with the parts of the document there, if it was split. */
+function page(title: string, path: string): NavItem {
+  const parts = repository.documents
+    .find((document) => document.path === path)
+    ?.parts.map((part) => {
+      const document = repository.documents.find((d) => d.path === part)
+      return { title: document?.title ?? part, href: to(part) }
+    })
+  return { title, href: to(path), ...(parts?.length ? { parts } : {}) }
+}
 
 export const SECTIONS: { title: string; items: NavItem[] }[] = [
   {

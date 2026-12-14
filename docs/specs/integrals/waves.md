@@ -4,6 +4,9 @@ description: How abs_wave_integral integrates a polynomial times the size of a s
 
 # The size of a wave: abs_wave_integral
 
+This page is part of [definite integrals](../integrals.md). Read it when an integral has the size of a sine or
+cosine in it, such as the area under `|sin t|`. It covers `abs_wave_integral`, in closed form and as a window.
+
 [`integral`](../integrals.md) is of a polynomial, so it has no `|sin t|`. A separate rule takes the integral of
 `factor * |sin t|` or `factor * |cos t|`, where `factor` is a polynomial in `sin t`, `cos t`, and fixed
 ordinary unknowns:
@@ -88,13 +91,13 @@ on part of a turn. A window has no value, and does not move with its ends or wit
 
 ## What it does not do
 
-- **A sign-split integral has no `t` in its factor or `F`,** no other angle, and no wave of a sum. It does
+- A sign-split integral has no `t` in its factor or `F`, no other angle, and no wave of a sum. It does
   not split at a symbolic zero, so a symbolic end needs the closed form above. A symbolic end for `|sin|`
   alone, whose `F = -cos` is not zero where the sine is, has no value. Only a window may have it.
-- **`whole_turn(1)` and `2 * pi_angle` are two atoms.** The language does not show them equal, so the
+- `whole_turn(1)` and `2 * pi_angle` are two atoms. The language does not show them equal, so the
   integral from 0 to one and the integral from 0 to the other are different atoms. Pick one for a whole
   program, and use it in the orders of a window too.
-- **The value is not kept under a change of `F`.** A constant added to `F` gives the same integrand, but not
+- The value is not kept under a change of `F`. A constant added to `F` gives the same integrand, but not
   the closed form, as it makes `|wave| * R` jump at a zero. The checker refuses it.
 
 ## The five nearest parents

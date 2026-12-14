@@ -12,6 +12,7 @@ Classical motion for things much slower than light, plus relativistic energy and
 | [`moving_bodies`](moving_bodies.totum.py) | Bodies in a world with a clock: each rule adds one push, and the pushes give where they are at any time, forwards or backwards. An estimate, as the clock moves in ticks. |
 | [`orbits`](orbits.totum.py) | Orbits of a light body around a heavy one: Kepler's third law and equal areas. |
 | [`oscillations`](oscillations.totum.py) | Springs and pendulums without friction: the small-pendulum period and where it stops holding. |
+| [`rubbing`](rubbing.totum.py) | Dry friction, and swings with drag: when a block slides, the three kinds of damping and Q, the steady swing under a push, resonance, its lag and its width. Two measured pairs of metals. |
 | [`relativity`](relativity.totum.py) | Energy and momentum at any speed, without gravity: how they fit together, and where Newton falls short. |
 | [`turning_bodies`](turning_bodies.totum.py) | A body's moment of inertia is its pieces added up, and it fixes torque, rolling, the precession of a fast top, the fictitious forces of a turning frame, and the turn of the Earth's flattening, axis, and Foucault pendulums. |
 | [`waves`](waves.totum.py) | Waves go at a speed the medium fixes: strings, sound in gases and liquids, the Doppler shift and Mach cone, and water waves in shallow and deep limits. |

@@ -19,6 +19,7 @@ program and fails if that comment is out of date.
 | [`by_cases.totum.py`](by_cases.totum.py) | Proofs with an `if` on unknown numbers: a rope that only pulls, the larger of two lengths, and a push forwards or backwards. Each is shown on every path. |
 | [`carbon_monoxide_and_steam.totum.py`](carbon_monoxide_and_steam.totum.py) | A reaction that average bonds get wrong, worked out from electrons. Takes several minutes. |
 | [`combustion.totum.py`](combustion.totum.py) | Burning methane. Check this with `uv run totum examples/combustion.totum.py`. |
+| [`anthracene.totum.py`](anthracene.totum.py) | Anthracene, with 66 outer electrons, from its nuclei and electrons: pushes that are certain to be small are left out, and the bound grows to cover them. Takes about a minute and a half. |
 | [`benzene.totum.py`](benzene.totum.py) | How much stronger benzene is than its bonds, from its nuclei and electrons. Takes about a minute. |
 | [`bouncing_ball.totum.py`](bouncing_ball.totum.py) | A ball that bounces is never above where it was dropped: a proof through every flight and every bounce. |
 | [`bounces_add_up.totum.py`](bounces_add_up.totum.py) | A ball that bounces for ever travels a finite way: three inductions, one resting on the other two, for every bounce. |

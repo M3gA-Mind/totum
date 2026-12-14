@@ -4,6 +4,9 @@ description: Show that something comes true in the end with happens, or that a f
 
 # What happens in the end
 
+This page is part of [proofs for every case](../every-case.md). Read it when you want to show that something comes true after some time, such as two bodies meeting, or that a
+quantity comes as near as you like to one number.
+
 `lasts` says that something stays true. `happens` says that something comes true. Here two bodies close in on
 each other at a speed `v` that nobody knows, but that is at least `w`:
 
@@ -24,6 +27,8 @@ def they_meet():
         throughout=[speed <= -least],
     )
 ```
+
+## What `happens` needs
 
 `counts_down` is a formula of your choice. While the goal is not met, it has to be at least zero and to fall at a
 rate of at least `by`, which is fixed and above zero. So if the motion goes on for longer than
@@ -77,6 +82,8 @@ that only rises, give `never_above`, and everything is the other way round.
 `joined` can then use `w` like any number that is fixed. With `given(w > 0)`, a theorem with `happens` and `by=w`
 shows that the puck passes every mark.
 [`sliding_puck.totum.py`](../../../examples/sliding_puck.totum.py) has that proof.
+
+## What to know about the number it settles at
 
 - `w` is one number, and not any number. So it is an unknown of its own, without a bound, and neither it nor
   the margin may be in the formula, the rates, or what is assumed. In one theorem it cannot stand for where

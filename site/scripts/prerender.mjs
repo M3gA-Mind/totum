@@ -12,7 +12,7 @@ const { homepage } = JSON.parse(
 )
 const site = homepage.replace(/\/$/, "")
 
-const { pages } = await import(resolve(root, "dist-ssr/entry-server.js"))
+const { pages, moved } = await import(resolve(root, "dist-ssr/entry-server.js"))
 const template = readFileSync(resolve(dist, "index.html"), "utf8")
 
 const escape = (text) =>
@@ -104,6 +104,30 @@ for (const { path, title, render } of pages.filter(
   )
 }
 
+// A page that moved leaves a note at its old address that sends the reader on, with the part of
+// the page they asked for. It is not listed, so search engines keep only the new address.
+for (const { from, to } of moved) {
+  const there = `${site}${to}`
+  write(
+    `${from}index.html`,
+    `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Moved to ${escape(there)}</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="${escape(there)}" />
+    <meta http-equiv="refresh" content="0; url=${escape(there)}" />
+    <script>location.replace(${JSON.stringify(there)} + location.hash)</script>
+  </head>
+  <body><p>This page is now at <a href="${escape(there)}">${escape(there)}</a>.</p></body>
+</html>
+`
+  )
+}
+
 write("/sitemap.txt", listed.map(({ path }) => `${site}${path}\n`).join(""))
 rmSync(resolve(root, "dist-ssr"), { recursive: true })
-console.log(`wrote ${pages.length} pages and ${listed.length} cards`)
+console.log(
+  `wrote ${pages.length} pages, ${listed.length} cards, and ${moved.length} notes for moved pages`
+)

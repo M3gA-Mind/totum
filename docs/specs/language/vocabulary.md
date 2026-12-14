@@ -1,14 +1,30 @@
 ---
-description: Every word a program is given, in one table, with what each returns.
+description: Every word a program is given, in tables by topic, with what each returns.
 ---
 
 # Vocabulary
 
-## Vocabulary
+This page is the dictionary of the language. Look here when you meet a word, or when you want to know what a
+program may say. It is part of [the language reference](../language.md).
 
-Every word a program is given, with what it returns. A function that takes a substance or mixture also
-takes a formula or drawing, as in `mass(H * 2 + O)`. [Values](../values.md) says what kind each result is,
-and what can be read from it.
+A function that takes a substance or mixture also takes a formula or drawing, as in `mass(H * 2 + O)`.
+[Values](../values.md) says what kind each result is, and what can be read from it.
+
+Here a few words together, from chemistry and from numbers:
+
+```python totum
+@theorem
+def burning_methane_keeps_its_carbon():
+    """The carbon of methane is all in the carbon dioxide, and water weighs 18.015."""
+    burn = balance(methane + oxygen >> carbon_dioxide + water)
+    return count(C, burn.reactants) == count(C, burn.products) and mass(water) == exact("18.015")
+```
+
+The tables below hold every word, grouped by what it is for.
+
+## Chemistry
+
+Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how to write them.
 
 | Name | Result |
 | --- | --- |
@@ -32,10 +48,51 @@ and what can be read from it.
 | `mechanism(sites, *arrows)` | a kind of reaction; call it with molecules for all it can do to them |
 | `simulate(reactions, start, steps)` | the mixture after up to `steps` firings |
 | `describe(x)` | a printable summary |
+
+A reaction also has `.reactants`, `.products`, and `.reverse()`.
+
+## Numbers, units, and errors
+
+Exact numbers, numbers with a unit, and numbers with a bound on their error. See [numbers](numbers.md).
+
+| Name | Result |
+| --- | --- |
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
+| `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |
+| `measured(text, source)` | a measured number, such as `measured("9.1093837139(28)e-31 kg", "CODATA 2022")` |
+| `agrees(x, y)` | whether two quantities could be equal, given their errors |
+| `agrees(x, y, within=z)` | the same, if their errors together are at most `z` |
+| `with digits(n):` | keeps `n` digits of inexact numbers, from 48 to 3000, instead of 48 |
+| `sqrt(x)` | square root; also of a quantity whose unit is a square |
+
+## Waves, powers, e, and log
+
+Functions of a number or of an unknown, from `exp` and `log` to the sine and cosine of an exact angle.
+
+| Name | Result |
+| --- | --- |
+| `exp(x)`, `log(x)` | e to a power, and the natural logarithm. Of an unknown, `exp(x)` has any `x` without a unit, and `log(x)` is made only where `x > 0` is shown: [exp and log of an unknown](../exp-log.md) |
+| `x ** y` | a power. A whole number as the power is the product. Of an unknown, a half is `sqrt`, and any other power is `exp(y * log(x))`, for a base that is shown above zero: [a power that is not a whole number](../exp-log/powers.md) |
+| `exact_log(n)` | the natural logarithm of an exact number above zero, with no digits, for proofs: `exact_log(2) / k` is a half-life. `log(2)` has digits and a bound: [the log of a number](../exp-log/exact-log.md) |
+| `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
+
+## Claims and proofs
+
+The plainest claims, and the words that begin a proof for every case. See [claims](claims.md) and [proofs for every case](../every-case.md).
+
+| Name | Result |
+| --- | --- |
+| `assert x == y` | checks one line, without a name |
 | `@theorem` | checks that a function returns `True`; call it inside another claim to use it there |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](../sorry.md) |
 | `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `hits(level, rates, rising_by, clock, deadline)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `lift_angle(x, z, rates, theta, throughout)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)`, `geometric_sum(ratio, first)`, `power_series_tail(point, size, shrink, majorant, coefficient, power, power_size)` | proofs [for every case](../every-case.md), and after any number of steps; `hits` shows a [first hit](../first-hits.md), and by when; an `if` on unknowns [takes cases](../cases.md) |
+
+## Intervals, integrals, vectors, and finite sets
+
+Claims about how a formula changes between two points, about the sum of a change, and about a few small kinds of value. See [intervals](../intervals.md) and [integrals](../integrals.md).
+
+| Name | Result |
+| --- | --- |
 | `increases(F, by=u, start=a, end=b)`, `mean_value(f, by=u, start=a, end=b, lower=m, upper=M)`, `taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` | claims that a formula does not fall on an interval, the [mean value theorem](../intervals.md) as an inequality, and the Taylor remainder bound; the formula is a polynomial, or has waves, roots, division, `exp`, and `log` in it where each has a value between the ends; the bound on the derivative is shown for a `u` between the ends, not taken |
 | `along_segment(f, [x, y], [a, b], [c, d], by=t)` | `f` at the point `(a, b) + t * ((c, d) - (a, b))`, as a formula of `t`, so that `increases`, `mean_value`, and `taylor_bound` from 0 to 1 are about `f` between two points |
 | `vector(x, y, z)`, `matrix([a, b], [c, d])`, `dot(u, v)`, `cross(u, v)`, `norm_squared(u)`, `det(m)`, `transpose(m)`, `m @ v` | [fixed-size vectors and matrices](../vectors.md), written out as the scalar formulas they stand for |
@@ -43,34 +100,56 @@ and what can be read from it.
 | `by_parts(u, v, rates, by=x, start=a, end=b, at_start=[(e, e_a)], at_end=[(e, e_b)])` | integration by parts: the open integral of `u v'` and the integral of `u' v`, whose value is `[u v]` at the ends less the first; see [integrals](../integrals/by-parts.md) |
 | `abs_wave_integral(F, rates, by=t, wave=sin(t), start=a, end=b, factor=P)` | the integral of `P * \|sin t\|` or `P * \|cos t\|`, split where the wave changes sign, with `F` changing at `P * wave`; `F=None` gives a window with no value, bounded by another by [the window rule](../integrals/waves.md) |
 | `least(a, b, c)`, `greatest(a, b, c)` | the least, or the greatest, of finitely many written-out polynomials in unknowns: a number that is one of them and not above (or below) any of them, as in [finite sets](../finite-sets.md); only for claims about numbers |
+
+## Following motions and searching for what lasts
+
+Words that look for what a motion keeps, or follow a motion from a box. See [finding what lasts](../discovery.md).
+
+| Name | Result |
+| --- | --- |
 | `kept(rates)`, `rising(rates, during)`, `reasons(rates, always, start)` | [searches](../discovery.md) for what a motion never changes, and for why something lasts |
 | `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](../orbits.md) every motion from a box to a goal, with a bound on each error; `reaches` shows it, while `arrival` only gives the bounds, which show nothing until they are passed to `reaches` |
 | `encloses(rates, start, time, goal, always)`, `enclosure(rates, start, time, of)` | [holds](../flows.md) the one motion from an exact start in boxes for a stretch of time, with that it exists and is the only one; `enclosure` only gives the bounds |
 | `comes_back(theorem, rates, clock)` | [shows](../rounds.md) that a motion goes round for ever, from a theorem that it is back exactly where it began at a later moment |
-| `assert x == y` | checks one line, without a name |
-| `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |
-| `measured(text, source)` | a measured number, such as `measured("9.1093837139(28)e-31 kg", "CODATA 2022")` |
-| `agrees(x, y)` | whether two quantities could be equal, given their errors |
-| `agrees(x, y, within=z)` | the same, if their errors together are at most `z` |
-| `with digits(n):` | keeps `n` digits of inexact numbers, from 48 to 3000, instead of 48 |
-| `sqrt(x)` | square root; also of a quantity whose unit is a square |
-| `exp(x)`, `log(x)` | e to a power, and the natural logarithm. Of an unknown, `exp(x)` has any `x` without a unit, and `log(x)` is made only where `x > 0` is shown: [exp and log of an unknown](../exp-log.md) |
-| `x ** y` | a power. A whole number as the power is the product. Of an unknown, a half is `sqrt`, and any other power is `exp(y * log(x))`, for a base that is shown above zero: [a power that is not a whole number](../exp-log/powers.md) |
-| `exact_log(n)` | the natural logarithm of an exact number above zero, with no digits, for proofs: `exact_log(2) / k` is a half-life. `log(2)` has digits and a bound: [the log of a number](../exp-log/exact-log.md) |
-| `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
-| `@main` | marks the function that the program starts from |
+
+## Laws and reductions
+
+Words that state a rule of nature, and a formula that replaces a simulation. See [laws, searches, and worlds](laws.md).
+
+| Name | Result |
+| --- | --- |
 | `@law` | states a rule of nature; call it with a concrete case to test it |
 | `@law(when=range)` | the same, for a law whose range can be computed |
 | `@reduction(of=raw, tried=cases, within=share)` | states a formula that replaces a simulation, after comparing the two |
 | `thing(name, ...)` | something that exists, with its properties, which nobody can change later: `thing("photon", charge=0, spin=1)` |
+
+## Amplitudes and chance
+
+Complex quantum amplitudes, and random outcomes that repeat. See [exact amplitudes](numbers.md#exact-amplitudes).
+
+| Name | Result |
+| --- | --- |
 | `amplitude(re, im)` | a complex quantum amplitude, with `.probability` and `.conjugate` |
 | `phase(angle)` | the amplitude of size one at an angle in radians |
 | `turn(share)` | the exact amplitude of size one at a share of a whole turn: `turn(1 / 4)` is i |
 | `sample(chances, n, seed)` | `n` random outcomes, the same every time for one seed |
+
+## Worlds and records of a search
+
+Things with a clock and rules, and the record of a search. See [worlds](../worlds.md) and [records](../records.md).
+
+| Name | Result |
+| --- | --- |
 | `world(tick)` | an empty world with a clock, which ticks in 1 ms unless told otherwise |
 | `@rule`, `@rule(reverses=True)` | says how fast things in a world change |
 | `@question(holds=claims, fails=claims)` | lists cases that judge the guesses of a search, once it gives the known answers |
 | `record(question, file)` | keeps every guess of a search, and what became of it |
-| `use(name)` | checks another program and returns what it defines |
 
-A reaction also has `.reactants`, `.products`, and `.reverse()`.
+## Programs
+
+The words that start a program, and that build one program on another.
+
+| Name | Result |
+| --- | --- |
+| `@main` | marks the function that the program starts from |
+| `use(name)` | checks another program and returns what it defines |

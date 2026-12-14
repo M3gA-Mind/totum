@@ -4,7 +4,22 @@ description: Draw a molecule, write a reaction, and use the common molecules tha
 
 # Chemistry
 
+This page shows how to write a molecule, a reaction, and the bonds between atoms, and which common molecules
+come ready to use. Read it first if you want to check a reaction or a structure. It is part of
+[the language reference](../language.md).
+
 Chemistry is built from variables. Every element is one, named by its symbol, so a typo is an undefined name.
+Here is the shortest useful program, which balances and weighs without any bonds:
+
+```python totum
+@theorem
+def methane_burns_without_loss():
+    """Mass is kept when methane burns."""
+    burn = reaction(
+        molecule(C + H * 4) + 2 * molecule(O * 2) >> molecule(C + O * 2) + 2 * molecule(H * 2 + O)
+    )
+    return mass(burn.reactants) == mass(burn.products)
+```
 
 ## Formulas and substances
 
@@ -81,6 +96,7 @@ has many SMILES, so compare molecules, not their text.
 ## Kinds of reactions
 
 A [`mechanism`](../mechanisms.md) says which atoms react and where their electrons go. It finds the products.
+The words are `site`, `arrow`, and `mechanism`, in [the vocabulary](vocabulary.md#chemistry).
 
 ## Ready-made molecules
 
