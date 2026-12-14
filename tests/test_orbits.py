@@ -26,6 +26,7 @@ from totum.witness import Book
 x, v, t, x0 = (unknown(name) for name in ("x", "v", "t", "x0"))
 SPRING = [(x, v), (v, -x)]
 PI = Fraction("3.14159265358979323846264338327950288419716939937510")
+COS_OF_1 = Fraction("0.54030230586813971740093660744297660373231042061792")
 HEAD = """
 from totum import *
 x, v, t, x0 = (unknown(name) for name in ("x", "v", "t", "x0"))
@@ -222,6 +223,9 @@ def test_it_is_only_of_use_for_what_starts_in_its_box() -> None:
         ('reaches(SPRING, [x == 1, v == 0], x < 0, within=quantity("1 s"))', "another unit"),
         ("reaches(SPRING, [x == 1, v == 0], x < 0, within=2, digits=0)", "`digits` is"),
         ("reaches(SPRING, [x == 1, v == 0], x < 0, within=2, bends=0)", "`bends` is"),
+        ("reaches(SPRING, [x == 1, v == 0], x < 0, within=2, steps=0)", "`steps` is"),
+        ("reaches(SPRING, [x == 1, v == 0], x < 0, within=2, steps=100001)", "from 1 to 100000"),
+        ("arrival(SPRING, [x == 1, v == 0], x < 0, within=2, steps='many')", "`steps` is"),
         ("arrival(SPRING, [x == 1, v == 0], x < 0, within=2, of=['x'])", "`of` takes formulas"),
     ],
 )
@@ -238,6 +242,76 @@ def test_does_not_follow_through_a_collision() -> None:
     """Something let go falls onto a sun in the time 1.11, and has no place after that."""
     claim = "reaches([(x, v), (v, -1 / x**2), (t, 1)], [x == 1, v == 0, t == 0], t == 2, within=3)"
     assert "lost track of the motions after 1.1" in problem(claim, "x > 0")
+
+
+# --- For how long. ---
+
+STIFF = "[(x, v), (v, -2 * x**3), (t, 1)], [x == 1, v == 0, t == 0]"
+DECAY = "[(x, -x), (t, 1)], [x == 1, t == 0]"
+
+
+def test_follows_for_more_than_two_thousand_steps() -> None:
+    """It once stopped after 2000 steps, whatever the motion, and said that it had lost track."""
+    result = ran(f"reaches({DECAY}, [t == 1500, x < exact('0.01')], within=1501, digits=1)")
+    data = written(result)
+    assert len(data["statements"][0]["steps"]) > 2000
+    assert not certificates.check(data).problems
+
+
+def test_says_that_it_ran_out_of_steps_and_how_many_it_needs() -> None:
+    found = problem(f"reaches({STIFF}, t == 20, within=21, steps=50)")
+    assert found.startswith("ran out of steps after 8.") and "lost track" not in found
+    assert "50 steps were taken" in found
+    assert "all of `within` takes about 130 steps: ask for more with `steps=130`" in found
+    assert ran(f"reaches({STIFF}, t == 20, within=21, steps=130)").ok
+
+
+def test_a_step_that_meets_the_goal_is_not_one_too_many() -> None:
+    claim = "reaches(SPRING, [x == 1, v == 0], x < 0, within=2, steps={})"
+    steps = len(written(ran(claim.format(10000)))["statements"][0]["steps"])
+    assert ran(claim.format(steps)).ok
+    assert "ran out of steps" in problem(claim.format(steps - 1))
+
+
+def test_more_steps_than_can_be_asked_for_says_to_look_for_a_shorter_time() -> None:
+    found = problem(f"reaches({STIFF}, t == 20, within=10**6, steps=50)")
+    assert "steps, which is more than the 100000 that `steps` can be: lower `within`" in found
+
+
+def test_says_what_was_missed_when_it_runs_out_of_steps() -> None:
+    claim = f"reaches({STIFF}, [t == 2, x > 5], within=21, steps=50)"
+    assert "The equality came true before" in problem(claim)
+
+
+def test_arrival_takes_steps_too() -> None:
+    with pytest.raises(ChemError, match="ran out of steps"):
+        arrival([*SPRING, (t, 1)], [x == 1, v == 0, t == 0], t == 20, within=21, steps=5)
+
+
+def test_a_long_time_to_look_does_not_make_the_first_steps_too_short() -> None:
+    """A step had to be longer than `within` / 65536, so a goal close by was lost at once."""
+    for within in (2, 10**6):
+        found = arrival([*SPRING, (t, 1)], [x == 1, v == 0, t == 0], t == 1, within=within, of=[x])
+        low, high = between(found)
+        assert low < COS_OF_1 < high
+        assert high - low < Fraction(1, 10**12)
+
+
+def test_a_last_step_that_ends_with_the_time_is_not_a_lost_motion(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The time may end just after a step. What is left is short, but not as before a collision."""
+    monkeypatch.setattr("totum.orbits._short", lambda _: Fraction(1, 8))  # Each step tries that.
+    within = 1 + Fraction(1, 10**9)
+    with pytest.raises(ChemError, match="did not surely come true within the time"):
+        arrival(SPRING, [x == 1, v == 0], x == 5, within=within)
+
+
+def test_steps_that_get_shorter_without_an_end_are_still_lost() -> None:
+    """x = 1 / (1 - t) has no value from t = 1 on, however long one looks."""
+    claim = "reaches([(x, x**2), (t, 1)], [x == 1, t == 0], t == 2, within={}, steps=100000)"
+    for within in ("3", "10**6"):
+        assert "lost track of the motions after 1 of the time" in problem(claim.format(within))
 
 
 def test_an_unknown_that_is_only_in_the_rates_needs_numbers_too() -> None:

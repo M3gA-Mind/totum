@@ -8,21 +8,34 @@ ones, and everything it compares is checked. Code outside the program, such as P
 
 import ast
 from fractions import Fraction
+from math import gcd
 from typing import Any
 
 from totum.errors import ChemError
+from totum.units import Quantity, _coprime
 
 _ROUNDED = (float, complex)
 """A tuple, because `isinstance` is much slower with `float | complex`, and runs very often."""
 _NUMBERS = (int, Fraction, float, complex)
 """What Python itself raises a fraction to."""
-_PLAIN = {int, bool, str, Fraction, type(None)}
+_PLAIN = {int, bool, str, Fraction, Quantity, type(None)}
 """What most values in a comparison are. Nothing in here can be a float or hold one."""
 _COLLECTIONS = {list, tuple, set, frozenset, dict}
 
 
 def divide(a: Any, b: Any) -> Any:
     """`a / b`, as a fraction if both are whole numbers."""
+    kind = type(a)
+    if kind is Quantity or kind is Fraction:
+        return a / b
+    if kind is int and type(b) is int:
+        if b == 0:
+            raise ChemError("division by zero")
+        # What `Fraction(a, b)` does, without its checks of what kind of number each is.
+        common = gcd(a, b)
+        if b < 0:
+            common = -common
+        return _coprime(a // common, b // common)
     if isinstance(a, int) and isinstance(b, int):
         if b == 0:
             raise ChemError("division by zero")
@@ -32,6 +45,11 @@ def divide(a: Any, b: Any) -> Any:
 
 def power(a: Any, b: Any) -> Any:
     """`a ** b`, as a fraction if `a` is a whole number and `b` is a negative one."""
+    if type(b) is int:
+        # The most common powers, which are exact without any of the checks below.
+        kind = type(a)
+        if kind is Quantity or kind is Fraction or (kind is int and b >= 0):
+            return a**b
     if isinstance(a, int) and isinstance(b, int) and b < 0:
         if a == 0:
             raise ChemError("division by zero")

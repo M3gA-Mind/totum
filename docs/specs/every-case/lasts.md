@@ -4,6 +4,9 @@ description: Show that a fact about a moving thing stays true for ever, with las
 
 # What lasts
 
+This page is part of [proofs for every case](../every-case.md). Read it when you want to show that a fact about a moving thing, such as a body above the ground or a
+concentration in a flask, stays true at every later time.
+
 `lasts` shows that a fact stays true while things move, when nobody has a formula for the path. This is a body
 that goes straight up from a planet, at a speed whose square is above `2 G M / R` by at least `c`:
 
@@ -30,6 +33,8 @@ def it_never_comes_back():
 It shows two things. While all of `always` is true, nothing in `never_falls` falls. And if the claims in `always`
 were only just true, `never_falls` would make them true with room to spare. So there is no first moment at
 which one fails. All of them have to be true at the start, which you check in a case of your own.
+
+## What is assumed
 
 What is given about something that moves is not used, and neither is what it is `above`, as both may hold only
 at the start. A fact of nature that holds at every moment, such as a bound on a force, goes in
@@ -65,6 +70,8 @@ def a_ball_never_rises_above_where_it_was_dropped():
             so=[height <= top],
         )
 ```
+
+## What an event does
 
 The motion is a row of flights. In a flight the unknowns change at their rates. Between two flights one event
 happens, and the next flight starts from what the event makes of the last state. For each event, `lasts` shows one

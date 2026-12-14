@@ -36,6 +36,8 @@ code.
 | `two_body_period` | `orbits` | Let two bodies pull on each other, step by step, and time them from closest to furthest. | 0.0001 | The eccentricity is at most 0.9, and the orbit is over 1000 times larger than pull / c^2. |
 | `vibration_period` | `oscillations` | Join two bodies by a spring, stretch it by a tenth, let go, and time a quarter swing. | 1e-05 | Always. |
 | `pendulum_period` | `oscillations` | Let go of the bob and follow it along its arc, step by step, until it hangs straight down. | 1e-05 | The pendulum swings to each side, by less than half a turn. |
+| `spring_energy_at_turn` | `rubbing` | Let go of a mass on a spring, pulled out by `reach` and held back by drag, and follow it step by step until its speed has changed sign `turns` times, and give the energy of the spring. | 1e-06 | The damping is above zero and below the critical value, and the mass turns back between one and ten times. |
+| `steady_amplitude` | `rubbing` | Push a mass on a spring from rest, step by step, and read how far it swings once the start has faded. | 1e-05 | The damping is from a tenth of sqrt(m k) up to the critical value, so that Q is from 1/2 to 10, and the push is from half to twice the natural frequency. |
 | `mass_of_trapped_energy` | `relativity` | Push a box with a pulse of light bouncing in it, and see how hard it resists. | 1e-06 | The box picks up less than a millionth of light speed while light crosses it. |
 | `level_around_nucleus` | `schrodinger` | Find the energy at which a wave around a nucleus fades away instead of growing. | 0.002 | The numbers are whole, with protons from 1 up and n > l >= 0. |
 | `chance_to_stay` | `time_evolution` | Follow one level that is linked to each of 81 others, by Schroedinger's equation. | 0.03 | At most two lifetimes, below pi / spacing, and over 20 / width; the width is 20 rates. |
@@ -106,6 +108,7 @@ code.
 | `lopsided_stretch` | `waves_of_atoms` | Two atoms joined by a bond that pushes back harder than it pulls, followed for a half swing. | 0.015 | The lopsided part of the pull at the release point is between a ten-thousandth and a tenth of the spring's. |
 | `plasma_period` | `plasma` | Six sheets of electrons among ions that stay still are pulled back, let go, and followed. | 0.0001 | The density is above zero. |
 | `hard_ball_tan_shift` | `scattering` | Start at the surface of a hard ball, where the wave is zero, and step the radial equation. | 1e-05 | The orbital is from 0 to 6, the ball is not too small for the steps (k a is at least a third of the orbital number), and tan(delta) is not nearly 0 or infinite: past k a = orbital + 1 the free waves j and n must both be above 1/20 in size. |
+| `well_depth` | `nuclear_force` | Step the radial equation through the well, and change the depth until the wave fits. | 1e-05 | The radius, binding energy and mass are above zero, and kappa R is at most 1. |
 | `square_well_tan_shift` | `scattering` | Step the radial equation of an s-wave through a square well, and then out of it. | 1e-05 | The steps can follow the well: k a is below 3 and K a is below 6, with K^2 = k^2 + k0^2. |
 | `critical_temperature` | `cold_atoms` | Warm a trap until its excited levels hold all the atoms, and give that temperature. | 0.04 | There are from ten thousand to a hundred million atoms, so that levels lie close enough for a smooth sum, and the sum over levels is short enough to run. |
 | `larmor_power` | `radiating_charges` | Fly 1 km out and add up the flow of energy through 128 patches of equal solid angle. | 0.005 | The charge moves at under a fortieth of the speed of light. |
@@ -131,6 +134,8 @@ code.
 | `kinetic_ratio` | `competing_products` | Follow a start A that turns to B and to C, each way able to go back, in steps of time. | 0.05 | Time is above zero, under a twenty-fifth of the life of the faster way back, at least a millionth of the start has gone to each product, and the raw run takes at most 20,000 steps. |
 | `thermodynamic_ratio` | `competing_products` | Follow a start A that turns to B and to C, each way able to go back, in steps of time. | 0.0001 | Time is above zero, over twenty lives of the slowest of the four rates, and the raw run takes at most 20,000 steps. |
 | `curtin_hammett_ratio` | `competing_products` | Follow forms F and G that swap, and each turn to its own product, until all has reacted. | 0.02 | The temperature is above zero, each form swaps out 100 times as fast as it reacts, and the raw run takes at most 20,000 steps. |
+| `ideal_chain_squared` | `polymers` | Take every walk of N steps of length b on a cubic lattice, and average its squared length. | 0 | Always. |
+| `entropic_pull` | `polymers` | Count the shapes of a chain on a line at two lengths, and read the pull from the loss. | 0.02 | The chain is stretched to less than a quarter of its full length, N b. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw
@@ -151,6 +156,7 @@ checks that the library tries every law here both inside its range and outside i
 | `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
+| `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
 | `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
 | `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
 | `decay_goes_downhill` | `decay` | This way to decay was measured, and so were the masses before and after. |
@@ -175,6 +181,8 @@ checks that the library tries every law here both inside its range and outside i
 | `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
 | `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
+| `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
+| `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |
 | `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
 | `matches_simulation` | `electron_gas` | The spacing is at most 100 Bohr radii. At about that, electrons settle into a crystal. |
@@ -189,6 +197,9 @@ checks that the library tries every law here both inside its range and outside i
 | `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
 | `energy_of_motion` | `mechanics` | The speed is below a tenth of the speed of light. |
 | `small_pendulum` | `oscillations` | The pendulum swings less than 0.1 radians, about 6 degrees, to each side. |
+| `static_friction` | `rubbing` | The surfaces do not slide on each other. |
+| `kinetic_friction` | `rubbing` | The surfaces slide on each other, at any speed above zero. |
+| `resonance_peak` | `rubbing` | The damping is above zero and below sqrt(2 m k), so that the swing is widest at a frequency above zero. |
 | `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
 | `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
@@ -272,6 +283,8 @@ checks that the library tries every law here both inside its range and outside i
 | `solubility_product` | `solutions` | Concentrations stand in for activities to a fifth, by the law of Debye and Hueckel. |
 | `common_ion_effect` | `solutions` | Concentrations stand in for activities to a tenth, by the law of Debye and Hueckel. |
 | `debye_hueckel` | `solutions` | Charges multiply to at most 2, and that times the ionic strength is at most 0.006 mol/kg. |
+| `extended_debye_hueckel` | `titrations` | The ions are single charges and the strength is at most 0.1 mol/kg. |
+| `davies` | `titrations` | The ions are single charges and the strength is at most 0.2 mol/kg. |
 | `oxidation_number_of` | `oxidation` | The species is drawn (or is one atom), and no bond in it is a close call. |
 | `numbers_add_up_to_the_charge` | `oxidation` | There is one number for each atom of the species. |
 | `electrons_lost_equal_electrons_gained` | `oxidation` | Every species in the reaction is drawn (or one atom), and no bond is a close call. |
@@ -308,3 +321,7 @@ checks that the library tries every law here both inside its range and outside i
 | `product_ratio` | `competing_products` | The temperature is above zero. |
 | `a_beat_grows_as_the_sideways_push_says` | `invented_forces` | The sideways push has only parts with `w` and `uw`, and not exactly 2 of `uw`. |
 | `a_mirror_leaves_no_rhythm` | `invented_forces` | The force is the same in a mirror, and its sideways push has not exactly 2 of `uw`. |
+| `freely_rotating_chain` | `polymers` | The cosine of the angle between one bond and the next is above -1 and below 1. |
+| `flory_size` | `polymers` | The dimension is a whole number from 1 to 4, and the chain is swollen beyond N^(1/2) b. |
+| `rubber_stress` | `polymers` | The strands are not taut: 16 times the stretch squared is below their number of steps. |
+| `carothers` | `polymers` | The extent of reaction is at least 0 and below 1, so every chain is still of a size. |

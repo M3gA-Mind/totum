@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, certificates, given, prover, quantity, show, unknown
+from totum import ChemError, certificates, given, polynomials, prover, quantity, show, unknown
 from totum.checker import check
 from totum.evidence import gather
 from totum.polynomials import Polynomial, solve_nonnegative
@@ -356,6 +356,38 @@ def test_shares_stay_exact_with_large_and_small_numbers() -> None:
     columns: list[Polynomial] = [{row: large, other: small}, {row: small, other: -large}]
     target: Polynomial = {row: large + 2 * small, other: small - 2 * large}
     assert solve_nonnegative(columns, target, [False, False]) == [Fraction(1), Fraction(2)]
+
+
+@pytest.mark.parametrize("size", [2**20, 2**40, 2**62 - 1, 2**62, 2**63 - 1, 2**63, 2**70])
+def test_shares_stay_exact_where_rows_outgrow_the_slots_they_are_packed_in(size: int) -> None:
+    """Rows are packed in slots of 64 bits while they fit, and taken out of each other while that
+    still fits. Entries near the edge, and steps that cross it, give exact shares all the same."""
+    chance = random.Random(size)
+    for _ in range(20):
+        columns: list[Polynomial] = []
+        for _ in range(chance.randint(2, 7)):
+            numbers = {((row, 1),): Fraction(chance.randint(-size, size)) for row in range(4)}
+            columns.append({monomial: number for monomial, number in numbers.items() if number})
+        mixed = [Fraction(chance.randint(0, 3), chance.randint(1, 3)) for _ in columns]
+        target: dict[Any, Fraction] = {}
+        for share, column in zip(mixed, columns, strict=True):
+            for monomial, number in column.items():
+                target[monomial] = target.get(monomial, Fraction(0)) + share * number
+        target = {monomial: number for monomial, number in target.items() if number}
+        shares = solve_nonnegative(columns, target, [False] * len(columns))
+        assert shares is not None and min(shares) >= 0
+        assert adds_up(columns, target, shares)
+
+
+def test_a_packed_row_keeps_each_entry_up_to_the_edge_of_its_slot() -> None:
+    edge = 2**63 - 1
+    numbers = [edge, -edge, 0, 1, -1, 2**31, -(2**31) - 1, edge - 1, -edge + 1]
+    offset = polynomials._offset(len(numbers))
+    row = polynomials._row(numbers, offset)
+    assert row.packed is not None and row.bound == edge
+    assert polynomials._unpacked(row.packed, offset, len(numbers)) == numbers
+    assert polynomials._row([*numbers, 2**63], polynomials._offset(10)).packed is None
+    assert polynomials._row([-(2**63)], polynomials._offset(1)).packed is None
 
 
 # --- The second checker, which has no new rule for any of this. ---

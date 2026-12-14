@@ -4,6 +4,9 @@ description: Put theorems about one motion together with joined, and check that 
 
 # Joining theorems
 
+This page is part of [proofs for every case](../every-case.md). Read it when you have shown several things about one motion, in separate theorems, and want one theorem that
+uses them together.
+
 `a() and b()` says that both theorems are true. It does not say that the second is about what the first has shown,
 so the reader had to check that. `joined` checks it.
 
@@ -43,6 +46,8 @@ def it_gets_there():
     )
 ```
 
+## What `joined` checks
+
 `a_fast_one_gets_there` assumes `speed >= least` at every moment. `it_gets_there` no longer does, because
 `it_stays_fast` shows it. `joined` goes through the theorems in order, and shows for each that:
 
@@ -52,6 +57,8 @@ def it_gets_there():
 
 Then what the theorem says is known from there on. After `happens`, the moment at which the goal is met has been
 reached, and what was true only before it is forgotten. So the order matters, and the two swapped are refused.
+
+## What the words mean
 
 - `always` is what is then shown for every moment from the last one reached, and `once` for that moment itself.
 - `start` and `throughout` are assumed, and not shown. `--evidence` lists them. Nothing else that the theorems

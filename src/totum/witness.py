@@ -1520,6 +1520,13 @@ def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**data, "time": str(path.time), "steps": steps}
 
 
+def _write_comes_back(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    if shown.back is None:
+        raise NotWritten("a motion that goes round does not say what shows that it is back")
+    # That one is written first, so that this one can name it by its number.
+    return {"back": book.number(shown.back), **_motion(table, shown)[1]}
+
+
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "numbers": _write_numbers,
     "cases": _write_cases,
@@ -1532,4 +1539,5 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "joined": _write_joined,
     "reaches": _write_reaches,
     "encloses": _write_encloses,
+    "comes_back": _write_comes_back,
 }

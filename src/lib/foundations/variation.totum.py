@@ -11,6 +11,7 @@ the table of the energy between each two functions, and `s` the table of their o
 
 from itertools import compress as _compress
 from math import isqrt as _isqrt
+from math import sumprod as _sumprod
 
 # Exact matrices, which count the levels below a value with certainty.
 _matrices = use("matrices")
@@ -43,7 +44,7 @@ def _factor(s):
     low = [[0] * n for _ in range(n)]
     for i in range(n):
         for j in range(i + 1):
-            left = (s[i][j] << BITS) - sum(low[i][k] * low[j][k] for k in range(j))
+            left = (s[i][j] << BITS) - _sumprod(low[i][:j], low[j][:j])
             if i == j:
                 if left <= 0:
                     raise ChemError("two of these functions are too much alike")
@@ -54,16 +55,19 @@ def _factor(s):
     # Then invert L, a column at a time, which is easy for a triangle.
     back = [[0] * n for _ in range(n)]
     for j in range(n):
-        back[j][j] = ONE * ONE // low[j][j]
+        # The column so far, from row j down, which each next entry needs.
+        column = [ONE * ONE // low[j][j]]
+        back[j][j] = column[0]
         for i in range(j + 1, n):
-            back[i][j] = -sum(low[i][k] * back[k][j] for k in range(j, i)) // low[i][i]
+            back[i][j] = -_sumprod(low[i][j:i], column) // low[i][i]
+            column.append(back[i][j])
     return back
 
 
 def _product(a, b):
     """The product of two tables in steps, rounded to steps."""
     columns = list(zip(*b, strict=True))
-    return [[sum(map(int.__mul__, row, c, strict=True)) >> BITS for c in columns] for row in a]
+    return [[_sumprod(row, c) >> BITS for c in columns] for row in a]
 
 
 def _turned(a, rounds=12):
@@ -87,6 +91,23 @@ def _turned(a, rounds=12):
                 tangent = (ONE if tilt >= 0 else -ONE) * ONE // size
                 cosine = ONE * ONE // _isqrt(tangent * tangent + ONE * ONE)
                 sine = tangent * cosine >> BITS
+
+                # Late in the search many turns are so small that the cosine is
+                # exactly 1 in steps. Then cosine * x is x moved up by BITS, so
+                # each new entry is the old one plus a rounded part of the
+                # other: the same numbers as below, with half the products.
+                if cosine == ONE:
+                    back = -sine
+                    for row in a:
+                        x, y = row[p], row[q]
+                        row[p], row[q] = x + (back * y >> BITS), y + (sine * x >> BITS)
+                    up, down = a[p], a[q]
+                    a[p] = [x + (back * y >> BITS) for x, y in zip(up, down, strict=True)]
+                    a[q] = [y + (sine * x >> BITS) for x, y in zip(up, down, strict=True)]
+                    for row in turns:
+                        x, y = row[p], row[q]
+                        row[p], row[q] = x + (back * y >> BITS), y + (sine * x >> BITS)
+                    continue
 
                 # Turn columns p and q, then rows p and q, by that angle.
                 for row in a:

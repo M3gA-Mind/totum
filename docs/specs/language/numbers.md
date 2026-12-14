@@ -4,7 +4,17 @@ description: Quantities with units, error bounds on inexact numbers, and exact a
 
 # Numbers
 
-This page covers numbers with units, numbers with a bound on their error, and exact complex numbers.
+This page is for anyone who works with measured or computed numbers. It covers numbers with units, numbers with a
+bound on their error, and exact complex numbers, and says when a comparison is an answer and when it is an error.
+It is part of [the language reference](../language.md).
+
+```python totum
+energy = quantity("2 kJ/mol")
+radius = measured("1.000(1) m", "a ruler")
+
+assert energy.to("J/mol") == 2000
+assert agrees(radius, quantity("1 m"))
+```
 
 ## Quantities
 

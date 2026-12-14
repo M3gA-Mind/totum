@@ -67,7 +67,7 @@ class Orbitals:
 
         # Any orbitals would do, but they must not overlap. Made so, they have small bounds.
         guess = [state for _, state in _variation.states(average, table.overlaps)]
-        exactly = _variation.independent(guess, table.overlaps, table.off)
+        exactly = _variation.independent(guess, table.overlaps, table.computed)
         shapes = [[x for x, _ in shape] for shape in exactly]
         wrong = max(e for shape in exactly for _, e in shape)
 
@@ -112,12 +112,15 @@ class Orbitals:
         largest = max(max(map(abs, row)) for row in table.pushes) // _ONE + 1
         strongest = max(max(map(abs, row)) for row in table.energies) // _ONE + 1
         loose = n * wrong
-        off = (table.off + step) * reach**4 + 4 * (loose + n * step) * reach**3 * largest
+        off = (table.computed + step) * reach**4 + 4 * (loose + n * step) * reach**3 * largest
+
+        # Pushes that `screen` left out are zero, and each block is off by its own bound.
+        off += table.orbital_gap(shapes, wrong + step)
         off += 4 * 2 * step * reach**3
 
         # `off` bounds the error of each push, and `alone` that of each energy
         # of one electron.
-        alone = table.off * reach**2 + 2 * loose * reach * strongest + 2 * reach
+        alone = table.computed * reach**2 + 2 * loose * reach * strongest + 2 * reach
         self._without(inner, single, push, off, alone, table.pair, molecule_.integrals.repulsion())
 
     def _without(self, inner, single, push, off, alone, pair, nuclei):
@@ -495,29 +498,32 @@ class Mixture:
         # every two electrons that move, down to this cutoff, which is usually
         # finer than the one the search used.
         cut, pulls = round(cutoff * _UNIT), {}
+        found, passing, small = pulls.get, self._passed, _SMALL
         for arrangement, weight in zip(self.arrangements, self.weights, strict=True):
             least = cut * _UNIT // max(abs(weight), 1)
             for i, j in _combinations(self._places(arrangement), 2):
                 left = arrangement ^ (1 << i) ^ (1 << j)
 
                 # The sign counts the electrons passed: by the first, then by
-                # the second.
-                first, second = self._passed[i], self._passed[j]
+                # the second, once the first has moved. Only whether the total
+                # is odd matters, so the places that both pass, which count
+                # twice, can be left out.
+                first, second, moved = passing[i], passing[j], arrangement ^ (1 << i)
                 for _, bits, a, b, value in self._strong(i, j, least):
                     if left & bits:
                         continue
-                    after = left ^ (1 << j) ^ (1 << a)
-                    passed = (arrangement & first[a]).bit_count() + (after & second[b]).bit_count()
-                    pull = value * weight >> _SMALL
+                    passed = (arrangement & first[a]) ^ (moved ^ (1 << a)) & second[b]
+                    pull = value * weight >> small
                     new = left | bits
-                    pulls[new] = pulls.get(new, 0) + (-pull if passed & 1 else pull)
+                    pulls[new] = found(new, 0) + (-pull if passed.bit_count() & 1 else pull)
 
         # Those already in the state are not left out. Each of the rest lowers
         # the energy by its pull squared, over how far its own energy lies above
         # the state's.
         for arrangement in self.arrangements:
             pulls.pop(arrangement, None)
-        total = sum((pull * pull) // (self._level - self._own(new)) for new, pull in pulls.items())
+        level, own = self._level, self._own
+        total = sum((pull * pull) // (level - own(new)) for new, pull in pulls.items())
         return exact(total) / _UNIT
 
 
