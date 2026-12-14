@@ -501,7 +501,11 @@ def test_checker_refuses_a_closed_form_when_a_constant_makes_the_antiderivative_
     # F + 1 changes at the same integrand, but |sin| * R is then not continuous at the zeros.
     data = _written(_CLOSED)
     _, _, one = _integrals(data)[0]
-    one["antiderivative"] = [*one["antiderivative"], ["1", []]]
+    jumped = [
+        [str(Fraction(n) + (1 if not powers else 0)), powers] for n, powers in one["antiderivative"]
+    ]
+    assert jumped != one["antiderivative"]
+    one["antiderivative"] = jumped
     assert "not zero where the wave is" in _problems(data)
 
 
