@@ -115,8 +115,10 @@ def _proves(body: str, setup: str = PARTS) -> bool:
 
 
 def _theorem(claim: str, *given_: str, name: str = "it") -> str:
-    inside = f"with given({', '.join(given_)}):\n        return show({claim})" if given_ else (
-        f"return show({claim})"
+    inside = (
+        f"with given({', '.join(given_)}):\n        return show({claim})"
+        if given_
+        else (f"return show({claim})")
     )
     return f"\n@theorem\ndef {name}():\n    {inside}\n"
 
@@ -190,13 +192,16 @@ def test_waves_at_a_symbolic_end_need_the_genuine_atom() -> None:
 
 def test_the_two_integrals_differ_from_other_integrals() -> None:
     t, e, edot, ea, eb, a, b = (unknown(n) for n in ("t", "e", "edot", "ea", "eb", "a", "b"))
-    pair = by_parts(e, t, [(t, 1), (e, edot)], by=t, start=a, end=b, at_start=[(e, ea)],
-                    at_end=[(e, eb)])
-    same = by_parts(e, t, [(t, 1), (e, edot)], by=t, start=a, end=b, at_start=[(e, ea)],
-                    at_end=[(e, eb)])
+    pair = by_parts(
+        e, t, [(t, 1), (e, edot)], by=t, start=a, end=b, at_start=[(e, ea)], at_end=[(e, eb)]
+    )
+    same = by_parts(
+        e, t, [(t, 1), (e, edot)], by=t, start=a, end=b, at_start=[(e, ea)], at_end=[(e, eb)]
+    )
     assert pair[0].top == same[0].top and pair[1].top == same[1].top
-    other_ends = by_parts(e, t, [(t, 1), (e, edot)], by=t, start=a, end=b, at_start=[(e, eb)],
-                          at_end=[(e, ea)])
+    other_ends = by_parts(
+        e, t, [(t, 1), (e, edot)], by=t, start=a, end=b, at_start=[(e, eb)], at_end=[(e, ea)]
+    )
     assert other_ends[0].top != pair[0].top and other_ends[1].top != pair[1].top
     # The exhibited-antiderivative integral is another atom: it is not related to the open one.
     exhibited = integral(t**2 / 2, [(t, 1)], by=t, start=0, end=1)
@@ -301,18 +306,9 @@ def test_an_open_integral_does_not_move_with_a_free_name_that_changes() -> None:
 # --- What the checker re-verifies. ---
 
 
-def test_the_checker_needs_the_fact_that_the_ends_differ() -> None:
-    data = _k7()
-    [statement] = data["statements"]
-    [proof] = statement["proofs"]
-    steps = [s for s in proof if s[0] == "integral"] if isinstance(proof, list) else []
-    assert steps == [] or steps  # the proof layout is not what is pinned down here
-    found = 0
-    for step in _walk(data):
-        if step and step[0] == "integral":
-            found += 1
-            assert len(step) == 3, "the closing integral should name its apartness fact"
-    assert found == 1
+def test_the_closing_step_names_the_fact_that_the_ends_differ() -> None:
+    [step] = _walk(_k7())
+    assert len(step) == 3 and step[0] == "integral"
 
 
 def _walk(data: dict[str, Any]) -> list[list[Any]]:
@@ -450,18 +446,17 @@ def test_the_checker_refuses_an_end_made_of_what_changes() -> None:
 
 
 def test_the_checker_refuses_other_waves_and_other_atoms_in_the_integrals() -> None:
+    odd_wave = _kind(_k7(), "cos") - 1  # sin(th) is the wave of another angle than the parameter
     data = _k7()
-    atoms = _atoms(data)
-    th = _name(data, "th")
-    atoms.insert(0, {"name": "extra"})  # shift, so build the odd wave at the end instead
-    data = _k7()
-    atoms = _atoms(data)
-    n, closing = _closing(data)
-    atoms.insert(n, {"sin": _poly(("2", [[_name(data, "t"), 1]]))})
-    # Every later atom moves by one, so repair the references to them.
-    text = json.dumps(data)
-    assert th is not None and text
-    assert certificates.check(data).problems
+    wave = next(n for n, a in enumerate(_atoms(data)) if a.get("sin") == _poly(("1", [[5, 1]])))
+    assert odd_wave >= 0
+    for make in (_open, _closing):
+        forged = copy.deepcopy(data)
+        make(forged)[1]["of"] = _poly(("1", [[wave, 1]]))
+        assert "only of polynomials in unknowns, sin(t), and cos(t)" in _why(forged)
+    forged = copy.deepcopy(data)
+    _closing(forged)[1]["antiderivative"] = _poly(("1", [[_kind(forged, "whole_turn"), 1]]))
+    assert _why(forged)
 
 
 def test_the_checker_keeps_open_integrals_that_differ_apart() -> None:
@@ -473,7 +468,7 @@ def test_the_checker_keeps_open_integrals_that_differ_apart() -> None:
     changed = copy.deepcopy(_atoms(data))
     o_data = next(a["open_integral"] for a in changed if "open_integral" in a)
     o_data["at_to"][1][1] = _poly(("1", [[_name(data, "ea"), 1]]))
-    other = certificates._read_atoms(changed[: n])  # the open integral alone, with other ends
+    other = certificates._read_atoms(changed[:n])  # the open integral alone, with other ends
     assert certificates._atom_key(other, o) != certificates._atom_key(atoms, o)
 
 
@@ -493,11 +488,26 @@ def test_an_open_integral_may_not_be_in_a_motion_that_moves_what_it_depends_on()
     assert one
 
 
-def test_an_open_integral_cannot_stand_for_another_formula_in_another_statement() -> None:
+@pytest.mark.parametrize("which", ["open", "closing"])
+def test_an_integral_by_parts_cannot_stand_for_another_formula(which: str) -> None:
     data = _k7()
     [statement] = data["statements"]
-    assert certificates.check(data).problems == []
-    assert statement["atoms"]
+    atoms = statement["atoms"]
+    into: list[Any] = [None] * len(atoms)
+    into[(_open if which == "open" else _closing)(data)[0]] = _poly(("1", []))
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "atoms": [{"name": "u"}],
+            "given": [],
+            "always": [],
+            "proofs": [[["use", 0, 0, into, [], []]]],
+            "start": [],
+            "throughout": [],
+            "goal": [],
+        }
+    )
+    assert "an integral is not put in" in _why(data)
 
 
 def test_degenerate_equal_ends_cannot_prove_two_values_at_one_point() -> None:
@@ -517,5 +527,4 @@ def holds():
     assert not certificates.check(data).problems
     [step] = _walk(data)
     del step[2:]
-    assert _why(data)
-    assert cos is not None and unknown is not None
+    assert "not shown to differ" in _why(data)
