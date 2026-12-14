@@ -100,3 +100,18 @@ it is not a squared length for a complex vector. The fix is at the root, in `vec
 be only an int, a Fraction, a Quantity, or an Unknown. Nothing else of the `OwnArithmetic` family gets in.
 The prover and the checker are unchanged, and so is no claim they accept. A Hermitian `dot` with a
 conjugate is not done. It would need a conjugate on `Algebraic` first.
+
+## Review found, and what was done
+
+A second breaker got round that fence. `Quantity(turn(1/4))` is a `Quantity` whose exact value is the
+complex number `i`, since the constructor took any value. So `vector(Quantity(turn(1/4)), 0)` passed the
+entry check, `norm_squared(u).value < 0` was shown, and `det` of a matrix with two such entries gave
+`det(u).value == -1`. The `.value` accessor returned that raw exact value, with no type on it.
+
+- The root is in `units.py`. A `Quantity` now holds only an int or a Fraction, and refuses anything
+  else, so `.value` is always a real rational and a quantity can no longer carry a complex amplitude.
+- `vectors.py` checks again that a quantity entry holds a rational, at construction and in each
+  operation (`dot`, `cross`, `det`, `transpose`, `+`, `-`, scaling, `@`). So a vector or matrix made
+  round its constructor is refused when it is used.
+- The prover and the checker are unchanged. Nothing was cut from the feature. Each exploit is now a
+  refusal test in `tests/test_vectors.py`, and each was seen to fail before the fix.
