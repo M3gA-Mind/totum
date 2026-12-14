@@ -1149,35 +1149,54 @@ def _in_words(kind: str) -> str:
     return _KIND_WORDS[kind]
 
 
-def _atom_key(atoms: Sequence[Atom], atom: int) -> str:
-    """What an atom is, in a form that says whether another statement has the same one."""
+Key = tuple[object, ...]
+"""What an atom or a formula is, as nested tuples, so that its size grows with the atoms in it."""
+
+
+def _atom_key(atoms: Sequence[Atom], atom: int, known: dict[int, Key] | None = None) -> Key:
+    """What an atom is, in a form that says whether another statement has the same one.
+
+    `known` holds the key of each atom that was met, so that each is worked out once.
+    """
+    known = {} if known is None else known
+    if atom in known:
+        return known[atom]
     one = atoms[atom]
     if one.kind in ("unknown", "whole"):
-        return repr((one.kind, one.name))
-    if one.kind == "integral":
+        found: Key = (one.kind, one.name)
+    elif one.kind == "integral":
         # Two integrals of the same integrand may still differ in their ends, so all is kept.
         assert one.by is not None
-        parts = [
-            _formula_key(atoms, one.of),
-            _formula_key(atoms, one.value),
-            _atom_key(atoms, one.by),
-            _formula_key(atoms, one.antiderivative),
+        parts: list[object] = [
+            _formula_key(atoms, one.of, known),
+            _formula_key(atoms, one.value, known),
+            _atom_key(atoms, one.by, known),
+            _formula_key(atoms, one.antiderivative, known),
         ]
         for ends in (one.rates, one.at_from, one.at_to):
             parts.append(
-                repr(sorted((_atom_key(atoms, n), _formula_key(atoms, f)) for n, f in ends.items()))
+                tuple(
+                    sorted(
+                        (_atom_key(atoms, n, known), _formula_key(atoms, f, known))
+                        for n, f in ends.items()
+                    )
+                )
             )
-        return repr((one.kind, *parts))
-    return repr((one.kind, _formula_key(atoms, one.of)))
+        found = (one.kind, *parts)
+    else:
+        found = (one.kind, _formula_key(atoms, one.of, known))
+    known[atom] = found
+    return found
 
 
-def _formula_key(atoms: Sequence[Atom], a: Polynomial) -> str:
+def _formula_key(atoms: Sequence[Atom], a: Polynomial, known: dict[int, Key] | None = None) -> Key:
     """A formula in a form that says whether another statement has the same one."""
+    known = {} if known is None else known
     terms = []
     for monomial, number in sorted(a.items()):
-        powers = tuple(sorted((_atom_key(atoms, atom), power) for atom, power in monomial))
+        powers = tuple(sorted((_atom_key(atoms, atom, known), power) for atom, power in monomial))
         terms.append((str(number), powers))
-    return repr(tuple(terms))
+    return tuple(terms)
 
 
 def _same_atom(run: "Run", other: "Statement", there: int, value: Polynomial) -> bool:
