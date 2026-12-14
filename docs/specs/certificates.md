@@ -113,7 +113,7 @@ number.
 | `log_bound`, atom | that a log is not above what it is the log of, less 1 |
 | `least`, atom, which | with `which` below the number of members, that the member is not below the least. With `which` equal to it, that the product of each member less the least is 0, so that the least is one of them |
 | `lower`, kind, P, atom, facts | P, which is the least and a rest without it. A fact for each member says that it plus the rest is `>` or `>=` 0, and then so is P |
-| `increases`, atom, start, end, P, fact, steps | that the formula P at `end`, less at `start`, is not below zero. P is a polynomial in unknowns, the exact pi, waves, roots, and one over a polynomial of these. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends, and that each root and each one over something in P, and in its change, has a value there. `fact` is that `start` is not above `end` |
+| `increases`, atom, start, end, P, fact, steps | that the formula P at `end`, less at `start`, is not below zero. P is a polynomial in unknowns, the exact pi, waves, roots, one over a polynomial of these, e to a power, and logs. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends, and that each root, each one over something, each e to a power, and each log in P, and in its change, has a value there. `fact` is that `start` is not above `end` |
 | `import`, fact | only inside `steps` of `increases`: a fact of the proof around it that says nothing of the unknown that runs |
 | `floor`, atom, `below` or `above` | that `P - f >= 0`, or that `f + 1 - P > 0`, for the floor `f` of P, where P has a value |
 | `whole`, P, fact | that `P - 1 >= 0`, from the fact that `P > 0`, where P is a whole number |
@@ -190,20 +190,24 @@ that nobody has chosen. It has a value in each state, and it is one of its membe
 members are polynomials in unknowns, at least one. It has no rate, so a statement with one is refused unless its rule
 is `numbers` or `cases`, and it cannot be put in for another atom or used by another theorem. See
 [finite sets](finite-sets.md).
-**An increase.** The step `increases` is the mean value theorem for a polynomial, a wave, a root, or a quotient
-(see below). The checker works out the change of P by the unknown, and asks the proof inside for a run of its own. It starts with two facts: the unknown is
+**An increase.** The step `increases` is the mean value theorem for a polynomial, a wave, a root, a quotient,
+e to a power, or a log (see below). The checker works out the change of P by the unknown, and asks the proof inside for a run of its own. It starts with two facts: the unknown is
 not below `start` and not above `end`. It may take, with `import`, only the facts around it that say nothing of the
 unknown, also inside a root, below a line, or in the value of an integral. It may not use `given`, and the unknown
 may have no bound. A fact about the unknown itself could be true only at its one value, and the proof is for each value
 between the ends. See [intervals](intervals.md).
-For waves, roots, and quotients the checker asks more. Every atom of P and of its change, and every atom that it is
+For waves, roots, quotients, e to a power, and logs the checker asks more. Every atom of P and of its change, and every atom that it is
 made of, has to have a value in the proof inside, where the unknown is any number between the ends. For one over
 something that is a step `exists` with the fact that it is not zero, and for a root of something it is the same for
 one over the root, so that what is under the root is above zero. Then each of them is differentiable at each point
 between the ends, and `_change` gives its rate by the chain rule. Then the checker writes P at the two ends itself:
 each atom that is about the unknown becomes the atom of the same kind and of the same formula at the end, which has
-to be in the list of atoms, or the exact value of a wave at a known angle, or the inverse of a number. It asks that
-every atom of what it adds has a value outside.
+to be in the list of atoms, or the exact value of a wave at a known angle, or the inverse of a number, or 1 for e
+to the power 0, or 0 for the log of 1. It asks that every atom of what it adds has a value outside.
+e to a power and a log are taken in the same way ([ADR 58](../adr/0058-one-step-for-every-function-with-a-rate.md)).
+e to a power has a value wherever its power has, by the step `exp`. A log has one only by `exists` with a fact `>`,
+so the proof inside shows that what it is the log of is above zero at each point between the ends. Its change is
+over that, so one over it has to be an atom of the statement.
 A wave whose angle at the end has no atom of its own is made from waves that are in the list, by three laws
 (`_wave_by_laws`). The opposite angle turns the sine and keeps the cosine. The sum of two angles has the sine
 `sin a cos b + cos a sin b` and the cosine `cos a cos b - sin a sin b`. A whole multiple of an angle is that

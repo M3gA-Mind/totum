@@ -6252,11 +6252,16 @@ def _mentions(formula: Unknown, numbers: Container[int]) -> bool:
     )
 
 
-def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
+def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
     """The formula with other formulas for some of its names, all put in at once.
 
     It is worked out again from its parts, by the same arithmetic that made it. So what is divided
     by has to be shown not to be zero, and what a root is taken of not to be below it.
+
+    With `with_e`, e to a power and a log are made again too, and a log needs what it is the log
+    of to be shown above zero where it is asked for. Only `intervals.py` asks for it, to write a
+    formula at an end of an interval or along a segment. A theorem is still not put in for other
+    names so (`where`, `repeats`, `joined`), as the second checker has no step that does it.
     """
     if not _mentions(formula, by):
         return formula
@@ -6266,37 +6271,42 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
         for name in names
     ):
         raise ChemError("an integral or a least cannot be put in for another name yet")
-    if any(name.exp is not None or name.log is not None for name in names):
+    if not with_e and any(name.exp is not None or name.log is not None for name in names):
         raise ChemError("e to a power, or a log, cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
     for under, top in formula.pieces.items():
-        part = _put_in(top, by)
+        part = _put_in(top, by, with_e)
         for key, power in under:
-            part = part / _put_in(key.base, by) ** power
+            part = part / _put_in(key.base, by, with_e) ** power
         result = result + part
     # It is only compared from here on, so it does not say whether it can be below zero.
     return Unknown(result.top, result.below, formula.dimension, pieces=result.pieces)
 
 
-def _put_in(a: Polynomial, by: Mapping[int, Unknown]) -> Unknown:
+def _put_in(a: Polynomial, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
     total = Unknown({}, {}, _PLAIN, True, None, True)
     for monomial, number in a.items():
         part = Unknown(constant(number), {}, _PLAIN, number >= 0, None, number >= 0)
         for x, power in monomial:
-            part = part * _one_put_in(_names[x], by) ** power
+            part = part * _one_put_in(_names[x], by, with_e) ** power
         total = total + part
     return total
 
 
-def _one_put_in(name: _Name, by: Mapping[int, Unknown]) -> Unknown:
+def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
     if name.number in by:
         one = by[name.number]
         return Unknown(one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere)
+    if with_e and name.arg is not None and _mentions(name.arg, by):
+        inside = _replaced(name.arg, by, with_e)
+        again = inside.exponential() if name.exp is not None else inside.logarithm()
+        assert isinstance(again, Unknown)
+        return again
     if name.trig is not None and name.wave_angle is not None:
         angle = name.wave_angle
         if _mentions(angle, by):
-            put = wave(_replaced(angle, by), name.trig)
+            put = wave(_replaced(angle, by, with_e), name.trig)
             assert put is not None
             return put
     alone = Unknown(
@@ -6304,4 +6314,4 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown]) -> Unknown:
     )
     if name.square is None or not _mentions(alone, by):
         return alone
-    return _put_in(name.square, by).square_root()
+    return _put_in(name.square, by, with_e).square_root()

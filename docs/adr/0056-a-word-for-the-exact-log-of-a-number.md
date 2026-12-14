@@ -1,4 +1,4 @@
-# 58. A word for the exact log of a number
+# 56. A word for the exact log of a number
 
 - **Status:** Accepted
 - **Date:** 2026-12-14
