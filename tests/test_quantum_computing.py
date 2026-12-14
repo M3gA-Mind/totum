@@ -237,6 +237,7 @@ def test_algorithms_name_what_is_wrong(q: Any) -> None:
 def test_short_formulas_are_refused_where_they_were_not_compared() -> None:
     info, algorithms = use("quantum_information"), use("quantum_algorithms")
     tables, mending = use("stabilizers"), use("error_correction")
+    faulty = use("faulty_mending")
     for formula, inside, outside in (
         (info.errors_in_the_key, (exact(1),), (exact("11/10"),)),
         (info.errors_in_the_key, (exact(0),), (exact("-1/10"),)),
@@ -247,6 +248,10 @@ def test_short_formulas_are_refused_where_they_were_not_compared() -> None:
         (tables.chance_of_each, (1, ()), (exact(1), ())),
         (mending.three_fail, (exact(0),), (exact("-1/10"),)),
         (mending.three_fail, (exact(1),), (exact("11/10"),)),
+        (faulty.phenomenological_fail, (3, 2, HALF / 5, HALF / 5), (3, 2, HALF, exact("3/5"))),
+        (faulty.phenomenological_fail, (7, 2, 0, 0), (7, 3, 0, 0)),
+        (faulty.circuit_fail, (5, 4, exact("1/100")), (5, 5, exact("1/100"))),
+        (faulty.mended_each_round_fail, (7, 12, 0, 0), (7, 13, 0, 0)),
     ):
         assert formula.applies(*inside)
         assert not formula.applies(*outside)
@@ -360,3 +365,39 @@ def test_a_phase_with_too_many_steps_is_refused() -> None:
     for share, count in (("1/200", 5), ("1/127", 1)):
         with pytest.raises(ChemError, match="steps around the circle"):
             algorithms.phase_found(exact(share), count)
+
+
+def test_faulty_mending_refuses_what_it_cannot_sum_and_says_what_to_change() -> None:
+    faulty = use("faulty_mending")
+    for call, args in (
+        (faulty.phenomenological_fail, (4, 1, HALF / 5, HALF / 5)),
+        (faulty.phenomenological_fail, (3, 1, exact("3/5"), HALF / 5)),
+        (faulty.phenomenological_fail, (5, 5, HALF / 5, HALF / 5)),
+        (faulty.circuit_fail, (3, 0, HALF / 5)),
+        (faulty.mended_each_round_fail, (3, 1, 0.1, HALF / 5)),
+    ):
+        with pytest.raises(ChemError, match="does not cover this case; it holds when: A line of 3"):
+            call(*args)
+
+
+def test_the_form_for_the_size_of_a_code_refuses_chances_it_was_not_fit_for() -> None:
+    faulty = use("faulty_mending")
+    threshold, factor = exact("0.0057"), exact("0.03")
+    with pytest.raises(ChemError, match="odd whole number from 3"):
+        faulty.scaled_fail(4, threshold, factor, exact("0.001"))
+    with pytest.raises(ChemError, match="below the threshold"):
+        faulty.scaled_fail(5, threshold, factor, threshold)
+    with pytest.raises(ChemError, match="target loss is from 0 to 1"):
+        faulty.distance_for(exact(2), threshold, factor, exact("0.001"))
+    with pytest.raises(ChemError, match="so close to the threshold"):
+        faulty.distance_for(exact("1e-6"), threshold, factor, threshold * exact("99999/100000"))
+
+
+def test_the_sums_of_faulty_mending_agree_with_a_hand_count() -> None:
+    """One round of 3 qubits, by hand: a bit is lost if two or three qubits flip."""
+    faulty = use("faulty_mending")
+    p = exact("1/10")
+    assert faulty.phenomenological_fail(3, 1, p, p) == 3 * p**2 * (1 - p) + p**3
+    assert faulty.phenomenological_fail(3, 1, 0, 0) == 0
+    # Without any fault in a gate the circuit is the line itself, and lost nothing.
+    assert faulty.circuit_fail(3, 2, 0) == 0

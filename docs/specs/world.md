@@ -99,6 +99,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `quantum_algorithms` | a circuit that asks a question about every outcome at once | finding a hidden sum, one among many, a phase, and the factors of 15; the Fourier circuit | gates without errors, and at most 12 qubits | `qubits` | defined |
 | `stabilizers` | many qubits, by the products of Pauli matrices that are sure | gates and measurements as changes of a short table, which says the same as the full state | Hadamard gates, quarter turns, and controlled flips, but no eighth of a turn | `qubits` | defined |
 | `error_correction` | one qubit that is spread over several | which errors a code can mend; codes of 5, 7, and 9 qubits; a small turn becomes a whole flip or none | the checks themselves are measured without errors | `stabilizers` | defined |
+| `faulty_mending` | a line of qubits whose checks are read by faulty gates and measurements, again and again | the loss of a stored bit summed exactly over every fault, for 3, 5, and 7 qubits; the best decoder over all rounds against one that mends each round; the size a target loss asks for | bit flips on a line, not phases; at most 16 readings in all; the threshold, and the form that gives the size, are quoted | `error_correction` | defined |
 | `nonlocality` | results of measurements far apart | the quantum limit for every state; plans made in advance fail even without averages; no message can be sent | always | `entanglement` | defined |
 
 ## Nuclei
@@ -402,9 +403,17 @@ and proposes an order for filling the gaps:
 - **Organic reactions.** Named kinds of reactions are covered, and which product wins where that was
   measured. What happens in any flask, and how much a reaction yields, are not. Missing too are the side
   that a group adds from, metals that join carbon atoms, and the planning of a synthesis.
-- **Quantum computers that make mistakes.** Codes are shown to mend errors on the qubits, but not
-  errors of the gates and measurements that do the mending. How large a code must grow for a given
-  machine is missing, and so are programs sent to real hardware.
+- **Quantum computers that make mistakes.** Faulty readings and faulty gates are covered for one kind of code: a
+  line of 3, 5, or 7 qubits against bit flips, whose loss is summed exactly over every fault, with the best
+  decoder over all rounds, a circuit of controlled flips, and the decoder that mends each round (which makes
+  longer lines worse). The size that a target loss asks for is worked out from the form of Fowler and others,
+  which is quoted, with the thresholds that were read in the papers: Dennis and others (0.1094, repetition code,
+  equal chances) and Fowler and others (0.57% per step, surface code, their circuit), and the experiments of
+  Google Quantum AI (2023, 2024). A repetition-code threshold of about 3% and a circuit-level surface-code
+  threshold of about 1% were looked for in those papers and not found, so they are not used. Missing are the
+  surface code under faults (too many faults to sum), phase flips, the threshold itself (it needs lines and
+  rounds that grow together, past 16 readings, so no crossing is shown here), and programs sent to real
+  hardware.
 - **Matter in bulk.** Bands in three dimensions, transistors, and glasses are missing. Polymers are covered for one kind of chain only: branched, ring, and copolymer chains, chains in a melt that tangle, crystallising chains, and the flow of a polymer (viscoelasticity) are not. No
   plasma is followed charge by charge. Order is worked out for spins on a line and a flat sheet only,
   and not in three dimensions.
