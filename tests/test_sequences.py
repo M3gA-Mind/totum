@@ -302,3 +302,10 @@ def test_the_programs_that_specify_sequences_pass(tmp_path: Path) -> None:
         result = check_file(write(tmp_path, f"page{number}.chem.py", source))
         assert result.ok, result.problems
         assert not run(result)
+
+
+def test_the_words_for_sequences_and_genomes_are_words_of_the_language() -> None:
+    from chemlean import language
+
+    for word in ("dna", "rna", "protein", "read_fasta", "read_genotypes"):
+        assert getattr(language, word) is getattr(chemlean, word)
