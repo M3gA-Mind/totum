@@ -1,4 +1,4 @@
-"""What the programs on biochemistry refuse, and the sums they must get right beyond their theorems."""
+"""What the programs on biochemistry refuse, and sums they must get right beyond their theorems."""
 
 import pytest
 
