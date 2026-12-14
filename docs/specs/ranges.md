@@ -277,6 +277,7 @@ library tries every law here both inside its range and outside it.
 | `no_faster_than_meeting` | `catalysts` | At least one of the two is uncharged, so nothing pulls them together or pushes them apart. |
 | `encodes` | `genetic_code` | The gene is whole codons, begins with a start codon, and ends with its only stop. |
 | `melts_within` | `dna_melting` | The salt is 1 M NaCl, for which the parameters were measured. |
+| `carries` | `variants` | The file is on a reference genome on the list, and reads two of the listed bases there. |
 | `born_lande` | `ionic_crystals` | Both elements are listed and differ in electronegativity by more than 1.7, and the Born exponent is from 5 to 12. |
 | `spin_follows_the_gap` | `metal_complexes` | The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way, and its gap is not within 10% of the pairing energy, which is no test. |
 | `spin_only` | `metal_complexes` | The ion is octahedral and its t_2g set is empty, half full, or full. |
