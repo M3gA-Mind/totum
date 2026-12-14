@@ -1,7 +1,5 @@
 """Crystals, and how solids stretch, warm up, and conduct."""
 
-from totum import *
-
 _constants = use("constants")
 _R, _k = _constants.gas_constant, _constants.boltzmann
 _identical = use("identical_particles")

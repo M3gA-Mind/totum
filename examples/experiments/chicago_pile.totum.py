@@ -12,8 +12,6 @@ Then the whole pile is run in time, with the few neutrons that come late. Sizes 
 growth are from Fermi's report (AECD-3269, 1942; Am. J. Phys. 20, 536, 1952).
 """
 
-from totum import *
-
 constants = use("constants")
 decay = use("decay")
 fission = use("fission")

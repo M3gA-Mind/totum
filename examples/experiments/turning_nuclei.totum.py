@@ -12,8 +12,6 @@ same value within 0.1%, and its true size was known to 0.5%.
 
 from itertools import combinations
 
-from totum import *
-
 magnetic_moments = use("magnetic_moments")
 physical_qubits = use("physical_qubits")
 

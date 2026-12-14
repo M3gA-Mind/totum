@@ -40,8 +40,6 @@ they keep the results from changing unnoticed, and do not predict anything.
 
 from functools import cache as _cache
 
-from totum import *
-
 _clusters = use("coupled_clusters")
 _constants = use("constants")
 _molecules = use("molecules")

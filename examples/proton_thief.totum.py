@@ -15,8 +15,6 @@ order more than the numbers, and neither for molecules in water.
 from functools import cache
 from itertools import combinations
 
-from totum import *
-
 orbitals = use("molecular_orbitals")
 per_mole = use("constants").avogadro * orbitals.hartree
 

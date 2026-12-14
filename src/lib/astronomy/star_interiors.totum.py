@@ -9,8 +9,6 @@ is far from 0, where density is the same everywhere. Gas that is stirred, and sl
 have 1.5. A star like the Sun is close to 3, and so are electrons that move near light speed.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _constants = use("constants")
 _gravity, _boltzmann = _constants.gravitational, _constants.boltzmann

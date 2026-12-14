@@ -8,8 +8,6 @@ To find a small difference between masses, subtract `daltons` rather than `mass`
 has an uncertainty of its own, which would otherwise count once for each mass.
 """
 
-from totum import *
-
 _dalton = use("constants").dalton
 _particles = use("particles")
 _nuclides = use("nuclides")

@@ -29,6 +29,40 @@ def test_the_command_checks_and_starts_examples(capsys: pytest.CaptureFixture[st
     assert "redox.totum.py: ok (2 assertions, 1 theorems)" in output
 
 
+def test_a_program_is_given_every_name_of_totum_without_importing_it() -> None:
+    result = check(
+        'burn = reaction(2 * hydrogen + oxygen >> 2 * water)\nassert mass(water) == exact("18.015")\n'
+    )
+    assert result.ok
+    assert len(result.assertions) == 1
+
+
+def test_a_program_that_imports_totum_is_checked_as_one_that_does_not() -> None:
+    body = "atoms = sorted(name for name, x in vars().items() if isinstance(x, Structure))\n"
+    given, imported = check(body), check(HEADER + body)
+    assert given.ok and imported.ok
+    assert given.names["atoms"] == imported.names["atoms"]
+    assert "Fe" in given.names["atoms"]
+
+
+def test_a_name_a_program_defines_takes_the_place_of_the_one_it_was_given() -> None:
+    result = check(
+        "water = 3\nassert water == 3\n\ndef mass(x):\n    return x\n\nassert mass(2) == 2\n"
+    )
+    assert result.ok
+
+
+def test_a_name_that_is_given_to_one_program_is_not_changed_for_the_next() -> None:
+    assert check("water = 3\n").ok
+    assert check('assert mass(water) == exact("18.015")\n').ok
+
+
+def test_a_misspelt_name_is_reported_on_its_line() -> None:
+    assert [(p.line, p.message) for p in check("x = 1\nburn = molecul(H * 2)\n").problems] == [
+        (2, "NameError: name 'molecul' is not defined")
+    ]
+
+
 def test_reports_every_false_theorem() -> None:
     claim = "@theorem\ndef {}():\n    return {}\n"
     body = claim.format("a", False) + claim.format("b", True) + claim.format("c", False)
@@ -192,7 +226,7 @@ def test_the_documented_unit_test_reports_what_the_docs_say(
 ) -> None:
     guide = (EXAMPLES.parent / "docs/specs/language.md").read_text(encoding="utf-8")
     section = guide.split("## Unit tests")[1].split("\n## ")[0]
-    program = section.split("```python\n")[1].split("```")[0]
+    program = section.split("```python totum\n")[1].split("```")[0]
     expected = section.split("```text\n")[1].split("```")[0]
     (tmp_path / "water.totum.py").write_text(program, encoding="utf-8")
     monkeypatch.chdir(tmp_path)

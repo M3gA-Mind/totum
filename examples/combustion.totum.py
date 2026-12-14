@@ -1,7 +1,5 @@
 """Burning methane. Check this with `uv run totum examples/combustion.totum.py`."""
 
-from totum import *
-
 # Adding atoms builds one molecule.
 methane = molecule(C + H * 4)
 oxygen = molecule(O * 2)

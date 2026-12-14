@@ -3,9 +3,7 @@
 `happens` shows that a goal comes true in the end. `hits` shows more: that something which starts
 below zero comes to exactly zero, and by when.
 
-```python
-from totum import *
-
+```python totum
 g, a, t = unknown("g"), unknown("a"), unknown("t")
 c, T = unknown("c", above=0), unknown("T")
 

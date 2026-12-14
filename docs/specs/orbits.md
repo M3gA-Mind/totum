@@ -4,9 +4,7 @@ Most motions have no formula. A simulation follows one of them in steps, and wha
 `reaches` follows them in steps too, with a bound on each error. So it shows a theorem, and for every start in a box
 at once.
 
-```python
-from totum import *
-
+```python totum
 x, v = unknown("x"), unknown("v")
 stiff = [(x, v), (v, -2 * x**3)]
 

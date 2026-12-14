@@ -3,8 +3,6 @@
 Run them with `uv run totum examples/common_molecules.totum.py`. Every false line is reported.
 """
 
-from totum import *
-
 molecules = use("molecules")
 phases = use("phases")
 

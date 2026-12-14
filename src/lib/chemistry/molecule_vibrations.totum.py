@@ -20,7 +20,6 @@ a unit.
 
 from functools import cache as _cache
 
-from totum import *
 from totum.units import middle
 
 _angles = use("bond_angles")

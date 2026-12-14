@@ -1,7 +1,5 @@
 """Motion, force, and gravity, for things much slower than light."""
 
-from totum import *
-
 _constants = use("constants")
 
 

@@ -6,7 +6,6 @@ the power, the pattern on the sky, antennas, the collapse that a classical atom 
 the loss in a synchrotron, and the scattering of light by a free electron (Thomson).
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")

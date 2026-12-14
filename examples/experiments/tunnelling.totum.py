@@ -4,8 +4,6 @@ A scanning tunnelling microscope holds a sharp needle just above a metal. The cu
 the gap changes so fast with distance that it can feel single atoms.
 """
 
-from totum import *
-
 electron = use("particles").electron
 wells = use("wells")
 

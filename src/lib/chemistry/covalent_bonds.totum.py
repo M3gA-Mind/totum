@@ -14,8 +14,6 @@ Both change the energy of hydrogen by less than a part in a thousand. Lengths ar
 and energies in hartrees.
 """
 
-from totum import *
-
 _constants = use("constants")
 _gaussians = use("gaussian_orbitals")
 _identical = use("identical_particles")

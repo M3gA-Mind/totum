@@ -120,9 +120,7 @@ is a safety limit in its own right.
 **Proposal, not a feature.** The words below do not exist. They show the shape of the idea
 in today's style, where chemistry is built from variables and quantities are text.
 
-```python
-from totum import *
-
+```python totum
 rig = use("my_rig")  # a program that describes one hardware graph
 
 reactor = vessel("reactor", capacity=quantity("100 mL"), heats_to=quantity("423 K"))

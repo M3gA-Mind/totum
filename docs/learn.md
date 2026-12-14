@@ -10,9 +10,7 @@ You need no chemistry beyond knowing that water is H2O, and only a little Python
 A reaction moves atoms around. It never makes or destroys them, so both sides must have the same
 atoms. This one does not balance. Check it, read what is off, and fix the numbers:
 
-```python fails
-from totum import *
-
+```python totum fails
 burn = reaction(methane + oxygen >> carbon_dioxide + water)
 
 
@@ -31,10 +29,7 @@ program starts. It runs last, and only if everything else holds.
 
 `balance` works out the smallest whole numbers for you:
 
-```python
-from totum import *
-
-
+```python totum
 @main
 def balance_some_reactions():
     print(balance(propane + oxygen >> carbon_dioxide + water))
@@ -50,9 +45,7 @@ gives a formula, and `molecule` makes a substance of it.
 An `assert` is a claim on one line. A theorem is a claim with a name, and can take several steps.
 The checker reports every claim that is false:
 
-```python fails
-from totum import *
-
+```python totum fails
 assert mass(water) == exact("18.015")
 assert mass(methane) < mass(water)
 assert mass(ethanol) < mass(water)
@@ -75,9 +68,7 @@ Numbers are exact. `18.015` would be rounded by the computer, so write `exact("1
 Two molecules can have the same atoms and still differ in how these are joined. Draw the bonds with
 `-`, and hang atoms from others with brackets:
 
-```python
-from totum import *
-
+```python totum
 drinkable = molecule(C(H * 3) - C(H * 2) - O - H)
 anaesthetic = molecule(C(H * 3) - O - C(H * 3))
 
@@ -100,9 +91,7 @@ Chemists draw reactions with curly arrows, which show where electrons go. A `sit
 part, an `arrow` moves a pair of electrons, and a `mechanism` is the two together. Here a base takes a
 hydrogen, bromine leaves, and a double bond forms between two carbons:
 
-```python
-from totum import *
-
+```python totum
 base, hydrogen, near, far, leaving = site(O, charge=-1), site(H), site(C), site(C), site(Br)
 elimination = mechanism(
     (base, hydrogen - near - far - leaving),
@@ -133,9 +122,7 @@ double bond, and not which one forms more. That depends on energy, which the lib
 A quantity is a number with a unit. Units follow along in every step, and adding joules to kelvin
 is an error:
 
-```python
-from totum import *
-
+```python totum
 tea = quantity("250 g")
 heat_for_water = quantity("4.184 J/g/K")
 kettle = quantity("2 kW")
@@ -155,9 +142,7 @@ def boil_water_for_tea():
 Measurements are never exact. `measured` keeps the error, and each later step carries it along.
 Where the errors leave a question open, the checker refuses to guess:
 
-```python
-from totum import *
-
+```python totum
 speed_of_light = quantity("299792458 m/s")
 electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
 
@@ -183,9 +168,7 @@ A bound is the worst case, so repeating a measurement does not shrink it. What c
 another question, and `errors` answers it. Some errors differ each time and average out. Others, such
 as a ruler that is too short, are the same every time:
 
-```python
-from totum import *
-
+```python totum
 errors = use("errors")
 
 scatter, ruler = quantity("3 mm"), quantity("1 mm")
@@ -215,9 +198,7 @@ path, and `noise` how much a reading trembles from heat and from counting.
 The library describes the physical world, from quarks to the expansion of the universe. `use` brings
 in one part of it:
 
-```python
-from totum import *
-
+```python totum
 hydrogen_atom = use("hydrogen")
 isotopes = use("isotopes")
 
@@ -241,9 +222,7 @@ The [map of the library](specs/world.md) shows every part and what it rests on.
 Squeeze anything enough, and light can no longer leave it. How small would the Sun have to be, and
 what stops it from getting there?
 
-```python
-from totum import *
-
+```python totum
 curved = use("curved_spacetime")
 dead = use("compact_stars")
 sun = use("orbits").sun
@@ -272,9 +251,7 @@ km, as no two of them can share a state. A star that leaves over 1.46 suns behin
 A qubit is anything with two states, called 0 and 1, such as a spin that points up or down. It can
 also be in a *superposition*: both at once, each with an amplitude. A *gate* changes it. `qubits` has the gates:
 
-```python
-from totum import *
-
+```python totum
 q = use("qubits")
 
 # Two qubits, both 0. A Hadamard gate puts the first one in an even superposition of 0 and 1.
@@ -330,9 +307,7 @@ laboratory.
 Laws say what holds. To see what happens, put things into a world and say which rules act. Its clock
 ticks in milliseconds, and you can go to any tick, forwards or back:
 
-```python
-from totum import *
-
+```python totum
 bodies = use("moving_bodies")
 
 ball = bodies.body(quantity("1 kg"), [quantity("20 m")], [quantity("0 m/s")])
@@ -364,9 +339,7 @@ but has no bound on its error. The second does not, because the world remembers 
 Most laws hold only within a range. Newton's rule for the energy of motion fails for fast things,
 and the checker does not let you use it there:
 
-```python fails
-from totum import *
-
+```python totum fails
 mechanics = use("mechanics")
 
 mass_of_ball = quantity("1 kg")
@@ -386,10 +359,7 @@ Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the d
 To look for something nobody told you, let a program guess. Guesses are cheap, so what counts is a
 strict judge and a list of everything that was tried:
 
-```python
-from totum import *
-
-
+```python totum
 @question(holds=["hydrogen <= 4 * carbon"], fails=["hydrogen >= 2 * carbon"])
 def hydrocarbons():
     """How many hydrogen atoms can carbon atoms hold?"""
@@ -427,9 +397,7 @@ An AI wrote proofs of them, which no mathematician has checked. Five related cla
 Some claims are too hard for one sitting. Write the plan first, and let `sorry` stand in for what is missing.
 Calling a theorem inside another one uses it as a step:
 
-```python
-from totum import *
-
+```python totum
 known = [methane, ethane, propane, butane, isobutane, ethylene, acetylene, benzene]
 
 
@@ -460,9 +428,7 @@ carbon.totum.py: not finished (2 theorems; resting 2 on sorry)
 
 A number from `unknown` is one that nobody has chosen. A claim about it needs a proof, and not an example:
 
-```python
-from totum import *
-
+```python totum
 m, n = unknown("m", "kg", above=0), unknown("n", "kg", above=0)
 x = unknown("x")
 

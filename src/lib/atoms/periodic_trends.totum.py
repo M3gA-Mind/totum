@@ -5,8 +5,6 @@ These are tendencies, not laws without exception. The program names every except
 
 from itertools import pairwise as _pairwise
 
-from totum import *
-
 _shells = use("shells")
 
 # Ionization energy in electronvolts and Pauling electronegativity, from

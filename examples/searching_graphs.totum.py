@@ -9,8 +9,6 @@ Nothing that it finds is new, and it says so. It shows how to search without foo
 search that went on from here is `counting_levels`.
 """
 
-from totum import *
-
 _electrons = use("conjugation")
 _flat = use("flat_molecules")
 

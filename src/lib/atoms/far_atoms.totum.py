@@ -29,8 +29,6 @@ from itertools import pairwise as _pairwise
 from itertools import product as _product
 from math import factorial as _factorial
 
-from totum import *
-
 _constants = use("constants")
 _hydrogen = use("hydrogen")
 _variation = use("variation")

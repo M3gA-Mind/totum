@@ -16,8 +16,6 @@ These are energies at stated concentrations. In a cell the concentrations differ
 place and from moment to moment, and a pathway that falls here may not in every cell.
 """
 
-from totum import *
-
 _m = use("metabolites")
 _pathways = use("pathways")
 _thermodynamics = use("thermodynamics")

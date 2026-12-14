@@ -2,8 +2,6 @@
 
 from random import Random as _Random
 
-from totum import *
-
 _R = use("constants").gas_constant
 _equilibrium = use("equilibrium")
 _statistical = use("statistical_mechanics")

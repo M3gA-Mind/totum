@@ -10,8 +10,6 @@ Noise does the same. If the phase between two paths trembles, each particle stil
 each has stripes in another place, and the sum of them is blurred.
 """
 
-from totum import *
-
 _simulation = use("simulation")
 _spin = use("spin")
 _superposition = use("superposition")

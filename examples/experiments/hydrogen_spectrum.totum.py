@@ -3,8 +3,6 @@
 Balmer found the pattern in 1885 without knowing why. It follows from the allowed energies.
 """
 
-from totum import *
-
 hydrogen = use("hydrogen")
 isotope = use("isotopes").isotope
 light = use("light")

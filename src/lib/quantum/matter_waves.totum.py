@@ -1,7 +1,5 @@
 """Moving particles as waves (de Broglie), for particles that are not made or destroyed."""
 
-from totum import *
-
 _constants = use("constants")
 _particles = use("particles")
 _relativity = use("relativity")

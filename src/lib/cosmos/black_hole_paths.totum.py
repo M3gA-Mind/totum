@@ -13,8 +13,6 @@ times as many, the angle by which light bends is good to a part in a million, do
 at a still hole.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _constants = use("constants")
 _c = _constants.speed_of_light

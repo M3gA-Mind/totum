@@ -11,8 +11,6 @@ what gets through is counted, with the luck that counting has, and the change of
 from the difference. Nothing but the counts goes into the answer.
 """
 
-from totum import *
-
 constants = use("constants")
 curved = use("curved_spacetime")
 light = use("light")

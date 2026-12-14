@@ -6,8 +6,6 @@ the electron it is 2 by the Dirac equation, and a little more because of virtual
 the nuclear magneton, about 1836 times smaller.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _constants = use("constants")
 _e, _hbar, _planck = (

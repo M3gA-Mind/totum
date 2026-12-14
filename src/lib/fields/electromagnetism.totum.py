@@ -1,7 +1,5 @@
 """Electric and magnetic fields, as Maxwell's equations describe them."""
 
-from totum import *
-
 _constants = use("constants")
 _eps, _mu = _constants.vacuum_permittivity, _constants.vacuum_permeability
 _c = _constants.speed_of_light

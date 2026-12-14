@@ -8,8 +8,6 @@ Time is cut into steps, so a path is an estimate. Its bounds cover only the arit
 the size of the steps. Halving the steps makes the path about four times better.
 """
 
-from totum import *
-
 _mechanics = use("mechanics")
 
 

@@ -7,8 +7,6 @@ Hammett's relation says that a group on a benzene ring acts alike on benzoic aci
 up to a factor that belongs to the reaction. It is held where the group acts only through the ring.
 """
 
-from totum import *
-
 _acids = use("acids")
 _equilibrium = use("equilibrium")
 

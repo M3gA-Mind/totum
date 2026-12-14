@@ -18,8 +18,6 @@ If a molecule on the shelf has a bond whose energy is not listed, `mix` names it
 from functools import cache
 from math import ceil
 
-from totum import *
-
 bonds = use("molecules")
 heats = use("thermodynamics")
 

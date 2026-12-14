@@ -11,8 +11,6 @@ Words such as "XZI" are read by `stabilizers`.
 from itertools import combinations as _combinations
 from itertools import product as _product
 
-from totum import *
-
 _entanglement = use("entanglement")
 _q = use("qubits")
 _stabilizers = use("stabilizers")

@@ -26,8 +26,6 @@ are pulled apart. Lengths are in Bohr radii and energies in hartrees.
 from itertools import combinations as _combinations
 from itertools import permutations as _permutations
 
-from totum import *
-
 _bonds = use("covalent_bonds")
 _correlation = use("electron_correlation")
 _molecules = use("molecules")

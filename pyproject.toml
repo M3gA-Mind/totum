@@ -48,8 +48,9 @@ ignore = ["D105"]
 # The elements oxygen and iodine are really called O and I.
 "src/totum/atoms.py" = ["E741"]
 "src/totum/__init__.py" = ["F403"]
-# Programs are written with `from totum import *`.
-"*.totum.py" = ["D1", "F403", "F405"]
+# A program is given every name of Totum by the checker, so Ruff cannot see where they come from.
+# The checker reports a name that is truly undefined, with its line, when it runs the program.
+"*.totum.py" = ["D1", "F403", "F405", "F821"]
 
 [tool.mypy]
 strict = true

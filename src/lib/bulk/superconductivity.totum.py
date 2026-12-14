@@ -6,8 +6,6 @@ energy gap then protects them from every small disturbance (Bardeen, Cooper, and
 float.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _constants = use("constants")
 _boltzmann, _e = _constants.boltzmann, _constants.elementary_charge

@@ -10,8 +10,6 @@ leaves water boiling about 100 K later than it does, a gap that hydrogen bonds a
 (they are not computed here).
 """
 
-from totum import *
-
 _constants = use("constants")
 _k = _constants.coulomb
 _kt = _constants.boltzmann

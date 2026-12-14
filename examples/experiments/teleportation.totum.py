@@ -9,8 +9,6 @@ that photons are bosons. The numbers are from Bouwmeester and others, Nature 390
 arXiv 1901.11004, which has the same text.
 """
 
-from totum import *
-
 constants = use("constants")
 light = use("quantum_light")
 m = use("matrices")

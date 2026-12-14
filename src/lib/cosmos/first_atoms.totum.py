@@ -18,7 +18,6 @@ caught all of its electrons before.
 
 from itertools import pairwise
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")

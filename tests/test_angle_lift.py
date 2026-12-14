@@ -330,6 +330,6 @@ def test_the_program_in_the_specification_passes() -> None:
     from pathlib import Path
 
     text = (Path(__file__).parent.parent / "docs/specs/angle-lift.md").read_text(encoding="utf-8")
-    [source] = re.findall(r"^```python\n(.*?)^```", text, re.M | re.S)
+    [source] = re.findall(r"^```python totum\n(.*?)^```", text, re.M | re.S)
     result = check(source, "angle_lift_spec.totum.py")
     assert result.ok, result.problems

@@ -4,8 +4,6 @@ Each theorem here has an `if` on numbers that nobody has chosen. It is run once 
 it, with the side that this way took given, and it has to hold on each. So it holds in every case.
 """
 
-from totum import *
-
 _stiffness = unknown("k", "N/m", above=0)
 _stretch = unknown("x", "m")
 _one, _other = unknown("a", "m"), unknown("b", "m")

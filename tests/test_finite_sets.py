@@ -596,7 +596,7 @@ def test_writes_down_a_proof_that_multiplies_the_negated_goal_by_three_given_fac
 
 def test_the_programs_that_specify_finite_sets_pass() -> None:
     page = (DOCS / "specs/finite-sets.md").read_text(encoding="utf-8")
-    sources = re.findall(r"^```python\n(.*?)^```", page, re.M | re.S)
+    sources = re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
     assert sources
     for source in sources:
         result = check(source)

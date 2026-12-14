@@ -5,9 +5,7 @@ Two words show a bound on a sum that has any number of terms. Both are
 you. They have **no rule of their own**: what they show is what `repeats` shows, and
 [the second checker](certificates.md) takes it as that.
 
-```python
-from totum import *
-
+```python totum
 ratio, first = unknown("ratio"), unknown("first")
 
 

@@ -13,8 +13,6 @@ That leaves the direction of this heat of 40 in no doubt, but not that of a much
 also says nothing about speed: without a catalyst, the gases hardly react.
 """
 
-from totum import *
-
 bonds = use("molecules")
 heats = use("reaction_heats")
 

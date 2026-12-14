@@ -4,8 +4,6 @@ A state has three whole quantum numbers: n for the energy, l for the angular mom
 for its direction. Fine structure, which shifts levels by up to about (Z / 137)^2, is ignored.
 """
 
-from totum import *
-
 _constants = use("constants")
 _h, _hbar = _constants.planck, _constants.reduced_planck
 _c, _alpha = _constants.speed_of_light, _constants.fine_structure

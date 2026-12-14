@@ -5,8 +5,6 @@ steps, but a simulation only says what is nearly true of one motion. Here each s
 its error, so what comes out is a theorem, for each of the starts that were named.
 """
 
-from totum import *
-
 # One body around a sun at 0, with G M = 1.
 _x, _y, _across, _up = (unknown(name) for name in ("x", "y", "x'", "y'"))
 _start = [_x == 1, _y == 0, _across == 0, _up >= exact("1.1"), _up <= exact("1.11")]

@@ -12,8 +12,6 @@ Theirs were not perfect, so the case has to be made with fractions after all.
 
 from itertools import product
 
-from totum import *
-
 entanglement = use("entanglement")
 errors = use("errors")
 m = use("matrices")

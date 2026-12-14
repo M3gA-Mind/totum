@@ -13,8 +13,6 @@ strength of its pull are all 1. `hydrogen` gives the same energies in ordinary u
 
 from math import factorial as _factorial
 
-from totum import *
-
 _calculus = use("calculus")
 _d = _calculus.derivative
 _constants = use("constants")

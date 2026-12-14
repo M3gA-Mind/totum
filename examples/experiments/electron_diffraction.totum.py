@@ -10,8 +10,6 @@ of them at once. The gun and the detector are then turned through the same volta
 electrons are fired one by one.
 """
 
-from totum import *
-
 calculus = use("calculus")
 constants = use("constants")
 matter_waves = use("matter_waves")

@@ -9,7 +9,6 @@ Two ways lead from hydrogen to helium. In the first, protons meet protons. In th
 meet carbon and nitrogen, which come back unharmed.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")

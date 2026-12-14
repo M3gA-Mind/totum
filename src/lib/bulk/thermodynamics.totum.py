@@ -1,7 +1,5 @@
 """Energy, entropy, and which way things go."""
 
-from totum import *
-
 _R = use("constants").gas_constant
 _statistical = use("statistical_mechanics")
 

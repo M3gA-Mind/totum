@@ -10,8 +10,6 @@ sharper than the measured ones, whose visibility was about 0.82 at best. Between
 none lies everything that `decoherence` describes, and one such case is shown too.
 """
 
-from totum import *
-
 decoherence = use("decoherence")
 electron_mass = use("particles").electron.mass
 matter_waves = use("matter_waves")

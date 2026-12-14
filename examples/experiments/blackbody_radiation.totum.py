@@ -4,8 +4,6 @@ Before 1900, theory gave every wave in a hot oven the same energy. Short waves a
 the oven would shine without limit. Planck let energy come only in lumps, and the sum closed.
 """
 
-from totum import *
-
 constants = use("constants")
 stars = use("stars")
 statistical = use("statistical_mechanics")

@@ -21,8 +21,6 @@ Two are drawn as they are, and not as their names are written:
   balanced equation names, and not the whole mixture of forms in a cell.
 """
 
-from totum import *
-
 _PHOSPHATE = "P(=O)([O-])[O-]"
 
 

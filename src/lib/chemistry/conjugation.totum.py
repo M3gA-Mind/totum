@@ -12,8 +12,6 @@ which states lie lower and which are equal, and poor for energies.
 from fractions import Fraction
 from itertools import pairwise
 
-from totum import *
-
 _matrices = use("matrices")
 _orbitals = use("molecular_orbitals")
 _variation = use("variation")

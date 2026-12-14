@@ -9,8 +9,6 @@ and measures its spots: the sound that travelled before then, and the angle that
 sky. It also compares three measurements of the dipole, and what the sky says about flat space.
 """
 
-from totum import *
-
 _constants = use("constants")
 _c, _h, _k = _constants.speed_of_light, _constants.planck, _constants.boltzmann
 _stat = use("statistical_mechanics")

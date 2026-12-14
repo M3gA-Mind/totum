@@ -6,8 +6,6 @@ up, and about 412 at sea level. The numbers are as given in Wikipedia, "Experime
 of time dilation".
 """
 
-from totum import *
-
 decay = use("decay")
 muon = use("particles").muon
 spacetime = use("spacetime")

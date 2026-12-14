@@ -143,9 +143,7 @@ numbers have no proof to write, and are not counted.
 A program is Python, so functions, loops, classes, and the standard library all work. Totum changes what
 would let a rounded number decide a claim:
 
-```python
-from totum import *
-
+```python totum
 assert 1 / 10 + 2 / 10 == 3 / 10
 assert 10**-1 == 1 / 10
 assert 7 // 2 == 3 and 7 % 2 == 1

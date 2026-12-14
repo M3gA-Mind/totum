@@ -16,19 +16,17 @@ from totum.cli import main
 ANSWERS = Path(__file__).parent.parent / "src/lib/scenes/answers.json"
 
 GLOW = """\
-from totum import *
-
+# The hydrogen atom, from the library, with a nucleus of one proton.
 hydrogen_atom = use("hydrogen")
 atom = use("isotopes").isotope(H, 1)
-
+# The light it gives off when its electron falls from one level to another.
 light = hydrogen_atom.wavelength({}, {}, atom)
 
 assert quantity("620 nm") < light < quantity("750 nm"), "this light is not red"
 """
 
 ORBIT = """\
-from totum import *
-
+# Orbits, from the library, and the Earth to throw from.
 orbits = use("orbits")
 earth = orbits.earth
 

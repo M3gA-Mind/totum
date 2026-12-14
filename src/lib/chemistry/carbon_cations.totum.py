@@ -22,7 +22,6 @@ Nothing here says what a flask will do or how much it yields.
 
 from random import Random as _Random
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")

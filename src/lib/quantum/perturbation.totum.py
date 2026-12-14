@@ -7,8 +7,6 @@ is n! keeps every number a fraction, so the results are exact.
 
 from math import factorial as _factorial
 
-from totum import *
-
 _constants = use("constants")
 _matrices = use("matrices")
 _schrodinger = use("schrodinger")

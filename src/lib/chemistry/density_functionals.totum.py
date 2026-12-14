@@ -28,8 +28,6 @@ known. The bound that an energy carries covers the rest. Lengths are in Bohr rad
 hartrees.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _columns = use("columns")
 _constants = use("constants")

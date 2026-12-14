@@ -11,8 +11,6 @@ is not shown to be a perfect enzyme: the numbers behind that claim do not settle
 
 from math import lcm as _lcm
 
-from totum import *
-
 _R = use("constants").gas_constant
 _avogadro = use("constants").avogadro
 _kinetics = use("kinetics")

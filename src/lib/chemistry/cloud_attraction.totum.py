@@ -33,8 +33,6 @@ from itertools import permutations as _permutations
 from itertools import product as _product
 from math import isqrt as _isqrt
 
-from totum import *
-
 _columns = use("columns")
 _constants = use("constants")
 _functionals = use("density_functionals")

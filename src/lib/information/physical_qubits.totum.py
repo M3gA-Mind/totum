@@ -6,7 +6,6 @@ gate. The same holds for two levels of an atom, the two ways that light can shak
 superconducting circuit, as long as the wave leaves all other levels alone.
 """
 
-from totum import *
 from totum.units import as_quantity, middle
 
 _angular = use("angular_momentum")

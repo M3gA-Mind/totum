@@ -5,8 +5,6 @@ saw what it meant: all the positive charge sits in a tiny spot. Here each partic
 step by step under the electric force, and the angles are compared with Rutherford's formula.
 """
 
-from totum import *
-
 constants = use("constants")
 electrostatics = use("electrostatics")
 isotopes = use("isotopes")

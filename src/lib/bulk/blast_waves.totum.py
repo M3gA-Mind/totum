@@ -12,8 +12,6 @@ A place inside is named by a number `x`: 0 in the middle and 1 at the front. `in
 ratio of the two heat capacities of the gas, and 7/5 suits air that is not too hot.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _mechanics = use("mechanics")
 _exp, _log = _calculus.exponential, _calculus.logarithm

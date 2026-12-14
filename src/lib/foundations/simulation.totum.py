@@ -11,7 +11,6 @@ that were measured go in without their errors, as in `sample`.
 
 from random import Random as _Random
 
-from totum import *
 from totum.units import middle
 
 _oscillations = use("oscillations")

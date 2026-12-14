@@ -7,10 +7,7 @@ few that are left may be known for a century. This page specifies how Totum keep
 `@question` says what the guesses are about and judges them, and `record` writes down what became of
 each. [ADR 14](../adr/0014-keep-every-guess-and-believe-none.md) says why it works this way.
 
-```python
-from totum import *
-
-
+```python totum
 @question(holds=["hydrogen <= 4 * carbon"], fails=["hydrogen >= 2 * carbon"])
 def hydrocarbons():
     """How many hydrogen atoms can carbon atoms hold?"""

@@ -15,8 +15,6 @@ it, and not the stretch of the genome), the rare codons that are read as a 21st 
 and the cutting of the protein after it is made.
 """
 
-from totum import *
-
 _ORDER = "TCAG"
 _CODONS = [a + b + c for a in _ORDER for b in _ORDER for c in _ORDER]
 

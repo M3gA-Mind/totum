@@ -156,10 +156,7 @@ For a hydrogen atom and a single normalised Gaussian e^(−αr²), the energy in
 exact −1/2. The program below is the reviewer's own illustration. It ran and passed with the
 current checker (`uv run totum`, 2026-12-10).
 
-```python
-from totum import *
-
-
+```python totum
 def trial_energy(alpha):
     """Energy in hartree of a hydrogen atom with one Gaussian of exponent alpha (1/bohr^2)."""
     return 3 * alpha / 2 - 2 * sqrt(2 * alpha / pi)

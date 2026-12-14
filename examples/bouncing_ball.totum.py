@@ -5,8 +5,6 @@ flights, and a bounce joins each flight to the next. The theorems hold for every
 strength of gravity, and every floor that gives back no more speed than it got.
 """
 
-from totum import *
-
 _height, _speed = unknown("x", "m"), unknown("v", "m/s")
 _pull = unknown("g", "m/s^2", above=0)
 _top = unknown("top", "m")

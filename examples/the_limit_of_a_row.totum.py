@@ -12,8 +12,6 @@ within `2 p` of `other` for each n, and `p` is `first / 2^n`, then `one` is at m
 other than that it is above 0.
 """
 
-from totum import *
-
 _gap = unknown("G")  # A number that is at most c / 2^n, for each n.
 _cap = unknown("c")
 _count = unknown("2^n", above=0)  # `2^n`, for n = 0, 1, 2, ...

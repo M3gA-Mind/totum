@@ -1,7 +1,5 @@
 """Building on the library: how much methane does it take to heat a bath?"""
 
-from totum import *
-
 conservation = use("conservation")
 matter = use("matter")
 thermodynamics = use("thermodynamics")

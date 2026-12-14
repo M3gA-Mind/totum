@@ -5,8 +5,6 @@ in the past. The measured numbers depend on the standard model of cosmology, in 
 matter is dark and most energy is dark energy. Nobody knows what either one is.
 """
 
-from totum import *
-
 _constants = use("constants")
 _c = _constants.speed_of_light
 _curved = use("curved_spacetime")

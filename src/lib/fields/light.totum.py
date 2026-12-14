@@ -1,7 +1,5 @@
 """Light and the energy it carries."""
 
-from totum import *
-
 _constants = use("constants")
 _electromagnetism = use("electromagnetism")
 _matter_waves = use("matter_waves")

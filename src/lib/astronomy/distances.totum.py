@@ -6,7 +6,6 @@ other galaxies. Exploding stars reach halfway across the universe, and showed in
 faster and faster.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")

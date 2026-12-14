@@ -21,8 +21,6 @@ has a unit.
 
 from functools import cache as _cache
 
-from totum import *
-
 _bodies = use("interacting_bodies")
 _constants = use("constants")
 _correlation = use("electron_correlation")

@@ -19,8 +19,6 @@ and electrons, the heaviest star moves by less than 1%, and the radius of one of
 up to 3%. That was worked out once outside the library, and is not checked here.
 """
 
-from totum import *
-
 _constants = use("constants")
 _c, _gravity = _constants.speed_of_light, _constants.gravitational
 _compact = use("compact_stars")

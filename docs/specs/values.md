@@ -37,10 +37,8 @@ which grows as claims are tried.
 
 ## Numbers
 
-```python
+```python totum
 from fractions import Fraction
-
-from totum import *
 
 gas_constant = quantity("8.314 J/mol/K")
 electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
@@ -89,9 +87,7 @@ be written: `x**2 + 1` prints as `1 + x^2`.
 
 ## Chemistry
 
-```python
-from totum import *
-
+```python totum
 burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 short = methane + oxygen >> carbon_dioxide + water
 
@@ -143,10 +139,7 @@ and `m @ v` multiplies. [Vectors](vectors.md) has the words that take them.
 
 ## Claims
 
-```python
-from totum import *
-
-
+```python totum
 def slow(energy, mass, speed):
     """The speed is below a tenth of the speed of light."""
     return speed * 10 < quantity("299792458 m/s")
@@ -206,9 +199,7 @@ with its line.
 
 A program may catch one, as any Python error. Then the claim that caught it says nothing about why:
 
-```python
-from totum import *
-
+```python totum
 try:
     reaction(methane + oxygen >> carbon_dioxide + water)
     refused = False
@@ -225,5 +216,5 @@ assert refused
 - `isinstance` is the only use for most of these names. `Quantity(...)`, `Species(...)`, and the others are not
   meant to be called: use the words, which check what they are given.
 - A drawing and a claim have no name to import, so `isinstance` cannot ask for them.
-- `Fraction` is Python's. It is the one name here that `from totum import *` does not give, so a program
+- `Fraction` is Python's. It is the one name here that a program is not given, so a program
   that needs it writes `from fractions import Fraction`.

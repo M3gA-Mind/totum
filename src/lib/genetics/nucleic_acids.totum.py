@@ -12,8 +12,6 @@ thymidine. In water near pH 7 each phosphate in a strand carries a charge of min
 here is that of the neutral molecule, and a strand keeps the phosphate at its start.
 """
 
-from totum import *
-
 _water = molecule(H - O - H)
 _elements = [C, H, N, O, P]
 

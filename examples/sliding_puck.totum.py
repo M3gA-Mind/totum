@@ -6,8 +6,6 @@ never goes below zero, so there is one number `w` that it comes as near to as yo
 is zero is up to the ice. If it is not, the puck gets past every mark, however far.
 """
 
-from totum import *
-
 _place, _speed = unknown("x", "m"), unknown("v", "m/s")
 _drag, _roughening = unknown("d", "s^-1"), unknown("d'", "s^-2")
 _slide = [(_place, _speed), (_speed, -_drag * _speed), (_drag, _roughening)]

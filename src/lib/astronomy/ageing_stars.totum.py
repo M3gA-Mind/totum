@@ -32,7 +32,6 @@ from dataclasses import dataclass
 from itertools import pairwise
 from math import ceil
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")

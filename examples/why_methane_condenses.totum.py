@@ -15,8 +15,6 @@ The method itself is only this good for such a small energy, and this pair is on
 was fitted to.
 """
 
-from totum import *
-
 attraction = use("cloud_attraction")
 functionals = use("density_functionals")
 far = use("far_atoms")

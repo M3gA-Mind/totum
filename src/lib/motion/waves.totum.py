@@ -7,8 +7,6 @@ a tube of gas cells that follow Newton's second law, and the speed of sound is h
 measurements. Sound speed in a liquid and the Doppler shift are here too.
 """
 
-from totum import *
-
 _constants = use("constants")
 _fluids = use("fluids")
 _oscillations = use("oscillations")

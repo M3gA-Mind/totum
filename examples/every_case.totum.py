@@ -4,8 +4,6 @@ The numbers below are unknown, so each theorem is a proof and not a test of some
 is that of the library, which knows nothing about energy or about escape.
 """
 
-from totum import *
-
 _raw = use("interacting_bodies")
 
 _strength = unknown("G", "m^3 kg^-1 s^-2", above=0)

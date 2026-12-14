@@ -7,9 +7,7 @@ plan around it can be written, checked, and shared before it is complete. Each o
 to show, and the checker lists them all. The name and the idea come from
 [Lean](https://lean-lang.org/). [ADR 17](../adr/0017-let-a-proof-be-unfinished.md) says why it works this way.
 
-```python
-from totum import *
-
+```python totum
 known = [methane, ethane, propane, butane, isobutane, ethylene, acetylene, benzene]
 
 

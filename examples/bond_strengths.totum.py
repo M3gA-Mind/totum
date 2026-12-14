@@ -11,8 +11,6 @@ no errors. It rounds to 1 kcal/mol, so half of that is taken as the bound.
 
 from itertools import pairwise
 
-from totum import *
-
 correlation, orbitals = use("electron_correlation"), use("molecular_orbitals")
 functionals = use("density_functionals")
 

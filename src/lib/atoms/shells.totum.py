@@ -4,8 +4,6 @@ A configuration is a dictionary from each subshell, written (n, l), to its elect
 letters s, p, d, and f stand for l = 0, 1, 2, and 3.
 """
 
-from totum import *
-
 _hydrogen = use("hydrogen")
 _identical = use("identical_particles")
 _isotopes = use("isotopes")

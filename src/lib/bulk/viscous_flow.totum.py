@@ -5,8 +5,6 @@ nobody knows whether a smooth flow always stays smooth in three dimensions. A fe
 known exactly, and each of them is put into the equations here.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _fluids = use("fluids")
 _mechanics = use("mechanics")
