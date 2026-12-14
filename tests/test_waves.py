@@ -935,6 +935,20 @@ def test_a_raw_monomial_reads_a_wave_hidden_by_two_roots_and_an_inverse() -> Non
     assert number in _wave_angles_in({((inverse, 1),): Fraction(1)})
 
 
+def _integral_atom(end: list[Any], antiderivative: list[Any] | None = None) -> dict[str, Any]:
+    """An integral of u, over u from 0 to `end`, in the atoms of the tests below."""
+    return {
+        "integral": {
+            "of": [["1", [[0, 1]]]],
+            "by": 0,
+            "antiderivative": antiderivative or [["1/2", [[0, 2]]]],
+            "rates": [[0, [["1", []]]]],
+            "at_from": [[0, []]],
+            "at_to": [[0, end]],
+        }
+    }
+
+
 def test_the_checker_keeps_waves_of_integrals_with_other_ends_apart() -> None:
     """sin(integral_0^1 u du) is not sin(integral_0^2 u du), though the integrand is the same."""
     atoms = certificates._read_atoms(
