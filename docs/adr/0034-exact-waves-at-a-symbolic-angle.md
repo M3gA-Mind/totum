@@ -134,7 +134,7 @@ exact wave with an inexact number is an error, as any other exact and inexact co
 - `given(sin(u) == 1)` is refused, as no sampled rational angle has sine exactly 1. A sign or a
   bound, such as `given(sin(u) > 0)`, is found. So is the circle, as `given(s**2 + c**2 == 1)`
   is already true everywhere and needs no case.
-- The tests are in `tests/test_waves.py`. There are 42, including the whole A15 ingredient
+- The tests are in `tests/test_waves.py`. There are 51, including the whole A15 ingredient
   program written and checked, a direct checker test of the circle, a circle claim about one
   wave, a whole-turn value, a written rate that needs the other wave, a tampered written proof, a
   given that no angle meets, a false claim refuted by an angle, a half turn left open rather than
@@ -144,4 +144,7 @@ exact wave with an inexact number is an error, as any other exact and inexact co
   the start of a repeat, a repeated `integer` name, and a direct whole-turn claim. Two more cover a
   wave that appears only in a rate, directly and through a joined theorem: the prover refuses the
   substitution early, and an identity placement through the same path still writes a proof the
-  checker accepts.
+  checker accepts. Four more put the wave only in the proof that a link fits, for a link's start,
+  given, throughout, and bounds, and check the same identity certificate. Five unit tests put it
+  only in a link's rates, bounds, given, throughout, or start proof and check that the structural
+  walk finds the angle.
