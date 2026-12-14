@@ -10,9 +10,7 @@ So there is nothing new for the prover to know and nothing new for the checker t
 vectors is a claim about formulas. It is proved as one, written in the certificate as one, and checked as
 one. See [ADR 42](../adr/0042-vectors-as-scalar-formulas.md).
 
-```python
-from totum import *
-
+```python totum
 a, b, c, d, e, f = (unknown(n) for n in "abcdef")
 u, v = vector(a, b, c), vector(d, e, f)
 

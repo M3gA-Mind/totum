@@ -7,8 +7,6 @@ needle of a compass: the torque is the magnetic moment crossed with the field. F
 its field is that of the small magnet of `maxwell`. Places and directions are (x, y, z).
 """
 
-from totum import *
-
 _constants = use("constants")
 _mu = _constants.vacuum_permeability
 _magnetism = use("magnetism")

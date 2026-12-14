@@ -6,8 +6,6 @@ Because gluons carry color themselves, the force grows weaker up close and never
 go free.
 """
 
-from totum import *
-
 _constants = use("constants")
 _alpha = _constants.fine_structure
 _c, _hbar = _constants.speed_of_light, _constants.reduced_planck

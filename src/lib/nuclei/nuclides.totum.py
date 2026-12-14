@@ -10,8 +10,6 @@ and uranium-235.
 Use `isotopes` to look one up by its element, such as `isotope(C, 14)`.
 """
 
-from totum import *
-
 _AME = "AME2020"
 _NUBASE = "NUBASE2020"
 

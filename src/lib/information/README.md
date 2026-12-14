@@ -20,9 +20,7 @@ algorithms, and the correction of errors. It builds on `foundations` (`constants
 
 ## Writing a circuit
 
-```python
-from totum import *
-
+```python totum
 q = use("qubits")
 pair = q.run(q.start(2), q.hadamard(0), q.controlled_not(0, 1))
 

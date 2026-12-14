@@ -4,8 +4,6 @@ A separation between two events is a pair: the time between them, and the distan
 line. Everything here is as seen from frames that move steadily along that line.
 """
 
-from totum import *
-
 _c = use("constants").speed_of_light
 
 

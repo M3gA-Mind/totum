@@ -7,8 +7,6 @@ Energies and momenta here are in units of the electron: `total` is its energy wi
 divided by m c^2, and `momentum` is p / (m c).
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _constants = use("constants")
 _decay = use("decay")

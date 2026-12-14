@@ -1,7 +1,5 @@
 """Nuclei that meet: fusion in stars, fission in reactors, and neutrons slowing down."""
 
-from totum import *
-
 _binding = use("binding")
 _constants = use("constants")
 _boltzmann, _c = _constants.boltzmann, _constants.speed_of_light

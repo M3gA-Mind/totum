@@ -7,8 +7,6 @@ If more atoms are high than low, light grows as it passes: a laser.
 
 from math import factorial as _factorial
 
-from totum import *
-
 _calculus = use("calculus")
 _constants = use("constants")
 _alpha, _c = _constants.fine_structure, _constants.speed_of_light

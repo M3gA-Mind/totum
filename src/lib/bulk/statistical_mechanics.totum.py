@@ -2,8 +2,6 @@
 
 from random import Random as _Random
 
-from totum import *
-
 _constants = use("constants")
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
 _identical = use("identical_particles")

@@ -5,8 +5,6 @@ Avogadro constants are exact: they define the SI units. The others are measured,
 from measured ones.
 """
 
-from totum import *
-
 _CODATA = "CODATA 2022, https://physics.nist.gov/cuu/Constants"
 
 speed_of_light = quantity("299792458 m/s")

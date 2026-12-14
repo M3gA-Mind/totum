@@ -1,6 +1,5 @@
 """A particle held in a box or a harmonic well, or meeting a barrier, in one dimension."""
 
-from totum import *
 from totum.units import middle
 
 _calculus = use("calculus")

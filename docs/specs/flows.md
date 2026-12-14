@@ -4,9 +4,7 @@
 A return map, a twist map, or a section of a flow needs more: *the solution of `x' = f(x)` from this
 exact start exists, is the only one, and stays in these boxes for the whole interval.* `encloses` says that.
 
-```python
-from totum import *
-
+```python totum
 x, v = unknown("x"), unknown("v")
 spring = [(x, v), (v, -x)]
 

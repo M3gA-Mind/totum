@@ -8,9 +8,7 @@ DNA, RNA, and proteins are long chains, and biology writes them as letters: one 
 DNA or RNA, and one for each amino acid of a protein. These words read such letters, and the files
 that hold them, so that the library can say what they mean.
 
-```python
-from totum import *
-
+```python totum
 gene = dna("ATGGCCTAA")
 assert gene.reverse_complement() == dna("TTAGGCCAT")
 assert gene.transcribed() == rna("AUGGCCUAA")
@@ -57,9 +55,7 @@ A sequence is letters, not atoms. The library turns them into molecules, masses,
 names a variant by its rsid, the place on the reference genome where it lies, and the bases found
 there.
 
-```python
-from totum import *
-
+```python totum
 genome = read_genotypes("genome.txt")
 assert genome["rs671"].alleles == ("G", "A")  # one base from each parent
 assert genome["rs671"].chromosome == "12"

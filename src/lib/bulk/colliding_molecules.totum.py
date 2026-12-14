@@ -15,8 +15,6 @@ are taken not to depend on the nudges, which is an assumption.
 from itertools import product as _product
 from random import Random as _Random
 
-from totum import *
-
 _mechanics = use("mechanics")
 
 # One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.

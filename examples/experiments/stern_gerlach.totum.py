@@ -4,8 +4,6 @@ Stern and Gerlach saw two spots in 1922, where older physics expected a smear. A
 magnets shows more: measuring one direction erases what was known about another.
 """
 
-from totum import *
-
 probability = use("probability")
 shells = use("shells")
 spin = use("spin")

@@ -12,8 +12,6 @@ draws more electrons from the wire, which makes the real curve climb between its
 
 from itertools import pairwise
 
-from totum import *
-
 constants = use("constants")
 hydrogen = use("hydrogen")
 light = use("light")

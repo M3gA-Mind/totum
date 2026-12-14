@@ -7,9 +7,7 @@ plan around it can be written, checked, and shared before it is complete. Each o
 to show, and the checker lists them all. The name and the idea come from
 [Lean](https://lean-lang.org/). [ADR 17](../adr/0017-let-a-proof-be-unfinished.md) says why it works this way.
 
-```python
-from totum import *
-
+```python totum
 known = [methane, ethane, propane, butane, isobutane, ethylene, acetylene, benzene]
 
 
@@ -33,7 +31,7 @@ def methane_burns_the_most_oxygen():
 
 ```text
 plan.totum.py: not finished (2 theorems; resting 2 on sorry)
-  plan.totum.py:10: theorem 'carbon_holds_few_hydrogens'
+  plan.totum.py:8: theorem 'carbon_holds_few_hydrogens'
     to show: one more carbon makes room for at most two more hydrogens
     waiting for it: theorem 'methane_burns_the_most_oxygen'
 ```

@@ -10,7 +10,6 @@ A phase shift is given as its tangent. The raw steps are exact arithmetic cut in
 their bounds do not cover the size of the steps.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")

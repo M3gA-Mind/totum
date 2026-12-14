@@ -1,7 +1,5 @@
 """Electric charges at rest. Places are written as (x, y, z)."""
 
-from totum import *
-
 _constants = use("constants")
 _k, _eps = _constants.coulomb, _constants.vacuum_permittivity
 _electromagnetism = use("electromagnetism")

@@ -4,8 +4,6 @@ Einstein explained it in 1905. Millikan set out to disprove him, and by 1916 had
 Planck constant instead, from the voltage that just stops the electrons.
 """
 
-from totum import *
-
 constants = use("constants")
 electron = use("particles").electron
 light = use("light")

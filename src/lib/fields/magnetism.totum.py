@@ -1,7 +1,5 @@
 """Steady currents and the magnetic fields around them. Directions are written as (x, y, z)."""
 
-from totum import *
-
 _constants = use("constants")
 _e, _mu = _constants.elementary_charge, _constants.vacuum_permeability
 _electromagnetism = use("electromagnetism")

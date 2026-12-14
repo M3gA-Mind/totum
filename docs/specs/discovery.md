@@ -2,9 +2,7 @@
 
 [`lasts`](every-case.md) shows that something stays true for ever, if you say why. These words look for the reason.
 
-```python
-from totum import *
-
+```python totum
 R, v = unknown("R", "m", above=0), unknown("v", "m/s")
 GM = unknown("G M", "m^3 s^-2", above=0)
 fall = [(R, v), (v, -GM / R**2)]
@@ -44,9 +42,7 @@ energy. The second never falls while the body goes up.
 A body that starts faster than `w`, with energy to spare, is faster than `w` for ever. `reasons` finds out why, and
 `lasts` proves it:
 
-```python
-from totum import *
-
+```python totum
 R, v = unknown("R", "m", above=0), unknown("v", "m/s")
 GM, w = unknown("G M", "m^3 s^-2", above=0), unknown("w", "m/s", above=0)
 R0, v0 = unknown("R0", "m", above=0), unknown("v0", "m/s")

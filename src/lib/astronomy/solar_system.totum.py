@@ -9,7 +9,6 @@ planets into a `world`, where everything pulls on everything, and lets time run.
 noon on 1 January 2000.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")

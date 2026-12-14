@@ -8,8 +8,6 @@ partly shared. The radius-ratio rule, which guesses a structure from ion sizes, 
 6 of the 14 salts tried here.
 """
 
-from totum import *
-
 _constants = use("constants")
 _electrostatics = use("electrostatics")
 _solids = use("solids")

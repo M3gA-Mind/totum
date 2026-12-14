@@ -3,8 +3,6 @@
 As in `orbits`, gravity is written as `pull`: the gravitational constant times the mass.
 """
 
-from totum import *
-
 _c = use("constants").speed_of_light
 _calculus = use("calculus")
 _orbits = use("orbits")

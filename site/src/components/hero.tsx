@@ -183,12 +183,12 @@ function useReaction(): Play {
     ),
     solve: "Balance it for me",
     settle: (holds) => set(holds ? BALANCED : UNBALANCED),
-    program: `from totum import *\n\n${line}\n`,
+    program: `# Each side must have the same atoms.\n${line}\n`,
     line,
     says: balanced
       ? "burn.totum.py: ok (0 theorems)"
       : [
-          `burn.totum.py:3: error: not balanced: ${found.reaction}`,
+          `burn.totum.py:2: error: not balanced: ${found.reaction}`,
           ...found.problems,
         ].join("\n"),
   }

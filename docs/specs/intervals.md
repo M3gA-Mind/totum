@@ -6,9 +6,7 @@ waves, roots, and division in it (see [below](#waves-roots-and-quotients)), or w
 if the derivative of `F` by `u` is not below zero for any `u` from `a` to `b`. The mean value theorem
 and the Taylor bounds are chains of it. There is one new step in the checker, and no other rule.
 
-```python
-from totum import *
-
+```python totum
 u = unknown("u")
 
 
@@ -41,9 +39,7 @@ f(b) - f(a) <= M (b - a)        if f' <= M on [a, b]
 
 The bound on `f'` is not taken. It is shown for a `u` between the ends, from what is given.
 
-```python
-from totum import *
-
+```python totum
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 
 
@@ -68,9 +64,7 @@ Each claim is `increases` for `f(u) - m u`, or for `M u - f(u)`. The derivative 
 where `T` is the Taylor polynomial of `f` at `a` of degree `n`, and `a <= b`. They need
 `-M <= f^(n+1) <= M` on `[a, b]`, which is shown for a `u` between the ends. It is not taken.
 
-```python
-from totum import *
-
+```python totum
 u, b = unknown("u"), unknown("b")
 
 
@@ -110,9 +104,7 @@ bound. This is the integral form of the remainder, without an integral.
 roots, and division. Their rate is worked out by the same chain rule as for a polynomial: a wave changes as the
 other wave times the rate of its angle, one over `D` as `-D' / D^2`, and a root of `D` as `D' / (2 root)`.
 
-```python
-from totum import *
-
+```python totum
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 
 
@@ -129,9 +121,7 @@ end of `pi_angle / 2` is an exact angle.
 A division has to be shown above zero where it is put in. A formula is written once, for one `u`, and the language
 does not let it divide by what could be zero. So write it where the `u` is taken to be between the ends:
 
-```python
-from totum import *
-
+```python totum
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 
 
@@ -170,9 +160,7 @@ is defined and bounded is shown by the same step, for each `t`.
 `F` may have `exp` and `log` in it too. `exp(P)` changes as `exp(P)` times the rate of `P`, and `log(P)` as the rate
 of `P` over `P`. So a bound that no law of e says is shown from the rate:
 
-```python
-from totum import *
-
+```python totum
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 
 

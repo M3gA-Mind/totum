@@ -65,9 +65,7 @@ It asked how many rhythms a force can give, and did not look at three bodies. Wh
 The first control works today. This program starts three bodies on the figure-eight, an orbit that was proved to
 exist [in 2000](https://arxiv.org/abs/math/0011268):
 
-```python
-from totum import *
-
+```python totum
 _bodies = use("moving_bodies")
 _forces = use("interacting_bodies")
 

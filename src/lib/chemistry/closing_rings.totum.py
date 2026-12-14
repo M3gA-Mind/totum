@@ -14,7 +14,6 @@ never says that a reaction does not happen: a forbidden one has a higher barrier
 measured one below goes by another route. It says nothing of a yield, or of what any flask does.
 """
 
-from totum import *
 from totum.units import Quantity
 
 _conjugation = use("conjugation")

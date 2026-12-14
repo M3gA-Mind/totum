@@ -5,7 +5,6 @@ there is, how much of it is blue, and which colours are missing. Dark lines are 
 took on the way out. Which lines show says more about heat than about what the star is made of.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")

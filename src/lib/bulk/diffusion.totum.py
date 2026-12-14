@@ -7,8 +7,6 @@ Einstein showed that this spread tells how many molecules there are.
 
 from math import comb as _choose
 
-from totum import *
-
 _boltzmann = use("constants").boltzmann
 _calculus = use("calculus")
 _probability = use("probability")

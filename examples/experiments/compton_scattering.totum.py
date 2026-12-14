@@ -10,8 +10,6 @@ Then it shoots. Lumps of light hit electrons one by one, at any angle, and each 
 from energy and momentum alone. A detector at one angle collects what comes its way.
 """
 
-from totum import *
-
 constants = use("constants")
 electron = use("particles").electron
 interactions = use("interactions")

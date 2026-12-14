@@ -9,8 +9,6 @@ was measured about the molecule it changes, with where it was measured. It says 
 health, because that is not what was measured.
 """
 
-from totum import *
-
 variants = use("variants")
 genome = read_genotypes("genome_sample.txt")
 

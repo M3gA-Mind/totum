@@ -11,8 +11,6 @@ and all. They gave a slope of 465(50) km/s for each million parsecs, after they 
 of the Sun. That motion is left in here, so the slopes below are a little different.
 """
 
-from totum import *
-
 constants = use("constants")
 distances = use("distances")
 expansion = use("expansion")

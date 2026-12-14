@@ -7,9 +7,7 @@ without the origin. A three-body proof needs it (K7-A17): the point is `e (cos t
 
 `lift_angle` shows it for a motion that nobody has a formula for.
 
-```python
-from totum import *
-
+```python totum
 x, z, p, q = unknown("x"), unknown("z"), unknown("p"), unknown("q")
 dp, dq, theta = unknown("dp"), unknown("dq"), angle("theta")
 motion = [(x, p), (z, q), (p, dp), (q, dq)]

@@ -1,7 +1,5 @@
 """Acids, bases, and water, in dilute solutions."""
 
-from totum import *
-
 _equilibrium = use("equilibrium")
 _MOLAR = quantity("1 mol/L")
 

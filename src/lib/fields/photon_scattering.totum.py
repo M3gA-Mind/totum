@@ -5,8 +5,6 @@ electron away and leaves with less energy. Above twice the energy of an electron
 turn into an electron and a positron.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _constants = use("constants")
 _c, _planck = _constants.speed_of_light, _constants.planck

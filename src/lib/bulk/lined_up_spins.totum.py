@@ -8,7 +8,6 @@ fast it grows. Everything here is written with `u`, the chance ratio e^(-2J/kT) 
 to a like one, which is a whole fraction at each temperature that the programs try.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")

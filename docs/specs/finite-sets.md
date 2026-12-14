@@ -4,9 +4,7 @@ A set of costs that is written out has a least member. The language had no word 
 "the cheapest of these is at most any of them, and is one of them" stopped at the claim. `least` and
 `greatest` say it, and `certificates.py` checks it again.
 
-```python
-from totum import *
-
+```python totum
 a, b, c, d = unknown("a"), unknown("b"), unknown("c"), unknown("d")
 
 

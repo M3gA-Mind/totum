@@ -11,8 +11,6 @@ second keeps a budget: the way so far and what is left to go add up to the sum. 
 claim itself, would not hold up one bounce by itself, and rests on the two others.
 """
 
-from totum import *
-
 _top = unknown("top", "m", above=0)
 _r = unknown("r")  # The share of its height that the ball rises to after a bounce.
 _rise = unknown("h", "m")  # How high the ball rises after the next bounce.

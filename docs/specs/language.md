@@ -4,7 +4,10 @@
 
 ## Programs
 
-A program is a Python file named `*.totum.py` that starts with `from totum import *`. `totum FILE...` runs
+A program is a Python file named `*.totum.py`. It is given every word of Totum, every element, and every
+common molecule without importing them, as if it began with `from totum import *`. A name the program
+defines itself, such as its own `water`, takes the place of Totum's from then on. A program may still start
+with that line, so that an editor knows the names; nothing else changes. `totum FILE...` runs
 each one and reports problems as `file:line: error: message`. It exits with 1 if there were any. Given a folder,
 it checks every program inside.
 
@@ -22,9 +25,7 @@ float made any other way, such as by `math.sqrt(2)`, is an error. Printing one i
 
 Mark the function that a program starts from with `@main`:
 
-```python
-from totum import *
-
+```python totum
 burn = balance(methane + oxygen >> carbon_dioxide + water)
 
 
@@ -239,9 +240,7 @@ A reaction also has `.reactants`, `.products`, and `.reverse()`.
 
 Write a plain `assert` for each thing that should be true. There is nothing to import or set up:
 
-```python
-from totum import *
-
+```python totum
 phases = use("phases")
 
 assert water == H - O - H
@@ -254,7 +253,7 @@ Run the file with `totum`. Every false line is reported, not only the first, wit
 after the comma if you gave one:
 
 ```text
-water.totum.py:8: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
+water.totum.py:6: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
 ```
 
 Use `@theorem` instead when a claim needs a name or takes several steps.
@@ -481,5 +480,8 @@ rules, and how good a world is are in [worlds](worlds.md).
 - Masses use the abridged IUPAC standard atomic weights and neglect the mass of
   electrons that ions gain or lose.
 - `balance` fails if the coefficients are not unique up to scale.
+- A program is checked by `totum`, which gives it Totum's names. `python file.totum.py` does not, unless
+  the program starts with `from totum import *`. Ruff and editors cannot see the given names either, so
+  a misspelt one is found when the checker runs the program.
 - A sequence is letters, not atoms. `read_genotypes` reads only the raw files of 23andMe and AncestryDNA,
   and does not move positions from one reference genome to another.

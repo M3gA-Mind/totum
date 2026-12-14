@@ -1,6 +1,7 @@
 """A simple programming language to understand our entire world, with the laws of nature built in.
 
-Programs are `*.totum.py` files that start with `from totum import *`.
+Programs are `*.totum.py` files. Each is given every name in `__all__` without importing it.
+Python code that uses Totum imports them, as here:
 
 >>> from totum import *
 >>> methane, oxygen = molecule(C + H * 4), molecule(O * 2)

@@ -16,8 +16,6 @@ The formulas take numbers, series from `calculus`, and columns from `columns`. `
 uses them for molecules, as if each small piece of a cloud were a piece of this gas.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _columns = use("columns")
 _constants = use("constants")

@@ -1,7 +1,5 @@
 """Matter: moles, mass, and the number of particles."""
 
-from totum import *
-
 constants = use("constants")
 _isotopes = use("isotopes")
 

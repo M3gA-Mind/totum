@@ -1,7 +1,5 @@
 """Electric circuits: voltage, current, resistance, and capacitance."""
 
-from totum import *
-
 _constants = use("constants")
 _c, _eps = _constants.speed_of_light, _constants.vacuum_permittivity
 _electromagnetism = use("electromagnetism")

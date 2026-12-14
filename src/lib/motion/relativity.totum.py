@@ -1,7 +1,5 @@
 """Energy and momentum at any speed, without gravity (Einstein)."""
 
-from totum import *
-
 _c = use("constants").speed_of_light
 _mechanics = use("mechanics")
 _spacetime = use("spacetime")

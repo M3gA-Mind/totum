@@ -7,7 +7,6 @@ tears comets apart, keeps Saturn's rings from becoming a moon, and makes the Ear
 `pull` is a mass times the gravitational constant, as in `orbits`.
 """
 
-from totum import *
 from totum.units import middle
 
 _calculus = use("calculus")

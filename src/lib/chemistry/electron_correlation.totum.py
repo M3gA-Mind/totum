@@ -23,8 +23,6 @@ from itertools import compress as _compress
 from math import isqrt as _isqrt
 from operator import itemgetter as _itemgetter
 
-from totum import *
-
 _bonds = use("covalent_bonds")
 _constants = use("constants")
 _identical = use("identical_particles")

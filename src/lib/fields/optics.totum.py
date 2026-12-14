@@ -4,8 +4,6 @@ Angles are measured from the line at right angles to the surface. An index says 
 times slower light moves in a material than in a vacuum.
 """
 
-from totum import *
-
 _constants = use("constants")
 _c = _constants.speed_of_light
 _electromagnetism = use("electromagnetism")

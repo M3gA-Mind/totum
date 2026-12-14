@@ -12,8 +12,6 @@ apart again when they are hot enough. How often is fixed only up to the unit of 
 measured it. Which of the two wins follows from pressures measured over the flakes in 1913.
 """
 
-from totum import *
-
 conservation = use("conservation")
 constants = use("constants")
 equilibrium = use("equilibrium")

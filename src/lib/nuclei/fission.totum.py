@@ -9,8 +9,6 @@ as an area: a nucleus of 100 barns is hit as often as a disc of that size would 
 are for slow neutrons, at 2200 m/s.
 """
 
-from totum import *
-
 _binding = use("binding")
 _decay = use("decay")
 _isotopes = use("isotopes")

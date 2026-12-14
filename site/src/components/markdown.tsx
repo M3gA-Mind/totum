@@ -41,7 +41,9 @@ const components: Components = {
     const language =
       code?.type === "element" ? String(code.properties.className ?? "") : ""
     const python = language.includes("language-python")
-    return python && isProgram(source) ? (
+    // The words after the language, which mdast-util-to-hast keeps beside the block.
+    const meta = (code as { data?: { meta?: string } } | undefined)?.data?.meta
+    return python && isProgram(meta) ? (
       <Workbench program={source} />
     ) : (
       <Code python={python}>{source}</Code>

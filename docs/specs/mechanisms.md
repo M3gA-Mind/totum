@@ -7,9 +7,7 @@ molecules, and it answers with every reaction of that kind that they can have. Y
 products. They follow from counting the electrons that moved, so no atom, electron, or charge is lost.
 [ADR 15](../adr/0015-describe-kinds-of-reactions.md) says why it works this way.
 
-```python
-from totum import *
-
+```python totum
 hydroxide, carbon, leaving = site(O, charge=-1), site(C, joined=4), site(Cl, Br, I)
 substitution = mechanism(
     (hydroxide, carbon - leaving),

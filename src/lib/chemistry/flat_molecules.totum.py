@@ -13,8 +13,6 @@ approximate about real molecules as `conjugation` is.
 
 from itertools import combinations, permutations
 
-from totum import *
-
 _electrons = use("conjugation")
 
 

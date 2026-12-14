@@ -8,9 +8,7 @@ is what makes a numerical path, or a path with an error, a proof about the real 
 `gronwall` shows it for a motion that nobody has a formula for. The program
 [`nearby_motions_drift_apart.totum.py`](../../examples/nearby_motions_drift_apart.totum.py) has the whole proof.
 
-```python
-from totum import *
-
+```python totum
 x, y, push, small = unknown("x"), unknown("y"), unknown("d"), unknown("s")
 start, growth, added = unknown("a"), unknown("E"), unknown("W")
 

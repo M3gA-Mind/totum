@@ -3,8 +3,6 @@
 from math import comb as _comb
 from math import factorial as _factorial
 
-from totum import *
-
 
 def _possible(chance):
     return (agrees(chance, 0) or chance > 0) and (agrees(chance, 1) or chance < 1)

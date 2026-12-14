@@ -7,7 +7,6 @@ this is no accident: a black hole has an entropy, a temperature, and an end.
 Where no units are given, G = c = 1 and lengths are in units of the mass.
 """
 
-from totum import *
 from totum.units import middle
 
 _calculus = use("calculus")

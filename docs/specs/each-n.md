@@ -4,9 +4,7 @@ Some proofs have a step that reads: "this holds for each n, so take one n that i
 `G` with `G 2^n <= c` for each n is at most 0, as `2^n` passes every number. Without a word for it, that step
 was left to the reader. `for_each_n` says it, and `certificates.py` checks it again.
 
-```python
-from totum import *
-
+```python totum
 gap, cap = unknown("G"), unknown("c")
 count = unknown("2^n", above=0)
 

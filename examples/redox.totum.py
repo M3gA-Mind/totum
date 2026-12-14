@@ -1,7 +1,5 @@
 """Ions, half-reactions, and isomers."""
 
-from totum import *
-
 permanganate = ion(Mn + O * 4, -1)
 manganese = ion(Mn, +2)
 iron_2, iron_3 = ion(Fe, +2), ion(Fe, +3)

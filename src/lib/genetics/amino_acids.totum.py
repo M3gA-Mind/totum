@@ -15,8 +15,6 @@ bonds between two cysteines, which give off two hydrogens each, groups added to 
 from it.
 """
 
-from totum import *
-
 # One letter for each amino acid: its three letters, its drawing, and the formula PubChem gives.
 amino_acids = {
     "A": ("Ala", read_smiles("C[C@@H](C(=O)O)N"), C * 3 + H * 7 + N + O * 2),  # L-alanine, CID 5950

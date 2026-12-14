@@ -14,8 +14,6 @@ and adds what this rough one gains from many (Curtiss, Raghavachari, and Pople, 
 1293 (1993)). None of this is a bound. Energies are in hartrees.
 """
 
-from totum import *
-
 _clusters = use("coupled_clusters")
 _orbitals = use("molecular_orbitals")
 _tensors = use("tensors")

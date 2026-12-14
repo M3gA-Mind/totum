@@ -1,7 +1,5 @@
 """Gases. These laws are approximations, best at low pressure and high temperature."""
 
-from totum import *
-
 _constants = use("constants")
 _R = _constants.gas_constant
 _isotopes = use("isotopes")

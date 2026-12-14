@@ -15,8 +15,6 @@ thick and stormy, so only the size of the ring is compared and not how it looks.
 
 from itertools import pairwise
 
-from totum import *
-
 constants = use("constants")
 expansion = use("expansion")
 holes = use("rotating_black_holes")

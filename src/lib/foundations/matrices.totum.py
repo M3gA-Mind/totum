@@ -11,7 +11,6 @@ from functools import lru_cache as _lru_cache
 from itertools import pairwise as _pairwise
 from math import isqrt as _isqrt
 
-from totum import *
 from totum.units import middle
 
 _LARGEST_PRIME = 257  # The root of a larger one needs more steps around the circle than fit.

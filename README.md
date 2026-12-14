@@ -24,9 +24,7 @@ files whose names end in `.totum.py`.
 
 This one burns methane, the main part of natural gas. Save it as `burn.totum.py`:
 
-```python
-from totum import *
-
+```python totum
 # Build molecules from atoms. `H * 4` is four hydrogen atoms.
 methane = molecule(C + H * 4)
 oxygen = molecule(O * 2)
@@ -73,7 +71,7 @@ Now forget the two numbers in the reaction, and write
 tells you which ones do not add up:
 
 ```text
-burn.totum.py:11: error: not balanced: CH4 + O2 -> CO2 + H2O
+burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
   H: 4 on the left, 2 on the right
   O: 2 on the left, 3 on the right
 ```
@@ -89,7 +87,8 @@ pip install totum       # or into a Python 3.11 or later environment
 ```
 
 It has no other dependencies. Totum used to be called Chemlean. For an older program, rename
-`x.chem.py` to `x.totum.py` and write `from totum import *` in its first line.
+`x.chem.py` to `x.totum.py`. Its `from chemlean import *` line can go: a program now has every
+name of Totum without importing it.
 
 Give it a file or a folder:
 
@@ -107,9 +106,7 @@ Checking a program runs it as Python, so only check programs you trust.
 A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old
 anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
 
-```python
-from totum import *
-
+```python totum
 # Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
 drinking_alcohol = molecule(C(H * 3) - C(H * 2) - O - H)
 anaesthetic = molecule(C(H * 3) - O - C(H * 3))
@@ -128,9 +125,7 @@ Units follow along in every step. Adding joules to kelvin is an error. Dividing 
 exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
 whole things.
 
-```python
-from totum import *
-
+```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
 water_in_mug = quantity("250 g")
 heat_needed = quantity("4.184 J/g/K")  # to warm one gram by one degree
@@ -152,9 +147,7 @@ describes the world in the language itself. There is a folder each for particles
 mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
 fields, motion, astronomy, and the cosmos. `use` brings in one program by name:
 
-```python
-from totum import *
-
+```python totum
 gases = use("gases")
 phases = use("phases")
 
@@ -183,9 +176,7 @@ against a simulation: light bounces between two mirrors that are pushed, molecul
 two stars pull on each other. The results must match E = m c^2, the ideal gas law, and Kepler's law.
 After that the formula answers alone, often thousands of times faster.
 
-```python
-from totum import *
-
+```python totum
 orbits = use("orbits")
 sun = orbits.sun
 
@@ -203,9 +194,7 @@ assert orbits.two_body_period.gap(*stars) < exact("0.0001")
 A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes
 for a whole time. `encloses` follows it in steps, and the checker works every box out again.
 
-```python
-from totum import *
-
+```python totum
 x, v = unknown("x"), unknown("v")
 
 
@@ -226,9 +215,7 @@ def the_spring_after_one_unit():
 Some things have no formula. Put them into a world, say which rules act on them, and go to any
 moment, forwards or backwards:
 
-```python
-from totum import *
-
+```python totum
 bodies = use("moving_bodies")
 
 # A ball of 1 kg, 20 metres up, not moving yet.
@@ -248,9 +235,7 @@ assert later.before(quantity("2 s")) == start
 A magnet steers an electron round in a circle. After half a turn, which takes 18 billionths of a
 second, it comes straight back:
 
-```python
-from totum import *
-
+```python totum
 fields = use("charges_in_fields")
 electron, e = use("particles").electron, use("constants").elementary_charge
 still, off = quantity("0 m/s"), quantity("0 T")
@@ -277,9 +262,7 @@ The library can solve atoms and small molecules from quantum mechanics. You give
 far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks
 to a magnet:
 
-```python
-from totum import *
-
+```python totum
 orbitals = use("molecular_orbitals")
 
 distance = exact("2.28")  # As measured. The unit is the size of a hydrogen atom.
@@ -295,9 +278,7 @@ assert magnetic.energy < all_paired.energy
 Electrons also dodge each other, and that helps to hold molecules together. In nitrogen, taking it
 into account makes the bond more than three times stronger:
 
-```python
-from totum import *
-
+```python totum
 orbitals = use("molecular_orbitals")
 correlation = use("electron_correlation")
 
@@ -326,9 +307,7 @@ Two molecules that share no bond still pull on each other, because their electro
 hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger equation alone puts C
 between two exact fractions, here in atomic units (hartrees, with R in Bohr radii of 0.0529 nm):
 
-```python
-from totum import *
-
+```python totum
 low, high = use("far_atoms").london_constant()
 assert exact("6.4990") < low < high < exact("6.4992")
 ```
@@ -342,9 +321,7 @@ Molecules also find their own shape. Put the nuclei of ammonia down unevenly, an
 push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons,
 which keep as far apart as they can. Totum holds that rule against the nuclei:
 
-```python
-from totum import *
-
+```python totum
 bond_angle = use("bond_angles").bond_angle
 
 # One nitrogen with three hydrogens, which move until nothing pushes them any more.
@@ -357,9 +334,7 @@ Water then swings in three ways, the colors of infrared light that it takes in. 
 each nucleus a little, and asks the electrons how the energy rises. Each swing alone is 8 to 32% too
 fast. Electrons that dodge each other brought that to 6%, in one run. Two compared are closer:
 
-```python
-from totum import *
-
+```python totum
 vibrations = use("molecule_vibrations")
 
 # The second number counts the protons and neutrons. Heavy water has heavy hydrogen in it.
@@ -376,9 +351,7 @@ For molecules of two atoms, `moving_nuclei` finds the length of the bond and how
 One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels of their shared electrons.
 Another made up forces, and asked which ones give two bodies a rhythm. An AI wrote the proofs, which no mathematician has checked:
 
-```python
-from totum import *
-
+```python totum
 flat, forces = use("flat_molecules"), use("invented_forces")
 
 links = [(a, (a + 1) % 10) for a in range(10)] + [(0, 5)]  # naphthalene: two rings share a side
@@ -399,9 +372,7 @@ refuse to share a state hold up the weight, and it comes out about as large as t
 comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022.
 A star like the Sun gets 94% of the real power, once one number is set to give it the right size:
 
-```python
-from totum import *
-
+```python totum
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
 
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
@@ -431,9 +402,7 @@ draw a black hole, find a planet of another star, and see in the galaxies of 192
 [`biochemistry`](https://github.com/tinyhumansai/totum/blob/main/src/lib/biochemistry) has the
 molecules of metabolism, the ten steps of glycolysis, and the energy eQuilibrator measured for them:
 
-```python
-from totum import *
-
+```python totum
 pathways, energy = use("pathways"), use("bioenergetics")
 assert pathways.made(use("metabolites").atp, pathways.glycolysis) == 2  # two ATP per glucose
 assert energy.atp_split_at_millimolar < energy.atp_split  # more in a cell than at 1 M
@@ -446,9 +415,7 @@ sequence files. The [`genetics`](https://github.com/tinyhumansai/totum/blob/main
 programs read genes with the genetic code, give a protein's formula, and say what a change of one
 base does:
 
-```python
-from totum import *
-
+```python totum
 code, mutations = use("genetic_code"), use("mutations")
 gene = code.haemoglobin_beta_gene  # from RefSeq; UniProt sequenced the protein
 assert code.translate(gene, code.standard) == code.haemoglobin_beta
@@ -473,9 +440,7 @@ published measurement or a step-by-step simulation, and says where they disagree
 In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.totum.py),
 electrons are fired one at a time at a wall with two slits. This is the heart of it:
 
-```python
-from totum import *
-
+```python totum
 matter_waves = use("matter_waves")
 superposition = use("superposition")
 decoherence = use("decoherence")

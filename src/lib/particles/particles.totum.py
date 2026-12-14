@@ -10,8 +10,6 @@ values that the Particle Data Group lists.
 
 from itertools import pairwise as _pairwise
 
-from totum import *
-
 _constants = use("constants")
 _c = _constants.speed_of_light
 _CODATA = "CODATA 2022, https://physics.nist.gov/cuu/Constants"

@@ -7,8 +7,6 @@ that it cools in. The theorems hold for every rate constant and every amount at 
 above zero.
 """
 
-from totum import *
-
 _a, _b, _c = unknown("a", "mol/L"), unknown("b", "mol/L"), unknown("c", "mol/L")
 _k = unknown("k", "L/mol/s", above=0)
 _flow = _k * _a * _b

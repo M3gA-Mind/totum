@@ -2,15 +2,15 @@
 
 The language itself: everything a `*.totum.py` program can say, and the machinery that checks it.
 
-The vocabulary is defined in `language.py` and exported from `__init__.py`, which is what
-`from totum import *` gives a program. A new word goes in both, and in
+The vocabulary is defined in `language.py` and exported from `__init__.py`, whose `__all__` is
+what every program is given. A new word goes in both, and in
 `docs/specs/language.md`.
 
 ## Modules
 
 | Module | Purpose |
 | --- | --- |
-| `__init__.py` | Everything `from totum import *` gives a program. |
+| `__init__.py` | Everything a program is given, without importing it. |
 | `__main__.py` | Runs the command with `python -m totum`. |
 | `language.py` | The vocabulary: `molecule`, `reaction`, `theorem`, `law`, `mass`, ... |
 | `chemistry.py` | `Structure`, `Species`, `Mixture`, `Reaction`, and what they conserve. |

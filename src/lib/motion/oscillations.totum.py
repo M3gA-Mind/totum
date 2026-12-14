@@ -1,7 +1,5 @@
 """Things that swing back and forth: springs and pendulums, without friction."""
 
-from totum import *
-
 _g = use("constants").standard_gravity
 _mechanics = use("mechanics")
 _bodies = use("interacting_bodies")

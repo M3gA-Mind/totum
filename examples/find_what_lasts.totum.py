@@ -5,8 +5,6 @@ be found. Each is a sum of products of a few parts, whose rate is zero. That is 
 linear equations, so a program can answer it. What it finds is then proved like anything else.
 """
 
-from totum import *
-
 _pull = unknown("G M", "m^3 s^-2", above=0)
 
 # A planet in the plane of its orbit. The sun is at 0, and the x axis goes to this side of it.

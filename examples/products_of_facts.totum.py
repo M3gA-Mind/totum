@@ -6,8 +6,6 @@ product comes with its own proof, made of the facts that it is the product of, s
 needs nothing that a smaller one does not.
 """
 
-from totum import *
-
 a, b, c, d, e, f = (unknown(name) for name in "abcdef")
 
 

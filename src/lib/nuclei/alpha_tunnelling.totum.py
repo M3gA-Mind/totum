@@ -8,8 +8,6 @@ Lifetimes are given as logarithms to base ten, because they span more than thirt
 ten, and because bounds on the energy would otherwise grow too wide to be useful.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _constants = use("constants")
 _hbar, _c = _constants.reduced_planck, _constants.speed_of_light

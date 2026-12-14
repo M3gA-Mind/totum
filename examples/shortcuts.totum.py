@@ -5,8 +5,6 @@ other, molecules collide, and light bounces. The short way is one formula. `totu
 the two whenever it checks the library, so here the formula can be used on its own.
 """
 
-from totum import *
-
 orbits, gases, relativity = use("orbits"), use("gases"), use("relativity")
 wells, electron = use("wells"), use("particles").electron
 

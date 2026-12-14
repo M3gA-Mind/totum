@@ -12,7 +12,6 @@ reaction instead of that rule, and gets what is seen.
 
 from itertools import pairwise
 
-from totum import *
 from totum.units import middle
 
 _beta = use("beta_spectrum")

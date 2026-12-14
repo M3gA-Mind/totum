@@ -5,8 +5,6 @@ definite mass. Each is a mixture, and the parts drift out of step on the way, so
 made as one kind can be found as another. This shows that neutrinos have mass.
 """
 
-from totum import *
-
 _constants = use("constants")
 _c, _hbar = _constants.speed_of_light, _constants.reduced_planck
 _avogadro = _constants.avogadro

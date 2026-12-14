@@ -7,7 +7,6 @@ the star, the light dips, and that gives its size. Mass and size together tell g
 `pull` is a mass times the gravitational constant, as in `orbits`.
 """
 
-from totum import *
 from totum.units import middle
 
 _bodies = use("interacting_bodies")

@@ -11,8 +11,6 @@ into which. It says nothing about how fast, whether a cell has the enzymes for i
 other routes join it in a real cell.
 """
 
-from totum import *
-
 _m = use("metabolites")
 _conservation = use("conservation")
 _glucose, _water, _proton, _phosphate = _m.glucose, _m.water, _m.proton, _m.phosphate

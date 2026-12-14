@@ -6,7 +6,6 @@ glows, and cools towards its surroundings. A fluid warmed from below starts to c
 Rayleigh number passes a published value. Heat never moves by itself from cold to hot.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")

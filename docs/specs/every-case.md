@@ -3,9 +3,7 @@
 A theorem about methane says nothing about ethane. `unknown` gives a number that nobody has chosen, so what is
 shown with it holds for every one:
 
-```python
-from totum import *
-
+```python totum
 m, n = unknown("m", "kg", above=0), unknown("n", "kg", above=0)
 
 assert m * n / (m + n) < m
@@ -84,9 +82,7 @@ take. It finds what follows in this way, which is not all that is true.
 `lasts` is for motion, where nobody has a formula for the path. A body goes straight up from a planet, at a
 speed whose square is above `2 G M / R` by at least `c`:
 
-```python
-from totum import *
-
+```python totum
 pull = unknown("G M", "m^3 s^-2", above=0)
 far, speed = unknown("R", "m"), unknown("v", "m/s")
 start, slowest = unknown("start", "m", above=0), unknown("w", "m/s", above=0)
@@ -117,9 +113,7 @@ An amount that a reaction uses up shrinks more slowly as there is less of it. So
 reaches it. Rule 2 cannot show that, as where `a` is only just zero its change is zero too, and not above it.
 `lasts` has a second rule for a claim in `always` that something is above zero:
 
-```python
-from totum import *
-
+```python totum
 a, b, c = unknown("a", "mol/L"), unknown("b", "mol/L"), unknown("c", "mol/L")
 k = unknown("k", "L/mol/s", above=0)
 flow = k * a * b
@@ -140,9 +134,7 @@ reaction, for the SIR model of an epidemic, and for a cup of coffee that cools.
 The claim may be about more than one unknown. A cup at `T` in a room at `room` cools at `-k (T - room)`, by
 Newton's law of cooling. That is `T - room` times `-k`, so the gap between them never closes:
 
-```python
-from totum import *
-
+```python totum
 hot, room = unknown("T", "K"), unknown("room", "K")
 k = unknown("k", "s^-1", above=0)
 
@@ -182,9 +174,7 @@ also adds the share times the formula.
 A ball in flight moves without a jump, and then it bounces. `event` says what a sudden change makes of the
 unknowns, and `lasts` takes any number of them in `events`. Here a floor gives back a share `e` of the speed:
 
-```python
-from totum import *
-
+```python totum
 height, speed = unknown("x", "m"), unknown("v", "m/s")
 pull, top = unknown("g", "m/s^2", above=0), unknown("top", "m")
 share = unknown("e")
@@ -230,9 +220,7 @@ whole program.
 `lasts` says that something stays true. `happens` says that something comes true. Two bodies close in on each
 other, at a speed `v` that nobody knows, but that is at least `w`:
 
-```python
-from totum import *
-
+```python totum
 gap, speed = unknown("s", "m"), unknown("v", "m/s")
 least, push = unknown("w", "m/s", above=0), unknown("a", "m s^-2")
 
@@ -269,9 +257,7 @@ for ever and never gets to 0.
 Some things come nearer and nearer to a number and never get there. `settles` is for a formula that only falls, and
 has a floor. A puck slides on ice that slows it down by as much as it likes:
 
-```python
-from totum import *
-
+```python totum
 speed, slowing = unknown("v", "m/s"), unknown("a", "m s^-2")
 last, margin = unknown("w", "m/s"), unknown("e", "m/s", above=0)
 
@@ -315,9 +301,7 @@ that the puck passes every mark. [`sliding_puck.totum.py`](../../examples/slidin
 `a() and b()` says that both theorems are true. It does not say that the second is about what the first has shown:
 that was for the reader to check. `joined` checks it.
 
-```python
-from totum import *
-
+```python totum
 far, speed = unknown("x", "m"), unknown("v", "m/s")
 push, least = unknown("a", "m s^-2"), unknown("w", "m/s", above=0)
 goal = unknown("L", "m")
@@ -373,9 +357,7 @@ formula has to stay the same here, as an energy does. A bound that it is `above`
 
 For claims about numbers only, `show` takes theorems too, and shows what they were given:
 
-```python
-from totum import *
-
+```python totum
 p, q = unknown("p"), unknown("q")
 
 
@@ -396,9 +378,7 @@ def for_any_q():
 
 A sum can have any number of terms. `repeats` says what one more step does, and what stays true:
 
-```python
-from totum import *
-
+```python totum
 total, bound = unknown("total"), unknown("bound")
 term, size = unknown("term"), unknown("size")
 
@@ -433,9 +413,7 @@ A claim that one step alone does not keep may follow from invariants that were s
 Put those theorems in `using`. A ball dropped from `top` rises after each bounce to a share `r` of the height
 before. Its way, down and up, is never more than `top (1 + r) / (1 - r)`, after any number of bounces:
 
-```python
-from totum import *
-
+```python totum
 top, r = unknown("top", "m", above=0), unknown("r")
 h, way = unknown("h", "m"), unknown("way", "m")
 bounce = [(h, r * h), (way, way + 2 * h)]

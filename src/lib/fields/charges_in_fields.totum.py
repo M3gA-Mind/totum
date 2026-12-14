@@ -7,8 +7,6 @@ them are held against that. The bodies are slow: Newton's second law is used, an
 each law says where that stops.
 """
 
-from totum import *
-
 _constants = use("constants")
 _c, _e = _constants.speed_of_light, _constants.elementary_charge
 _magnetism = use("magnetism")

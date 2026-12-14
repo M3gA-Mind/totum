@@ -9,8 +9,6 @@ left they are the quarks, where 1 to 5 stand for down, up, strange, charm, and b
 twice the spin plus one. A meson has two quarks, so its first digit is 0.
 """
 
-from totum import *
-
 _particles = use("particles")
 _constants = use("constants")
 _PDG = "Particle Data Group 2025"

@@ -11,8 +11,6 @@ and not from the model. The model gets the pattern right: how the orbitals split
 wins, and which moments follow. It does not say which ligands split the orbitals most.
 """
 
-from totum import *
-
 _constants = use("constants")
 _isotopes = use("isotopes")
 _magnetic = use("magnetic_moments")

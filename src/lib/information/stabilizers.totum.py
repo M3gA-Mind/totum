@@ -12,8 +12,6 @@ qubit.
 
 from itertools import combinations as _combinations
 
-from totum import *
-
 _entanglement = use("entanglement")
 _m = use("matrices")
 _q = use("qubits")

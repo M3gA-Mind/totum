@@ -1,7 +1,5 @@
 """Radioactive decay: every nucleus decides alone, and together they keep time."""
 
-from totum import *
-
 decay = use("decay")
 isotope = use("isotopes").isotope
 probability = use("probability")

@@ -1,22 +1,22 @@
 {
   "glow": {
-    "program": "from totum import *\n\nhydrogen_atom = use(\"hydrogen\")\natom = use(\"isotopes\").isotope(H, 1)\n\nlight = hydrogen_atom.wavelength({}, {}, atom)\n\nassert quantity(\"620 nm\") < light < quantity(\"750 nm\"), \"this light is not red\"\n",
+    "program": "# The hydrogen atom, from the library, with a nucleus of one proton.\nhydrogen_atom = use(\"hydrogen\")\natom = use(\"isotopes\").isotope(H, 1)\n# The light it gives off when its electron falls from one level to another.\nlight = hydrogen_atom.wavelength({}, {}, atom)\n\nassert quantity(\"620 nm\") < light < quantity(\"750 nm\"), \"this light is not red\"\n",
     "says": {
-      "2 1": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
-      "3 1": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "2 1": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "3 1": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
       "3 2": "glow.totum.py: ok (1 assertions, 0 theorems; resting 1 on measurements)",
-      "4 1": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
-      "4 2": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
-      "4 3": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
-      "5 1": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
-      "5 2": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
-      "5 3": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
-      "5 4": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
-      "6 1": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
-      "6 2": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
-      "6 3": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
-      "6 4": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
-      "6 5": "glow.totum.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)"
+      "4 1": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "4 2": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "4 3": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "5 1": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "5 2": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "5 3": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "5 4": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "6 1": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "6 2": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "6 3": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "6 4": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "6 5": "glow.totum.py:7: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)"
     },
     "nanometres": {
       "2 1": 121.6,
@@ -37,17 +37,17 @@
     }
   },
   "orbit": {
-    "program": "from totum import *\n\norbits = use(\"orbits\")\nearth = orbits.earth\n\n# Thrown sideways, 1000 km above the ground.\nstart = earth.radius + quantity(\"1000 km\")\nspeed = quantity(\"{} km/s\")\n\n# At this speed, the far side of the orbit just touches the ground.\nslowest = sqrt(2 * earth.pull * earth.radius / (start * (start + earth.radius)))\n\nassert speed > slowest, \"it hits the ground\"\nassert speed < orbits.escape_speed(earth.pull, start), \"it never comes back\"\n",
+    "program": "# Orbits, from the library, and the Earth to throw from.\norbits = use(\"orbits\")\nearth = orbits.earth\n\n# Thrown sideways, 1000 km above the ground.\nstart = earth.radius + quantity(\"1000 km\")\nspeed = quantity(\"{} km/s\")\n\n# At this speed, the far side of the orbit just touches the ground.\nslowest = sqrt(2 * earth.pull * earth.radius / (start * (start + earth.radius)))\n\nassert speed > slowest, \"it hits the ground\"\nassert speed < orbits.escape_speed(earth.pull, start), \"it never comes back\"\n",
     "says": {
-      "4": "orbit.totum.py:13: error: this is false: speed > slowest (it hits the ground)",
-      "5": "orbit.totum.py:13: error: this is false: speed > slowest (it hits the ground)",
-      "6": "orbit.totum.py:13: error: this is false: speed > slowest (it hits the ground)",
-      "7": "orbit.totum.py:13: error: this is false: speed > slowest (it hits the ground)",
+      "4": "orbit.totum.py:12: error: this is false: speed > slowest (it hits the ground)",
+      "5": "orbit.totum.py:12: error: this is false: speed > slowest (it hits the ground)",
+      "6": "orbit.totum.py:12: error: this is false: speed > slowest (it hits the ground)",
+      "7": "orbit.totum.py:12: error: this is false: speed > slowest (it hits the ground)",
       "8": "orbit.totum.py: ok (2 assertions, 0 theorems)",
       "9": "orbit.totum.py: ok (2 assertions, 0 theorems)",
       "10": "orbit.totum.py: ok (2 assertions, 0 theorems)",
-      "11": "orbit.totum.py:14: error: this is false: speed < orbits.escape_speed(earth.pull, start) (it never comes back)",
-      "12": "orbit.totum.py:14: error: this is false: speed < orbits.escape_speed(earth.pull, start) (it never comes back)"
+      "11": "orbit.totum.py:13: error: this is false: speed < orbits.escape_speed(earth.pull, start) (it never comes back)",
+      "12": "orbit.totum.py:13: error: this is false: speed < orbits.escape_speed(earth.pull, start) (it never comes back)"
     }
   }
 }

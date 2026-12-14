@@ -14,8 +14,6 @@ direction, the atom is kicked, and the next flash comes from a moving atom. Then
 weighed.
 """
 
-from totum import *
-
 calculus = use("calculus")
 constants = use("constants")
 binding = use("binding")

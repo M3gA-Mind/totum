@@ -8,8 +8,6 @@ pi in it and so an error. Name an axis by its share of a whole turn instead, as 
 
 from itertools import product as _product
 
-from totum import *
-
 _root = use("matrices").root
 _superposition = use("superposition")
 _half = exact("1/2")

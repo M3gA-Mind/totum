@@ -51,9 +51,9 @@ is left out, except for theorems. After the semicolon is how many of its claims
 Each problem gets one line, on standard error, as `file:line: error: message`:
 
 ```text
-wrong.totum.py:3: error: this is false: mass(water) == 18
-wrong.totum.py:4: error: this is false: charge(water) == 1 (water has no charge)
-wrong.totum.py:5: error: NameError: name 'watr' is not defined
+wrong.totum.py:1: error: this is false: mass(water) == 18
+wrong.totum.py:2: error: this is false: charge(water) == 1 (water has no charge)
+wrong.totum.py:3: error: NameError: name 'watr' is not defined
 ```
 
 Here two assertions were false, and then line 5 stopped the program. An assertion on line 6 was never tried.
@@ -123,7 +123,7 @@ search.totum.py: ok (1 question, 0 theorems)
 
 ```text
 plan.totum.py: not finished (1 theorems; resting 1 on sorry)
-  plan.totum.py:10: theorem 'carbon_holds_few_hydrogens'
+  plan.totum.py:8: theorem 'carbon_holds_few_hydrogens'
     to show: one more carbon makes room for at most two more hydrogens
 ```
 
@@ -143,9 +143,7 @@ numbers have no proof to write, and are not counted.
 A program is Python, so functions, loops, classes, and the standard library all work. Totum changes what
 would let a rounded number decide a claim:
 
-```python
-from totum import *
-
+```python totum
 assert 1 / 10 + 2 / 10 == 3 / 10
 assert 10**-1 == 1 / 10
 assert 7 // 2 == 3 and 7 % 2 == 1

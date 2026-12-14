@@ -1,7 +1,5 @@
 """The energy that holds nuclei together, and what fission and fusion release."""
 
-from totum import *
-
 _c = use("constants").speed_of_light
 _isotopes = use("isotopes")
 _neutron = use("particles").neutron

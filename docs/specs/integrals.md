@@ -16,9 +16,7 @@ zero, one fixed ordinary angle, or `whole_turn(k)`. The language does not search
 antiderivative. You exhibit one. It checks that `F` changes at the integrand along `rates`, and gives
 the integral the value `F(b) - F(a)`.
 
-```python
-from totum import *
-
+```python totum
 u = unknown("u")
 area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
 assert area == exact("9/2")
@@ -30,9 +28,7 @@ The assertion passes. The integrand is `change(u**2 / 2, [(u, 1)])`, which is `u
 A name that does not change along the integral may still be in `F` and move in the surrounding
 motion. The integral then moves with it:
 
-```python
-from totum import *
-
+```python totum
 u, t = unknown("u"), unknown("t")
 area = integral(t * u, [(u, 1)], by=u, start=0, end=1)
 assert area == t
@@ -146,9 +142,7 @@ trusted.
 
 For example, this signed K7 combination has value one whole turn:
 
-```python
-from totum import *
-
+```python totum
 u, a, b = angle("u"), unknown("a"), unknown("b")
 k = integer("k")
 turn = whole_turn(k)
@@ -196,9 +190,7 @@ the sign is read off the exact values at the two ends of the stretch, where one 
 `sin` and `cos` at each end give. Each zero is certified by exact arithmetic on `pi_angle` and `whole_turn`,
 and no sign or zero is read from a float.
 
-```python
-from totum import *
-
+```python totum
 u = angle("u")
 turn = 2 * pi_angle
 sine = abs_wave_integral(-cos(u), [(u, 1)], by=u, wave=sin(u), start=0, end=turn)
@@ -218,9 +210,7 @@ integrand away from them. It is the antiderivative, so the value is `|wave(end)|
 R(start)`. A symbolic end needs the genuine `sin(end)`, `cos(end)`, and the root for `|wave(end)|` as atoms
 before the integral.
 
-```python
-from totum import *
-
+```python totum
 u, theta0, k = angle("u"), angle("theta0"), integer("k")
 area = abs_wave_integral(
     sin(u) ** 2 / 2, [(u, 1)], by=u, wave=sin(u), start=theta0, end=whole_turn(k), factor=cos(u)
@@ -236,9 +226,7 @@ window and `a, b` of the inner as given facts, or as the same formula on both si
 the rule gives nothing, as an integral over reversed ends has the other sign. This is how
 `integral from 0 to tau of |sin u| du <= 4` for `0 <= tau <= 2 pi` is shown:
 
-```python
-from totum import *
-
+```python totum
 u, tau = angle("u"), angle("tau")
 turn = 2 * pi_angle
 whole = abs_wave_integral(-cos(u), [(u, 1)], by=u, wave=sin(u), start=0, end=turn)
@@ -296,9 +284,7 @@ fixed unknowns. The boundary term is worked out exactly: `sin(whole_turn(k))` is
 genuine atom `sin(a)`. Nothing about the boundary is assumed to vanish. For K7-I14,
 `e(theta0) = e0` is given, and it is that, with `sin(2 pi k) = 0`, that kills the boundary term.
 
-```python
-from totum import *
-
+```python totum
 t, e, edot, e0, e_a, e_b, a = (unknown(n) for n in ("t", "e", "edot", "e0", "e_a", "e_b", "a"))
 k = integer("k")
 sin(a)

@@ -3,9 +3,7 @@
 `exp(x)` and `log(x)` work on an unknown, as they do on a number. `exp(x)` is e to the power `x`, for any
 `x`. `log(x)` is the natural log, and it is made only where the proof shows that `x` is above zero.
 
-```python
-from totum import *
-
+```python totum
 x, y = unknown("x"), unknown("y")
 
 
@@ -60,9 +58,7 @@ section says.
 
 ## Names that the claim does not have
 
-```python
-from totum import *
-
+```python totum
 x, y, k, t = unknown("x"), unknown("y"), unknown("k"), unknown("t")
 
 
@@ -117,9 +113,7 @@ logs, `log(k) == log(x) + log(a) - log(y)` from `k * y == x * a`.
 `log(2)` is a number with digits and a bound on its error, and nothing is shown for every case with such a
 number. `exact_log(2)` is the log itself, with no digits, as a name that a proof can use.
 
-```python
-from totum import *
-
+```python totum
 k, n, x = unknown("k"), unknown("n"), unknown("x")
 
 
@@ -176,9 +170,7 @@ made of a formula that comes to a number, such as `log(x - x + 2)`. See
 
 ## Opposite powers
 
-```python
-from totum import *
-
+```python totum
 x = unknown("x")
 
 
@@ -202,9 +194,7 @@ and `exp_zero`, that it is 1. It works for any two powers that add up to 0, such
 In a motion, `change(exp(u), rates)` is `exp(u)` times the change of `u`, and `change(log(u), rates)` is the
 change of `u` divided by `u`. The second needs `u > 0`, as the division does.
 
-```python
-from totum import *
-
+```python totum
 p = unknown("p")
 
 
@@ -222,9 +212,7 @@ def a_growing_p_has_a_growing_log_and_e():
 take them. A formula whose rate is not below zero between two ends is not lower at the far end. That shows
 what the facts above do not say:
 
-```python
-from totum import *
-
+```python totum
 u, x, y = unknown("u"), unknown("x"), unknown("y")
 
 

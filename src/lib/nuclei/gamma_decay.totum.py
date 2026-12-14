@@ -8,8 +8,6 @@ states last for hours.
 
 from itertools import pairwise as _pairwise
 
-from totum import *
-
 _constants = use("constants")
 _alpha, _c = _constants.fine_structure, _constants.speed_of_light
 _hbar = _constants.reduced_planck

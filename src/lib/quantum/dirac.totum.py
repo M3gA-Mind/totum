@@ -10,8 +10,6 @@ Units here have hbar and c equal to 1, so energy, momentum, and mass are all the
 Directions are numbered 0 for time, and 1, 2, 3 for x, y, and z.
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _m = use("matrices")
 _relativity = use("relativity")

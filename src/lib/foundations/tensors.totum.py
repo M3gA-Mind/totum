@@ -21,8 +21,6 @@ from itertools import compress as _compress
 from math import prod as _prod
 from operator import itemgetter as _itemgetter
 
-from totum import *
-
 _matrices = use("matrices")
 
 BITS = 56

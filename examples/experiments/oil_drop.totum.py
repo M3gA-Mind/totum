@@ -13,8 +13,6 @@ smallest charge.
 
 from itertools import pairwise
 
-from totum import *
-
 constants = use("constants")
 diffusion = use("diffusion")
 fluids = use("fluids")

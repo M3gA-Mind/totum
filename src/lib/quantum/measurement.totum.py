@@ -9,8 +9,6 @@ projector, the measurement is sharp, and asking again gives the same answer.
 
 from itertools import pairwise as _pairwise
 
-from totum import *
-
 _m = use("matrices")
 _mixed = use("mixed_states")
 
