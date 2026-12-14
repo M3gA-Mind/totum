@@ -16,6 +16,8 @@ Two operators differ from Python, which would round them to floats. Dividing who
 fraction, so `1 / 10 + 2 / 10 == 3 / 10` is true, and so does a negative power, such as `10**-1`. Comparing a
 float made any other way, such as by `math.sqrt(2)`, is an error. Printing one is fine.
 
+[The command](command.md) has its options, what it prints, and every way that Python differs in a program.
+
 ## Where a program starts
 
 Mark the function that a program starts from with `@main`:
@@ -160,6 +162,7 @@ apart from `read_smiles` and `read_inchi`, text is not accepted where chemistry 
 ## Vocabulary
 
 Functions that take a substance or mixture also take a formula or drawing, as in `mass(H * 2 + O)`.
+[Values](values.md) says what kind each result is, and what can be read from it.
 
 | Name | Result |
 | --- | --- |
