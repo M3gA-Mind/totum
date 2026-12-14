@@ -1,0 +1,285 @@
+"""A motion followed in boxes from one exact start, for a stretch of time: `encloses`.
+
+A differential equation `x' = f(x)` with a polynomial `f` has a solution from every start, and
+exactly one, for as long as it lasts. This does not say how long that is, or where it goes.
+`encloses` says both, for one exact start and a time, with boxes that it checks by Picard and
+Lindelof: in a box, the map that takes a path to the start plus the integral of `f` along it
+stays in the box, and shrinks distances. So there is one path, and it never leaves the box.
+
+**Nothing here is trusted.** It guesses the length of each step and each box, with exact numbers.
+`_check_encloses` in `certificates.py` works out everything again, and `encloses` is only true once
+that has passed. So an error here can lose a proof, but not make one.
+
+**Next to `reaches`.** That one follows every motion from a box, with Taylor polynomials, to a
+goal at one moment, and says nothing between. This one starts from one point, and says where the
+motion is at every moment of an interval, as boxes. Its boxes are wider, and it has no polynomials.
+"""
+
+import sys
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from fractions import Fraction
+from math import ceil, floor
+
+from chemlean.certificates import (
+    Interval,
+    Polynomial,
+    _derivative,
+    _interval_of,
+    check,
+)
+from chemlean.errors import ChemError
+from chemlean.evidence import assume, keep_shown
+from chemlean.orbits import _how_long
+from chemlean.prover import (
+    Claim,
+    Shown,
+    Unknown,
+    _about_motion,
+    _as_claims,
+    _formula,
+    _itself,
+    _listed,
+    _names,
+    _rates,
+    _said_of_fixed,
+    _unknowns_in,
+)
+from chemlean.units import Quantity
+from chemlean.witness import Book, Enclosure
+
+_MOST_STEPS = 4000
+_Box = dict[int, Interval]
+
+
+def encloses(
+    rates: object,
+    start: Sequence[object],
+    time: object,
+    goal: Sequence[object] = (),
+    always: Sequence[object] = (),
+    digits: int = 12,
+) -> bool:
+    """Show where the one motion from an exact start is, for a stretch of time, as boxes.
+
+        encloses([(x, v), (v, -x)], start=[x == 1, v == 0], time=1,
+                 goal=[x > exact("0.5"), x < exact("0.6")], always=[x > 0, x <= 1])
+
+    `rates` is as for `lasts`, but each is a polynomial: sums and products of unknowns and exact
+    numbers, with no division and no root. `start` says where each unknown begins, as an exact
+    number: `x == 1`. An unknown without a rate never changes, and also needs its start.
+
+    It shows that there is one motion from there, for the whole `time`, and that it meets each
+    claim of `goal` at the end of the time, and each claim of `always` at every moment from 0 to
+    the end. A claim is `>`, `>=`, `<` or `<=`. Each is shown from boxes that hold the motion, so a
+    claim that is true but finer than the boxes is refused. `digits` is how fine the ends of each
+    box are: a multiple of 1 / 16^digits.
+
+    It says nothing of any other start, or of a time past the end. Nothing builds on it yet.
+    """
+    motion = _read(rates, start, time, digits)
+    claims = {word: _claims(found, word) for word, found in (("goal", goal), ("always", always))}
+    still = [*motion.still(claims["goal"], claims["always"])]
+    assume(
+        [*(f"at the start: '{claim}'" for claim in motion.begins), *_said_of_fixed(still)],
+        sys._getframe(1).f_code,
+    )
+    shown = _about_motion(
+        "encloses",
+        motion.rates,
+        still,
+        [],
+        start=motion.begins,
+        always=claims["always"],
+        goal=claims["goal"],
+    )
+    shown = replace(shown, path=_follow(motion, still))
+    book = Book()
+    number = book.number(shown)
+    book.theorems.append({"name": "it", "file": "", "shows": [number]})
+    problems = check(book.data()).problems
+    if problems:
+        raise ChemError(
+            f"the motion was followed, but not closely enough to show this ({problems[0]}); "
+            "ask for more digits, a shorter time, or claims that are less fine"
+        )
+    keep_shown(shown)
+    return True
+
+
+def enclosure(
+    rates: object,
+    start: Sequence[object],
+    time: object,
+    of: Sequence[object] = (),
+    digits: int = 12,
+) -> list[Claim]:
+    """What `encloses` can show about each formula in `of` at the end of the time, as claims.
+
+    It bounds each formula in `of` from both sides, or else each unknown that has a rate. It shows
+    nothing by itself: give the claims, or rounder ones that you can read, to `encloses`.
+    """
+    motion = _read(rates, start, time, digits)
+    asked = [_formula(one) for one in _listed(of, "of", "formulas")]
+    if any(one is None or one.below for one in asked):
+        raise ChemError("`of` takes polynomials, with no division")
+    formulas = [one for one in asked if one is not None] or motion.moving()
+    still = motion.still([], [Claim(one, ">=") for one in formulas])
+    end = _follow(motion, still).steps[-1][1]
+    place: _Box = {**motion.value, **end}
+    found = []
+    grid = Fraction(1, 10**digits)
+    for one in formulas:
+        low, high = _interval_of(one.top, place)
+        low, high = floor(low / grid) * grid, ceil(high / grid) * grid
+        found.append(Claim(one - Quantity(low, one.dimension), ">="))
+        found.append(Claim(-(one - Quantity(high, one.dimension)), ">="))
+    return found
+
+
+# --- What was asked. ---
+
+
+class _Motion:
+    def __init__(
+        self,
+        rates: dict[int, Unknown],
+        begins: list[Claim],
+        value: dict[int, Fraction],
+        time: Fraction,
+        digits: int,
+    ) -> None:
+        self.rates, self.begins, self.value = rates, begins, value
+        self.time, self.digits = time, digits
+
+    def moving(self) -> list[Unknown]:
+        """Each unknown that has a rate."""
+        return [_itself(_names[number]) for number in self.rates]
+
+    def still(self, goal: Sequence[Claim], always: Sequence[Claim]) -> list:  # type: ignore[type-arg]
+        """The unknowns without a rate. Each of them has to begin at a number."""
+        formulas = [*self.rates.values(), *(c.of for c in (*self.begins, *goal, *always))]
+        found = [one for one in _unknowns_in(formulas) if one.number not in self.rates]
+        for one in found:
+            if one.number not in self.value:
+                raise ChemError(f"say where {one.text} starts, as in {one.text} == 1")
+        return found
+
+
+def _claims(found: object, word: str) -> list[Claim]:
+    claims = _as_claims(_listed(found, word, "claims"), word)
+    if any(claim.kind not in (">", ">=") for claim in claims):
+        raise ChemError(f"`{word}` takes claims with <, <=, >=, or >")
+    if any(claim.of.below for claim in claims):
+        raise ChemError(f"`{word}` takes polynomials, with no division")
+    return claims
+
+
+def _read(rates: object, start: object, time: object, digits: int) -> _Motion:
+    changing = _rates(rates)
+    if not changing:
+        raise ChemError("nothing moves; say how each unknown changes, such as [(place, speed)]")
+    if type(digits) is not int or not 1 <= digits <= 60:
+        raise ChemError("`digits` is a whole number from 1 to 60")
+    for number, rate in changing.items():
+        if rate.below or any(not isinstance(p, int) for m in rate.top for _, p in m):
+            raise ChemError("a rate is a polynomial here, with no division or root")
+        if any(one.above is not None for one in _unknowns_in([rate, _itself(_names[number])])):
+            raise ChemError("an unknown with a bound cannot be followed; say it in a claim")
+    begins = _as_claims(_listed(start, "start", "claims"), "start")
+    value: dict[int, Fraction] = {}
+    for claim in begins:
+        top = claim.of.top
+        names = _unknowns_in([claim.of])
+        if claim.kind != "==" or claim.of.below or len(names) != 1:
+            raise ChemError(f"`start` says where each unknown begins, as in x == 1, not '{claim}'")
+        alone = ((names[0].number, 1),)
+        if alone not in top or not set(top) <= {alone, ()}:
+            raise ChemError(f"`start` says where each unknown begins, as in x == 1, not '{claim}'")
+        if names[0].number in value:
+            raise ChemError(f"{names[0].text} begins at two numbers")
+        value[names[0].number] = -top.get((), Fraction(0)) / top[alone]
+    for number in changing:
+        if number not in value:
+            raise ChemError(f"say where {_names[number].text} starts, as in {_names[number].text} == 1")
+    return _Motion(changing, begins, value, _how_long(time, changing), digits)
+
+
+# --- Guessing the steps. ---
+
+
+def _follow(motion: _Motion, still: Sequence[object]) -> Enclosure:
+    """Steps of time with a box each, and the exact place at the end of the last."""
+    rates: dict[int, Polynomial] = {n: dict(r.top) for n, r in motion.rates.items()}
+    bits = 4 * motion.digits
+    place: _Box = {n: (v, v) for n, v in motion.value.items()}
+    steps: list[tuple[Fraction, dict[int, Interval]]] = []
+    left, longest = motion.time, motion.time
+    while left > 0:
+        h = min(left, longest)
+        found = _step(rates, place, h, bits)
+        while found is None:
+            h /= 2
+            if h < motion.time / 2**40 or len(steps) > _MOST_STEPS:
+                raise ChemError(
+                    "no step could be followed: the motion may leave every box, as a path that "
+                    "reaches infinity in a finite time. Ask for a shorter time"
+                )
+            found = _step(rates, place, h, bits)
+        box, place = found
+        steps.append((h, {n: box[n] for n in rates}))
+        left -= h
+        longest = left
+        if len(steps) > _MOST_STEPS:
+            raise ChemError("the motion took too many steps to follow")
+    return Enclosure(motion.time, tuple(steps))
+
+
+def _step(
+    rates: Mapping[int, Polynomial], place: _Box, h: Fraction, bits: int
+) -> tuple[_Box, _Box] | None:
+    """A box for one step and where it ends, or none if this step is too long."""
+    unit = Fraction(1, 2**bits)
+
+    def round_out(low: Fraction, high: Fraction) -> Interval:
+        return (Fraction(floor(low / unit)) * unit, Fraction(ceil(high / unit)) * unit)
+
+    def wider(low: Fraction, high: Fraction) -> Interval:
+        pad = (high - low) / 8 + unit
+        return round_out(low - pad, high + pad)
+
+    box = {n: wider(*place[n]) if n in rates else place[n] for n in place}
+    for _ in range(40):
+        speed = {n: _interval_of(rates[n], box) for n in rates}
+        image = {
+            n: (
+                place[n][0] + h * min(0, speed[n][0]),
+                place[n][1] + h * max(0, speed[n][1]),
+            )
+            for n in rates
+        }
+        if all(box[n][0] <= image[n][0] and image[n][1] <= box[n][1] for n in rates):
+            break
+        box = {
+            **box,
+            **{n: wider(min(box[n][0], image[n][0]), max(box[n][1], image[n][1])) for n in rates},
+        }
+    else:
+        return None
+    most = max(
+        sum(
+            max(abs(end) for end in _interval_of(_derivative(rates[one], other), box))
+            for other in rates
+        )
+        for one in rates
+    )
+    if h * most >= 1:
+        return None
+    end = dict(place)
+    for n in rates:
+        low = max(box[n][0], place[n][0] + h * speed[n][0])
+        high = min(box[n][1], place[n][1] + h * speed[n][1])
+        if low > high:
+            return None
+        end[n] = (low, high)
+    return box, end

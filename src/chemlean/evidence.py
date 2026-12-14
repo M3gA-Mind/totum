@@ -238,7 +238,7 @@ def assume(what: list[str], caller: CodeType) -> None:
             "inside a theorem or an assert"
         )
     _refuse_helper(
-        "`given`, `lasts`, `gronwall`, `happens`, `settles`, `repeats`, `joined`, and `reaches` "
+        "`given`, `lasts`, `gronwall`, `happens`, `settles`, `repeats`, `joined`, `reaches`, and `encloses` "
         "say what one claim assumes",
         caller,
     )

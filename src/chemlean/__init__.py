@@ -49,6 +49,7 @@ from chemlean.language import (
     theorem,
     thing,
 )
+from chemlean.flows import enclosure, encloses
 from chemlean.library import use
 from chemlean.mechanisms import Mechanism, arrow, mechanism, site
 from chemlean.molecules import *
@@ -142,6 +143,8 @@ __all__ = [
     "quantity",
     "question",
     "reaches",
+    "enclosure",
+    "encloses",
     "reaction",
     "read_inchi",
     "read_smiles",
