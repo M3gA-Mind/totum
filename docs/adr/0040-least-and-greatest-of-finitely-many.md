@@ -20,7 +20,7 @@ false ones.
 Two words, for members that are written out:
 
 ```python
-least(a, b, c)        # or least([a, b, c])
+least(a, b, c)  # or least([a, b, c])
 greatest(a, b, c)
 ```
 
