@@ -26,7 +26,10 @@ async function start() {
   ])
   const python = await loadPyodide({ indexURL: `${base}pyodide/` })
   for (const [path, source] of Object.entries(files)) {
-    const file = `/totum/${path}`
+    // A program on the site runs from /programs, so a file it reads beside it is put there.
+    const file = path.startsWith("examples/")
+      ? `/programs/${path.slice("examples/".length)}`
+      : `/totum/${path}`
     python.FS.mkdirTree(file.slice(0, file.lastIndexOf("/")))
     python.FS.writeFile(file, source)
   }
