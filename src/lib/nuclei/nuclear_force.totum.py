@@ -41,7 +41,10 @@ _proton, _neutron = _particles.proton, _particles.neutron
 _NIST = "NIST CODATA 2022, https://physics.nist.gov/cgi-bin/cuu/Value?"
 
 # The scattering lengths of a neutron and a proton, with spins alike (triplet) and opposite
-# (singlet), and the effective ranges, are in row 6 of Table 4 (Houk and Wilson 1968, Houk 1971).
+# (singlet), and the effective ranges, are in row 6 of Table 4 (Houk and Wilson 1968, Houk 1971);
+# the table was read in the paper, and so were the CODATA 2022 pages for the masses below. The pion
+# masses, in `particles`, are those of the Particle Data Group (the 2026 listing, read online, has
+# the charged pion at 139.57039(17) MeV, one unit finer in the error than the 2025 file used there).
 _NP = "Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]"
 _triplet_length = measured("5.405(6) fm", _NP)
 _singlet_length = measured("-23.728(13) fm", _NP)

@@ -1,6 +1,6 @@
 # atoms
 
-Atoms: hydrogen and one-electron ions, how electrons fill shells, the periodic trends, and atoms with two or more electrons. It builds on `quantum` (`angular_momentum`, `dirac`, `identical_particles`, `magnetic_moments`, `matter_waves`, `schrodinger`), `foundations` (`constants`, `variation`), `nuclei` (`isotopes`), and `particles` (`particles`).
+Atoms: hydrogen and one-electron ions, how electrons fill shells, the periodic trends, and atoms with two or more electrons. It builds on `foundations` (`constants`, `variation`), `particles` (`particles`), `quantum` (`angular_momentum`, `dirac`, `identical_particles`, `magnetic_moments`, `matter_waves`, `schrodinger`), and `nuclei` (`isotopes`).
 
 | Program | What it claims |
 | --- | --- |

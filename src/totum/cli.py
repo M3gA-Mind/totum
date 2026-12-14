@@ -6,9 +6,11 @@ import sys
 from collections.abc import Sequence
 from contextlib import nullcontext
 from pathlib import Path
+from runpy import run_path
 
 from totum import certificates
 from totum.checker import OLD_SUFFIX, SUFFIX, Result, run
+from totum.errors import ChemError
 from totum.evidence import Sorry
 from totum.library import check_once, forget
 from totum.questions import REJECTED
@@ -18,6 +20,24 @@ from totum.units import printed
 from totum.witness import Book, NotWritten
 
 
+def guide() -> str:
+    """The text of `llms-full.txt`: the guide, the core documents, and an index of the library.
+
+    The wheel carries it, made when the wheel was built (`hatch_build.py`). A checkout does not
+    keep a copy, which would go old with every program, so it makes the text from its own pages.
+    """
+    packaged = Path(__file__).parent / "llms-full.txt"
+    if packaged.is_file():
+        return packaged.read_text(encoding="utf-8")
+    generator = Path(__file__).parent.parent.parent / "site/scripts/llms.py"
+    if not generator.is_file():
+        raise ChemError(
+            "this copy of totum has neither llms-full.txt nor the pages to make it from; "
+            "install it from PyPI, or read https://tinyhumansai.github.io/totum/llms-full.txt"
+        )
+    return str(run_path(str(generator))["full"]())
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     """Check programs, print what is wrong with them, and return 1 if anything is."""
     parser = argparse.ArgumentParser(
@@ -25,7 +45,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
         description=f"Check *{SUFFIX} programs, and start each from its @main. "
         "Checking a program runs it.",
     )
-    parser.add_argument("paths", nargs="+", type=Path, help="programs, or folders of them")
+    parser.add_argument("paths", nargs="*", type=Path, help="programs, or folders of them")
+    parser.add_argument(
+        "--llms",
+        action="store_true",
+        help="print the guide for an agent that writes programs, and check nothing",
+    )
     parser.add_argument(
         "--evidence", action="store_true", help="say what each assertion and theorem rests on"
     )
@@ -51,6 +76,16 @@ def main(arguments: Sequence[str] | None = None) -> int:
         help="write down each proof about every case, and check them all again from that file",
     )
     options = parser.parse_args(arguments)
+    if options.llms:
+        try:
+            text = guide()
+        except ChemError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 1
+        sys.stdout.write(text)
+        return 0
+    if not options.paths:
+        parser.error("the following arguments are required: paths")
     with frozen() if options.frozen else nullcontext():
         return _check(options)
 

@@ -17,22 +17,29 @@ The Haber reaction N2 + 3 H2 -> 2 NH3 is held against measurements. Its constant
 
 Approximate. Where it stands, in log10 of the constant of NH3 from the elements, at 1 atm:
 
-    Haber and Le Rossignol, 5 points, 1023 to 1273 K: at most 0.06 away from the prediction.
-    Jost, 7 points, 958 to 1313 K: 0.13 to 0.18 away, all on one side. Jost and Haber and Le
-    Rossignol differ by 0.18 with each other at 1273 K, so the scatter of the measurements
-    is of that size. The bound of the heat of formation covers 4 of the 5 points of Haber and Le
-    Rossignol, and none of Jost's.
+    Haber and Le Rossignol, 5 points, 1023 to 1273 K: 4 of 5 agree with the prediction, once the
+    bound of the heat of formation of NH3, the rounding of the temperature to a whole kelvin, and
+    the rounding of the printed constant are counted in. Those are the whole budget, and each comes
+    from the source of the number it belongs to. The one that does not, at 1074 K, misses by
+    0.0006.
+    Jost, 7 points, 958 to 1313 K: none agree, 0.13 to 0.18 away, all on one side. Jost and Haber
+    and Le Rossignol differ by 0.18 with each other at 1273 K, which no rounding explains, so the
+    scatter of the measurements of that day is of that size.
     A heat held at its 298 K value, in van 't Hoff's line: 0.5 to 0.75 too high at every point,
     a factor of 3 to 5. The heat grows from -91.9 to -111.8 kJ/mol over that range, because
     the reaction loses 44 J/(mol K) of heat capacity.
 
 Le Chatelier's pressure rule is shown for every pressure. For the fraction of NH3 from the same K,
-the measurements at 50 atm are 2 to 4% off, at 100 atm 0 to 1%, and at 300 atm 10 to 12%. Real
-nitrogen, hydrogen, and ammonia are not ideal at 300 atm, where K itself changes with pressure
-(Gillespie 1925). The measured mixtures also held a few percent of argon and had a ratio of
-hydrogen to nitrogen a little off 3, which the ideal calculation does not know. The limits of the
-theorems about them were set after seeing these results, so they keep the results from changing
-unnoticed and do not predict.
+the central value is 2 to 4% off the measurements at 50 atm, 0 to 1% at 100 atm, and 10 to 12% too
+low at 300 atm. Those are only what was seen. What the theorems ask is whether the prediction
+agrees once its own error budget is counted in: the bound of the heat of formation of NH3, and 0
+to 3% of inert gas in the mixture (the source says the mixtures held 3%), against the rounding of
+the printed fraction. With that, all 8 points at 50 and 100 atm agree, and the 3 at 300 atm do not,
+the prediction staying below the measurement even at the top of its budget. Real nitrogen,
+hydrogen, and ammonia are not ideal at 300 atm, where K itself changes with pressure (Gillespie
+1925), which is the likely reason, but the program has no fugacities to show it. The ratio of
+hydrogen to nitrogen of the mixtures was a little off 3, by an amount that the source does not
+give, so it is not in the budget. The entropies and heat capacities have no bound either.
 
 The standard entropies and heat capacities are used as the fits give them, with no bound: the
 source states none for the fits. The heat of formation of NH3 has the bound the source gives. A
@@ -310,8 +317,9 @@ def ideal_mixture_balance(r, k, pressure, fractions):
     """A mixture of gases is at its balance if its partial pressures give mass action.
 
     The partial pressure of each is its fraction of the total, and they add up to it (Dalton).
-    Approximate: it takes the gases as ideal. For nitrogen, hydrogen, and ammonia that is within
-    5% of the mole fraction to 100 atm, and 10 to 12% off at 300 atm.
+    Approximate: it takes the gases as ideal. For nitrogen, hydrogen, and ammonia the mole fraction
+    agrees with the measured one to 100 atm, within the bound of the heat of formation, and at 300
+    atm it is 10 to 12% too low and disagrees.
     """
     pressures = {s: x * pressure for s, x in fractions.items()}
     # Dalton's law, with an `agrees` as fractions that were worked out carry a bound.
@@ -376,8 +384,8 @@ def _log10_per_atmosphere(ln_k_haber):
 
 
 def _kelvin(text):
-    """A temperature written as whole kelvin, with half a kelvin of rounding."""
-    return quantity(f"{text} K")
+    """A temperature written as whole kelvin, with half a kelvin of rounding either way."""
+    return Quantity(exact(text), _KELVIN.dimension, exact("0.5"), measured=True)
 
 
 def _celsius(text):
@@ -385,16 +393,79 @@ def _celsius(text):
     return (exact(text) + exact("273.15")) * _KELVIN
 
 
-def _off_by(table, ln_constant):
-    """How far each measurement is from what `ln_constant` of the temperature predicts, in log10."""
+def _printed(text):
+    """A number as it was printed: its last digit is rounded, so half a unit of it either way."""
+    decimals = len(text.partition(".")[2])
+    return Quantity(exact(text), error=exact("0.5") / 10**decimals, measured=True)
+
+
+def _ends_of_the_heat():
+    """The heats of formation at the two ends of the bound of that of NH3: -45.94 +- 3 x 0.35.
+
+    The elements have none. The constant is a straight line in the heat of formation, so its
+    two ends are at these two.
+    """
+    heat = HEATS_OF_FORMATION[ammonia]
     return [
-        abs(_log10_per_atmosphere(ln_constant(_kelvin(t))) + exact(v)) for t, v in table.items()
+        {
+            nitrogen: HEATS_OF_FORMATION[nitrogen],
+            hydrogen: HEATS_OF_FORMATION[hydrogen],
+            ammonia: Quantity(heat.value + side * heat.error, heat.dimension),
+        }
+        for side in (-1, 1)
     ]
+
+
+def _enclosure(values):
+    """The one quantity whose bound holds every value and the bound of each.
+
+    Each value was made at a corner of a budget. What is worked out goes steadily up or steadily
+    down with each part of the budget, so the corners hold all that lies between them.
+    """
+    low = min(v.value - v.error for v in values)
+    high = max(v.value + v.error for v in values)
+    return Quantity((low + high) / 2, values[0].dimension, (high - low) / 2, measured=True)
+
+
+def _agree(prediction, measurement):
+    """Whether a prediction and a measurement could be equal, given both of their budgets.
+
+    The two errors are the stated budgets, and nothing is added. `agrees` asks for the limit that
+    they add up to when it is over a tenth of the value, and the budget is that limit.
+    """
+    return agrees(prediction, measurement, within=Quantity(prediction.error + measurement.error))
 
 
 def _central(t):
     """ln K of the Haber reaction here, with the heat of formation taken without a bound."""
     return ln_equilibrium_constant_at(_STANDARD_HABER, t, CENTRAL_HEATS_OF_FORMATION)
+
+
+def _log10_budget(temperature_text):
+    """log10 of K of NH3 at a measured temperature, with the bound of the heat and the kelvin.
+
+    The corners are the two ends of the heat of formation and the two ends of the half kelvin.
+    """
+    centre = exact(temperature_text)
+    return _enclosure(
+        [
+            _log10_per_atmosphere(
+                ln_equilibrium_constant_at(_STANDARD_HABER, (centre + side) * _KELVIN, heats)
+            )
+            for heats in _ends_of_the_heat()
+            for side in (exact("-0.5"), exact("0.5"))
+        ]
+    )
+
+
+def _seen_log10(table):
+    """What the measurements say for log10 of K, as the negative of what is printed."""
+    return {t: -_printed(v) for t, v in table.items()}
+
+
+def _agreeing_points(table):
+    """For each measured temperature, whether the prediction with its budget agrees."""
+    return [_agree(_log10_budget(t), m) for t, m in _seen_log10(table).items()]
 
 
 @theorem
@@ -565,74 +636,72 @@ def a_fixed_heat_is_refused_far_from_the_start():
 
 
 @theorem
-def the_haber_balance_from_298_k_data_matches_measurements_at_1000_k():
-    """The constant that Kirchhoff's law carries from 298 K is close to the measured one.
+def the_haber_balance_from_298_k_data_agrees_with_4_of_5_of_haber_and_le_rossignol():
+    """The constant that Kirchhoff's law carries from 298 K agrees with 4 of their 5 points.
 
-    Five points, 1023 to 1273 K. Each is within 0.06 in log10 of the prediction: 15% of K. The
-    bound on the heat of formation of NH3 is not in these, and `_inside_the_bound` takes it up.
+    The budget is the bound of the heat of formation of NH3 (3 standard errors of -45.94 +- 0.35
+    kJ/mol, which is 0.044 to 0.054 in log10 here), half a kelvin for a temperature that was
+    printed in whole kelvin, and half a unit of the third decimal of the printed constant. Nothing
+    was added to make a point pass, so the one at 1074 K does not: it is 0.0534 away, and its
+    budget is 0.0528. That is a miss of 0.0006 in log10, 0.14% of K. The entropies
+    and the heat capacities have no bound in this program, so they are not in the budget, and may
+    be what is left over. The agreement of the other four does not clear them.
     """
-    off = _off_by(_HABER_AND_LE_ROSSIGNOL, _central)
-    return all(gap < exact("0.06") for gap in off)
+    return _agreeing_points(_HABER_AND_LE_ROSSIGNOL) == [True, False, True, True, True]
 
 
-def _inside_the_bound(table):
-    """Whether each measurement lies inside the bound on the prediction from the heat."""
-    return [
-        agrees(
-            _log10_per_atmosphere(ln_equilibrium_constant_at(_STANDARD_HABER, _kelvin(t))),
-            -exact(v),
+@theorem
+def the_haber_balance_does_not_agree_with_jost():
+    """None of Jost's seven points agrees with the prediction, which is 0.13 to 0.18 above them.
+
+    The same budget as for Haber and Le Rossignol is no help: it is 0.05 to 0.07. And the two
+    experiments disagree with each other at 1273 K, where both measured, by 0.179: far more than
+    the rounding of two printed constants, 0.001. So the experiments of that day differ by more
+    than their printed digits say, and the prediction cannot be right about both. Which of them
+    is closer is not claimed.
+    """
+    prediction = [_log10_budget(t) for t in _JOST]
+    seen = list(_seen_log10(_JOST).values())
+    above = all(
+        p.value - p.error > m.value + m.error for p, m in zip(prediction, seen, strict=True)
+    )
+    both = abs(exact(_JOST["1273"]) - exact(_HABER_AND_LE_ROSSIGNOL["1273"]))
+    rounding = 2 * _printed("3.830").error
+    return not any(_agreeing_points(_JOST)) and above and both > rounding
+
+
+@theorem
+def a_heat_that_stays_at_its_value_in_298_k_data_disagrees_with_every_measurement():
+    """Van 't Hoff's line, with the heat and entropy of 298 K, is too high at all 12 points.
+
+    It is 0.5 to 0.75 above them in log10, a factor of 3 to 5 in K, in the same direction every
+    time: the line is too high because the real heat is larger when the gases are hot, so K falls
+    faster. The line is held to the same budget as the fit, with the heat of formation at both
+    ends of its bound.
+    """
+
+    def line(t, heats):
+        """log10 of K from the fixed heat, as the line of 298 K gives it, at one end."""
+        ln_k1 = ln_equilibrium_constant_at(_STANDARD_HABER, _REFERENCE, heats)
+        heat = reaction_heat_at(_STANDARD_HABER, _REFERENCE, heats)
+        return _log10_per_atmosphere(van_t_hoff_ln_constant(ln_k1, _REFERENCE, t, heat))
+
+    def budget(text):
+        """The line at a measured temperature, over both ends of the heat and the half kelvin."""
+        centre = exact(text)
+        return _enclosure(
+            [
+                line((centre + side) * _KELVIN, heats)
+                for heats in _ends_of_the_heat()
+                for side in (exact("-0.5"), exact("0.5"))
+            ]
         )
-        for t, v in table.items()
-    ]
 
-
-@theorem
-def the_bound_of_the_heat_of_formation_covers_most_of_the_distance():
-    """With the bound of the heat of formation of NH3, 4 of 5 of Haber and Le Rossignol agree.
-
-    The bound is 3 standard errors of -45.94 +- 0.35 kJ/mol, and is 0.044 to 0.054 in log10 here.
-    The point at 1074 K is 0.0534 away, over a bound of 0.052, so it does not. None of Jost's
-    seven does: they are 0.13 to 0.18 away. The entropies and the heat capacities have no bound in
-    this program, and the measured temperatures none, so these may be what is left over.
-    """
-    return _inside_the_bound(_HABER_AND_LE_ROSSIGNOL) == [
-        True,
-        False,
-        True,
-        True,
-        True,
-    ] and not any(_inside_the_bound(_JOST))
-
-
-@theorem
-def the_haber_balance_stays_within_the_scatter_of_jost():
-    """Jost's seven points lie within 0.19 of the prediction, and all on one side of it.
-
-    Jost and Haber and Le Rossignol both measured 1273 K, and are 0.18 apart. So the scatter of
-    the experiments of that day, and not the prediction, may be what this 0.19 is.
-    """
-    off = _off_by(_JOST, _central)
-    gap = abs(exact(_JOST["1273"]) - exact(_HABER_AND_LE_ROSSIGNOL["1273"]))
-    return all(g < exact("0.19") for g in off) and gap > exact("0.17")
-
-
-@theorem
-def a_heat_that_stays_at_its_value_in_298_k_data_fails_at_1000_k():
-    """Van 't Hoff's line, with the heat and entropy of 298 K, is 0.5 to 0.75 off everywhere.
-
-    That is a factor of 3 to 5 in K, in the same direction every time: the line is too high
-    because the real heat is larger when the gases are hot, so K falls faster.
-    """
-    low = _REFERENCE
-    ln_k1 = _central(low)
-    heat = reaction_heat_at(_STANDARD_HABER, low, CENTRAL_HEATS_OF_FORMATION)
-
-    def line(t):
-        """ln K from the fixed heat."""
-        return van_t_hoff_ln_constant(ln_k1, low, t, heat)
-
-    off = _off_by(_HABER_AND_LE_ROSSIGNOL, line) + _off_by(_JOST, line)
-    return all(exact("0.5") < gap < exact("0.75") for gap in off)
+    return all(
+        not _agree(budget(t), m) and budget(t).value - budget(t).error > m.value + m.error
+        for table in (_HABER_AND_LE_ROSSIGNOL, _JOST)
+        for t, m in _seen_log10(table).items()
+    )
 
 
 @theorem
@@ -700,29 +769,68 @@ def more_pressure_gives_more_ammonia_as_it_was_measured():
     return predicted[0] < predicted[1] < predicted[2] and seen[0] < seen[1] < seen[2]
 
 
-@theorem
-def ideal_gas_fractions_match_the_measured_ones_to_100_atm():
-    """From 50 to 100 atm the fraction of NH3 is within 5% of the measured one, at all 8 points."""
-    return all(
-        abs(_ammonia_fraction(_celsius(c), p * _ATMOSPHERE) / exact(y) - 1) < exact("0.05")
-        for p in (50, 100)
+_INERTS = exact("0.03")
+"""The most inert gas that the mixtures of Larson and Dodge held, as a share of the mixture."""
+
+
+def _fraction_budget(temperature, pressure):
+    """The fraction of NH3 that K gives, over its budget, as one quantity.
+
+    The corners are the two ends of the bound of the heat of formation, and 0 or 3% of inert gas.
+    With a share `i` of inerts that count in the fractions, the rest are as before, with the
+    pressure of the reactive gases a share 1 - i of the total: x is (1 - i) times what the
+    fraction y of the reactive gases is, where y / (1 - y)^2 is r times (1 - i). If the table
+    left the inerts out, that is the end with none.
+    """
+
+    def at(heats, inerts):
+        """The fraction of NH3 for one end of the heat and one of the inerts."""
+        k = exp(ln_equilibrium_constant_at(_STANDARD_HABER, temperature, heats))
+        r = sqrt(27) / 16 * pressure / _BAR * sqrt(k) * (1 - inerts)
+        return (1 - inerts) * ((2 * r + 1) - sqrt(4 * r + 1)) / (2 * r)
+
+    return _enclosure([at(h, i) for h in _ends_of_the_heat() for i in (exact(0), _INERTS)])
+
+
+def _larson_points(pressures):
+    """Each measured fraction at these pressures, with its prediction and the printed rounding."""
+    return [
+        (_fraction_budget(_celsius(c), p * _ATMOSPHERE), _printed(y))
+        for p in pressures
         for c, y in _LARSON[p].items()
-    )
+    ]
+
+
+@theorem
+def ideal_gas_fractions_agree_with_the_measured_ones_to_100_atm():
+    """From 50 to 100 atm the fraction of NH3 agrees with the measured one, at all 8 points.
+
+    The budget is the bound of the heat of formation of NH3, 0 to 3% of inert gas, and half a unit
+    of the last printed digit of the fraction. The central values are 0 to 4% off, and the budget
+    is 20 to 30% wide, so the bound of the heat does most of the work: the entropies, the heat
+    capacities, and the ratio of hydrogen to nitrogen, which are not in it, may be anywhere in
+    what is left.
+    """
+    return all(_agree(predicted, seen) for predicted, seen in _larson_points((50, 100)))
 
 
 @theorem
 def at_300_atm_ideal_gases_give_too_little_ammonia():
-    """At 300 atm the same K gives 10 to 12% too little NH3, and the law refuses the pressure.
+    """At 300 atm the prediction disagrees with all 3 points, and is below them at its top end.
 
-    That is the real gases: their K is not constant with pressure. The theorem states how large
-    the miss is, so that the range of `ideal_mixture_balance` is a number that was seen.
+    With the same budget as at 100 atm, even the largest fraction that it allows is under the
+    measured one at 450, 475, and 500 C. The central value is 10 to 12% too low. That is the
+    real gases: their K is not constant with pressure (Gillespie 1925). The program has no
+    fugacities, so it states that the ideal law misses and which way, and does not say by how much
+    a better law would put it right. `ideal_mixture_balance` refuses the pressure.
     """
     pressure = 300 * _ATMOSPHERE
-    misses = [
-        1 - _ammonia_fraction(_celsius(c), pressure) / exact(y) for c, y in _LARSON[300].items()
-    ]
-    return all(exact("0.09") < miss < exact("0.13") for miss in misses) and not (
-        ideal_mixture_balance.applies(_STANDARD_HABER, quantity("1"), pressure, {})
+    points = _larson_points((300,))
+    return (
+        len(points) == 3
+        and all(not _agree(p, seen) for p, seen in points)
+        and all(p.value + p.error < seen.value - seen.error for p, seen in points)
+        and not ideal_mixture_balance.applies(_STANDARD_HABER, quantity("1"), pressure, {})
     )
 
 

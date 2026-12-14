@@ -3,14 +3,15 @@
 Quantum information: qubits, the gates and circuits that turn them, the real things that can be
 qubits, entanglement, what no plan made in advance can explain, what can be sent and hidden,
 algorithms, and the correction of errors. It builds on `foundations` (`constants`, `matrices`,
-`simulation`), `quantum` (`angular_momentum`, `magnetic_moments`, `mixed_states`, `spin`,
-`spin_chains`, `superposition`, `time_evolution`), `particles` (`particles`), `fields`
-(`polarization`), and `bulk` (`statistical_mechanics`).
+`simulation`), `particles` (`particles`), `quantum` (`angular_momentum`, `magnetic_moments`,
+`mixed_states`, `spin`, `spin_chains`, `superposition`, `time_evolution`), `bulk`
+(`statistical_mechanics`), and `fields` (`polarization`).
 
 | Program | What it claims |
 | --- | --- |
 | [`entanglement`](entanglement.totum.py) | When a whole is known and its parts are not: shared bits, noisy pairs, cats, and swapping. |
 | [`error_correction`](error_correction.totum.py) | How checks mend a qubit without looking at it, in codes of three to nine qubits. |
+| [`faulty_mending`](faulty_mending.totum.py) | Mending when gates and readings fail too: the loss of a bit summed over every fault, and the size that a target asks for. |
 | [`nonlocality`](nonlocality.totum.py) | The quantum limit on correlations, two proofs that answers are not waiting to be found, and why no message gets through. |
 | [`physical_qubits`](physical_qubits.totum.py) | Real things as qubits: levels from spin, charge, mass, and g, and the pulses that make each gate. |
 | [`quantum_algorithms`](quantum_algorithms.totum.py) | Asking once about everything: a hidden sum, a search, the Fourier circuit, phases, and the factors of 15. |
