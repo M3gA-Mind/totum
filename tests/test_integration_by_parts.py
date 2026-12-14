@@ -77,6 +77,10 @@ def _poly(*terms: tuple[str, list[list[int]]]) -> list[Any]:
     return [[number, monomial] for number, monomial in terms]
 
 
+def _kind(data: dict[str, Any], kind: str) -> int:
+    return next(n for n, a in enumerate(_atoms(data)) if kind in a)
+
+
 def _name(data: dict[str, Any], name: str) -> int:
     return next(n for n, a in enumerate(_atoms(data)) if a.get("name") == name)
 
@@ -339,7 +343,7 @@ def test_forged_step_with_a_wrong_apartness_fact_is_refused() -> None:
     data = _k7()
     [step] = _walk(data)
     # The fact that is named has to be about the gap between the ends, and not one near it.
-    gap = _poly(("-1", [[_name(data, "th"), 1]]), ("1", [[_name(data, "k") + 1, 1]]))
+    gap = _poly(("-1", [[_name(data, "th"), 1]]), ("1", [[_kind(data, "whole_turn"), 1]]))
     near = [*gap, ["1", []]]
     text = json.dumps(data).replace(json.dumps(gap), json.dumps(near))
     forged = json.loads(text)
