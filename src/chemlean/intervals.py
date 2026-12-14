@@ -303,8 +303,10 @@ def taylor_bound(
 ) -> list[Claim]:
     """Two claims, that give `|f(end) - T(end)| <= bound * |end - at|^(order + 1) / (order + 1)!`.
 
-    `T` is the Taylor polynomial of `f` at `at`, of degree `order`, and `f` is a polynomial in
-    `by`. The claims are `bound * (end - at)^(order + 1) / (order + 1)! - (f(end) - T(end)) >= 0`
+    `T` is the Taylor polynomial of `f` at `at`, of degree `order`, and `f` is a formula in
+    `by`. A claim in `using` is about one unknown, but each order has a runner of its own, so an
+    item of `using` may also be a function of the runner, `lambda w: P(w) > 0`: it is called with
+    the runner of each order, and its claim is shown inside, with the runners of the orders above. The claims are `bound * (end - at)^(order + 1) / (order + 1)! - (f(end) - T(end)) >= 0`
     and the same with `+`. They need `at <= end`. The bound is on the derivative of order
     `order + 1`, and it is not taken: it has to be shown, for a `by` between `at` and `end`, that
     `-bound <= f^(order + 1) <= bound`, from what is given and `using`.
@@ -358,7 +360,10 @@ def taylor_bound(
         _now.given.append(Claim(place - runner_here, ">="))
         try:
             shape = room(level, runner_here) - sign * remainder(level, runner_here)
-            helpers: list[object] = list(using)
+            # A helper that is a function is for the runner of this level: it is called with it.
+            helpers: list[object] = [
+                one(runner_here) if callable(one) else one for one in using
+            ]
             if level < order:
                 helpers.append(chain(level + 1, sign, runner_here))
             return Increasing(shape, runner_here, low, place, helpers)
