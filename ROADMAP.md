@@ -78,6 +78,8 @@
   adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
 - DNA, RNA, and proteins written as letters, read from FASTA files, and a person's genotypes read
   from the raw file of 23andMe or AncestryDNA, never showing a genotype
+- genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
+  one base does, amino acids and the mass of a protein, and when two strands of DNA melt
 
 ## Next
 
