@@ -75,7 +75,7 @@ def test_the_value_is_the_sum_over_the_stretches_between_zeros(area: Any, value:
 
 
 def test_an_integral_of_the_sign_is_not_the_signed_integral() -> None:
-    signed = integral(-cos(T), RATES, by=T, start=0, end=TURN if False else whole_turn(1))
+    signed = integral(-cos(T), RATES, by=T, start=0, end=whole_turn(1))
     assert show(signed == 0)
     assert show(sine(TURN) == 4)
     with pytest.raises(ChemError):
@@ -111,7 +111,7 @@ def test_the_closed_form_of_a_cosine_times_the_magnitude_of_a_sine() -> None:
     with pytest.raises(ChemError):
         show(area == sin(theta) * abs(sin(theta)) / 2)
     with pytest.raises(ChemError):
-        show(area == -sin(theta) ** 2 / 2)
+        show(area == -(sin(theta) ** 2) / 2)
 
 
 def test_the_closed_form_agrees_with_the_split_where_both_apply() -> None:
@@ -133,8 +133,7 @@ def test_the_antiderivative_has_to_change_at_the_signed_integrand() -> None:
         with pytest.raises(ChemError, match="does not change"):
             sine(TURN, antiderivative=wrong)
     with pytest.raises(ChemError, match="does not change"):
-        cosine_wrong = abs_wave_integral(-cos(T), RATES, by=T, wave=cos(T), start=0, end=TURN)
-        assert cosine_wrong is None
+        abs_wave_integral(-cos(T), RATES, by=T, wave=cos(T), start=0, end=TURN)
 
 
 def test_a_symbolic_end_needs_an_antiderivative_that_is_zero_where_the_wave_is() -> None:
@@ -156,7 +155,7 @@ def test_the_wave_has_to_be_the_sine_or_cosine_of_the_parameter() -> None:
 
 def test_the_factor_and_antiderivative_hold_no_parameter_and_no_other_wave() -> None:
     a = angle("a")
-    for factor in (T, sin(2 * T), sin(a), sin(T) ** 0.5 if False else sin(T) / T):
+    for factor in (T, sin(2 * T), sin(a), sin(T) / T):
         with pytest.raises(ChemError):
             abs_wave_integral(-cos(T), RATES, by=T, wave=sin(T), start=0, end=TURN, factor=factor)
     with pytest.raises(ChemError):
@@ -388,8 +387,7 @@ def test_checker_recomputes_the_split_value_when_an_end_changes() -> None:
     assert _problems(data)
 
 
-@pytest.mark.parametrize("wave", ["cos", "other"])
-def test_checker_refuses_a_changed_wave(wave: str) -> None:
+def test_checker_refuses_a_changed_wave() -> None:
     data = _written(_SPLIT)
     _, _, one = _integrals(data)[0]
     one["wave"] = "cos"
@@ -399,7 +397,7 @@ def test_checker_refuses_a_changed_wave(wave: str) -> None:
 def test_checker_refuses_an_antiderivative_that_changes_at_something_else() -> None:
     data = _written(_SPLIT)
     _, _, one = _integrals(data)[0]
-    one["antiderivative"] = [[str(-2), v] for _, v in [(None, p[1]) for p in one["antiderivative"]]]
+    one["antiderivative"] = [["-2", powers] for _, powers in one["antiderivative"]]
     assert "does not change" in _problems(data)
 
 
@@ -430,8 +428,6 @@ def test_checker_refuses_the_integral_step_of_a_window() -> None:
     data = _written(_BOUND)
     statement = data["statements"][0]
     atom = next(n for _, n, one in _integrals(data) if one["opaque"])
-    steps = statement["proof"] if "proof" in statement else None
-    assert steps is None or isinstance(steps, list)
     run = certificates.Run(certificates._read_atoms(statement["atoms"]), [])
     with pytest.raises(certificates.Refused):
         run._integral(atom)
@@ -440,13 +436,10 @@ def test_checker_refuses_the_integral_step_of_a_window() -> None:
 def test_checker_needs_the_root_atom_that_the_closed_form_uses() -> None:
     data = _written(_CLOSED)
     statement = data["statements"][0]
-    roots = [i for i, a in enumerate(statement["atoms"]) if "root" in a]
+    roots = [atom for atom in statement["atoms"] if "root" in atom]
     assert roots
-    other = [[str(2), [[roots[0], 1]]]]
-    for atom in statement["atoms"]:
-        if "root" in atom:
-            atom["root"] = [["1", []]]  # Not the square of the wave.
-    del other
+    for atom in roots:
+        atom["root"] = [["1", []]]  # Not the square of the wave.
     assert _problems(data)
 
 
@@ -463,30 +456,26 @@ def test_checker_needs_the_genuine_endpoint_wave_for_the_closed_form() -> None:
     assert _problems(data)
 
 
-def _window_step(data: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """The statement and index of the window step in a certificate."""
+def _window_step(data: dict[str, Any]) -> list[Any]:
+    """The window step of a certificate."""
     for statement in data["statements"]:
-        for key in ("proof", "proofs", "steps"):
-            for proof in statement.get(key, []):
-                steps = proof if isinstance(proof, list) else []
-                for n, step in enumerate(steps):
-                    if isinstance(step, list) and step and step[0] == "window":
-                        return {"steps": steps}, n
+        for proof in statement["proofs"]:
+            for step in proof:
+                if step and step[0] == "window":
+                    return cast(list[Any], step)
     raise AssertionError("no window step was written")
 
 
 def test_checker_refuses_a_window_step_with_swapped_atoms() -> None:
     data = _written(_BOUND)
-    holder, n = _window_step(data)
-    step = holder["steps"][n]
+    step = _window_step(data)
     step[1], step[2] = step[2], step[1]
     assert _problems(data)
 
 
 def test_checker_refuses_a_window_step_whose_orders_are_other_facts() -> None:
     data = _written(_BOUND)
-    holder, n = _window_step(data)
-    step = holder["steps"][n]
+    step = _window_step(data)
     step[3], step[4] = step[4], step[3]
     assert "not the order of these ends" in _problems(data)
 
