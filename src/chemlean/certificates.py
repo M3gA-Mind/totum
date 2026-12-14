@@ -25,6 +25,7 @@ says nothing of units, as the prover has checked those.
 """
 
 import json
+import re
 import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
@@ -736,6 +737,10 @@ class Statement:
       `always` are about no unknown in `varies`. Each claim in `large` is `grows * a + b >= 0`,
       with `a` above 0 by `given`, so it is true for large `grows`.
     - "reaches": the same as "happens", for motions that start in a box and are followed there.
+    - "encloses": `start` says exactly where each unknown begins, and `rates` are polynomials. Then
+      the motion exists and is the only one from the start, for the whole `time`. At every moment
+      from 0 to `time`, all of `always` is true, and at the moment `time`, all of `goal` is. Each
+      claim is `>` or `>=`.
     - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
       is true at each step.
 
@@ -770,6 +775,8 @@ class Statement:
     """For "each_n": the unknowns that are other numbers for each n."""
     grows: int | None = None
     """For "each_n": the unknown among them that is as large as you like."""
+    time: Fraction | None = None
+    """For "encloses": how long the motion is followed, from the start."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -804,6 +811,12 @@ def _read_statement(data: Json) -> Statement:
         _ask(
             atom not in in_rates and atom in fixed, "a limit is a number that the rates are without"
         )
+    time = None
+    if data["rule"] == "encloses":
+        time = _fraction(data.get("time"), "the time is not an exact number")
+        _ask(time > 0, "the time is not above zero")
+    else:
+        _ask("time" not in data, "only what is enclosed has a time")
     each, large = claims("each"), claims("large")
     varies = data.get("varies", [])
     grows = data.get("grows")
@@ -832,6 +845,7 @@ def _read_statement(data: Json) -> Statement:
         large=large,
         varies=set(varies),
         grows=grows if data["rule"] == "each_n" else None,
+        time=time,
     )
 
 
@@ -847,6 +861,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "repeats": _check_repeats,
         "joined": _check_joined,
         "reaches": _check_reaches,
+        "encloses": _check_encloses,
     }
     _ask(statement.rule in rules, f"there is no rule {statement.rule}")
     rules[statement.rule](statement, data, before)
@@ -1638,6 +1653,164 @@ def _starts_at(
     return True
 
 
+# --- A motion enclosed in boxes. ---
+
+_MOST_POWER = 64
+Interval = tuple[Fraction, Fraction]
+
+
+def _fraction(text: Json, why: str) -> Fraction:
+    """An exact number, written as a whole number or a fraction of two. Nothing else is read."""
+    _ask(isinstance(text, str) and re.fullmatch(r"-?[0-9]+(/[0-9]+)?", text) is not None, why)
+    _ask(not text.endswith("/0"), why)
+    return Fraction(text)
+
+
+def _scaled(a: Interval, number: Fraction) -> Interval:
+    one, two = a[0] * number, a[1] * number
+    return (min(one, two), max(one, two))
+
+
+def _times_interval(a: Interval, b: Interval) -> Interval:
+    products = [x * y for x in a for y in b]
+    return (min(products), max(products))
+
+
+def _power_interval(a: Interval, power: int) -> Interval:
+    """All powers that a number in the interval may have, as tight as an interval can be."""
+    low, high = a[0] ** power, a[1] ** power
+    if power % 2 == 0 and a[0] < 0 < a[1]:
+        return (Fraction(0), max(low, high))
+    if power % 2 == 0 and a[1] <= 0:
+        return (high, low)
+    return (low, high)
+
+
+def _interval_of(a: Polynomial, box: dict[int, Interval]) -> Interval:
+    """An interval that holds the formula at every point of the box. It may be wider than needed."""
+    low = high = Fraction(0)
+    for monomial, number in a.items():
+        part: Interval = (Fraction(1), Fraction(1))
+        for atom, power in monomial:
+            _ask(power <= _MOST_POWER, "a power is too high to be followed")
+            part = _times_interval(part, _power_interval(box[atom], power))
+        part = _scaled(part, number)
+        low, high = low + part[0], high + part[1]
+    return (low, high)
+
+
+def _derivative(a: Polynomial, atom: int) -> Polynomial:
+    found: Polynomial = {}
+    for monomial, number in a.items():
+        powers = dict(monomial)
+        power = powers.get(atom, 0)
+        if power:
+            powers[atom] = power - 1
+            rest = tuple(sorted((n, p) for n, p in powers.items() if p))
+            found[rest] = found.get(rest, Fraction(0)) + number * power
+    return {monomial: number for monomial, number in found.items() if number}
+
+
+def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """A motion from an exact start, in boxes that are shown to hold it. See Picard and Lindelof.
+
+    Every unknown is a plain unknown, and has a rate that is a polynomial, or never changes. Each
+    begins at one number. A step has a time h above 0 and a box B, with a part for each unknown that
+    changes. Let S be where the step begins: the number at the first step, and the end of the step
+    before after that. Let F be an interval that holds each rate at every point of B, and L the
+    greatest, over the unknowns, of the sum over the unknowns that change of an interval's largest
+    size that holds the slope of that rate in the other unknown. The checker asks:
+
+    1. S is in B.
+    2. For each unknown, S plus time from 0 to h times F is in B. So the map
+       `x(t) -> y + integral of the rates of x`, from 0 to t, takes each path in B to a path in B.
+    3. h L is below 1. The rates are polynomials and B is a box, so by the mean value theorem each
+       rate changes by at most L times the largest change of a place. So that map shrinks the
+       distance between paths by h L, and it has one fixed path, by Banach. That path is a solution
+       from each place in S, in B for all of the step.
+    4. A polynomial has a slope everywhere, so no other solution leaves the same place: where two
+       solutions meet, they are one from there on. So the one solution of the whole motion exists
+       up to the sum of all times, which has to be the `time` of the statement, and it is in B
+       during each step. It is in B because of 2, in S plus h F at the end of the step, and in B,
+       which gives the end of the step, and where the next one begins.
+
+    `goal` is each claim of the last end, and `always` each claim of all the boxes together. A claim
+    is shown from the interval that its formula is in at every point there. Nothing here says what
+    happens between those. `joined` takes no such statement, as `_MOTIONS` has none.
+    """
+    _ask(not (s.given or s.throughout or s.limits or s.each or s.large or s.varies), "not for this")
+    _ask(all(a.kind == "unknown" and a.above is None for a in s.atoms), "only plain unknowns")
+    moving = sorted(s.rates)
+    _ask(bool(moving), "nothing moves")
+    _ask(set(range(len(s.atoms))) == s.fixed | s.rates.keys(), "an unknown has no rate or start")
+    value = _starts(s)
+    for polynomial in [*s.rates.values(), *(of for _, of in [*s.goal, *s.always])]:
+        _ask(all(p <= _MOST_POWER for m in polynomial for _, p in m), "a power is too high")
+    _ask(all(kind in (">", ">=") for kind, _ in [*s.goal, *s.always]), "a claim is not a bound")
+    steps = data["steps"]
+    _ask(isinstance(steps, list) and bool(steps), "there are no steps")
+    place: dict[int, Interval] = {atom: (value[atom], value[atom]) for atom in value}
+    hull = dict(place)
+    elapsed = Fraction(0)
+    for step in steps:
+        h = _fraction(step["time"], "a time is not an exact number")
+        _ask(h > 0, "a step does not take time")
+        corners = step["box"]
+        _ask(isinstance(corners, list) and len(corners) == len(moving), "a box is of other size")
+        box = dict(place)
+        for atom, pair in zip(moving, corners, strict=True):
+            _ask(isinstance(pair, list) and len(pair) == 2, "a part of a box is not two numbers")
+            low = _fraction(pair[0], "a bound is not an exact number")
+            high = _fraction(pair[1], "a bound is not an exact number")
+            _ask(low <= high, "a box has its ends the wrong way round")
+            box[atom] = (low, high)
+        rates = {atom: _interval_of(s.rates[atom], box) for atom in moving}
+        for atom in moving:
+            low, high = place[atom]
+            _ask(box[atom][0] <= low and high <= box[atom][1], "a step does not begin in its box")
+            _ask(
+                low + h * min(0, rates[atom][0]) >= box[atom][0]
+                and high + h * max(0, rates[atom][1]) <= box[atom][1],
+                "a path may leave the box in a step",
+            )
+        most = max(
+            sum(
+                max(abs(end) for end in _interval_of(_derivative(s.rates[one], other), box))
+                for other in moving
+            )
+            for one in moving
+        )
+        _ask(h * most < 1, "the step is too long for the law to be followed with the box")
+        end = dict(place)
+        for atom in moving:
+            low = max(box[atom][0], place[atom][0] + h * rates[atom][0])
+            high = min(box[atom][1], place[atom][1] + h * rates[atom][1])
+            _ask(low <= high, "a step ends in no place")
+            end[atom] = (low, high)
+            hull[atom] = (min(hull[atom][0], box[atom][0]), max(hull[atom][1], box[atom][1]))
+        place, elapsed = end, elapsed + h
+    _ask(elapsed == s.time, "the steps take another time than the one that is said")
+    for claims, where in ((s.goal, place), (s.always, hull)):
+        for kind, of in claims:
+            low = _interval_of(of, where)[0]
+            _ask(low > 0 or (kind == ">=" and low >= 0), "a claim is not shown by the boxes")
+
+
+def _starts(s: Statement) -> dict[int, Fraction]:
+    """The number at which each unknown begins. All of `start` has to say that, and nothing more."""
+    found: dict[int, Fraction] = {}
+    for kind, of in s.start:
+        atoms = _atoms_in(of)
+        _ask(kind == "==" and len(atoms) == 1, "the start is not one number for each unknown")
+        [atom] = atoms
+        alone = ((atom, 1),)
+        _ask(set(of) <= {(), alone}, "the start is not one number for each unknown")
+        _ask(atom not in found, "an unknown begins at two numbers")
+        found[atom] = -of.get((), Fraction(0)) / of[alone]
+    _ask(found.keys() == set(range(len(s.atoms))), "an unknown has no start")
+    return found
+
+
 # --- In words. ---
 
 
@@ -1717,14 +1890,25 @@ def in_words(s: Statement) -> list[str]:
         "happens": "so, at some later moment",
         "settles": "so, from some moment on",
         "reaches": "so",
+        "encloses": "so",
         "joined": "so, from some moment on" if s.goal and not s.at_once else "so, from then on",
     }
+    encloses = s.rule == "encloses"
+    if encloses:
+        lines.append(f"there is one motion from the start, and it goes on for the time {s.time}")
     for word, found in (
         ("given", [*s.given, *above]),
         ("at every step" if s.rule == "repeats" else "at every moment", s.throughout),
         ("at first", s.start),
-        ("so, at that moment too" if s.at_once else "so, at some later moment", s.goal),
-        (words[s.rule], s.always),
+        (
+            f"so, at the moment {s.time}"
+            if encloses
+            else "so, at that moment too"
+            if s.at_once
+            else "so, at some later moment",
+            s.goal,
+        ),
+        (f"so, at every moment up to {s.time}" if encloses else words[s.rule], s.always),
     ):
         if found:
             lines.append(f"{word}: {claims(found)}")
