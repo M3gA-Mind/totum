@@ -90,11 +90,11 @@ def geometric_sum(
 
         T >= 0,   S >= 0,   (1 - ratio) S + T == first,   (1 - ratio) S <= first.
 
-    The last is the bound `S <= first / (1 - ratio)`, written without a division. For it to hold,
-    the theorem has to be given `ratio >= 0`, `ratio < 1`, and `first >= 0`; each is asked for
-    by `repeats` and refused if it is not there. With `ratio = 1` the sum has no bound, and the
-    claim is refused as `S = n * first`. The unknowns that this makes are `geometric_sum_so_far`
-    and `geometric_next_term`. Nothing that is given may use those names.
+    The last is the bound `S <= first / (1 - ratio)`, written without a division. The proof needs
+    only `ratio >= 0` and `first >= 0`, which the theorem has to be given: `repeats` refuses it
+    if it is not. The word asks for `ratio < 1` too, and refuses without it, as the bound has no
+    meaning with a ratio of 1 or more: `(1 - ratio) S <= first` is then true and says nothing.
+    The two unknowns that this makes are `geometric_sum_so_far` and `geometric_next_term`.
 
     The sum is not for a given n: this has no whole numbers. It is for every n at once, as the
     claim of `repeats` is, and it cannot be used by `show`. `using` and `example` are as in
@@ -142,16 +142,19 @@ def power_series_tail(
       assumed that `-m q^j <= a <= m q^j` at the j-th step, which is the bound on the row. That is
       the one thing that is not shown: it is the hypothesis `|a_k| <= C rho^(-k)`.
 
-    Then, after any number of terms `D` of the tail, which is `sum a_(n+j) x^(n+j)` for j below
-    that number, and `W`, which is its bound, these hold:
+    Then, with `D` for `series_tail`, `W` for `series_tail_bound`, and `T` for `series_term_bound`,
+    after any number of terms of the tail, `D` is `sum a_(n+j) x^(n+j)` for j below
+    that number, and `W` is its bound. These hold:
 
         -W <= D <= W,    (1 - q s) W + T == m p,    so    (1 - q s) W <= m p.
 
     That is `|D| <= C (q s)^n / (1 - q s)`: the sum of the sizes of the terms, which are at most
     `C (q s)^k`. So the tail of the series, after `n` terms and any number of terms more, is at
-    most that. The theorem has to be given `size >= 0`, `shrink >= 0`, `shrink * size < 1`,
-    `-size <= point <= size`, `majorant >= 0`, `power_size >= 0`, and `-power_size <= power <=
-    power_size`. Each is asked for, and `shrink * size < 1` is what the sum of the sizes needs.
+    most that. The theorem has to be given `size >= 0`, `shrink >= 0`, `-size <= point <= size`,
+    `majorant >= 0`, `power_size >= 0`, and `-power_size <= power <= power_size`, and `repeats`
+    refuses it if one is not there. The word asks for `shrink * size < 1` too, and refuses
+    without it: the proof does not need it, but with `q s >= 1` the bound has no meaning, as
+    `(1 - q s) W <= m p` is then true and says nothing.
 
     **What it does not show.** That `power` is `x^n`, that `majorant` is `C q^n`, that
     `power_size` is `s^n`, and that `D` is the sum of a series that exists, are joins that this
