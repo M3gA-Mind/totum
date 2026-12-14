@@ -28,19 +28,6 @@ zero, so the cube is not lower at 2 than at 0.
   one `u` of the theorem says nothing there. Without this rule, `u >= 0` given would show that `u^2` does
   not fall from -2 to 1, which is false.
 
-```python
-from chemlean import *
-
-u = unknown("u")
-
-
-@theorem
-def a_given_of_the_runner_is_not_used():
-    with given(u >= 0):
-        # It does not follow, as u^2 falls from -2 to 0. So this is not shown.
-        return not increases(u**2, by=u, start=-2, end=1)
-```
-
 ## The mean value theorem, as an inequality
 
 `mean_value(f, by=u, start=a, end=b, lower=m, upper=M)` gives the claims, for those that are named:
