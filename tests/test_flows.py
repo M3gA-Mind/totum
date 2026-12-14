@@ -23,7 +23,7 @@ SPRING = [(x, v), (v, -x)]
 COS_1 = math.cos(1)
 SIN_1 = math.sin(1)
 SPRING_CLAIMS = (
-    'goal=[x > exact("0.5402"), x < exact("0.5405"), v < -exact("0.8414"), v > -exact("0.8416")], '
+    'goal=[x > exact("0.5402"), x < exact("0.5404"), v < -exact("0.8414"), v > -exact("0.8416")], '
     "always=[x > 0, x < 2]"
 )
 
@@ -39,7 +39,7 @@ def problem(claim: str, more: str = "") -> str:
 
 
 def spring(extra: str = "") -> str:
-    return f"encloses(SPRING, start=[x == 1, v == 0], time=1, steps=16, {SPRING_CLAIMS}{extra})"
+    return f"encloses(SPRING, start=[x == 1, v == 0], time=1, steps=100, {SPRING_CLAIMS}{extra})"
 
 
 def written(result: Result) -> dict[str, Any]:
@@ -74,7 +74,7 @@ def statement(data: dict[str, Any]) -> dict[str, Any]:
 # --- What is shown is so. ---
 
 
-def test_a_spring_is_enclosed_to_four_digits() -> None:
+def test_a_spring_is_enclosed_to_three_digits() -> None:
     """cos 1 = 0.54030..., and -sin 1 = -0.84147..., which the boxes hold from an exact start."""
     assert ran(spring()).ok
 
@@ -145,14 +145,14 @@ def test_what_enclosure_gives_is_shown_by_encloses() -> None:
 
 def test_a_true_claim_that_is_finer_than_the_boxes_is_refused() -> None:
     claim = (
-        "encloses(SPRING, start=[x == 1, v == 0], time=1, steps=16, "
+        "encloses(SPRING, start=[x == 1, v == 0], time=1, steps=100, "
         'goal=[x > exact("0.54030"), x < exact("0.54031")])'
     )
     assert "not closely enough" in problem(claim)
 
 
 def test_a_false_claim_is_refused() -> None:
-    assert "not closely enough" in problem(spring().replace("0.5405", "0.54"))
+    assert "not closely enough" in problem(spring().replace("0.5404", "0.54"))
     assert "not closely enough" in problem(spring().replace("x > 0, x < 2", "x > 1, x < 2"))
 
 
