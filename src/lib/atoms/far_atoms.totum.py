@@ -103,7 +103,7 @@ def _polarizability(terms, /):
     size = _terms(terms)
     pull = [_together(m, 1) for m in size]
     shape = _solve([[_cost(m, n) for n in size] for m in size], pull)
-    return 2 * sum(map(_times, shape, pull))
+    return 2 * sum(map(_times, shape, pull, strict=True))
 
 
 def _times(x, y):
@@ -149,7 +149,7 @@ def london_constant(terms=4):
 @_cache
 def _london_constant(terms, /):
     both, shape, pull = _leaning_together(terms)
-    least = sum(map(_times, shape, pull))
+    least = sum(map(_times, shape, pull, strict=True))
     left = {(1, 1): exact(-1)}
     for (m, n), c in zip(both, shape, strict=True):
         for k, x in _raised(m):

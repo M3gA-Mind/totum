@@ -15,7 +15,7 @@ from inspect import signature
 from itertools import accumulate
 from random import Random
 from types import MappingProxyType
-from typing import Any, TypeVar, overload
+from typing import Any, overload
 
 from totum.bonding import Fragment
 from totum.branches import every_path
@@ -415,7 +415,7 @@ class Thing:
     def __hash__(self) -> int:
         return hash(self.name)
 
-    def __reduce__(self) -> tuple[type["Thing"], tuple[str, dict[str, Any]]]:
+    def __reduce__(self) -> tuple[type[Thing], tuple[str, dict[str, Any]]]:
         """Copy a thing by making it again, as what keeps others from writing cannot be copied."""
         return Thing, (self.name, dict(self.properties))
 
@@ -428,10 +428,7 @@ def thing(name: str, /, **properties: object) -> Thing:
     return Thing(name, properties)
 
 
-Outcome = TypeVar("Outcome")
-
-
-def sample(
+def sample[Outcome](
     chances: Mapping[Outcome, int | Fraction | Quantity], n: int, seed: int
 ) -> list[Outcome]:
     """Draw `n` outcomes at random. The same seed always gives the same draws.

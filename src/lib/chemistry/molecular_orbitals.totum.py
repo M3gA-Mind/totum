@@ -298,9 +298,9 @@ class Molecule:
         new, newest, _ = tried[-1]
         moves = [_less(x, y) for x, y in zip(newest, last[1], strict=True)]
         # How the energy starts to change on the way to the newest.
-        start = sum(map(_overlap, last[0], moves))
+        start = sum(map(_overlap, last[0], moves, strict=True))
         if -start > _FAR:
-            bend = sum(map(_overlap, map(_less, new, last[0]), moves))
+            bend = sum(map(_overlap, map(_less, new, last[0], strict=True), moves, strict=True))
             part = -(start << _BITS) // bend if -start < bend else _ONE
             shares, kept = [_ONE - part, part], [last, (new, newest)]
             tried.clear()
@@ -333,7 +333,9 @@ class Molecule:
 
     def _cloud(self, shapes):
         columns = [[shape[i] for shape in shapes] for i in range(self.integrals.count)]
-        return [[sum(map(int.__mul__, x, y)) >> _BITS for y in columns] for x in columns]
+        return [
+            [sum(map(int.__mul__, x, y, strict=True)) >> _BITS for y in columns] for x in columns
+        ]
 
     def _sides(self):
         """The functions in groups that never mix, as a plane through all nuclei tells them apart.
@@ -363,7 +365,7 @@ class Molecule:
                     flat[place] = flat.get(place, 0) + clouds[0][i][j] + clouds[1][i][j]
         among, amounts = _itemgetter(*flat, 0), [*flat.values(), 0]
         push = {
-            place: sum(map(int.__mul__, among(table.pushes[place]), amounts)) >> _BITS
+            place: sum(map(int.__mul__, among(table.pushes[place]), amounts, strict=True)) >> _BITS
             for place in flat
         }
         # One more place than needed, so that the getter always returns a list. It is not used.
@@ -380,8 +382,9 @@ class Molecule:
                     if j > i:
                         break
                     # Electrons with equal spins keep apart, which lowers their energy.
+                    # Each spot gives the extra place above last, and `map` stops before it.
                     apart = sum(
-                        sum(map(int.__mul__, shares, spots[number][j](row))) >> _BITS
+                        sum(map(int.__mul__, shares, spots[number][j](row), strict=False)) >> _BITS
                         for number in range(len(kinds))
                         for shares, row in zip(near[number], rows[number], strict=True)
                     )
@@ -452,7 +455,7 @@ class Molecule:
                     share = cloud[i * len(size) + j][0]
                     if share:
                         found = sum(
-                            sum(map(int.__mul__, _compress(part, some), amounts))
+                            sum(map(int.__mul__, _compress(part, some), amounts, strict=True))
                             for part, (some, amounts) in zip(parts, kept[number], strict=True)
                             if amounts
                         )
@@ -485,22 +488,22 @@ _FAR = _ONE // 100  # With more hartrees than this to gain, the search is far fr
 
 def _product(a, b):
     columns = list(zip(*b, strict=True))
-    return [[sum(map(int.__mul__, x, y)) >> _BITS for y in columns] for x in a]
+    return [[sum(map(int.__mul__, x, y, strict=True)) >> _BITS for y in columns] for x in a]
 
 
 def _less(a, b):
-    return [list(map(int.__sub__, x, y)) for x, y in zip(a, b, strict=True)]
+    return [list(map(int.__sub__, x, y, strict=True)) for x, y in zip(a, b, strict=True)]
 
 
 def _overlap(a, b):
     """The sum of the products of all entries."""
-    return sum(sum(map(int.__mul__, x, y)) for x, y in zip(a, b, strict=True)) >> _BITS
+    return sum(sum(map(int.__mul__, x, y, strict=True)) for x, y in zip(a, b, strict=True)) >> _BITS
 
 
 def _together(shares, tables):
     """A mixture of tables."""
     return [
-        [sum(map(int.__mul__, shares, xs)) >> _BITS for xs in zip(*rows, strict=True)]
+        [sum(map(int.__mul__, shares, xs, strict=True)) >> _BITS for xs in zip(*rows, strict=True)]
         for rows in zip(*tables, strict=True)
     ]
 
@@ -511,7 +514,7 @@ def _smallest(lists):
     Only a guess. Lists that say nothing new get no share.
     """
     n = len(lists)
-    rows = [[exact(sum(map(int.__mul__, x, y))) for y in lists] for x in lists]
+    rows = [[exact(sum(map(int.__mul__, x, y, strict=True))) for y in lists] for x in lists]
     # Each product gets the same push (Lagrange), whose size then follows from the sum.
     shares, left = [exact(0)] * n, [[*row, exact(1)] for row in rows]
     for k in reversed(range(n)):

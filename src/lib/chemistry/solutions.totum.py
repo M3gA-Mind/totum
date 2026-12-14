@@ -49,7 +49,7 @@ def _quantity_in(unit, **values):
     for name, value in values.items():
         try:
             value + 0 * quantity("1 " + unit)
-        except (ChemError, TypeError):
+        except ChemError, TypeError:
             raise ChemError(f"the {name} must be a quantity in {unit}: it is {value}") from None
 
 

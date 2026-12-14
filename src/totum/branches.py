@@ -63,7 +63,7 @@ class _Split:
     line: int
     yes: bool
 
-    def is_asked_again_by(self, other: "_Split") -> bool:
+    def is_asked_again_by(self, other: _Split) -> bool:
         """Whether the other is the same comparison in the same place, whichever side it took."""
         return (self.asked, self.file, self.line) == (other.asked, other.file, other.line)
 

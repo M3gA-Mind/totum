@@ -66,7 +66,7 @@ class Column:
 
     def __add__(self, other):
         if isinstance(other, Column):
-            found = list(map(int.__add__, self.entries, self._matching(other)))
+            found = list(map(int.__add__, self.entries, self._matching(other), strict=True))
             return Column(entries=found, after=((self, ONE), (other, ONE)))
         more = steps(other)
         return Column(entries=[x + more for x in self.entries], after=((self, ONE),))
@@ -139,7 +139,9 @@ def slopes(result, *inputs):
             else:
                 more = [x * y >> BITS for x, y in zip(mine, slope, strict=True)]
             old = waiting.get(source.number)
-            waiting[source.number] = more if old is None else list(map(int.__add__, old, more))
+            waiting[source.number] = (
+                more if old is None else list(map(int.__add__, old, more, strict=True))
+            )
     nothing = [0] * len(result.entries)
     return [Column(entries=waiting.get(x.number, nothing)) for x in inputs]
 

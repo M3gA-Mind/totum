@@ -40,7 +40,7 @@ class Element:
     def __str__(self) -> str:
         return f"[{self.isotope}{self.symbol}]" if self.isotope else self.symbol
 
-    def of_mass(self, number: int) -> "Element":
+    def of_mass(self, number: int) -> Element:
         """The isotope of this element with this many protons and neutrons."""
         if not isinstance(number, int) or number < self.number:
             raise ChemError(f"{self} has no isotope {number!r}: it has {self.number} protons")

@@ -208,7 +208,7 @@ class Grid:
                     ]
                     sizes[order] = [
                         [
-                            sum(map(int.__mul__, some, row)) // _gaussians.WEIGHT
+                            sum(map(int.__mul__, some, row, strict=True)) // _gaussians.WEIGHT
                             for row in zip(*falls, strict=True)
                         ]
                         for some in (weights, steep)
@@ -259,7 +259,7 @@ class Grid:
 
     def total(self, amounts):
         """The integral of something over space, from its value at each point, as a fraction."""
-        return exact(sum(map(int.__mul__, amounts, self.weights))) / _ONE**2
+        return exact(sum(map(int.__mul__, amounts, self.weights, strict=True))) / _ONE**2
 
     def between(self, table):
         """A sum over points, as a table between functions, from its part for each two of them.

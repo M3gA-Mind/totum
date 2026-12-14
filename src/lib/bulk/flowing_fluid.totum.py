@@ -153,7 +153,7 @@ def _waves(count, wall, /):
 
 def _times(a, b):
     """The product of two tables of numbers, the second given by its columns."""
-    return [[sum(map(_mul, row, column)) for column in b] for row in a]
+    return [[sum(map(_mul, row, column, strict=True)) for column in b] for row in a]
 
 
 def _pressure(pile, walls):

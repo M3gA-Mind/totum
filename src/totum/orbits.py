@@ -613,7 +613,7 @@ def _series(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> list[list[_
                         for degree, q, b in others:
                             if degree > left:
                                 break
-                            powers = tuple(map(int.__add__, p, q))
+                            powers = tuple(map(int.__add__, p, q, strict=True))
                             total[powers] = total.get(powers, 0) + a * b
                 products[product].append({powers: n // one for powers, n in total.items()})
         for atom, change in enumerate(guess.changes):

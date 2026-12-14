@@ -413,13 +413,20 @@ class State:
                 for p in size:
                     for q in size:
                         row = table[p * len(field) + q]
-                        field[p][q] += sum(map(int.__mul__, row, flat)) >> _BITS
+                        field[p][q] += sum(map(int.__mul__, row, flat, strict=True)) >> _BITS
             else:
                 table = tables.push(k, a, b, a, b)
                 for p in size:
                     for q in size:
                         part = sum(
-                            sum(map(int.__mul__, table[p * wide + r][q * wide :], cloud[r]))
+                            sum(
+                                map(
+                                    int.__mul__,
+                                    table[p * wide + r][q * wide : (q + 1) * wide],
+                                    cloud[r],
+                                    strict=True,
+                                )
+                            )
                             for r in range(wide)
                         )
                         field[p][q] -= part >> _BITS

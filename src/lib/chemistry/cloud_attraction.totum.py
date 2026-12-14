@@ -98,7 +98,7 @@ def _at_points(grid, cloud, start):
     values = grid.values.part(slice(start, start + n), slice(None))
     table = _tensors.Table((n, n), [x >> shift for row in cloud for x in row])
     near = _tensors.sums("ij, jp -> ip", table, values).entries
-    both = list(map(int.__mul__, near, values.entries))
+    both = list(map(int.__mul__, near, values.entries, strict=True))
     rows = (both[k : k + width] for k in range(0, n * width, width))
     return [max(x, 0) << _BITS - 2 * _tensors.BITS for x in map(sum, zip(*rows, strict=True))]
 

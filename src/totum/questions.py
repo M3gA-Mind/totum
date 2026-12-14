@@ -89,7 +89,7 @@ class Question:
                 undecided = Verdict(claim, UNDECIDED, case, why)
         return undecided or Verdict(claim, HOLDS, None, f"in all {len(self.cases)} cases")
 
-    def shuffled(self, seed: int) -> "Question":
+    def shuffled(self, seed: int) -> Question:
         """The same question with each number dealt out again among the cases, as a control.
 
         This breaks every link between the numbers. So a claim that holds here too says something

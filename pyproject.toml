@@ -7,7 +7,7 @@ name = "totum"
 version = "0.3.0"
 description = "A simple, agent-friendly programming language to understand our world, specialized for chemistry, physics, and quantum mechanics"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 # Keep this empty: the checker is easier to trust when it is all in this repository.
@@ -32,7 +32,9 @@ dev = [
     "mypy>=1.11",
     "pytest>=8",
     "pytest-cov>=5",
-    "pytest-xdist>=3.6",
+    # 3.9 is the first that keeps tests of one `xdist_group` together under pytest 9.2. Before it,
+    # `--dist loadgroup` quietly sent them to any process, and each checked the whole library again.
+    "pytest-xdist>=3.9",
     "ruff>=0.6",
 ]
 
@@ -60,7 +62,7 @@ testpaths = ["src/totum", "tests"]
 addopts = "--doctest-modules"
 
 [tool.coverage.run]
-# Far faster than tracing each call. Python 3.11 does not have it and falls back by itself.
+# Far faster than tracing each call.
 core = "sysmon"
 
 [tool.coverage.report]

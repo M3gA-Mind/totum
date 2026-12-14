@@ -149,7 +149,7 @@ class _Cloud:
         near = _tensors.sums("ij, jp -> ip", table, grid.values).entries
 
         def along(entries, times):
-            both = list(map(int.__mul__, near, entries))
+            both = list(map(int.__mul__, near, entries, strict=True))
             rows = (both[k : k + width] for k in range(0, n * width, width))
             return [times * x << _FINER for x in map(sum, zip(*rows, strict=True))]
 
@@ -301,9 +301,16 @@ class Density(_orbitals.Molecule):
         lines = [_times(line, grid.weights) for line in slopes or []]
         entries = []
         for k in range(0, n * width, width):
-            row = list(map(int.__mul__, half, grid.values.entries[k : k + width]))
+            row = list(map(int.__mul__, half, grid.values.entries[k : k + width], strict=True))
             for line, some in zip(lines, grid.slopes, strict=False):
-                row = list(map(int.__add__, row, map(int.__mul__, line, some[k : k + width])))
+                row = list(
+                    map(
+                        int.__add__,
+                        row,
+                        map(int.__mul__, line, some[k : k + width], strict=True),
+                        strict=True,
+                    )
+                )
             entries += [x >> _columns.BITS for x in row]
         return grid.between(_tensors.Table((n, width), entries))
 
@@ -590,7 +597,9 @@ def fields_are_the_slopes_of_the_energy():
                 ]
                 sides.append(density._added_up(moved)[0])
             flat = [x for row in change for x in row]
-            said = sum(map(int.__mul__, fields[spin].entries, flat)) * (2 if same else 1)
+            said = sum(map(int.__mul__, fields[spin].entries, flat, strict=True)) * (
+                2 if same else 1
+            )
             said = exact(said) / (_variation.ONE * _tensors.ONE)
             if not abs((sides[0] - sides[1]) / 2 - said) < abs(said) / 10**5:
                 return False

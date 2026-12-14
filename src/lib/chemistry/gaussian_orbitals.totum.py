@@ -87,7 +87,10 @@ def _boys(t, top):
     for k in range(1, _TERMS):
         power = (power * away >> _BITS) // k
         powers.append(power)
-    return [sum(map(int.__mul__, row[m : m + _TERMS], powers)) >> _BITS for m in range(top + 1)]
+    return [
+        sum(map(int.__mul__, row[m : m + _TERMS], powers, strict=True)) >> _BITS
+        for m in range(top + 1)
+    ]
 
 
 def boys(m, t):
@@ -412,7 +415,7 @@ class Integrals:
             ]
             # A function that is odd along an axis changes its sign there.
             moved = [
-                (self.starts[a] + k, sum(map(int.__mul__, kind, flips)) % 2)
+                (self.starts[a] + k, sum(map(int.__mul__, kind, flips, strict=True)) % 2)
                 for a in partners
                 for k, kind in enumerate(self.shells[a].kinds)
             ]
@@ -602,12 +605,17 @@ def _pushes(bra, ket, /):
             furthest = max(furthest, *map(abs, steps))
         for gather in gathers:
             for column, (getter, weights) in zip(columns, gather, strict=True):
-                column.append(sum(map(int.__mul__, getter(values), weights)) >> _MORE)
+                column.append(sum(map(int.__mul__, getter(values), weights, strict=True)) >> _MORE)
     rows = []
     for part in bra.parts:
         getter = _itemgetter(*[k * wide + slope for k, slope, _ in part], 0)
         weights = [*(v for _, _, v in part), 0]
-        rows.append([sum(map(int.__mul__, getter(column), weights)) >> _MORE for column in columns])
+        rows.append(
+            [
+                sum(map(int.__mul__, getter(column), weights, strict=True)) >> _MORE
+                for column in columns
+            ]
+        )
     # Last, 2 pi^(5/2) / sqrt(p + q), where 2 pi^(5/2) is below 35.
     far = furthest // _ONE + 1 + top
     both = min(p for p, _ in bra.charges) + min(q for q, _ in ket.charges)
