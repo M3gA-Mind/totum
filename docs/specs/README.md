@@ -25,6 +25,7 @@ step of a proof open. [`every-case.md`](every-case.md) says how to prove somethi
 [`worlds.md`](worlds.md) says how a world moves in time, with its rules.
 [`cases.md`](cases.md) says how such a proof takes cases at an `if`, and [`each-n.md`](each-n.md) how it uses what holds for each n.
 [`mechanisms.md`](mechanisms.md) says how to describe a kind of reaction.
+[`sequences.md`](sequences.md) says how to write DNA, RNA, and proteins, and how a genome file is read.
 [`growth.md`](growth.md) says how to bound how far two nearby motions drift apart.
 [`integrals.md`](integrals.md) says how a definite integral is taken from the fundamental theorem.
 [`angle-lift.md`](angle-lift.md) says how a point that goes round the origin has an angle that moves with it.
