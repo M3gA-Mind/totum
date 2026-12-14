@@ -74,6 +74,5 @@ a rule that says that an event fires at its hit, is large. This ADR makes the fi
   theorem gives back only whether a claim holds. The clock and the deadline do the same job without a
   value that has no meaning before the hit.
 - **A level with no value check.** The proof of the first hit goes through a limit of `level`. If `level`
-  has no value at the limit, the proof is wrong, and the earlier drafts of other rules of this kind
-  were caught on that kind of mistake. So it is checked, and without `level < 0`.
+  has no value at the limit, the proof is wrong. So it is checked, and without `level < 0`.
 - **A search for the level and the rate.** A wrong guess is refused, so it can be added later.
