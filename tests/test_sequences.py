@@ -36,6 +36,8 @@ ANCESTRY = """\
 #positions use human reference build 37.1 coordinates
 rsid\tchromosome\tposition\tallele1\tallele2
 rs671\t12\t112241766\tG\tA
+
+#a comment between rows
 rs3\t23\t400\tC\tC
 rs4\t26\t500\t0\t0
 """
