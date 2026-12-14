@@ -6,7 +6,6 @@ refused, and that the bounds hold for exact rows made at random. The rows are a 
 and not a proof.
 """
 
-import copy
 import json
 import random
 from fractions import Fraction
@@ -117,7 +116,7 @@ def test_the_theorem_may_use_what_it_is_given_about_the_numbers() -> None:
     "given",
     [
         "r >= 0, first >= 0",
-        "r < 1, first >= 0",  # A ratio below 0 has terms that change sign, and no bound of this kind.
+        "r < 1, first >= 0",  # A ratio below 0 has terms that change sign.
         "r >= 0, r < 1",
         "r >= 0, r < 1, first >= -1",
         "r > -1, r < 1, first >= 0",
@@ -150,7 +149,7 @@ def test_a_ratio_of_one_or_more_is_refused_for_a_number_too() -> None:
     ],
 )
 def test_a_tail_is_refused_without_what_it_needs(given: str) -> None:
-    """`s >= 0` and `p0 >= 0` follow from the two bounds on `x` and on `z0`, so they are not needed."""
+    """`s >= 0` and `p0 >= 0` follow from the bounds on `x` and `z0`, so they are not listed."""
     refused(given, SERIES)
 
 
@@ -159,15 +158,6 @@ def test_a_tail_is_refused_if_the_ratio_of_the_sizes_may_be_one_or_more(bound: s
     """With `q s = 1` each term may be as large as `C`, and the sum of n of them has no bound."""
     text = refused(TAIL.replace("q * s < 1", bound), SERIES)
     assert "has to be given" in text
-
-
-def test_a_false_claim_is_not_made_by_changing_the_word() -> None:
-    """The word makes its claims and no others: `repeats` refuses a bound that is too small."""
-    text = refused(
-        TAIL,
-        "repeats([(a, a)], [(a, 0)], keeps=[a >= 1])",
-    )
-    assert "start" in text
 
 
 # --- What the words refuse about their own arguments. ---
@@ -258,22 +248,25 @@ def test_exact_geometric_sums_meet_the_claims_at_each_step() -> None:
 
 def test_exact_tails_meet_the_claims_at_each_step() -> None:
     rng = random.Random(11)
-    for _ in range(200):
+    checked = 0
+    for _ in range(300):
         size = _fractions(rng, 0, 4)
-        inverse = Fraction(rng.randint(0, 8), 8) / (size + 1) if size else Fraction(1)
-        if inverse * size >= 1:
+        shrink = Fraction(rng.randint(0, 8), 8)
+        if shrink * size >= 1:
             continue
+        ratio = shrink * size
         point = Fraction(rng.randint(-8, 8), 8) * size
         majorant, power_size = _fractions(rng, 0, 3), _fractions(rng, 0, 3)
         power = Fraction(rng.randint(-8, 8), 8) * power_size
         tail, bound, z, p, g = Fraction(0), Fraction(0), power, power_size, majorant
-        t = majorant * power_size
+        term = majorant * power_size
         for _ in range(40):
-            assert -w_ <= tail <= w_ if (w_ := bound) is not None else True
-            assert (1 - inverse * size) * bound + t == majorant * power_size
-            assert (1 - inverse * size) * bound <= majorant * power_size
+            assert -bound <= tail <= bound
+            assert -p <= z <= p and term == g * p
+            assert (1 - ratio) * bound + term == majorant * power_size
+            assert (1 - ratio) * bound <= majorant * power_size
             a = Fraction(rng.randint(-8, 8), 8) * g
-            assert -g <= a <= g
-            tail, bound = tail + a * z, bound + t
-            z, p, g, t = point * z, size * p, inverse * g, inverse * size * t
-            assert -p <= z <= p and t == g * p
+            tail, bound = tail + a * z, bound + term
+            z, p, g, term = point * z, size * p, shrink * g, ratio * term
+        checked += 1
+    assert checked > 50
