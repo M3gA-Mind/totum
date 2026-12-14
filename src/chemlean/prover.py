@@ -3709,6 +3709,24 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
     ]
     if shown.on is not None:
         claims.append(shown.on)
+    pending = list(shown.links)
+    while pending:
+        link = pending.pop()
+        other = link.shown
+        claims += [
+            *other.given,
+            *other.always,
+            *other.start,
+            *other.throughout,
+            *other.goal,
+            *other.each,
+            *other.large,
+            *link.always,
+            *link.goal,
+        ]
+        if other.on is not None:
+            claims.append(other.on)
+        pending += other.links
     for number in placed.by:
         name = _names[number]
         if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
