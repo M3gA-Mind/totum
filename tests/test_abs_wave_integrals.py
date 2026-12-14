@@ -2,6 +2,7 @@
 
 import json
 from copy import deepcopy
+from fractions import Fraction
 from typing import Any, cast
 
 import pytest
@@ -65,7 +66,7 @@ def cosine(end: Any, start: Any = 0) -> Any:
         (lambda: sine(whole_turn(2)), 8),
         (lambda: cosine(TURN), 4),
         (lambda: cosine(pi_angle / 2), 1),
-        (lambda: cosine(pi_angle), 1),
+        (lambda: cosine(pi_angle), 2),
         (lambda: cosine(3 * pi_angle / 2), 3),
         (lambda: cosine(pi_angle / 2, start=-pi_angle / 2), 2),
         (lambda: cosine(pi_angle, start=-pi_angle), 4),
@@ -115,11 +116,14 @@ def test_the_closed_form_of_a_cosine_times_the_magnitude_of_a_sine() -> None:
         show(area == -(sin(theta) ** 2) / 2)
 
 
-def test_the_closed_form_agrees_with_the_split_where_both_apply() -> None:
+def test_a_signed_product_is_negative_where_the_sine_is() -> None:
     area = abs_wave_integral(
         sin(T) ** 2 / 2, RATES, by=T, wave=sin(T), start=0, end=3 * pi_angle / 2, factor=cos(T)
     )
-    assert show(area == exact("1/2"))
+    # Positive on (0, pi), where sin is, then minus a half on (pi, 3 pi / 2), where it is not.
+    assert show(area == exact("-1/2"))
+    with pytest.raises(ChemError):
+        show(area == exact("1/2"))
     split = abs_wave_integral(
         sin(T) ** 2 / 2, RATES, by=T, wave=sin(T), start=0, end=whole_turn(1), factor=cos(T)
     )
@@ -156,9 +160,9 @@ def test_the_wave_has_to_be_the_sine_or_cosine_of_the_parameter() -> None:
 
 def test_the_factor_and_antiderivative_hold_no_parameter_and_no_other_wave() -> None:
     a = angle("a")
-    for factor in (T, sin(2 * T), sin(a), sin(T) / T):
+    for factor in (lambda: T, lambda: sin(2 * T), lambda: sin(a), lambda: sin(T) / T):
         with pytest.raises(ChemError):
-            abs_wave_integral(-cos(T), RATES, by=T, wave=sin(T), start=0, end=TURN, factor=factor)
+            abs_wave_integral(-cos(T), RATES, by=T, wave=sin(T), start=0, end=TURN, factor=factor())
     with pytest.raises(ChemError):
         abs_wave_integral(-cos(T) + T, RATES, by=T, wave=sin(T), start=0, end=TURN)
     with pytest.raises(ChemError):
@@ -185,9 +189,9 @@ def test_a_split_integral_runs_from_the_lower_end_to_the_higher() -> None:
 
 
 def test_a_split_integral_crosses_a_bounded_number_of_quarter_turns() -> None:
-    assert show(sine(whole_turn(8)) == 32)
+    assert show(sine(whole_turn(16)) == 64)
     with pytest.raises(ChemError, match="quarter turns"):
-        sine(whole_turn(9))
+        sine(whole_turn(17))
 
 
 def test_the_antiderivative_dimension_is_plain() -> None:
@@ -462,11 +466,32 @@ def test_checker_refuses_a_window_step_whose_orders_are_other_facts() -> None:
     assert "not the order of these ends" in _problems(data)
 
 
-def test_checker_refuses_a_window_of_a_factor_that_may_be_below_zero() -> None:
+def test_checker_refuses_windows_with_different_factors() -> None:
     data = _written(_BOUND)
     for statement, n, one in _integrals(data):
-        atoms = statement["atoms"]
-        cosine = next(i for i, a in enumerate(atoms[:n]) if "cos" in a)
-        one["factor"] = [["1", [[cosine, 1]]]]
-        one["of"] = [["1", [[cosine, 1], [next(i for i, a in enumerate(atoms) if "sin" in a), 1]]]]
-    assert _problems(data)
+        if one["opaque"]:
+            one["factor"] = [["2", []]]
+            one["of"] = [["2", p[1]] for p in one["of"]]
+    assert "different factors" in _problems(data)
+
+
+def test_checker_only_takes_a_factor_that_is_never_below_zero() -> None:
+    data = _written(_BOUND)
+    [statement] = data["statements"]
+    atoms = certificates._read_atoms(statement["atoms"])
+    sine_atom = next(i for i, a in enumerate(atoms) if a.kind == "sin")
+    cosine_atom = next(i for i, a in enumerate(atoms) if a.kind == "cos")
+    unknown_atom = next(i for i, a in enumerate(atoms) if a.kind == "unknown")
+    one = Fraction(1)
+    cases = {
+        "1": ({(): one}, True),
+        "3 cos^2": ({((cosine_atom, 2),): 3 * one}, True),
+        "cos^2 sin^2": ({((cosine_atom, 2), (sine_atom, 2)): one}, True),
+        "cos": ({((cosine_atom, 1),): one}, False),
+        "cos^3": ({((cosine_atom, 3),): one}, False),
+        "-cos^2": ({((cosine_atom, 2),): -one}, False),
+        "x^2": ({((unknown_atom, 2),): one}, False),
+        "x": ({((unknown_atom, 1),): one}, False),
+    }
+    for name, (factor, ok) in cases.items():
+        assert certificates._nonnegative_factor(atoms, factor) is ok, name
