@@ -1,6 +1,6 @@
-# Error bounds in electronic structure, and how Chemlean could carry them
+# Error bounds in electronic structure, and how Totum could carry them
 
-Part of the [quantum chemistry review](README.md). Chemlean's rule is "stay exact, or bound
+Part of the [quantum chemistry review](README.md). Totum's rule is "stay exact, or bound
 the error" ([ADR 4](../../adr/0004-bound-the-error-of-inexact-numbers.md)). This file asks
 what that rule can mean for a quantum-chemistry result.
 
@@ -145,19 +145,19 @@ SCF with uncertainty-carrying numbers from their Sigma library, using intervals 
   "consciously chose to sacrifice rigor" in its estimates, and the convergence term is the
   difference between successive energies, a heuristic. Only small systems are feasible.
 
-QCUP is the nearest existing system to what Chemlean's rule asks for, and it shows the price:
+QCUP is the nearest existing system to what Totum's rule asks for, and it shows the price:
 about 300 times the cost for an estimate, not a guarantee.
 
-## What Chemlean can prove today
+## What Totum can prove today
 
-The variational principle already gives theorems Chemlean can check with its current words.
+The variational principle already gives theorems Totum can check with its current words.
 For a hydrogen atom and a single normalised Gaussian e^(−αr²), the energy in hartree is
 3α/2 − 2√(2α/π); it is smallest at α = 8/(9π), where it equals −4/(3π) ≈ −0.424, above the
 exact −1/2. The program below is the reviewer's own illustration. It ran and passed with the
-current checker (`uv run chemlean`, 2026-12-10).
+current checker (`uv run totum`, 2026-12-10).
 
 ```python
-from chemlean import *
+from totum import *
 
 
 def trial_energy(alpha):
@@ -180,10 +180,10 @@ def the_minimum_is_minus_four_over_three_pi():
 
 Small problems of this kind (hydrogen-like atoms, H2+ in a tiny basis, two-level models)
 can be solved and checked exactly. Anything with two-electron integrals over several centres
-needs the Boys function, built on `erf`, which Chemlean does not have; a bounded `erf` would be
+needs the Boys function, built on `erf`, which Totum does not have; a bounded `erf` would be
 the first new word such programs need.
 
-## A proposal for Chemlean
+## A proposal for Totum
 
 Everything in this section is a proposal, not an existing feature.
 
@@ -210,13 +210,13 @@ e = computed(
 - `model` names assumptions, each of which should be a row in `world.md` with its range.
 
 **Certify, do not trust.** Following DFTK and the project's own rule that `solve` must check
-its answer, an engine result should come with something Chemlean can check: a residual it
+its answer, an engine result should come with something Totum can check: a residual it
 can re-evaluate in bounded arithmetic, or for variational methods the bare fact that the
 reported energy is an upper bound if all integrals were exact. The record should say which
 check passed.
 
 **Prefer one-sided statements when only those are proved.** A variational energy supports
-`E_exact <= e` and nothing more. Chemlean's comparisons should be able to say "at most"
+`E_exact <= e` and nothing more. Totum's comparisons should be able to say "at most"
 without inventing a lower edge.
 
 **What would conflict.** ADR 4 treats every inexact number the same way, with a symmetric

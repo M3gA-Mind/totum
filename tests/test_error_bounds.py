@@ -7,7 +7,7 @@ from fractions import Fraction
 
 import pytest
 
-from chemlean import ChemError, Quantity, agrees, exp, measured, pi, quantity, sqrt
+from totum import ChemError, Quantity, agrees, exp, measured, pi, quantity, sqrt
 
 NONE = (0,) * 7
 ELECTRON = measured("9.1093837139(28)e-31 kg", "CODATA 2022")

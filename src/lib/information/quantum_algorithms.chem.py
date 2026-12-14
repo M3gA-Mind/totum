@@ -7,7 +7,7 @@ gives only one of them, so the trick is always to let the wrong ones cancel firs
 
 from math import gcd as _gcd
 
-from chemlean import *
+from totum import *
 
 _m = use("matrices")
 _q = use("qubits")

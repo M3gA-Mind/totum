@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     Quantity,
     agrees,
@@ -19,11 +19,11 @@ from chemlean import (
     sin,
     sqrt,
 )
-from chemlean.checker import check, check_file
-from chemlean.cli import main
+from totum.checker import check, check_file
+from totum.cli import main
 
 NONE = (0,) * 7
-HEADER = """from chemlean import *
+HEADER = """from totum import *
 G = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", "CODATA 2022")
 """
 WEIGHED = measured("2.00(1)", "a scale")
@@ -197,7 +197,7 @@ def test_the_summary_counts_the_claims_that_rest_on_the_trig_circle(
 ) -> None:
     program = tmp_path / "circle.chem.py"
     program.write_text(
-        "from chemlean import *\n\n@theorem\ndef the_circle():\n    u = angle('u')\n"
+        "from totum import *\n\n@theorem\ndef the_circle():\n    u = angle('u')\n"
         "    return show(sin(u)**2 + cos(u)**2 == 1)\n"
     )
     assert main([str(program)]) == 0

@@ -5,7 +5,7 @@
   [`invented_forces`](../../../src/lib/motion/invented_forces.chem.py). A small version of the search is
   [`inventing_forces`](../../../examples/inventing_forces.chem.py), with its [record](../../../examples/inventing_forces.jsonl).
 
-This is idea 1 of [where Chemlean could discover something](../competitors/directions.md#1-invent-forces-and-rules):
+This is idea 1 of [where Totum could discover something](../competitors/directions.md#1-invent-forces-and-rules):
 make up forces, and collect motions unlike any known. It asks which forces make two bodies move to a rhythm.
 
 ## Conclusions
@@ -19,7 +19,7 @@ make up forces, and collect motions unlike any known. It asks which forces make 
    pair is back after three beats.
 
 An AI agent, Claude, ran the search and wrote the proofs. **No mathematician has read them.** The steps that are formulas are checked
-by Chemlean, for every force at once. Much of this is old mathematics in new clothes, as said [below](#what-was-known).
+by Totum, for every force at once. Much of this is old mathematics in new clothes, as said [below](#what-was-known).
 **These are not forces of nature.** Most of them give or take energy from nowhere.
 
 ## What is searched
@@ -91,7 +91,7 @@ they cross one fence outwards and a larger one inwards, they are caught between,
    Solving them gave `one_twist`, with two waiting. That broke the guess.
 4. **Aim further.** Of 22,608 forces with one twist and two rhythms waiting, 23 had another one far out. All 23 had `uu` sideways.
 5. **Climb and round.** Small changes freed the two, and were then rounded to short numbers that keep all three.
-6. **Fence.** Chemlean showed the rhythms exactly.
+6. **Fence.** Totum showed the rhythms exactly.
 
 Steps 1 to 5 used floats and only propose. Their programs are not in this repository, since they need numpy.
 

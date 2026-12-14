@@ -5,8 +5,8 @@ Every circuit here is a lumped one, with ideal parts. The formulas are held agai
 circuits followed step by step, with Kirchhoff's voltage law and Faraday's law at each step.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _magnetism = use("magnetism")
 _circuits = use("circuits")

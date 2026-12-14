@@ -5,8 +5,8 @@ measurement or with a step-by-step simulation, and says plainly where they agree
 they do not. Numbers come from the published source, never from the formula worked backwards.
 
 ```sh
-uv run chemlean examples/experiments/pendulum.chem.py   # one experiment
-uv run chemlean examples/experiments                    # all of them
+uv run totum examples/experiments/pendulum.chem.py   # one experiment
+uv run totum examples/experiments                    # all of them
 ```
 
 Each program starts from its `@main` function, which is called last, and only if every

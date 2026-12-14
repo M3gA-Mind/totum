@@ -8,7 +8,7 @@
 [ADR 2](0002-embed-the-language-in-python.md) decided against a proof kernel, so a theorem covered only the cases
 that it computed. Work on three bodies needed more: a body that is far and fast enough leaves *for ever*, whatever
 it weighs. We first proved such steps in [Lean](https://lean-lang.org/). That worked, but the proofs were about
-formulas copied by hand from Chemlean, and took a second language and a library of several gigabytes.
+formulas copied by hand from Totum, and took a second language and a library of several gigabytes.
 
 Most of those proofs used little: signs, sums and products of inequalities, rates of change, and the argument
 that nothing can be the first to fail.

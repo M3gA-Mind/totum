@@ -1,7 +1,7 @@
 # Proving things about the physical world
 
 Proof assistants, solvers and verified numerics applied to physics and chemistry: what they
-prove, how they bound error, and what Chemlean should take from them.
+prove, how they bound error, and what Totum should take from them.
 
 ## Summary
 
@@ -17,7 +17,7 @@ prove, how they bound error, and what Chemlean should take from them.
   proofs and some rounded type when running. The bridge between them is the weak point:
   LeanLJ trusts a hand-written type class; VeriPhy uses machine-word intervals; Arb, Gappa,
   CoqInterval and Mathlib's `dyadic_interval` use proved interval enclosures.
-- **Chemlean's ball arithmetic is sound in its arithmetic.** I fuzzed `exp`, `log`, `sin`,
+- **Totum's ball arithmetic is sound in its arithmetic.** I fuzzed `exp`, `log`, `sin`,
   `cos`, `sqrt` and `pi` against 1200-bit mpmath on 3000 random arguments, each exact and
   with an error, and found no escapes. It
   is about 30 times slower than Arb at the same precision, and its bounds are a little
@@ -143,7 +143,7 @@ not opened).
 
 **Got right.** Chemistry as a network of definitions, and proofs that expose assumptions.
 **Where it stops.** Small scope, a Lean 3 codebase left behind, and an unverified bridge from
-ℝ to `Float`. Chemlean already does better on that bridge: its numbers carry proved-by-design
+ℝ to `Float`. Totum already does better on that bridge: its numbers carry proved-by-design
 bounds. It does worse on the other side: it proves nothing about all inputs.
 
 ### Lean-QuantumInfo and the generalized quantum Stein's lemma
@@ -162,9 +162,9 @@ library. **Where it stops.** Finite dimensions only, by choice.
 
 Arb stores a real as a midpoint and a radius: `[m ± r]`, with only `m` at full precision
 ([Johansson, arXiv:1611.02831](https://arxiv.org/abs/1611.02831)). That is the same design as
-Chemlean's `Quantity(value, dimension, error)`. Arb was merged into FLINT 3.0 in 2023
+Totum's `Quantity(value, dimension, error)`. Arb was merged into FLINT 3.0 in 2023
 ([FLINT 3.0 notes](https://flintlib.org/doc/history/flint3/v3-0.html)). Its README's
-example shows the habit Chemlean lacks: retry at doubled precision until the answer is
+example shows the habit Totum lacks: retry at doubled precision until the answer is
 accurate enough ([flintlib/arb](https://github.com/flintlib/arb)):
 
 ```c
@@ -220,12 +220,12 @@ and safety, not chemistry; proofs still need human loop invariants.
 
 ### Mathlib's own numerics
 
-Mathlib now has the pieces a Chemlean exporter would need. I confirmed these declarations in
+Mathlib now has the pieces a Totum exporter would need. I confirmed these declarations in
 the lemmagraph index of Mathlib (revision `e47bb54`):
 
 - `Real.exp_bound`, `Real.sin_bound`, `Real.cos_bound`: Taylor remainders for |x| ≤ 1.
 - `Real.sum_range_sub_log_div_le`: the error of the series for ½ log((1+x)/(1−x)), which is
-  the series that Chemlean's `log` uses.
+  the series that Totum's `log` uses.
 - `Real.pi_gt_d6`, `Real.pi_lt_d20`, `Real.exp_one_lt_d9`, `Real.log_two_near_10`.
 - `Mathlib.Meta.NormNum.evalRealSqrt`: `norm_num` evaluates `Real.sqrt`.
 - `Inclusion.dyadicInterval`: the `dyadic_interval` tactic, which "proves real number
@@ -256,7 +256,7 @@ optics in HOL Light, with Snell's law, Fresnel's equations and resonator stabili
 ([Khan-Afshar et al., MCS 2014](https://doi.org/10.1007/s11786-014-0175-z)). Rashid, Hasan,
 Siddique and Tahar formalized reaction kinetics and the Zsyntax pathway logic, ported from
 HOL4 to HOL Light ([PLOS One 2017](https://doi.org/10.1371/journal.pone.0180179)). Their
-method is the one Chemlean should note: a kinetic model's ODEs are built from stoichiometric
+method is the one Totum should note: a kinetic model's ODEs are built from stoichiometric
 matrices, and a proposed closed-form solution is proved to satisfy them. I found no later
 releases.
 
@@ -270,11 +270,11 @@ Flow*, CORA and JuliaReach over-approximate the states an ODE can reach, with Ta
 zonotopes and support functions ([Flow*](https://doi.org/10.1007/978-3-642-39799-8_18),
 [CORA](https://mediatum.ub.tum.de/download/1280439/1280439.pdf),
 [JuliaReach](https://doi.org/10.1145/3302504.3311804)). This is what a rate-based `simulate`
-would need in order to stay inside Chemlean's rules.
+would need in order to stay inside Totum's rules.
 
 ### Floating-point analysis: Herbie, FPTaylor, Daisy, CompCert
 
-These matter if Chemlean ever compiles to floats for speed. Herbie rewrites expressions to
+These matter if Totum ever compiles to floats for speed. Herbie rewrites expressions to
 be more accurate but estimates error by sampling, so it proves nothing
 ([PLDI 2015](https://doi.org/10.1145/2737924.2737959)). FPTaylor bounds round-off with
 symbolic Taylor expansions and emits HOL Light certificates, and was tighter than Gappa and
@@ -296,7 +296,7 @@ holds for the binary.
   Annals ([Annals](https://annals.math.princeton.edu/articles/22284)). Kenig's 2026 survey
   says Deng received a Fields Medal at ICM 2026 ([arXiv:2609.14766](https://arxiv.org/abs/2609.14766)).
   Nothing of it is formalized. It shows how far "derive the macroscale from the microscale"
-  is from Chemlean's map, where each layer's law is taken as given.
+  is from Totum's map, where each layer's law is taken as given.
 - **No-go theorems.** Bell/CHSH and Tsirelson exist in Mathlib and Isabelle. Kochen-Specker
   and Gleason appear only in 2026 Zenodo preprints by single authors who say they worked with
   language models ([Gleason](https://doi.org/10.5281/zenodo.21323680),
@@ -333,7 +333,7 @@ physics the numbers are lower and the benchmarks young:
 None of these reports independent replication. Everything above is the authors' own
 measurement.
 
-## What Chemlean should take
+## What Totum should take
 
 1. **Fix the float hole before anything else.** Integer `/` makes floats the literal check
    cannot see; a false claim about rationals passes. Reproduction and options are in
@@ -359,15 +359,15 @@ measurement.
    ```
 
 5. **Export, do not re-implement, proof.** Follow LeanLJ's split, done more safely: one
-   Chemlean theorem becomes one Lean statement over ℝ, closed by `norm_num` and
+   Totum theorem becomes one Lean statement over ℝ, closed by `norm_num` and
    `dyadic_interval`. The ball computation already done in Python can become the certificate
    that LeanCert-style checkers verify. See [proof-paths.md](proof-paths.md).
 6. **Dimensional correctness is the cheapest "for all" theorem.** Physlib and Kennedy define it
-   as invariance under change of units. Chemlean could check it itself, symbolically, by
+   as invariance under change of units. Totum could check it itself, symbolically, by
    evaluating a law once with each base unit rescaled by a fresh prime factor. That proves
    homogeneity of the computation path taken, not of every branch, so say which.
 7. **Do not copy:** Physlib's ℝ-only units (not executable), LeanLJ's unchecked `RealLike`
-   bridge, Herbie's sampled error (unsound for Chemlean's purpose), dReal's `δ-sat` as if it
+   bridge, Herbie's sampled error (unsound for Totum's purpose), dReal's `δ-sat` as if it
    were a proof, and a home-made kernel (KeYmaera X's is small only because the logic is
    narrow; a real-analysis kernel needs Mathlib-sized libraries).
 

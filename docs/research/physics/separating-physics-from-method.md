@@ -1,6 +1,6 @@
 # Separating the physics from the method and the machine
 
-Part of the [physics review](README.md). The owner wants Chemlean programs compiled "as fast
+Part of the [physics review](README.md). The owner wants Totum programs compiled "as fast
 as possible" to whatever hardware is there. The systems on this page are the evidence for how
 that has been done in physics, and at what cost.
 
@@ -63,7 +63,7 @@ Google and Qualcomm ([SIGPLAN](https://www.sigplan.org/Awards/PLDI/)).
 
 The guarantee that a schedule cannot change the result is the part to copy. It holds because
 Halide's algorithms are pure functions over integer domains. Where floating-point
-reassociation enters, results can differ in the last bits; Chemlean's exact numbers would make
+reassociation enters, results can differ in the last bits; Totum's exact numbers would make
 the guarantee literal.
 
 ## The finite element family: UFL, FEniCS, Firedrake, FreeFEM
@@ -154,8 +154,8 @@ within two weeks of the full PSyclone functionality becoming available"
 performance results were "preliminary". GT4Py does the same in Python for Cartesian stencils,
 with backends for C++ and CUDA ([GT4Py 2023](https://arxiv.org/abs/2311.08322)).
 
-The lesson for Chemlean is the metadata: the compiler can only parallelise what the kernel
-declares about its data access. A Chemlean law that declared what it reads and whether it is
+The lesson for Totum is the metadata: the compiler can only parallelise what the kernel
+declares about its data access. A Totum law that declared what it reads and whether it is
 pure would be the equivalent.
 
 ## Simulation languages from graphics: Taichi, Warp, Simit, Ebb, Liszt, DaCe
@@ -188,30 +188,30 @@ machines. Grid, in the same spirit, makes the SIMD vector a template parameter, 
 matrix-vector code does 1, 4, 8, or 16 products at once; porting to a new SIMD architecture
 takes "only about 300 lines of code" ([Boyle et al. 2015](https://arxiv.org/abs/1512.03487)).
 
-## What Chemlean should take from this
+## What Totum should take from this
 
 1. **Keep the law apart from the method, and make the method a separate, optional layer.**
    Every successful system above separates them, and the ones that let the method leak into
    the statement (Dedalus's left-hand side, OpenFOAM's `fvm`/`fvc`) did so deliberately for
-   control. Chemlean's laws are tests of concrete cases; a future `simulate` with rates should
+   control. Totum's laws are tests of concrete cases; a future `simulate` with rates should
    take the integration method as an argument, not bake it in.
 2. **Restrict the domain before compiling it.** Speed came from narrow targets: stencils, weak
-   forms, column kernels. If Chemlean compiles anything, start with one: reaction networks
+   forms, column kernels. If Totum compiles anything, start with one: reaction networks
    with rates are a natural candidate, and are covered by the reaction-networks topic.
 3. **Copy Halide's guarantee, which exact arithmetic makes literal.** A schedule or backend
-   must not change the answer. With exact numbers and bounded errors, Chemlean can test that
+   must not change the answer. With exact numbers and bounded errors, Totum can test that
    claim directly: every backend must produce the same exact result, or a result whose bound
    contains the reference.
 4. **Floats are compatible with bounds, but conflict with a rule.** Taylor models show that
    floating-point coefficients with directed rounding still give rigorous enclosures (see
-   [validity and error](validity-and-error.md)). A fast backend for Chemlean's `Quantity`
+   [validity and error](validity-and-error.md)). A fast backend for Totum's `Quantity`
    could do the same. This conflicts with the repository rule that "a float may only appear
    when printing" and would need an ADR.
 5. **Declare data access, as PSyKAl kernels do.** A compiler can parallelise only what code
-   promises. Laws that are pure functions of their case, which Chemlean's already are by
+   promises. Laws that are pure functions of their case, which Totum's already are by
    convention, should say so in a way a tool can check.
 6. **Do not build another stencil DSL.** Firedrake, Devito, GT4Py, and NRPy already exist,
-   are maintained, and are in Python. If Chemlean needs PDEs, emitting UFL or SymPy for one of
+   are maintained, and are in Python. If Totum needs PDEs, emitting UFL or SymPy for one of
    them is cheaper than competing with them, at the cost of a runtime dependency, which needs
    an ADR.
 

@@ -1,6 +1,6 @@
 # Caching a checked result, soundly
 
-Chemlean checks a program by running it ([ADR
+Totum checks a program by running it ([ADR
 0002](../../adr/0002-embed-the-language-in-python.md)). Running it again from scratch when
 nothing has changed is the largest avoidable cost after arithmetic. This page takes the
 caching designs that work in other languages, says which transfer, and ends with a staged
@@ -24,15 +24,15 @@ And for tests specifically: "There's no need to rerun a deterministic test if no
 dependencies have changed", enforced by the type system refusing I/O inside a watch
 expression.
 
-This is the exact shape Chemlean wants. A Chemlean program is a *file* rather than a set of
+This is the exact shape Totum wants. A Totum program is a *file* rather than a set of
 definitions, so the per-definition granularity does not transfer, but the key does: the
 hash of the source plus the hashes of everything it `use`s. Hashing all 58 programs took
 0.6 ms, so the key is free.
 
-Where Unison stops: purity is enforced by the language. Chemlean's purity is a convention,
-and the checker docstring says a program "is executed with full privileges". A Chemlean
+Where Unison stops: purity is enforced by the language. Totum's purity is a convention,
+and the checker docstring says a program "is executed with full privileges". A Totum
 program can read the clock, call `random`, or import `os`. Unison's cache is sound because
-the language makes it so; Chemlean's would be sound only as far as its programs behave.
+the language makes it so; Totum's would be sound only as far as its programs behave.
 That is the central design problem, addressed below.
 
 ### Content addressing: Bazel
@@ -48,13 +48,13 @@ and it is the one that matters here:
 > action results into the remote cache, we can end up with object files that are
 > incompatible across machines because the glibc version is not part of the cache key.
 
-For Chemlean the analogues of glibc are: the Chemlean version, `units.PRECISION`, the
+For Totum the analogues of glibc are: the Totum version, `units.PRECISION`, the
 CPython version (big-integer behaviour is stable, but `functions.py` uses `math.isqrt` and
 `round`), and the platform. All must be in the key or the cache can serve a result that the
 current code would not produce.
 
 Bazel's second lesson is about trust, not correctness: write access to the Action Cache is
-"precious", and the recommendation is to let only trusted CI populate it. Any Chemlean cache
+"precious", and the recommendation is to let only trusted CI populate it. Any Totum cache
 that is shared between machines inherits that problem whole.
 
 ### Query memoisation: rustc and Salsa
@@ -62,16 +62,16 @@ that is shared between machines inherits that problem whole.
 rustc stores the results of queries and the query DAG, and colours each node red or green
 on the next run ([rustc dev
 guide](https://rustc-dev-guide.rust-lang.org/queries/incremental-compilation.html)). Two
-refinements are worth stealing even at Chemlean's scale.
+refinements are worth stealing even at Totum's scale.
 
 **Early cutoff / backdating.** "Even if some inputs to a query changes, it may be that it
 still produces the same result … Therefore, after executing a query, we always check whether
 it produced the same result as the previous time. If it did, we can still mark the query as
 green." Salsa calls it backdating ([Salsa
-book](https://salsa-rs.github.io/salsa/reference/algorithm.html)). Applied to Chemlean: edit
+book](https://salsa-rs.github.io/salsa/reference/algorithm.html)). Applied to Totum: edit
 a comment in `src/lib/foundations/probability.chem.py` and the 18 programs that `use` it do
 not need rechecking, because the *names it exports* are unchanged even though the file hash
-is not. That requires hashing the exported values rather than the source, which Chemlean
+is not. That requires hashing the exported values rather than the source, which Totum
 cannot do today because exported values include arbitrary Python objects.
 
 **Durability.** Salsa groups inputs by how often they change and keeps a version per group,
@@ -81,12 +81,12 @@ rust-analyzer post explaining it ([24 July
 that before durabilities, "any change to `src/lib.rs` necessitates checking all queries
 related to standard library (which adds up to about 300ms)". Ruff/ty applies the same idea,
 marking third-party and vendored files HIGH durability
-([PR 12566](https://github.com/astral-sh/ruff/pull/12566)). For Chemlean the split is
+([PR 12566](https://github.com/astral-sh/ruff/pull/12566)). For Totum the split is
 obvious and free: `src/lib/` is durable, the user's own programs are volatile.
 
 The caution: rust-analyzer's post also warns that the work of such a system is "introducing
 effective early cutoff shields and preventing volatile details like positions from
-accidentally sneaking in". A Chemlean cache keyed on anything that includes a line number
+accidentally sneaking in". A Totum cache keyed on anything that includes a line number
 will invalidate on every edit.
 
 ### Separate compilation: Lean 4
@@ -121,7 +121,7 @@ about *not paying for what you import*:
 
 The directly transferable lessons: a reusable post-import snapshot is worth building; the
 granularity of what you export matters as much as the format; and look for a non-linearity
-before you look for a cache. Chemlean's `use` doing `rglob` over the whole library on every
+before you look for a cache. Totum's `use` doing `rglob` over the whole library on every
 call is exactly such a non-linearity, waiting for the library to grow.
 
 ### What bought the speed elsewhere
@@ -158,15 +158,15 @@ Worth stating, because the obvious inference from these projects is wrong.
   compilation with `-fno-emit-bin` turns a half-million-line rebuild from 14 s into 63 ms
   ([0.14.0 release notes](https://ziglang.org/download/0.14.0/release-notes.html)) — while
   still being experimental and able to "lead to miscompilations or incorrect compile
-  errors". The Zig combination is the one Chemlean should notice: **check-only mode plus
+  errors". The Zig combination is the one Totum should notice: **check-only mode plus
   incrementality plus a file watcher** is where the 200x lives, not in the backend.
 - **mypy.** The in-family comparison. Its incremental cache went to a binary fixed-format
   one that "makes incremental builds up to twice as fast", and `--sqlite-cache` became the
   default because "slow file system operations used to be a bottleneck"
   ([changelog](https://mypy.readthedocs.io/en/stable/changelog.html)). Many small files is a
-  real cost; Chemlean has 58 and will have hundreds.
+  real cost; Totum has 58 and will have hundreds.
 
-## The staged plan for Chemlean
+## The staged plan for Totum
 
 Each stage is independently shippable and ordered by measured value per unit of risk. None
 of this exists today; all of it is a proposal.
@@ -201,10 +201,10 @@ needs a failing-test-first discipline and a reviewer who reads error bounds.
 Cache the *verdict* of checking a program, not its values.
 
 ```python
-# PROPOSAL -- chemlean/cache.py does not exist
+# PROPOSAL -- totum/cache.py does not exist
 Key = blake2b(
-    b"chemlean-cache-v1",
-    chemlean.__version__,  # the checker that produced it
+    b"totum-cache-v1",
+    totum.__version__,  # the checker that produced it
     f"{sys.version_info[:2]}",  # the interpreter it ran on
     str(units.PRECISION),  # the arithmetic it ran under
     source_bytes_of(program),  # the program itself
@@ -219,7 +219,7 @@ Four properties this must have, each taken from a failure above:
 - **Transitively keyed.** The key of a program includes the keys of its dependencies, which
   include theirs. Unison's point, and it is what makes invalidation correct rather than
   hopeful.
-- **The toolchain is part of the key.** Chemlean version, CPython minor version,
+- **The toolchain is part of the key.** Totum version, CPython minor version,
   `PRECISION`. Bazel's glibc lesson. Omitting any one of these gives a cache that is right
   until someone upgrades.
 - **A verdict is not a value.** Cache "this program checked clean, with these 3 theorems and
@@ -229,7 +229,7 @@ Four properties this must have, each taken from a failure above:
   to be executed to supply its names; the cache saves the *re-check*, which is the
   verdict-level work: the top-level CLI pass, and CI.
 
-What it buys, concretely: `uv run chemlean src/lib examples` with nothing changed goes from
+What it buys, concretely: `uv run totum src/lib examples` with nothing changed goes from
 4.75 s to the cost of reading 58 files and hashing them, a few milliseconds. On a one-file
 edit it goes to the cost of that file and its dependents. In CI, `test_the_examples_check`
 (4.53 s of a 6.05 s suite) disappears on an unchanged tree.
@@ -245,7 +245,7 @@ A language server is the same engine with a different front end. The protocol's
 `Diagnostic` type carries range, severity, code, source, message, and `relatedInformation`
 ([LSP
 3.19](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.19/specification/)),
-which is strictly more than Chemlean's `Problem(line, message)` can fill. Widening `Problem`
+which is strictly more than Totum's `Problem(line, message)` can fill. Widening `Problem`
 to a range plus a code plus related locations is a prerequisite, and is worth doing anyway:
 see the diagnostics section of the [README](README.md).
 
@@ -253,7 +253,7 @@ see the diagnostics section of the [README](README.md).
 
 Only after Stages 0–2. Options and evidence in
 [`exact-arithmetic.md`](exact-arithmetic.md): mypyc on `units.py` and `functions.py`
-(mypy's own 3–5x precedent, Chemlean is already `--strict` clean), or an optional
+(mypy's own 3–5x precedent, Totum is already `--strict` clean), or an optional
 `gmpy2` accelerator (measured 5.2x on the real algorithm, zero semantic change). Both touch
 the no-dependency rule; neither should be reached for first.
 
@@ -263,10 +263,10 @@ This is the part that cannot be solved by engineering alone, and it should be st
 documentation rather than hidden in the implementation.
 
 **The hazard.** A verdict cache is sound only if checking a program is a pure function of
-its source and its dependencies. Chemlean's checker runs arbitrary Python. A program that
+its source and its dependencies. Totum's checker runs arbitrary Python. A program that
 reads the clock, uses `random` without a seed, reads an environment variable, or writes to a
 file is not such a function, and caching its verdict means reporting a result that was never
-obtained under the current conditions. Unison closes this with a type system; Chemlean has
+obtained under the current conditions. Unison closes this with a type system; Totum has
 no such lever, because ADR 0002 chose Python precisely so that programs need no new syntax.
 
 **What can be done, in order of strength.**
@@ -307,5 +307,5 @@ no such lever, because ADR 0002 chose Python precisely so that programs need no 
 One rule that should *not* be relaxed: the ban on floats. Nothing in this research argues
 for it. Arb's own documentation is the strongest available statement that rigorous error
 tracking costs about 1x over unchecked floating point once the representation is right —
-which means the ban costs Chemlean almost nothing that better engineering cannot recover,
+which means the ban costs Totum almost nothing that better engineering cannot recover,
 and buys it the property that a passing theorem means something.

@@ -12,7 +12,7 @@ the table of the energy between each two functions, and `s` the table of their o
 from itertools import compress as _compress
 from math import isqrt as _isqrt
 
-from chemlean import *
+from totum import *
 
 _matrices = use("matrices")
 _fraction = type(exact(1))

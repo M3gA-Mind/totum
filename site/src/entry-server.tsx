@@ -59,7 +59,7 @@ function cardOf(route: Route) {
       path === "/" ? "A programming language to understand our world" : title,
     about:
       path === "/"
-        ? "Write down chemistry, physics, or quantum mechanics, and Chemlean checks whether it holds."
+        ? "Write down chemistry, physics, or quantum mechanics, and Totum checks whether it holds."
         : aboutOf(route),
     section: name ? SECTIONS[section] : undefined,
     art: ART[layerOf(path) ?? ""] ?? "molecules",

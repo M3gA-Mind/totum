@@ -26,7 +26,7 @@
 
 Every law, formula, and theorem in `src/lib/` was listed from its code on that day: 90 programs, with 168
 laws, 14 reductions, and 769 theorems. That list was compared with three others, made by people who
-did not know of Chemlean:
+did not know of Totum:
 
 - the disciplines and top subjects of PhySH, by which the American Physical Society files its papers
 - the list of scientific laws named after people on Wikipedia

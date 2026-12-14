@@ -1,8 +1,8 @@
 import repository from "virtual:repository"
 
-export const GITHUB = "https://github.com/tinyhumansai/chemlean"
+export const GITHUB = "https://github.com/tinyhumansai/totum"
 export const FORUM = `${GITHUB}/discussions`
-export const PYPI = "https://pypi.org/project/chemlean/"
+export const PYPI = "https://pypi.org/project/totum/"
 export const DISCORD = "https://discord.tinyhumans.ai/"
 
 /** The address of a page or file of this site. */
@@ -21,7 +21,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: "Start here",
     items: [
-      page("Learn Chemlean", "/learn/"),
+      page("Learn Totum", "/learn/"),
       page("Playground", "/play/"),
       page("Use it with an agent", "/agents/"),
     ],

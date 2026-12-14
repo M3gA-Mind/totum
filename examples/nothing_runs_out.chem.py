@@ -7,7 +7,7 @@ that it cools in. The theorems hold for every rate constant and every amount at 
 above zero.
 """
 
-from chemlean import *
+from totum import *
 
 _a, _b, _c = unknown("a", "mol/L"), unknown("b", "mol/L"), unknown("c", "mol/L")
 _k = unknown("k", "L/mol/s", above=0)

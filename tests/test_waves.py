@@ -9,7 +9,7 @@ from typing import Any, cast
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     agrees,
     angle,
@@ -28,9 +28,9 @@ from chemlean import (
     unknown,
     whole_turn,
 )
-from chemlean.checker import check
-from chemlean.evidence import gather, rest_on
-from chemlean.prover import (
+from totum.checker import check
+from totum.evidence import gather, rest_on
+from totum.prover import (
     Claim,
     Link,
     Proof,
@@ -48,12 +48,12 @@ from chemlean.prover import (
     _wave_angles_in,
     nothing_given,
 )
-from chemlean.witness import Book
+from totum.witness import Book
 
 
 def written(body: str) -> dict[str, Any]:
     """The proofs of a program, as another program would read them from a file."""
-    result = check("from chemlean import *\n" + body, "waves.chem.py")
+    result = check("from totum import *\n" + body, "waves.chem.py")
     assert result.ok, result.problems
     book = Book()
     for one in result.theorems:
@@ -277,7 +277,7 @@ def a15_ingredients():
 
 
 def test_a_given_that_no_angle_meets_is_refused() -> None:
-    base = 'from chemlean import *\nu = angle("u")\ns, c = sin(u), cos(u)\n'
+    base = 'from totum import *\nu = angle("u")\ns, c = sin(u), cos(u)\n'
     impossible_sine = """
 @theorem
 def impossible_sine():
@@ -376,7 +376,7 @@ def test_the_checker_knows_a_whole_turn() -> None:
 def test_a_wave_atom_cannot_stand_for_another_formula() -> None:
     """A theorem about sin(u) <= 1 must not become a theorem about any y <= 1."""
     result = check(
-        "from chemlean import *\n"
+        "from totum import *\n"
         'u = angle("u")\n'
         "s = sin(u)\n"
         'y = unknown("y")\n'
@@ -397,7 +397,7 @@ def test_a_wave_atom_cannot_stand_for_another_formula() -> None:
 def test_an_angle_of_a_used_wave_cannot_be_replaced() -> None:
     """Substituting an angle would change the wave, which the theorem was not shown of."""
     result = check(
-        "from chemlean import *\n"
+        "from totum import *\n"
         'u, v = angle("u"), angle("v")\n'
         "\n"
         "@theorem\n"
@@ -473,7 +473,7 @@ def test_the_checker_keeps_different_angle_bottoms_apart() -> None:
 
 def test_an_integer_example_has_to_be_a_whole_number() -> None:
     result = check(
-        "from chemlean import *\n"
+        "from totum import *\n"
         "from fractions import Fraction\n"
         'k = integer("k")\n'
         "\n"
@@ -518,7 +518,7 @@ def a_sine_is_at_most_one():
 @pytest.mark.parametrize("fixed", ["sin(u)", "pi_angle", "k", "whole_turn(k)"])
 def test_no_fixed_atom_can_be_placed_by_a_formula(fixed: str) -> None:
     result = check(
-        "from chemlean import *\n"
+        "from totum import *\n"
         'u = angle("u")\n'
         "s = sin(u)\n"
         'k = integer("k")\n'
@@ -648,7 +648,7 @@ def test_the_checker_refuses_a_crafted_joined_with_a_fixed_source_angle() -> Non
 
 def test_the_prover_refuses_a_joined_wave_angle_placement() -> None:
     result = check(
-        "from chemlean import *\n"
+        "from totum import *\n"
         'u, v = angle("u"), angle("v")\n'
         "s, c = sin(u), cos(u)\n"
         "\n"
@@ -687,7 +687,7 @@ def two_wholes():
 
 def test_a_claim_about_a_whole_turn_alone_has_a_case() -> None:
     result = check(
-        "from chemlean import *\n"
+        "from totum import *\n"
         'k = integer("k")\n'
         "\n"
         "@theorem\n"
@@ -713,7 +713,7 @@ def a_whole_turn():
 def test_a_joined_theorem_refuses_to_replace_a_wave_angle() -> None:
     """The checker can only certify the wave that the angle it was written with gives."""
     result = check(
-        "from chemlean import *\n"
+        "from totum import *\n"
         'u, v = angle("u"), angle("v")\n'
         "s, c = sin(u), cos(u)\n"
         "sv, cv = sin(v), cos(v)\n"
@@ -736,7 +736,7 @@ def test_a_joined_theorem_refuses_to_replace_a_wave_angle() -> None:
 
 def test_a_repeat_refuses_to_replace_a_wave_angle() -> None:
     result = check(
-        "from chemlean import *\n"
+        "from totum import *\n"
         'u = angle("u")\n'
         "s, c = sin(u), cos(u)\n"
         "p = pi_angle\n"
@@ -752,7 +752,7 @@ def test_a_repeat_refuses_to_replace_a_wave_angle() -> None:
 
 def test_an_event_refuses_to_replace_a_wave_angle() -> None:
     result = check(
-        "from chemlean import *\n"
+        "from totum import *\n"
         'u = angle("u")\n'
         "s, c = sin(u), cos(u)\n"
         "p = pi_angle\n"
@@ -772,7 +772,7 @@ def test_an_event_refuses_to_replace_a_wave_angle() -> None:
 def test_a_repeat_refuses_to_place_a_wave_angle_at_the_start() -> None:
     """The checker reads the wave from the same angle, so even a start value is refused."""
     result = check(
-        "from chemlean import *\n"
+        "from totum import *\n"
         'u = angle("u")\n'
         "s, c = sin(u), cos(u)\n"
         "\n"
@@ -801,7 +801,7 @@ def _rate_only_source_and_identity() -> str:
 
 def test_a_joined_theorem_refuses_a_wave_that_is_only_in_its_rates() -> None:
     result = check(
-        "from chemlean import *\n" + _rate_only_source_and_identity() + "\n"
+        "from totum import *\n" + _rate_only_source_and_identity() + "\n"
         "@theorem\n"
         "def uses():\n"
         "    return joined([source.where([(u, v)])], [(x, sv), (v, 1)],\n"
@@ -821,7 +821,7 @@ def test_a_joined_through_another_joined_refuses_a_rate_only_wave_angle() -> Non
         "    return joined([source.where([(u, u)])], [(x, s), (u, 1)],\n"
         "                  always=[x - x >= 0], example=[u == 0, x == 0])\n"
     )
-    identity = check("from chemlean import *\n" + source + inner, "waves.chem.py")
+    identity = check("from totum import *\n" + source + inner, "waves.chem.py")
     assert identity.ok, identity.problems
     data = written(source + inner)
     assert not certificates.check(data).problems
@@ -832,13 +832,13 @@ def test_a_joined_through_another_joined_refuses_a_rate_only_wave_angle() -> Non
         "    return joined([inner.where([(u, v)])], [(x, sv), (v, 1)],\n"
         "                  always=[x - x >= 0], example=[v == 0, x == 0])\n"
     )
-    result = check("from chemlean import *\n" + source + inner + outer, "waves.chem.py")
+    result = check("from totum import *\n" + source + inner + outer, "waves.chem.py")
     assert not result.ok
     assert "angle of a wave" in result.problems[0].message
 
 
 _LINK_HEADER = (
-    "from chemlean import *\n"
+    "from totum import *\n"
     'u, v = angle("u"), angle("v")\n'
     "s, c = sin(u), cos(u)\n"
     "sv, cv = sin(v), cos(v)\n"
@@ -1067,7 +1067,7 @@ def a_wave_of_what_has_a_value():
 def test_a_wave_whose_angle_divides_by_what_is_not_known_to_be_nonzero_is_refused() -> None:
     """What the angle divides by was given in a block that has closed, so the wave has no value."""
     result = check(
-        """from chemlean import *
+        """from totum import *
 
 @theorem
 def outside():
@@ -1181,7 +1181,7 @@ u, x = unknown("u"), unknown("x")
 )
 def test_the_prover_refuses_what_the_checker_would_refuse_to_place(body: str, message: str) -> None:
     result = check(
-        f"from chemlean import *\n{_MOTION_WITH_A_WAVE}\n@theorem\ndef it():{body}", "waves.chem.py"
+        f"from totum import *\n{_MOTION_WITH_A_WAVE}\n@theorem\ndef it():{body}", "waves.chem.py"
     )
     assert not result.ok
     assert message in result.problems[0].message

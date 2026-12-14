@@ -9,7 +9,7 @@ Each layer is about a factor of alpha^2 or alpha^3 below the first. A level is n
 and j, where j is the total angular momentum of the electron with its spin.
 """
 
-from chemlean import *
+from totum import *
 
 _angular = use("angular_momentum")
 _constants = use("constants")

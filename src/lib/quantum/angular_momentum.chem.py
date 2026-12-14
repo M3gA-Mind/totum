@@ -7,7 +7,7 @@ only one of them can be sharp at a time.
 
 from math import factorial as _factorial
 
-from chemlean import *
+from totum import *
 
 _m = use("matrices")
 _spin = use("spin")

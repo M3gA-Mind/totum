@@ -6,8 +6,8 @@ other galaxies. Exploding stars reach halfway across the universe, and showed in
 faster and faster.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _c = _constants.speed_of_light

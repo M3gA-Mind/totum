@@ -1,9 +1,9 @@
 # Other notations: polymers, names, old line notations and file formats
 
 This is a companion to [README.md](README.md). It covers notations that matter less to the core
-of Chemlean's molecule model but show where the graph model is stretched or replaced: polymers
+of Totum's molecule model but show where the graph model is stretched or replaced: polymers
 and biopolymers, systematic names, the line notations before SMILES, and the file formats that
-carry structures between programs. Each section ends with the lesson for Chemlean.
+carry structures between programs. Each section ends with the lesson for Totum.
 
 ## Macromolecules: HELM, BigSMILES, CurlySMILES
 

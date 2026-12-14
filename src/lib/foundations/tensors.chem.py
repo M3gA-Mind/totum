@@ -21,7 +21,7 @@ from itertools import compress as _compress
 from math import prod as _prod
 from operator import itemgetter as _itemgetter
 
-from chemlean import *
+from totum import *
 
 _matrices = use("matrices")
 

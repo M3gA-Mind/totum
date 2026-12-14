@@ -19,7 +19,7 @@ it back.
 - `witness.py` writes these as plain data. It is not trusted, and neither is the prover.
 - `certificates.py` checks the data. It imports nothing but the standard library, does not search, and works out by
   itself what can be worked out, such as rates of change. A test keeps it apart.
-- `chemlean --proofs FILE` does both, and fails if a proof cannot be written. CI runs it on the library and examples.
+- `totum --proofs FILE` does both, and fails if a proof cannot be written. CI runs it on the library and examples.
 - The [format](../specs/certificates.md) is polynomials with fractions, so that a program in any language can read it.
 
 ## Consequences

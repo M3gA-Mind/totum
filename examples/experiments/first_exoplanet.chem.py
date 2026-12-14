@@ -10,8 +10,8 @@ October 1995. They were later worked out again with better methods, and publishe
 Then it mixes the speeds up among the nights, to see how often chance would do as well.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 exoplanets = use("exoplanets")
 orbits = use("orbits")

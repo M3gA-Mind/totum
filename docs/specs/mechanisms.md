@@ -8,7 +8,7 @@ products. They follow from counting the electrons that moved, so no atom, electr
 [ADR 15](../adr/0015-describe-kinds-of-reactions.md) says why it works this way.
 
 ```python
-from chemlean import *
+from totum import *
 
 hydroxide, carbon, leaving = site(O, charge=-1), site(C, joined=4), site(Cl, Br, I)
 substitution = mechanism(

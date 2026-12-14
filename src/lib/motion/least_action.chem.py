@@ -5,7 +5,7 @@ motion minus the stored energy. The rule gives Newton's laws, and much more: eac
 the Lagrangian gives something that is conserved (Noether, 1918).
 """
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _mechanics = use("mechanics")

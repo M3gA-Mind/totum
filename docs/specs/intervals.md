@@ -7,7 +7,7 @@ if the derivative of `F` by `u` is not below zero for any `u` from `a` to `b`. T
 and the Taylor bounds are chains of it. There is one new step in the checker, and no other rule.
 
 ```python
-from chemlean import *
+from totum import *
 
 u = unknown("u")
 
@@ -42,7 +42,7 @@ f(b) - f(a) <= M (b - a)        if f' <= M on [a, b]
 The bound on `f'` is not taken. It is shown for a `u` between the ends, from what is given.
 
 ```python
-from chemlean import *
+from totum import *
 
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 
@@ -69,7 +69,7 @@ where `T` is the Taylor polynomial of `f` at `a` of degree `n`, and `a <= b`. Th
 `-M <= f^(n+1) <= M` on `[a, b]`, which is shown for a `u` between the ends. It is not taken.
 
 ```python
-from chemlean import *
+from totum import *
 
 u, b = unknown("u"), unknown("b")
 
@@ -111,7 +111,7 @@ roots, and division. Their rate is worked out by the same chain rule as for a po
 other wave times the rate of its angle, one over `D` as `-D' / D^2`, and a root of `D` as `D' / (2 root)`.
 
 ```python
-from chemlean import *
+from totum import *
 
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 
@@ -130,7 +130,7 @@ A division has to be shown above zero where it is put in. A formula is written o
 does not let it divide by what could be zero. So write it where the `u` is taken to be between the ends:
 
 ```python
-from chemlean import *
+from totum import *
 
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 
@@ -257,7 +257,7 @@ that each atom of the result has a value outside, as the ends are not points tha
 For a wave, an end may also be the opposite of an angle, a multiple of one, or a sum: `-a`, `2 * a`, `3 * a / 2`,
 and `a + b`. The prover writes `sin(-a)` as `-sin(a)` and `sin(2 * a)` as `2 * sin(a) * cos(a)`, and the checker
 makes the wave of such an end from the waves in the list, by the laws of the opposite angle, the sum, and the
-multiple ([ADR 53](../adr/0053-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). So
+multiple ([ADR 57](../adr/0057-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). So
 `mean_value(sin(u), by=u, start=-a, end=a, lower=-1, upper=1)` is taken, and so is `end=a + b`.
 
 For a formula that divides, an end still has to be one term: one over something at a sum is refused when the

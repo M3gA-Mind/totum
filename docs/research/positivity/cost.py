@@ -11,9 +11,9 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from chemlean import ChemError, given, prover, show, unknown
-from chemlean.evidence import gather
-from chemlean.prover import nothing_given
+from totum import ChemError, given, prover, show, unknown
+from totum.evidence import gather
+from totum.prover import nothing_given
 
 a, b, c, d, e, f, g, h = (unknown(n) for n in "abcdefgh")
 P, Q, R = (unknown(n, above=0) for n in "PQR")

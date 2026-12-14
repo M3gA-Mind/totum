@@ -1,4 +1,4 @@
-# What Chemlean costs today
+# What Totum costs today
 
 Every number here was measured in this worktree on 2026-12-10, not taken from a source.
 Repeat them before trusting them: the box is shared, so wall times move by a few percent.
@@ -13,18 +13,18 @@ Repeat them before trusting them: the box is shared, so wall times move by a few
 
 | What | Command | Result |
 | --- | --- | --- |
-| Check the whole corpus | `uv run chemlean src/lib examples` | 4.83 s, 4.76 s, 4.71 s wall; 28.5 MB max RSS |
+| Check the whole corpus | `uv run totum src/lib examples` | 4.83 s, 4.76 s, 4.71 s wall; 28.5 MB max RSS |
 | Full test suite | `uv run pytest -q` | 196 passed in 5.74 s (6.05 s wall) |
 | Slowest single test | `uv run pytest -q --durations=8` | `test_checker.py::test_the_examples_check` 4.53 s |
-| Import the package | `uv run python -c "import chemlean"` | 0.04 s wall (bare `python -c pass`: 0.01 s) |
-| Import cost, detailed | `uv run python -X importtime -c "import chemlean"` | 21.5 ms cumulative for `chemlean` |
+| Import the package | `uv run python -c "import totum"` | 0.04 s wall (bare `python -c pass`: 0.01 s) |
+| Import cost, detailed | `uv run python -X importtime -c "import totum"` | 21.5 ms cumulative for `totum` |
 | Hash every program | `blake2b` over all 58 files | 0.6 ms |
 | Check all 58 in parallel | `ProcessPoolExecutor(max_workers=96)` | 1.96 s (2.4x, not 58x) |
-| Same corpus on CPython 3.14.4 | `PYTHONPATH=src python3 -m chemlean ...` | 4.98 s (no gain over 3.12) |
+| Same corpus on CPython 3.14.4 | `PYTHONPATH=src python3 -m totum ...` | 4.98 s (no gain over 3.12) |
 
 Two facts fall straight out of this.
 
-**Startup and imports are not the problem.** `import chemlean` costs 40 ms of a 4,750 ms
+**Startup and imports are not the problem.** `import totum` costs 40 ms of a 4,750 ms
 run, under 1%. Nothing in the Python-startup literature helps here. The cost is arithmetic
 inside programs.
 
@@ -78,7 +78,7 @@ Self time, the top entries:
 Adding the `fractions` module's own self time to `math.gcd` comes to roughly 8.6 s of
 15.0 s, about 57% (my arithmetic over the profile table, not a measured figure).
 `Quantity.bounded` alone accounts for 38% of cumulative time, and `_round` inside it for
-23%. **Chemlean's compile time is `fractions.Fraction` plus `units._round`.** Everything
+23%. **Totum's compile time is `fractions.Fraction` plus `units._round`.** Everything
 else — parsing, the AST float scan, `exec`, `use` resolution, the solver — is noise.
 
 Three specific, cheap findings inside that:
@@ -144,7 +144,7 @@ round the value to 160 significant bits, and round the error to 32 bits. 50,000 
 
 | Representation | ns per op | Relative |
 | --- | --- | --- |
-| `fractions.Fraction` (what Chemlean does today) | 12,725 | 1.0x |
+| `fractions.Fraction` (what Totum does today) | 12,725 | 1.0x |
 | `gmpy2.mpq` (GMP rationals, same algorithm) | 2,455 | 5.2x |
 | Integer mantissa + binary exponent, pure Python | 294 | 43x |
 | `python-flint` `arb` ball, multiply only | 61 | 208x |
@@ -179,14 +179,14 @@ arithmetic, and CPython 3.14 did not change this.
 
 The small-integer harmonic sum behaves well because the denominators share factors. Random
 coprime denominators are the disaster case: 300 additions and the denominator is 22,000
-bits, with every gcd along the way paying for it. Chemlean is partly protected because
+bits, with every gcd along the way paying for it. Totum is partly protected because
 `bounded` rounds every *inexact* result back to 160 bits, which is exactly the
 "normalise early" discipline the computer-algebra literature prescribes. It has no such
 protection for exact values.
 
 ## A benchmark harness CI could run
 
-CI today runs `uv run chemlean src/lib examples` as a correctness gate. It records no
+CI today runs `uv run totum src/lib examples` as a correctness gate. It records no
 timing, so a 3x regression would land silently. Proposal (not an existing feature):
 
 1. **A `tests/bench/` harness, stdlib only.** A script that, for each program in a fixed
@@ -207,7 +207,7 @@ timing, so a 3x regression would land silently. Proposal (not an existing featur
    report them as their own line items so an improvement to the other 56 programs is
    visible rather than buried.
 5. **One extra job, not a matrix.** The harness adds minutes, so run it on pushes to `main`
-   and on pull requests that touch `src/chemlean/units.py`, `functions.py`, `checker.py`,
+   and on pull requests that touch `src/totum/units.py`, `functions.py`, `checker.py`,
    `library.py`, or `src/lib/`.
 
 The honest caveat: an operation-count gate measures the thing we believe causes the time,

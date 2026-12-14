@@ -4,7 +4,7 @@ A state is a dictionary from each outcome to its amplitude. An amplitude is comp
 ways for something to happen can cancel out.
 """
 
-from chemlean import *
+from totum import *
 
 _matrices = use("matrices")
 _root = _matrices.root
