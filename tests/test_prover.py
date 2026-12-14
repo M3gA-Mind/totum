@@ -16,6 +16,7 @@ from chemlean import (
     exact,
     given,
     happens,
+    integral,
     lasts,
     prover,
     quantity,
@@ -1212,3 +1213,71 @@ def test_a_goal_that_is_always_true_is_not_waited_for() -> None:
     x = unknown("x")
     with pytest.raises(ChemError, match="If the goal is always true, `show` it"):
         happens(x**2 >= 0, [(x, -1)], counts_down=x, by=1)
+
+
+def test_a_definite_integral_is_the_antiderivative_at_the_ends() -> None:
+    """FTC2 for the exhibited F = x^2 / 2, whose rate is x."""
+    u = unknown("u")
+    area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+    assert show(area == exact("9/2"))
+
+
+def test_an_integral_changes_with_a_value_at_its_end() -> None:
+    """The integral of t by u is t, so it changes with t when the motion makes t move."""
+    u, t = unknown("u"), unknown("t")
+    area = integral(t * u, [(u, 1)], by=u, start=0, end=1)
+    assert show(change(area, [(u, 1), (t, 1)]) == 1)
+
+
+def test_a_definite_integral_needs_a_parameter_that_changes_at_the_rate_one() -> None:
+    u = unknown("u")
+    with pytest.raises(ChemError, match="has to change at the rate 1"):
+        integral(u**2 / 2, [(u, 2)], by=u, start=0, end=3)
+    with pytest.raises(ChemError, match="has to change at the rate 1"):
+        integral(u**2 / 2, [], by=u, start=0, end=3)
+
+
+def test_an_integral_antiderivative_may_not_depend_on_a_changing_name() -> None:
+    """st' = u, st(0) = 0, st(3) = 100: refused, because st would move along the integral."""
+    u, st = unknown("u"), unknown("st")
+    with pytest.raises(ChemError, match="may depend only on"):
+        integral(st, [(u, 1), (st, u)], by=u, start=0, end=3)
+
+
+def test_an_integral_antiderivative_may_depend_on_a_name_fixed_along_it() -> None:
+    u, t = unknown("u"), unknown("t")
+    area = integral(t * u, [(u, 1)], by=u, start=0, end=1)
+    assert show(area == t)
+
+
+def test_the_ends_of_an_integral_do_not_change() -> None:
+    u, st = unknown("u"), unknown("st")
+    with pytest.raises(ChemError, match="does not change"):
+        integral(u, [(u, 1), (st, 1)], by=u, start=st, end=3)
+    with pytest.raises(ChemError, match="does not change"):
+        integral(u, [(u, 1), (st, 1)], by=u, start=0, end=st)
+
+
+def test_an_integral_is_only_of_plain_polynomials() -> None:
+    u = unknown("u")
+    with given(u > 0), pytest.raises(ChemError, match="no root, fraction"):
+        integral(1 / u, [(u, 1)], by=u, start=1, end=2)
+    with given(u >= 0), pytest.raises(ChemError, match="no root, fraction"):
+        integral(sqrt(u), [(u, 1)], by=u, start=0, end=1)
+
+
+def test_an_integral_is_not_over_another_integral() -> None:
+    u = unknown("u")
+    area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+    with pytest.raises(ChemError, match="over one unknown"):
+        integral(area, [(u, 1)], by=area, start=0, end=3)
+    with pytest.raises(ChemError, match="rate in an integral"):
+        integral(u, [(u, 1), (area, 1)], by=u, start=0, end=3)
+
+
+def test_an_integral_cannot_be_put_in_for_another_name_yet() -> None:
+    u = unknown("u")
+    area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+    (name,) = prover._names_in(area.top)
+    with pytest.raises(ChemError, match="cannot be put in"):
+        prover._replaced(area, {name.number: unknown("v")})

@@ -93,7 +93,9 @@ class _Table:
         return len(self.atoms) - 1
 
     def name(self, name: _Name) -> int:
-        """The atom for a name, which can be an unknown, a root, or one over something."""
+        """The atom for a name: an unknown, a root, one over something, or an integral."""
+        if name.integral is not None:
+            return self.integral(name)
         if name.inverse is not None:
             return self.inverse(name.inverse, name.squared)
         if name.number not in self._names:
@@ -109,6 +111,45 @@ class _Table:
                 atom = self._new(Atom("unknown", text, name.above), name)
             self._names[name.number] = atom
         return self._names[name.number]
+
+    def integral(self, name: _Name) -> int:
+        """The atom for a definite integral, with every atom that it is made of before it."""
+        if name.number in self._names:
+            return self._names[name.number]
+        one = name.integral
+        assert one is not None
+        # Each atom that the integral is made of comes first, as the checker reads them in order.
+        by = self.name(one.by)
+        of = self.polynomial(one.of)
+        antiderivative = self.polynomial(one.antiderivative)
+        rates = {
+            self.name(_names[number]): self.polynomial(rate.top)
+            for number, rate in sorted(one.rates.items())
+        }
+        at_from = {
+            self.name(_names[number]): self.polynomial(at.top)
+            for number, at in sorted(one.at_from.items())
+        }
+        at_to = {
+            self.name(_names[number]): self.polynomial(at.top)
+            for number, at in sorted(one.at_to.items())
+        }
+        value = self.polynomial(one.value)
+        atom = self._new(
+            Atom(
+                "integral",
+                of=of,
+                value=value,
+                by=by,
+                antiderivative=antiderivative,
+                rates=rates,
+                at_from=at_from,
+                at_to=at_to,
+            ),
+            name,
+        )
+        self._names[name.number] = atom
+        return atom
 
     def inverse(self, base: Mapping[Any, Fraction], squared: Any = None) -> int:
         """The atom for one over a polynomial of the prover."""
@@ -158,6 +199,19 @@ class _Table:
             if atom.kind == "unknown":
                 above = {} if atom.above is None else {"above": str(atom.above)}
                 found.append({"name": atom.name, **above})
+            elif atom.kind == "integral":
+                found.append(
+                    {
+                        "integral": {
+                            "of": _data(atom.of),
+                            "by": atom.by,
+                            "antiderivative": _data(atom.antiderivative),
+                            "rates": [[n, _data(of)] for n, of in sorted(atom.rates.items())],
+                            "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
+                            "at_to": [[n, _data(of)] for n, of in sorted(atom.at_to.items())],
+                        }
+                    }
+                )
             else:
                 found.append({atom.kind: _data(atom.of)})
         return found
@@ -214,6 +268,9 @@ class _Writer:
         one = self.table.atoms[atom]
         if one.kind == "unknown" or atom in self.exist:
             return True
+        if one.kind == "integral":
+            self.integral_step(atom, given)
+            return True
         if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
             return False
         why = self.why_it_exists(atom, given)
@@ -235,7 +292,11 @@ class _Writer:
             atom = waiting.pop()
             if atom not in found:
                 found.add(atom)
-                waiting += _atoms_in(self.table.atoms[atom].of)
+                one = self.table.atoms[atom]
+                if one.kind == "integral":
+                    waiting += _atoms_in(one.value)
+                else:
+                    waiting += _atoms_in(one.of)
         return found
 
     def why_it_exists(self, atom: int, given: Sequence[Claim]) -> int | None:
@@ -297,6 +358,18 @@ class _Writer:
         """That one over something is not zero, as the product of the two is 1."""
         one = self.add("sum", ">", _data(_ONE), [["1", [], []]])
         return self.add("nonzero", _data(_alone(atom)), _data(self.table.atoms[atom].of), one)
+
+    def integral_step(self, atom: int, given: Sequence[Claim]) -> int:
+        """The fundamental theorem for one integral: it is its antiderivative at the ends."""
+        if (atom, "integral") not in self.signs:
+            one = self.table.atoms[atom]
+            needed = _atoms_in(one.value) | _atoms_in(one.of) | _atoms_in(one.antiderivative)
+            for poly in (*one.rates.values(), *one.at_from.values(), *one.at_to.values()):
+                needed |= _atoms_in(poly)
+            self.let_exist(needed, given)
+            self.signs[atom, "integral"] = self.add("integral", atom)
+            self.exist.add(atom)
+        return self.signs[atom, "integral"]
 
     def base_above_zero(self, atom: int, power: int, given: Sequence[Claim]) -> list[int]:
         """Facts whose product is a power of what an atom is one over, all above zero."""
@@ -383,6 +456,10 @@ class _Writer:
         atom = self.table.name(why.name)
         formula = self.table.polynomial(fact.of)
         self.let_exist(_atoms_in(formula), given)
+        if why.says in ("integral", "integral turned"):
+            same = self.integral_step(atom, given)
+            number = "1" if why.says == "integral" else "-1"
+            return self.add("sum", ">=", _data(formula), [[number, [same], []]])
         if why.says in ("one", "one turned"):
             return self.add("sum", ">=", _data(formula), [])
         if why.name.inverse is not None:
@@ -694,8 +771,12 @@ def _rate_of(
         atom = waiting.pop()
         if atom not in seen:
             seen.add(atom)
-            waiting += _atoms_in(table.atoms[atom].of)
-            if table.atoms[atom].kind == "root":
+            one = table.atoms[atom]
+            if one.kind == "integral":
+                waiting += _atoms_in(one.value)
+            else:
+                waiting += _atoms_in(one.of)
+            if one.kind == "root":
                 # What the change of a root is divided by.
                 table.inverse({((table.made_of[atom].number, 1),): Fraction(1)})
     needed: set[int] = set()

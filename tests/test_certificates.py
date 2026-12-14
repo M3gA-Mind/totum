@@ -908,3 +908,212 @@ def test_refuses_an_earlier_induction_outside_of_one() -> None:
     numbers = next(one for one in data["statements"] if one["rule"] == "numbers")
     numbers["proofs"][0].insert(0, step)
     assert "an earlier induction is kept only in a proof by induction" in why(data)
+
+
+def test_takes_a_definite_integral_from_the_fundamental_theorem() -> None:
+    """The prover exhibits F = x^2 / 2, and the checker accepts int_0^3 x = 9 / 2."""
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_an_integral_changes_with_a_value_at_its_end() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u, t = unknown("u"), unknown("t")
+            area = integral(t * u, [(u, 1)], by=u, start=0, end=1)
+            return lasts([(u, 1), (t, 1)], always=[area - t > -1])
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_takes_an_integral_whose_antiderivative_has_a_name_fixed_along_it() -> None:
+    """F = t * u, with t fixed along the integral, so int_0^1 t du = t."""
+    data = written("""
+        @theorem
+        def it():
+            u, t = unknown("u"), unknown("t")
+            area = integral(t * u, [(u, 1)], by=u, start=0, end=1)
+            return show(area == t)
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_refuses_an_integral_whose_antiderivative_does_not_change_at_the_integrand() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    [atom] = [one for one in statement["atoms"] if "integral" in one]
+    atom["integral"]["of"] = [["1", [[0, 2]]]]
+    assert "does not change at the integrand" in why(data)
+
+
+def test_refuses_an_integral_whose_parameter_changes_at_another_rate() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    [atom] = [one for one in statement["atoms"] if "integral" in one]
+    atom["integral"]["rates"] = [[0, [["2", []]]]]
+    assert "changes at the rate 1" in why(data)
+
+
+def test_refuses_an_integral_with_no_value_at_the_parameter_end() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    [atom] = [one for one in statement["atoms"] if "integral" in one]
+    atom["integral"]["at_from"] = []
+    atom["integral"]["at_to"] = []
+    assert "only the parameter's value at the start" in why(data)
+
+
+def test_refuses_an_integral_whose_end_is_not_fixed() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    [atom] = [one for one in statement["atoms"] if "integral" in one]
+    atom["integral"]["at_from"] = [[0, [["1", [[0, 1]]]]]]
+    assert "do not change" in why(data)
+
+
+def test_refuses_an_integral_whose_antiderivative_changes_along_it() -> None:
+    """F = st and st' = u: st would move along the integral, so the antiderivative is refused."""
+    data = written("""
+        @theorem
+        def it():
+            u, st = unknown("u"), unknown("st")
+            area = integral(st, [(u, 1)], by=u, start=0, end=3)
+            return show(area == 0)
+        """)
+    [statement] = data["statements"]
+    st = next(n for n, one in enumerate(statement["atoms"]) if one.get("name") == "st")
+    [atom] = [one for one in statement["atoms"] if "integral" in one]
+    atom["integral"]["rates"].append([st, [["1", [[0, 1]]]]])
+    assert "may depend only on" in why(data)
+
+
+def test_refuses_the_unsound_st_changing_at_u_with_st_at_100() -> None:
+    """The old witness: F = st, st' = u, st(0) = 0, st(3) = 100. It is refused.
+
+    The old rule let a changing name have an arbitrary value at the end, so it gave this
+    integral 100 instead of 9/2. The sound rule refuses the auxiliary end value.
+    """
+    data = written("""
+        @theorem
+        def it():
+            u, st = unknown("u"), unknown("st")
+            area = integral(st, [(u, 1)], by=u, start=0, end=3)
+            return show(area == 0)
+        """)
+    [statement] = data["statements"]
+    st = next(n for n, one in enumerate(statement["atoms"]) if one.get("name") == "st")
+    [atom] = [one for one in statement["atoms"] if "integral" in one]
+    atom["integral"]["rates"].append([st, [["1", [[0, 1]]]]])
+    atom["integral"]["at_from"].append([st, [["0", []]]])
+    atom["integral"]["at_to"].append([st, [["100", []]]])
+    assert "only the parameter's value at the start" in why(data)
+
+
+def test_refuses_an_auxiliary_value_at_the_end_of_an_integral() -> None:
+    """The end of an integral is the parameter's value, not another name's."""
+    data = written("""
+        @theorem
+        def it():
+            u, st = unknown("u"), unknown("st")
+            area = integral(st, [(u, 1)], by=u, start=0, end=3)
+            return show(area == 0)
+        """)
+    [statement] = data["statements"]
+    st = next(n for n, one in enumerate(statement["atoms"]) if one.get("name") == "st")
+    [atom] = [one for one in statement["atoms"] if "integral" in one]
+    atom["integral"]["rates"].append([st, [["1", [[0, 1]]]]])
+    atom["integral"]["at_to"].append([st, [["100", []]]])
+    assert "only the parameter's value at the end" in why(data)
+
+
+def test_refuses_an_integral_with_a_fraction_in_it() -> None:
+    """The checker refuses an antiderivative that is one over something."""
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    atoms = statement["atoms"]
+    atoms.insert(1, {"inverse": [["1", [[0, 1]]]]})
+    [atom] = [one for one in atoms if "integral" in one]
+    atom["integral"]["antiderivative"] = [["1", [[1, 1]]]]
+    assert "only of polynomials in unknowns" in why(data)
+
+
+def test_refuses_an_integral_step_for_something_that_is_not_an_integral() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    [step] = [one for one in statement["proofs"][0] if one[0] == "integral"]
+    step[1] = 0
+    assert "only a definite integral has this step" in why(data)
+
+
+def test_refuses_an_exists_step_for_an_integral() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            with given(u > 0):
+                return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    steps = statement["proofs"][0]
+    atom = next(n for n, one in enumerate(statement["atoms"]) if "integral" in one)
+    steps.insert(0, ["given", ">", [["1", [[0, 1]]]], False])
+    steps.insert(1, ["exists", atom, 0])
+    assert "does not give it a value" in why(data)
+
+
+def test_a_formula_with_an_integral_needs_the_integral_step() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u = unknown("u")
+            area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
+            return show(area == exact("9/2"))
+        """)
+    [statement] = data["statements"]
+    steps = statement["proofs"][0]
+    steps[:] = [one for one in steps if one[0] != "integral"]
+    assert "what may have no value" in why(data)
