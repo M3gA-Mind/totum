@@ -41,6 +41,8 @@ from chemlean.polynomials import (
 from chemlean.units import Dimension, OwnArithmetic, Quantity, as_quantity, parse_unit
 
 _PLAIN: Dimension = parse_unit("").dimension
+_ATTAINED = 6
+"""The most members that a least has, for the search to be given that it is one of them."""
 _COLUMNS = 600
 """The most products that one search looks at. More would take minutes and seldom help."""
 
@@ -70,6 +72,9 @@ class _Name:
     """For a natural log: what it is the log of, in the same way. It was shown above zero."""
     arg: "Unknown | None" = None
     """For e to a power, or a log: the formula that is its power, or that it is the log of."""
+    least: tuple[Polynomial, ...] | None = None
+    """For the least of some polynomials in unknowns: those polynomials, without repeats."""
+
     trig: str | None = None
     """For a wave: "sin" or "cos". The name is the exact value at a symbolic angle."""
     wave_angle: "Unknown | None" = None
@@ -550,6 +555,11 @@ class Unknown(OwnArithmetic):
                     rate = None
                 else:
                     rate = alone * inner if name.exp is not None else inner / name.arg
+            elif name.least is not None:
+                raise ChemError(
+                    f"{name.text} has no rate: the least of some numbers is for claims about "
+                    "numbers, and does not change smoothly"
+                )
             if rate is not None:
                 total = total + self._partly(name) * rate
         return total
@@ -639,6 +649,7 @@ def _named(
     exp: Polynomial | None = None,
     log: Polynomial | None = None,
     arg: "Unknown | None" = None,
+    least: tuple[Polynomial, ...] | None = None,
 ) -> _Name:
     """A name with a number that no other has, whichever thread asks."""
     with _new_names:
@@ -653,6 +664,7 @@ def _named(
             exp=exp,
             log=log,
             arg=arg,
+            least=least,
         )
         _names.append(name)
         return name
@@ -667,6 +679,7 @@ def _is_unknown(name: _Name) -> bool:
     a wave, pi, or a whole turn."""
     return (
         name.square is None
+        and name.least is None
         and name.inverse is None
         and name.integral is None
         and name.exp is None
@@ -711,6 +724,8 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                 if name.integral is not None:
                     # Only the value is a formula in the state; the rest is how it was checked.
                     waiting.append(name.integral.value)
+                elif name.least is not None:
+                    waiting += list(name.least)
                 else:
                     inside = (name.square, name.inverse, name.exp, name.log)
                     waiting += [a for a in inside if a is not None]
@@ -913,11 +928,16 @@ class FromName:
     """A fact that a name says of itself.
 
     `says` is "bound" for what it is above, "sign" for that it is not below zero, and "one" or
-    "one turned" for that one over a thing, times that thing, is 1.
+    "one turned" for that one over a thing, times that thing, is 1. For the least of some
+    formulas it is "least" with the `index` of one of them, for that the least is not above it,
+    or with their number, for that the product of the gaps is 0, and "least turned" for the other
+    side of that.
     """
 
     name: _Name
     says: str
+    index: int = 0
+    """For "least" and "least turned": which member it is not above, or the number of them."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -973,7 +993,22 @@ class ByRoot:
     gap: "PolynomialProof"
 
 
-PolynomialProof = Sum | ByRoot
+@dataclass(frozen=True, eq=False)
+class ByLeast:
+    """The goal is `least + rest`, for the least of some members: each member plus `rest` is so.
+
+    `members` has a proof for each member of the least, in order, that it plus `rest` is above
+    zero, or not below it. The least is one of its members, so it plus `rest` is so too.
+    """
+
+    goal: Polynomial
+    strict: bool
+    name: _Name
+    rest: Polynomial
+    members: "tuple[PolynomialProof, ...]"
+
+
+PolynomialProof = Sum | ByRoot | ByLeast
 _Why = FromClaim | FromName | FromLaw | FromCircle | Sum | None
 
 
@@ -1150,6 +1185,21 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             gap = add(alone, name.integral.value, -1)
             facts.append(_Fact(gap, False, FromName(name, "integral")))
             facts.append(_Fact(add({}, gap, -1), False, FromName(name, "integral turned")))
+        elif name.least is not None:
+            # The least is not above any member, and it is one of them: the product is zero.
+            product = constant(1)
+            for index, member in enumerate(name.least):
+                gap = add(member, alone, -1)
+                facts.append(_Fact(gap, False, FromName(name, "least", index)))
+                product = _multiply(product, gap)
+            if len(name.least) <= _ATTAINED:
+                # The product of many gaps has too many terms for a search to be of use.
+                facts.append(_Fact(product, False, FromName(name, "least", len(name.least))))
+                facts.append(
+                    _Fact(
+                        add({}, product, -1), False, FromName(name, "least turned", len(name.least))
+                    )
+                )
         elif name.above is not None and name.number not in _now.moving:
             over_bound = add(alone, constant(name.above), -1)
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))
@@ -1220,6 +1270,10 @@ def _shown(
         return _plainly(goal, strict)
     if len(goal) > 1 and _fails_somewhere(goal):
         return None  # Nothing can show it, and a search that fails takes the longest.
+    if not split and _least_alone(goal) is not None:
+        # `least + rest` is above zero just where each member plus `rest` is. So if one is not
+        # shown there is nothing more to look for, and the search for the least itself is slow.
+        return _by_least(goal, strict, hints, quick)
     found: PolynomialProof | None = _found(goal, strict, hints, split, quick)
     if found or split or quick:
         return found
@@ -1245,6 +1299,40 @@ def _plainly(goal: Polynomial, strict: bool) -> Sum | None:
     if number > 0:
         return Sum(goal, strict, [(number, (), ())])
     return None if number or strict else Sum(goal, strict, [])
+
+
+def _least_alone(goal: Polynomial) -> tuple[_Name, Polynomial] | None:
+    """The least that is alone in the goal with the number 1, and the rest, if there is one."""
+    for name in _names_in(goal):
+        if name.least is None:
+            continue
+        part = {m: number for m, number in goal.items() if name.number in dict(m)}
+        if part == {((name.number, 1),): Fraction(1)}:
+            return name, add(goal, part, -1)
+    return None
+
+
+def _by_least(
+    goal: Polynomial, strict: bool, hints: Sequence[Polynomial], quick: bool = False
+) -> ByLeast | None:
+    """A goal `least + rest`, with each member of the least plus `rest` shown, if that can be.
+
+    The least has to be alone in the goal, with the number 1, and `rest` has to be without it.
+    That the least is one of its members is all that this uses: a number that is one of some
+    numbers, each of which is above zero when `rest` is added, is so itself.
+    """
+    found = _least_alone(goal)
+    if found is None:
+        return None
+    name, rest = found
+    assert name.least is not None
+    shown = []
+    for member in name.least:
+        one = _shown(add(member, rest), strict, hints, quick=quick)
+        if one is None:
+            return None
+        shown.append(one)
+    return ByLeast(goal, strict, name, rest, tuple(shown))
 
 
 def _found(
@@ -1911,7 +1999,10 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
             part = Quantity(number)
             for x, n in monomial:
                 one_name = _names[x]
-                if one_name.integral is not None:
+                members = one_name.least
+                if members is not None:
+                    one = min((of(member) for member in members), key=lambda q: q.value)
+                elif one_name.integral is not None:
                     one = of(one_name.integral.value)
                 elif one_name.exp is not None:
                     one = exp(of(one_name.exp))
@@ -1990,6 +2081,7 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
             *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below)))
         )
         if name.square is None
+        and name.least is None
         and name.integral is None
         and name.exp is None
         and name.log is None
@@ -2122,6 +2214,13 @@ def _spoken(case: _Case) -> str:
 
 
 # --- What a program uses. ---
+
+
+def unknown_like(name: str, like: Unknown) -> Unknown:
+    """An unknown with no value chosen, and the dimension of `like`: for words that make state."""
+    cases = _now.cases
+    made = cases.name(name, like.dimension, None) if cases else _named(name, like.dimension, None)
+    return Unknown({((made.number, 1),): Fraction(1)}, {}, like.dimension)
 
 
 def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
@@ -2610,7 +2709,7 @@ def _help_from(using: Sequence[object], caller: CodeType) -> list[Polynomial]:
 def _alone(one: Unknown) -> _Name | None:
     """The name, if this is a single unknown and nothing else."""
     names = _names_in(one.top)
-    if len(names) != 1 or names[0].square or one.below:
+    if len(names) != 1 or names[0].square or names[0].least is not None or one.below:
         return None
     return names[0] if dict(one.top) == {((names[0].number, 1),): Fraction(1)} else None
 
@@ -2891,6 +2990,69 @@ def integral(
         )
     found = _integrals[key]
     return Unknown({((found.number, 1),): Fraction(1)}, {}, formula.dimension)
+
+
+_leasts: dict[tuple[object, ...], _Name] = {}
+
+
+def _members(members: tuple[object, ...], word: str) -> list[Unknown]:
+    """The formulas to take the least or the greatest of: given one by one, or as one list."""
+    if len(members) == 1 and isinstance(members[0], list | tuple | set | frozenset):
+        members = tuple(members[0])
+    if not members:
+        raise ChemError(f"{word} of no numbers is nothing: a set has to have a member")
+    formulas = [_formula(one) for one in members]
+    found = [one for one in formulas if one is not None]
+    if len(found) != len(formulas):
+        raise ChemError(f"{word} takes formulas, such as unknowns and numbers")
+    for one in found:
+        if not _is_plain(one):
+            raise ChemError(
+                f"{word} takes polynomials in unknowns, with no root, fraction, integral, "
+                f"or another {word}, and not {one}"
+            )
+    units = {one.dimension for one in found if not _is_plain_zero(one)}
+    if len(units) > 1:
+        raise ChemError(f"{word} takes numbers with one unit, and these have several")
+    return found
+
+
+def least(*members: object) -> Unknown:
+    """The least of some formulas: one of them, and not above any of them.
+
+    The members are given one by one, `least(a, b, c)`, or as one list, `least([a, b, c])`. They
+    are polynomials in unknowns with one unit, and there is at least one. The least is a number
+    that is in every case one of them and not above any, and what is known of it is only this:
+
+        least(a, b) <= a,    least(a, b) <= b,    (a - least(a, b)) * (b - least(a, b)) == 0.
+
+    The product is 0 where the least is one of the members. So the least is attained at a member,
+    and bounds every member from below. A claim that rests on more than that has to be shown from
+    these. It has no rate, so it is only for claims about numbers, and it cannot be put in for
+    another name or used by another theorem yet.
+    """
+    forms = _members(members, "least")
+    unit = next((one.dimension for one in forms if not _is_plain_zero(one)), _PLAIN)
+    tops = {_key(one.top): one.top for one in forms}
+    chosen = tuple(top for _, top in sorted(tops.items(), key=lambda pair: sorted(pair[0])))
+    if len(chosen) == 1:
+        return Unknown(chosen[0], {}, unit)
+    key = tuple(_key(top) for top in chosen)
+    if key not in _leasts:
+        text = ", ".join(_text(top) for top in chosen)
+        _leasts[key] = _named(f"least({text})", unit, least=chosen)
+    found = _leasts[key]
+    return Unknown({((found.number, 1),): Fraction(1)}, {}, unit)
+
+
+def greatest(*members: object) -> Unknown:
+    """The greatest of some formulas: one of them, and not below any of them.
+
+    It is minus the least of their negatives, so it is attained at a member, and it bounds every
+    member from above. It is for claims about numbers, as the least is.
+    """
+    forms = _members(members, "greatest")
+    return -least([-one for one in forms])
 
 
 @dataclass(frozen=True, eq=False)
@@ -4052,6 +4214,7 @@ def _large_from_some_n(
         if value.below or any(
             name.square is not None
             or name.inverse is not None
+            or name.least is not None
             or name.exp is not None
             or name.log is not None
             for name in names
@@ -4282,6 +4445,11 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
             f"theorem '{placed.of.name}' holds after any number of steps, and not for every "
             "number. Use it in `repeats` with the same steps, as in repeats(..., using=[it])"
         )
+    if not numbers and all(one.rule == "encloses" for one in about):
+        raise ChemError(
+            f"theorem '{placed.of.name}' encloses one motion from one start, and nothing builds "
+            "on it yet: it can only be read as it is"
+        )
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
@@ -4446,6 +4614,20 @@ def repeats(
     What it keeps holds in each of them, as long as its `each` held at every step before, and that
     is shown here at each step from what holds then.
     """
+    return _repeats(sys._getframe(1).f_code, steps, start, keeps, new, each, using, example)
+
+
+def _repeats(
+    caller: CodeType,
+    steps: Sequence[object],
+    start: Sequence[object],
+    keeps: Sequence[object],
+    new: Sequence[object] = (),
+    each: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """`repeats`, for the theorem whose code is `caller`, so that words built on it can use it."""
     after = _pairs(steps, "steps")
     first = _pairs(start, "start")
     fresh = _fresh(new, after)
@@ -4478,7 +4660,6 @@ def repeats(
                     f"{name.text} is another number at each step, so it cannot be in `start` or "
                     "`keeps`"
                 )
-    caller = sys._getframe(1).f_code
     earlier, using = _inductions(using, first, after, fresh, caller)
     assumed = [f"'{claim}'" for claim in true]
     assumed += [f"'{name.text} > {name.above}'" for name in fresh if name.above is not None]
@@ -4593,7 +4774,10 @@ def _misfit(
     formulas += [claim.of for claim in (*shown.given, *shown.always, *shown.throughout)]
     for formula in formulas:
         if formula.below or any(
-            name.square is not None or name.exp is not None or name.log is not None
+            name.square is not None
+            or name.least is not None
+            or name.exp is not None
+            or name.log is not None
             for name in _all_names_in(formula.top)
         ):
             return f"'{formula}' has a root or divides by an unknown, which is not yet allowed"
@@ -4678,8 +4862,8 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
     if not _mentions(formula, by):
         return formula
     names = _all_names_in(formula.top, *(key.base for key in formula.below))
-    if any(name.integral is not None for name in names):
-        raise ChemError("an integral cannot be put in for another name yet")
+    if any(name.integral is not None or name.least is not None for name in names):
+        raise ChemError("an integral or a least cannot be put in for another name yet")
     if any(name.exp is not None or name.log is not None for name in names):
         raise ChemError("e to a power, or a log, cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
