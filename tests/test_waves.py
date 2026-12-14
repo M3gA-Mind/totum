@@ -738,3 +738,55 @@ def test_a_repeat_refuses_to_place_a_wave_angle_at_the_start() -> None:
     )
     assert not result.ok
     assert "`start` cannot put a formula in for u" in result.problems[0].message
+
+
+def _rate_only_source_and_identity() -> str:
+    return (
+        'u, v = angle("u"), angle("v")\n'
+        "s, c = sin(u), cos(u)\n"
+        "sv, cv = sin(v), cos(v)\n"
+        'x = unknown("x")\n'
+        "\n"
+        "@theorem\n"
+        "def source():\n"
+        "    return lasts([(x, s), (u, 1)], always=[], never_falls=[x - x >= 0],\n"
+        "                 example=[u == 0, x == 0])\n"
+    )
+
+
+def test_a_joined_theorem_refuses_a_wave_that_is_only_in_its_rates() -> None:
+    result = check(
+        "from chemlean import *\n" + _rate_only_source_and_identity() + "\n"
+        "@theorem\n"
+        "def uses():\n"
+        "    return joined([source.where([(u, v)])], [(x, sv), (v, 1)],\n"
+        "                  always=[x - x >= 0], example=[v == 0, x == 0])\n",
+        "waves.chem.py",
+    )
+    assert not result.ok
+    assert "angle of a wave" in result.problems[0].message
+
+
+def test_a_joined_through_another_joined_refuses_a_rate_only_wave_angle() -> None:
+    source = _rate_only_source_and_identity()
+    inner = (
+        "\n"
+        "@theorem\n"
+        "def inner():\n"
+        "    return joined([source.where([(u, u)])], [(x, s), (u, 1)],\n"
+        "                  always=[x - x >= 0], example=[u == 0, x == 0])\n"
+    )
+    identity = check("from chemlean import *\n" + source + inner, "waves.chem.py")
+    assert identity.ok, identity.problems
+    data = written(source + inner)
+    assert not certificates.check(data).problems
+    outer = (
+        "\n"
+        "@theorem\n"
+        "def outer():\n"
+        "    return joined([inner.where([(u, v)])], [(x, sv), (v, 1)],\n"
+        "                  always=[x - x >= 0], example=[v == 0, x == 0])\n"
+    )
+    result = check("from chemlean import *\n" + source + inner + outer, "waves.chem.py")
+    assert not result.ok
+    assert "angle of a wave" in result.problems[0].message
