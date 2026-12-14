@@ -4,9 +4,15 @@ A polynomial maps each product of powers to its coefficient. The names in it are
 what those stand for is the business of `prover.py`.
 """
 
+import sys
+from array import array
 from collections.abc import Mapping
+from dataclasses import dataclass, replace
 from fractions import Fraction
+from functools import partial
+from itertools import compress
 from math import gcd, lcm
+from operator import lt
 
 Monomial = tuple[tuple[int, int], ...]
 """The power of each name, in the order of the names. No power is zero."""
@@ -102,41 +108,48 @@ def solve_nonnegative(
     if set(target) - set().union(*columns):
         return None
     width = len(columns)
-    table: list[list[int]] = []
+    offset = _offset(width + 1)
+    table: list[_Row] = []
     total = [Fraction(0)] * (width + 1)
     for row in rows:
         goal = target.get(row, Fraction(0))
         sign = -1 if goal < 0 else 1
         exact = [sign * column.get(row, Fraction(0)) for column in columns] + [sign * goal]
         total = [sum_ + number for sum_, number in zip(total, exact, strict=True)]
-        table.append(_whole(exact))
+        table.append(_row(_whole(exact), offset))
     # Each row starts with a column of its own, which is not written down. Those have to go.
     basis = [width + i for i in range(len(rows))]
-    gains = _whole(total)
+    gains = _row(_whole(total), offset)
 
     def pivot(at: int, entering: int) -> None:
         nonlocal gains
-        row = table[at]
+        # The row is taken out of many lines, so its bound is made as small as it can be first.
+        row = table[at] = replace(table[at], bound=_largest(table[at].numbers))
+        share = row.numbers[entering]
         for i, line in enumerate(table):
-            if i != at and line[entering]:
-                table[i] = _without(line, row, entering)
-        if gains[entering]:
-            gains = _without(gains, row, entering)
+            by = line.numbers[entering]
+            if i != at and by:
+                table[i] = _without(line, row, share, by, offset)
+        if gains.numbers[entering]:
+            gains = _without(gains, row, share, gains.numbers[entering], offset)
         basis[at] = entering
 
     def improve() -> None:
         """Raise the total gain as far as it goes."""
         while True:
-            entering = next((j for j in range(width) if gains[j] > 0), None)
+            # The first column that gains, in order: the rule of Bland.
+            entering = next(compress(range(width), map(_above_zero, gains.numbers)), None)
             if entering is None:
                 return
             at = -1
-            for i, line in enumerate(table):
+            for i, row in enumerate(table):
+                line = row.numbers
                 if line[entering] <= 0:
                     continue
                 if at >= 0:
                     # The row gives way first for which line[-1] / line[entering] is the least.
-                    here, there = line[-1] * table[at][entering], table[at][-1] * line[entering]
+                    best = table[at].numbers
+                    here, there = line[-1] * best[entering], best[-1] * line[entering]
                     if here > there or (here == there and basis[i] > basis[at]):
                         continue
                 at = i
@@ -145,29 +158,35 @@ def solve_nonnegative(
             pivot(at, entering)
 
     improve()
-    if any(b >= width and line[-1] for b, line in zip(basis, table, strict=True)):
+    if any(b >= width and left.numbers[-1] for b, left in zip(basis, table, strict=True)):
         return None
-    gains = [0] * (width + 1)
+    gains = _row([0] * (width + 1), offset)
     for i in range(len(basis)):
         if basis[i] >= width:
-            entering = next((j for j in range(width) if table[i][j] and j not in basis), None)
+            line = table[i].numbers
+            entering = next((j for j in range(width) if line[j] and j not in basis), None)
             if entering is not None:
-                if table[i][entering] < 0:  # The row says that nothing is nothing, either way.
-                    table[i] = [-number for number in table[i]]
+                if line[entering] < 0:  # The row says that nothing is nothing, either way.
+                    table[i] = _negated(table[i])
                 pivot(i, entering)
     kept = [i for i, b in enumerate(basis) if b < width]  # The rest say that nothing is nothing.
     table[:], basis[:] = [table[i] for i in kept], [basis[i] for i in kept]
     if any(preferred):
         wanted = [Fraction(int(p)) for p in preferred] + [Fraction(0)]
-        for b, line in zip(basis, table, strict=True):
+        for b, kept_row in zip(basis, table, strict=True):
             if preferred[b]:
+                line = kept_row.numbers
                 wanted = [w - Fraction(x, line[b]) for w, x in zip(wanted, line, strict=True)]
-        gains = _whole(wanted)
+        gains = _row(_whole(wanted), offset)
         improve()
     found = [Fraction(0)] * width
-    for b, line in zip(basis, table, strict=True):
-        found[b] = Fraction(line[-1], line[b])
+    for b, kept_row in zip(basis, table, strict=True):
+        found[b] = Fraction(kept_row.numbers[-1], kept_row.numbers[b])
     return found
+
+
+_above_zero = partial(lt, 0)
+"""Whether a number is above zero."""
 
 
 def _whole(line: list[Fraction]) -> list[int]:
@@ -176,15 +195,94 @@ def _whole(line: list[Fraction]) -> list[int]:
     return _lowest([number.numerator * (by // number.denominator) for number in line])
 
 
-def _without(line: list[int], row: list[int], column: int) -> list[int]:
-    """The line with as much of the row taken out as leaves nothing of it in one column.
-
-    It is times `row[column]`, which is above zero, so it still stands for the same line.
-    """
-    share, by = row[column], line[column]
-    return _lowest([share * x - by * y if y else share * x for x, y in zip(line, row, strict=True)])
-
-
 def _lowest(line: list[int]) -> list[int]:
+    """The same row with no common factor, so the one row of whole numbers that it stands for."""
     shared = gcd(*line)
     return [number // shared for number in line] if shared > 1 else line
+
+
+# Most of the time goes into taking one row of the table out of another, entry by entry. So a row
+# is also kept as one long whole number, in which each entry has a slot of `_SLOT` bits: the row is
+# the sum of each entry times its own power of two. Taking one row out of another is then two
+# products and a difference of whole numbers, which Python works out in C, and not a step of Python
+# for each entry. The entries are read back all at once, through an `array`. This is exact while no
+# entry is `_HALF` or further from zero, so each row carries a bound to show that it is not.
+_SLOT = 8 * array("q").itemsize
+_HALF = 1 << (_SLOT - 1)
+
+
+@dataclass(frozen=True, slots=True)
+class _Row:
+    """A row of the table in whole numbers with no common factor.
+
+    `packed` is the same row as one whole number, or `None` if an entry does not fit in a slot.
+    No entry is further from zero than `bound`.
+    """
+
+    numbers: list[int]
+    packed: int | None
+    bound: int
+
+
+def _largest(numbers: list[int]) -> int:
+    """How far from zero the entry furthest from it is."""
+    return max(max(numbers), -min(numbers))
+
+
+def _offset(size: int) -> int:
+    """`_HALF` in each of `size` slots."""
+    return int.from_bytes(_HALF.to_bytes(_SLOT // 8, sys.byteorder) * size, sys.byteorder)
+
+
+def _row(numbers: list[int], offset: int) -> _Row:
+    """A row of whole numbers with no common factor, packed if every entry fits in a slot."""
+    bound = _largest(numbers)
+    if bound >= _HALF:
+        return _Row(numbers, None, bound)
+    # Each slot holds its entry in two's complement. With the top bit turned over, it holds the
+    # entry plus `_HALF` instead, which is between 0 and `2 * _HALF`, so slots do not overlap.
+    raised = int.from_bytes(array("q", numbers).tobytes(), sys.byteorder) ^ offset
+    return _Row(numbers, raised - offset, bound)
+
+
+def _unpacked(packed: int, offset: int, size: int) -> list[int]:
+    """The entries of a packed row, each of which is less than `_HALF` from zero."""
+    raised = (packed + offset) ^ offset  # The way back from `_row`.
+    return array("q", raised.to_bytes(size * _SLOT // 8, sys.byteorder)).tolist()
+
+
+def _negated(row: _Row) -> _Row:
+    """The row times minus one."""
+    packed = None if row.packed is None else -row.packed
+    return _Row([-number for number in row.numbers], packed, row.bound)
+
+
+def _without(line: _Row, row: _Row, share: int, by: int, offset: int) -> _Row:
+    """The line with as much of the row taken out as leaves nothing of it in one column.
+
+    `share` is the entry of the row in that column, which is above zero, and `by` is that of the
+    line. The answer is `share * line - by * row`, which still stands for the same line, with no
+    common factor. What `share` and `by` have in common divides every entry, so it is taken out of
+    them first. No entry is further from zero than `share * line.bound + |by| * row.bound`, so if
+    that is below `_HALF`, the packed rows give the answer. A bound grows looser as rows are taken
+    out of each other, so when it is too large, the true one is worked out before giving up.
+    """
+    shared = gcd(share, by)
+    if shared > 1:
+        share, by = share // shared, by // shared
+    bound = share * line.bound + abs(by) * row.bound
+    if bound >= _HALF:
+        bound = share * _largest(line.numbers) + abs(by) * row.bound
+    if bound >= _HALF or line.packed is None or row.packed is None:
+        numbers = [share * x - by * y for x, y in zip(line.numbers, row.numbers, strict=True)]
+        return _row(_lowest(numbers), offset)
+    packed = (line.packed if share == 1 else share * line.packed) - by * row.packed
+    size = len(line.numbers)
+    numbers = _unpacked(packed, offset, size)
+    common = gcd(*numbers)
+    if common > 1:
+        # Each entry is a multiple of `common`, so the packed row is too, slot by slot.
+        packed //= common
+        numbers = _unpacked(packed, offset, size)
+        bound //= common
+    return _Row(numbers, packed, bound)

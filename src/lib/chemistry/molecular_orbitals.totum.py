@@ -16,6 +16,7 @@ Lengths are in Bohr radii and energies in hartrees.
 from collections.abc import Iterable as _Iterable
 from functools import lru_cache as _remembered
 from itertools import compress as _compress
+from math import sumprod as _sumprod
 from operator import itemgetter as _itemgetter
 
 _atoms = use("many_electrons")
@@ -397,9 +398,7 @@ class Molecule:
         times the weight of function j.
         """
         columns = [[shape[i] for shape in shapes] for i in range(self.integrals.count)]
-        return [
-            [sum(map(int.__mul__, x, y, strict=True)) >> _BITS for y in columns] for x in columns
-        ]
+        return [[_sumprod(x, y) >> _BITS for y in columns] for x in columns]
 
     def _sides(self):
         """The functions in groups that never mix, as a plane through all nuclei tells them apart.
@@ -440,10 +439,7 @@ class Molecule:
         # The push of the whole cloud of electrons on each pair of functions,
         # which every electron feels, whatever its spin.
         among, amounts = _itemgetter(*flat, 0), [*flat.values(), 0]
-        push = {
-            place: sum(map(int.__mul__, among(table.pushes[place]), amounts, strict=True)) >> _BITS
-            for place in flat
-        }
+        push = {place: _sumprod(among(table.pushes[place]), amounts) >> _BITS for place in flat}
 
         # One more place than needed, so that the getter always returns a list. It is not used.
         spots = [[_itemgetter(*(row[k] for k in some), 0) for row in table.pair] for some in alike]
@@ -599,7 +595,7 @@ _FAR = _ONE // 100  # With more hartrees than this to gain, the search is far fr
 def _product(a, b):
     """The product of two tables, as matrices, in steps of 2^-128."""
     columns = list(zip(*b, strict=True))
-    return [[sum(map(int.__mul__, x, y, strict=True)) >> _BITS for y in columns] for x in a]
+    return [[_sumprod(x, y) >> _BITS for y in columns] for x in a]
 
 
 def _less(a, b):
@@ -609,13 +605,13 @@ def _less(a, b):
 
 def _overlap(a, b):
     """The sum of the products of all entries."""
-    return sum(sum(map(int.__mul__, x, y, strict=True)) for x, y in zip(a, b, strict=True)) >> _BITS
+    return sum(map(_sumprod, a, b, strict=True)) >> _BITS
 
 
 def _together(shares, tables):
     """A mixture of tables."""
     return [
-        [sum(map(int.__mul__, shares, xs, strict=True)) >> _BITS for xs in zip(*rows, strict=True)]
+        [_sumprod(shares, xs) >> _BITS for xs in zip(*rows, strict=True)]
         for rows in zip(*tables, strict=True)
     ]
 
