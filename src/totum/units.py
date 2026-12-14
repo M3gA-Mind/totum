@@ -691,7 +691,12 @@ def parse_unit(text: str) -> Quantity:
 
 
 def quantity(text: str) -> Quantity:
-    """Write an exact number with its unit, such as `quantity("8.314 J/mol/K")`."""
+    """Write an exact number with its unit, such as `quantity("8.314 J/mol/K")`.
+
+    The text is a decimal or a fraction, then a unit made of names, `*`, `/`, and `^` powers. The
+    number is exact, with no error. For a number that was measured, use `measured`, which needs
+    its source. It raises `ChemError` if the text cannot be read, and for a unit it does not know.
+    """
     match = _QUANTITY.fullmatch(text)
     if match is None:
         raise ChemError(f"cannot read '{text}' as a number with a unit")
