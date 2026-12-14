@@ -906,3 +906,17 @@ def test_every_proof_field_of_a_link_is_read_for_wave_angles(field: str) -> None
     assert number in angles
     with pytest.raises(ChemError, match="angle of a wave"):
         _refuse_wave_placement({number: v}, angles, "where")
+
+
+def test_a_raw_monomial_reads_a_wave_hidden_by_two_roots() -> None:
+    """A root can hide a wave two deep, and a raw polynomial key still has to find it."""
+    u = angle("u")
+    wave = cast(Unknown, sin(u))
+    number = next(iter(u.top))[0][0]
+    first = cast(Unknown, sqrt(wave**2 + 1))
+    second = cast(Unknown, sqrt(first))
+    deeper = next(iter(second.top))[0][0]
+    assert number not in _wave_angles_in({((deeper, 1),): Fraction(1)})
+    assert number in _wave_angles_in(
+        {((deeper, 1),): Fraction(1)}
+    ) or number in _wave_angles_in_terms((((deeper, 1),),))  # type: ignore[name-defined]
