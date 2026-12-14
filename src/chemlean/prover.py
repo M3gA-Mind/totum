@@ -3766,34 +3766,6 @@ def _all_that_fit(
     return found
 
 
-def _formulas_in_shown(shown: Shown) -> list[Unknown]:
-    """Every formula that a shown statement says: claims, rates, counts, steps, and events."""
-    formulas = [
-        claim.of
-        for claim in (
-            *shown.given,
-            *shown.always,
-            *shown.start,
-            *shown.throughout,
-            *shown.goal,
-            *shown.each,
-            *shown.large,
-        )
-    ]
-    if shown.on is not None:
-        formulas.append(shown.on.of)
-    formulas += [*(shown.rates or {}).values(), *shown.limits.values()]
-    if shown.counts is not None:
-        formulas += shown.counts
-    if shown.steps is not None:
-        formulas += [*shown.steps.first.values(), *shown.steps.after.values()]
-    if shown.settling is not None:
-        formulas.append(shown.settling.bound)
-    for jump in shown.events:
-        formulas += [*jump.steps.values(), *(claim.of for claim in jump.when)]
-    return formulas
-
-
 def _check_placement(placed: Placed, shown: Shown) -> None:
     """Refuse to put a formula in for what is not a free number.
 
@@ -3801,18 +3773,12 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
     Neither is an angle whose wave the statement uses, as putting a number in for it would make a
     wave stand for one that it was not shown of.
     """
-    formulas = _formulas_in_shown(shown)
-    pending = list(shown.links)
-    while pending:
-        link = pending.pop()
-        formulas += _formulas_in_shown(link.shown)
-        formulas += [*(claim.of for claim in (*link.always, *link.goal, *link.known))]
-        pending += link.shown.links
+    angles = _wave_angles_in(shown)
     for number in placed.by:
         name = _names[number]
         if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
             raise ChemError(f"cannot put a formula in for {name.text}: it is not a free number")
-    _refuse_wave_placement(placed.by, formulas, "where")
+    _refuse_wave_placement(placed.by, angles, "where")
 
 
 def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
