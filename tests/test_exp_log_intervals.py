@@ -26,7 +26,7 @@ LAWS |= {"log_bound"}
 
 
 def results(body: str) -> Any:
-    return check(dedent(HEAD) + dedent(body), "exp_log_intervals.chem.py")
+    return check(dedent(HEAD) + dedent(body), "exp_log_intervals.totum.py")
 
 
 def written(body: str) -> dict[str, Any]:

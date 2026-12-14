@@ -14,7 +14,8 @@
   never above where it was dropped, through every flight and every bounce, that no reactant of a reaction
   runs out, nor does a cup of coffee cool past the room, that the speed of a sliding puck settles at some
   number, how far two nearby motions drift apart (Gronwall's inequality), definite integrals from an
-  exhibited antiderivative, e to a power and the log of an unknown (the log only where it is above zero), a half-life with the exact log of 2, a power that is not a whole number, long proofs whose steps are checked to fit
+  exhibited antiderivative (also with e to a power, and with a log, a division, or a root between ends where
+  each has a value), e to a power and the log of an unknown (the log only where it is above zero), a half-life with the exact log of 2, a power that is not a whole number, long proofs whose steps are checked to fit
   together, and proofs that [take cases](docs/specs/cases.md) at an `if`. The search for a proof [uses signs, what
   is given as equal or as not zero, and squares of sums](docs/specs/every-case.md#what-the-search-finds). Each
   proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover
@@ -80,6 +81,8 @@
   from the raw file of 23andMe or AncestryDNA, never showing a genotype
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
   one base does, amino acids and the mass of a protein, and when two strands of DNA melt
+- a person's genome, from the raw file of 23andMe or AncestryDNA, read against five cited variants
+  with a measured effect on a molecule each; never health
 
 ## Next
 

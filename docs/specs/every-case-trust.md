@@ -94,6 +94,8 @@ the number is, and is not listed, but for a number that is new at each step.
   bounded only through the three orders of its ends, given as facts.
 - The mean value theorem and Taylor bounds are for polynomials, waves, roots, and quotients, as an inequality, with
   no strict form. See [intervals](intervals.md).
+- An [`integral`](integrals.md#a-log-a-division-or-a-root) with a log, a division, or a root has its value only
+  between ends in a known order, where each of them is shown to have a value. It takes no end at infinity.
 - Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
 - The search stops at products of two given things, and at squares that completing the square finds.
 - `joined` takes theorems about one motion, or about numbers. It does not take what `repeats` showed, so joining a

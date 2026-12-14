@@ -1,6 +1,4 @@
-"""A simple, agent-friendly programming language to understand our world.
-
-Specialized for chemistry, physics, and quantum mechanics.
+"""A simple programming language to understand our entire world, with the laws of nature built in.
 
 Programs are `*.totum.py` files that start with `from totum import *`.
 

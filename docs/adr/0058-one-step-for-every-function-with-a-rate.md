@@ -95,6 +95,7 @@ Nothing is taken from the prover. If it writes an end, a rate, or a value that i
 
 - The strict form, as before: `f' > 0` and `start < end` give `f(end) > f(start)`.
 - A power with an unknown above, `x ** k`, as `exp(k log(x))` for `x > 0`. Its laws would follow from this step.
-- An integral with e in it. `integral` takes an antiderivative with waves, and not with e.
+- An integral with e in it. `integral` takes an antiderivative with waves, and not with e. Done in
+  [ADR 60](0060-integrals-of-e-logs-division-and-roots.md), with logs, division, and roots.
 - The exact log of a number as a word. At an end it is an atom already, such as `log(2)`.
 - A word for bounds from a kept quantity, which would write the tangent of a log for you.

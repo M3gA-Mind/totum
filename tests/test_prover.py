@@ -1262,14 +1262,20 @@ def test_the_ends_of_an_integral_do_not_change() -> None:
         integral(u, [(u, 1), (st, 1)], by=u, start=0, end=st)
 
 
-def test_an_integral_is_only_of_plain_polynomials() -> None:
+def test_an_integral_takes_a_fraction_or_a_root_only_between_ends_that_give_it_a_value() -> None:
     u = unknown("u")
-    with given(u > 0), pytest.raises(ChemError, match="no root, fraction"):
-        integral(1 / u, [(u, 1)], by=u, start=1, end=2)
-    with given(u >= 0), pytest.raises(ChemError, match="no root, fraction"):
+    with given(u > 0):
+        assert integral(1 / u, [(u, 1)], by=u, start=1, end=2) == exact("-1/2")
+    with given(u >= 0), pytest.raises(ChemError, match="a value at every point between its ends"):
         integral(sqrt(u), [(u, 1)], by=u, start=0, end=1)
-    for fixed in (sin(angle("theta")), pi_angle, integer("k")):
-        with pytest.raises(ChemError, match="polynomial in unknowns"):
+
+
+def test_an_integral_takes_no_exact_angle_or_whole_number() -> None:
+    u = unknown("u")
+    with pytest.raises(ChemError, match="polynomial in unknowns"):
+        integral(sin(angle("theta")) * u, [(u, 1)], by=u, start=0, end=1)
+    for fixed in (pi_angle, integer("k")):
+        with pytest.raises(ChemError, match="whole number, or exact angle"):
             integral(fixed * u, [(u, 1)], by=u, start=0, end=1)
 
 
