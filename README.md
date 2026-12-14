@@ -87,7 +87,8 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.11 or later environment
 ```
 
-It has no other dependencies. Give it a file or a folder:
+It has no other dependencies. Totum used to be called Chemlean; for an older program, write
+`from totum import *` in place of `from chemlean import *`. Give it a file or a folder:
 
 ```sh
 totum burn.chem.py
