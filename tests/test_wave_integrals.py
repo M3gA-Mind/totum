@@ -144,3 +144,226 @@ def it():
     endpoint = integral_atom["at_to"][0][1]
     assert any(atom.get("sin") == endpoint for atom in atoms[:n])
     assert all("integral" not in atom for atom in atoms[:n])
+    assert "value" not in integral_atom
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda t, a: sin(a),
+        lambda t, a: sin(2 * t),
+        lambda t, a: sin(t + a),
+        lambda t, a: sin(sin(t)),
+        lambda t, a: t * sin(a),
+    ],
+)
+def test_prover_refuses_waves_outside_the_exact_parameter_angle(
+    make: Callable[[Any, Any], Any],
+) -> None:
+    t, a = angle("t"), angle("a")
+    with pytest.raises(ChemError, match="wave integral antiderivative"):
+        integral(make(t, a), [(t, 1)], by=t, start=0, end=a)
+
+
+def test_prover_wave_integrals_refuse_compound_terms_and_hidden_wave_ends() -> None:
+    t, a = angle("t"), angle("a")
+    with given(t > 0):
+        for antiderivative in (sin(t) + sqrt(t), sin(t) + 1 / t):
+            with pytest.raises(ChemError, match="wave integral antiderivative"):
+                integral(antiderivative, [(t, 1)], by=t, start=1, end=2)
+    inner = integral(t, [(t, 1)], by=t, start=0, end=1)
+    with pytest.raises(ChemError, match="wave integral antiderivative"):
+        integral(sin(t) + inner, [(t, 1)], by=t, start=0, end=1)
+    with pytest.raises(ChemError, match="end of a wave integral"):
+        integral(sin(t), [(t, 1)], by=t, start=0, end=sin(a))
+
+
+def test_prover_wave_integrals_require_exactly_the_parameter_rate() -> None:
+    t, v = angle("t"), angle("v")
+    bad_rates = [
+        [],
+        [(t, 2)],
+        [(t, 1), (t, 1)],
+        [(t, 1), (v, 1)],
+        [(t, 1), (v, 0)],
+        [(t, 1), (sin(t), 1)],
+    ]
+    for rates in bad_rates:
+        with pytest.raises(ChemError):
+            integral(sin(t), rates, by=t, start=0, end=1)
+
+
+def _symbolic_sine_certificate() -> dict[str, Any]:
+    return _written(
+        """
+t, a = angle("t"), angle("a")
+area = integral(sin(t), [(t, 1)], by=t, start=0, end=a)
+
+@theorem
+def it():
+    return show(area == sin(a))
+"""
+    )
+
+
+def _whole_turn_certificate() -> dict[str, Any]:
+    return _written(
+        """
+t, k = angle("t"), integer("k")
+area = integral(sin(t), [(t, 1)], by=t, start=0, end=whole_turn(k))
+
+@theorem
+def it():
+    return show(area == 0)
+"""
+    )
+
+
+def _parts(data: dict[str, Any]) -> tuple[dict[str, Any], int, dict[str, Any]]:
+    [statement] = data["statements"]
+    n, one = next((n, atom) for n, atom in enumerate(statement["atoms"]) if "integral" in atom)
+    return statement, n, one["integral"]
+
+
+def _atom(number: int) -> list[Any]:
+    return [["1", [[number, 1]]]]
+
+
+def _why(data: dict[str, Any]) -> str:
+    problems = certificates.check(data).problems
+    assert problems, "the forged certificate was accepted"
+    return problems[0]
+
+
+def test_checker_recomputes_a_changed_symbolic_end_instead_of_keeping_its_value() -> None:
+    data = _symbolic_sine_certificate()
+    statement, n, one = _parts(data)
+    one["at_to"][0][1] = []
+    atoms = certificates._read_atoms(statement["atoms"])
+    assert atoms[n].value == {}
+    assert _why(data)
+
+
+def test_checker_refuses_auxiliary_wave_values_at_an_integral_end() -> None:
+    data = _symbolic_sine_certificate()
+    statement, n, one = _parts(data)
+    endpoint = one["at_to"][0][1]
+    wave = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("sin") == endpoint)
+    one["at_to"].append([wave, endpoint])
+    assert "an end names the value of something else" in _why(data)
+
+
+@pytest.mark.parametrize("forgery", ["missing", "swapped", "old_angle"])
+def test_checker_requires_the_genuine_symbolic_endpoint_wave(forgery: str) -> None:
+    data = _symbolic_sine_certificate()
+    statement, n, one = _parts(data)
+    endpoint = one["at_to"][0][1]
+    wave = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("sin") == endpoint)
+    if forgery == "missing":
+        del statement["atoms"][wave]
+    elif forgery == "swapped":
+        statement["atoms"][wave] = {"cos": endpoint}
+    else:
+        statement["atoms"][wave] = {"sin": _atom(one["by"])}
+    assert "no genuine wave atom" in _why(data)
+
+
+@pytest.mark.parametrize("angle_kind", ["other", "scaled", "shifted", "nested"])
+def test_checker_refuses_an_antiderivative_wave_at_another_angle(angle_kind: str) -> None:
+    data = _symbolic_sine_certificate()
+    statement, n, one = _parts(data)
+    by = one["by"]
+    endpoint = one["at_to"][0][1]
+    a = endpoint[0][1][0][0]
+    sine = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("sin") == _atom(by))
+    cosine = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("cos") == _atom(by))
+    angles = {
+        "other": _atom(a),
+        "scaled": [["2", [[by, 1]]]],
+        "shifted": [["1", [[by, 1]]], ["1", [[a, 1]]]],
+        "nested": _atom(cosine),
+    }
+    statement["atoms"][sine] = {"sin": angles[angle_kind]}
+    assert "only a polynomial in t, sin(t), cos(t)" in _why(data)
+
+
+def test_checker_refuses_a_wrong_integrand_or_a_missing_wave_partner() -> None:
+    for forgery in ("integrand", "partner"):
+        data = _symbolic_sine_certificate()
+        statement, n, one = _parts(data)
+        if forgery == "integrand":
+            one["of"] = one["antiderivative"]
+            assert "does not change at the integrand" in _why(data)
+        else:
+            cosine = next(
+                i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("cos") == _atom(one["by"])
+            )
+            statement["atoms"][cosine] = {"name": "not the cosine"}
+            assert "change of a wave needs the other one" in _why(data)
+
+
+@pytest.mark.parametrize("forgery", ["missing", "doubled", "wave", "changing", "extra_zero"])
+def test_checker_refuses_every_rate_map_except_exactly_parameter_rate_one(forgery: str) -> None:
+    data = _symbolic_sine_certificate()
+    statement, n, one = _parts(data)
+    by = one["by"]
+    if forgery == "missing":
+        one["rates"] = []
+    elif forgery == "doubled":
+        one["rates"].append([by, [["1", []]]])
+    elif forgery == "wave":
+        sine = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("sin") == _atom(by))
+        one["rates"].append([sine, [["1", []]]])
+    else:
+        a = one["at_to"][0][1][0][1][0][0]
+        one["rates"].append([a, [["0" if forgery == "extra_zero" else "1", []]]])
+    assert _why(data)
+
+
+@pytest.mark.parametrize("kind", ["root", "inverse", "integral"])
+def test_checker_refuses_compound_atoms_in_a_wave_antiderivative(kind: str) -> None:
+    data = _symbolic_sine_certificate()
+    statement, n, one = _parts(data)
+    by = one["by"]
+    sine = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("sin") == _atom(by))
+    endpoint = one["at_to"][0][1]
+    extra = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("sin") == endpoint)
+    if kind == "integral":
+        statement["atoms"][extra] = {
+            "integral": {
+                "of": [["1", []]],
+                "by": by,
+                "antiderivative": _atom(by),
+                "rates": [[by, [["1", []]]]],
+                "at_from": [[by, []]],
+                "at_to": [[by, []]],
+            }
+        }
+    else:
+        statement["atoms"][extra] = {kind: _atom(by)}
+    one["antiderivative"] = [["1", [[sine, 1]]], ["1", [[extra, 1]]]]
+    assert "only a polynomial in t, sin(t), cos(t)" in _why(data)
+
+
+def test_checker_refuses_a_hidden_wave_endpoint() -> None:
+    data = _symbolic_sine_certificate()
+    statement, n, one = _parts(data)
+    endpoint = one["at_to"][0][1]
+    wave = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("sin") == endpoint)
+    one["at_to"][0][1] = _atom(wave)
+    assert "wave integral end" in _why(data)
+
+
+@pytest.mark.parametrize("count", ["fraction", "unknown", "doubled_whole"])
+def test_checker_refuses_malformed_or_indirect_whole_turn_endpoints(count: str) -> None:
+    data = _whole_turn_certificate()
+    statement, n, one = _parts(data)
+    turn = next(i for i, atom in enumerate(statement["atoms"][:n]) if "whole_turn" in atom)
+    whole = next(i for i, atom in enumerate(statement["atoms"][:n]) if "whole" in atom)
+    if count == "fraction":
+        statement["atoms"][turn] = {"whole_turn": [["1/2", []]]}
+    elif count == "unknown":
+        statement["atoms"][turn] = {"whole_turn": _atom(one["by"])}
+    else:
+        statement["atoms"][turn] = {"whole_turn": [["2", [[whole, 1]]]]}
+    assert _why(data)
