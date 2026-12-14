@@ -136,7 +136,7 @@ export function Stage({
       <figcaption className="mt-4 flex min-h-10 flex-wrap items-center gap-x-5 gap-y-3">
         {controls}
         {readout && (
-          <span className="ml-auto text-sm text-muted-foreground tabular-nums">
+          <span className="ml-auto text-sm text-muted-foreground">
             {readout}
           </span>
         )}
