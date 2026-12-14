@@ -2386,7 +2386,12 @@ class given:
         assume([f"given: '{claim}'" for claim in self._claims], caller)
         before = len(_now.given)
         _now.given.extend(self._claims)
-        if not _has_a_case(self._example):
+        try:
+            found = _has_a_case(self._example)
+        except BaseException:
+            del _now.given[before:]  # The block never opens, so nothing in it is given.
+            raise
+        if not found:
             everything = " and ".join(f"'{claim}'" for claim in _now.given)
             del _now.given[before:]
             raise ChemError(
@@ -2468,6 +2473,11 @@ def _has_a_case(example: list[Claim]) -> bool:
         alone = ((names[0].number, 1),)
         if set(claim.of.top) - {alone, ONE}:
             raise ChemError(f"an example names one number at a time, as in x == 2, not '{claim}'")
+        if not _is_ordinary_name(names[0]) and not names[0].whole:
+            raise ChemError(
+                f"an example cannot name {names[0].text}, as it is worked out from other numbers; "
+                "name the numbers that it is made of"
+            )
         value = -claim.of.top.get(ONE, Fraction(0)) / claim.of.top[alone]
         if names[0].whole and value.denominator != 1:
             raise ChemError(
@@ -3901,6 +3911,8 @@ def _new_number(one: object, word: str) -> _Name:
     name = _alone(one) if isinstance(one, Unknown) else None
     if name is None:
         raise ChemError(f"`{word}` takes a single unknown of its own, and not {one!r}")
+    if not _is_ordinary_name(name):
+        raise ChemError(f"`{word}` takes an ordinary unknown, and {name.text} is not one")
     return name
 
 
@@ -4684,6 +4696,8 @@ def _fresh(new: Sequence[object], after: Mapping[int, Unknown]) -> list[_Name]:
         name = _alone(one) if isinstance(one, Unknown) else None
         if name is None:
             raise ChemError(f"`new` takes unknowns, not {one!r}")
+        if not _is_ordinary_name(name):
+            raise ChemError(f"`new` takes ordinary unknowns, and {name.text} is not one")
         if name.number in after:
             raise ChemError(f"{name.text} changes in steps, so it cannot be new")
         found.append(name)
