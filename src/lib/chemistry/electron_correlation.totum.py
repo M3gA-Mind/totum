@@ -73,9 +73,12 @@ class Orbitals:
 
         def turned(square):
             """The same table between orbitals, for each two with the first not after the last."""
-            half = [[sum(map(int.__mul__, row, c)) >> _BITS for row in square] for c in shapes]
+            half = [
+                [sum(map(int.__mul__, row, c, strict=True)) >> _BITS for row in square]
+                for c in shapes
+            ]
             return [
-                sum(map(int.__mul__, half[p], shapes[q])) >> _BITS
+                sum(map(int.__mul__, half[p], shapes[q], strict=True)) >> _BITS
                 for p in size
                 for q in range(p + 1)
             ]
@@ -416,7 +419,10 @@ class Mixture:
         def applied(x):
             """The table of energies times a list of weights."""
             pairs = zip(self._cells, getters, strict=True)
-            return [sum(map(int.__mul__, cells, get(x))) >> _SMALL for cells, get in pairs]
+            # Each getter gives the extra place above last, and `map` stops before it.
+            return [
+                sum(map(int.__mul__, cells, get(x), strict=False)) >> _SMALL for cells, get in pairs
+            ]
 
         state = _scaled(self.weights)
         pulled, last = applied(state), None
@@ -527,18 +533,20 @@ def _lowest(bits):
 
 def _dot(x, y):
     """The sum of the products of two lists, in steps of 2^-64."""
-    return sum(map(int.__mul__, x, y)) >> _SMALL
+    return sum(map(int.__mul__, x, y, strict=True)) >> _SMALL
 
 
 def _scaled(x):
     """The list made to have length 1, unless it is all zeros."""
-    size = _isqrt(sum(map(int.__mul__, x, x)))
+    size = _isqrt(sum(map(int.__mul__, x, x, strict=True)))
     return [v * _UNIT // size for v in x] if size else list(x)
 
 
 def _joined(shares, states):
     """The states added up, each times its share."""
-    return [sum(map(int.__mul__, shares, xs)) >> _SMALL for xs in zip(*states, strict=True)]
+    return [
+        sum(map(int.__mul__, shares, xs, strict=True)) >> _SMALL for xs in zip(*states, strict=True)
+    ]
 
 
 def correlated(molecule_, cutoff, start=None):

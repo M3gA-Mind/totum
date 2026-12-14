@@ -88,15 +88,15 @@ class Sequence:
         """The number of bases or amino acids, counting a closing stop of a protein."""
         return len(self.letters)
 
-    def __iter__(self) -> Iterator["Sequence"]:
+    def __iter__(self) -> Iterator[Sequence]:
         """Each base or amino acid in turn, as a sequence of one letter."""
         return (Sequence(self.kind, letter) for letter in self.letters)
 
     @overload
-    def __getitem__(self, at: int) -> "Sequence": ...
+    def __getitem__(self, at: int) -> Sequence: ...
     @overload
-    def __getitem__(self, at: slice) -> "Sequence": ...
-    def __getitem__(self, at: int | slice) -> "Sequence":
+    def __getitem__(self, at: slice) -> Sequence: ...
+    def __getitem__(self, at: int | slice) -> Sequence:
         """One letter, or a stretch of them, counted from 0 as in Python."""
         if isinstance(at, bool) or not isinstance(at, int | slice):
             raise ChemError(f"a place in a sequence is a whole number or a slice, not {at!r}")
@@ -112,7 +112,7 @@ class Sequence:
             )
         return Sequence(self.kind, part)
 
-    def __add__(self, other: object) -> "Sequence":
+    def __add__(self, other: object) -> Sequence:
         """Join two sequences of one kind, end to start."""
         if not isinstance(other, Sequence) or other.kind != self.kind:
             raise ChemError(f"{_WORDS[self.kind]}(...) can only be joined to another of its kind")
@@ -131,15 +131,15 @@ class Sequence:
             raise ChemError("a protein has no bases to pair; only DNA and RNA do")
         return _PAIRS[self.kind]
 
-    def complement(self) -> "Sequence":
+    def complement(self) -> Sequence:
         """The bases that pair with these, each across from its partner, in the same order."""
         return Sequence(self.kind, self.letters.translate(self._pairs()))
 
-    def reverse_complement(self) -> "Sequence":
+    def reverse_complement(self) -> Sequence:
         """The other strand, read from its own start, as every strand is read."""
         return Sequence(self.kind, self.letters.translate(self._pairs())[::-1])
 
-    def transcribed(self) -> "Sequence":
+    def transcribed(self) -> Sequence:
         """The RNA copied from this DNA: the same letters, with U for T."""
         if self.kind != "DNA":
             raise ChemError(f"only DNA is transcribed; this is {self.kind}")

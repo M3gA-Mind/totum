@@ -36,7 +36,7 @@ class Site:
     joined: int | None
     hydrogens: int | None
 
-    def __sub__(self, other: object) -> "Sites":
+    def __sub__(self, other: object) -> Sites:
         return Sites((self,), ()) - other
 
     def fits(self, graph: Graph, i: int, atom: Atom) -> bool:
@@ -74,7 +74,7 @@ class Sites:
     """How many pairs of electrons each bond along the chain shares."""
     trail: Order | None = None
 
-    def __sub__(self, other: object) -> "Sites":
+    def __sub__(self, other: object) -> Sites:
         if isinstance(other, Order):
             if self.trail is not None:
                 raise ChemError("two bonds follow each other with no site between them")

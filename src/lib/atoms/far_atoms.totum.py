@@ -107,7 +107,7 @@ def _polarizability(terms, /):
     size = _terms(terms)
     pull = [_together(m, 1) for m in size]
     shape = _solve([[_cost(m, n) for n in size] for m in size], pull)
-    return 2 * sum(map(_times, shape, pull))
+    return 2 * sum(map(_times, shape, pull, strict=True))
 
 
 def _times(x, y):
@@ -163,7 +163,7 @@ def _london_constant(terms, /):
     both, shape, pull = _leaning_together(terms)
 
     # The gain from the best change of shape: the lower bound.
-    least = sum(map(_times, shape, pull))
+    least = sum(map(_times, shape, pull, strict=True))
 
     # What is left of the equation, as a sum of z1 z2 r1^(m-1) r2^(n-1): first
     # the push itself, then what the energy, less the ground state's, does to

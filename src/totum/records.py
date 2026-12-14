@@ -34,7 +34,7 @@ _NOTES = {
 
 _frozen = False
 _written: Counter[str] = Counter()
-_opened: list[list["Record"]] = []
+_opened: list[list[Record]] = []
 
 
 @contextmanager
@@ -49,7 +49,7 @@ def frozen() -> Iterator[None]:
 
 
 @contextmanager
-def opened() -> Iterator[list["Record"]]:
+def opened() -> Iterator[list[Record]]:
     """Collect the records that are opened inside the `with` block, wherever they are kept."""
     _opened.append([])
     try:

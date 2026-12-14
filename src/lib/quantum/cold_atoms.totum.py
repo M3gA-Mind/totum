@@ -31,7 +31,7 @@ def _need(**values):
         # are both fine.
         try:
             fine = x > 0 * x
-        except (TypeError, ChemError):
+        except TypeError, ChemError:
             raise ChemError(
                 f"the {name} must be a number or a quantity above zero: {x!r}"
             ) from None

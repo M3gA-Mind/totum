@@ -9,9 +9,11 @@ uv sync
 uv run ruff format --check .
 uv run ruff check .
 uv run mypy
-uv run pytest --cov=totum
-uv run totum src/lib examples
+uv run pytest -n 4 --dist loadgroup --cov=totum
 ```
+
+The tests check the whole library and run every example, as
+`uv run totum --no-sorry --proofs proofs.json src/lib examples` would, so CI does not run that again.
 
 1. Branch from `main`.
 2. Add or update tests with every behavior change, including the failure paths.

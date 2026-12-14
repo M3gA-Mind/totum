@@ -256,10 +256,10 @@ class Grid:
     def __init__(self, n: Fraction) -> None:
         self.n = n
 
-    def __add__(self, other: "Grid") -> "Grid":
+    def __add__(self, other: Grid) -> Grid:
         return Grid(self.n + other.n)
 
-    def __mul__(self, by: Any) -> "Grid":
+    def __mul__(self, by: Any) -> Grid:
         return Grid(self.n * (by if isinstance(by, int | Fraction) else by.value))
 
 

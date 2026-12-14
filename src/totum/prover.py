@@ -65,22 +65,22 @@ class _Name:
     """For one over a polynomial that is above zero. Only a search uses these, and no formula."""
     squared: Polynomial | None = None
     """What that polynomial is the square of, if it is only above zero for being one."""
-    integral: "_Integral | None" = None
+    integral: _Integral | None = None
     """For a definite integral: its integrand, antiderivative, rates, parameter, and ends."""
-    opened: "_Open | None" = None
+    opened: _Open | None = None
     """For an open integral: the integrand, motion and ends. Its value is not worked out."""
     exp: Polynomial | None = None
     """For e to a power: the power, written in names, with one over what it is divided by."""
     log: Polynomial | None = None
     """For a natural log: what it is the log of, in the same way. It was shown above zero."""
-    arg: "Unknown | None" = None
+    arg: Unknown | None = None
     """For e to a power, or a log: the formula that is its power, or that it is the log of."""
     least: tuple[Polynomial, ...] | None = None
     """For the least of some polynomials in unknowns: those polynomials, without repeats."""
 
     trig: str | None = None
     """For a wave: "sin" or "cos". The name is the exact value at a symbolic angle."""
-    wave_angle: "Unknown | None" = None
+    wave_angle: Unknown | None = None
     """For a wave: the angle whose sine or cosine this name is."""
     partner: int | None = None
     """For a wave: the number of the other one, the cosine of the same angle for a sine."""
@@ -100,9 +100,9 @@ _logs: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _inverses: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _waves: dict[tuple[object, ...], tuple[_Name, _Name]] = {}
 """The sine and cosine names for a base angle and a share of it."""
-_wave_angles: dict[tuple[object, ...], "Unknown"] = {}
+_wave_angles: dict[tuple[object, ...], Unknown] = {}
 """The wave of a sum of angles, by a key that is that same sum."""
-_opaque_forms: dict[tuple[object, ...], "Unknown"] = {}
+_opaque_forms: dict[tuple[object, ...], Unknown] = {}
 """An angle that is not a sum of single names, kept so that its wave can be worked out again."""
 _any_waves = False
 """That a wave has been made, so that formulas have to be looked at for the circle."""
@@ -131,10 +131,10 @@ class _Now(threading.local):
 class _Cases(Protocol):
     """What `branches.py` gives a claim that is being checked, so that it may take cases."""
 
-    def split(self, claim: "Claim", asked_in: FrameType) -> bool:
+    def split(self, claim: Claim, asked_in: FrameType) -> bool:
         """The side to take of a comparison that is true in some cases and false in others."""
 
-    def name(self, text: str, dimension: Dimension, above: Fraction | None) -> "_Name":
+    def name(self, text: str, dimension: Dimension, above: Fraction | None) -> _Name:
         """An unknown made while the claim runs: the same one each time that it is run again."""
 
 
@@ -270,7 +270,7 @@ class Unknown(OwnArithmetic):
         below: Mapping[_Below, int],
         dimension: Dimension,
         never_negative: bool = False,
-        pieces: "_Pieces | None" = None,
+        pieces: _Pieces | None = None,
         everywhere: bool = False,
     ) -> None:
         """Make a formula. `never_negative` is for what was built so, as squares are.
@@ -310,7 +310,7 @@ class Unknown(OwnArithmetic):
 
     # --- Arithmetic. ---
 
-    def _with(self, other: object, action: str) -> "Unknown":
+    def _with(self, other: object, action: str) -> Unknown:
         value = _formula(other)
         if value is None:
             raise ChemError(f"cannot {action} {other!r} and an unknown: it is not an exact number")
@@ -325,7 +325,7 @@ class Unknown(OwnArithmetic):
             raise ChemError(f"cannot {action}: the units are those of {kinds}")
         return value
 
-    def __add__(self, other: object) -> "Unknown":
+    def __add__(self, other: object) -> Unknown:
         value = self._with(other, "add")
         below = dict(self.below)
         for key, power in value.below.items():
@@ -347,7 +347,7 @@ class Unknown(OwnArithmetic):
 
     __radd__ = __add__
 
-    def __neg__(self) -> "Unknown":
+    def __neg__(self) -> Unknown:
         pieces = {under: add({}, top, -1) for under, top in self.pieces.items()}
         flipped = Unknown(
             add({}, self.top, -1), self.below, self.dimension, not self.top, pieces, not self.top
@@ -355,13 +355,13 @@ class Unknown(OwnArithmetic):
         flipped.shape = ("neg", self)
         return flipped
 
-    def __sub__(self, other: object) -> "Unknown":
+    def __sub__(self, other: object) -> Unknown:
         return self + -self._with(other, "subtract")
 
-    def __rsub__(self, other: object) -> "Unknown":
+    def __rsub__(self, other: object) -> Unknown:
         return -self + other
 
-    def __mul__(self, other: object) -> "Unknown":
+    def __mul__(self, other: object) -> Unknown:
         value = _formula(other)
         if value is None:
             raise ChemError(f"cannot multiply an unknown by {other!r}: it is not an exact number")
@@ -380,7 +380,7 @@ class Unknown(OwnArithmetic):
 
     __rmul__ = __mul__
 
-    def __pow__(self, power: object) -> "Unknown":
+    def __pow__(self, power: object) -> Unknown:
         """This to a power, which is a whole number, another exact number, or a formula.
 
         A whole number is the product of that many of this, for any base, and that is what a
@@ -415,7 +415,7 @@ class Unknown(OwnArithmetic):
             )
         return (value * log_of_base).exponential()
 
-    def __rpow__(self, base: object) -> "Unknown":
+    def __rpow__(self, base: object) -> Unknown:
         """A number to this power. `2 ** n` is e to `n` times the exact log of 2."""
         if isinstance(base, float | complex):
             raise ChemError(
@@ -429,7 +429,7 @@ class Unknown(OwnArithmetic):
             )
         return value**self
 
-    def _root_for_a_half(self, half: Fraction) -> "Unknown":
+    def _root_for_a_half(self, half: Fraction) -> Unknown:
         """The root of this, for a power that is a whole number of halves."""
         if any(power % 2 for power in self.dimension):
             raise ChemError(
@@ -442,7 +442,7 @@ class Unknown(OwnArithmetic):
             )
         return self._root()
 
-    def _to_whole(self, power: int) -> "Unknown":
+    def _to_whole(self, power: int) -> Unknown:
         """The product of `power` of this, or one over it for a power below zero."""
         if power < 0:
             return 1 / self._to_whole(-power)
@@ -458,24 +458,24 @@ class Unknown(OwnArithmetic):
         result.shape = ("^", self, power)
         return result
 
-    def __truediv__(self, other: object) -> "Unknown":
+    def __truediv__(self, other: object) -> Unknown:
         value = _formula(other)
         if value is None:
             raise ChemError(f"cannot divide an unknown by {other!r}: it is not an exact number")
         return self * value._inverse()
 
-    def __rtruediv__(self, other: object) -> "Unknown":
+    def __rtruediv__(self, other: object) -> Unknown:
         value = _formula(other)
         if value is None:
             raise ChemError(f"cannot divide {other!r} by an unknown: it is not an exact number")
         return value * self._inverse()
 
-    def _inverse(self) -> "Unknown":
+    def _inverse(self) -> Unknown:
         result = self._inverted()
         result.shape = ("inv", self)
         return result
 
-    def _inverted(self) -> "Unknown":
+    def _inverted(self) -> Unknown:
         top = constant(1)
         for key, power in self.below.items():
             top = _multiply(top, _power(key.base, power))
@@ -508,10 +508,10 @@ class Unknown(OwnArithmetic):
             below[key] = below.get(key, 0) + power
         return Unknown(top, below, dimension, self.never_negative, None, self.everywhere)
 
-    def __abs__(self) -> "Unknown":
+    def __abs__(self) -> Unknown:
         return (self**2).square_root()
 
-    def square_root(self) -> "Unknown":
+    def square_root(self) -> Unknown:
         """The root, which is a new number whose square is this."""
         if any(power % 2 for power in self.dimension):
             raise ChemError(f"cannot take sqrt of {self}: its unit is not the square of a unit")
@@ -519,7 +519,7 @@ class Unknown(OwnArithmetic):
             raise ChemError(f"cannot take sqrt of {self}: it is below zero")
         return self._root()
 
-    def _root(self) -> "Unknown":
+    def _root(self) -> Unknown:
         """The root of what has the square of a unit and is shown not to be below zero."""
         half = tuple(power // 2 for power in self.dimension)
         top, below = self.top, dict(self.below)
@@ -550,7 +550,7 @@ class Unknown(OwnArithmetic):
         rooted.shape = ("sqrt", self)
         return rooted
 
-    def exponential(self) -> "Unknown":
+    def exponential(self) -> Unknown:
         """e to this power, which is a new number above zero. It is 1 for the power 0."""
         if any(self.dimension):
             raise ChemError(f"cannot take exp of {self}: its unit is not 1, so divide by a unit")
@@ -564,7 +564,7 @@ class Unknown(OwnArithmetic):
         # It is so for every value of what it is made of: nothing is divided by or rooted here.
         return Unknown({((one.number, 1),): Fraction(1)}, {}, _PLAIN, True, None, self.everywhere)
 
-    def logarithm(self) -> "Unknown":
+    def logarithm(self) -> Unknown:
         """The natural log, which has a value where this is above zero, and is refused otherwise.
 
         It is 0 for 1. It is only made where it is shown that this is above zero, so a log of what
@@ -581,7 +581,7 @@ class Unknown(OwnArithmetic):
             )
         return found
 
-    def _log_where_above_zero(self) -> "Unknown | None":
+    def _log_where_above_zero(self) -> Unknown | None:
         """The natural log of what has no unit, or `None` if it is not shown to be above zero."""
         if not _is_shown(self > 0):
             return None
@@ -601,7 +601,7 @@ class Unknown(OwnArithmetic):
 
     # --- Change with time. ---
 
-    def change(self, rates: Mapping[int, "Unknown"]) -> "Unknown":
+    def change(self, rates: Mapping[int, Unknown]) -> Unknown:
         """How fast this changes if each name changes at the rate given, and others not at all.
 
         This is the chain rule: the sum over names of how much each matters, times how fast it
@@ -667,7 +667,7 @@ class Unknown(OwnArithmetic):
                 total = total + self._partly(name) * rate
         return total
 
-    def _partly(self, name: _Name) -> "Unknown":
+    def _partly(self, name: _Name) -> Unknown:
         """How much this changes for each unit that one name does, with the others kept."""
         dimension = tuple(a - b for a, b in zip(self.dimension, name.dimension, strict=True))
         total = Unknown(_slope(self.top, name), self.below, dimension)
@@ -683,25 +683,25 @@ class Unknown(OwnArithmetic):
 
     # --- Comparisons, which are claims about every case. ---
 
-    def __eq__(self, other: object) -> "Claim":  # type: ignore[override]
+    def __eq__(self, other: object) -> Claim:  # type: ignore[override]
         return Claim(self - self._with(other, "compare"), "==")
 
-    def __ne__(self, other: object) -> "Claim":  # type: ignore[override]
+    def __ne__(self, other: object) -> Claim:  # type: ignore[override]
         return Claim(self - self._with(other, "compare"), "!=")
 
-    def __gt__(self, other: object) -> "Claim":
+    def __gt__(self, other: object) -> Claim:
         value = self._with(other, "compare")
         return Claim(self - value, ">", (self, value))
 
-    def __ge__(self, other: object) -> "Claim":
+    def __ge__(self, other: object) -> Claim:
         value = self._with(other, "compare")
         return Claim(self - value, ">=", (self, value))
 
-    def __lt__(self, other: object) -> "Claim":
+    def __lt__(self, other: object) -> Claim:
         value = self._with(other, "compare")
         return Claim(-(self - value), ">", (value, self))
 
-    def __le__(self, other: object) -> "Claim":
+    def __le__(self, other: object) -> Claim:
         value = self._with(other, "compare")
         return Claim(-(self - value), ">=", (value, self))
 
@@ -740,7 +740,7 @@ class _Integral:
     at_from: dict[int, Unknown]
     at_to: dict[int, Unknown]
     value: Polynomial
-    against: "_Name | None" = None
+    against: _Name | None = None
     """For an integral by parts: the open integral that its value takes away."""
     wave: str = ""
     """For an integral of `factor * |wave|`: "sin" or "cos". Empty for an ordinary integral."""
@@ -753,7 +753,7 @@ class _Integral:
     are written with a name for one over each thing that they divide by."""
     at_ends: tuple[Polynomial, ...] = ()
     """For such an integral: the antiderivative at the end, and at the start, for the writer."""
-    shown_for: "tuple[list[Claim], bool] | None" = None
+    shown_for: tuple[list[Claim], bool] | None = None
     """For such an integral: what was given when its value was last asked for, and the answer."""
 
 
@@ -802,7 +802,7 @@ def _named(
     opened: _Open | None = None,
     exp: Polynomial | None = None,
     log: Polynomial | None = None,
-    arg: "Unknown | None" = None,
+    arg: Unknown | None = None,
     least: tuple[Polynomial, ...] | None = None,
 ) -> _Name:
     """A name with a number that no other has, whichever thread asks."""
@@ -1094,7 +1094,7 @@ class _Fact:
 
     of: Polynomial
     strict: bool
-    why: "_Why" = None
+    why: _Why = None
     """Where it is from, for whoever writes the proof down. Nothing is decided by it."""
 
 
@@ -1109,7 +1109,7 @@ _Part = tuple[Fraction, tuple[_Fact, ...], tuple[Polynomial, ...]]
 class FromClaim:
     """A fact that a claim says: its top, or its parts if `split`. `turned` is for minus that."""
 
-    claim: "Claim"
+    claim: Claim
     split: bool
     turned: bool = False
 
@@ -1147,7 +1147,7 @@ class FromLaw:
     says: str
     names: tuple[_Name, ...]
     turned: bool = False
-    fact: "_Fact | None" = None
+    fact: _Fact | None = None
 
 
 @dataclass(frozen=True, eq=False)
@@ -1181,8 +1181,8 @@ class ByRoot:
 
     goal: Polynomial
     strict: bool
-    larger: "PolynomialProof"
-    gap: "PolynomialProof"
+    larger: PolynomialProof
+    gap: PolynomialProof
 
 
 @dataclass(frozen=True, eq=False)
@@ -1197,7 +1197,7 @@ class ByLeast:
     strict: bool
     name: _Name
     rest: Polynomial
-    members: "tuple[PolynomialProof, ...]"
+    members: tuple[PolynomialProof, ...]
 
 
 PolynomialProof = Sum | ByRoot | ByLeast
@@ -1214,7 +1214,7 @@ class FromWindow:
 
     inner: _Name
     outer: _Name
-    premises: "tuple[_Fact | None, ...]"
+    premises: tuple[_Fact | None, ...]
 
 
 _Why = FromClaim | FromName | FromLaw | FromCircle | FromWindow | Sum | None
@@ -1228,23 +1228,23 @@ class NotZero:
     sign: int = 0
     by: PolynomialProof | None = None
     """Shows that `sign` times it is above zero."""
-    claim: "Claim | None" = None
+    claim: Claim | None = None
     """Says so of a multiple of it."""
-    root_of: "NotZero | None" = None
+    root_of: NotZero | None = None
     """It is a root, and what it is the root of is not zero."""
-    factors: "tuple[NotZero, ...]" = ()
+    factors: tuple[NotZero, ...] = ()
 
 
 @dataclass(frozen=True, eq=False)
 class Use:
     """A claim is what a theorem about numbers showed, put in terms of what is here."""
 
-    shown: "Shown"
+    shown: Shown
     which: int
-    by: "Mapping[int, Unknown]"
-    needs: "tuple[Proof, ...]"
+    by: Mapping[int, Unknown]
+    needs: tuple[Proof, ...]
     """Of each claim that the theorem was given, in order."""
-    bounds: "Mapping[int, Proof]"
+    bounds: Mapping[int, Proof]
     """Of what unknowns are above there, where that is not known of them here."""
 
 
@@ -1255,10 +1255,10 @@ class Kept:
     `at` is "start", or "now" for the state before a step, or "next" for the one after it.
     """
 
-    shown: "Shown"
+    shown: Shown
     which: int
     at: str
-    needs: "tuple[Proof, ...]"
+    needs: tuple[Proof, ...]
     """Of each claim that it was given, then, but at the start, of each that it takes at a step."""
 
 
@@ -1266,10 +1266,10 @@ class Kept:
 class Proof:
     """Why a claim is so, if all in `given` is."""
 
-    claim: "Claim"
-    given: "tuple[Claim, ...]"
+    claim: Claim
+    given: tuple[Claim, ...]
     split: bool = False
-    by: "tuple[PolynomialProof, ...] | NotZero" = ()
+    by: tuple[PolynomialProof, ...] | NotZero = ()
     """Two for an equality: that it is not below zero, and not above. None if it is plain."""
 
 
@@ -1372,7 +1372,7 @@ def _ordered_ends(one: _Integral) -> tuple[Unknown, Unknown] | None:
     return None
 
 
-def _between_given(one: _Integral, low: Unknown, high: Unknown) -> "list[Claim]":
+def _between_given(one: _Integral, low: Unknown, high: Unknown) -> list[Claim]:
     """What is given of a point between the ends of an integral: where it is, and what says
     nothing of the parameter."""
     runner = Unknown({((one.by.number, 1),): Fraction(1)}, {}, one.by.dimension)
@@ -1625,7 +1625,7 @@ def _is_log_of_e(name: _Name) -> bool:
     return alone and _names[monomial[0][0]].exp is not None
 
 
-def _cases_for_orders(names: Sequence[_Name], known: Sequence[_Fact]) -> "list[_Case]":
+def _cases_for_orders(names: Sequence[_Name], known: Sequence[_Fact]) -> list[_Case]:
     """A few cases that meet what is given, with a number for all that these names are made of.
 
     A name that a fact holds above zero, or below it, is only tried there.
@@ -1639,7 +1639,7 @@ def _cases_for_orders(names: Sequence[_Name], known: Sequence[_Fact]) -> "list[_
     return list(itertools.islice(_cases(_now.given, 400, about, signs), _ORDER_CASES))
 
 
-def _order(gap: Polynomial, known: Sequence[_Fact], cases: "Sequence[_Case]") -> list[_Fact]:
+def _order(gap: Polynomial, known: Sequence[_Fact], cases: Sequence[_Case]) -> list[_Fact]:
     """That the gap is above zero, or not below it, with its proof, if a short search finds one.
 
     Most pairs of powers are in no order at all, and a search that finds nothing is the slowest.
@@ -2671,7 +2671,7 @@ class Claim:
     __slots__ = ("_parts", "kind", "of", "same_as", "shown_by", "sides")
 
     def __init__(
-        self, of: Unknown, kind: str, sides: "tuple[Unknown, Unknown] | None" = None
+        self, of: Unknown, kind: str, sides: tuple[Unknown, Unknown] | None = None
     ) -> None:
         """Claim that `of` is `kind` zero. `sides` is for one that compares two formulas: the
         larger one, then the smaller. `monotone.py` reads them, and nothing else does."""
@@ -2697,13 +2697,13 @@ class Claim:
             facts.append(_Fact(add({}, top, -1), False, FromClaim(self, split, True)))
         return facts
 
-    def once_shown(self, by: "Proof | Use | Kept") -> "Claim":
+    def once_shown(self, by: Proof | Use | Kept) -> Claim:
         """The same claim, to be given to what comes next, with why it is so."""
         known = Claim(self.of, self.kind)
         known.shown_by, known.same_as = by, self
         return known
 
-    def opposite(self) -> "Claim":
+    def opposite(self) -> Claim:
         """What is true where this is not."""
         if self.kind in ("==", "!="):
             return Claim(self.of, "!=" if self.kind == "==" else "==")
@@ -5295,7 +5295,7 @@ def _events(events: Sequence[object], changing: Mapping[int, Unknown]) -> list[E
 
 def _keep_through(
     one: Event, kept: Sequence[Claim], nature: Sequence[Claim], helpers: Sequence[Claim]
-) -> "Jump":
+) -> Jump:
     """Show that an event keeps every claim. What is given now is true just before it happens."""
     for _ in one.when:  # One may divide by what another says is not zero.
         _use_if_defined(one.when)
@@ -5990,22 +5990,22 @@ class Shown:
     throughout: tuple[Claim, ...] = ()
     goal: tuple[Claim, ...] = ()
     at_once: bool = False
-    proofs: "tuple[Proof | InProportion, ...]" = ()
+    proofs: tuple[Proof | InProportion, ...] = ()
     """Of all that the rule asks for, in its order."""
     counts: tuple[Unknown, Unknown] | None = None
     """What counts down to the goal, and by how much at least. For "hits": level and rise."""
     clocked: tuple[Unknown, Unknown] | None = None
     """For "hits", if it says when: the clock, and the deadline that it is not past at the hit."""
-    steps: "Steps | None" = None
-    links: "tuple[Link, ...]" = ()
+    steps: Steps | None = None
+    links: tuple[Link, ...] = ()
     path: object = None
     """For "reaches": the steps in which `orbits.py` followed the motion."""
-    events: "tuple[Jump, ...]" = ()
+    events: tuple[Jump, ...] = ()
     """For `lasts`: the events that the motion may have, between its flights."""
     limits: Mapping[int, Unknown] = field(default_factory=dict)
     """Each in terms of those before it."""
-    settling: "Settling | None" = None
-    on: "Claim | None" = None
+    settling: Settling | None = None
+    on: Claim | None = None
     """For "cases": the comparison that the first proof takes for true, and the second for false."""
     each: tuple[Claim, ...] = ()
     """For "each_n": what is true for each n, in numbers that may be others for each n."""
@@ -6082,7 +6082,7 @@ def _about_motion(
     throughout: Iterable[Claim] = (),
     always: Iterable[Claim] = (),
     goal: Iterable[Claim] = (),
-    proofs: "Iterable[Proof | InProportion]" = (),
+    proofs: Iterable[Proof | InProportion] = (),
     counts: tuple[Unknown, Unknown] | None = None,
     links: Iterable[Link] = (),
     at_once: bool = False,
@@ -6118,7 +6118,7 @@ class Usable:
     evidence: Evidence
     shown: tuple[object, ...]
 
-    def where(self, pairs: Sequence[object]) -> "Placed":
+    def where(self, pairs: Sequence[object]) -> Placed:
         """The same for other formulas: `theorem.where([(x, 2 * y)])` has `2 * y` for each `x`.
 
         Use it in `show(..., using=[...])` or in `joined`. An unknown that is not in a pair stays
@@ -6135,7 +6135,7 @@ class Placed:
     by: Mapping[int, Unknown] = field(default_factory=dict)
 
 
-def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
+def _used(what: Usable | Placed, caller: CodeType) -> list[Claim]:
     """What a theorem about numbers says of the ones here, if all that it was given is so here."""
     placed = what if isinstance(what, Placed) else Placed(what)
     use_theorem(placed.of.name, placed.of.evidence, caller, assumed=False)

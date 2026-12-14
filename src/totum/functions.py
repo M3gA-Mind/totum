@@ -136,7 +136,7 @@ def _wave(top: int, bottom: int, kept: int) -> tuple[int, int, int, int]:
     return cosine, sine, _LOST + 4 * abs(turns), bits
 
 
-def _sine_or_cosine(x: object, name: str) -> "Quantity | Unknown":
+def _sine_or_cosine(x: object, name: str) -> Quantity | Unknown:
     if isinstance(x, OwnArithmetic) and as_quantity(x) is None:
         from totum.prover import wave
 
@@ -168,23 +168,23 @@ def cosine_of_turn(top: int, bottom: int, bits: int) -> int:
 
 
 @overload
-def cos(x: "Unknown") -> "Unknown": ...
+def cos(x: Unknown) -> Unknown: ...
 @overload
 def cos(x: Quantity | int | Fraction) -> Quantity: ...
 @overload
-def cos(x: object) -> "Quantity | Unknown": ...
-def cos(x: object) -> "Quantity | Unknown":
+def cos(x: object) -> Quantity | Unknown: ...
+def cos(x: object) -> Quantity | Unknown:
     """The cosine of an angle in radians. For a symbolic angle, it is exact, and an `Unknown`."""
     return _sine_or_cosine(x, "cos")
 
 
 @overload
-def sin(x: "Unknown") -> "Unknown": ...
+def sin(x: Unknown) -> Unknown: ...
 @overload
 def sin(x: Quantity | int | Fraction) -> Quantity: ...
 @overload
-def sin(x: object) -> "Quantity | Unknown": ...
-def sin(x: object) -> "Quantity | Unknown":
+def sin(x: object) -> Quantity | Unknown: ...
+def sin(x: object) -> Quantity | Unknown:
     """The sine of an angle in radians. For a symbolic angle, it is exact, and an `Unknown`."""
     return _sine_or_cosine(x, "sin")
 

@@ -46,7 +46,7 @@ _Factor = tuple[bool, Unknown]
 """A formula, and whether it is one over that, as in a product of quotients."""
 
 
-def term_by_term(claim: Claim, hints: "list[Polynomial] | None" = None) -> Proof | None:
+def term_by_term(claim: Claim, hints: list[Polynomial] | None = None) -> Proof | None:
     """Show smaller claims that a large one rests on, give them, and prove the large one from them.
 
     The proof is the one that adds up a single fact, which is the claim as the last part showed it.
@@ -146,7 +146,7 @@ def _facts(*got: _Got) -> list[Claim]:
 class _Search:
     """One search for the smaller claims that a claim rests on."""
 
-    def __init__(self, strict: bool, hints: "list[Polynomial]") -> None:
+    def __init__(self, strict: bool, hints: list[Polynomial]) -> None:
         self.strict = strict
         self.hints = hints
         self.tries = 0
@@ -164,7 +164,7 @@ class _Search:
         except ChemError:
             return False
 
-    def shown(self, claim: Claim, because: "list[Claim] | None", quickly: bool) -> Claim | None:
+    def shown(self, claim: Claim, because: list[Claim] | None, quickly: bool) -> Claim | None:
         """Show a claim, and give it if it is so. The claim given is the one to use after.
 
         With `because`, only those claims are given while it is shown, which makes a long search
@@ -198,7 +198,7 @@ class _Search:
         small: Unknown,
         big: Unknown,
         strict: bool = False,
-        because: "list[Claim] | None" = None,
+        because: list[Claim] | None = None,
         quickly: bool = True,
     ) -> _Got:
         """Show `small <= big` outright, or `<` if `strict`."""

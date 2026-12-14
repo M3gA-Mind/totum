@@ -85,7 +85,7 @@ them.
 
 ```sh
 uv tool install totum   # the `totum` command, on its own
-pip install totum       # or into a Python 3.11 or later environment
+pip install totum       # or into a Python 3.14 or later environment
 ```
 
 It has no other dependencies. Totum used to be called Chemlean. For an older program, rename

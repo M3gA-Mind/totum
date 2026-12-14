@@ -73,7 +73,7 @@ class Column:
         if isinstance(other, Column):
             # A sum changes one for one with each
             # of its parts, so each slope is 1.
-            found = list(map(int.__add__, self.entries, self._matching(other)))
+            found = list(map(int.__add__, self.entries, self._matching(other), strict=True))
             return Column(entries=found, after=((self, ONE), (other, ONE)))
 
         # A plain number moves every entry; only the column has a slope.
@@ -172,7 +172,9 @@ def slopes(result, *inputs):
             else:
                 more = [x * y >> BITS for x, y in zip(mine, slope, strict=True)]
             old = waiting.get(source.number)
-            waiting[source.number] = more if old is None else list(map(int.__add__, old, more))
+            waiting[source.number] = (
+                more if old is None else list(map(int.__add__, old, more, strict=True))
+            )
 
     # An input that did not lead to the result has slope zero.
     nothing = [0] * len(result.entries)

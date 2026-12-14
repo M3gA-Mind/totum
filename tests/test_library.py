@@ -32,9 +32,15 @@ HEADER = "from totum import *\n"
 
 
 @pytest.mark.xdist_group("library")
-def test_the_whole_library_checks(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main([str(LIBRARY)]) == 0
-    assert "conservation.totum.py: ok (3 laws, " in capsys.readouterr().out
+def test_the_whole_library_checks_with_no_step_missing_and_its_proofs_checked_again(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """As CI wants it: nothing unfinished, and each proof about every case checked from its file."""
+    proofs = tmp_path / "proofs.json"
+    assert main(["--no-sorry", "--proofs", str(proofs), str(LIBRARY)]) == 0
+    printed = capsys.readouterr().out
+    assert "conservation.totum.py: ok (3 laws, " in printed
+    assert f"{proofs}: ok (" in printed
 
 
 @pytest.mark.xdist_group("library")

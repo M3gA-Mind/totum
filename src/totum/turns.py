@@ -109,7 +109,7 @@ class Algebraic(OwnArithmetic):
         self._steps, self._tops, self._bottom = steps, tuple(tops), bottom
 
     @staticmethod
-    def _gathered(steps: int, terms: dict[int, int], bottom: int) -> "Algebraic":
+    def _gathered(steps: int, terms: dict[int, int], bottom: int) -> Algebraic:
         """The sum of any powers, each written as a place in one round and its size."""
         tops, powers = [0] * _degree(steps), _powers(steps)
         for k, size in terms.items():
@@ -117,7 +117,7 @@ class Algebraic(OwnArithmetic):
                 tops[place] += size * c
         return Algebraic(steps, tops, bottom)
 
-    def _in(self, steps: int) -> "Algebraic":
+    def _in(self, steps: int) -> Algebraic:
         """The same number, written with smaller steps."""
         if steps == self._steps:
             return self
@@ -125,35 +125,35 @@ class Algebraic(OwnArithmetic):
         terms = {k * ratio: x for k, x in enumerate(self._tops) if x}
         return Algebraic._gathered(steps, terms, self._bottom)
 
-    def _shared(self, other: "Algebraic") -> tuple["Algebraic", "Algebraic"]:
+    def _shared(self, other: Algebraic) -> tuple[Algebraic, Algebraic]:
         if self._steps == other._steps:
             return self, other
         steps = lcm(self._steps, other._steps)
         _must_be_small(steps)
         return self._in(steps), other._in(steps)
 
-    def _moved(self, by: int) -> "Algebraic":
+    def _moved(self, by: int) -> Algebraic:
         """Every turn made `by` times as far, which keeps sums and products as they are."""
         terms = {k * by % self._steps: x for k, x in enumerate(self._tops) if x}
         return Algebraic._gathered(self._steps, terms, self._bottom)
 
     @property
-    def conjugate(self) -> "Algebraic":
+    def conjugate(self) -> Algebraic:
         """The same amplitude with its phase reversed."""
         return self._moved(-1)
 
     @property
-    def probability(self) -> "Algebraic":
+    def probability(self) -> Algebraic:
         """The squared size: the chance of the outcome this amplitude is for (Born rule)."""
         return self._times(self.conjugate)
 
     @property
-    def re(self) -> "Algebraic":
+    def re(self) -> Algebraic:
         """The real part."""
         return self._plus(self.conjugate)._scaled(_HALF)
 
     @property
-    def im(self) -> "Algebraic":
+    def im(self) -> Algebraic:
         """The imaginary part, which is itself a real number."""
         return self._plus(-self.conjugate)._times(turn(Fraction(-1, 4)))._scaled(_HALF)
 
@@ -208,7 +208,7 @@ class Algebraic(OwnArithmetic):
         value = _exact(other)
         return None if value is None else self == value
 
-    def _plus(self, other: "Algebraic") -> "Algebraic":
+    def _plus(self, other: Algebraic) -> Algebraic:
         a, b = self._shared(other)
         pairs = zip(a._tops, b._tops, strict=True)
         if a._bottom == b._bottom:
@@ -216,7 +216,7 @@ class Algebraic(OwnArithmetic):
         tops = [x * b._bottom + y * a._bottom for x, y in pairs]
         return Algebraic(a._steps, tops, a._bottom * b._bottom)
 
-    def _times(self, other: "Algebraic") -> "Algebraic":
+    def _times(self, other: Algebraic) -> Algebraic:
         a, b = self._shared(other)
         tops, powers, steps = [0] * len(a._tops), _powers(a._steps), a._steps
         second = [(j, y) for j, y in enumerate(b._tops) if y]
@@ -228,11 +228,11 @@ class Algebraic(OwnArithmetic):
                         tops[place] += size * c
         return Algebraic(steps, tops, a._bottom * b._bottom)
 
-    def _scaled(self, by: Fraction) -> "Algebraic":
+    def _scaled(self, by: Fraction) -> Algebraic:
         tops = [x * by.numerator for x in self._tops]
         return Algebraic(self._steps, tops, self._bottom * by.denominator)
 
-    def __add__(self, other: object) -> "Algebraic | Quantity | Amplitude":
+    def __add__(self, other: object) -> Algebraic | Quantity | Amplitude:
         value = _exact(other)
         if value is None:
             return NotImplemented if _unknown(other) else self.rounded() + _inexact(other)
@@ -240,16 +240,16 @@ class Algebraic(OwnArithmetic):
 
     __radd__ = __add__
 
-    def __neg__(self) -> "Algebraic":
+    def __neg__(self) -> Algebraic:
         return Algebraic(self._steps, [-x for x in self._tops], self._bottom)
 
-    def __sub__(self, other: object) -> "Algebraic | Quantity | Amplitude":
+    def __sub__(self, other: object) -> Algebraic | Quantity | Amplitude:
         return NotImplemented if _unknown(other) else self + -other  # type: ignore[operator]
 
-    def __rsub__(self, other: object) -> "Algebraic | Quantity | Amplitude":
+    def __rsub__(self, other: object) -> Algebraic | Quantity | Amplitude:
         return NotImplemented if _unknown(other) else -self + other
 
-    def __mul__(self, other: object) -> "Algebraic | Quantity | Amplitude":
+    def __mul__(self, other: object) -> Algebraic | Quantity | Amplitude:
         value = _exact(other)
         if value is None:
             return NotImplemented if _unknown(other) else self.rounded() * _inexact(other)
@@ -257,7 +257,7 @@ class Algebraic(OwnArithmetic):
 
     __rmul__ = __mul__
 
-    def _inverse(self) -> "Algebraic":
+    def _inverse(self) -> Algebraic:
         if not self:
             raise ChemError("division by zero")
         # Making every turn k times as far, for each k that can be undone, gives the other
@@ -270,17 +270,17 @@ class Algebraic(OwnArithmetic):
         assert whole is not None
         return others._scaled(1 / whole)
 
-    def __truediv__(self, other: object) -> "Algebraic | Quantity | Amplitude":
+    def __truediv__(self, other: object) -> Algebraic | Quantity | Amplitude:
         value = _exact(other)
         if value is None:
             return NotImplemented if _unknown(other) else self.rounded() / _inexact(other)
         whole = value.fraction
         return self._scaled(1 / whole) if whole else self._times(value._inverse())
 
-    def __rtruediv__(self, other: object) -> "Algebraic | Quantity | Amplitude":
+    def __rtruediv__(self, other: object) -> Algebraic | Quantity | Amplitude:
         return NotImplemented if _unknown(other) else self._inverse() * other
 
-    def __pow__(self, power: int) -> "Algebraic":
+    def __pow__(self, power: int) -> Algebraic:
         if not isinstance(power, int):
             return NotImplemented
         base, result = self if power >= 0 else self._inverse(), turn(0)
@@ -307,7 +307,7 @@ class Algebraic(OwnArithmetic):
                 return 1 if value > 0 else -1
             bits *= 2
 
-    def __abs__(self) -> "Algebraic":
+    def __abs__(self) -> Algebraic:
         return -self if self._sign() < 0 else self
 
     def __eq__(self, other: object) -> bool:

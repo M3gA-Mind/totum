@@ -45,7 +45,7 @@ def _real_value(q: Quantity) -> bool:
     return isinstance(exact, int | Fraction) and not isinstance(exact, bool)
 
 
-def _real_vector(u: object, action: str) -> "Vector":
+def _real_vector(u: object, action: str) -> Vector:
     """A vector whose every entry is still real, checked again by each operation."""
     if not isinstance(u, Vector):
         raise ChemError(f"{action} takes a vector")
@@ -54,7 +54,7 @@ def _real_vector(u: object, action: str) -> "Vector":
     return u
 
 
-def _real_matrix(m: object, action: str) -> "Matrix":
+def _real_matrix(m: object, action: str) -> Matrix:
     """A matrix whose every entry is still real, checked again by each operation."""
     if not isinstance(m, Matrix):
         raise ChemError(f"{action} takes a matrix")
@@ -111,36 +111,36 @@ class Vector:
     def __repr__(self) -> str:
         return "vector(" + ", ".join(str(x) for x in self.entries) + ")"
 
-    def _same_size(self, other: object, action: str) -> "Vector":
+    def _same_size(self, other: object, action: str) -> Vector:
         if not isinstance(other, Vector):
             raise ChemError(f"cannot {action} a vector and {other!r}")
         if len(other) != len(self):
             raise ChemError(f"cannot {action} vectors of size {len(self)} and {len(other)}")
         return other
 
-    def __add__(self, other: object) -> "Vector":
+    def __add__(self, other: object) -> Vector:
         o = self._same_size(other, "add")
         _real_vector(self, "add")
         return Vector(a + b for a, b in zip(self.entries, o.entries, strict=True))
 
-    def __sub__(self, other: object) -> "Vector":
+    def __sub__(self, other: object) -> Vector:
         o = self._same_size(other, "subtract")
         _real_vector(self, "subtract")
         return Vector(a - b for a, b in zip(self.entries, o.entries, strict=True))
 
-    def __neg__(self) -> "Vector":
+    def __neg__(self) -> Vector:
         return Vector(-a for a in self.entries)
 
-    def __mul__(self, other: object) -> "Vector":
+    def __mul__(self, other: object) -> Vector:
         if not _is_scalar(other):
             raise ChemError("a vector is scaled by a number: use dot(u, v) or cross(u, v)")
         _real_vector(self, "scale")
         return Vector(a * other for a in self.entries)
 
-    def __rmul__(self, other: object) -> "Vector":
+    def __rmul__(self, other: object) -> Vector:
         return self.__mul__(other)
 
-    def __truediv__(self, other: object) -> "Vector":
+    def __truediv__(self, other: object) -> Vector:
         if not _is_scalar(other):
             raise ChemError("a vector is divided by a number")
         return Vector(_divided(a, other) for a in self.entries)
@@ -182,53 +182,53 @@ class Matrix:
             "matrix(" + ", ".join("[" + ", ".join(str(x) for x in r) + "]" for r in self.rows) + ")"
         )
 
-    def _same_shape(self, other: object, action: str) -> "Matrix":
+    def _same_shape(self, other: object, action: str) -> Matrix:
         if not isinstance(other, Matrix):
             raise ChemError(f"cannot {action} a matrix and {other!r}")
         if other.shape != self.shape:
             raise ChemError(f"cannot {action} matrices of shape {self.shape} and {other.shape}")
         return other
 
-    def __add__(self, other: object) -> "Matrix":
+    def __add__(self, other: object) -> Matrix:
         o = self._same_shape(other, "add")
         return Matrix(
             [a + b for a, b in zip(r, s, strict=True)]
             for r, s in zip(self.rows, o.rows, strict=True)
         )
 
-    def __sub__(self, other: object) -> "Matrix":
+    def __sub__(self, other: object) -> Matrix:
         o = self._same_shape(other, "subtract")
         return Matrix(
             [a - b for a, b in zip(r, s, strict=True)]
             for r, s in zip(self.rows, o.rows, strict=True)
         )
 
-    def __neg__(self) -> "Matrix":
+    def __neg__(self) -> Matrix:
         return Matrix([-a for a in r] for r in self.rows)
 
-    def __mul__(self, other: object) -> "Matrix":
+    def __mul__(self, other: object) -> Matrix:
         if not _is_scalar(other):
             raise ChemError("a matrix is scaled by a number: multiply matrices with @")
         return Matrix([a * other for a in r] for r in self.rows)
 
-    def __rmul__(self, other: object) -> "Matrix":
+    def __rmul__(self, other: object) -> Matrix:
         return self.__mul__(other)
 
-    def __truediv__(self, other: object) -> "Matrix":
+    def __truediv__(self, other: object) -> Matrix:
         if not _is_scalar(other):
             raise ChemError("a matrix is divided by a number")
         return Matrix([_divided(a, other) for a in r] for r in self.rows)
 
     @overload
-    def __matmul__(self, other: "Vector") -> "Vector": ...
+    def __matmul__(self, other: Vector) -> Vector: ...
 
     @overload
-    def __matmul__(self, other: "Matrix") -> "Matrix": ...
+    def __matmul__(self, other: Matrix) -> Matrix: ...
 
     @overload
-    def __matmul__(self, other: object) -> "Matrix | Vector": ...
+    def __matmul__(self, other: object) -> Matrix | Vector: ...
 
-    def __matmul__(self, other: object) -> "Matrix | Vector":
+    def __matmul__(self, other: object) -> Matrix | Vector:
         """A matrix times a vector, which is a vector, or times a matrix, which is a matrix."""
         _real_matrix(self, "multiply")
         if isinstance(other, Vector):

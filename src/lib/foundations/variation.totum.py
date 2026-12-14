@@ -63,7 +63,7 @@ def _factor(s):
 def _product(a, b):
     """The product of two tables in steps, rounded to steps."""
     columns = list(zip(*b, strict=True))
-    return [[sum(map(int.__mul__, row, c)) >> BITS for c in columns] for row in a]
+    return [[sum(map(int.__mul__, row, c, strict=True)) >> BITS for c in columns] for row in a]
 
 
 def _turned(a, rounds=12):
@@ -158,7 +158,7 @@ def lowest_state(h, s, near, rounds=4):
         row = low[i]
         for j in range(i):
             above = low[j]
-            row[j] -= sum(map(int.__mul__, row[:j], above[:j])) >> BITS
+            row[j] -= sum(map(int.__mul__, row[:j], above[:j], strict=True)) >> BITS
         for j in range(i):
             shared = row[j]
             row[j] = shared * ONE // low[j][j]
@@ -169,9 +169,9 @@ def lowest_state(h, s, near, rounds=4):
     # then L^T, and the result is scaled so that its largest entry is 1.
     state = [ONE] * n
     for _ in range(rounds):
-        right = [sum(map(int.__mul__, row, state)) >> BITS for row in s]
+        right = [sum(map(int.__mul__, row, state, strict=True)) >> BITS for row in s]
         for i in range(n):
-            right[i] -= sum(map(int.__mul__, low[i][:i], right[:i])) >> BITS
+            right[i] -= sum(map(int.__mul__, low[i][:i], right[:i], strict=True)) >> BITS
         right = [x * ONE // low[i][i] for i, x in enumerate(right)]
         for i in reversed(range(n)):
             for j in range(i):
@@ -245,9 +245,11 @@ def added_up(first, second):
     w, f = zip(*second, strict=True)
 
     # The bound |v| f + |w| e + e f, summed over every pair, in steps squared.
-    missing = sum(map(int.__mul__, map(abs, v), f)) + sum(map(int.__mul__, map(abs, w), e))
-    missing += sum(map(int.__mul__, e, f))
-    return sum(map(int.__mul__, v, w)) >> BITS, (missing >> BITS) + 2
+    missing = sum(map(int.__mul__, map(abs, v), f, strict=True)) + sum(
+        map(int.__mul__, map(abs, w), e, strict=True)
+    )
+    missing += sum(map(int.__mul__, e, f, strict=True))
+    return sum(map(int.__mul__, v, w, strict=True)) >> BITS, (missing >> BITS) + 2
 
 
 def number(pair):
@@ -271,7 +273,7 @@ def between(table, one, two, off=2):
     some = [bool(x) for x, _ in two]
     amounts = [x for x, _ in two if x]
     value = sum(
-        x * sum(map(int.__mul__, _compress(row, some), amounts))
+        x * sum(map(int.__mul__, _compress(row, some), amounts, strict=True))
         for (x, _), row in zip(one, table, strict=True)
         if x
     )
@@ -285,8 +287,8 @@ def bounded(value, largest, one, two, off):
 
     # The table's own error, and then the errors of the two lists.
     error = off * sum(sizes) * sum(others)
-    error += sum(map(int.__mul__, largest, sizes)) * sum(f)
-    error += sum(map(int.__mul__, largest, e)) * sum(map(abs, w))
+    error += sum(map(int.__mul__, largest, sizes, strict=True)) * sum(f)
+    error += sum(map(int.__mul__, largest, e, strict=True)) * sum(map(abs, w))
     return number((value >> 2 * BITS, (error >> 2 * BITS) + 2))
 
 
@@ -305,14 +307,14 @@ def independent(states, s, off=1):
         for _ in range(2):  # The second time removes what rounding left.
             # Take off what the state shares with each
             # one kept, as overlaps in s measure it.
-            spread = [sum(map(int.__mul__, row, state)) >> BITS for row in s]
+            spread = [sum(map(int.__mul__, row, state, strict=True)) >> BITS for row in s]
             for other in kept:
-                shared = sum(map(int.__mul__, other, spread)) >> BITS
+                shared = sum(map(int.__mul__, other, spread, strict=True)) >> BITS
                 state = [x - _times(shared, y) for x, y in zip(state, other, strict=True)]
-            spread = [sum(map(int.__mul__, row, state)) >> BITS for row in s]
+            spread = [sum(map(int.__mul__, row, state, strict=True)) >> BITS for row in s]
 
             # Then scale it to size 1.
-            size = _isqrt(max(sum(map(int.__mul__, state, spread)), 1))
+            size = _isqrt(max(sum(map(int.__mul__, state, spread, strict=True)), 1))
             state = [x * ONE // size for x in state]
         kept.append(state)
 

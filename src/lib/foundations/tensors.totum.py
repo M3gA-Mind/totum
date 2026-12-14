@@ -55,7 +55,7 @@ class Table:
         """Combine two tables of the same sizes entry by entry."""
         if self.sizes != other.sizes:
             raise ChemError(f"tables of {self.sizes} and {other.sizes} cannot be added")
-        return Table(self.sizes, list(map(work, self.entries, other.entries)))
+        return Table(self.sizes, list(map(work, self.entries, other.entries, strict=True)))
 
     def __add__(self, other):
         """The sum, entry by entry."""
@@ -196,7 +196,7 @@ def _multiplied(left, right, shared, width):
     if width == 1:
         # With one column, plain sums of products are quickest.
         return [
-            nearest(sum(map(int.__mul__, left[k : k + shared], right)), BITS)
+            nearest(sum(map(int.__mul__, left[k : k + shared], right, strict=True)), BITS)
             for k in range(0, len(left), shared)
         ]
 
@@ -225,7 +225,9 @@ def _multiplied(left, right, shared, width):
             amounts = list(_compress(row, reached))
 
             # What is multiplied by zero adds nothing.
-            long = sum(map(int.__mul__, filter(None, amounts), _compress(packed, amounts)))
+            long = sum(
+                map(int.__mul__, filter(None, amounts), _compress(packed, amounts), strict=True)
+            )
             made += _unpacked(long, size) if long else nothing
         found += in_order([*made, 0]) if in_order else made
     return found
@@ -276,7 +278,7 @@ def sums(rule, one, two=None):
 
 def dot(one, two):
     """The sum of the products of all entries, in steps."""
-    return sum(map(int.__mul__, one.entries, two.entries)) >> BITS
+    return sum(map(int.__mul__, one.entries, two.entries, strict=True)) >> BITS
 
 
 def _made_up(sizes, seed):
