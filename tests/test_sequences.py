@@ -314,7 +314,7 @@ def test_the_words_for_sequences_and_genomes_are_words_of_the_language() -> None
 
 def test_a_reference_genome_named_below_the_header_counts_too(tmp_path: Path) -> None:
     lines = TWENTY_THREE.replace("build 37", "an assembly").splitlines(keepends=True)
-    text = "".join(lines[:4] + ["# reference build 37\n"] + lines[4:])
+    text = "".join([*lines[:4], "# reference build 37\n", *lines[4:]])
     file = write(tmp_path, "genome.txt", text)
     assert read_genotypes(file).build == "GRCh37"
     with pytest.raises(ChemError, match="says its positions are on GRCh37, not GRCh38"):
