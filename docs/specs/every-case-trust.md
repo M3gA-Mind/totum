@@ -88,6 +88,9 @@ the number is, and is not listed, but for a number that is new at each step.
   `repeats` has.
 - A motion needs something to show. `lasts` with no claim in `always` and none in `never_falls` is refused.
 - Numbers have to be exact, so `pi` and measured numbers are refused.
+- An [`abs_wave_integral`](integrals.md#the-size-of-a-wave-abs_wave_integral) has a value only between half
+  multiples of `pi_angle`, or for an antiderivative zero where the wave is. A window has no value, and is
+  bounded only through the three orders of its ends, given as facts.
 - The mean value theorem and Taylor bounds are for polynomials, as an inequality, with no strict form. See [intervals](intervals.md).
 - Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
 - The search stops at products of two given things, and at squares that completing the square finds.

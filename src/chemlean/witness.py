@@ -25,6 +25,7 @@ from chemlean.certificates import (
     _power,
     _times,
     _vanishes,
+    _window_parts,
 )
 from chemlean.errors import ChemError
 from chemlean.intervals import Increase
@@ -37,6 +38,7 @@ from chemlean.prover import (
     FromClaim,
     FromLaw,
     FromName,
+    FromWindow,
     InProportion,
     Kept,
     NotZero,
@@ -197,6 +199,7 @@ class _Table:
             for ends in (one.at_from, one.at_to):
                 self.polynomial(_replaced(wide, ends).top)
         value = self.polynomial(one.value)
+        factor = self.polynomial(one.factor or {})
         atom = self._new(
             Atom(
                 "integral",
@@ -207,6 +210,9 @@ class _Table:
                 rates=rates,
                 at_from=at_from,
                 at_to=at_to,
+                wave=one.wave,
+                factor=factor,
+                opaque=one.opaque,
             ),
             name,
         )
@@ -264,18 +270,21 @@ class _Table:
             elif atom.kind == "least":
                 found.append({"least": [_data(member) for member in atom.members]})
             elif atom.kind == "integral":
-                found.append(
-                    {
-                        "integral": {
-                            "of": _data(atom.of),
-                            "by": atom.by,
-                            "antiderivative": _data(atom.antiderivative),
-                            "rates": [[n, _data(of)] for n, of in sorted(atom.rates.items())],
-                            "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
-                            "at_to": [[n, _data(of)] for n, of in sorted(atom.at_to.items())],
-                        }
+                written: dict[str, Any] = {
+                    "of": _data(atom.of),
+                    "by": atom.by,
+                    "antiderivative": _data(atom.antiderivative),
+                    "rates": [[n, _data(of)] for n, of in sorted(atom.rates.items())],
+                    "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
+                    "at_to": [[n, _data(of)] for n, of in sorted(atom.at_to.items())],
+                }
+                if atom.wave:
+                    written |= {
+                        "wave": atom.wave,
+                        "factor": _data(atom.factor),
+                        "opaque": atom.opaque,
                     }
-                )
+                found.append({"integral": written})
             elif atom.kind in ("pi", "whole", "whole_turn", "sin", "cos"):
                 if atom.kind == "whole":
                     found.append({"whole": atom.name})
@@ -337,6 +346,10 @@ class _Writer:
         one = self.table.atoms[atom]
         if one.kind == "unknown" or atom in self.exist:
             return True
+        if one.kind == "integral" and one.opaque:
+            self.let_exist(set(_window_parts(one)), given)
+            self.exist.add(atom)
+            return True
         if one.kind == "integral":
             self.integral_step(atom, given)
             return True
@@ -381,7 +394,7 @@ class _Writer:
                 found.add(atom)
                 one = self.table.atoms[atom]
                 if one.kind == "integral":
-                    waiting += _atoms_in(one.value)
+                    waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
                 else:
                     waiting += _atoms_in(one.of)
         return found
@@ -538,6 +551,8 @@ class _Writer:
             found = self._from_claim(fact, why, given)
         elif isinstance(why, FromName):
             found = self._from_name(fact, why, given)
+        elif isinstance(why, FromWindow):
+            found = self._from_window(fact, why, given)
         elif isinstance(why, FromLaw):
             found = self._from_law(fact, why, given)
         else:
@@ -559,6 +574,19 @@ class _Writer:
         self.let_exist(_atoms_in(formula), given)
         kind = ">" if fact.strict else ">="
         return self.add("sum", kind, _data(formula), [["-1" if why.turned else "1", facts, []]])
+
+    def _from_window(self, fact: _Fact, why: FromWindow, given: Sequence[Claim]) -> int:
+        """The window rule: the three orders of the ends are facts, or the same formula twice."""
+        inner, outer = self.table.name(why.inner), self.table.name(why.outer)
+        formula = self.table.polynomial(fact.of)
+        self.let_exist(_atoms_in(formula), given)
+        orders = []
+        for premise in why.premises:
+            if premise is None:
+                orders.append(self.add("sum", ">=", _data({}), []))
+            else:
+                orders.append(self.fact(premise, given))
+        return self.add("window", inner, outer, *orders)
 
     def _from_law(self, fact: _Fact, why: FromLaw, given: Sequence[Claim]) -> int:
         """A law of e and log. Each has a step in the checker, which works out what it says."""
@@ -1019,7 +1047,7 @@ def _rate_of(
             seen.add(atom)
             one = table.atoms[atom]
             if one.kind == "integral":
-                waiting += _atoms_in(one.value)
+                waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
             else:
                 waiting += _atoms_in(one.of)
             if one.kind in ("sin", "cos"):
