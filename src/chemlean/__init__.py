@@ -56,6 +56,7 @@ from chemlean.orbits import arrival, reaches
 from chemlean.prover import (
     Unknown,
     angle,
+    by_parts,
     change,
     event,
     for_each_n,
