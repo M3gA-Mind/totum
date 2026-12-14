@@ -25,7 +25,9 @@ from chemlean.certificates import (
     Interval,
     Polynomial,
     _derivative,
+    _end_of_step,
     _interval_of,
+    _second_changes,
     check,
 )
 from chemlean.errors import ChemError
@@ -237,10 +239,11 @@ def _follow(motion: _Motion) -> tuple[Enclosure, _Box]:
 
 
 def _step(
-    rates: Mapping[int, Polynomial], place: _Box, h: Fraction, bits: int
+    rates: dict[int, Polynomial], place: _Box, h: Fraction, bits: int
 ) -> tuple[_Box, _Box] | None:
     """A box for one step and where it ends, or none if this step is too long."""
     unit = Fraction(1, 2**bits)
+    second = _second_changes(rates)
 
     def round_out(low: Fraction, high: Fraction) -> Interval:
         return (Fraction(floor(low / unit)) * unit, Fraction(ceil(high / unit)) * unit)
@@ -276,11 +279,7 @@ def _step(
     )
     if h * most >= 1:
         return None
-    end = dict(place)
-    for n in rates:
-        low = max(box[n][0], place[n][0] + h * speed[n][0])
-        high = min(box[n][1], place[n][1] + h * speed[n][1])
-        if low > high:
-            return None
-        end[n] = (low, high)
+    end = _end_of_step(rates, second, place, box, speed, h)
+    if end is None:
+        return None
     return box, end

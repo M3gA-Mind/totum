@@ -1751,6 +1751,7 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
     _ask(all(kind in (">", ">=") for kind, _ in [*s.goal, *s.always]), "a claim is not a bound")
     steps = data["steps"]
     _ask(isinstance(steps, list) and bool(steps), "there are no steps")
+    second = _second_changes(s.rates)
     place: dict[int, Interval] = {atom: (value[atom], value[atom]) for atom in value}
     hull = dict(place)
     elapsed = Fraction(0)
@@ -1783,12 +1784,10 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
             for one in moving
         )
         _ask(h * most < 1, "the step is too long for the law to be followed with the box")
-        end = dict(place)
+        end = _end_of_step(s.rates, second, place, box, rates, h)
+        _ask(end is not None, "a step ends in no place")
+        assert end is not None
         for atom in moving:
-            low = max(box[atom][0], place[atom][0] + h * rates[atom][0])
-            high = min(box[atom][1], place[atom][1] + h * rates[atom][1])
-            _ask(low <= high, "a step ends in no place")
-            end[atom] = (low, high)
             hull[atom] = (min(hull[atom][0], box[atom][0]), max(hull[atom][1], box[atom][1]))
         place, elapsed = end, elapsed + h
     _ask(elapsed == s.time, "the steps take another time than the one that is said")
@@ -1796,6 +1795,49 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
         for kind, of in claims:
             low = _interval_of(of, where)[0]
             _ask(low > 0 or (kind == ">=" and low >= 0), "a claim is not shown by the boxes")
+
+
+def _second_changes(rates: dict[int, Polynomial]) -> dict[int, Polynomial]:
+    """How fast each rate changes along the motion: the sum of its slopes times the other rates."""
+    found: Polynomial
+    changes: dict[int, Polynomial] = {}
+    for atom, rate in rates.items():
+        found = {}
+        for other, speed in rates.items():
+            found = _add(found, _times(_derivative(rate, other), speed))
+        changes[atom] = found
+    return changes
+
+
+def _end_of_step(
+    rates: dict[int, Polynomial],
+    second: dict[int, Polynomial],
+    place: dict[int, Interval],
+    box: dict[int, Interval],
+    speeds: dict[int, Interval],
+    h: Fraction,
+) -> dict[int, Interval] | None:
+    """Where a step ends, if it begins in `place` and the path is in `box`. None if nowhere.
+
+    Say x is the path and y its place at the start, in `place`. Then x(h) is y plus h times what x
+    changes by, on average. That is in y plus h times `speeds`, which hold the rates in all of
+    `box`. And x(h) is y + h x'(0) + (the integral from 0 to h of (h - s) x''(s) ds) by Taylor,
+    where x'(0) is the rate at y, and x'' is the change of the rate along the path, which is in
+    `box` as well. The integral of h - s is h^2 / 2. So x(h) is in y + h (the rate at y) + h^2 / 2
+    times the change. Each is shown by an interval, and x(h) is in all of them and in `box`.
+    """
+    end = dict(place)
+    for atom in rates:
+        low = max(box[atom][0], place[atom][0] + h * speeds[atom][0])
+        high = min(box[atom][1], place[atom][1] + h * speeds[atom][1])
+        here = _interval_of(rates[atom], place)
+        bend = _interval_of(second[atom], box)
+        low = max(low, place[atom][0] + h * here[0] + h * h / 2 * bend[0])
+        high = min(high, place[atom][1] + h * here[1] + h * h / 2 * bend[1])
+        if low > high:
+            return None
+        end[atom] = (low, high)
+    return end
 
 
 def _starts(s: Statement) -> dict[int, Fraction]:
