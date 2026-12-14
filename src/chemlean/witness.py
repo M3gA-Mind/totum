@@ -96,6 +96,8 @@ class _Table:
         """The atom for a name: an unknown, a root, one over something, or an integral."""
         if name.integral is not None:
             return self.integral(name)
+        if name.least is not None:
+            return self.least(name)
         if name.inverse is not None:
             return self.inverse(name.inverse, name.squared)
         if name.number not in self._names:
@@ -110,6 +112,14 @@ class _Table:
                     text = f"{name.text} #{again}"
                 atom = self._new(Atom("unknown", text, name.above), name)
             self._names[name.number] = atom
+        return self._names[name.number]
+
+    def least(self, name: _Name) -> int:
+        """The atom for the least of some polynomials, with the unknowns in them before it."""
+        if name.number not in self._names:
+            assert name.least is not None
+            members = tuple(self.polynomial(member) for member in name.least)
+            self._names[name.number] = self._new(Atom("least", members=members), name)
         return self._names[name.number]
 
     def integral(self, name: _Name) -> int:
@@ -199,6 +209,8 @@ class _Table:
             if atom.kind == "unknown":
                 above = {} if atom.above is None else {"above": str(atom.above)}
                 found.append({"name": atom.name, **above})
+            elif atom.kind == "least":
+                found.append({"least": [_data(member) for member in atom.members]})
             elif atom.kind == "integral":
                 found.append(
                     {
@@ -270,6 +282,9 @@ class _Writer:
             return True
         if one.kind == "integral":
             self.integral_step(atom, given)
+            return True
+        if one.kind == "least":
+            self.least_step(atom, 0, given)
             return True
         if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
             return False
@@ -371,6 +386,15 @@ class _Writer:
             self.exist.add(atom)
         return self.signs[atom, "integral"]
 
+    def least_step(self, atom: int, which: int, given: Sequence[Claim]) -> int:
+        """What a least is, as one fact: not above one member, or the product of the gaps is 0."""
+        if (atom, "least", which) not in self.signs:
+            one = self.table.atoms[atom]
+            self.let_exist({a for member in one.members for a in _atoms_in(member)}, given)
+            self.signs[atom, "least", which] = self.add("least", atom, which)
+            self.exist.add(atom)
+        return self.signs[atom, "least", which]
+
     def base_above_zero(self, atom: int, power: int, given: Sequence[Claim]) -> list[int]:
         """Facts whose product is a power of what an atom is one over, all above zero."""
         base = self.positive(atom, given)
@@ -459,6 +483,10 @@ class _Writer:
         if why.says in ("integral", "integral turned"):
             same = self.integral_step(atom, given)
             number = "1" if why.says == "integral" else "-1"
+            return self.add("sum", ">=", _data(formula), [[number, [same], []]])
+        if why.says in ("least", "least turned"):
+            same = self.least_step(atom, why.index, given)
+            number = "1" if why.says == "least" else "-1"
             return self.add("sum", ">=", _data(formula), [[number, [same], []]])
         if why.says in ("one", "one turned"):
             return self.add("sum", ">=", _data(formula), [])
