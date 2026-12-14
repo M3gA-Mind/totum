@@ -2577,8 +2577,10 @@ def _lasts(
         *_now.given,
         *(claim for one in jumps for claim in one.when),
     ]
+    event_formulas = [claim.of for claim in event_claims]
+    event_formulas += [part for one in jumps for part in one.steps.values()]
     for one in jumps:
-        _refuse_wave_placement(one.steps, event_claims, "events")
+        _refuse_wave_placement(one.steps, event_formulas, "events")
     starts += [f"just before the event '{one}': '{claim}'" for one in jumps for claim in one.when]
     followed = [claim.of for claim in [*strict, *weak]]
     # What an event makes, and what holds just before it, is about one moment, as `throughout` is.
