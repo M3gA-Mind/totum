@@ -98,6 +98,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `cases` | one claim twice: once with `on` given too, and once with its other side. `on` is a comparison whose formula has a value where the rest is given |
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
+| `hits` | that the rise is above zero, that the level rises at least so fast while it is below zero, and that it has a value without that. The checker makes `start` and `goal` itself from the level, the rise, and the clock |
 | `settles` | that the formula is never beyond its `bound`, and that it never turns back, with `falls` for which way it goes. The `margin` has to be above 0, and it and the limit may be in nothing that is assumed |
 | `each_n` | each claim of `always` from `given`, `each`, and `large`, with no unknown of `varies` in `given` or `always`. Each claim of `large` is `grows * a + b >= 0`, with `a` and `b` of unknowns outside `varies`, and `a > 0` among `given`, or a constant above 0 |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
@@ -170,6 +171,8 @@ authors.
   of a number below zero.
 - A review found what these changes did not: a goal that `joined` took over from another theorem was not asked to
   have a value, so one with the root of -1 in it was accepted. Now each goal needs a proof of its own.
+- For `hits`, the tests change the statement, the clock, the fixed names, and the proofs of a file, and each is refused.
+  Motions were also followed in small steps, 300 of them, as a guess and not a proof: each hit zero by its deadline.
 - For `settles`, we changed 1,948,047 files with limits in them. It took 36,250. We tried 30,323 of those against motions
   whose limits are known, in 528,108 runs, and none was false.
 
@@ -179,7 +182,7 @@ authors.
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.
-- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `settles`, `repeats`, `joined`, and
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `repeats`, `joined`, and
   `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the file. Nor are
   comparisons of numbers, measurements, and
   claims in an `assert`.
