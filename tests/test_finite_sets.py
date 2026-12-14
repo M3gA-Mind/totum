@@ -26,7 +26,7 @@ x, y = unknown("x", "J"), unknown("y", "J")
 
 def program(body: str) -> Any:
     """The result of checking a program that begins with the usual names."""
-    return check(dedent(HEAD) + dedent(body), "sets.chem.py")
+    return check(dedent(HEAD) + dedent(body), "sets.totum.py")
 
 
 def problem(body: str) -> str:
@@ -550,7 +550,7 @@ def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> 
             f"@theorem\ndef it():\n    with given({_text(floor)} >= 0):\n"
             f"        return show({claim})\n"
         )
-        result = check(source, "fuzz.chem.py")
+        result = check(source, "fuzz.totum.py")
         if not result.ok:
             refused += 1
             continue

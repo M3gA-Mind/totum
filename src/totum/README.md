@@ -1,6 +1,6 @@
 # totum
 
-The language itself: everything a `*.chem.py` program can say, and the machinery that checks it.
+The language itself: everything a `*.totum.py` program can say, and the machinery that checks it.
 
 The vocabulary is defined in `language.py` and exported from `__init__.py`, which is what
 `from totum import *` gives a program. A new word goes in both, and in

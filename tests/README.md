@@ -17,6 +17,7 @@ One file per area. Tests are deterministic and offline.
 | `test_evidence.py` | What passing claims rest on, and when agreement is too weak to count. |
 | `test_finite_sets.py` | The least and greatest of finitely many numbers: what is shown, what is refused, forged proof files, and random claims against the true least. |
 | `test_functions.py` | Roots, exponentials, logarithms, and waves, against published digits. |
+| `test_genetics.py` | What the programs on genes, proteins, DNA melting, and changes of one base refuse, and cases beyond their theorems. |
 | `test_graphs.py` | Telling graphs apart, where symmetry or size makes it hard. |
 | `test_language.py` | The vocabulary of the language: elements, units, theorems, laws. |
 | `test_library.py` | `use`, and that the whole library of laws in `src/lib/` checks. |

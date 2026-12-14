@@ -36,7 +36,7 @@ hydrogen <= 2 + 2 * carbon: holds in all 4 cases
 2 claims tried: 1 rejected, 0 undecided, 1 holds
 ```
 
-[`searching_graphs`](../../examples/searching_graphs.chem.py) is a complete search. It makes 125 guesses
+[`searching_graphs`](../../examples/searching_graphs.totum.py) is a complete search. It makes 125 guesses
 about flat carbon molecules, and 33 are left.
 
 ## Claims
@@ -107,7 +107,7 @@ case that broke it. If the file says something else, the program has a problem a
 it, and its `@main` does not start. What stands above `@main` has run by then:
 
 ```text
-search.chem.py:8: error: the record sums.jsonl is wrong: total <= 2 * count is recorded as 'holds', but now it is rejected by up to 4, where count = 4, total = 10; take out that line, or try the claim again
+search.totum.py:8: error: the record sums.jsonl is wrong: total <= 2 * count is recorded as 'holds', but now it is rejected by up to 4, where count = 4, total = 10; take out that line, or try the claim again
 ```
 
 This also happens when a new case breaks a claim that used to hold. Trying it again above `@main` adds a

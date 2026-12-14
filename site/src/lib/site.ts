@@ -72,7 +72,7 @@ export function addressOf(file: string): string {
   if (document) return to(document.path)
   if (file === "docs/specs/world.md") return to("/library/")
   if (file === "docs/adr") return to("/decisions/")
-  const program = /^(src\/lib|examples).*\/(\w+)\.chem\.py$/.exec(file)
+  const program = /^(src\/lib|examples).*\/(\w+)\.totum\.py$/.exec(file)
   if (program) {
     const [, folder, name] = program
     if (folder === "src/lib") return to(`/library/${name}/`)

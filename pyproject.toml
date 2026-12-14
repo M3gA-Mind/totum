@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "totum"
-version = "0.2.0"
+version = "0.3.0"
 description = "A simple, agent-friendly programming language to understand our world, specialized for chemistry, physics, and quantum mechanics"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -49,7 +49,7 @@ ignore = ["D105"]
 "src/totum/atoms.py" = ["E741"]
 "src/totum/__init__.py" = ["F403"]
 # Programs are written with `from totum import *`.
-"*.chem.py" = ["D1", "F403", "F405"]
+"*.totum.py" = ["D1", "F403", "F405"]
 
 [tool.mypy]
 strict = true

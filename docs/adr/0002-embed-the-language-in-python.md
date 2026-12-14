@@ -11,7 +11,7 @@ vocabulary inside Python.
 
 ## Decision
 
-Programs are Python files named `*.chem.py`. Chemical notation is read from strings,
+Programs are Python files named `*.totum.py`. Chemical notation is read from strings,
 and theorems are functions checked by exact computation. There are no runtime
 dependencies.
 

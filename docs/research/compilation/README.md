@@ -43,7 +43,7 @@ cached results, and say in the documentation that a cached "ok" is a claim about
 each bought single digits to 2x, while one `DiscrTree` fix bought 10% of `import Mathlib` by
 removing a non-linearity. Rewriting the tool in a fast language is what bought Ruff and `tsc`
 their order of magnitude, and neither case transfers: Totum's hot loop is a `for` statement
-in a user's `.chem.py` file, not in the checker. And the float ban costs almost nothing, so it
+in a user's `.totum.py` file, not in the checker. And the float ban costs almost nothing, so it
 should stay — everything expensive here is the *representation* of exactness, not exactness.
 
 ## The systems
@@ -156,7 +156,7 @@ to ~0.8 s". And the lesson that outranks all of them: one `DiscrTree` insertion 
 **Where it stopped:** after years of work, both the snapshot flags and the module system
 they rely on are still experimental — the hardest part of the problem, for the best-resourced
 team in the field. Totum should take the cheap half (hash-keyed verdicts). The
-non-linearity lesson applies today: `use` calls `LIBRARY.rglob("*.chem.py")` and sorts it on
+non-linearity lesson applies today: `use` calls `LIBRARY.rglob("*.totum.py")` and sorts it on
 every import to resolve one name — 212 calls over 46 files, invisible in the profile so far.
 
 ### TypeScript's Go port — where 10x actually came from
@@ -245,7 +245,7 @@ limit: a traced function "can't support data-dependent Python control flow"
 notes tracing "fully unrolls Python `for` and `while` loops"
 ([arXiv:1903.01855](https://arxiv.org/abs/1903.01855)).
 
-That is decisive: `rutherford_scattering.chem.py` has a `fly` function with a data-dependent
+That is decisive: `rutherford_scattering.totum.py` has a `fly` function with a data-dependent
 loop, so tracing it would unroll or fail.
 
 On types: Python cannot check units statically, and this is not a tooling gap that will
@@ -308,7 +308,7 @@ Each item is tied to the evidence above. Code sketches are **proposals**, not fe
    concentrated in the code ADR 0004 protects. Conflicts with nothing in ADR 0004's decision,
    but makes `Quantity.value: Fraction` derived — a public API change needing a Consequences
    note. ([exact-arithmetic.md](exact-arithmetic.md))
-3. **Bound exact values too — or refuse.** One value during `double_slit.chem.py` reached
+3. **Bound exact values too — or refuse.** One value during `double_slit.totum.py` reached
    1,660,949 bits, and nothing today bounds an exact intermediate. Prefer raising a
    `ChemError` that says the computation needs restating over silently making it inexact:
    "Reject, do not guess" is already the project's rule.
@@ -322,7 +322,7 @@ Each item is tied to the evidence above. Code sketches are **proposals**, not fe
 6. **Cache the verdict, never the values.** Store `ok`, the problems with their lines, and
    the theorem and assertion counts. Do not pickle the `SimpleNamespace` that `use` returns:
    it holds arbitrary live Python objects, and reviving it is a code-execution surface.
-7. **Keep the cache off in CI by default, and label cached results** — `gases.chem.py: ok
+7. **Keep the cache off in CI by default, and label cached results** — `gases.totum.py: ok
    (cached)`. A cached "ok" is a claim about a past run under a recorded toolchain, and the
    output should say so. `--no-cache` must exist and be documented beside the cache. Needs an
    ADR, because it qualifies ADR 0002's "Checking a program executes it".

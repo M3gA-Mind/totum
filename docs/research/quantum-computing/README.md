@@ -2,8 +2,8 @@
 
 What thirty years of languages for quantum computers teach a language that describes nature.
 Totum already writes `amplitude`, `phase` and `sample`, and its library has programs on
-[superposition](../../../src/lib/quantum/superposition.chem.py) and
-[spin](../../../src/lib/quantum/spin.chem.py), where a state is a dictionary from outcomes to
+[superposition](../../../src/lib/quantum/superposition.totum.py) and
+[spin](../../../src/lib/quantum/spin.totum.py), where a state is a dictionary from outcomes to
 amplitudes. This page asks what states, operators, measurement and Hamiltonians should look
 like as first-class values, what can be exact, what must be bounded, and when a quantum
 system can be simulated efficiently on an ordinary computer.
@@ -333,7 +333,7 @@ Evidence: Clifford+T unitaries are exactly the unitaries over Z[1/√2, i]
 ([Giles and Selinger 2013](https://doi.org/10.1103/PhysRevA.87.032332)); the π/4 fragment
 of ZX represents exactly the matrices over a finite extension of the dyadic rationals
 ([Jeandel et al. 2018](https://doi.org/10.1145/3209108.3209131)). Today Totum's
-[spin program](../../../src/lib/quantum/spin.chem.py) proves the Tsirelson bound with
+[spin program](../../../src/lib/quantum/spin.totum.py) proves the Tsirelson bound with
 `agrees(abs(total), 2 * sqrt(2))`, and the interferometer's dark detector with `agrees(0, ...)`.
 Both are exact facts that bounded arithmetic can only fail to refute.
 

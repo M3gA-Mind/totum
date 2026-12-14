@@ -13,7 +13,7 @@ assert (m + n) / 2 >= sqrt(m * n)
 ```
 
 Unknowns go into the laws of the library like any other quantity, with their units.
-[`every_case.chem.py`](../../examples/every_case.chem.py) uses the gravity of the library to show that three
+[`every_case.totum.py`](../../examples/every_case.totum.py) uses the gravity of the library to show that three
 bodies keep their energy, whatever they weigh and wherever they are.
 
 ## The words
@@ -134,7 +134,7 @@ The change of `a` is written as `a` times a *share*, plus a *rest*. Here `-k a b
 nothing. The claim lasts if the rest is at least zero while all of `always` is true, and if the share has a value
 even where they are only just true. Then `a` is at least what it was at the start, times e to the sum of its
 share over the time so far, which is above zero. This is the Darboux rule of differential dynamic logic (Platzer
-and Tan, J. ACM 67, 2020). [`nothing_runs_out.chem.py`](../../examples/nothing_runs_out.chem.py) proves it for a
+and Tan, J. ACM 67, 2020). [`nothing_runs_out.totum.py`](../../examples/nothing_runs_out.totum.py) proves it for a
 reaction, for the SIR model of an epidemic, and for a cup of coffee that cools.
 
 The claim may be about more than one unknown. A cup at `T` in a room at `room` cools at `-k (T - room)`, by
@@ -208,7 +208,7 @@ def a_ball_never_rises_above_where_it_was_dropped():
 The motion is a row of *flights*. In a flight the unknowns change at their rates. Between two flights one event
 happens, and the next flight starts from what it makes of the last state. For each event, `lasts` shows one more
 thing: if every claim is true just before the event, then it is true just after. So the claims hold in every
-flight, after any number of events. [`bouncing_ball.chem.py`](../../examples/bouncing_ball.chem.py) has the
+flight, after any number of events. [`bouncing_ball.totum.py`](../../examples/bouncing_ball.totum.py) has the
 whole program.
 
 - `when` holds what is true just before the event. **It is assumed, and not shown.** Nothing here says that the
@@ -294,7 +294,7 @@ have a greatest one, `w`. As `w + e` is no floor, the speed is below it at some 
 only rises, give `never_above`, and all of it is the other way round.
 
 `joined` can then use `w` like any number that is fixed. With `given(w > 0)`, a theorem with `happens` and `by=w` shows
-that the puck passes every mark. [`sliding_puck.chem.py`](../../examples/sliding_puck.chem.py) has that proof.
+that the puck passes every mark. [`sliding_puck.totum.py`](../../examples/sliding_puck.totum.py) has that proof.
 
 - **`w` is one number, and not any number.** So it is an unknown of its own, without a bound, and neither it nor
   the margin may be in the formula, the rates, or what is assumed. In one theorem it cannot stand for where
@@ -469,7 +469,7 @@ def the_way_never_goes_past_the_sum():
 ```
 
 Without `using`, the last is refused: `way <= sum` alone does not say that `h` is not below zero, and a step from
-`h = 5`, `way = 1/1000` would break it. [`bounces_add_up.chem.py`](../../examples/bounces_add_up.chem.py) is this
+`h = 5`, `way = 1/1000` would break it. [`bounces_add_up.totum.py`](../../examples/bounces_add_up.totum.py) is this
 program. What an earlier induction keeps is given at the start, before each step, and after it.
 
 - Each unknown that changes there has to change here, from the same start by the same step. What is fixed there

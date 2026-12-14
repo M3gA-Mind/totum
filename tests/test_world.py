@@ -34,15 +34,17 @@ STATUS = {row[0].strip("`"): row[-1] for row in THEORIES}
 
 def test_each_program_has_one_row_in_the_readme_of_its_folder() -> None:
     """These pages are how someone who browses a folder finds what is in it."""
-    folders = sorted({path.parent for path in LIBRARY.rglob("*.chem.py")})
+    folders = sorted({path.parent for path in LIBRARY.rglob("*.totum.py")})
     assert len(folders) > 10
     for folder in (*folders, EXPERIMENT_PROGRAMS, EXPERIMENT_PROGRAMS.parent):
         text = (folder / "README.md").read_text(encoding="utf-8")
-        rows = re.findall(r"^\| \[`(\w+)(?:\.chem\.py)?`\]\((\S+)\) \| \S", text, re.M)
-        programs = [path.name for path in folder.glob("*.chem.py")]
+        rows = re.findall(r"^\| \[`(\w+)(?:\.totum\.py)?`\]\((\S+)\) \| \S", text, re.M)
+        programs = [path.name for path in folder.glob("*.totum.py")]
         listed = [link for _, link in rows if "/" not in link]
         assert sorted(listed) == sorted(programs), folder.name
-        assert all(link == f"{name}.chem.py" for name, link in rows if "/" not in link), folder.name
+        assert all(link == f"{name}.totum.py" for name, link in rows if "/" not in link), (
+            folder.name
+        )
 
 
 def test_each_program_has_one_complete_row() -> None:
@@ -54,7 +56,7 @@ def test_each_program_has_one_complete_row() -> None:
 
 
 def test_the_map_and_the_library_hold_the_same_programs() -> None:
-    written = [path.name.removesuffix(".chem.py") for path in LIBRARY.rglob("*.chem.py")]
+    written = [path.name.removesuffix(".totum.py") for path in LIBRARY.rglob("*.totum.py")]
     assert len(written) == len(set(written)), "library names must be unique"
     assert set(written) == {name for name, status in STATUS.items() if status != "planned"}
 
@@ -68,8 +70,8 @@ def test_deeper_theories_are_on_the_map_and_never_circular() -> None:
 def test_each_theory_is_tied_to_its_deeper_theory() -> None:
     """Either program may hold the comparison, so one of the two must use the other."""
     used = {
-        path.name.removesuffix(".chem.py"): set(USE.findall(path.read_text(encoding="utf-8")))
-        for path in LIBRARY.rglob("*.chem.py")
+        path.name.removesuffix(".totum.py"): set(USE.findall(path.read_text(encoding="utf-8")))
+        for path in LIBRARY.rglob("*.totum.py")
     }
     pairs = [(row[0].strip("`"), name) for row in THEORIES for name in NAME.findall(row[4])]
     untied = [
@@ -95,8 +97,8 @@ def test_experiments_need_only_programs_on_the_map() -> None:
 def test_each_experiment_is_a_program_that_uses_what_the_map_says() -> None:
     planned = {re.sub(r"\W", "_", name.lower()): needs for name, needs in EXPERIMENTS}
     written = {
-        path.name.removesuffix(".chem.py"): path.read_text(encoding="utf-8")
-        for path in EXPERIMENT_PROGRAMS.glob("*.chem.py")
+        path.name.removesuffix(".totum.py"): path.read_text(encoding="utf-8")
+        for path in EXPERIMENT_PROGRAMS.glob("*.totum.py")
     }
     assert planned.keys() == written.keys()
     for name, needs in planned.items():
@@ -113,7 +115,7 @@ def test_each_range_is_on_the_map_and_is_seen_to_hold_and_to_stop(
     a range on both sides of it.
     """
     ranges = []
-    for path in sorted(LIBRARY.rglob("*.chem.py")):
+    for path in sorted(LIBRARY.rglob("*.totum.py")):
         if "@law(when=" not in path.read_text(encoding="utf-8"):
             continue
         result = check_once(path)
@@ -123,7 +125,7 @@ def test_each_range_is_on_the_map_and_is_seen_to_hold_and_to_stop(
             if law.when is None or Path(file).resolve() != path.resolve():
                 continue
             words = first_paragraph(law.when.__doc__)
-            ranges.append([f"`{law.name}`", f"`{path.name.removesuffix('.chem.py')}`", words])
+            ranges.append([f"`{law.name}`", f"`{path.name.removesuffix('.totum.py')}`", words])
             assert tried_by_the_library[file, law.name] == {True, False}, f"{path.name}: {law.name}"
     assert sorted(ranges) == sorted(RANGES)
 
@@ -138,7 +140,7 @@ def test_each_reduction_is_on_the_map_and_is_seen_to_hold_and_to_stop(
 ) -> None:
     """The map names the raw physics behind each formula, in the words of the code."""
     found = []
-    for path in sorted(LIBRARY.rglob("*.chem.py")):
+    for path in sorted(LIBRARY.rglob("*.totum.py")):
         if "@reduction(" not in path.read_text(encoding="utf-8"):
             continue
         result = check_once(path)
@@ -147,7 +149,7 @@ def test_each_reduction_is_on_the_map_and_is_seen_to_hold_and_to_stop(
             found.append(
                 [
                     f"`{one.name}`",
-                    f"`{path.name.removesuffix('.chem.py')}`",
+                    f"`{path.name.removesuffix('.totum.py')}`",
                     first_paragraph(one.raw.__doc__),
                     f"{float(one.within):g}",
                     first_paragraph(one.when.__doc__) if one.when else "Always.",
