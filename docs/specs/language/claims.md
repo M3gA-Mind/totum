@@ -4,8 +4,8 @@ description: How to write a claim with assert, and the seven things a passing cl
 
 # Claims
 
-A claim is a statement that the checker tests. This page shows the plainest kind, an `assert`, and then lists
-what a claim that passes can rest on.
+A claim is a statement that the checker tests. This page is for your first checks: it shows the plainest kind, an
+`assert`, and then lists what a claim that passes can rest on. It is part of [the language reference](../language.md).
 
 ## Unit tests
 

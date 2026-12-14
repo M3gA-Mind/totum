@@ -53,5 +53,6 @@ A page that grows past about 250 lines becomes a short parent page with parts in
   claim about one is an ordinary claim.
 - [`discovery.md`](discovery.md): how Totum looks for what a motion never changes, and for why something lasts.
 - [`orbits.md`](orbits.md): how every motion from a box is followed in steps, with a bound on each error.
+- [`rounds.md`](rounds.md): how a motion that is back where it began is shown to go round for ever.
 - [`certificates.md`](certificates.md): how a proof is written down and checked by a program that shares no code
   with the prover.

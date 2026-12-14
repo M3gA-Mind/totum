@@ -19,6 +19,7 @@ program and fails if that comment is out of date.
 | [`by_cases.totum.py`](by_cases.totum.py) | Proofs with an `if` on unknown numbers: a rope that only pulls, the larger of two lengths, and a push forwards or backwards. Each is shown on every path. |
 | [`carbon_monoxide_and_steam.totum.py`](carbon_monoxide_and_steam.totum.py) | A reaction that average bonds get wrong, worked out from electrons. Takes several minutes. |
 | [`combustion.totum.py`](combustion.totum.py) | Burning methane. Check this with `uv run totum examples/combustion.totum.py`. |
+| [`anthracene.totum.py`](anthracene.totum.py) | Anthracene, with 66 outer electrons, from its nuclei and electrons: pushes that are certain to be small are left out, and the bound grows to cover them. Takes about a minute and a half. |
 | [`benzene.totum.py`](benzene.totum.py) | How much stronger benzene is than its bonds, from its nuclei and electrons. Takes about a minute. |
 | [`bouncing_ball.totum.py`](bouncing_ball.totum.py) | A ball that bounces is never above where it was dropped: a proof through every flight and every bounce. |
 | [`bounces_add_up.totum.py`](bounces_add_up.totum.py) | A ball that bounces for ever travels a finite way: three inductions, one resting on the other two, for every bounce. |
@@ -28,6 +29,7 @@ program and fails if that comment is out of date.
 | [`common_molecules.totum.py`](common_molecules.totum.py) | Unit tests for common molecules, one claim per line. |
 | [`counting_levels.totum.py`](counting_levels.totum.py) | A search for laws about how many levels a flat molecule can have: which were proved, which are open, and which needed a large molecule to break. It keeps a [record](counting_levels.jsonl). |
 | [`find_what_lasts.totum.py`](find_what_lasts.totum.py) | From the law of gravity alone, what never changes as a planet goes round, and why a body that is fast enough never comes back. Both are found, and then proved. |
+| [`a_spring_goes_round.totum.py`](a_spring_goes_round.totum.py) | A stiff spring is followed for one turn, its energy says that it is then exactly where it began, and so it goes round for ever, with no long simulation. |
 | [`follow_an_orbit.totum.py`](follow_an_orbit.totum.py) | Motions without a formula, followed with a bound on each error: planets with many speeds to their far ends, and three bodies from a row to a triangle. |
 | [`every_case.totum.py`](every_case.totum.py) | Proofs about motion for every mass, distance, and speed: energy lasts, escape is for ever, and the two steps of that proof are joined. |
 | [`heating_water.totum.py`](heating_water.totum.py) | Building on the library: how much methane does it take to heat a bath? |

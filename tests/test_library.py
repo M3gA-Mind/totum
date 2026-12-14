@@ -1,6 +1,7 @@
 import ast
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -248,6 +249,114 @@ def test_the_bound_on_molecular_integrals_is_honest() -> None:
             push = one.pushes[one.pair[i][j]][one.pair[0][j]]
             other = two.pushes[two.pair[a][b]][two.pair[turned[0]][b]]
             assert abs(push - other) <= one.off + two.off
+
+
+def _far_shells() -> tuple[Any, list[Any], list[Any]]:
+    """Four s shells on a line, in two pairs that are 8 Bohr radii apart."""
+    gaussians = use("gaussian_orbitals")
+    places = [(0, 0, 0), (0, 0, 1), (0, 0, 9), (0, 0, 10)]
+    shells = [gaussians.Shell(p, [exact("0.9")], [1], [1]) for p in places]
+    return gaussians, shells, [(1, p) for p in places]
+
+
+def test_screening_leaves_out_only_pushes_that_stay_within_their_bounds() -> None:
+    """Each left-out entry is zero, and the whole one is no further than `left_out`."""
+    gaussians, shells, nuclei = _far_shells()
+    whole = gaussians.Integrals(shells, nuclei)
+    screened = gaussians.Integrals(shells, nuclei, screen=exact("1e-9"))
+    assert screened.dropped and len(screened.dropped) < screened.blocks
+    assert screened.computed == whole.off
+    assert screened.off == max(screened.computed, screened.left_out)
+    assert screened.overlaps == whole.overlaps and screened.energies == whole.energies
+    for i, j, bound in screened.dropped:
+        for p in screened._cells[i]:
+            for q in screened._cells[j]:
+                assert screened.pushes[p][q] == 0
+                assert abs(whole.pushes[p][q]) <= bound + whole.off
+    for row, other in zip(whole.pushes, screened.pushes, strict=True):
+        for x, y in zip(row, other, strict=True):
+            assert abs(x - y) <= screened.off + whole.off
+
+
+def test_the_gaps_of_screening_cover_what_sums_of_pushes_lose() -> None:
+    """For sums over every entry, the block by block bounds hold, and beat one bound for all."""
+    gaussians, shells, nuclei = _far_shells()
+    whole = gaussians.Integrals(shells, nuclei)
+    screened = gaussians.Integrals(shells, nuclei, screen=exact("1e-9"))
+    one, count = 1 << 128, whole.count
+    shape = [[(i * 7 + j * 3 + 1) % 5 - 2 for j in range(count)] for i in range(count)]
+    cloud = [
+        (one * (shape[i][j] + shape[j][i]) // 8, 0) for i in range(count) for j in range(count)
+    ]
+
+    # Each place of a pair of functions once: its cloud, both orders added.
+    places = [(0, 0)] * len(whole.pushes)
+    for i in range(count):
+        for j in range(count):
+            x, e = places[whole.pair[i][j]]
+            places[whole.pair[i][j]] = x + cloud[i * count + j][0], e
+
+    def pushed(t: Any) -> Any:
+        return (
+            sum(
+                a * b * c
+                for row, (a, _) in zip(t.pushes, places, strict=True)
+                for c, (b, _) in zip(row, places, strict=True)
+            )
+            >> 256
+        )
+
+    assert abs(pushed(whole) - pushed(screened)) <= screened.coulomb_gap(places)
+
+    # The push of (i, k) on (j, m), times the cloud at (i, j) and at (k, m).
+    def swapped(t: Any) -> Any:
+        return (
+            sum(
+                t.pushes[t.pair[i][k]][t.pair[j][m]]
+                * cloud[i * count + j][0]
+                * cloud[k * count + m][0]
+                for i in range(count)
+                for j in range(count)
+                for k in range(count)
+                for m in range(count)
+            )
+            >> 256
+        )
+
+    assert abs(swapped(whole) - swapped(screened)) <= screened.exchange_gap(cloud)
+
+    # A push between orbitals, which are other mixtures of the functions.
+    shapes = [
+        [(one * (3 * i + k * k + 1) % 7 - 3 * one) // 4 for k in range(count)] for i in range(3)
+    ]
+
+    def between(t: Any, p: int, q: int, r: int, s: int) -> Any:
+        return (
+            sum(
+                shapes[p][a]
+                * shapes[q][b]
+                * shapes[r][c]
+                * shapes[s][d]
+                * t.pushes[t.pair[a][b]][t.pair[c][d]]
+                for a in range(count)
+                for b in range(count)
+                for c in range(count)
+                for d in range(count)
+            )
+            >> 512
+        )
+
+    gap = screened.orbital_gap(shapes, 0)
+    for p, q, r, s in ((0, 0, 0, 0), (0, 1, 2, 1), (2, 2, 1, 0)):
+        assert abs(between(whole, p, q, r, s) - between(screened, p, q, r, s)) <= gap
+    assert gap < screened.left_out * count**4
+
+
+def test_screening_refuses_what_is_not_a_number_of_hartrees() -> None:
+    gaussians, shells, nuclei = _far_shells()
+    for bad in (0, -1, 0.5, "1e-9"):
+        with pytest.raises(ChemError, match="`screen` is a number of hartrees above 0 or None"):
+            gaussians.Integrals(shells, nuclei, screen=bad)
 
 
 def test_the_function_of_boys_refuses_what_it_cannot_bound() -> None:

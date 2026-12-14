@@ -183,6 +183,14 @@ wrong step.
 - **It does not put an integral in for another name, or use it in another theorem.** A formula may compare
   an integral with other formulas, and the fundamental theorem gives its value wherever it is used.
 
+## The parts
+
+- [Integration by parts](integrals/by-parts.md): `by_parts`, which splits an integral of a product in two and
+  works out the boundary term.
+- [The size of a wave](integrals/waves.md): `abs_wave_integral`, for a polynomial times `|sin t|` or `|cos t|`,
+  in closed form or as a window.
+- [Integrals in a proof file](certificates/integrals.md): what the second checker asks of each of these.
+
 ## Where it lives
 
 The atom and the `integral` step are in [the certificate file](certificates/integrals.md).

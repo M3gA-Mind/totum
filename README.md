@@ -212,6 +212,10 @@ def the_spring_after_one_unit():
     )
 ```
 
+A motion that is once back exactly where it began goes round for ever.
+[`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows that for a stiff
+spring from one turn, with nothing followed for long.
+
 ### Let time run
 
 Some things have no formula. Put them into a world, say which rules act on them, and go to any

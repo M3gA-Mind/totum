@@ -105,7 +105,8 @@ before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 - That a solution of an ODE exists on an interval, and where it is, is shown only by [`encloses`](flows.md), for one
   exact start, and `reaches`, for a box and one moment. `lasts` takes for granted that the motion goes on, and that
   what moves does so without a jump, but for the events that it is given. It does not find what a collision does:
-  that has to be given as an event.
+  that has to be given as an event. That a motion goes on for ever is shown only by [`comes_back`](rounds.md), for
+  one that is back where it began.
 - Nothing shows that an event happens, and `happens` knows no events. So that a ball does come down
   again is not shown. [`hits`](first-hits.md) shows that a level comes to zero, and by when, but not that an event
   fires there: that is still given. An event does the same each time: it has no number that is new each time, as

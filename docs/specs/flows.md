@@ -42,7 +42,8 @@ know that. It follows the motion in boxes, and the checker works every box out a
 - `time` is an exact number above zero, as `within` is for `reaches`.
 - `goal` and `always` have claims with `<`, `<=`, `>=`, `>` about polynomials. Not `==`, and not `!=`.
 - `steps` is how many steps to use at least. More of them make the boxes narrower, and take longer. The search
-  takes more where it has to. `digits` says how fine the ends of the boxes are: multiples of 1 / 16^digits.
+  takes more where it has to. `digits` says how fine the ends of the boxes are: multiples of 1 / 16^digits. For
+  `reaches`, `steps` is the most steps to take, and how long one is follows from its `digits`.
 
 ## What it says
 

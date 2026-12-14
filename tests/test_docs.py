@@ -99,6 +99,29 @@ def test_the_program_that_specifies_mechanisms_proves_its_theorem() -> None:
     assert len(result.theorems) == 1
 
 
+def test_the_programs_on_the_pages_of_the_language_pass(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Every program on a page of the reference, but the one that is meant to fail."""
+    pages = sorted((DOCS / "specs/language").glob("*.md"))
+    sources = [
+        source
+        for page in pages
+        if page.name != "claims.md"
+        for source in re.findall(
+            r"^```python totum\n(.*?)^```", page.read_text(encoding="utf-8"), re.M | re.S
+        )
+    ]
+    assert len(sources) == 4
+    for source in sources:
+        result = check(source)
+        assert not result.problems, result.problems
+        assert not run(result)
+    printed = capsys.readouterr().out
+    limits = (DOCS / "specs/language/limits.md").read_text(encoding="utf-8")
+    assert f"```text\n{printed}```" in limits
+
+
 def test_the_programs_that_specify_intervals_pass() -> None:
     pages = [DOCS / "specs/intervals.md", *sorted((DOCS / "specs/intervals").glob("*.md"))]
     page = "\n".join(path.read_text(encoding="utf-8") for path in pages)

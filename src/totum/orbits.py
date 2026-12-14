@@ -54,7 +54,12 @@ from totum.witness import Book, Path, Stride, atoms_to_follow
 
 _Coefficient = dict[tuple[int, ...], int]
 """What stands before one power of time: a polynomial in the places within the box."""
-_MOST_STEPS = 2000
+_MOST_STEPS = 100_000
+"""The most that `steps` can be. Each step is kept until the last, and is in the certificate, so
+this bounds the memory and the file. See `docs/specs/orbits.md` for what that many steps took."""
+_MUCH_SHORTER = 65536
+"""A step this many times shorter than the longest one before it is taken for one of a row that
+gets shorter without an end, as towards a moment at which something has no value."""
 
 
 def reaches(
@@ -64,6 +69,7 @@ def reaches(
     within: object,
     digits: int = 12,
     bends: int = 3,
+    steps: int = 10_000,
 ) -> bool:
     """Show that every motion that starts in a box comes to a goal, by following all of them.
 
@@ -84,8 +90,12 @@ def reaches(
 
     `digits` is about how exact each step is. `bends` is the highest power of the place within the
     box that is kept. More of either takes longer, and can follow for longer or from a wider box.
+
+    `steps` is the most steps to take. A step is as long as `digits` allows, so this does not make
+    one shorter, as `steps` of `encloses` does. It is there so that a motion with no end in sight
+    is given up, and it says so when it is: a long motion needs more of them.
     """
-    motion = _read(rates, start, within, digits, bends)
+    motion = _read(rates, start, within, digits, bends, steps)
     claims = _as_claims(goal if isinstance(goal, list | tuple) else [goal], "goal")
     _check_goal(claims)
     still = motion.still(claims)
@@ -117,6 +127,7 @@ def arrival(
     of: Sequence[object] = (),
     digits: int = 12,
     bends: int = 3,
+    steps: int = 10_000,
 ) -> list[Claim]:
     """What `reaches` can show about the moment at which a goal is met, as a list of claims.
 
@@ -124,8 +135,10 @@ def arrival(
 
     It bounds each formula in `of` from both sides, or else each unknown that has a rate. It shows
     nothing by itself: give the claims to `reaches`, or rounder ones that you can read.
+
+    `digits`, `bends`, and `steps` are as for `reaches`.
     """
-    motion = _read(rates, start, within, digits, bends)
+    motion = _read(rates, start, within, digits, bends, steps)
     claims = _as_claims(goal if isinstance(goal, list | tuple) else [goal], "goal")
     _check_goal(claims)
     asked = [_formula(one) for one in _listed(of, "of", "formulas")]
@@ -152,6 +165,7 @@ class _Motion:
     within: Fraction
     digits: int
     bends: int
+    steps: int
 
     def moving(self) -> list[Unknown]:
         """Each unknown that has a rate."""
@@ -167,7 +181,9 @@ class _Motion:
         return _about_motion("reaches", self.rates, still, self.given, start=self.start, goal=goal)
 
 
-def _read(rates: object, start: object, within: object, digits: int, bends: int) -> _Motion:
+def _read(
+    rates: object, start: object, within: object, digits: int, bends: int, steps: int
+) -> _Motion:
     changing = _rates(rates)
     if not changing:
         raise ChemError("nothing moves; say how each unknown changes, such as [(place, speed)]")
@@ -175,6 +191,8 @@ def _read(rates: object, start: object, within: object, digits: int, bends: int)
         raise ChemError("`digits` is a whole number from 1 to 100")
     if type(bends) is not int or not 1 <= bends <= 10:
         raise ChemError("`bends` is a whole number from 1 to 10")
+    if type(steps) is not int or not 1 <= steps <= _MOST_STEPS:
+        raise ChemError(f"`steps` is a whole number from 1 to {_MOST_STEPS}")
     begins = _as_claims(_listed(start, "start", "claims"), "start")
     # What is given about something that moves may be true only at the start, so it goes there.
     fixed = [claim for claim in _now.given if not _mentions(claim.of, changing)]
@@ -183,7 +201,7 @@ def _read(rates: object, start: object, within: object, digits: int, bends: int)
             "no state was found that meets all claims of `start`. Say for each unknown that "
             "moves between which numbers it starts, as in x >= 1, x <= 2, or where, as in x == x0"
         )
-    return _Motion(changing, begins, fixed, _how_long(within, changing), digits, bends)
+    return _Motion(changing, begins, fixed, _how_long(within, changing), digits, bends, steps)
 
 
 def _has_a_state(claims: Sequence[Claim], changing: Mapping[int, Unknown]) -> bool:
@@ -346,15 +364,18 @@ def _follow(
     scale: list[int] = []
     crossed = next((formula for kind, formula in wanted if kind == "=="), None)
     others = [one for one in wanted if one[0] != "=="]
-    time, long = Fraction(0), motion.within / 16
+    time, long, longest = Fraction(0), motion.within / 16, Fraction(0)
     missed = ""
-    for _ in range(_MOST_STEPS):
-        if time >= motion.within:
-            break
-        long = min(_short(long), motion.within - time)
+    while time < motion.within:
+        if len(path.steps) == motion.steps:
+            raise _out_of_steps(motion, time, missed)
+        left = motion.within - time
+        long = min(_short(long), left)
         step = _step(guess, tubes, long)
         # Towards a moment at which something has no value, the steps get shorter without an end.
-        if step is None or step.time * 65536 < motion.within:
+        # How short is too short is told from the motion, and not from how long one looks. A step
+        # that ends with the time is as short as what was left, which says nothing of the motion.
+        if step is None or (step.time < left and step.time * _MUCH_SHORTER < longest):
             raise _lost(time, missed)
         step = replace(step, turned=back)
         scale = scale or [max(1, tube.size()) for tube in step.start]
@@ -377,12 +398,11 @@ def _follow(
         step = replace(sooner, turned=back) if sooner else step
         path.steps.append(step)
         time += step.time
+        longest = max(longest, step.time)
         turned = _turn(guess, [tube.at(1) for tube in step.tubes()], scale)
         if turned is None:
             raise _lost(time, missed)
         tubes, back = turned
-    if time < motion.within:
-        raise _lost(time, missed)
     raise ChemError(
         f"the goal was not met by all of the motions at one moment within the time.{missed} "
         "Look at `arrival(...)` for what can be shown, begin in a smaller box, or raise `within`"
@@ -398,6 +418,33 @@ def _lost(time: Fraction, missed: str) -> ChemError:
         "too wide, or they came close to where something has no value. Begin in a smaller box, or "
         f"ask for more digits or bends.{missed}"
     )
+
+
+def _out_of_steps(motion: _Motion, time: Fraction, missed: str) -> ChemError:
+    """Nothing went wrong with the motion: it is only longer than the steps that were allowed.
+
+    So this does not advise what `_lost` does. More digits would make each step cost more, and get
+    no further.
+    """
+    needed = _rounded_up(motion.steps * motion.within / time)
+    more = (
+        f": ask for more with `steps={needed}`, or lower `within` if the goal comes sooner"
+        if needed <= _MOST_STEPS
+        else f", which is more than the {_MOST_STEPS} that `steps` can be: lower `within`"
+    )
+    return ChemError(
+        f"ran out of steps after {_about(time)} of the time in `rates`: {motion.steps} steps were "
+        "taken, and the motions were still followed. With steps as long as these, all of `within` "
+        f"takes about {needed} steps{more}.{missed}"
+    )
+
+
+def _rounded_up(number: Fraction) -> int:
+    """The next whole number that has two digits and then zeros."""
+    whole, unit = number.__ceil__(), 1
+    while whole > 99 * unit:
+        unit *= 10
+    return -(-whole // unit) * unit
 
 
 def _short(time: Fraction) -> Fraction:
