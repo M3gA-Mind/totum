@@ -2855,8 +2855,8 @@ def _vanishing_part(top: Polynomial, sine: int, cosine: int, kind: str) -> Polyn
     """R with F = W * R, for a polynomial F in sin and cos that is zero where W is, or None.
 
     A polynomial in the circle has a sine of power at most 1. For W = sin, F = F0(c) + s F1(c) is
-    zero where s is exactly if F0 has the factor 1 - c^2, which is s^2. For W = cos, F is zero where c is
-    exactly if every term has a cosine.
+    zero where s is exactly if F0 has the factor 1 - c^2, which is s^2. For W = cos, F is zero where
+    c is exactly if every term has a cosine.
     """
     if kind == "cos":
         found: Polynomial = {}
@@ -2934,7 +2934,9 @@ def _closed_value(
     rest = Unknown(part, {}, _PLAIN)
     total = Unknown({}, {}, _PLAIN)
     for end, sign in ((last, 1), (first, -1)):
-        magnitude = abs(_the_wave(end, kind) or Unknown({}, {}, _PLAIN))
+        shown = _the_wave(end, kind)
+        assert shown is not None
+        magnitude = abs(shown)
         total = total + sign * magnitude * _replaced(rest, {by.number: end})
     return total
 
