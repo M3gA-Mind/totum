@@ -106,9 +106,7 @@ class Sequence:
         except IndexError:
             raise ChemError(f"place {at} is outside a sequence of {len(self)}") from None
         if not part:
-            raise ChemError(
-                f"the stretch {at.start}:{at.stop} of a sequence of {len(self)} is empty"
-            )
+            raise ChemError(f"the stretch {at} of a sequence of {len(self)} is empty")
         return Sequence(self.kind, part)
 
     def __add__(self, other: object) -> "Sequence":

@@ -150,9 +150,9 @@ def read_genotypes(path: str | Path, build: str | None = None) -> Genotypes:
         if not line.strip():
             continue
         if columns is None:
-            cells = tuple(line.lstrip("#").split())
-            if cells in _COLUMNS:
-                columns = cells
+            named = tuple(line.lstrip("#").split())
+            if named in _COLUMNS:
+                columns = named
             elif line.startswith("#"):
                 comments.append(line)
             else:
