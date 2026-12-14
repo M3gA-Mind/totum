@@ -52,8 +52,7 @@ def burn_propane():
     print(balance(propane + oxygen >> carbon_dioxide + water))
 ```
 
-Every program in `examples/` does this, and a test fails if the comment differs from what
-the program really prints.
+Every program in `examples/` does this, and a test fails if the comment differs from what it really prints.
 
 - `use` checks a program but does not start it, so a program can be run by itself and also be
   built on by others.
@@ -186,6 +185,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `@theorem` | checks that a function returns `True`; call it inside another claim to use it there |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](sorry.md) |
 | `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)` | proofs [for every case](every-case.md), and after any number of steps; an `if` on unknowns [takes cases](cases.md) |
+| `integral(F, rates, by=x, start=a, end=b)` | the definite integral of how fast the exhibited `F` changes along `rates`, from `a` to `b`, by [FTC part 2](integrals.md); `F` is a polynomial in `x` and fixed names, or in the narrow fragment `x`, `sin(x)`, `cos(x)` and fixed ordinary coefficients |
 | `kept(rates)`, `rising(rates, during)`, `reasons(rates, always, start)` | [searches](discovery.md) for what a motion never changes, and for why something lasts |
 | `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](orbits.md) every motion from a box to a goal, with a bound on each error; `reaches` shows it, while `arrival` only gives the bounds, which show nothing until they are passed to `reaches` |
 | `assert x == y` | checks one line, without a name |
@@ -311,8 +311,7 @@ assert left * left + right * right == 0
 
 ## What a result rests on
 
-Not every claim that passes is equally strong, so `chemlean` counts those that rest on more than
-the numbers in the program:
+Not every claim that passes is equally strong, so `chemlean` counts those that rest on more than the numbers in the program:
 
 ```text
 decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreement)
@@ -490,6 +489,7 @@ time, unless they kept only a number from it outside the claim.
 - A world knows no events, such as a collision, other than what its rules do at each tick.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
   or a 101st plus a 103rd. They would be too slow.
+- An `integral` is for polynomials, with a separate path only for polynomials in `t`, `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and whole-turn ends. It does no generic substitution, and an integral cannot be put in for another name.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
   diborane, or handedness other than at an atom with four neighbours or three and a lone pair.
 - Two molecules that differ only in where their double bonds are count as one.

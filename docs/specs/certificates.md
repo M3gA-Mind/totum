@@ -50,6 +50,7 @@ builds only on those before it.
 | `{"name": "x"}`, `{"name": "w", "above": "0"}` | an unknown number, perhaps above a bound |
 | `{"root": P}` | the square root of the polynomial P |
 | `{"inverse": P}` | one over P |
+| `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
 | `{"whole": "k"}` | a whole number |
 | `{"pi": []}` | the exact angle pi |
 | `{"whole_turn": P}` | the exact angle `2 pi` times a whole number P, which has only whole atoms and whole numbers |
@@ -89,6 +90,29 @@ number.
 | `square`, fact | that the square of what is not zero is above it |
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
+| `integral`, atom | that the integral is its antiderivative at the end, less at the start |
+
+**A definite integral.** An integral atom is not an axiom. Its declaration carries the exhibited
+antiderivative, the parameter, and the rate of every name that changes. The integral is over the parameter
+alone. The checker asks that the parameter changes at the rate 1 and that the rate of the antiderivative
+along the rates is the integrand `of`. The only ends in the atom are the parameter's. The checker computes
+the antiderivative at the end, less at the start, and the `integral` step puts that value in for the atom.
+
+There are two conservative fragments. The original one has polynomials in the parameter and ordinary names
+that do not change along it. The wave-aware one has exactly the rate map `t' = 1` and polynomials in `t`,
+`sin(t)`, `cos(t)`, and fixed ordinary unknown coefficients. Its ends are only zero, one fixed ordinary
+unknown angle, or a direct `whole_turn(k)`. Roots, inverses, nested integrals and waves, other angles, and
+other rates are refused.
+
+Endpoint substitution replaces the parameter and every wave together. At zero and whole turns the checker
+uses the exact angle-level sine and cosine values. At a symbolic ordinary angle, each endpoint wave it needs
+must already be an atom before the integral, with exactly the required kind and angle. There is no serialized
+integral value or auxiliary endpoint wave value to trust. A changed end therefore gives a newly computed
+value, not the old one.
+
+The value is a formula in the state; it moves with any name in that formula that moves in the surrounding
+motion, including by the wave chain rule. See [definite integrals](integrals.md). An integral cannot be put
+in for another atom or used by another theorem yet.
 
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and

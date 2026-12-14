@@ -62,6 +62,8 @@ class _Name:
     """For one over a polynomial that is above zero. Only a search uses these, and no formula."""
     squared: Polynomial | None = None
     """What that polynomial is the square of, if it is only above zero for being one."""
+    integral: "_Integral | None" = None
+    """For a definite integral: its integrand, antiderivative, rates, parameter, and ends."""
     trig: str | None = None
     """For a wave: "sin" or "cos". The name is the exact value at a symbolic angle."""
     wave_angle: "Unknown | None" = None
@@ -488,6 +490,9 @@ class Unknown(OwnArithmetic):
                 root = Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension)
                 rate = square.change(rates)
                 rate = rate / (2 * root) if rate.top else None
+            elif name.integral is not None:
+                value = Unknown(name.integral.value, {}, name.dimension)
+                rate = value.change(rates)
             if rate is not None:
                 total = total + self._partly(name) * rate
         return total
@@ -548,16 +553,38 @@ class Unknown(OwnArithmetic):
 # --- Small helpers for polynomials of names. ---
 
 
+@dataclass(eq=False)
+class _Integral:
+    """A definite integral formed from an exhibited antiderivative, on its own rates.
+
+    `of` is the integrand, which is how fast `antiderivative` changes along `rates`. The parameter
+    `by` changes at the rate 1. `at_from` and `at_to` hold only the value of `by` at the two ends.
+    The conservative wave path also rebuilds sin(by) and cos(by) semantically at those ends. `value`
+    is the antiderivative at the end, less it at the start.
+    """
+
+    of: Polynomial
+    antiderivative: Polynomial
+    rates: dict[int, Unknown]
+    by: _Name
+    at_from: dict[int, Unknown]
+    at_to: dict[int, Unknown]
+    value: Polynomial
+
+
 def _named(
     text: str,
     dimension: Dimension,
     above: Fraction | None = None,
     square: Polynomial | None = None,
     inverse: Polynomial | None = None,
+    integral: _Integral | None = None,
 ) -> _Name:
     """A name with a number that no other has, whichever thread asks."""
     with _new_names:
-        name = _Name(len(_names), text, dimension, above, square, inverse=inverse)
+        name = _Name(
+            len(_names), text, dimension, above, square, inverse=inverse, integral=integral
+        )
         _names.append(name)
         return name
 
@@ -590,14 +617,18 @@ def _names_in(*polynomials: Polynomial) -> list[_Name]:
 
 
 def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
-    """Every name in them, with those that a root hides."""
+    """Every name in them, with those that a root hides, and those in an integral's value."""
     found: dict[int, _Name] = {}
     waiting = list(polynomials)
     while waiting:
         for name in _names_in(waiting.pop()):
             if name.number not in found:
                 found[name.number] = name
-                waiting += [a for a in (name.square, name.inverse) if a is not None]
+                if name.integral is not None:
+                    # Only the value is a formula in the state; the rest is how it was checked.
+                    waiting.append(name.integral.value)
+                else:
+                    waiting += [a for a in (name.square, name.inverse) if a is not None]
                 if name.whole_turn_of is not None:
                     waiting.append(name.whole_turn_of)
                 if name.wave_angle is not None:
@@ -1001,6 +1032,11 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             same = add(_multiply(alone, name.inverse), constant(1), -1)
             facts.append(_Fact(same, False, FromName(name, "one")))
             facts.append(_Fact(add({}, same, -1), False, FromName(name, "one turned")))
+        elif name.integral is not None:
+            # The fundamental theorem makes the integral its antiderivative at the ends.
+            gap = add(alone, name.integral.value, -1)
+            facts.append(_Fact(gap, False, FromName(name, "integral")))
+            facts.append(_Fact(add({}, gap, -1), False, FromName(name, "integral turned")))
         elif name.above is not None and name.number not in _now.moving:
             over_bound = add(alone, constant(name.above), -1)
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))
@@ -1712,7 +1748,9 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
             part = Quantity(number)
             for x, n in monomial:
                 one_name = _names[x]
-                if one_name.trig is not None:
+                if one_name.integral is not None:
+                    one = of(one_name.integral.value)
+                elif one_name.trig is not None:
                     wave_angle = one_name.wave_angle
                     assert wave_angle is not None
                     angle = of(wave_angle.top)
@@ -1786,6 +1824,7 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
         )
         if name.square is None
         and name.inverse is None
+        and name.integral is None
         and name.trig is None
         and not name.pi_symbol
         and not name.whole_turn
@@ -2331,6 +2370,7 @@ def _has_a_case(example: list[Claim]) -> bool:
     ):
         if (
             name.square is None
+            and name.integral is None
             and name.trig is None
             and not name.pi_symbol
             and not name.whole_turn
@@ -2476,6 +2516,7 @@ def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
         for one in _all_names_in(*parts)
         if one.square is None
         and one.inverse is None
+        and one.integral is None
         and one.trig is None
         and not one.pi_symbol
         and not one.whole
@@ -2493,6 +2534,209 @@ def change(formula: object, rates: object) -> Unknown:
     if value is None:
         raise ChemError(f"change takes a formula, not {formula!r}")
     return value.change(_rates(rates))
+
+
+def _is_plain(formula: Unknown) -> bool:
+    """Whether it is a polynomial in unknowns, with no other kind of atom in it."""
+    if formula.below:
+        return False
+    return all(
+        name.square is None
+        and name.inverse is None
+        and name.integral is None
+        and name.trig is None
+        and not name.pi_symbol
+        and not name.whole
+        and not name.whole_turn
+        for name in _all_names_in(formula.top)
+    )
+
+
+def _is_rate_one(rate: Unknown) -> bool:
+    """Whether a formula is exactly the number 1."""
+    return not rate.below and rate.top == {ONE: Fraction(1)}
+
+
+def _is_ordinary_name(name: _Name) -> bool:
+    """Whether this is an ordinary unknown, rather than a compound or exact-angle atom."""
+    return (
+        name.square is None
+        and name.inverse is None
+        and name.integral is None
+        and name.trig is None
+        and not name.pi_symbol
+        and not name.whole
+        and not name.whole_turn
+    )
+
+
+def _has_wave(formula: Unknown) -> bool:
+    """Whether a formula directly contains an exact symbolic wave."""
+    return any(name.trig is not None for name in _names_in(formula.top))
+
+
+def _is_wave_polynomial(formula: Unknown, by: _Name) -> bool:
+    """Whether this is a polynomial in t, sin(t), cos(t), and fixed ordinary unknowns."""
+    if formula.below:
+        return False
+    parameter = {((by.number, 1),): Fraction(1)}
+    for name in _names_in(formula.top):
+        if name.trig is not None:
+            angle = name.wave_angle
+            if angle is None or angle.below or angle.top != parameter:
+                return False
+        elif not _is_ordinary_name(name):
+            return False
+    return True
+
+
+def _is_wave_end(formula: Unknown, by: _Name) -> bool:
+    """Whether an end is zero, one fixed ordinary angle, or one direct whole turn."""
+    if formula.below:
+        return False
+    if not formula.top:
+        return True
+    name = _alone(formula)
+    if name is None or name.number == by.number:
+        return False
+    return _is_ordinary_name(name) or name.whole_turn
+
+
+_integrals: dict[tuple[object, ...], _Name] = {}
+
+
+def integral(
+    antiderivative: object,
+    rates: object,
+    by: object,
+    start: object,
+    end: object,
+) -> Unknown:
+    """A definite integral: how fast `antiderivative` changes as `by` runs from `start` to `end`.
+
+    This is the fundamental theorem of calculus, part 2:
+
+        integral_a^b F' du = F(b) - F(a).
+
+    `by` is the parameter and changes at the rate 1. The value is `F(end) - F(start)`. The original
+    path takes polynomials in the parameter and fixed ordinary names. A separate path takes only
+    polynomials in `t`, `sin(t)`, `cos(t)`, and fixed ordinary coefficients, on exactly the rate map
+    `t' = 1`, with zero, fixed ordinary-angle, or direct whole-turn ends.
+
+    That wave path rebuilds every endpoint wave semantically. It takes no other angle or rate, and
+    neither path takes roots, fractions, or nested integrals. A name in the value may move in the
+    surrounding motion, and then the integral moves at the rate of that value. An integral cannot
+    yet be put in for another name, or used by another theorem.
+    """
+    formula = _formula(antiderivative)
+    parameter = _formula(by)
+    first = _formula(start)
+    last = _formula(end)
+    if formula is None or parameter is None or first is None or last is None:
+        raise ChemError("integral takes formulas for the antiderivative, parameter, and ends")
+    name = _alone(parameter)
+    if (
+        name is None
+        or name.square is not None
+        or name.inverse is not None
+        or name.integral is not None
+    ):
+        raise ChemError(f"the integral is over one unknown, such as u, and not {parameter}")
+    wave_aware = _has_wave(formula)
+    if wave_aware:
+        if not _is_wave_polynomial(formula, name):
+            raise ChemError(
+                "a wave integral antiderivative has to be a polynomial in unknowns and "
+                "sin(t), cos(t) of its parameter t"
+            )
+    elif not _is_plain(formula):
+        raise ChemError(
+            "the antiderivative has to be a polynomial in unknowns, with no root, fraction, "
+            "or integral"
+        )
+    if not wave_aware and (not _is_plain(first) or not _is_plain(last)):
+        raise ChemError("the start and end of an integral have to be polynomials in unknowns")
+    changing = _rates(rates)
+    for atom in changing:
+        one = _names[atom]
+        if one.square is not None or one.inverse is not None or one.integral is not None:
+            raise ChemError(
+                "a rate in an integral is for an unknown, not a root, fraction, or integral"
+            )
+    if name.number not in changing or not _is_rate_one(changing[name.number]):
+        raise ChemError(f"the parameter {name.text} has to change at the rate 1")
+    if wave_aware and set(changing) != {name.number}:
+        raise ChemError("a wave integral has exactly one rate: its parameter changes at the rate 1")
+    for rate in changing.values():
+        if not _is_plain(rate):
+            raise ChemError("a rate in an integral has to be a polynomial in unknowns")
+    if first.dimension != name.dimension or last.dimension != name.dimension:
+        raise ChemError(f"the ends of the integral have another unit than {name.text}")
+    if wave_aware:
+        for value, word in ((first, "start"), (last, "end")):
+            if not _is_wave_end(value, name):
+                raise ChemError(
+                    f"the {word} of a wave integral has to be 0, one fixed ordinary angle, "
+                    "or whole_turn(k)"
+                )
+    else:
+        # A name that changes along the integral would make the value depend on its path.
+        for inner in _all_names_in(formula.top):
+            if (
+                inner.number != name.number
+                and inner.number in changing
+                and changing[inner.number].top
+            ):
+                raise ChemError(
+                    f"the antiderivative may depend only on {name.text} and names fixed along the "
+                    f"integral, not {inner.text}"
+                )
+        # The ends are fixed along the integral, and may not be the parameter itself.
+        for value, word in ((first, "start"), (last, "end")):
+            for inner in _all_names_in(value.top):
+                if inner.number in changing and changing[inner.number].top:
+                    raise ChemError(
+                        f"the {word} of an integral has to be a value that does not change, "
+                        f"not {inner.text}"
+                    )
+    from_end = {name.number: first}
+    to_end = {name.number: last}
+    integrand = formula.change(changing)
+    if wave_aware:
+        if not _is_wave_polynomial(integrand, name):
+            raise ChemError("the wave integrand is not a polynomial in t, sin(t), and cos(t)")
+    elif not _is_plain(integrand):
+        raise ChemError("the integrand is not a polynomial in unknowns")
+    value = _replaced(formula, to_end) - _replaced(formula, from_end)
+    if wave_aware:
+        if value.below:
+            raise ChemError("the value of a wave integral is not a polynomial")
+    elif not _is_plain(value):
+        raise ChemError("the value of the integral is not a polynomial in unknowns")
+    key = (
+        _key(formula.top),
+        _key(integrand.top),
+        tuple(sorted((atom, _key(rate.top)) for atom, rate in changing.items())),
+        name.number,
+        _key(first.top),
+        _key(last.top),
+    )
+    if key not in _integrals:
+        _integrals[key] = _named(
+            f"integral of {_text(integrand.top)} by {name.text}",
+            formula.dimension,
+            integral=_Integral(
+                of=integrand.top,
+                antiderivative=formula.top,
+                rates=changing,
+                by=name,
+                at_from=from_end,
+                at_to=to_end,
+                value=value.top,
+            ),
+        )
+    found = _integrals[key]
+    return Unknown({((found.number, 1),): Fraction(1)}, {}, formula.dimension)
 
 
 @dataclass(frozen=True, eq=False)
@@ -4131,6 +4375,11 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
     """
     if not _mentions(formula, by):
         return formula
+    if any(
+        name.integral is not None
+        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
+    ):
+        raise ChemError("an integral cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
     for under, top in formula.pieces.items():
