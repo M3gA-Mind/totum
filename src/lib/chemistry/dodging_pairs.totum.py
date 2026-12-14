@@ -43,9 +43,11 @@ def _pushes(table, full, empty):
     # The full orbitals go first: there are few, so every table after that is small.
     # First index: (mk|x) for every pair x becomes (ik|x), for each full
     # orbital i.
-    half = [[] for _ in range(o)]
+    half, coarse = [[] for _ in range(o)], _COARSE.__rrshift__
     for k in size:
-        rows = [x >> _COARSE for m in size for x in table.pushes[table.pair[m][k]]]
+        rows = []
+        for m in size:
+            rows += map(coarse, table.pushes[table.pair[m][k]])
         part = _sums("im, mx -> ix", some, _Table((n, many), rows)).entries
         for i in range(o):
             half[i].append(part[i * many : (i + 1) * many])
@@ -104,7 +106,7 @@ def gain(molecule_, inner=None):
     push = _pushes(table, [x for _, x in full], [x for _, x in empty])
     swapped = _sums("jbia -> jaib", push)
     o, v = len(full), len(empty)
-    total = exact(0)
+    total = 0
     entries = zip(push.entries, swapped.entries, strict=True)
 
     # The sum of the module docstring, walked in the order the tables are
