@@ -427,7 +427,7 @@ Checking such a program writes to its record, unless you use `chemlean --frozen`
 ## Worlds
 
 Some questions are about what happens, and not only about what holds. A world has things in it, a
-clock, and rules for how fast the things change:
+clock, and rules for how fast the things change.
 
 The words, the rules, and how good a world is are in [worlds](worlds.md).
 
