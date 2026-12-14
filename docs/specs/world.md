@@ -380,6 +380,12 @@ The library cannot define these, and does not guess:
   rule, which predicts the chances without explaining them.
 - **More matter than antimatter:** how the early universe came to be lopsided.
 - **Neutrino masses:** their values. Only the differences between their squares are measured.
+- **Genotype to phenotype:** which trait, or which disease, a given genome produces. Over half of
+  the variants in ClinVar are of uncertain clinical significance, even where an effect on a
+  molecule is measured, and the methods that estimate a causal effect
+  from genetics rest on assumptions that no data can test.
+- **Enzyme rates:** the turnover number of most enzymes. Even in *E. coli*, the best-studied
+  organism, about nine in ten pairs of an enzyme and its reaction have never been measured.
 
 ## What cannot be computed
 
@@ -392,7 +398,13 @@ about qubits is checked for the number of them that it names, and its docstring 
 check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time. Each
 experiment uses the level of theory that suits it.
 
+A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the
+processes somebody wrote down, with constants borrowed from other organisms, and none has a range
+that can be computed. They help to find where biology is misunderstood, not to predict.
+
 ## Outside this map
 
-Biology, geology, weather, and engineering. They rest on these theories but need maps of
-their own.
+Cells, physiology, organisms, ecology, geology, weather, and engineering. They rest on these
+theories but need maps of their own. Of biology, only biochemistry and genetics are inside, and of
+a person's genome, only the variants with a measured effect on a molecule
+([ADR 51](../adr/0051-describe-the-chemistry-of-life.md)).
