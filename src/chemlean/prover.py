@@ -4119,6 +4119,11 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
             f"theorem '{placed.of.name}' holds after any number of steps, and not for every "
             "number. Use it in `repeats` with the same steps, as in repeats(..., using=[it])"
         )
+    if not numbers and all(one.rule == "encloses" for one in about):
+        raise ChemError(
+            f"theorem '{placed.of.name}' encloses one motion from one start, and nothing builds "
+            "on it yet: it can only be read as it is"
+        )
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))

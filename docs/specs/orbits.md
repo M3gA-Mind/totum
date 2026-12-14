@@ -95,6 +95,7 @@ The far ends are known from energy and spin, which the program did not use.
 - **It is about a box, and for a while.** It does not say what comes after. If motions drift apart, errors grow as
   they do, so each further stretch of time needs more digits. For ever needs something else, such as `lasts`.
 - It does not say that the goal is met for the *first* time.
+- It says nothing of the time between. For one exact start and an interval, see [`encloses`](flows.md).
 - It shows that each motion comes back to a place, if you ask for that. That it then does so again and again needs a
   rule that Chemlean does not have yet.
 - All motions of a box have to pass an equality within one step. If the box is too wide for that, split it.
