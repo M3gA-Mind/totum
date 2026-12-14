@@ -17,7 +17,7 @@ import sys
 import threading
 from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, is_dataclass
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import comb, isqrt
@@ -639,30 +639,99 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
     return list(found.values())
 
 
+def _wave_angles_in_names(names: Iterable[_Name]) -> set[int]:
+    """Every name that makes up the angle of a wave among these names."""
+    found: set[int] = set()
+    for name in names:
+        angle = name.wave_angle
+        if name.trig is not None and angle is not None:
+            found |= {
+                one.number for one in _all_names_in(angle.top, *(key.base for key in angle.below))
+            }
+    return found
+
+
 def _wave_angles_of(formulas: Iterable[Unknown]) -> set[int]:
     """Every name that makes up the angle of a wave in these formulas."""
     found: set[int] = set()
     for formula in formulas:
-        for name in _all_names_in(formula.top, *(key.base for key in formula.below)):
-            angle = name.wave_angle
-            if name.trig is not None and angle is not None:
-                found |= {
-                    one.number
-                    for one in _all_names_in(angle.top, *(key.base for key in angle.below))
-                }
+        found |= _wave_angles_in_names(
+            _all_names_in(formula.top, *(key.base for key in formula.below))
+        )
     return found
 
 
-def _refuse_wave_placement(
-    by: Mapping[int, Unknown], formulas: Iterable[Unknown], word: str
-) -> None:
-    """Refuse to replace an angle whose wave these formulas use.
+def _wave_angles_in_terms(key: object) -> set[int]:
+    """Every name that makes up the angle of a wave in a polynomial's monomial."""
+    if not isinstance(key, tuple):
+        return set()
+    names = [
+        _names[one[0]]
+        for one in key
+        if isinstance(one, tuple) and len(one) == 2 and isinstance(one[0], int)
+    ]
+    return _wave_angles_in_names(names)
+
+
+def _wave_angles_in(*roots: object) -> set[int]:
+    """Every angle of a wave in these statements and proofs.
+
+    It follows the fields of each statement and proof, so a field added later is read without
+    another list to keep in step. A formula is read where it is made, and a proof through its
+    claim, what it is given, and the parts and facts of its polynomial proof.
+    """
+    found: set[int] = set()
+    seen: set[int] = set()
+    pending = list(roots)
+    while pending:
+        value = pending.pop()
+        if isinstance(value, Unknown):
+            found |= _wave_angles_of((value,))
+        elif isinstance(value, _Name):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            found |= _wave_angles_in_names((value,))
+            pending += [value.wave_angle, value.square, value.inverse, value.whole_turn_of]
+        elif isinstance(value, Claim):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            pending += [value.of, value.sides, value.shown_by, value.same_as]
+        elif isinstance(value, Use):
+            # The theorem it uses is checked where it is placed. What is written here is what
+            # this theorem puts in, and the proofs that it fits.
+            if id(value) not in seen:
+                seen.add(id(value))
+                pending += [value.by, value.needs, value.bounds]
+        elif isinstance(value, Kept):
+            if id(value) not in seen:
+                seen.add(id(value))
+                pending += list(value.needs)
+        elif is_dataclass(value) and not isinstance(value, type):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            pending += [getattr(value, one.name) for one in fields(value)]
+        elif isinstance(value, Mapping):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            for key, item in value.items():
+                found |= _wave_angles_in_terms(key)
+                pending.append(item)
+        elif isinstance(value, tuple | list | set | frozenset):
+            pending += list(value)
+    return found
+
+
+def _refuse_wave_placement(by: Mapping[int, Unknown], angles: Container[int], word: str) -> None:
+    """Refuse to replace an angle whose wave these statements and proofs use.
 
     The checker reads a wave from the angle that it was written with, so a proof that changed the
     angle of a wave could not be written down and checked. Refusing it here keeps the prover and
     the checker about the same theorems.
     """
-    angles = _wave_angles_of(formulas)
     for number, value in by.items():
         name = _names[number]
         if number in angles and (value.below or value.top != {((number, 1),): Fraction(1)}):
@@ -2823,10 +2892,9 @@ def _lasts(
         *_now.given,
         *(claim for one in jumps for claim in one.when),
     ]
-    event_formulas = [claim.of for claim in event_claims]
-    event_formulas += [part for one in jumps for part in one.steps.values()]
+    event_angles = _wave_angles_in(*event_claims, *(one.steps for one in jumps))
     for one in jumps:
-        _refuse_wave_placement(one.steps, event_formulas, "events")
+        _refuse_wave_placement(one.steps, event_angles, "events")
     starts += [f"just before the event '{one}': '{claim}'" for one in jumps for claim in one.when]
     followed = [claim.of for claim in [*strict, *weak]]
     # What an event makes, and what holds just before it, is about one moment, as `throughout` is.
@@ -3939,34 +4007,6 @@ def _all_that_fit(
     return found
 
 
-def _formulas_in_shown(shown: Shown) -> list[Unknown]:
-    """Every formula that a shown statement says: claims, rates, counts, steps, and events."""
-    formulas = [
-        claim.of
-        for claim in (
-            *shown.given,
-            *shown.always,
-            *shown.start,
-            *shown.throughout,
-            *shown.goal,
-            *shown.each,
-            *shown.large,
-        )
-    ]
-    if shown.on is not None:
-        formulas.append(shown.on.of)
-    formulas += [*(shown.rates or {}).values(), *shown.limits.values()]
-    if shown.counts is not None:
-        formulas += shown.counts
-    if shown.steps is not None:
-        formulas += [*shown.steps.first.values(), *shown.steps.after.values()]
-    if shown.settling is not None:
-        formulas.append(shown.settling.bound)
-    for jump in shown.events:
-        formulas += [*jump.steps.values(), *(claim.of for claim in jump.when)]
-    return formulas
-
-
 def _check_placement(placed: Placed, shown: Shown) -> None:
     """Refuse to put a formula in for what is not a free number.
 
@@ -3974,18 +4014,12 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
     Neither is an angle whose wave the statement uses, as putting a number in for it would make a
     wave stand for one that it was not shown of.
     """
-    formulas = _formulas_in_shown(shown)
-    pending = list(shown.links)
-    while pending:
-        link = pending.pop()
-        formulas += _formulas_in_shown(link.shown)
-        formulas += [*(claim.of for claim in (*link.always, *link.goal, *link.known))]
-        pending += link.shown.links
+    angles = _wave_angles_in(shown)
     for number in placed.by:
         name = _names[number]
         if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
             raise ChemError(f"cannot put a formula in for {name.text}: it is not a free number")
-    _refuse_wave_placement(placed.by, formulas, "where")
+    _refuse_wave_placement(placed.by, angles, "where")
 
 
 def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
@@ -4130,10 +4164,10 @@ def repeats(
     kept, true = _as_claims(keeps, "keeps"), _as_claims(each, "each")
     if not kept:
         raise ChemError("say what each step keeps, as in keeps=[x >= 0]")
-    wave_formulas = [claim.of for claim in (*kept, *true, *_now.given)]
-    _refuse_wave_placement(after, wave_formulas, "steps")
-    _refuse_wave_placement(first, wave_formulas, "start")
-    if any(name.number in _wave_angles_of(wave_formulas) for name in fresh):
+    wave_angles = _wave_angles_in(*kept, *true, *_now.given)
+    _refuse_wave_placement(after, wave_angles, "steps")
+    _refuse_wave_placement(first, wave_angles, "start")
+    if any(name.number in wave_angles for name in fresh):
         raise ChemError("a wave's angle cannot be another number at each step")
     for formula in (*first.values(), *(claim.of for claim in kept)):
         for name in fresh:
