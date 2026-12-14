@@ -16,7 +16,7 @@ motion is at every moment of an interval, as boxes. Its boxes are wider, and it 
 """
 
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import replace
 from fractions import Fraction
 from math import ceil, floor
