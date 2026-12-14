@@ -102,5 +102,6 @@ fact inside, and the last level has the bound. The checker does not know this ar
 - A strict form: `f' > 0` and `start < end` give `f(end) > f(start)`.
 - A rational function, with a proof that its denominator is not zero on the interval.
 - `exp` and `log`, when the gap for them in `exp-log` lands. Then `taylor_bound` can take them with the same chain,
-  as the derivative of each is a formula of the same kind.
+  as the derivative of each is a formula of the same kind. Done in
+  [ADR 56](0056-one-step-for-every-function-with-a-rate.md).
 - A search that picks the bound `M` itself, from a box.

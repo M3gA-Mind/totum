@@ -109,6 +109,6 @@ in the file.
 ## Left for later
 
 - A strict form: `f' > 0` and `start < end` give `f(end) > f(start)`.
-- `exp` and `log`.
+- `exp` and `log`. Done in [ADR 56](0056-one-step-for-every-function-with-a-rate.md).
 - An end that is a sum of angles, with the addition law in the checker. Done for waves in
   [ADR 53](0053-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md).

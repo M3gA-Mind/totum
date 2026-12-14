@@ -151,6 +151,40 @@ def a_growing_p_has_a_growing_log_and_e():
         )
 ```
 
+## Bounds from the rate
+
+`exp` and `log` each have a rate, so [`increases`, `mean_value`, and `taylor_bound`](intervals.md#e-to-a-power-and-logs)
+take them. A formula whose rate is not below zero between two ends is not lower at the far end. That shows
+what the facts above do not say:
+
+```python
+from chemlean import *
+
+u, x, y = unknown("u"), unknown("x"), unknown("y")
+
+
+@theorem
+def a_log_is_above_one_less_one_over_the_number():
+    with given(x >= 1):
+        with given(u >= 1, u <= x):
+            f = log(u) - 1 + 1 / u
+        return show(increases(f, by=u, start=1, end=x))
+
+
+@theorem
+def e_is_convex():
+    with given(y >= x):
+        f = (exp(x) + exp(u)) / 2 - exp((x + u) / 2)
+        return show(increases(f, by=u, start=x, end=y))
+```
+
+Both pass. The first formula is 0 at 1, and its rate is `1 / u - 1 / u^2`, which is not below zero from 1 on. The
+second is 0 at `x`, and its rate is half of `exp(u) - exp((x + u) / 2)`. For `x` below 1, the first is the same
+claim for `-f` from `x` to 1.
+
+Each law in the table under [What it knows](#what-it-knows) follows from the rate in the same way, and so does the tangent of a log at any
+point. [The page on intervals](intervals.md#e-to-a-power-and-logs) lists them, and says what the step does not do.
+
 ## What is refused
 
 - `log(x)` where `x > 0` is not shown. `x >= 0` and `x != 0` are not enough, and the refusal says so. There is
@@ -170,9 +204,10 @@ def a_growing_p_has_a_growing_log_and_e():
 - **It does not follow them in tubes.** `reaches` has tubes for roots and one over something. An `exp` or a `log` in
   it is refused.
 - **It does not make e to the opposite power.** `exp(x) * (1 - x) <= 1` for `x < 1` needs `exp(-x) >= 1 - x`,
-  and is shown only with `exp(-x)` in the claim. `log(x) >= 1 - 1 / x` is not shown either.
-- **It knows no more of e than the facts above.** `exp(x) >= 1 + x + x ** 2 / 2` for `x >= 0` is true, and so
-  is `(exp(x) + exp(y)) / 2 >= exp((x + y) / 2)`. No step of the checker says either, so neither is shown.
+  and `show` finds it only with `exp(-x)` in the claim. It does not find `log(x) >= 1 - 1 / x` either.
+- **`show` knows no more of e than the facts above.** `exp(x) >= 1 + x + x ** 2 / 2` for `x >= 0` is true, and so
+  is `(exp(x) + exp(y)) / 2 >= exp((x + y) / 2)`. `show` finds neither alone. Each is shown by
+  [the mean value step](#bounds-from-the-rate), where you write the formula whose rate gives it.
 - **The names are few.** At most 12 are made for one search, and a goal with more than 6 logs on its two sides,
   counted with their numbers, gets no sides. An order of two powers is found only if a sum of known facts,
   each times a product of names, shows it, and only if a case that meets what is given is found in 400 tries.
@@ -191,4 +226,5 @@ are the same with each as a name. So `exp(x + y)` and `exp(x) * exp(y)` are diff
 The reason that each step is sound, and what was decided against, is [ADR 36](../adr/0036-exp-and-log-of-an-unknown.md).
 The names that a proof may have beside those of its claim are in
 [ADR 54](../adr/0054-a-name-for-e-to-the-power-zero.md) and
-[ADR 55](../adr/0055-names-that-the-laws-of-e-and-log-need.md).
+[ADR 55](../adr/0055-names-that-the-laws-of-e-and-log-need.md). That the mean value step takes both is
+[ADR 56](../adr/0056-one-step-for-every-function-with-a-rate.md).
