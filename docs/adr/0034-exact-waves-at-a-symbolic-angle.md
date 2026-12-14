@@ -77,7 +77,10 @@ for `cos`. All that the rules use is true of those values:
   the written proof: one of these atoms may stand only for the same atom, and an atom that makes
   up a wave's angle may not be replaced either. A forged `joined` that maps an angle `u` to `v`
   while leaving `sin(u)` in place is refused, as the wave would no longer be the one that was
-  shown.
+  shown. The prover also refuses a wave-angle replacement before it writes a proof, in `joined`,
+  in `repeats`, and in an event, so it does not accept a theorem that its checker would refuse.
+  It does not recompute the wave under the new angle; that would be a second rule, and is left
+  for a later change.
 - An opaque angle is keyed by its whole formula, including what it is divided by, so
   `sin(u / v)` and `sin(u / w)` are separate atoms. Neither the prover nor the checker can prove
   them equal with an empty certificate.
@@ -127,11 +130,11 @@ exact wave with an inexact number is an error, as any other exact and inexact co
 - `given(sin(u) == 1)` is refused, as no sampled rational angle has sine exactly 1. A sign or a
   bound, such as `given(sin(u) > 0)`, is found. So is the circle, as `given(s**2 + c**2 == 1)`
   is already true everywhere and needs no case.
-- The tests are in `tests/test_waves.py`. There are 36, including the whole A15 ingredient
+- The tests are in `tests/test_waves.py`. There are 39, including the whole A15 ingredient
   program written and checked, a direct checker test of the circle, a circle claim about one
   wave, a whole-turn value, a written rate that needs the other wave, a tampered written proof, a
   given that no angle meets, a false claim refuted by an angle, a half turn left open rather than
   refuted, a hand-written false claim that the checker refuses, a regression for each of these
   three: a wave put in for another formula, two opaque angles with different divisors, and an
-  `integer` example with a fraction, both joined exploits, a repeated `integer` name, and a
-  direct whole-turn claim.
+  `integer` example with a fraction, both joined exploits, the three wave-angle replacement paths, a
+  repeated `integer` name, and a direct whole-turn claim.
