@@ -79,8 +79,12 @@ for `cos`. All that the rules use is true of those values:
   while leaving `sin(u)` in place is refused, as the wave would no longer be the one that was
   shown. The prover also refuses a wave-angle replacement before it writes a proof, in `joined`,
   in `repeats`, and in an event, so it does not accept a theorem that its checker would refuse.
-  It does not recompute the wave under the new angle; that would be a second rule, and is left
-  for a later change.
+  It reads every formula that a statement and its links make available by following their fields:
+  the statement's claims, rates, counts, limits, steps, settling bound, and events, each link's
+  given, throughout, start, rates, and bounds, and the claim, facts, and parts of every proof.
+  A wave that enters only through fitting an earlier theorem is therefore seen before the theorem
+  is placed again. It does not recompute the wave under the new angle; that would be a second
+  rule, and is left for a later change.
 - An opaque angle is keyed by its whole formula, including what it is divided by, so
   `sin(u / v)` and `sin(u / w)` are separate atoms. Neither the prover nor the checker can prove
   them equal with an empty certificate.
