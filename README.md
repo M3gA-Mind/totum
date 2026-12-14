@@ -1,6 +1,6 @@
 # Totum
 
-**A simple programming language to understand our entire world, with the laws of nature built in.**
+**A formal programming language to understand our entire world, with the laws of nature built in.**
 
 In Totum you write down something you believe about the world, and the computer checks it. You can
 say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
