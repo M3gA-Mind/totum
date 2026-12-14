@@ -147,7 +147,6 @@ class Increasing(Claim):
         high = Claim(self.end - self.runner, ">=")
         one = _formula(1)
         assert one is not None
-        rate = Claim(self.poly.change({name.number: one}), ">=")
         saved = _now.given[:]
         try:
             # Inside, only the two ends of the runner and what says nothing of it are given.
@@ -167,6 +166,9 @@ class Increasing(Claim):
                     raise ChemError(
                         "an interval takes claims and formulas in `using`, not theorems"
                     )
+            # The rate divides by a root, which has to be above zero for a runner between the ends.
+            # So it is worked out here, where only the facts of that runner are given.
+            rate = Claim(self.poly.change({name.number: one}), ">=")
             inner = rate.proof(helpers)
             if inner is None:
                 from chemlean.monotone import term_by_term
