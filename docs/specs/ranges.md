@@ -54,6 +54,9 @@ code.
 | `chance_to_find` | `quantum_algorithms` | Run the circuit: ask, then reverse everything but the even sum, and measure all qubits. | 0 | There are 1 to 6 qubits, and at most 12 steps. |
 | `chance_of_each` | `stabilizers` | Run the circuit on the full state, and take the chance of its most likely outcome. | 0 | There are at most 12 qubits, so that every amplitude can be written down. |
 | `three_fail` | `error_correction` | Flip the three qubits in each of the eight ways, look after them, and add up the failures. | 0 | The chance that a qubit flips is from 0 to 1. |
+| `phenomenological_fail` | `faulty_mending` | List every one of the faults on the qubits and the readings, and add up the loss. | 0 | A line of 3, 5, or 7 qubits has at most 16 readings in all, and each chance is 0 to 1/2. |
+| `circuit_fail` | `faulty_mending` | List every fault of every step of the circuit, run it through, and add up the loss. | 0 | A line of 3, 5, or 7 qubits has at most 16 readings in all, and each chance is 0 to 1/2. |
+| `mended_each_round_fail` | `faulty_mending` | List every fault, and mend round by round with the lighter error, the way it is said. | 0 | A line of 3, 5, or 7 qubits is followed for 1 to 12 rounds, and each chance is 0 to 1/2. |
 | `tunnelling_chance` | `wells` | Follow the wave of a particle through the barrier, one thin slice at a time. | 0.0001 | The energy is above zero and below the barrier, which is far below the rest energy. |
 | `shadow_edge` | `black_hole_paths` | Fire light past the hole, closer and closer, until one ray falls in. | 0.0001 | The turn is from 0 up to, but not including, 1, and the way is 1 or -1. |
 | `last_orbit` | `black_hole_paths` | Put bodies on circles, nudge each inwards, and find the smallest circle that holds. | 0.005 | The turn is from 0 up to, but not including, 1, and the way is 1 or -1. |
