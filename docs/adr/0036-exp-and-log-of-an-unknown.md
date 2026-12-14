@@ -20,7 +20,8 @@ the prover makes the second checker a copy of the first.
 made only where `x > 0` is shown, from what is given at that point. `log(x)` with `x >= 0`, `x != 0`, or
 nothing given is an error, and the message says to give `x > 0`.
 
-The certificate has two new atoms and eleven new steps. Both atoms hold a polynomial `P` of earlier atoms:
+The certificate has two new atoms, nine new steps, and one old step, `exists`, that now takes a log. Both
+atoms hold a polynomial `P` of earlier atoms:
 
 - `{"exp": P}` is e to the power `P`.
 - `{"log": P}` is the natural log of `P`. It has a value only where `P > 0`.
@@ -77,7 +78,8 @@ Where something is not covered, the checker refuses and does not guess:
 - An atom of the kind `exp` or `log` in a `reaches` statement is refused, as a tube holds only roots and
   one over something.
 - `use` with an `exp` or `log` atom in the other statement is refused, as such an atom is not put in for another
-  value yet. `kept`, `repeats`, events, and `each_n` refuse them too, as they read only unknowns, roots, and one over.
+  value yet. The prover refuses to put one in for another name, and in `repeats` and `each_n`. In the checker,
+  `kept`, `each_n`, and the unknowns of a motion read only unknowns, so they refuse an atom of these kinds.
 - `_vanishes` refuses an atom of a kind that it does not know, so a later kind cannot be treated as a root.
 
 The tests for this are in `tests/test_exp_log.py`, which has certificates written by hand, and in

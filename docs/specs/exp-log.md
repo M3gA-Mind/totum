@@ -86,9 +86,9 @@ def a_growing_p_has_a_growing_log_and_e():
 
 ## What it does not do
 
-- **It does not put `exp(u)` or `log(u)` in for another name.** `use` of a theorem that has an `exp` in it, an
-  event whose step has one in it, and `repeats` and `for_each_n` with one in them are refused. The checker
-  refuses the same.
+- **It does not put `exp(u)` or `log(u)` in for another name.** A theorem with an `exp` in it is not used with
+  other formulas for its unknowns, an event whose step has one in it, and `repeats` and `for_each_n` with one
+  in them are refused. The checker refuses an `exp` or `log` atom that `use` would put in.
 - **It does not follow them in tubes.** `reaches` has tubes for roots and one over something. An `exp` or a `log` in
   it is refused.
 - **It does not find a law that needs a name that is not there.** `exp(x) * exp(y) >= exp(x)` for `y >= 0` needs `exp(x + y)`
