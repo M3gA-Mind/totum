@@ -499,7 +499,8 @@ def test_a_wave_at_an_exact_angle_as_an_end() -> None:
     accepted("""
         @theorem
         def it():
-            return show(increases(sin(u), by=u, start=0, end=pi_angle / 2))
+            with given(pi_angle > 0):
+                return show(increases(sin(u) + 2 * u, by=u, start=0, end=pi_angle / 2))
         """)
 
 
