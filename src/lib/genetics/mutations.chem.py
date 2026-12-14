@@ -94,10 +94,9 @@ def a_change_at_the_third_base_of_a_codon_often_changes_nothing():
     none at the second. Each sense codon can change in 3 ways at each base, so 61 x 3 = 183.
     """
     first, second, third = (_changes_at(position, _code.standard) for position in range(3))
-    return (
-        [kinds.count("synonymous") for kinds in (first, second, third)] == [8, 0, 126]
-        and len(third) == 183
-    )
+    return [kinds.count("synonymous") for kinds in (first, second, third)] == [8, 0, 126] and len(
+        third
+    ) == 183
 
 
 @theorem
