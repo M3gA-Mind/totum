@@ -1,13 +1,13 @@
 # From checked cases to proofs: four paths
 
-Chemlean has no proof kernel. A `@theorem` is a Python function that returns `True` once, on
+Totum has no proof kernel. A `@theorem` is a Python function that returns `True` once, on
 the inputs it was written with ([ADR 2](../../adr/0002-embed-the-language-in-python.md)).
 The roadmap lists "proving statements for all reactions or all step counts" as out of scope
 because it "needs a proof kernel" ([ROADMAP](../../../ROADMAP.md)). This file compares four
 ways to go further, with what each would cost, and recommends one staged path. Evidence for
 each claim is in the [README](README.md) and [the audit](error-bounds-audit.md).
 
-## What Chemlean already proves
+## What Totum already proves
 
 It proves more than "one concrete case". When a theorem uses a measured value, the ball
 arithmetic computes a bound that holds for **every** true value inside the input balls. So
@@ -25,7 +25,7 @@ is (1) a checker outside Python for that argument, and (2) any way to quantify o
 that are not inputs to one computation: all reactions, all temperatures in a range, all
 step counts.
 
-Today's trusted base is CPython, `fractions.Fraction`, about 2000 lines of `src/chemlean/`,
+Today's trusted base is CPython, `fractions.Fraction`, about 2000 lines of `src/totum/`,
 and the program itself, which ADR 2 notes can alter the checker.
 
 ## The four options
@@ -62,8 +62,8 @@ theorem bohr_radius_follows (me α : ℝ)
   dyadic_interval
 ```
 
-The hypotheses are the measured balls. The conclusion is the ball Chemlean computed. Proving
-it in Lean checks Chemlean's arithmetic independently. I have not checked that
+The hypotheses are the measured balls. The conclusion is the ball Totum computed. Proving
+it in Lean checks Totum's arithmetic independently. I have not checked that
 `dyadic_interval` uses hypotheses about variables; if it does not, LeanCert's quantified form
 (`∀ x ∈ Set.Icc a b, ...`) is the documented alternative.
 
@@ -80,7 +80,7 @@ for every commuting CHSH tuple (`CHSH_inequality_of_comm` already does that last
 - **Risks:** the exporter joins the trusted base, as LeanLJ's `RealLike` did. It must emit
   from a recorded trace, not from live Python objects that the program could have altered.
   Statement drift ("semantic drift" in FormalScience) is the main failure: a Lean goal that
-  compiles but does not say what the Chemlean theorem said. Keep the translation dumb and
+  compiles but does not say what the Totum theorem said. Keep the translation dumb and
   syntactic so that it can be read.
 
 ### (c) SMT and interval certificates
@@ -95,12 +95,12 @@ small program re-check it, or hand formulas to a solver.
   last release was in 2021.
 - **Gappa** proves bounds and emits Coq proofs; a Lean port of its certificates exists as a
   research prototype (DSLean, [arXiv:2602.18657](https://arxiv.org/pdf/2602.18657v2)).
-- A **home-grown re-checker** of Chemlean's own ball trace is small (one rule per row of the
+- A **home-grown re-checker** of Totum's own ball trace is small (one rule per row of the
   audit's table) and could run in CI with no dependency at all.
 
 - **Gains:** fast checks; quantified statements over boxes by branch and bound.
 - **Cost:** low for the re-checker; medium for solvers, which are external binaries (a
-  runtime dependency only if they run inside `chemlean`, so keep them in CI).
+  runtime dependency only if they run inside `totum`, so keep them in CI).
 - **Limit:** a solver that returns only `sat`/`unsat` is trusted whole; a certificate is only
   as good as its checker. Without (b), the checker is again Python.
 
@@ -108,7 +108,7 @@ small program re-check it, or hand formulas to a solver.
 
 An LCF-style kernel, as in KeYmaera X (about 1700 lines of Scala and 49 axioms). That is small
 only because differential dynamic logic is narrow, and KeYmaera X still had itself
-cross-verified in Isabelle for VeriPhy. A kernel for Chemlean would need real analysis,
+cross-verified in Isabelle for VeriPhy. A kernel for Totum would need real analysis,
 series and special functions to prove anything about `exp` or `sin`. That is what Mathlib
 spent years building.
 
@@ -157,13 +157,13 @@ spent years building.
 2. Symbolic statements (balancing always conserves atoms, dimensional homogeneity) are stated
    once in Lean, building on Physlib's units where they fit, and proved by hand or with an AI
    prover, with a human checking the statement.
-3. Keep Chemlean's own syntax for programs. Lean is the back end, never what users write.
+3. Keep Totum's own syntax for programs. Lean is the back end, never what users write.
 
 ## What this does not settle
 
-- Whether to adopt Physlib's dimension types or keep Chemlean's 7-tuple and export to plain
+- Whether to adopt Physlib's dimension types or keep Totum's 7-tuple and export to plain
   `ℝ`. Physlib's units are not executable; exporting plain reals is simpler and loses nothing
-  if Chemlean checks dimensions itself.
+  if Totum checks dimensions itself.
 - How to state a measured constant in Lean: a hypothesis per theorem (above), a global
   `axiom` (dangerous), or a probability statement. The hypothesis form is honest and composes.
 - Whether model error (ideal gas versus real gas) can ever be a hypothesis with a proved bound.

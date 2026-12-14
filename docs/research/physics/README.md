@@ -5,7 +5,7 @@ PDE languages, simulation compilers, symbolic and particle physics, lattice QCD,
 measure, and functional mechanics. Three longer pages go with this one:
 
 - [`validity-and-error.md`](validity-and-error.md): who stated where a law holds before
-  Chemlean's `@law(when=...)`, and how that went.
+  Totum's `@law(when=...)`, and how that went.
 - [`units-and-dimensions.md`](units-and-dimensions.md): units in type systems and libraries.
 - [`separating-physics-from-method.md`](separating-physics-from-method.md): how simulation
   languages keep the equation apart from the numerical method and the hardware.
@@ -20,7 +20,7 @@ measure, and functional mechanics. Three longer pages go with this one:
 2. **Acausal equations are the right way to state physics.** Modelica's founders saw that
    "it is rare that a natural decomposition into subsystems" yields input-output blocks
    ([Elmqvist et al. 1998](https://modelica.org/papers/SCSC98Modelica.pdf)). Laws are
-   relations, not assignments. Chemlean's laws, as predicates over a concrete case, are
+   relations, not assignments. Totum's laws, as predicates over a concrete case, are
    already relations.
 3. **The statement must be separate from the method and the machine.** Halide's split of
    algorithm and schedule, Firedrake's split of weak form and parallel loop, and the Met
@@ -43,9 +43,9 @@ measure, and functional mechanics. Three longer pages go with this one:
 7. **Units are solved in theory and neglected in practice.** The theory dates from 1994; a
    survey of 38 unit libraries finds that most programmers never use one. The Mars Climate
    Orbiter was lost at an interface file, where in-program types would not have helped.
-8. **Functional mechanics is the closest in spirit to Chemlean.** Sussman and Wisdom's
+8. **Functional mechanics is the closest in spirit to Totum.** Sussman and Wisdom's
    scmutils writes Lagrangians as procedures and checks a proposed motion by computing its
-   residual, much as Chemlean checks a case against a law.
+   residual, much as Totum checks a case against a law.
 
 ## The systems at a glance
 
@@ -209,8 +209,8 @@ remains a matter of convergence tests run by the user.
 
 Covered in [`units-and-dimensions.md`](units-and-dimensions.md). In short: Kennedy's
 dimension types (1994) are the theory; F#, GNAT Ada, Boost.Units, mp-units and uom check at
-compile time; Pint, OpenFOAM, Frink and Chemlean check at run time. P3045, heading for C++29,
-adds quantity kinds, so that hertz and becquerel, both `s^-1`, stay distinct. Chemlean's
+compile time; Pint, OpenFOAM, Frink and Totum check at run time. P3045, heading for C++29,
+adds quantity kinds, so that hertz and becquerel, both `s^-1`, stay distinct. Totum's
 `units.py` defines both as `s^-1` today.
 
 ### Sussman and Wisdom: classical mechanics as programs
@@ -236,7 +236,7 @@ Emmy reimplements scmutils in Clojure ([repo](https://github.com/mentat-collecti
 **What it got right.** Laws are functions, a claim about a motion is checked by computing,
 and symbolic and numeric arguments flow through the same code. The book notes that its
 `Lagrange-equations` is "valid for any generalized coordinate system": one procedure, any
-coordinates. This is the closest prior work to Chemlean's "a law is a function that says
+coordinates. This is the closest prior work to Totum's "a law is a function that says
 whether a concrete case obeys it" ([language spec](../../specs/language.md)).
 
 **Where it stopped.** It is a teaching and research system: no units, no ranges of validity,
@@ -280,7 +280,7 @@ is the static check this field relies on.
 Geant4 is not a language but a library whose central design is relevant: no single model
 covers all energies, so a "physics list" combines models, each with a declared energy range,
 and blends them where ranges overlap ([Geant4 guide](https://geant4-userdoc.web.cern.ch/UsersGuides/ForApplicationDeveloper/html/UserActions/mandatoryActions.html)).
-That is Chemlean's map of theories, in production for particle transport. Details are in
+That is Totum's map of theories, in production for particle transport. Details are in
 [`validity-and-error.md`](validity-and-error.md).
 
 The Analysis Description Language, run by the CutLang interpreter on ROOT, writes a collider
@@ -322,7 +322,7 @@ named formulas with typed variables, such as `FormulaData["OhmsLaw", ...]`
 formula's variables, dimensions and sources, but not where the formula holds. It is closed
 source, and the catalogue is curated rather than checked.
 
-## What Chemlean should take
+## What Totum should take
 
 Each item cites the evidence above. Syntax is a proposal, not an existing feature.
 
@@ -340,16 +340,16 @@ Each item cites the evidence above. Syntax is a proposal, not an existing featur
    column of [`world.md`](../../specs/world.md), or generate the column from the docstrings.
 4. **Add a structural check like Modelica's balance rule.** When `simulate` gains rates, a
    reaction network can be checked statically for conservation: every reaction balanced,
-   which Chemlean already enforces, plus a declared set of conserved quantities that the rate
-   equations must preserve. That is the Chemlean analogue of flow variables and bond graphs.
+   which Totum already enforces, plus a declared set of conserved quantities that the rate
+   equations must preserve. That is the Totum analogue of flow variables and bond graphs.
 5. **Separate kinds that share a dimension.** Follow P3045 for `Hz` and `Bq`, and for energy
    and torque. See [`units-and-dimensions.md`](units-and-dimensions.md).
-6. **Make the library importable by other tools, as UFO is.** A Chemlean program is already
+6. **Make the library importable by other tools, as UFO is.** A Totum program is already
    a Python module. Write down the contract of what `use` returns (names, laws, ranges,
    theorems) so that another tool can read the library without running its checker, and
    raise a clear error when a consumer meets a construct it cannot handle, as UFO asks.
 7. **Keep laws as relations, checked by residual or predicate.** SICM shows this scales from
-   teaching to research. Chemlean should resist turning laws into solvers; a solver, like
+   teaching to research. Totum should resist turning laws into solvers; a solver, like
    `solve` today, is a separate thing whose answer a law checks.
 8. **Separate method and machine before compiling anything.** See
    [`separating-physics-from-method.md`](separating-physics-from-method.md). Halide's guarantee,
@@ -358,26 +358,26 @@ Each item cites the evidence above. Syntax is a proposal, not an existing featur
 What not to copy:
 
 - **Floating point with tolerances.** Every simulation system here uses floats and
-  convergence tests. Chemlean's exact numbers and bounds are its difference; a fast backend
+  convergence tests. Totum's exact numbers and bounds are its difference; a fast backend
   must keep bounds sound, as Taylor models do, and any float inside the implementation
   conflicts with the rule that "a float may only appear when printing" and needs an ADR.
 - **A grammar of its own.** FreeFEM, ADL and Dedalus's equation strings each need a parser
   and lose editor support. ADR 0005 already chose variables over strings for chemistry, the
   same choice UFL and UFO made by embedding in Python.
 - **A catalogue without checks.** `FormulaData` holds many formulas but proves nothing about
-  them. Chemlean's rule that each program proves theorems against known values is worth more
+  them. Totum's rule that each program proves theorems against known values is worth more
   than coverage.
 - **Warnings as a validity level.** Modelica's `AssertionLevel.warning` lets a simulation run
-  on outside the accurate range. It conflicts with Chemlean's "reject, do not guess" rule.
+  on outside the accurate range. It conflicts with Totum's "reject, do not guess" rule.
 
 ## Open questions
 
 - **How should a range with a fuzzy edge be stated?** Geant4 blends across a band; Modelica
-  has two thresholds; Tooby-Smith notes that "approximately" resists formalisation. Chemlean
+  has two thresholds; Tooby-Smith notes that "approximately" resists formalisation. Totum
   has one sharp predicate per law. Whether a stated tolerance can replace the sharp edge is
   untested.
 - **Who chooses the model?** Compositional modelling and graphs of models chose the simplest
-  adequate model automatically from a question. Chemlean leaves the choice to the programmer.
+  adequate model automatically from a question. Totum leaves the choice to the programmer.
   Automatic choice needs comparable tolerances across laws, which no system we found has.
 - **Can ranges be checked statically?** All the ranges we found are checked on concrete values
   at run time. A proof that a simulation stays inside the range of every law it uses would need
@@ -388,7 +388,7 @@ What not to copy:
 - **Is quantity-kind safety worth its cost in Python?** P3045 is designed for compile-time
   checks in C++. The run-time cost and the false alarms in a dynamic language are unmeasured.
 - **How much of physics is dimensionless in practice?** CamFort found a median of 42.8% of
-  variables with non-trivial units. Chemlean's library may have a different profile; nobody
+  variables with non-trivial units. Totum's library may have a different profile; nobody
   has measured it.
 
 ## Sources

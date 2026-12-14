@@ -2,9 +2,9 @@
 
 from random import Random
 
-from chemlean.elements import ELEMENTS
-from chemlean.graphs import Atom, Graph, holds, match
-from chemlean.matching import pair_up
+from totum.elements import ELEMENTS
+from totum.graphs import Atom, Graph, holds, match
+from totum.matching import pair_up
 
 Edges = list[tuple[int, int]]
 

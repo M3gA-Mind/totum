@@ -21,7 +21,7 @@ Lengths are in Bohr radii, energies in hartrees, and angles in degrees.
 
 from functools import cache as _cache
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _molecules = use("molecules")

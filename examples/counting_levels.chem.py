@@ -9,7 +9,7 @@ checked. They are the six laws of `flat_molecules`. Others held through a long h
 proof. The story is told in `docs/research/flat-molecules`.
 """
 
-from chemlean import *
+from totum import *
 
 _flat = use("flat_molecules")
 

@@ -34,7 +34,7 @@ moment for 1 to 5 is one moment. A test in floats tried 4 to 7 on 36,306 random 
 with E = 0 and P above N. None failed. That is no proof, and it was not kept in the repository.
 """
 
-from chemlean import *
+from totum import *
 
 _push = use("fact_zero_push")
 rho, u, W, P = _push.rho, _push.u, _push.W, _push.P

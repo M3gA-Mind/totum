@@ -12,7 +12,7 @@ draws more electrons from the wire, which makes the real curve climb between its
 
 from itertools import pairwise
 
-from chemlean import *
+from totum import *
 
 constants = use("constants")
 hydrogen = use("hydrogen")

@@ -181,12 +181,12 @@ system.
 - **Estimates hide state preparation and assume hardware that does not exist.** Both are
   stated above.
 
-## What this means for Chemlean
+## What this means for Totum
 
 - **A resource estimate is a claim with a source and assumptions.** If the library cites
   one, it should carry the citation and the assumptions (error rate, code, cycle time) the
   way `measured` carries a source, and never present it as a result.
-- **The Hamiltonian is the shared object.** A Chemlean Hamiltonian written once, with exact
+- **The Hamiltonian is the shared object.** A Totum Hamiltonian written once, with exact
   or bounded coefficients in energy units, could be checked classically on small cases and
   exported as Pauli strings to any of these toolkits. That is more durable than targeting
   one vendor's chemistry package.
@@ -195,7 +195,7 @@ system.
   source here). An exact or bounded diagonalisation of such a Hamiltonian, checked against
   a published energy, is the kind of theorem the library already proves for hydrogen.
 - **Do not plan around quantum hardware.** Nothing in the experimental record supports
-  relying on it for chemistry yet; the classical path is where Chemlean's checks run.
+  relying on it for chemistry yet; the classical path is where Totum's checks run.
 
 ## Sources
 

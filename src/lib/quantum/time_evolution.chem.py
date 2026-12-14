@@ -7,8 +7,8 @@ a proven bound on what is left out, so a result can be trusted as far as its err
 Energies and times may have units, with `hbar` from `constants`. With plain numbers hbar is 1.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _m = use("matrices")

@@ -39,9 +39,9 @@ jobs:
 
       - run: uv run mypy
 
-      - run: uv run pytest -n auto --dist loadgroup --cov=chemlean
+      - run: uv run pytest -n auto --dist loadgroup --cov=totum
 
-      - run: uv run chemlean --no-sorry src/lib examples
+      - run: uv run totum --no-sorry src/lib examples
 
       # The wheel is built from the source archive, so this tests both.
       - run: uv build
@@ -51,7 +51,7 @@ jobs:
           cp -r examples "$RUNNER_TEMP/examples"
           wheel="$(realpath dist/*.whl)"
           cd "$RUNNER_TEMP"
-          uvx --from "$wheel" chemlean examples
+          uvx --from "$wheel" totum examples
 
       - uses: actions/upload-artifact@v7
         with:
@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/project/chemlean/
+      url: https://pypi.org/project/totum/
     permissions:
       # Proves to PyPI that this is the trusted workflow, in place of a stored token.
       id-token: write

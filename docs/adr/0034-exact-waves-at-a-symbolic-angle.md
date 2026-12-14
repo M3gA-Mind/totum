@@ -10,7 +10,7 @@ The three-body work has an obligation (A15) about one full turn of a motion. Its
 the circle `s^2 + c^2 = 1`, the addition law, and the values at a whole turn:
 `sin (2 pi k) = 0` and `cos (2 pi k) = 1` for a whole number `k`.
 
-Chemlean already had two kinds of waves:
+Totum already had two kinds of waves:
 
 - `sin` and `cos` of a quantity, which use an error ball and are inexact. `pi` is of this kind.
 - `turn(share)` and `phase(angle)`, which are exact amplitudes at a rational share of a turn.

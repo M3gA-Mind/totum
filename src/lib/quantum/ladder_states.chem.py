@@ -9,7 +9,7 @@ Lengths are in units of sqrt(hbar / m w), momenta in sqrt(hbar m w), and energie
 
 from itertools import pairwise as _pairwise
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _d = _calculus.derivative

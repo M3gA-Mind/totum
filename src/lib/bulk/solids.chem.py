@@ -1,6 +1,6 @@
 """Crystals, and how solids stretch, warm up, and conduct."""
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _R, _k = _constants.gas_constant, _constants.boltzmann

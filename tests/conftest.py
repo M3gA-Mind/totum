@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import Law, Reduction, library
+from totum import Law, Reduction, library
 
 Tried = dict[tuple[str, str], set[bool]]
 """For each file and name in it, the answers that its range has given."""

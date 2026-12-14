@@ -5,7 +5,7 @@ equations then hold by themselves, and the other two say how charges and current
 Units are chosen so that c = 1 and the electric constant is 1, which leaves plain numbers.
 """
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _electromagnetism = use("electromagnetism")

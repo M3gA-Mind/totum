@@ -9,7 +9,7 @@ DNA or RNA, and one for each amino acid of a protein. These words read such lett
 that hold them, so that the library can say what they mean.
 
 ```python
-from chemlean import *
+from totum import *
 
 gene = dna("ATGGCCTAA")
 assert gene.reverse_complement() == dna("TTAGGCCAT")
@@ -58,7 +58,7 @@ names a variant by its rsid, the place on the reference genome where it lies, an
 there.
 
 ```python
-from chemlean import *
+from totum import *
 
 genome = read_genotypes("genome.txt")
 assert genome["rs671"].alleles == ("G", "A")  # one base from each parent

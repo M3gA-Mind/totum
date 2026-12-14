@@ -1,6 +1,6 @@
 """Chemistry driven by electric charge."""
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _faraday, _R = _constants.faraday, _constants.gas_constant

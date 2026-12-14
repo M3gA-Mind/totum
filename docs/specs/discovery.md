@@ -3,7 +3,7 @@
 [`lasts`](every-case.md) shows that something stays true for ever, if you say why. These words look for the reason.
 
 ```python
-from chemlean import *
+from totum import *
 
 R, v = unknown("R", "m", above=0), unknown("v", "m/s")
 GM = unknown("G M", "m^3 s^-2", above=0)
@@ -45,7 +45,7 @@ A body that starts faster than `w`, with energy to spare, is faster than `w` for
 `lasts` proves it:
 
 ```python
-from chemlean import *
+from totum import *
 
 R, v = unknown("R", "m", above=0), unknown("v", "m/s")
 GM, w = unknown("G M", "m^3 s^-2", above=0), unknown("w", "m/s", above=0)
@@ -61,7 +61,7 @@ def it_never_comes_back():
 ```
 
 `R0` and `v0` are names for what `R` and `v` are at the start, and what is true then is given about those. Here
-`why` has two claims: that `R` is at least `R0`, and that the energy is at least what it was. `chemlean --evidence`
+`why` has two claims: that `R` is at least `R0`, and that the energy is at least what it was. `totum --evidence`
 lists them, so you can also write them down, and then the search does not have to run again.
 
 If it finds no reason, it stops with an error, and lists all that it found to last. Then name other parts, look at

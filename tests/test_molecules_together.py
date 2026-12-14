@@ -5,7 +5,7 @@ from fractions import Fraction
 
 import pytest
 
-from chemlean import ChemError, exact, quantity, use
+from totum import ChemError, exact, quantity, use
 
 
 def _refused(match: str, ask: object) -> None:
@@ -51,7 +51,7 @@ def test_dipoles_that_keep_a_leading_term_stay_inside_the_range_and_inside_withi
 def test_the_d_electrons_of_second_and_third_row_ions_come_from_their_own_shells() -> None:
     """Rh(3+) gave 9 and Pd(2+) 10, for the 3d shell they do not have."""
     m = use("metal_complexes")
-    from chemlean import Mo, Pd, Rh, W
+    from totum import Mo, Pd, Rh, W
 
     assert m.d_count(Rh, 3) == 6
     assert m.d_count(Pd, 2) == 8
@@ -60,7 +60,7 @@ def test_the_d_electrons_of_second_and_third_row_ions_come_from_their_own_shells
 
 
 def test_molybdenum_and_tungsten_carbonyls_have_eighteen_electrons() -> None:
-    from chemlean import Mo, W
+    from totum import Mo, W
 
     m = use("metal_complexes")
     assert m.count_electrons(Mo, ("CO",) * 6) == 18
@@ -70,7 +70,7 @@ def test_molybdenum_and_tungsten_carbonyls_have_eighteen_electrons() -> None:
 
 
 def test_an_element_without_a_d_shell_or_an_ion_that_cannot_exist_is_refused() -> None:
-    from chemlean import Fe, O, Zn
+    from totum import Fe, O, Zn
 
     m = use("metal_complexes")
     _refused("d block", lambda: m.d_count(O, 2))

@@ -11,7 +11,7 @@ drawn by a `mechanism` from one cation. A small error in energy is a large error
 that is why predicting which product wins is hard.
 """
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _R = _constants.gas_constant

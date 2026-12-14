@@ -18,7 +18,7 @@ The tools every other layer reaches for: the exact constants, calculus with boun
 ## How to check
 
 ```sh
-uv run chemlean src/lib/foundations
+uv run totum src/lib/foundations
 ```
 
 Library programs print nothing and have no `@main`. They are used by other programs with

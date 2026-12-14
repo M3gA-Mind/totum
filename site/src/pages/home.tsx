@@ -11,7 +11,7 @@ import { Workbench } from "@/components/workbench"
 import { WorldMap } from "@/components/world-map"
 import { addressOf, GITHUB, to } from "@/lib/site"
 
-const PROGRAM = `from chemlean import *
+const PROGRAM = `from totum import *
 
 gases = use("gases")
 
@@ -85,7 +85,7 @@ export default function Home() {
           A programming language to understand our world
         </h1>
         <p className="mt-5 max-w-[34rem] text-lg leading-relaxed">
-          Write down chemistry, physics, or quantum mechanics, and Chemlean
+          Write down chemistry, physics, or quantum mechanics, and Totum
           checks whether it holds.
         </p>
         <div className="mt-6">
@@ -193,7 +193,7 @@ export default function Home() {
             </>
           }
         >
-          <Code>{"uvx chemlean water.chem.py"}</Code>
+          <Code>{"uvx totum water.chem.py"}</Code>
           <div className="mt-4">
             <Code>
               {
@@ -218,7 +218,7 @@ export default function Home() {
           <div className="space-y-4 text-[1.0625rem] leading-relaxed">
             <p>
               Each theorem is about the particular substances, amounts, and
-              steps it names. Chemlean does not prove statements about every
+              steps it names. Totum does not prove statements about every
               reaction, and it does not know whether a balanced reaction really
               happens.
             </p>
@@ -233,7 +233,7 @@ export default function Home() {
           title="Come and talk about it"
           text={
             <p>
-              Chemlean is young, and most of the world is not in it yet. Bring a
+              Totum is young, and most of the world is not in it yet. Bring a
               question, a program, or a law that we missed.
             </p>
           }

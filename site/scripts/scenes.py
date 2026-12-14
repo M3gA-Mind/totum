@@ -1,4 +1,4 @@
-"""Writes what Chemlean says about every choice a visitor can make in the hydrogen and orbit scenes.
+"""Writes what Totum says about every choice a visitor can make in the hydrogen and orbit scenes.
 
 The front page shows these answers at once, without downloading Python. Run this after changing a
 program below: `uv run python site/scripts/scenes.py`. A test checks that nothing is out of date.
@@ -10,13 +10,13 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from chemlean.checker import check
-from chemlean.cli import main
+from totum.checker import check
+from totum.cli import main
 
 ANSWERS = Path(__file__).parent.parent / "src/lib/scenes/answers.json"
 
 GLOW = """\
-from chemlean import *
+from totum import *
 
 hydrogen_atom = use("hydrogen")
 atom = use("isotopes").isotope(H, 1)
@@ -27,7 +27,7 @@ assert quantity("620 nm") < light < quantity("750 nm"), "this light is not red"
 """
 
 ORBIT = """\
-from chemlean import *
+from totum import *
 
 orbits = use("orbits")
 earth = orbits.earth
@@ -61,7 +61,7 @@ def answers() -> dict[str, object]:
 
 
 def _ask(name: str, sources: dict[str, str]) -> dict[str, str]:
-    """Check all the programs with the `chemlean` command, in one run."""
+    """Check all the programs with the `totum` command, in one run."""
     output = StringIO()
     with TemporaryDirectory() as folder, chdir(folder):
         files = {}

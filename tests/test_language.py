@@ -2,7 +2,7 @@ from fractions import Fraction
 
 import pytest
 
-from chemlean import (
+from totum import (
     C,
     ChemError,
     Fe,
@@ -34,7 +34,7 @@ from chemlean import (
     simulate,
     theorem,
 )
-from chemlean.elements import ELEMENTS
+from totum.elements import ELEMENTS
 
 HYDROGEN, OXYGEN, WATER = molecule(H * 2), molecule(O * 2), molecule(H * 2 + O)
 METHANE, CARBON_DIOXIDE = molecule(C + H * 4), molecule(C + O * 2)
@@ -186,9 +186,9 @@ def test_exact_asks_for_quotes_only_where_digits_could_be_lost() -> None:
 
 
 def test_the_words_of_the_proofs_are_words_of_the_language() -> None:
-    """Each new word is in `chemlean.language` with the rest of the vocabulary, and is the same."""
-    import chemlean
-    from chemlean import language
+    """Each new word is in `totum.language` with the rest of the vocabulary, and is the same."""
+    import totum
+    from totum import language
 
     for word in (
         "integral",
@@ -202,4 +202,4 @@ def test_the_words_of_the_proofs_are_words_of_the_language() -> None:
         "mean_value",
         "taylor_bound",
     ):
-        assert getattr(language, word) is getattr(chemlean, word)
+        assert getattr(language, word) is getattr(totum, word)

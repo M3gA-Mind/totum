@@ -7,8 +7,8 @@ when they are longer than the Jeans length, lumps in a matter universe grow in s
 brighter galaxies spin faster (an observed tendency), and a mass bends light into a ring.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _c, _G = _constants.speed_of_light, _constants.gravitational

@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import (
+from totum import (
     B,
     Br,
     C,
@@ -42,9 +42,9 @@ from chemlean import (
     triple,
     water,
 )
-from chemlean.bonding import electrons_outside_the_core
-from chemlean.elements import ELEMENTS
-from chemlean.graphs import Graph, holds, match
+from totum.bonding import electrons_outside_the_core
+from totum.elements import ELEMENTS
+from totum.graphs import Graph, holds, match
 
 METHYL = C(H * 3)
 ETHANOL, ETHER = molecule(METHYL - C(H * 2) - O - H), molecule(METHYL - O - METHYL)

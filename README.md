@@ -1,22 +1,22 @@
-# Chemlean
+# Totum
 
 **A simple, agent-friendly programming language to understand our world.**
 Specialized for chemistry, physics, and quantum mechanics.
 
-In Chemlean you write down something you believe about the physical world, and the computer checks
+In Totum you write down something you believe about the physical world, and the computer checks
 it. You can say that a reaction balances, that a satellite at 9 km/s stays in orbit, or that liquid
 oxygen sticks to a magnet. If a claim is false, the checker names the line and says what is wrong.
 
 It comes with a library of over 160 programs that describe nature, from quarks to the expansion of
 the universe. Your own programs can build on any of them.
 
-Chemlean is written inside Python, so if you can read a little Python you can read it. Programs are
+Totum is written inside Python, so if you can read a little Python you can read it. Programs are
 files whose names end in `.chem.py`.
 
-- [Learn it](https://tinyhumansai.github.io/litmas/learn/) in fifteen minutes
-- [Try it in your browser](https://tinyhumansai.github.io/litmas/play/), with nothing to install
-- [Read the documentation](https://tinyhumansai.github.io/litmas/)
-- [Ask and share in the forum](https://github.com/tinyhumansai/chemlean/discussions), or
+- [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
+- [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
+- [Read the documentation](https://tinyhumansai.github.io/totum/)
+- [Ask and share in the forum](https://github.com/tinyhumansai/totum/discussions), or
   [talk to us on Discord](https://discord.tinyhumans.ai/)
 
 ## A first program
@@ -24,7 +24,7 @@ files whose names end in `.chem.py`.
 This one burns methane, the main part of natural gas. Save it as `burn.chem.py`:
 
 ```python
-from chemlean import *
+from totum import *
 
 # Build molecules from atoms. `H * 4` is four hydrogen atoms.
 methane = molecule(C + H * 4)
@@ -59,7 +59,7 @@ def burn_methane():
 Then check it. With [uv](https://docs.astral.sh/uv/) there is nothing to install first:
 
 ```sh
-uvx chemlean burn.chem.py
+uvx totum burn.chem.py
 ```
 
 ```text
@@ -83,15 +83,15 @@ them.
 ## Install it
 
 ```sh
-uv tool install chemlean   # the `chemlean` command, on its own
-pip install chemlean       # or into a Python 3.11 or later environment
+uv tool install totum   # the `totum` command, on its own
+pip install totum       # or into a Python 3.11 or later environment
 ```
 
 It has no other dependencies. Give it a file or a folder:
 
 ```sh
-chemlean burn.chem.py
-chemlean my_programs
+totum burn.chem.py
+totum my_programs
 ```
 
 Checking a program runs it as Python, so only check programs you trust.
@@ -104,7 +104,7 @@ A formula is enough to balance a reaction or weigh something. But drinking alcoh
 anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
 
 ```python
-from chemlean import *
+from totum import *
 
 # Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
 drinking_alcohol = molecule(C(H * 3) - C(H * 2) - O - H)
@@ -125,7 +125,7 @@ exact: `1 / 10` is one tenth, and not the nearest number a computer can store. U
 whole things.
 
 ```python
-from chemlean import *
+from totum import *
 
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
 water_in_mug = quantity("250 g")
@@ -143,13 +143,13 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical
+[`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the physical
 world in the language itself. There is a folder each for particles, quantum mechanics, nuclei,
 atoms, chemistry, the chemistry of life, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one
 program by name:
 
 ```python
-from chemlean import *
+from totum import *
 
 gases = use("gases")
 phases = use("phases")
@@ -164,7 +164,7 @@ assert phases.state(oxygen) == phases.gas
 ```
 
 Most laws only work within a range. Where that range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/world.md)
+error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
 lists every program, where its laws stop holding, and which deeper theory takes over there. It also
 lists what is still missing, and what nobody knows.
 
@@ -180,7 +180,7 @@ two stars pull on each other. The results must match E = m c^2, the ideal gas la
 After that the formula answers alone, often thousands of times faster.
 
 ```python
-from chemlean import *
+from totum import *
 
 orbits = use("orbits")
 sun = orbits.sun
@@ -200,7 +200,7 @@ A single motion from an exact start can be shown to exist, to be the only one, a
 for a whole time. `encloses` follows it in steps, and the checker works every box out again.
 
 ```python
-from chemlean import *
+from totum import *
 
 x, v = unknown("x"), unknown("v")
 
@@ -223,7 +223,7 @@ Some things have no formula. Put them into a world, say which rules act on them,
 moment, forwards or backwards:
 
 ```python
-from chemlean import *
+from totum import *
 
 bodies = use("moving_bodies")
 
@@ -245,7 +245,7 @@ A magnet steers an electron round in a circle. After half a turn, which takes 18
 second, it comes straight back:
 
 ```python
-from chemlean import *
+from totum import *
 
 fields = use("charges_in_fields")
 electron, e = use("particles").electron, use("constants").elementary_charge
@@ -263,7 +263,7 @@ assert start.after(quantity("17.9 ns")).electron.velocity[0] < quantity("-0.999e
 ```
 
 Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
-[one example](https://github.com/tinyhumansai/chemlean/blob/main/examples/world_in_time.chem.py),
+[one example](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.chem.py),
 sand sinks through whirling water. The flow around each grain is too fine to follow, so a formula
 for its drag stands in for it, and the program checks that this makes no difference.
 
@@ -274,7 +274,7 @@ far apart they are, and how many electrons are unpaired. Here it finds out why l
 to a magnet:
 
 ```python
-from chemlean import *
+from totum import *
 
 orbitals = use("molecular_orbitals")
 
@@ -292,7 +292,7 @@ Electrons also dodge each other, and that helps to hold molecules together. In n
 into account makes the bond more than three times stronger:
 
 ```python
-from chemlean import *
+from totum import *
 
 orbitals = use("molecular_orbitals")
 correlation = use("electron_correlation")
@@ -307,14 +307,14 @@ assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 
 In benzene the electrons can be arranged in 24 million billion ways, so listing them is hopeless.
 But most are several separate events at once, and `coupled_clusters` only needs to know each event.
-[`examples/benzene.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py)
+[`examples/benzene.chem.py`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.chem.py)
 finds how much stronger benzene is than its bonds.
-[`examples/carbon_monoxide_and_steam.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/carbon_monoxide_and_steam.chem.py)
+[`examples/carbon_monoxide_and_steam.chem.py`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.chem.py)
 works out a heat of reaction where bond energies fail. Five such heats were 4 to 14 kJ/mol off.
 
 Most computed chemistry uses only the density of the electrons (density functional theory). Nobody
 knows the exact rule for its energy, but good guesses cost little and get bonds nearly right.
-[`examples/bond_strengths.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/bond_strengths.chem.py)
+[`examples/bond_strengths.chem.py`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.chem.py)
 compares three of them. Nitrogen comes out at 994 kJ/mol, where 958 is measured. Oxygen is a fifth too
 strong, and for bonds that are pulled apart the library refuses to use them.
 
@@ -323,7 +323,7 @@ hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger 
 between two exact fractions, here in atomic units (hartrees, with R in Bohr radii of 0.0529 nm):
 
 ```python
-from chemlean import *
+from totum import *
 
 low, high = use("far_atoms").london_constant()
 assert exact("6.4990") < low < high < exact("6.4992")
@@ -332,14 +332,14 @@ assert exact("6.4990") < low < high < exact("6.4992")
 This leaves out terms that are 10% at 14 Bohr radii (0.74 nm) and less beyond. From some hundred Bohr
 radii on the pull falls faster, as it takes time to arrive. For real molecules it is added to density
 functional theory: with the functional PBE, two methanes 0.37 nm apart hold together only with it, if 1.8
-times too strongly ([example](https://github.com/tinyhumansai/chemlean/blob/main/examples/why_methane_condenses.chem.py)).
+times too strongly ([example](https://github.com/tinyhumansai/totum/blob/main/examples/why_methane_condenses.chem.py)).
 
 Molecules also find their own shape. Put the nuclei of ammonia down unevenly, and their electrons
 push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons,
-which keep as far apart as they can. Chemlean holds that rule against the nuclei:
+which keep as far apart as they can. Totum holds that rule against the nuclei:
 
 ```python
-from chemlean import *
+from totum import *
 
 bond_angle = use("bond_angles").bond_angle
 
@@ -354,7 +354,7 @@ each nucleus a little, and asks the electrons how the energy rises. Each swing a
 fast. Electrons that dodge each other brought that to 6%, in one run. Two compared are closer:
 
 ```python
-from chemlean import *
+from totum import *
 
 vibrations = use("molecule_vibrations")
 
@@ -373,7 +373,7 @@ One search looked at every way to link up to 14 carbon atoms in a flat molecule,
 Another made up forces, and asked which ones give two bodies a rhythm. An AI wrote the proofs, which no mathematician has checked:
 
 ```python
-from chemlean import *
+from totum import *
 
 flat, forces = use("flat_molecules"), use("invented_forces")
 
@@ -385,8 +385,8 @@ assert flat.one_high_level_takes_three_links(10, links)
 assert forces.rhythms_shown(forces.turning_drag, (0, 2), [1, exact("2.5")], 200) == 1
 ```
 
-We do not know whether they are new. The stories of [the molecules](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/flat-molecules/README.md)
-and [the forces](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/invented-forces/README.md) say where we looked, what is open, and how the searches fooled us.
+We do not know whether they are new. The stories of [the molecules](https://github.com/tinyhumansai/totum/blob/main/docs/research/flat-molecules/README.md)
+and [the forces](https://github.com/tinyhumansai/totum/blob/main/docs/research/invented-forces/README.md) say where we looked, what is open, and how the searches fooled us.
 
 ### Stars, planets, and black holes
 
@@ -396,7 +396,7 @@ comes too close to a black hole is caught, which gives the shadow in the picture
 A star like the Sun gets 94% of the real power, once one number is set to give it the right size:
 
 ```python
-from chemlean import *
+from totum import *
 
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
 
@@ -415,20 +415,20 @@ for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
 With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5
 to 2.1 suns. The heaviest pulsar weighed by radio timing has 2.08(7), and one weighed by the light
 of its partner has 2.35(17), which would ask for stiffer matter. The
-[planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/solar_system.chem.py)
+[planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.chem.py)
 turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
-[Eleven nuclear reactions](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/cosmos/light_nuclei.chem.py)
+[Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.chem.py)
 leave the young universe with the helium that is seen, and with three times too much lithium.
-[Experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
+[Experiments](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/README.md)
 draw a black hole, find a planet of another star, and see in the galaxies of 1929 that space grows.
 
 ### The chemistry of life
 
-[`biochemistry`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/biochemistry) has the
+[`biochemistry`](https://github.com/tinyhumansai/totum/blob/main/src/lib/biochemistry) has the
 molecules of metabolism, the ten steps of glycolysis, and the energy eQuilibrator measured for them:
 
 ```python
-from chemlean import *
+from totum import *
 
 pathways, energy = use("pathways"), use("bioenergetics")
 assert pathways.made(use("metabolites").atp, pathways.glycolysis) == 2  # two ATP per glucose
@@ -441,7 +441,7 @@ DNA, RNA, and proteins are written as letters, and anything else is refused. `re
 sequence files, and `read_genotypes` reads the raw file of 23andMe or AncestryDNA on your computer:
 
 ```python
-from chemlean import *
+from totum import *
 
 gene = dna("ATGGTGCAT")
 assert gene.reverse_complement() == dna("ATGCACCAT")
@@ -450,16 +450,16 @@ assert gene.transcribed() == rna("AUGGUGCAU")
 
 ## Famous experiments
 
-[`examples/experiments/`](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments)
+[`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments)
 repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein
 famous, the first chain reaction, and the first teleportation. Each compares the library with a
 published measurement or a step-by-step simulation, and says where they disagree.
 
-In the [double slit](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/double_slit.chem.py),
+In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.chem.py),
 electrons are fired one at a time at a wall with two slits. This is the heart of it:
 
 ```python
-from chemlean import *
+from totum import *
 
 matter_waves = use("matter_waves")
 superposition = use("superposition")
@@ -511,37 +511,37 @@ Claims are checked by exact computation, or with guaranteed bounds on the error 
 roots, and waves. Hidden rounding never decides one.
 
 There are limits. A theorem is a fact about the molecules and mixtures that it names. It can be about
-[every mass, distance, or speed at once](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md), [by cases at an `if`](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/cases.md), [any number of steps](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#any-number-of-steps), [motion with sudden changes](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#through-sudden-changes), [amounts that a reaction never uses up](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#what-never-runs-out), [speeds that settle](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#what-it-settles-at), [the integral of an exhibited antiderivative](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/integrals.md), [how far two nearby motions drift apart](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/growth.md), and [every motion from a box](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/orbits.md), each with [a proof that a second program can check](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/certificates.md),
+[every mass, distance, or speed at once](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [by cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), [any number of steps](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#any-number-of-steps), [motion with sudden changes](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#through-sudden-changes), [amounts that a reaction never uses up](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#what-never-runs-out), [speeds that settle](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#what-it-settles-at), [the integral of an exhibited antiderivative](https://github.com/tinyhumansai/totum/blob/main/docs/specs/integrals.md), [how far two nearby motions drift apart](https://github.com/tinyhumansai/totum/blob/main/docs/specs/growth.md), and [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), each with [a proof that a second program can check](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md),
 but not about every reaction. It takes the laws of nature as
 given, and tests cases against them without proving them. It also cannot know whether a balanced
 reaction really happens. An
-[early decision](https://github.com/tinyhumansai/chemlean/blob/main/docs/adr/0002-embed-the-language-in-python.md)
-explains why, and the [roadmap](https://github.com/tinyhumansai/chemlean/blob/main/ROADMAP.md) has what is missing. A program can also [search for laws](https://github.com/tinyhumansai/chemlean/blob/main/docs/learn.md#search-and-keep-every-guess), and
-[leave a step of a proof open](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/sorry.md).
+[early decision](https://github.com/tinyhumansai/totum/blob/main/docs/adr/0002-embed-the-language-in-python.md)
+explains why, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) has what is missing. A program can also [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/learn.md#search-and-keep-every-guess), and
+[leave a step of a proof open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
 
 ## Use it with an agent
 
 The whole language fits on one page, which is published as plain text at
-[`llms.txt`](https://tinyhumansai.github.io/litmas/llms.txt). Give that to your agent. The checker
+[`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). Give that to your agent. The checker
 prints problems as `file:line: error: message` and exits with code 1. It reports every false claim
 in one run, so an agent can fix them all before it tries again.
 
-## Work on Chemlean
+## Work on Totum
 
 ```sh
-git clone https://github.com/tinyhumansai/chemlean
-cd chemlean
+git clone https://github.com/tinyhumansai/totum
+cd totum
 uv sync
-uv run chemlean examples                      # every program in a folder
-uv run chemlean examples/combustion.chem.py   # one program
+uv run totum examples                      # every program in a folder
+uv run totum examples/combustion.chem.py   # one program
 ```
 
-The [language reference](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/language.md)
-lists everything a program can say, [values](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/values.md)
-what each word gives back, and [the command](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/command.md)
-every option. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) has complete programs.
-[CONTRIBUTING.md](https://github.com/tinyhumansai/chemlean/blob/main/CONTRIBUTING.md) explains how to send a change.
+The [language reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md)
+lists everything a program can say, [values](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md)
+what each word gives back, and [the command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md)
+every option. [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) has complete programs.
+[CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md) explains how to send a change.
 
 ## License
 
-GPL-3.0-only. See [LICENSE](https://github.com/tinyhumansai/chemlean/blob/main/LICENSE).
+GPL-3.0-only. See [LICENSE](https://github.com/tinyhumansai/totum/blob/main/LICENSE).

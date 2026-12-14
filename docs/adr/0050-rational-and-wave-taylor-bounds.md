@@ -85,7 +85,7 @@ in the file.
 
 - `|sin a - sin b| <= |a - b|`, Taylor bounds for the sine and cosine, the second-order remainder of `1 / |x|` along a
   segment, and the mean value inequality for a quotient or a root of a polynomial are shown, and checked again.
-- `sin e >= 2 e / pi` on `[0, pi / 2]` is shown with `3 < pi < 16/5` given. Chemlean has no rule for the value of pi:
+- `sin e >= 2 e / pi` on `[0, pi / 2]` is shown with `3 < pi < 16/5` given. Totum has no rule for the value of pi:
   the exact angle `pi` has the values of its waves and nothing else. That `pi` is in that range is a fact of numbers, not
   of this rule, and it is the only thing that the theorem rests on that is not shown.
 - A root is refused at a point where it is zero, though a root does not fall there. The rate has no value.

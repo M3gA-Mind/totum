@@ -4,7 +4,7 @@ A theorem about methane says nothing about ethane. `unknown` gives a number that
 shown with it holds for every one:
 
 ```python
-from chemlean import *
+from totum import *
 
 m, n = unknown("m", "kg", above=0), unknown("n", "kg", above=0)
 
@@ -85,7 +85,7 @@ take. It finds what follows in this way, which is not all that is true.
 speed whose square is above `2 G M / R` by at least `c`:
 
 ```python
-from chemlean import *
+from totum import *
 
 pull = unknown("G M", "m^3 s^-2", above=0)
 far, speed = unknown("R", "m"), unknown("v", "m/s")
@@ -118,7 +118,7 @@ reaches it. Rule 2 cannot show that, as where `a` is only just zero its change i
 `lasts` has a second rule for a claim in `always` that something is above zero:
 
 ```python
-from chemlean import *
+from totum import *
 
 a, b, c = unknown("a", "mol/L"), unknown("b", "mol/L"), unknown("c", "mol/L")
 k = unknown("k", "L/mol/s", above=0)
@@ -141,7 +141,7 @@ The claim may be about more than one unknown. A cup at `T` in a room at `room` c
 Newton's law of cooling. That is `T - room` times `-k`, so the gap between them never closes:
 
 ```python
-from chemlean import *
+from totum import *
 
 hot, room = unknown("T", "K"), unknown("room", "K")
 k = unknown("k", "s^-1", above=0)
@@ -183,7 +183,7 @@ A ball in flight moves without a jump, and then it bounces. `event` says what a 
 unknowns, and `lasts` takes any number of them in `events`. Here a floor gives back a share `e` of the speed:
 
 ```python
-from chemlean import *
+from totum import *
 
 height, speed = unknown("x", "m"), unknown("v", "m/s")
 pull, top = unknown("g", "m/s^2", above=0), unknown("top", "m")
@@ -231,7 +231,7 @@ whole program.
 other, at a speed `v` that nobody knows, but that is at least `w`:
 
 ```python
-from chemlean import *
+from totum import *
 
 gap, speed = unknown("s", "m"), unknown("v", "m/s")
 least, push = unknown("w", "m/s", above=0), unknown("a", "m s^-2")
@@ -270,7 +270,7 @@ Some things come nearer and nearer to a number and never get there. `settles` is
 has a floor. A puck slides on ice that slows it down by as much as it likes:
 
 ```python
-from chemlean import *
+from totum import *
 
 speed, slowing = unknown("v", "m/s"), unknown("a", "m s^-2")
 last, margin = unknown("w", "m/s"), unknown("e", "m/s", above=0)
@@ -316,7 +316,7 @@ that the puck passes every mark. [`sliding_puck.chem.py`](../../examples/sliding
 that was for the reader to check. `joined` checks it.
 
 ```python
-from chemlean import *
+from totum import *
 
 far, speed = unknown("x", "m"), unknown("v", "m/s")
 push, least = unknown("a", "m s^-2"), unknown("w", "m/s", above=0)
@@ -374,7 +374,7 @@ formula has to stay the same here, as an energy does. A bound that it is `above`
 For claims about numbers only, `show` takes theorems too, and shows what they were given:
 
 ```python
-from chemlean import *
+from totum import *
 
 p, q = unknown("p"), unknown("q")
 
@@ -397,7 +397,7 @@ def for_any_q():
 A sum can have any number of terms. `repeats` says what one more step does, and what stays true:
 
 ```python
-from chemlean import *
+from totum import *
 
 total, bound = unknown("total"), unknown("bound")
 term, size = unknown("term"), unknown("size")
@@ -434,7 +434,7 @@ Put those theorems in `using`. A ball dropped from `top` rises after each bounce
 before. Its way, down and up, is never more than `top (1 + r) / (1 - r)`, after any number of bounces:
 
 ```python
-from chemlean import *
+from totum import *
 
 top, r = unknown("top", "m", above=0), unknown("r")
 h, way = unknown("h", "m"), unknown("way", "m")
@@ -485,4 +485,4 @@ program. What an earlier induction keeps is given at the start, before each step
 ## What it assumes, what to trust, and its limits
 
 These are in [what proofs for every case assume, what to trust, and their limits](every-case-trust.md):
-what `chemlean --evidence` lists, what is checked by a second program and what is not, and what the words cannot do.
+what `totum --evidence` lists, what is checked by a second program and what is not, and what the words cannot do.

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from chemlean import ChemError, H, Sc, exact, use
+from totum import ChemError, H, Sc, exact, use
 
 
 @pytest.mark.parametrize("boolean", [False, True])

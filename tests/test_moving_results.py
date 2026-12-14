@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, amplitude, exact, use
+from totum import ChemError, amplitude, exact, use
 
 ERRORS, DECOHERENCE = use("errors"), use("decoherence")
 

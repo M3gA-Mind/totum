@@ -7,13 +7,13 @@ from textwrap import dedent
 
 import pytest
 
-from chemlean.checker import check, check_file, run
-from chemlean.cli import main
-from chemlean.exactness import without_floats
-from chemlean.records import frozen
+from totum.checker import check, check_file, run
+from totum.cli import main
+from totum.exactness import without_floats
+from totum.records import frozen
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
-HEADER = "from chemlean import *\n"
+HEADER = "from totum import *\n"
 
 
 def problems(body: str) -> list[tuple[int, str]]:

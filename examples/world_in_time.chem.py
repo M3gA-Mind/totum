@@ -7,7 +7,7 @@ and sinks through it at a steady speed. This lets the world tick a hundred times
 the program checks that it makes no difference.
 """
 
-from chemlean import *
+from totum import *
 
 bodies = use("moving_bodies")
 fluids = use("fluids")

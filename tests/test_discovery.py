@@ -6,9 +6,9 @@ from textwrap import dedent
 
 import pytest
 
-from chemlean import ChemError, change, kept, quantity, reasons, rising, sqrt, unknown
-from chemlean.checker import Result, check
-from chemlean.prover import Unknown, _is_plain_zero, _value, _written_out
+from totum import ChemError, change, kept, quantity, reasons, rising, sqrt, unknown
+from totum.checker import Result, check
+from totum.prover import Unknown, _is_plain_zero, _value, _written_out
 
 x, v, k = unknown("x"), unknown("v"), unknown("k", above=0)
 a, b, c = unknown("a"), unknown("b"), unknown("c")
@@ -21,8 +21,8 @@ FALL = [(far, speed), (speed, -pull / far**2)]
 
 
 def test_the_search_words_are_words_of_the_language() -> None:
-    """They are in `chemlean.language` with the rest of the vocabulary, and are the same there."""
-    from chemlean import language
+    """They are in `totum.language` with the rest of the vocabulary, and are the same there."""
+    from totum import language
 
     assert (language.kept, language.rising, language.reasons) == (kept, rising, reasons)
 
@@ -126,7 +126,7 @@ def test_nothing_that_is_said_to_rise_falls() -> None:
 
 
 PROGRAM = """
-from chemlean import *
+from totum import *
 
 R, v = unknown("R", "m", above=0), unknown("v", "m/s")
 GM, w = unknown("G M", "m^3 s^-2", above=0), unknown("w", "m/s", above=0)
@@ -167,7 +167,7 @@ def test_says_what_it_found_when_that_is_not_enough() -> None:
 def test_a_reason_can_be_the_bound_on_an_energy() -> None:
     result = check(
         dedent("""
-        from chemlean import *
+        from totum import *
         x, v, k = unknown("x"), unknown("v"), unknown("k", above=0)
         x0, v0, a = unknown("x0"), unknown("v0"), unknown("a")
         SPRING = [(x, v), (v, -k * x)]
@@ -206,7 +206,7 @@ def test_keeps_a_reason_that_another_one_needs() -> None:
     """That x >= x0 says nothing of y > 0 by itself. But without it, nobody knows that y rises."""
     result = check(
         dedent("""
-        from chemlean import *
+        from totum import *
         x, y, x0, y0 = (unknown(name) for name in ("x", "y", "x0", "y0"))
         MOTION, START = [(x, 1), (y, x)], [(x, x0), (y, y0)]
 

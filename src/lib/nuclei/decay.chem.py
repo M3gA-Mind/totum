@@ -1,6 +1,6 @@
 """Radioactive decay. Nobody can say when one nucleus will decay, only how likely it is."""
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _dalton_energy = _constants.dalton * _constants.speed_of_light**2

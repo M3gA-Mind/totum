@@ -6,7 +6,7 @@ import { copyText } from "@/lib/copy"
 import { sourceOf } from "@/lib/sources"
 import { decode, encode } from "@/lib/share"
 
-const FIRST = `from chemlean import *
+const FIRST = `from totum import *
 
 burn = reaction(2 * hydrogen + oxygen >> 2 * water)
 

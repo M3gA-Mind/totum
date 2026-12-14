@@ -62,7 +62,7 @@ each state, and the atom has a value in each. They are all that is known of it: 
   atom has one. A root, a fraction, or another least in a member would have to be asked to have a value first. A
   least of a least is `least` of the members of both, and can be written as one.
 - **The prover.** `_value` takes the least of the members for a sample case, and a least is not sampled as an
-  unknown. A `lasts` that would take its change is refused. The prover's own claims are not trusted: `chemlean
+  unknown. A `lasts` that would take its change is refused. The prover's own claims are not trusted: `totum
   --proofs` writes each down and `certificates.py` checks it again.
 
 ## What was tried to fool it

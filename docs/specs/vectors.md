@@ -11,7 +11,7 @@ vectors is a claim about formulas. It is proved as one, written in the certifica
 one. See [ADR 42](../adr/0042-vectors-as-scalar-formulas.md).
 
 ```python
-from chemlean import *
+from totum import *
 
 a, b, c, d, e, f = (unknown(n) for n in "abcdef")
 u, v = vector(a, b, c), vector(d, e, f)
@@ -93,5 +93,5 @@ reading. What the tests do about it:
 
 ## Where it lives
 
-`src/chemlean/vectors.py`. The certificate format is the same as for any scalar claim, and
+`src/totum/vectors.py`. The certificate format is the same as for any scalar claim, and
 `certificates.py` is not changed.

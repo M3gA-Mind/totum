@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, agrees, exact, measured, pi, quantity, use
+from totum import ChemError, agrees, exact, measured, pi, quantity, use
 
 NM = quantity("1 nm")
 EV = quantity("1 eV")

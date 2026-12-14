@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from conftest import Tried
 
-from chemlean.library import LIBRARY, check_once
+from totum.library import LIBRARY, check_once
 
 EXPERIMENT_PROGRAMS = Path(__file__).parent.parent / "examples/experiments"
 DOCS = Path(__file__).parent.parent / "docs"

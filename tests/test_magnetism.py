@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, agrees, exact, exp, quantity, use
+from totum import ChemError, agrees, exact, exp, quantity, use
 
 HALF = exact("1/2")
 AMPERE = quantity("1 A")

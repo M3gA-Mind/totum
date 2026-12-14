@@ -19,7 +19,7 @@ A number close to one step keeps few digits: the logarithm of 1e-30 is off by 1e
 from functools import cache as _cache
 from math import isqrt as _isqrt
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 

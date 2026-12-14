@@ -1,4 +1,4 @@
-"""Checks one program for the website, as the `chemlean` command would, and reports as JSON."""
+"""Checks one program for the website, as the `totum` command would, and reports as JSON."""
 
 import json
 import sys
@@ -7,10 +7,10 @@ from dataclasses import fields
 from io import StringIO
 from pathlib import PurePath
 
-sys.path.insert(0, "/chemlean/src")
+sys.path.insert(0, "/totum/src")
 
-from chemlean import checker
-from chemlean.evidence import Evidence
+from totum import checker
+from totum.evidence import Evidence
 
 FILENAME = "/programs/program.chem.py"
 # The paths of a claim that took cases are how it was shown, and nothing that it rests on.

@@ -6,11 +6,11 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, certificates, given, joins, settles, sqrt, unknown
-from chemlean.checker import Result, check
-from chemlean.evidence import gather
-from chemlean.prover import Claim, Unknown, nothing_given
-from chemlean.witness import Book
+from totum import ChemError, certificates, given, joins, settles, sqrt, unknown
+from totum.checker import Result, check
+from totum.evidence import gather
+from totum.prover import Claim, Unknown, nothing_given
+from totum.witness import Book
 
 x, v, a = unknown("x", "m"), unknown("v", "m/s"), unknown("a", "m s^-2")
 last, margin = unknown("w", "m/s"), unknown("e", "m/s", above=0)
@@ -139,7 +139,7 @@ def test_what_settles_needs_a_value_at_every_moment() -> None:
 # --- Put together with other theorems. ---
 
 HEAD = """
-from chemlean import *
+from totum import *
 x, v, a = unknown("x"), unknown("v"), unknown("a")
 y, u, b = unknown("y"), unknown("u"), unknown("b")
 w, z, n = unknown("w"), unknown("z"), unknown("n")

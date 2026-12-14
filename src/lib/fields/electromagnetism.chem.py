@@ -1,6 +1,6 @@
 """Electric and magnetic fields, as Maxwell's equations describe them."""
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _eps, _mu = _constants.vacuum_permittivity, _constants.vacuum_permeability

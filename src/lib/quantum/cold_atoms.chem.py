@@ -8,8 +8,8 @@ sets another. A fluid whose excitations all cost more than speed times momentum 
 anything down (Landau), and its whirls come in steps of h / m.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _h, _hbar, _k = _constants.planck, _constants.reduced_planck, _constants.boltzmann

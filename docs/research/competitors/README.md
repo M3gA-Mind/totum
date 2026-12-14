@@ -1,13 +1,13 @@
 # Competitors: programs that discover
 
 Who else uses software to learn something new about the world, how they do it, and how often it turns
-out to be new. Chemlean does not want to win on speed. It wants to find things: first by being
+out to be new. Totum does not want to win on speed. It wants to find things: first by being
 inventive, then by trying many ideas on many machines. This folder asks what that takes.
 
 Companion files: [discovering laws](discovering-laws.md), [discovering chemistry](discovering-chemistry.md),
 [creativity](creativity.md), [calculators](calculators.md), [directions](directions.md), which holds our
 own options, and a catalogue of 348 programs in two parts: [those that search](catalogue.md) and
-[those that calculate](catalogue-calculators.md). How Chemlean's own language compares is in the other
+[those that calculate](catalogue-calculators.md). How Totum's own language compares is in the other
 [research folders](../README.md).
 
 ## Summary
@@ -20,7 +20,7 @@ own options, and a catalogue of 348 programs in two parts: [those that search](c
 - **Real discoveries had three things together:** a compact language that fits the subject, a judge that
   cannot be fooled, and a catalogue to be new against. Programs that lacked one ran dry or fooled
   themselves.
-- **Chemlean has the judge and much of the language.** Its answers are exact or carry a bound, its
+- **Totum has the judge and much of the language.** Its answers are exact or carry a bound, its
   formulas state their range, and a world can be run again with finer steps. It has no catalogue and
   almost no search.
 - **Our best bet is to invent forces and rules in a `world()`** and collect motions unlike any known.
@@ -42,7 +42,7 @@ own options, and a catalogue of 348 programs in two parts: [those that search](c
 | Designers of experiments | PyTheus, Urania | a goal | a setup that reaches it | yes |
 | Explorers of reactions | RMG, Chemoton, YARP | molecules | reactions, with computed barriers | not now; see below |
 | Inventors of matter | GNoME, MatterGen, GDB, REINVENT | rules or examples | crystals and molecules | no; they need a laboratory |
-| Artificial scientists | AI Scientist, Co-Scientist, Kosmos, Robin | a topic | hypotheses and papers | as users of Chemlean |
+| Artificial scientists | AI Scientist, Co-Scientist, Kosmos, Robin | a topic | hypotheses and papers | as users of Totum |
 
 The last row matters most for scale. An agent that writes many hypotheses needs something that says no
 to the false ones. A language model that judges its own ideas is not that.
@@ -86,9 +86,9 @@ list of what was known.
    counted as new.
 5. **Misses go unreported.** Without the number of tries, one success says little.
 
-## Where Chemlean stands
+## Where Totum stands
 
-| What discovery needs | Chemlean today |
+| What discovery needs | Totum today |
 | --- | --- |
 | A judge that cannot be fooled by rounding | Yes. Whole numbers stay exact, and other numbers carry a bound on their error. |
 | A judge that knows where a formula stops holding | Mostly. 178 laws in the library; many state their range, and a law outside its range raises an error. |
@@ -99,9 +99,9 @@ list of what was known.
 | A catalogue of what is known | No. The map of the world lists what the library covers, and not what science knows. |
 | Data from outside | Very little, and only as numbers in programs, each with its source. |
 
-A claim that we can defend is this: *Chemlean finds and certifies short formulas, conserved quantities,
+A claim that we can defend is this: *Totum finds and certifies short formulas, conserved quantities,
 and broken ranges inside stated physics.* We did not find a program that offers that. We cannot defend
-"Chemlean discovers laws of nature".
+"Totum discovers laws of nature".
 
 ## The strongest case against us
 
@@ -115,7 +115,7 @@ and broken ranges inside stated physics.* We did not find a program that offers 
 The reply is narrow. A consequence of known laws can be new, as the orbits show. A judge that people
 can trust is worth more if it is shared, and the cases above show what happens without one.
 
-## What Chemlean should take
+## What Totum should take
 
 In order. These are proposals, and [directions](directions.md) gives the details.
 

@@ -3,13 +3,13 @@ import { CopyButton } from "@/components/copy-button"
 import { Docs } from "@/components/docs"
 import { to } from "@/lib/site"
 
-const PROMPT = `Write a Chemlean program for the science I describe.
+const PROMPT = `Write a Totum program for the science I describe.
 
-First read the language reference: https://tinyhumansai.github.io/litmas/llms.txt
+First read the language reference: https://tinyhumansai.github.io/totum/llms.txt
 
 Save the program as a file ending in .chem.py, then check it:
 
-uvx chemlean file.chem.py
+uvx totum file.chem.py
 
 Each problem is printed as "file:line: error: message", and the exit code is 1. Fix the program until the check passes. Do not delete a theorem or weaken it to make it pass. If something I asked for is false, tell me.`
 
@@ -18,7 +18,7 @@ export default function Agents({ path }: { path: string }) {
     <Docs path={path} title="Use it with an agent">
       <div className="prose">
         <p>
-          An agent can state science fluently and still be wrong. Chemlean gives
+          An agent can state science fluently and still be wrong. Totum gives
           it something that says no. The language is small enough to learn from
           one page, and the checker says what to fix and where.
         </p>
@@ -54,7 +54,7 @@ export default function Agents({ path }: { path: string }) {
           you meant. Read the theorems. To see which of them rest on
           measurements, run{" "}
           <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.88em]">
-            chemlean --evidence
+            totum --evidence
           </code>
           . Checking a program runs it as Python, so only check programs you
           trust.

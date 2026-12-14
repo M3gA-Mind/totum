@@ -8,7 +8,7 @@ in 2015 (Hensen et al., Nature 526, 682).
 
 from itertools import product
 
-from chemlean import *
+from totum import *
 
 errors = use("errors")
 probability = use("probability")

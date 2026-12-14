@@ -20,7 +20,7 @@ binary number instead of a fraction. Our measurements and its design are in
   both. All three are whole numbers. `balls.py` does the arithmetic and nothing else.
 - An exact quantity is still a fraction, so `quantity("1 m") / 3 * 3` is still exactly 1 m.
 - `value` and `error` are worked out from the ball when asked for. Programs do not change.
-- One run of the `chemlean` command checks each program once, however many others use it.
+- One run of the `totum` command checks each program once, however many others use it.
 
 ## Consequences
 

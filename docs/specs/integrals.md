@@ -17,7 +17,7 @@ antiderivative. You exhibit one. It checks that `F` changes at the integrand alo
 the integral the value `F(b) - F(a)`.
 
 ```python
-from chemlean import *
+from totum import *
 
 u = unknown("u")
 area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
@@ -31,7 +31,7 @@ A name that does not change along the integral may still be in `F` and move in t
 motion. The integral then moves with it:
 
 ```python
-from chemlean import *
+from totum import *
 
 u, t = unknown("u"), unknown("t")
 area = integral(t * u, [(u, 1)], by=u, start=0, end=1)
@@ -72,7 +72,7 @@ trusted.
 For example, this signed K7 combination has value one whole turn:
 
 ```python
-from chemlean import *
+from totum import *
 
 u, a, b = angle("u"), unknown("a"), unknown("b")
 k = integer("k")
@@ -122,7 +122,7 @@ the sign is read off the exact values at the two ends of the stretch, where one 
 and no sign or zero is read from a float.
 
 ```python
-from chemlean import *
+from totum import *
 
 u = angle("u")
 turn = 2 * pi_angle
@@ -144,7 +144,7 @@ R(start)`. A symbolic end needs the genuine `sin(end)`, `cos(end)`, and the root
 before the integral.
 
 ```python
-from chemlean import *
+from totum import *
 
 u, theta0, k = angle("u"), angle("theta0"), integer("k")
 area = abs_wave_integral(
@@ -162,7 +162,7 @@ the rule gives nothing, as an integral over reversed ends has the other sign. Th
 `integral from 0 to tau of |sin u| du <= 4` for `0 <= tau <= 2 pi` is shown:
 
 ```python
-from chemlean import *
+from totum import *
 
 u, tau = angle("u"), angle("tau")
 turn = 2 * pi_angle
@@ -220,7 +220,7 @@ genuine atom `sin(a)`. Nothing about the boundary is assumed to vanish. For K7-I
 `e(theta0) = e0` is given, and it is that, with `sin(2 pi k) = 0`, that kills the boundary term.
 
 ```python
-from chemlean import *
+from totum import *
 
 t, e, edot, e0, e_a, e_b, a = (unknown(n) for n in ("t", "e", "edot", "e0", "e_a", "e_b", "a"))
 k = integer("k")
