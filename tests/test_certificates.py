@@ -457,6 +457,17 @@ def test_a_root_is_the_one_that_is_not_below_zero() -> None:
     assert why(data) == "it: a root may be below zero"
 
 
+def test_an_exists_step_gives_no_value_to_a_wave() -> None:
+    """sin(u) is not nonzero for u > 0: it is 0 at pi. `exists` is for roots and inverses only."""
+    sine = [["1", [[1, 1]]]]
+    data = by_hand(
+        atoms=[{"name": "u"}, {"sin": X}],
+        always=[["!=", sine]],
+        proofs=[[["given", ">", X, True], ["exists", 1, 0]]],
+    )
+    assert why(data) == "it: that does not give it a value"
+
+
 def test_refuses_a_tube_with_a_power_of_time_above_the_one_declared() -> None:
     """`most` gives the highest power of time, so a tube that has a higher one is refused first."""
     data = written(

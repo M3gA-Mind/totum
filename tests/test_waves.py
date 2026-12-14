@@ -1054,30 +1054,6 @@ def a_wave_of_what_has_a_value():
     assert not certificates.check(data).problems
 
 
-def test_the_checker_gives_no_wave_a_value_by_a_step_that_is_not_for_it() -> None:
-    """`exists` is for a root or an inverse, so a sine is not nonzero as its angle is above 0."""
-    atoms = [{"name": "u"}, {"sin": [["1", [[0, 1]]]]}]
-    forged = {
-        "format": 1,
-        "theorems": [{"name": "it", "file": "", "shows": [0]}],
-        "statements": [
-            {
-                "rule": "numbers",
-                "atoms": atoms,
-                "given": [[">", [["1", [[0, 1]]]], True]],
-                "always": [["!=", [["1", [[1, 1]]]]]],
-                "proofs": [[["exists", 1, 0]]],
-                "start": [],
-                "throughout": [],
-                "goal": [],
-            }
-        ],
-    }
-    problems = certificates.check(forged).problems
-    assert problems
-    assert "does not give it a value" in problems[0] or "unknown" in problems[0]
-
-
 def test_a_wave_whose_angle_divides_by_what_is_not_known_to_be_nonzero_is_refused() -> None:
     """What the angle divides by was given in a block that has closed, so the wave has no value."""
     result = check(
