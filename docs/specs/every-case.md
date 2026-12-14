@@ -554,6 +554,8 @@ the number is, and is not listed, but for a number that is new at each step.
   logarithms of an unknown, but for the growth `E' = K E` that [`gronwall`](growth.md) makes. Its only limits are those of `settles`, of what goes one way. It cannot show that a
   swing which dies down settles, nor which number something settles at, nor that a row of paths has a path as its
   limit. [ADR 25](../adr/0025-prove-that-something-settles.md) says what each of these would take.
+  Sums of any length have a bound, but no value: [`geometric_sum` and `power_series_tail`](series.md) show
+  a bound after any number of steps, not a limit, and no claim for a given n.
 - That a solution of an ODE exists on an interval, and where it is, is shown only by [`encloses`](flows.md), for one
   exact start, and `reaches`, for a box and one moment. `lasts` takes for granted that the motion goes on, and that what moves does so without a jump, but for the
   events that it is given. It does not find what a collision does: that has to be given as an event.
