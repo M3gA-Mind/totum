@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react"
 import { Discord, GitHub, PyPI } from "@/components/join"
 import { Logo } from "@/components/logo"
 import { Search } from "@/components/search"
+import { ThemeSwitch } from "@/components/theme"
 import { SECTIONS, to } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
@@ -56,10 +57,13 @@ function Bar({ path }: { path: string }) {
         </nav>
         <div className="flex items-center gap-2 max-lg:ml-auto">
           <Search />
-          <span className="flex max-sm:hidden">
-            <PyPI {...icon} aria-label="PyPI" title="PyPI" />
-            <GitHub {...icon} aria-label="GitHub" title="GitHub" />
-            <Discord {...icon} aria-label="Discord" title="Discord" />
+          <span className="flex">
+            <span className="flex max-sm:hidden">
+              <PyPI {...icon} aria-label="PyPI" title="PyPI" />
+              <GitHub {...icon} aria-label="GitHub" title="GitHub" />
+              <Discord {...icon} aria-label="Discord" title="Discord" />
+            </span>
+            <ThemeSwitch className={icon.className} />
           </span>
           <button
             className="rounded-lg border p-2 lg:hidden"

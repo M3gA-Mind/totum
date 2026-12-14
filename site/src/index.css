@@ -3,7 +3,8 @@
 @import "@fontsource-variable/schibsted-grotesk";
 @import "@fontsource-variable/sometype-mono";
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* Dark unless the visitor turns the lights on: see components/theme.tsx. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --font-sans: "Schibsted Grotesk Variable", sans-serif;
@@ -28,12 +29,15 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   /* Permanganate is violet in solution and clears as it reacts. Here, what does not hold is
-     violet, and it clears once it does. */
+     violet, and it clears once it does: to the colour of the page, light or dark. */
   --solution: #4f1263;
-  --cleared: #f8eaf6;
-  --ink: #1e1027;
+  --cleared: light-dark(#f8eaf6, #1e1226);
+  --ink: light-dark(#1e1027, #f0e8f4);
+  /* What stands out once the solution has cleared, and the colour written on it. */
+  --cleared-strong: light-dark(#4f1263, #dfb2f0);
+  --on-cleared-strong: light-dark(#ffffff, #1e0529);
   --violet: light-dark(#4f1263, #dfb2f0);
   --copper: light-dark(#17694d, #7fd6b3);
   --lithium: light-dark(#b3123b, #ff9aae);
@@ -44,7 +48,13 @@
   --muted-foreground: light-dark(#62536c, #b9a8c4);
   --border: light-dark(#e2dae8, #3d2b48);
   --ring: #a14fbd;
+  /* The background of an experiment's picture: see components/experiments/stage.tsx. */
+  --picture: light-dark(#f7f1fa, #1e1027);
   --radius: 0.5rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @layer base {
@@ -82,17 +92,18 @@
   color: var(--ink);
 }
 
-/* The solution on the front page has light in it, and clears from the reaction outwards. */
+/* The solution on the front page has light in it, and clears from the reaction outwards. It is
+   deep violet in the dark, and pale violet in the light. */
 .hero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  color: #fff;
+  color: light-dark(#2a0b38, #ffffff);
   background: radial-gradient(
     60rem 38rem at 74% 34%,
-    #8a35a6 0%,
-    #5f1a76 42%,
-    #3d0a4f 100%
+    light-dark(#f4dcfa, #8a35a6) 0%,
+    light-dark(#e6c3f0, #5f1a76) 42%,
+    light-dark(#d5a8e4, #3d0a4f) 100%
   );
   transition: color 0.6s 0.35s;
 
@@ -103,9 +114,9 @@
     z-index: -1;
     background: radial-gradient(
       60rem 38rem at 74% 34%,
-      #ffffff 0%,
-      #fbeef9 45%,
-      #f0dbf1 100%
+      light-dark(#ffffff, #2c1838) 0%,
+      light-dark(#fbeef9, #1e1226) 45%,
+      light-dark(#f0dbf1, #160c1c) 100%
     );
     clip-path: circle(0% at 74% 34%);
     transition: clip-path 1.3s cubic-bezier(0.6, 0, 0.3, 1);
@@ -118,56 +129,51 @@
   }
 }
 .hero-choice[aria-pressed="true"] {
-  background: #fff;
-  color: #4f1263;
+  background: light-dark(#4f1263, #ffffff);
+  color: light-dark(#ffffff, #4f1263);
 
   .hero[data-clear="true"] & {
-    background: #4f1263;
-    color: #fff;
+    background: var(--cleared-strong);
+    color: var(--on-cleared-strong);
   }
 }
 /* The install command that stands out. It turns with the solution. */
 .hero-filled {
-  background: #fff;
-  color: #4f1263;
+  background: light-dark(#4f1263, #ffffff);
+  color: light-dark(#ffffff, #4f1263);
 
   .hero[data-clear="true"] & {
-    background: #4f1263;
-    color: #fff;
+    background: var(--cleared-strong);
+    color: var(--on-cleared-strong);
   }
 }
 /* The second choice beside a filled one, in the opposite shade. */
 .hero-opposite {
-  background: #1e0529;
-  color: #fff;
+  background: light-dark(#ffffff, #1e0529);
+  color: light-dark(#4f1263, #ffffff);
 
   .hero[data-clear="true"] & {
-    background: #fff;
-    color: #4f1263;
+    background: light-dark(#ffffff, #2a1b34);
+    color: light-dark(#4f1263, #f0e8f4);
   }
 }
 /* What the checker says, as a strip along the bottom of the vessel. */
 .hero-says {
-  background: color-mix(in srgb, #1e0529 32%, transparent);
+  background: light-dark(rgb(255 255 255 / 40%), rgb(30 5 41 / 32%));
   transition: background-color 0.6s 0.35s;
 
   .hero[data-clear="true"] & {
-    background: color-mix(in srgb, #ffffff 45%, transparent);
+    background: light-dark(rgb(255 255 255 / 45%), rgb(0 0 0 / 30%));
   }
 }
 
-/* The program behind the scene in the hero, coloured for the dark violet it sits on, and for the
-   pale one once what it claims holds. */
+/* The program behind the scene in the hero. The solution is dark in the dark and pale in the
+   light, so the page's own colours for programs read on it, before and after it clears. */
 .hero-program {
-  color-scheme: dark;
   font-size: 0.8125rem;
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-
-  .hero[data-clear="true"] & {
-    color-scheme: light;
-  }
 }
 
 /* Text written in Markdown. */

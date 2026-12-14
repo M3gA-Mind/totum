@@ -1,15 +1,20 @@
-import type { ReactNode } from "react"
+import { type ReactNode, useState } from "react"
 import repository from "virtual:repository"
 
 import { Code } from "@/components/code"
 import { Install } from "@/components/install"
 import { Discord, Forum } from "@/components/join"
-import { DoubleSlit } from "@/components/double-slit"
+import {
+  Choices,
+  ExperimentAbout,
+  ExperimentPicture,
+  PICTURED,
+} from "@/components/experiments"
 import { Hero } from "@/components/hero"
 import { Button } from "@/components/ui/button"
 import { Workbench } from "@/components/workbench"
 import { WorldMap } from "@/components/world-map"
-import { addressOf, GITHUB, to } from "@/lib/site"
+import { GITHUB, to } from "@/lib/site"
 
 const PROGRAM = `# The laws of gases, from the library.
 gases = use("gases")
@@ -35,15 +40,39 @@ def burn_methane():
     print(burn)
 `
 
-const EXPERIMENTS = [
-  "trinity_test",
-  "eclipse_of_1919",
-  "oil_drop",
-  "bell_test",
-  "burning_mercury",
-  "weighing_the_earth",
-  "michelson_morley",
-]
+/** Every experiment with a picture, one to play with and buttons that show each of the others. */
+function DoExperiments() {
+  const [shown, choose] = useState(
+    PICTURED.includes("double_slit") ? "double_slit" : PICTURED[0]
+  )
+  return (
+    <Part
+      wide
+      title="Famous experiments, done again"
+      text={
+        <p>
+          Each is a program that builds on the library, and compares what comes
+          out with what was measured. Choose one to play with.
+        </p>
+      }
+    >
+      <Choices names={PICTURED} shown={shown} choose={choose} />
+      <div className="mt-12 grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="space-y-6 text-[1.0625rem] leading-relaxed">
+          <ExperimentAbout name={shown} />
+          <p>
+            <a className="link font-medium" href={to("/experiments/")}>
+              All experiments
+            </a>
+          </p>
+        </div>
+        <div className="min-w-0">
+          <ExperimentPicture name={shown} />
+        </div>
+      </div>
+    </Part>
+  )
+}
 
 function Part({
   title,
@@ -83,12 +112,11 @@ export default function Home() {
     <>
       <Hero>
         <h1 className="max-w-[15em] text-4xl leading-[1.08] font-bold tracking-tight text-balance sm:text-5xl">
-          A programming language to understand our entire world
+          A formal programming language to understand our entire world
         </h1>
         <p className="mt-5 max-w-[34rem] text-lg leading-relaxed">
-          The laws of nature are built in, from quarks to the cosmos. Write
-          down what you believe about the world, and Totum checks whether it
-          holds.
+          The laws of nature are built in, from quarks to the cosmos. Write down
+          what you believe about the world, and Totum checks whether it holds.
         </p>
         <div className="mt-6">
           <Install />
@@ -119,6 +147,8 @@ export default function Home() {
           <Workbench program={PROGRAM} />
         </Part>
 
+        <DoExperiments />
+
         <Part
           wide
           title="From quarks to the cosmos"
@@ -134,45 +164,6 @@ export default function Home() {
         </Part>
 
         <Part
-          title="Do the experiment again"
-          text={
-            <>
-              <p>
-                Fire electrons at two slits, one at a time. Each lands in one
-                spot, and yet stripes appear. Record which slit each one took,
-                and the stripes are gone.
-              </p>
-              <p>
-                This picture uses the textbook formula. The{" "}
-                <a className="link" href={to("/experiments/double_slit/")}>
-                  program
-                </a>{" "}
-                does not know it, and finds the stripes by adding an amplitude
-                for every path.
-              </p>
-              <ul className="space-y-1.5">
-                {repository.examples
-                  .filter(({ name }) => EXPERIMENTS.includes(name))
-                  .map(({ file, name, title }) => (
-                    <li key={name}>
-                      <a className="link" href={addressOf(file)}>
-                        {title}
-                      </a>
-                    </li>
-                  ))}
-                <li>
-                  <a className="link font-medium" href={to("/experiments/")}>
-                    All experiments
-                  </a>
-                </li>
-              </ul>
-            </>
-          }
-        >
-          <DoubleSlit />
-        </Part>
-
-        <Part
           title="Use it on your own machine"
           text={
             <>
@@ -182,8 +173,8 @@ export default function Home() {
                   uv
                 </a>
                 , nothing has to be installed first. Programs are Python files
-                whose names end in .totum.py. Checking one runs it, so only check
-                programs you trust.
+                whose names end in .totum.py. Checking one runs it, so only
+                check programs you trust.
               </p>
               <p>
                 Working with an agent?{" "}

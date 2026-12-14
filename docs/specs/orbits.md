@@ -1,3 +1,7 @@
+---
+description: Show a theorem about a motion with no formula, for every start in a box, by following it in steps with a bound on each error.
+---
+
 # Following every motion from a box
 
 Most motions have no formula. A simulation follows one of them in steps, and what it says is nearly true.

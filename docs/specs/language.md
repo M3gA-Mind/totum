@@ -1,6 +1,8 @@
-# The language
+---
+description: Every word a program can use, what each one checks, and where the language stops.
+---
 
-- **Status:** Implemented
+# The language
 
 ## Programs
 

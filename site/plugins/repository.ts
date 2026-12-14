@@ -5,6 +5,7 @@ import { basename, resolve } from "node:path"
 import type { Plugin } from "vite"
 
 import { claims, docstring, uses } from "../src/lib/claims.ts"
+import { frontOf } from "../src/lib/markdown.ts"
 
 export const repository = resolve(import.meta.dirname, "../..")
 const pyodide = resolve(import.meta.dirname, "../node_modules/pyodide")
@@ -99,10 +100,16 @@ function documents() {
     ...files("docs/research", ".md"),
     ...files("docs/adr", ".md"),
   ].map((file) => {
-    const source = read(file)
-    const title = /^# (.+)$/m.exec(source)?.[1]
+    const { description, body } = frontOf(read(file))
+    const title = /^# (.+)$/m.exec(body)?.[1]
     if (!title) throw new Error(`${file} has no title`)
-    return { file, path: documentPath(file), title, about: summary(source) }
+    return {
+      file,
+      path: documentPath(file),
+      title,
+      description,
+      about: description ?? summary(body),
+    }
   })
 }
 
