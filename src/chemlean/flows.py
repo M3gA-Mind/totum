@@ -129,7 +129,7 @@ def enclosure(
     found = []
     grid = Fraction(1, 10**digits)
     for one in formulas:
-        low, high = _interval_of(one.top, place)
+        low, high = _interval_of(dict(one.top), place)
         low, high = floor(low / grid) * grid, ceil(high / grid) * grid
         found.append(Claim(one - Quantity(low, one.dimension), ">="))
         found.append(Claim(-(one - Quantity(high, one.dimension)), ">="))
