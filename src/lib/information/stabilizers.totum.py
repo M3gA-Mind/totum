@@ -42,6 +42,9 @@ class Pauli:
         """The product. Moving a Z past an X on the same qubit reverses the sign."""
         if self.count != other.count:
             raise ChemError("these are about different numbers of qubits")
+
+        # Each qubit where this one has a Z and the other an
+        # X needs a Z moved past an X: a sign, i squared.
         passed = 2 * (self.z & other.x).bit_count()
         return Pauli(
             self.count, self.x ^ other.x, self.z ^ other.z, self.power + other.power + passed
@@ -51,6 +54,9 @@ class Pauli:
         """Whether both can be measured together. Two of them commute, or else the sign turns."""
         if self.count != other.count:
             raise ChemError("these are about different numbers of qubits")
+
+        # Two products commute if they clash, an X
+        # against a Z, on an even number of qubits.
         return not ((self.x & other.z).bit_count() + (self.z & other.x).bit_count()) % 2
 
     @property
@@ -81,6 +87,9 @@ def pauli(word):
         raise ChemError(
             f"write a product with the letters I, X, Y, and Z, as in '-XZI', not {word!r}"
         )
+
+    # A Y is i X Z, so it sets both bits and adds
+    # one power of i. A leading minus adds two.
     x = sum(1 << k for k, letter in enumerate(letters) if letter in "XY")
     z = sum(1 << k for k, letter in enumerate(letters) if letter in "ZY")
     return Pauli(len(letters), x, z, letters.count("Y") + 2 * word.startswith("-"))
@@ -124,26 +133,34 @@ def apply(table, name, *places):
 
 
 def _hadamard(check, q):
+    """The check after a Hadamard on qubit q, which trades X and Z there."""
     x, z = check.x >> q & 1, check.z >> q & 1
     swapped = (x ^ z) << q
+
     # X Z becomes Z X, which is -X Z.
     return Pauli(check.count, check.x ^ swapped, check.z ^ swapped, check.power + 2 * x * z)
 
 
 def _quarter(check, q):
+    """The check after a quarter turn (S) on qubit q."""
     x = check.x >> q & 1  # X becomes Y = i X Z, and Z stays.
     return Pauli(check.count, check.x, check.z ^ x << q, check.power + x)
 
 
 def _flip(check, q):
+    """The check after a flip (X) on qubit q: a Z there reverses its sign."""
     return Pauli(check.count, check.x, check.z, check.power + 2 * (check.z >> q & 1))
 
 
 def _sign_flip(check, q):
+    """The check after a sign flip (Z) on qubit q: an X there flips its sign."""
     return Pauli(check.count, check.x, check.z, check.power + 2 * (check.x >> q & 1))
 
 
 def _controlled_not(check, control, target):
+    """The check after a controlled flip: an X
+    spreads from the control to the target, a Z back.
+    """
     x = check.x ^ (check.x >> control & 1) << target
     z = check.z ^ (check.z >> target & 1) << control
     return Pauli(check.count, x, z, check.power)
@@ -167,6 +184,9 @@ def run(table, *steps):
 
 def are_independent(checks):
     """Whether none of these checks is the product of others, apart from its sign."""
+    # Each check as one row of bits, its x and z side by
+    # side. Gaussian elimination over bits: a row that
+    # cancels to nothing was a product of the others.
     left = [check.x | check.z << check.count for check in checks]
     while left:
         row = left.pop()
@@ -196,6 +216,9 @@ def product_of(checks, wanted):
 
     Its sign may differ. The checks must commute with each other, so their order does not matter.
     """
+    # Gaussian elimination again, first on the X bits and then
+    # on the Z bits. Each check that the wanted product needs is
+    # multiplied in, until no bit is missing, or none can be.
     left = Pauli(wanted.count, 0, 0)
     rows = list(checks)
     missing_x, missing_z = wanted.x, wanted.z
@@ -220,9 +243,16 @@ def measure(table, check):
         raise ChemError(f"{check.word} cannot be measured: its results would not be real")
     against = [k for k, one in enumerate(table) if not one.commutes_with(check)]
     _must_fix_a_state(table, check.count)
+
+    # A product that commutes with every check has a sure result: it is
+    # one of their products, and their signs say whether it is 1 or -1.
     if not against:
         found = product_of(table, check)
         return {1 if found.power == check.power else -1: (exact(1), table)}
+
+    # Otherwise each result is equally likely. The first check that clashes
+    # is replaced by the measured product, with the sign found, and the
+    # other clashing ones are multiplied by it so that they commute with it.
     first = table[against[0]]
     after = [one @ first if k in against else one for k, one in enumerate(table)]
     results = {}
@@ -235,6 +265,9 @@ def measure(table, check):
 def chances(table, *places):
     """The chance of each outcome of measuring these qubits, one after another."""
     found = {(): (exact(1), table)}
+
+    # Measure Z on each qubit in turn: -1 means the
+    # qubit is 1. The chances along each path multiply.
     for place in places:
         found = {
             (*bits, int(result < 0)): (chance * next_, after)
@@ -252,6 +285,8 @@ def done_to(state, check):
         )
     found = {}
     for bits, size in state.items():
+        # The Z part gives a minus sign for each 1 it meets, then the X part
+        # flips its qubits, and the power of i turns the amplitude by quarters.
         signs = sum(bit for k, bit in enumerate(bits) if check.z >> k & 1)
         after = tuple(bit ^ (check.x >> k & 1) for k, bit in enumerate(bits))
         found[after] = size * turn(exact(check.power) / 4 + exact(signs) / 2)
@@ -268,6 +303,8 @@ def describes(table, state):
     return all(done_to(state, check) == state for check in table)
 
 
+# The same gates, as `qubits` writes them,
+# so that a full state can follow along.
 _AS_GATES = {
     "hadamard": _q.hadamard,
     "quarter": _q.quarter,
@@ -282,6 +319,8 @@ def _any_circuit(dice, count, length):
     steps = []
     for _ in range(length):
         name = tuple(_CHANGES)[dice.below(len(_CHANGES))]
+
+        # A controlled flip needs a second qubit that is not the first.
         first = dice.below(count)
         other = (first + 1 + dice.below(count - 1)) % count
         steps.append((name, first, other) if name == "controlled_not" else (name, first))
@@ -299,6 +338,7 @@ def _write_out_every_amplitude(count, steps):
     return max(_q.chances(_q.run(_q.start(count), *gates)).values())
 
 
+# Dice with a fixed seed, so that the circuits tried are the same on every run.
 _dice = _simulation.Dice(7)
 
 
@@ -313,6 +353,9 @@ def chance_of_each(count, steps):
 
     Each check that has an X or a Y in it, and is not the product of others up to Z, halves it.
     """
+    # Only the X bits of the checks can make an outcome uncertain.
+    # Count how many of them are independent, by the same
+    # elimination as in `are_independent`: each halves the chance.
     left, halved = [check.x for check in run(start(count), *steps)], 0
     while left:
         row = left.pop()
@@ -329,6 +372,9 @@ def the_letters_multiply_as_the_matrices_do():
     letters = {"I": _m.identity(2), **dict(zip("XYZ", _m.pauli, strict=True))}
 
     def matrix(word):
+        """The matrix of a word of two letters,
+        with its sign or power of i in front.
+        """
         size = {"": 0, "i": 1 / 4, "-": 1 / 2, "-i": 3 / 4}[word[:-2]]
         return _m.together(letters[word[-2]], letters[word[-1]]) * turn(size)
 
@@ -383,6 +429,9 @@ def measuring_changes_the_checks():
 @theorem
 def two_hundred_entangled_qubits_are_no_trouble():
     """The full state of any 200 qubits would have 10^60 amplitudes. The table has 200 words."""
+    # A cat state of 200 qubits: a Hadamard and a chain of
+    # controlled flips. Then a Hadamard on every qubit turns
+    # it into a state where X on all becomes Z on all.
     count = 200
     table = run(
         start(count), ("hadamard", 0), *(("controlled_not", k, k + 1) for k in range(count - 1))
@@ -408,4 +457,10 @@ def an_eighth_of_a_turn_leaves_the_table():
 
 @theorem
 def a_formula_for_small_circuits_is_not_claimed_for_large_ones():
+    """Above 12 qubits the full state cannot be
+    written out, so the formula is not checked there.
+
+    Then `applies` says no, rather than trusting
+    a formula beyond what was compared.
+    """
     return not chance_of_each.applies(13, ())

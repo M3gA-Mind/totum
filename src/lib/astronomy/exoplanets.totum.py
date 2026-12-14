@@ -15,20 +15,26 @@ _orbits = use("orbits")
 _stars = use("stars")
 _system = use("solar_system")
 
+# The Sun, Jupiter, and the Earth, as `orbits` gives them.
 _sun, _jupiter, _earth = _orbits.sun, _orbits.jupiter, _orbits.earth
 
 
 def _follow_the_star(star, planet, half_length, eccentricity):
     """Let a star and a planet circle each other, step by step, and watch how fast the star goes."""
+    # Start with the planet nearest to the star, where it is fastest.
     both = star + planet
     near = half_length * (1 - eccentricity)
     fast = _orbits.orbit_speed(near, half_length, both)
     still = 0 * fast
+
     # Seen from the point between them. Weighing each by its own pull makes gravity 1.
     pair = [
         _bodies.body(star, (-near * planet / both, 0 * near), (still, -fast * planet / both)),
         _bodies.body(planet, (near * star / both, 0 * near), (still, fast * star / both)),
     ]
+
+    # The star's speed along one line, as both are followed through an orbit.
+    # Half the spread of those speeds is the wobble.
     speeds = [middle(pair[0].velocity[1])]
     speeds += [middle(now[0].velocity[1]) for _, _, now in _orbits.follow_past(pair, both, 100)]
     return (max(speeds) - min(speeds)) / 2
@@ -41,6 +47,7 @@ def _bound(star, planet, half_length, eccentricity):
     )
 
 
+# The size of the orbit of HD 209458 b, the planet below: one case to try.
 _hd = quantity("0.04707 au")
 
 
@@ -62,6 +69,8 @@ def wobble_speed(star, planet, half_length, eccentricity):
     tilted, less of it is seen.
     """
     both = star + planet
+
+    # The star moves planet / both as fast as the two move against each other.
     return sqrt(both / (half_length * (1 - eccentricity**2))) * planet / both
 
 
@@ -70,6 +79,8 @@ def orbit_size(star, year, planet=None):
     if not year > 0 * year:
         raise ChemError(f"a year has to last longer than nothing, not {year}")
     both = star if planet is None else star + planet
+
+    # Kepler's third law: a^3 = G M (T / 2 pi)^2. Then its cube root, in metres.
     cube = both * (year / (2 * pi)) ** 2
     return quantity("1 m") * exp(log(cube / quantity("1 m^3")) / 3)
 
@@ -85,11 +96,17 @@ def planet_from_wobble(star, speed, year, eccentricity=0):
     if not (star > 0 * star and speed > 0 * speed):
         raise ChemError("this needs a star with a pull above zero, and a speed above zero")
     planet = 0 * star
+
     # The planet pulls on the star too, so its own pull is needed to find it. Each round leaves at
     # most two thirds of the error, and far less if the planet is light.
     for _ in range(200):
         size = orbit_size(star, year, planet)
+
+        # The planet's pull that gives this speed, with the orbit of the last
+        # guess.
         found = speed * sqrt((star + planet) * size * (1 - exact(eccentricity) ** 2))
+
+        # Settled once a round changes it by under a part in 10^15.
         settled = abs(middle(found - planet)) < middle(found) / 10**15
         planet = found
         if settled:
@@ -113,6 +130,7 @@ def a_planet_hides_its_share_of_the_star(dip, planet_radius, star_radius):
 
 
 def _has_size(radius):
+    """Refuse a body whose radius is not above zero."""
     if not radius > 0 * radius:
         raise ChemError(f"a body needs a radius above zero, not {radius}")
 
@@ -138,6 +156,8 @@ def warmth(star_temperature, star_radius, half_length, reflected_share=0):
     if not star_temperature > 0 * star_temperature:
         raise ChemError(f"a star needs a temperature above zero, not {star_temperature}")
     _has_size(star_radius)
+
+    # Only the brightness of the star is needed.
     star = thing("star", brightness=_stars.brightness(star_radius, star_temperature))
     return _stars.planet_temperature(star, half_length, reflected_share)
 
@@ -171,6 +191,8 @@ def jupiter_moves_the_sun_at_walking_pace_and_the_earth_at_that_of_a_snail():
 @theorem
 def the_wobble_gives_the_planet_back():
     """Work out the speed for a heavy planet on a long orbit, and find the planet from it."""
+    # Five Jupiters, on an orbit with a half-length of 2 au and eccentricity
+    # 0.3.
     planet, e = 5 * _jupiter.pull, exact("0.3")
     size = quantity("2 au")
     year = _orbits.two_body_period(size, e, _sun.pull, planet)
@@ -180,6 +202,10 @@ def the_wobble_gives_the_planet_back():
 
 @theorem
 def a_planet_that_leaves_makes_no_steady_wobble():
+    """With an eccentricity of 1 the planet never comes back.
+
+    So the formula for the wobble is refused.
+    """
     return not wobble_speed.applies(_sun.pull, _earth.pull, quantity("1 au"), exact(1))
 
 
@@ -192,6 +218,8 @@ def two_ways_to_measure_a_star_agree():
     Burgo and Allende Prieto, MNRAS 463, 1400, 2016).
     """
     star = hd_209458
+
+    # By the planet: the size of its orbit, over 8.76 radii of the star.
     by_planet = orbit_size(star.pull, star.year) / star.orbit_over_star / _sun.radius
     by_light = measured("1.20(5)", "del Burgo and Allende Prieto (2016)")
     return agrees(by_planet, by_light, within=exact("1/4")) and (
@@ -206,6 +234,8 @@ def a_planet_lighter_than_cork_would_float():
     So it has about a third of the density of water, and is a ball of gas that is swollen by heat.
     """
     star = hd_209458
+
+    # The planet's mass from the wobble, and its radius from the dip.
     pull = planet_from_wobble(star.pull, star.speed, star.year)
     star_radius = orbit_size(star.pull, star.year) / star.orbit_over_star
     made = thing("planet", pull=pull, radius=star.planet_over_star * star_radius)
@@ -225,6 +255,8 @@ def a_year_of_three_days_is_hot():
     third. Its air does not let light of every colour out from the same depth.
     """
     star = hd_209458
+
+    # The star's radius is the size of the orbit over 8.76.
     size = orbit_size(star.pull, star.year)
     found = warmth(star.temperature, size / star.orbit_over_star, size)
     seen = measured("1130(150) K", "Deming et al., Nature 434, 740 (2005)")
@@ -237,6 +269,8 @@ def a_year_of_three_days_is_hot():
 def another_earth_is_hard_to_find():
     """It would hide 84 millionths of a star like the Sun, for one star in 215."""
     radius = _system.planets["earth"].radius
+
+    # The share it hides, and the chance that its orbit passes in front.
     dip = hidden_share(radius, _sun.radius)
     chance = chance_to_pass(_sun.radius, quantity("1 au"))
     return (
@@ -254,6 +288,7 @@ def the_nearest_planet_of_another_star_is_cooler_than_ours():
     The numbers are from Suarez Mascareno et al. (2025). It is twenty times closer to its star than
     we are to ours, and still gets less warmth than the Earth, as that star is so dim.
     """
+    # Proxima b: the size of its orbit, and the radius of its star.
     size, radius = quantity("0.04848 au"), exact("0.141") * _sun.radius
     there = warmth(quantity("2900 K"), radius, size)
     here = warmth(_sun.temperature, _sun.radius, quantity("1 au"))

@@ -59,11 +59,15 @@ def moves_as_schrodinger_says(real, imaginary, potential, points):
     """
 
     def holds(at):
+        """Whether the two parts of the equation hold at this point in space
+        and time."""
         space_time = _calculus.variables(*at)
         a, b = real(*space_time), imaginary(*space_time)
         time = len(at) - 1
 
         def h(f):
+            """The energy operator H applied to f: its potential energy less
+            half its bending."""
             bending = sum(_d(f, i, i).value for i in range(time))
             return potential(*at[:time]) * f.value - bending / 2
 
@@ -80,8 +84,13 @@ def probability_flows(real, imaginary, points):
     """
 
     def holds(at):
+        """Whether the chance at this place and time changes by what flows in
+        or out."""
         x_t = _calculus.variables(*at)
         a, b = real(*x_t), imaginary(*x_t)
+
+        # The chance is |psi|^2, and the current of chance is a b' - b a', in
+        # these units.
         density = a * a + b * b
         flow = a * _d(b, 0) - b * _d(a, 0)
         return agrees(_d(density, 1).value + _d(flow, 0).value, 0)
@@ -97,6 +106,7 @@ def laguerre(n, extra, x):
 
 
 def _choose(n, k):
+    """The number of ways to choose k things from n (a binomial coefficient)."""
     return _factorial(n) // (_factorial(k) * _factorial(n - k))
 
 
@@ -107,6 +117,8 @@ def hydrogen_wave(n, angular, solid, protons=1):
     """
 
     def wave(x, y, z):
+        """The amplitude at this place: direction, times radial nodes, times
+        a fading tail."""
         r = _calculus.root(x * x + y * y + z * z)
         size = 2 * protons * r / n
         radial = laguerre(n - angular - 1, 2 * angular + 1, size)
@@ -131,22 +143,36 @@ def _search_for_a_level(n, angular, protons):
     guesses it runs off to one side. Its number of crossings through zero says whether the guess
     was too high, so the guesses can close in on the level.
     """
+    # Go out far enough that the wave of a level with this n has faded.
     steps, edge = 1200, exact(n * (2 * n + 10)) / protons
     step = edge / steps * _ROUND
     places = [step * k for k in range(1, steps + 1)]
+
+    # For u = r psi the equation is u'' = (l (l + 1) / r^2 - 2 Z / r - 2 E) u:
+    # the pull of the nucleus, and the push away that comes from turning.
     wells = [angular * (angular + 1) / r**2 - 2 * protons / r for r in places]
 
     def crossings(energy):
+        """How many times the wave crosses zero, for this guess of the
+        energy."""
+        # Near the nucleus the wave starts as r^(l + 1) (1 - Z r / (l + 1)).
         wave = step ** (angular + 1) * (1 - protons * step / (angular + 1))
+
         # The slope halfway to the second place, from the same series near the nucleus.
         later = (2 * step) ** (angular + 1) * (1 - 2 * protons * step / (angular + 1))
         slope, count_ = (later - wave) / step, 0
+
+        # Step outwards: the slope changes by the bending that the equation asks
+        # for.
         for well in wells[1:]:
             before, wave = wave, wave + slope * step
             slope += (well - 2 * energy) * wave * step
             count_ += before * wave < 0
         return count_
 
+    # The level lies between -Z^2, below even the lowest level, and 0. A level
+    # has n - l - 1 nodes, so a wave with more crossings had too much energy.
+    # Halve the range 14 times.
     low, high = -(exact(protons) ** 2), exact(0)
     for _ in range(14):
         middle = (low + high) / 2
@@ -198,8 +224,15 @@ def packet(speed):
     """
     c = _calculus
 
+    # e^(i phase) has a cosine for its real part and a sine for its imaginary
+    # part.
     def parts(wave):
+        """The part of the packet that `wave`, a cosine or a sine of its
+        phase, picks out."""
+
         def part(x, t):
+            """That part at place x and time t: its size times the wave of
+            its phase."""
             wide = 1 + t * t
             away = x - speed * t
             size = c.exponential(-away * away / (2 * wide) - c.logarithm(wide) / 4)
@@ -212,8 +245,12 @@ def packet(speed):
 
 
 _half = exact("1/2")
+
 # Points whose distance from the middle is a whole number: 7, 9, and 13.
 _PLACES = [tuple(exact(x) for x in at) for at in ((2, 3, 6), (-4, 1, 8), (3, -12, 4))]
+
+# Points on a line, and events (x, t) in one dimension and time, where equations
+# are checked.
 _LINE = [(exact(x),) for x in ("1/3", "-5/4", "2")]
 _EVENTS = [(exact(x), exact(t)) for x, t in (("1/2", "1/3"), ("-1", "2"), ("3", "1"))]
 
@@ -221,6 +258,7 @@ _EVENTS = [(exact(x), exact(t)) for x, t in (("1/2", "1/3"), ("-1", "2"), ("3", 
 @theorem
 def the_states_of_hydrogen_solve_the_equation():
     """Every shape up to n = 3, and one with n = 4: the energies are -1 / (2 n^2)."""
+    # Each shape is n, l, and a polynomial of degree l that gives its direction.
     shapes = [
         (1, 0, lambda x, y, z: 1),
         (2, 0, lambda x, y, z: 1),
@@ -239,6 +277,8 @@ def the_states_of_hydrogen_solve_the_equation():
 
 @theorem
 def a_stronger_nucleus_binds_by_the_square_of_its_charge():
+    """Around a nucleus of 3 protons, the level n = 2 lies 9 times as deep as
+    in hydrogen."""
     wave = hydrogen_wave(2, 1, lambda x, y, z: z, protons=3)
     return stationary(wave, pull_of(3), -9 * exact("1/8"), _PLACES)
 
@@ -260,6 +300,11 @@ def a_level_needs_more_energy_than_turning():
 
 @theorem
 def a_shape_with_the_wrong_energy_is_refused():
+    """A true state of hydrogen fails at an energy a little off, as does a shape
+    that mixes two.
+
+    So `stationary` tells solutions from what only looks like them.
+    """
     return not stationary(
         hydrogen_wave(1, 0, lambda x, y, z: 1), pull_of(1), exact("-0.49"), _PLACES
     ) and not stationary(
@@ -289,12 +334,16 @@ def a_box_holds_sines():
 
     One and a half bumps solve the equation too, but they break off at the far wall.
     """
+    # Lengths here are in units in which the box is pi wide.
     walls = [(exact(0),), (pi,)]
 
     def bumps(n):
+        """The wave sin(n x), with n half waves, or bumps, between the walls."""
         return lambda x: _calculus.sine(n * x)
 
     def solves(n):
+        """Whether sin(n x) solves the equation, with no potential, at the
+        energy n^2 / 2."""
         return stationary(bumps(n), lambda x: 0, n * n / 2, [(exact("5/7"),)])
 
     halfway = exact("3/2")
@@ -318,6 +367,8 @@ def the_packet_spreads_as_matter_waves_says():
     In ordinary units, one unit of time is the mass times the length squared over hbar.
     """
     length = quantity("1 nm")
+
+    # The mass of an electron, which is 1 in the units of `packet`.
     mass_ = quantity("9.109e-31 kg")
     unit = mass_ * length**2 / _constants.reduced_planck
     start = length / sqrt(2)
@@ -331,7 +382,12 @@ def a_mixture_of_two_levels_sloshes_and_keeps_its_chance():
     c = _calculus
 
     def part(wave):
+        """The part, real or imaginary, picked out by `wave`, a cosine or a
+        sine."""
+
         def whole(x, t):
+            """The lowest level turning at rate 1/2, and the next turning at
+            rate 3/2."""
             low = oscillator_wave(0)(x) * wave(-t / 2)
             high = oscillator_wave(1)(x) * wave(-3 * t / 2)
             return low + high
@@ -345,6 +401,8 @@ def a_mixture_of_two_levels_sloshes_and_keeps_its_chance():
 
 @theorem
 def a_wave_that_turns_the_wrong_way_is_refused():
+    """A packet whose phase turns backwards in time is not a solution, so the
+    check is not empty."""
     real, imaginary = packet(exact(2))
     return not moves_as_schrodinger_says(real, lambda x, t: -imaginary(x, t), lambda x: 0, _EVENTS)
 

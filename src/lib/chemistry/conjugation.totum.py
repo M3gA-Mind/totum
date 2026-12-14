@@ -32,6 +32,9 @@ def linked(count, links):
         a, b = pair
         if a == b or not (0 <= a < count and 0 <= b < count):
             raise ChemError(f"{a} and {b} are not two different atoms out of {count}")
+
+        # A link lets an electron step either way, and each step lowers its
+        # energy by one unit.
         rows[a][b] = rows[b][a] = exact(-1)
     return rows
 
@@ -50,6 +53,8 @@ def ring(count):
 
 def chain_levels(count):
     """The energies in a chain, lowest first: waves that end just beyond both ends."""
+    # Level k is -2 cos(pi k / (n + 1)) for n atoms: a standing wave with k - 1
+    # places at rest.
     return [-2 * cos(pi * k / (count + 1)) for k in range(1, count + 1)]
 
 
@@ -59,12 +64,17 @@ def ring_levels(count):
     All but the lowest come in pairs, one for each way around. If the number of atoms is even,
     the highest is single too.
     """
+    # The waves turn 0, 1, 1, 2, 2, ... times around the ring, so (k + 1) // 2
+    # times for level k.
     return [-2 * cos(2 * pi * ((k + 1) // 2) / count) for k in range(count)]
 
 
 @law
 def are_levels(rows, levels):
     """The list has exactly the energies of this table, as `matrices` counts them."""
+    # Level k, counted from 0, is within 1e-12 of the k-th value: no more than k
+    # levels lie below the value less 1e-12, and more than k lie below the value
+    # plus 1e-12.
     matrix, close = _matrices.Matrix(rows), exact("1e-12")
     return len(rows) == len(levels) and all(
         _matrices.levels_below(matrix, level.value - close)
@@ -81,6 +91,7 @@ def levels_of(rows):
     """
     table = _whole_table(rows)
     polynomial, counts = _polynomial(table), {}
+
     # No level is further from zero than the largest sum along a row.
     reach = max(sum(abs(x) for x in row) for row in table)
     return [_level(polynomial, counts, reach, k) for k in range(len(table))]
@@ -117,6 +128,10 @@ def _polynomial(table):
     """The polynomial whose roots are the levels, highest power first (Faddeev and Le Verrier)."""
     size = len(table)
     product, found = [[0] * size for _ in range(size)], [1]
+
+    # Each step adds the last coefficient along the diagonal, multiplies by the
+    # table, and reads the next coefficient from the trace, the sum along the
+    # diagonal, divided by the step.
     for step in range(1, size + 1):
         for i in range(size):
             product[i][i] += found[-1]
@@ -124,6 +139,7 @@ def _polynomial(table):
             [sum(x * row[j] for x, row in zip(line, product, strict=True)) for j in range(size)]
             for line in table
         ]
+
         # This is always a whole number, so nothing is lost.
         found.append(-sum(product[i][i] for i in range(size)) // step)
     return found
@@ -135,12 +151,18 @@ def _below(polynomial, value):
     All levels are real. Then the roots above zero are as many as the changes of sign among the
     coefficients (Descartes), so move the value to zero first.
     """
+    # Dividing again and again by (x - value) turns p(x) into p(x + value),
+    # whose roots are the levels less the value.
     moved = [exact(x) for x in polynomial]
     for end in range(len(moved) - 1, 0, -1):
         for i in range(1, end + 1):
             moved[i] += value * moved[i - 1]
+
+    # Roots above zero: one for each change of sign, leaving out zeros.
     signs = [x > 0 for x in moved if x != 0]
     above = sum(a != b for a, b in pairwise(signs))
+
+    # Roots at zero: one for each zero coefficient at the low end.
     at = next(i for i, x in enumerate(reversed(moved)) if x != 0)
     size = len(polynomial) - 1
     return size - above - at, size - above
@@ -150,16 +172,25 @@ def _level(polynomial, counts, reach, k):
     """The level with `k` others before it. `counts` keeps what was asked at each whole number."""
 
     def count(n):
+        """How many roots lie below a whole number and not above it, asked only
+        once each."""
         if n not in counts:
             counts[n] = _below(polynomial, exact(n))
         return counts[n]
 
+    # Halve the whole numbers from -reach to reach + 1 until the level is
+    # between two neighbours.
     low, high = -reach, reach + 1
     while high - low > 1:
         half = (low + high) // 2
         low, high = (half, high) if count(half)[0] <= k else (low, half)
+
+    # At most k roots lie below `low`, and more than k not above it: the level
+    # is `low` itself.
     if count(low)[1] > k:
         return Quantity(exact(low))
+
+    # Otherwise halve the gap 40 times more, and the level lies in what is left.
     low, high = exact(low), exact(high)
     for _ in range(40):
         half = (low + high) / 2
@@ -171,16 +202,23 @@ def total_energy(levels, electrons):
     """The energy of electrons that fill the lowest levels, two in each."""
     if not 0 <= electrons <= 2 * len(levels):
         raise ChemError(f"{len(levels)} levels cannot hold {electrons} electrons")
+
+    # Electron i goes into level i // 2. The sum starts from a zero of the same
+    # kind as a level.
     return sum((levels[i // 2] for i in range(electrons)), exact(0) * levels[0])
 
 
 def shared_energy(levels, electrons):
     """How much lower the energy is than with each pair in a double bond of its own."""
+    # A lone double bond, as in ethylene, holds its two electrons at -1 each: -1
+    # per electron.
     return -electrons - total_energy(levels, electrons)
 
 
 def gap(levels, electrons):
     """The energy to lift one electron to the next level, which light can do."""
+    # The highest level with an electron in it is (electrons - 1) // 2; the gap
+    # is to the next.
     return levels[(electrons - 1) // 2 + 1] - levels[(electrons - 1) // 2]
 
 
@@ -192,9 +230,15 @@ def bond_order(rows, electrons, a, b):
     """
     if not 0 <= electrons <= 2 * len(rows):
         raise ChemError(f"{len(rows)} levels cannot hold {electrons} electrons")
+
+    # Find the states with `variation`, in its whole steps of 2^-128. The
+    # orbitals of different atoms are taken not to overlap at all.
     steps = [[_variation.whole(x) for x in row] for row in rows]
     apart = [[_variation.ONE if i == j else 0 for j in range(len(rows))] for i in range(len(rows))]
     states = [state for _, state in _variation.states(steps, apart)]
+
+    # For each filled state, its share on one atom times its share on the other,
+    # times the electrons in it: 2, or 1 for an odd one left over.
     return sum(
         min(2, electrons - 2 * k)
         * _variation.as_fraction(state[a])
@@ -217,8 +261,14 @@ def aromatic(count):
     is for flat rings. Large ones bend, or their bonds alternate.
     """
     levels = ring_levels(count)
+
+    # Lower than the same number of electrons in an endless chain.
     low = total_energy(levels, count) < -4 * count / pi
+
+    # Full: a real gap above the last electron, and no level left half full.
     full = not agrees(gap(levels, count), 0)
+
+    # Both hold for 4 k + 2 electrons, and neither for any other even number.
     return low == full == (count % 4 == 2)
 
 
@@ -252,6 +302,8 @@ def levels_can_be_counted_without_finding_them():
 def six_is_special():
     """Benzene has 6 electrons, 2 steps lower than three double bonds. Butadiene gains 0.47."""
     benzene, butadiene = ring_levels(6), chain_levels(4)
+
+    # 2 sqrt(5) - 4 is 0.472, to three places.
     return agrees(shared_energy(benzene, 6), 2) and agrees(
         shared_energy(butadiene, 4), 2 * sqrt(5) - 4
     )
@@ -260,6 +312,8 @@ def six_is_special():
 @theorem
 def the_rule_of_huckel_holds_for_even_rings():
     """Rings of 6, 10, and 14 atoms are special, and those of 4, 8, and 12 are not."""
+    # `aromatic` itself says which rings should be special, so it is enough that
+    # it holds.
     return all(aromatic(n) for n in range(4, 16, 2))
 
 
@@ -273,6 +327,9 @@ def the_rule_does_not_cover_odd_rings():
 def a_square_gains_nothing():
     """Cyclobutadiene is no better than two double bonds, and its top level is half full."""
     levels = ring_levels(4)
+
+    # The two middle levels of a square are equal, so its last two electrons
+    # have two places.
     equal = agrees(levels[1], levels[2], within=exact("1e-30"))
     return agrees(shared_energy(levels, 4), 0) and equal
 
@@ -284,6 +341,9 @@ def all_bonds_in_benzene_are_alike():
     orders = [bond_order(rows, 6, i, (i + 1) % 6) for i in range(6)]
     outer, middle, last = (bond_order(chain(4), 4, i, i + 1) for i in range(3))
     tiny = exact("1e-10")
+
+    # In butadiene the two outer bonds are alike, about 0.89 of a double bond,
+    # and the middle one about 0.45.
     return (
         all(abs(order - exact("2/3")) < tiny for order in orders)
         and abs(outer - last) < tiny
@@ -294,6 +354,8 @@ def all_bonds_in_benzene_are_alike():
 @theorem
 def longer_chains_absorb_redder_light():
     """The gap shrinks with the length. Carotene has 22 such atoms, and takes in blue light."""
+    # A chain of n atoms has n electrons. For ethylene, with 2, the gap is
+    # exactly 2 units.
     gaps = [gap(chain_levels(n), n) for n in (2, 4, 6, 10, 22)]
     return all(gaps[i + 1] < gaps[i] for i in range(4)) and agrees(gaps[0], 2)
 
@@ -302,6 +364,9 @@ def longer_chains_absorb_redder_light():
 def charged_rings_follow_the_same_rule():
     """Five atoms want a sixth electron, and seven want to lose one. Both ions are stable."""
     five, seven = ring_levels(5), ring_levels(7)
+
+    # With 6 electrons, each ring has a gap above its last one. With 4, the ring
+    # of 5 would have its top pair of levels only half full.
     return gap(five, 6) > 1 and gap(seven, 6) > 1 and agrees(gap(five, 4), 0)
 
 
@@ -311,11 +376,17 @@ def real_orbitals_come_in_the_same_pattern():
 
     Their levels are single, double, double, and single too, so the pattern is due to the ring.
     """
+    # A regular hexagon with sides of 1.8 Bohr radii, the unit of length of
+    # `molecular_orbitals`. Its half height is rounded to 6 places, so that
+    # every place is an exact fraction.
     side = exact("1.8")
     tall = exact(round((side * sqrt(3) / 2).value * 10**6)) / 10**6
     corners = [(2, 0), (1, 1), (-1, 1), (-2, 0), (-1, -1), (1, -1)]
     atoms = [(H, (x * side / 2, y * tall, 0)) for x, y in corners]
     found = _orbitals.Molecule(atoms)
+
+    # Two neighbouring levels within 1e-5 hartree of each other count as one
+    # double level.
     levels = [found.level(k) for k in range(1, 7)]
     same = [levels[k + 1] - levels[k] < exact("1e-5") for k in range(5)]
     return same == [False, True, False, True, False]

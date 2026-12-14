@@ -10,6 +10,8 @@ usually is, and follows from chance. So a spread is written here as a number of 
 value. `bound` turns the one into the other, at the price of an assumption.
 """
 
+# Series, for slopes; chance, for means and
+# spreads; and dice, for the raw physics.
 _calculus = use("calculus")
 _probability = use("probability")
 _simulation = use("simulation")
@@ -43,6 +45,9 @@ def _average_again_and_again(own, shared, count):
     dice = _simulation.Dice(1)
 
     def one_set():
+        """One set of readings: a shared offset drawn
+        once, plus the mean of their own scatters.
+        """
         scatters = sum(dice.scatter() for _ in range(count))
         return dice.scatter() * shared + scatters * own / count
 
@@ -83,12 +88,19 @@ def _slopes_hold(formula, values, spreads):
     `x + x**3` at 0, is found out.
     """
     count = len(values)
+
+    # The slopes at the values themselves.
     found = formula(*_calculus.variables(*values, order=1))
+
+    # The series over the whole box, from one
+    # spread below each value to one above.
     boxed = _calculus.variables(
         *(v + s * _anywhere_near for v, s in zip(values, spreads, strict=True)), order=2
     )
     curved = formula(*boxed)
     for i in range(count):
+        # How far slope i can change across the box:
+        # each second derivative times its spread.
         slope = abs(_plain(_calculus.derivative(found, i).value))
         change = sum(
             _largest(_calculus.derivative(curved, i, j).value) * abs(_plain(spreads[j]))
@@ -107,6 +119,7 @@ def _nearly_straight(formula, value, spread):
 def _put_readings_through(formula, value, spread):
     """Draw 4000 readings, put each into the formula, and see how far the results scatter."""
     dice = _simulation.Dice(2)
+
     # Sums of thousands of fractions would grow without end, so each result is rounded first.
     found = [_middle(formula(value + spread * dice.scatter())) for _ in range(_DRAWS)]
     return _spread_about(_middle(sum(found) / _DRAWS), found)
@@ -165,6 +178,9 @@ def spread_through(formula, values, spreads, alike=None):
             "a tenth within one spread of a reading, so the slope alone would not tell how far "
             "the result is off. Use smaller spreads, or put readings through the raw physics"
         )
+
+    # Each pair in `alike` must name two readings
+    # in order, and how much they move together.
     alike = alike or {}
     for (i, j), link in alike.items():
         if not 0 <= i < j < len(values) or not -1 <= link <= 1:
@@ -172,8 +188,13 @@ def spread_through(formula, values, spreads, alike=None):
                 f"`alike` needs two places in order and a number from -1 to 1, such as "
                 f"{{(0, 1): 1}}, not {{({i}, {j}): {link}}}"
             )
+
+    # Each reading's part of the error is its slope times its spread.
     found = formula(*_calculus.variables(*values, order=1))
     parts = [_calculus.derivative(found, i).value * spread for i, spread in enumerate(spreads)]
+
+    # Errors that move together add twice their
+    # product, as (a + b)^2 = a^2 + b^2 + 2ab.
     crossed = [2 * link * parts[i] * parts[j] for (i, j), link in alike.items()]
     return sqrt(sum([part**2 for part in parts] + crossed))
 
@@ -188,6 +209,8 @@ def best_mean(readings):
     weights = [1 / spread**2 for _, spread in readings]
     total = sum(weights)
     mean = sum(w * value for w, (value, _) in zip(weights, readings, strict=True)) / total
+
+    # The spread of that mean is one over the root of the total weight.
     return mean, 1 / sqrt(total)
 
 
@@ -210,6 +233,9 @@ def readings_are_consistent(readings):
     """
     if len(readings) < 2:
         raise ChemError("one reading has nothing to be consistent with; give two or more")
+
+    # For honest readings the misfit averages free = n - 1,
+    # with a spread of root(2 free).
     free = len(readings) - 1
     return misfit(readings) < free + 3 * sqrt(2 * free)
 
@@ -236,6 +262,8 @@ def squares_add_because_chances_multiply():
     """Two coins that each move a result by 3 or by 4, counted out by the rules of chance."""
     half = exact("1/2")
     one, other = {-3: half, 3: half}, {-4: half, 4: half}
+
+    # Every way the two coins can fall, with its chance.
     both = {a + b: p * q for a, p in one.items() for b, q in other.items()}
     return _probability.chances_add_to_one(both) and (
         _probability.variance(both) == _probability.variance(one) + _probability.variance(other)
@@ -244,6 +272,9 @@ def squares_add_because_chances_multiply():
 
 @theorem
 def a_hundred_readings_are_ten_times_better_than_one():
+    """The mean of a hundred readings with no
+    shared offset has a tenth of the spread of one.
+    """
     return agrees(spread_of_mean(3, 0, 100), spread_of_mean(3, 0, 1) / 10)
 
 
@@ -258,6 +289,8 @@ def no_number_of_readings_removes_a_shared_offset():
 def a_bound_does_not_shrink_where_a_spread_does():
     """The mean of ten readings of 1.000(1) m. The bound allows for all ten being off alike."""
     readings = [measured("1.000(1) m", "an example") for _ in range(10)]
+
+    # The bound of the mean, in metres, beside three times its likely spread.
     cautious = (sum(readings) / 10).error * quantity("1 m")
     likely = 3 * spread_of_mean(quantity("1 mm"), quantity("0 mm"), 10)
     return cautious >= quantity("3 mm") and likely < quantity("1 mm")
@@ -298,6 +331,9 @@ def errors_that_cancel_can_still_move_the_average():
     readings = {9: half, 11: half}
     squares = {x**2: chance for x, chance in readings.items()}
     middle, spread = _probability.mean(readings), _probability.spread(readings)
+
+    # Half the second slope of x^2, which is
+    # 2, times the square of the spread, 1.
     shift = shift_after(lambda x: x**2, middle, spread)
     return agrees(_probability.mean(squares), middle**2 + shift) and agrees(shift, 1)
 
@@ -307,9 +343,14 @@ def a_shared_offset_cancels_in_a_difference():
     """Two marks read off one badly placed ruler are the right distance apart."""
 
     def apart(x, y):
+        """The distance from one mark to the other."""
         return y - x
 
+    # Two marks, each read to within 1 mm.
     places, off = (quantity("10 cm"), quantity("14 cm")), [quantity("1 mm")] * 2
+
+    # With one shared offset the distance is exact;
+    # with two of their own, it is off by root 2 mm.
     return spread_through(apart, places, off, {(0, 1): 1}) == quantity("0 mm") and agrees(
         spread_through(apart, places, off), sqrt(2) * quantity("1 mm")
     )
@@ -317,6 +358,9 @@ def a_shared_offset_cancels_in_a_difference():
 
 @theorem
 def a_shared_offset_counts_twice_in_a_sum():
+    """With one offset shared by both readings, a
+    sum is off by twice it: 2 mm, not root 2 mm.
+    """
     places, off = (quantity("10 cm"), quantity("14 cm")), [quantity("1 mm")] * 2
     return agrees(spread_through(lambda x, y: x + y, places, off, {(0, 1): 1}), quantity("2 mm"))
 
@@ -324,6 +368,8 @@ def a_shared_offset_counts_twice_in_a_sum():
 @theorem
 def several_readings_and_one_follow_the_same_rule():
     """The share that a product is off is the sum of squares of the shares of its parts."""
+    # Sides of 20 and 50, off by 3% and by
+    # 4%. The area, 1000, is then off by 5%.
     sides, off = (exact(20), exact(50)), (exact("0.6"), exact(2))
     area = spread_through(lambda x, y: x * y, sides, off)
     alone = spread_through(_calculus.root, (exact(4),), (exact("0.2"),))
@@ -338,6 +384,9 @@ def no_other_weights_beat_the_best_mean():
     mean, spread = best_mean([(exact(10), exact(1)), (exact(15), exact(2))])
 
     def with_weight(share):
+        """The spread of a mean that gives the first
+        reading this share, and the second the rest.
+        """
         return together(share * 1, (1 - share) * 2)
 
     others = (with_weight(exact(share)) for share in ("0.5", "0.7", "0.79", "0.81", "0.9", "1"))
@@ -350,6 +399,11 @@ def no_other_weights_beat_the_best_mean():
 
 @theorem
 def equal_readings_have_the_plain_mean():
+    """Readings with equal spreads count equally:
+    their best mean is the plain mean, 6.
+
+    Its spread is that of a plain mean of three readings.
+    """
     readings = [(exact(x), exact(3)) for x in (4, 5, 9)]
     mean, spread = best_mean(readings)
     return mean == 6 and agrees(spread, spread_of_mean(3, 0, 3))
@@ -366,6 +420,7 @@ def readings_that_claim_too_much_are_found_out():
 
 @theorem
 def three_spreads_are_what_measured_allows():
+    """With a 1 mm spread, `bound` gives what `measured` makes of 1.000(1) m."""
     ours = bound(quantity("1 m"), quantity("1 mm"))
     theirs = measured("1.000(1) m", "an example")
     return (

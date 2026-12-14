@@ -4,16 +4,23 @@ from totum.units import middle
 
 _calculus = use("calculus")
 _constants = use("constants")
+
+# Planck's constant h, its reduced form
+# hbar = h / 2 pi, and the speed of light c.
 _h, _hbar, _c = _constants.planck, _constants.reduced_planck, _constants.speed_of_light
 _matter_waves = use("matter_waves")
 _electron = use("particles").electron
 
 
 def _slow(energy, mass_):
+    """True if the energy is below a thousandth
+    of the rest energy m c^2, so slow formulas hold.
+    """
     return energy * 1000 < mass_ * _c**2
 
 
 def _whole(level, least):
+    """Refuse a level that is not a whole number from `least` up."""
     if not isinstance(level, int) or isinstance(level, bool) or level < least:
         raise ChemError(f"an energy level is a whole number from {least} up, not {level}")
 
@@ -21,16 +28,25 @@ def _whole(level, least):
 def box_energy(level, mass_, width):
     """The energy of a level, from 1 up, of a particle between two hard walls."""
     _whole(level, 1)
+
+    # Only whole numbers of half waves fit between
+    # the walls, so only these energies are allowed.
     return (level * _h) ** 2 / (8 * mass_ * width**2)
 
 
 def chance_in_box(level, width, start, end):
     """The chance to find that particle between two points in the box."""
     _whole(level, 1)
+
+    # The particle is only ever between the walls,
+    # so both points must lie between them.
     if not 0 * width <= start <= end <= width:
         raise ChemError(f"{start} to {end} must lie between 0 and the width, {width}, in order")
 
     def before(x):
+        """The chance to find it between the left
+        wall and x: the integral of (2/width) sin^2.
+        """
         turn = 2 * pi * level * x / width
         return x / width - sin(turn) / (2 * pi * level)
 
@@ -40,6 +56,9 @@ def chance_in_box(level, width, start, end):
 def harmonic_energy(level, frequency):
     """The energy of a level, from 0 up, of a particle that swings at this frequency."""
     _whole(level, 0)
+
+    # The levels are evenly spaced, one h f
+    # apart, and the lowest keeps half a step.
     return (level + exact("1/2")) * _h * frequency
 
 
@@ -65,11 +84,17 @@ def _send_a_wave_through(energy, height, thickness, mass_):
     front. There the wave is split into the part that came and the part that was thrown back.
     """
     slices = 1000
+
+    # The wave number outside, and how sharply the wave
+    # bends inside, where it cannot move freely.
     free = sqrt(2 * mass_ * energy) / _hbar
     bend = 2 * mass_ * (height - energy) / _hbar**2
     step = thickness / slices * _ROUND
     front = []
+
     # The wave is cos(k x) + i sin(k x) behind. Each part obeys the equation by itself.
+    # Each part starts and ends with half a change
+    # of slope, which keeps the steps accurate.
     for wave, slope in ((exact(1), 0 * free), (exact(0), free)):
         slope -= bend * wave * step / 2
         for _ in range(slices):
@@ -77,6 +102,10 @@ def _send_a_wave_through(energy, height, thickness, mass_):
             slope -= bend * wave * step
         front.append((wave, slope + bend * wave * step / 2))
     (a, a_slope), (b, b_slope) = front
+
+    # Match the wave and its slope at the front to a wave that came and
+    # one thrown back. The wave that leaves has size 1, so the chance
+    # to get through is 1 over the chance of the one that came.
     came = amplitude((a + b_slope / free) / 2, (b - a_slope / free) / 2)
     return 1 / came.probability
 
@@ -90,6 +119,8 @@ def _slow_and_below(energy, height, thickness, mass_):
     of=_send_a_wave_through,
     when=_slow_and_below,
     tried=[
+        # An electron at 5 eV meets a 10 eV wall half
+        # a nanometre thick, then a lower, thinner one.
         (quantity("5 eV"), quantity("10 eV"), quantity("0.5 nm"), _electron.mass),
         (quantity("1 eV"), quantity("1.5 eV"), quantity("0.1 nm"), _electron.mass),
     ],
@@ -100,6 +131,8 @@ def tunnelling_chance(energy, height, thickness, mass_):
 
     This solves the wave equation exactly for a barrier with steep sides.
     """
+    # Inside the barrier the wave does not swing but
+    # dies away, by e every 1 / decay of length.
     decay = sqrt(2 * mass_ * (height - energy)) / _hbar
     growth = exp(decay * thickness)
     half_difference = (growth - 1 / growth) / 2
@@ -113,6 +146,9 @@ def _share_of_area(power):
     """The integral of sqrt(1 - u^power) from -1 to 1, with u = sin(a), for an even power."""
 
     def part(angle):
+        """The part under the integral, after
+        the change of variable u = sin(angle).
+        """
         across = _calculus.sine(angle)
         inner = sum(across ** (2 * k) for k in range(1, power // 2)) + 1
         return _calculus.cosine(angle) ** 2 * _calculus.root(inner)
@@ -132,9 +168,14 @@ def _swing_until_it_fits(level, power):
     """
 
     def crossings(energy):
+        """How many times the wave of this energy
+        crosses zero, on both sides of the middle.
+        """
         edge = exp(log(2 * energy) / power)  # Here the energy is half of what it would take.
+
         # So far out that a wave of this energy has long run off to one side.
         steps, step = 1000, middle(edge * exact("3/2") + 1).value / 1000
+
         # The wave is either the same on both sides of the middle or opposite.
         wave, slope = (exact(0), exact(1)) if level % 2 else (exact(1), exact(0))
         slope += (0 - energy) * wave * step
@@ -146,6 +187,9 @@ def _swing_until_it_fits(level, power):
         return found
 
     low, high = exact(0), exact(4 * (level + 1) ** 2)
+
+    # Halve the range of energies 18 times. A guess
+    # that is too high crosses zero too often.
     for _ in range(18):
         guess = (low + high) / 2
         low, high = (low, guess) if crossings(guess) > level else (guess, high)
@@ -169,10 +213,13 @@ def level_by_area(level, power):
     1.3% off. From there on the rule gets better with each level. It was compared up to level 8.
     """
     _whole(level, 0)
+
+    # The area rule, solved for the energy: the area grows as E^(1/2 + 1/power).
     share = (level + exact("1/2")) * pi / (sqrt(2) * _share_of_area(power))
     return exp(log(share) * 2 * power / (power + 2))
 
 
+# One nanometre, a billionth of a metre: a few atoms across.
 _nanometre = quantity("1 nm")
 
 
@@ -181,6 +228,9 @@ def a_box_holds_whole_numbers_of_half_waves():
     """The same energies follow from `matter_waves`, with waves that fit between the walls."""
 
     def from_wave(level):
+        """The energy of an electron whose wave
+        fits `level` half waves into the box.
+        """
         momentum = _h / (2 * _nanometre / level)
         return momentum**2 / (2 * _electron.mass)
 
@@ -199,6 +249,11 @@ def a_box_the_size_of_a_nucleus_is_too_small_for_an_electron():
 
 @theorem
 def an_electron_in_a_nanometre_box_has_at_least_0_376_electronvolts():
+    """An electron held in a box one nanometre
+    wide can never have less than 0.376 eV.
+
+    That is h^2 / (8 m L^2), and so it can never sit still.
+    """
     lowest = box_energy(1, _electron.mass, _nanometre)
     return abs(lowest - quantity("0.376 eV")) < quantity("0.001 eV")
 
@@ -213,6 +268,11 @@ def the_lowest_level_obeys_the_uncertainty_principle():
 
 @theorem
 def the_second_level_is_never_found_in_the_middle():
+    """The wave of level 2 is zero in the middle
+    of the box, so the particle is never found there.
+
+    The whole box still holds it with certainty.
+    """
     near_middle = chance_in_box(2, _nanometre, _nanometre * exact("0.49"), _nanometre / 2)
     whole = chance_in_box(2, _nanometre, 0 * _nanometre, _nanometre)
     return near_middle < exact("0.0001") and agrees(whole, 1)
@@ -220,6 +280,9 @@ def the_second_level_is_never_found_in_the_middle():
 
 @theorem
 def even_the_lowest_swing_has_energy():
+    """A spring's lowest level still has half
+    a step of energy, hbar times 2 pi f over 2.
+    """
     return agrees(harmonic_energy(0, quantity("1 THz")), _hbar * 2 * pi * quantity("1 THz") / 2)
 
 
@@ -234,6 +297,9 @@ def tunnelling_falls_steeply_with_thickness():
 
 @theorem
 def flying_over_a_barrier_is_not_tunnelling():
+    """A particle with more energy than the barrier
+    goes over it, and the formula refuses it.
+    """
     over = quantity("11 eV"), quantity("10 eV"), _nanometre, _electron.mass
     return not tunnelling_chance.applies(*over)
 

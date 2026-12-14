@@ -12,6 +12,7 @@ _root = use("matrices").root
 _superposition = use("superposition")
 _half = exact("1/2")
 
+# The two states along the fixed axis: surely up, and surely down.
 up = {"up": amplitude(1), "down": amplitude(0)}
 down = {"up": amplitude(0), "down": amplitude(1)}
 
@@ -36,10 +37,14 @@ def axis(share):
 
 
 def _along(angle):
+    """The pair of states surely up and surely down along an axis given as an
+    angle or `axis`."""
     return angle if isinstance(angle, tuple) else (pointing(angle), opposite(angle))
 
 
 def _must_be_complete(state):
+    """Nothing, if the chances of the state add up to 1; otherwise a
+    `ChemError` that says how."""
     if not _superposition.state_is_complete(state):
         total = sum(_superposition.chances(state).values())
         raise ChemError(
@@ -77,6 +82,8 @@ def measure_pair(state, first_angle, second_angle):
     names = ("up", "down")
     for first, one in zip(names, _along(first_angle), strict=True):
         for second, two in zip(names, _along(second_angle), strict=True):
+            # The amplitude to find this pair: overlap the state with both ends
+            # at once.
             found = sum(
                 one[i].conjugate * two[j].conjugate * size for (i, j), size in state.items()
             )
@@ -114,16 +121,23 @@ def quantum_limit(total):
     return agrees(abs(total), most) or abs(total) < most
 
 
+# The axes that give the largest CHSH sum: 0 and 90 degrees for the first spin,
+# and 45 and 135 degrees for the second, so that each axis is 45 degrees from
+# the next.
 _best = ((axis(0), axis(1 / 4)), (axis(1 / 8), axis(3 / 8)))
 
 
 @theorem
 def a_spin_at_right_angles_is_a_coin_toss():
+    """A spin that points up is found up half the time along an axis at right
+    angles to it."""
     return agrees(measure(up, pi / 2)["up"], _half)
 
 
 @theorem
 def the_half_angle_rule_holds():
+    """Measuring a spin at several angles from its axis gives the chance
+    cos^2(angle / 2)."""
     return all(half_angle(measure(up, angle)["up"], angle) for angle in (0, 1, 2, 3))
 
 
@@ -144,6 +158,11 @@ def the_pair_is_always_opposite_along_any_shared_axis():
 
 @theorem
 def an_axis_is_the_same_by_share_or_by_angle():
+    """Naming an axis by its share of a turn gives the same chances as naming it
+    by its angle.
+
+    The share is exact; the angle in radians carries the error of pi.
+    """
     return all(
         agrees(measure(up, axis(x))[name], measure(up, 2 * pi * x)[name])
         for x in (1 / 8, 1 / 3, 7 / 10)
@@ -167,6 +186,11 @@ def entangled_spins_break_the_local_limit():
 
 @theorem
 def both_limits_are_sharp():
+    """Each limit lets a sum right at its edge through and refuses one just
+    beyond it.
+
+    2 sqrt(2) is 2.8284..., so 2.829 is just past the quantum limit.
+    """
     return (
         local_limit(exact(-2))
         and not local_limit(exact("2.001"))

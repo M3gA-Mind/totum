@@ -112,6 +112,8 @@ amino_acids = {
 }
 """Each amino acid by its one-letter code: (three-letter code, drawing, PubChem's formula)."""
 
+# The water that each bond between two amino acids gives off, and the elements a
+# protein holds.
 _water = molecule(H - O - H)
 _elements = [C, H, N, O, S]
 
@@ -136,10 +138,15 @@ def formula_of(chain):
     """The formula of a protein: its amino acids, less a water for each bond between two of them."""
     letters = _letters(chain)
     counts = {}
+
+    # n amino acids make n - 1 bonds, and each bond takes away the atoms of one
+    # water.
     for element in _elements:
         total = sum(count(element, amino_acids[letter][1]) for letter in letters)
         total -= (len(letters) - 1) * count(element, _water)
         counts[element] = total
+
+    # Write the counts back as a formula, leaving out any element with none.
     atoms = [element * n if n > 1 else element for element, n in counts.items() if n]
     return molecule(sum(atoms[1:], atoms[0]))
 
@@ -173,6 +180,7 @@ def one_amino_acid_is_its_own_chain():
 @theorem
 def isoleucine_and_leucine_weigh_the_same():
     """They have one formula, so a mass alone cannot tell them apart, but not one drawing."""
+    # Both are C6H13NO2; only where the branch of the side chain sits differs.
     leucine, isoleucine = amino_acids["L"][1], amino_acids["I"][1]
     return formula(leucine) == formula(isoleucine) and leucine != isoleucine
 
@@ -198,6 +206,8 @@ def ubiquitin_weighs_what_its_sequence_says():
     Ubiquitin has no cysteine, so no bonds between cysteines change its mass, and nothing is cut
     from it once it is made.
     """
+    # `protein_mass` is a bare number of grams per mole, so give it its unit
+    # before comparing.
     return "C" not in str(ubiquitin) and agrees(
         protein_mass(ubiquitin) * quantity("1 g/mol"), ubiquitin_weighed
     )

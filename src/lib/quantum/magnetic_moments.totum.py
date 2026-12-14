@@ -8,6 +8,8 @@ the nuclear magneton, about 1836 times smaller.
 
 _calculus = use("calculus")
 _constants = use("constants")
+
+# The elementary charge e, hbar, and Planck's constant h.
 _e, _hbar, _planck = (
     _constants.elementary_charge,
     _constants.reduced_planck,
@@ -17,9 +19,14 @@ _dirac = use("dirac")
 _matrices = use("matrices")
 _particles = use("particles")
 _statistical = use("statistical_mechanics")
+
+# The g factors below are CODATA's recommended values of 2022.
 _CODATA = "CODATA 2022"
 _half = exact("1/2")
 
+# The g factors of the electron, the proton, and the neutron: the moment over
+# spin times the magneton. The neutron's is negative: its moment points against
+# its spin.
 electron_g = measured("2.00231930436092(36)", _CODATA)
 proton_g = measured("5.5856946893(16)", _CODATA)
 neutron_g = measured("-3.82608552(90)", _CODATA)
@@ -35,6 +42,7 @@ def magneton(mass_):
     return _e * _hbar / (2 * mass_)
 
 
+# The magnetons of the electron and of the proton.
 bohr_magneton = magneton(_particles.electron.mass)
 nuclear_magneton = magneton(_particles.proton.mass)
 
@@ -67,6 +75,8 @@ def flip_chance(drive, offset, time):
     `drive` is how fast the wave turns the spin, and `offset` is how far the wave is from
     resonance. Both are angles per time.
     """
+    # The spin turns at the drive and the offset together, as the two sides of a
+    # right triangle.
     whole = sqrt(drive**2 + offset**2)
     return (drive / whole) ** 2 * sin(whole * time / 2) ** 2
 
@@ -78,6 +88,7 @@ def push(moment, field_slope):
 
 def imbalance(g, unit, field, temperature):
     """The share of spin-1/2 particles by which the lower level outnumbers the higher."""
+    # The higher level holds fewer, by the Boltzmann factor of the gap.
     gap = abs(g) * unit * field
     ratio = _statistical.boltzmann_ratio(gap, temperature)
     return (1 - ratio) / (1 + ratio)
@@ -88,11 +99,14 @@ def turning_round(charge_, mass_, field):
     return abs(charge_) * field / mass_
 
 
+# One tesla, a strong magnetic field.
 _tesla = quantity("1 T")
 
 
 @theorem
 def both_magnetons_match_their_published_values():
+    """The Bohr and nuclear magnetons, e hbar / 2m, agree with the values CODATA
+    quotes."""
     return agrees(bohr_magneton, measured("9.2740100657(29)e-24 J/T", _CODATA)) and agrees(
         nuclear_magneton, measured("5.0507837393(16)e-27 J/T", _CODATA)
     )
@@ -109,6 +123,12 @@ def hospital_scanners_listen_near_64_megahertz():
 
 @theorem
 def electrons_answer_658_times_faster_than_protons():
+    """A spin of an electron turns about 658 times faster in a field than one of
+    a proton.
+
+    That is why electron resonance uses microwaves, and nuclear resonance radio
+    waves.
+    """
     ratio = resonance(electron_g, bohr_magneton, _tesla) / resonance(
         proton_g, nuclear_magneton, _tesla
     )
@@ -118,6 +138,7 @@ def electrons_answer_658_times_faster_than_protons():
 @theorem
 def almost_as_many_spins_point_the_wrong_way():
     """At body temperature in 1.5 T the excess is 5 in a million, yet it makes the whole image."""
+    # In a field of 1.5 T, at 310 K, about body temperature.
     share = imbalance(proton_g, nuclear_magneton, exact("1.5") * _tesla, quantity("310 K"))
     return exact("4.9e-6") < share < exact("5.0e-6")
 
@@ -131,11 +152,19 @@ def the_flip_chance_solves_schrodinger():
     c = _calculus
 
     def holds(drive, offset, at):
+        """Whether a and b solve the two equations at time `at`, and b gives
+        `flip_chance`."""
         whole = sqrt(drive**2 + offset**2)
         (t,) = c.variables(at)
         turn = whole * t / 2
+
+        # The solution: a starts at 1 and b at 0, and both turn at half the
+        # whole rate.
         a = c.cosine(turn) * amplitude(1) - c.sine(turn) * (amplitude(0, 1) * (offset / whole))
         b = c.sine(turn) * (amplitude(0, -1) * (drive / whole))
+
+        # Each slope should equal -i / 2 times the right side; the gaps should
+        # all be zero.
         half_i = amplitude(0, -_half)
         ways = (
             (c.derivative(a, 0), (a * offset + b * drive) * half_i),
@@ -151,6 +180,7 @@ def the_flip_chance_solves_schrodinger():
 @theorem
 def a_half_turn_pulse_flips_every_spin():
     """On resonance, a pulse of length pi over the drive is sure to flip it."""
+    # A drive of 5 radians per unit time, on resonance and 50 off it.
     drive = exact(5)
     return agrees(flip_chance(drive, exact(0), pi / drive), 1) and flip_chance(
         drive, exact(50), pi / drive
@@ -164,6 +194,9 @@ def spin_outruns_the_orbit_by_the_anomaly():
     The small difference, over a thousandth of the orbit, is how g - 2 is measured.
     """
     orbit = turning_round(_e, _particles.electron.mass, _tesla)
+
+    # The spin circles at g / 2 times the rate of the orbit; the excess is (g -
+    # 2) / 2.
     spin = 2 * pi * resonance(electron_g, bohr_magneton, _tesla)
     return agrees(spin / orbit - 1, measured("1.15965218046(18)e-3", _CODATA))
 
@@ -171,8 +204,12 @@ def spin_outruns_the_orbit_by_the_anomaly():
 @theorem
 def two_is_the_value_for_a_point_particle():
     """The `dirac` program proves it. The proton and neutron are far off, so they have parts."""
+    # Two levels of a point particle with g = 2, and how far the proton and
+    # neutron are from it.
     energies = [level_energy(-2, bohr_magneton, m, _tesla) for m in (_half, -_half)]
     up, down = (abs(g - sign) for g, sign in ((proton_g, 2), (neutron_g, 0)))
+
+    # Dirac's spin matrix along z, times 2, squares to 1.
     squares = _matrices.same(_dirac.spin_parts[2] @ _dirac.spin_parts[2] * 4, _matrices.identity(4))
     return (
         squares
@@ -189,6 +226,8 @@ def a_deuteron_is_nearly_a_proton_and_a_neutron_side_by_side():
     If the share of time with two units of orbit is D, the moment falls by 3/2 (sum - 1/2) D,
     which gives a share of 4%.
     """
+    # A proton and a neutron with their spins in line: their moments add to (g_p
+    # + g_n) / 2.
     added = (proton_g + neutron_g) / 2
     share = (added - deuteron_moment) / (exact("3/2") * (added - _half))
     return exact("0.02") < added / deuteron_moment - 1 < exact("0.03") and (
@@ -213,8 +252,15 @@ def stern_and_gerlach_could_see_the_split():
     It moves at about 550 m/s. The atom has the moment of one electron,
     and half of the atoms go each way.
     """
+    # The moment of one electron, in a field that grows by 10 T/cm.
     force = push(electron_g / 2 * bohr_magneton, quantity("1000 T/m"))
+
+    # The mass of one silver atom, and the time it takes to fly through the
+    # magnet.
     silver = mass(Ag) * quantity("1 g/mol") / _constants.avogadro
     time = quantity("3.5 cm") / quantity("550 m/s")
+
+    # Pushed steadily, it moves aside by half the push over the mass, times the
+    # time squared.
     aside = force / silver * time**2 / 2
     return quantity("0.10 mm") < aside < quantity("0.11 mm")

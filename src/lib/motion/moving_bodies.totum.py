@@ -40,6 +40,7 @@ def falls(world_):
 
     Approximate: it must stay within a few kilometres of the ground, and air is left out.
     """
+    # Gravity pulls straight down: it adds nothing along the other directions.
     still = 0 * _g
     return {
         name: {"velocity": (*[still] * (len(one.place) - 1), -_g)}
@@ -58,14 +59,22 @@ def pushes(push, *names):
     def pushes_in_pairs(world_):
         """Two bodies push on each other with equal and opposite forces (Newton)."""
         held = _all(world_)
+
+        # Only the named bodies take part, if any are named.
         if names:
             held = {name: held[name] for name in names}
         if len(held) < 2:
             raise ChemError("it takes two bodies to interact")
+
+        # The change of velocity of each body, added up over every other body it
+        # meets.
         rates = {name: None for name in held}
         for i, one in enumerate(held):
             for other in list(held)[i + 1 :]:
                 force = push(held[one], held[other])
+
+                # Equal and opposite forces, each divided by the mass of the
+                # body it acts on.
                 for name, sign in ((one, 1), (other, -1)):
                     gained = [sign * f / held[name].mass for f in force]
                     before = rates[name]
@@ -94,6 +103,7 @@ def drags(strength, stream=None):
         """
 
         def through(one):
+            """The velocity of a body through what surrounds it."""
             if stream is None:
                 return one.velocity
             around = stream(world_, one.place)
@@ -107,14 +117,19 @@ def drags(strength, stream=None):
     return drag_slows
 
 
+# A metre, and no speed, to start bodies from.
 _metre, _rest = quantity("1 m"), quantity("0 m/s")
 
 
 @theorem
 def a_dropped_ball_lands_when_mechanics_says():
     """It falls for two seconds, and the formula gives two seconds for that height."""
+    # A ball let go from rest at height zero, followed in ticks of 10
+    # milliseconds.
     dropped = world(quantity("10 ms")).add("ball", body(quantity("1 kg"), (0 * _metre,), (_rest,)))
     later = dropped.let(moves, falls).after(quantity("2 s"))
+
+    # It is now below where it started, so it fell by minus its place.
     height = -later.ball.place[0]
     return abs(_mechanics.fall_time(height, _g) - quantity("2 s")) < quantity("1e-15 s")
 
@@ -122,6 +137,8 @@ def a_dropped_ball_lands_when_mechanics_says():
 @theorem
 def a_thrown_ball_was_on_its_way_before():
     """Seen at the top, it must have come up from the ground a second ago, at 9.8 m/s."""
+    # At the top it moves only sideways, at 3 m/s, at the height g (1 s)^2 / 2
+    # that a second of falling takes away.
     top = body(quantity("1 kg"), (0 * _metre, _g * quantity("0.5 s^2")), (quantity("3 m/s"), _rest))
     seen = world(quantity("10 ms")).add("ball", top).let(moves, falls)
     thrown = seen.before(quantity("1 s")).ball
@@ -134,6 +151,8 @@ def a_thrown_ball_was_on_its_way_before():
 
 _G = quantity("1 m^3 kg^-1 s^-2")  # Strong enough for small things to circle in seconds.
 _pull = _bodies.gravity(_G)
+
+# Three bodies in a plane, each with a mass, a place (x, y), and a velocity.
 _start = {
     name: (quantity(m), (quantity(x), quantity(y)), (quantity(u), quantity(v)))
     for name, m, x, y, u, v in (
@@ -145,6 +164,9 @@ _start = {
 
 
 def _three(tick):
+    """A world of the three bodies, pulling on each other by gravity, with this
+    tick.
+    """
     made = world(tick).let(moves, pushes(_pull))
     for name, state in _start.items():
         made = made.add(name, body(*state))
@@ -161,6 +183,7 @@ def _apart(some, others):
     return max(gaps, key=lambda gap: gap.value)
 
 
+# The same three bodies, with ticks of 40, 20, and 10 milliseconds.
 _coarse = _three(quantity("40 ms"))
 _fine = _coarse.finer(2)
 _finest = _coarse.finer(4)
@@ -169,11 +192,17 @@ _second = quantity("1 s")
 
 @theorem
 def three_bodies_keep_their_momentum():
+    """Gravity changes each velocity, but the total momentum stays what it was
+    at the start.
+    """
     after = _fine.after(_second).things.values()
 
     def along(bodies, way):
+        """The mass and the speed of each body along one direction."""
         return [(one.mass, one.velocity[way]) for one in bodies]
 
+    # At the start: along x, 1 kg at -1 m/s; along y, 3 kg at 0.1 m/s and 2 kg
+    # at 1 m/s.
     return all(
         abs(sum(m * v for m, v in along(after, way)) - total) < quantity("1e-15 kg m/s")
         for way, total in ((0, quantity("-1 kg m/s")), (1, quantity("2.3 kg m/s")))
@@ -193,6 +222,9 @@ def the_other_way_to_step_leads_to_the_same_place():
     here = _finest.after(_second).things.values()
 
     def gap(steps):
+        """How far apart the two ways end, when `interacting_bodies` takes this
+        many steps.
+        """
         path = _bodies.follow(
             [_bodies.body(*state) for state in _start.values()], _pull, _second / steps
         )
@@ -207,6 +239,8 @@ def the_other_way_to_step_leads_to_the_same_place():
 def the_past_leads_to_the_present():
     """Work out where three bodies came from, start anew from there, and arrive where they were."""
     past = _fine.before(_second)
+
+    # A new world, with the same tick and rules, that starts from that past.
     anew = world(_fine.tick).let(*_fine.rules)
     for name, one in past.things.items():
         anew = anew.add(name, one)
@@ -218,7 +252,10 @@ def the_past_leads_to_the_present():
 @theorem
 def a_spring_swings_with_the_period_of_the_formula():
     """Two equal bodies on a spring swing like one of half the mass. Let go, and it is back."""
+    # This stiffness gives two bodies of 1 kg a period of exactly one second.
     stiffness, length = 2 * pi**2 * quantity("1 N/m"), quantity("1 m")
+
+    # The spring is stretched by a tenth and let go.
     pair = (
         world()
         .add("left", body(quantity("1 kg"), (0 * length,), (_rest,)))
@@ -227,6 +264,10 @@ def a_spring_swings_with_the_period_of_the_formula():
     )
     period = use("oscillations").vibration_period(quantity("1 kg"), quantity("1 kg"), stiffness)
     back = pair.after(_second)
+
+    # After a whole period the right body is back at 1.1 m. After half of one,
+    # the spring is squeezed as much as it was stretched, and the right body is
+    # at 1 m.
     return (
         agrees(period, _second)
         and abs(back.right.place[0] - length * exact("1.1")) < quantity("1 nm")
@@ -243,13 +284,22 @@ def drag_sets_a_speed_that_falling_never_passes():
         .add("drop", body(mass_, (0 * _metre,), (_rest,)))
         .let(moves, falls, drags(strength))
     )
+
+    # The speed at which drag holds back as hard as gravity pulls: m g over the
+    # strength.
     limit = mass_ * _g / strength
     speed = -falling.after(_second).drop.velocity[0]
+
+    # Here T is half a second, so after one second the speed is 1 - e^-2 of that
+    # limit.
     return abs(speed / limit - (1 - exp(-2))) < exact("1e-9")
 
 
 @theorem
 def what_drag_has_slowed_cannot_be_followed_back():
+    """Drag turns motion into heat, so a world with drag refuses to run
+    backwards.
+    """
     sliding = (world().add("ball", body(quantity("1 kg"), (0 * _metre,), (_rest,))).let(moves)).let(
         drags(quantity("1 kg/s"))
     )
@@ -269,5 +319,8 @@ def a_stream_takes_a_body_along():
         .add("leaf", body(quantity("1 g"), (0 * _metre,), (_rest,)))
         .let(moves, drags(quantity("10 g/s"), lambda world_, place: (wind,)))
     )
+
+    # T is a tenth of a second here, so after a second the leaf has 1 - e^-10 of
+    # the wind's speed.
     speed = blown.after(_second).leaf.velocity[0]
     return abs(speed / wind - (1 - exp(-10))) < exact("1e-9")

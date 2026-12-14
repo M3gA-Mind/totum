@@ -20,6 +20,8 @@ _particles = use("particles")
 _simulation = use("simulation")
 _stars = use("stars")
 _statistical = use("statistical_mechanics")
+
+# A solar mass, the Sun's, which the masses of holes are measured in.
 _solar = _stars.solar_mass
 
 
@@ -29,6 +31,10 @@ def brightest(mass_):
     Light pushes on the electrons and gravity pulls on the protons, and neither goes without the
     other. This is for hydrogen, and light that goes out alike in every direction.
     """
+    # Gravity pulls each proton in with G M m / r^2. Light pushes each electron
+    # out with L / (4 pi r^2 c) times its Thomson area, the area that an
+    # electron shows to light. The distance cancels, and the two balance at this
+    # power.
     pull = 4 * pi * _gravity * mass_ * _particles.proton.mass
     return pull * _c / _electrodynamics.thomson_area
 
@@ -52,6 +58,9 @@ def share_freed(inner):
         raise ChemError(
             "no last orbit is closer than 1, not even at a hole that turns as fast as can be"
         )
+
+    # On the last orbit, at r, gas keeps sqrt(1 - 2 / (3 r)) of its rest energy
+    # m c^2.
     return 1 - sqrt(1 - 2 / (3 * exact(inner)))
 
 
@@ -62,6 +71,9 @@ def growth_time(share):
     """
     if not 0 < share < 1:
         raise ChemError(f"the share that turns into light is between 0 and 1, and not {share}")
+
+    # Light pushes on one kilogram as hard as gravity pulls, so any mass gives
+    # the same time.
     mass_ = quantity("1 kg")
     return share / (1 - share) * mass_ * _c**2 / brightest(mass_)
 
@@ -80,6 +92,8 @@ def disc_heat(mass_, fed, inner, distance):
 
 def _shone(mass_, fed, inner, ratio):
     """The power that each side of the disc gives off per area, at `ratio` times its inner edge."""
+    # No friction acts at the inner edge, where the gas falls freely, so less is
+    # freed near it.
     left = 1 - _calculus.root(1 / ratio)
     return 3 * _gravity * mass_ * fed / (8 * pi * inner**3 * ratio**3) * left
 
@@ -89,6 +103,8 @@ def hottest(power, inner):
 
     The mass does not matter by itself. It sets how much gas has to fall in for this power.
     """
+    # The heat is highest where shone power per area peaks, at r = (7/6)^2 of
+    # the inner edge.
     ratio = exact("49/36")
     shone = 3 * power / (4 * pi * inner**2 * ratio**3) * (1 - 1 / sqrt(ratio))
     return sqrt(sqrt(shone / _sigma))
@@ -96,6 +112,7 @@ def hottest(power, inner):
 
 def _last(mass_, turn=0):
     """How far out the last orbit is."""
+    # `last_orbit` gives the distance in units of G M / c^2.
     return _paths.last_orbit(exact(turn), 1) * _gravity * mass_ / _c**2
 
 
@@ -114,9 +131,17 @@ def a_hole_of_one_sun_can_shine_like_30_000_suns():
 @theorem
 def falling_frees_up_to_60_times_what_fusion_does():
     """6% without turn and 42% at full turn, where gas on its last orbit is at 1."""
+    # The last orbit is at 6 for a hole that does not turn, and at 1 for one
+    # that turns fully.
     still, full = share_freed(6), share_freed(1)
+
+    # Fusion frees 26.7 MeV from four protons, a share of 0.7% of their rest
+    # energy.
     protons = 4 * _particles.proton.mass * _c**2
     fusion = _stars.fusion_energy() / protons
+
+    # The same share from the energy of the last orbit around a still hole,
+    # which binds about 6%.
     by_energy = 1 - _holes.orbit_energy(exact(6), 0)
     return agrees(still, by_energy) and 8 * fusion < still and 55 * fusion < full < 65 * fusion
 
@@ -124,9 +149,12 @@ def falling_frees_up_to_60_times_what_fusion_does():
 @theorem
 def the_disc_gives_off_half_of_the_energy_of_falling():
     """Added up over the whole disc. The other half is in the motion of the last orbit."""
+    # A hole of 10 suns, fed 1e15 kg each second, with a disc that ends 90 km
+    # out.
     mass_, fed, inner = 10 * _solar, quantity("1e15 kg/s"), quantity("90 km")
 
     def ring(x):
+        """The power shone between x and x + dx, both sides together."""
         # x is the root of the inner edge over the distance, from 1 down to 0 far away.
         return 12 * pi * _gravity * mass_ * fed / (8 * pi * inner) * x * (1 - x) * 2
 
@@ -140,15 +168,26 @@ def the_disc_gives_off_half_of_the_energy_of_falling():
 
 @theorem
 def the_hottest_place_is_just_outside_the_inner_edge():
+    """The disc is hottest at 49/36 of its inner edge, and cooler on both sides.
+
+    That is where the power shone per area stops rising and starts to fall.
+    """
     mass_, fed, inner = 10 * _solar, quantity("1e15 kg/s"), quantity("90 km")
 
     def shone(x):
+        """The power per area of each side, at x times the inner edge."""
         return _shone(mass_, fed, inner, x)
 
     peak = exact("49/36")
+
     # `hottest` goes by the power, and has to agree with the disc.
+    # A disc gives off half the energy of falling to its inner edge: G M m / (2
+    # r).
     power = _gravity * mass_ * fed / (2 * inner)
     again = disc_heat(mass_, fed, inner, inner * peak)
+
+    # The slope is above zero just inside the peak, below it just outside, and
+    # zero on it.
     rises = _calculus.slope(shone, exact("1.3"))
     falls = _calculus.slope(shone, exact("1.4"))
     flat = _calculus.slope(shone, peak)
@@ -170,6 +209,7 @@ def a_black_hole_in_the_next_galaxy_glows_as_hot_as_this_says():
     """
     suns = measured("6.98(56)", "Orosz et al., ApJ 794, 154 (2014)")
     share = measured("0.27(1)", "Majumder et al., arXiv:2309.06845")
+
     # At the same share of the limit, power grows with the mass and the area with its square. So the
     # fourth power of the heat goes as share / mass. Those powers are compared, and not their roots.
     for_one = _boltzmann * hottest(brightest(_solar), _last(_solar, "0.3"))
@@ -184,6 +224,7 @@ def small_holes_shine_in_x_rays_and_large_ones_in_ultraviolet():
     """Both at a tenth of the limit. A heavier hole has more room, so its disc is cooler."""
 
     def colour(suns):
+        """The wavelength at which a disc around this many suns shines most."""
         mass_ = suns * _solar
         return _statistical.peak_wavelength(hottest(brightest(mass_) / 10, _last(mass_)))
 
@@ -195,6 +236,8 @@ def small_holes_shine_in_x_rays_and_large_ones_in_ultraviolet():
 @theorem
 def a_quasar_eats_forty_suns_a_year():
     """One with a billion suns at its limit outshines a galaxy of 100 billion stars like ours."""
+    # Each kilogram that falls in frees about 6% of its m c^2, for a hole that
+    # does not turn.
     power = brightest(10**9 * _solar)
     fed = power / (share_freed(6) * _c**2) * quantity("1 yr") / _solar
     return 30 < fed < 50 and power > 10**11 * _stars.sun.brightness
@@ -209,6 +252,9 @@ def holes_need_time_to_grow():
     How it grew so fast is an open question.
     """
     each = growth_time(exact("1/10"))
+
+    # Going from 100 suns to a billion is a factor of 10^7, which is ln(10^7)
+    # factors of e.
     needed = each * log(exact(10) ** 7)
     return quantity("49e6 yr") < each < quantity("51e6 yr") and (
         quantity("7.5e8 yr") < needed < quantity("8.5e8 yr")
@@ -217,6 +263,7 @@ def holes_need_time_to_grow():
 
 @theorem
 def there_is_no_disc_inside_its_edge():
+    """A disc has no heat inside where it ends, so that distance is refused."""
     try:
         disc_heat(_solar, quantity("1 kg/s"), quantity("9 km"), quantity("8 km"))
     except ChemError:

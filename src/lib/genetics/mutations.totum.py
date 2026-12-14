@@ -11,9 +11,11 @@ This is exact for what it says: the change of amino acid. It says nothing about 
 the protein or to a person. That is measured, for a few changes, in `variants`.
 """
 
+# The table of codons, and the names of the amino acids they stand for.
 _code = use("genetic_code")
 _amino_acids = use("amino_acids")
 
+# Purines (A, G) have two rings, and pyrimidines (C, T) have one.
 _PURINES, _PYRIMIDINES = set("AG"), set("CT")
 
 
@@ -22,9 +24,13 @@ def changed(gene, place, base):
     if not isinstance(gene, Sequence) or gene.kind != "DNA":
         raise ChemError(f"a gene is changed as DNA, written dna(...), not {gene!r}")
     letters = str(gene)
+
+    # A place is a whole number inside the gene; True and False are not places.
     if isinstance(place, bool) or not isinstance(place, int) or not 1 <= place <= len(letters):
         raise ChemError(f"place {place!r} is not one of the bases 1 to {len(letters)} of the gene")
     _base(base)
+
+    # A change to the base already there is no change at all, so refuse it.
     if letters[place - 1] == base:
         raise ChemError(f"base {place} is already {base}, so nothing changes")
     return dna(letters[: place - 1] + base + letters[place:])
@@ -51,6 +57,8 @@ def codon_change(codon, place, base, number, table):
 
     The kind is "synonymous", "missense", "nonsense", or "stop lost", and the name is HGVS's.
     """
+    # Read the codon before and after the change, and name both amino acids in
+    # three letters.
     old = _code.amino_acid(codon, table)
     new = _code.amino_acid(changed(codon, place, base), table)
     before, after = _amino_acids.three_letters(old), _amino_acids.three_letters(new)
@@ -75,6 +83,8 @@ def protein_change(gene, place, base, table):
     changed(gene, place, base)
     if place <= 3:
         return "start changed", "p.Met1?"
+
+    # Bases 1 to 3 make codon 1, bases 4 to 6 codon 2, and so on.
     number = (place - 1) // 3 + 1
     codon = dna(_code.codons(gene)[number - 1])
     return codon_change(codon, (place - 1) % 3 + 1, base, number, table)
@@ -86,6 +96,8 @@ def _changes_at(position, table):
     Each codon is taken as one inside a gene, here the second, and not as its start.
     """
     kinds = []
+
+    # Sense codons are those that stand for an amino acid rather than for stop.
     for codon in _code.sense_codons(table):
         for base in "ACGT":
             if base != codon[position]:
@@ -119,6 +131,8 @@ def a_change_at_the_third_base_of_a_codon_often_changes_nothing():
     Only 8 changes at the first base do, all in leucine and arginine, which have six codons, and
     none at the second. Each sense codon can change in 3 ways at each base, so 61 x 3 = 183.
     """
+    # Count, at each of the three bases, the changes that leave the amino acid
+    # as it was.
     first, second, third = (_changes_at(position, _code.standard) for position in range(3))
     return [kinds.count("synonymous") for kinds in (first, second, third)] == [8, 0, 126] and len(
         third

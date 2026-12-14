@@ -27,6 +27,9 @@ MOST_IN_MATRIX = 8
 
 
 def _must_fit(size):
+    """Refuses a state with more outcomes than
+    `MOST`, so that no run grows without bound.
+    """
     if size > MOST:
         raise ChemError(f"this state has {size} outcomes, and at most {MOST} can be followed")
 
@@ -63,6 +66,9 @@ def gate(name, matrix, *places):
     return thing(name, matrix=matrix, places=places)
 
 
+# The amplitudes 1 and 0, as exact turns: a gate's entries
+# are made of these. The Hadamard matrix: each row and column
+# is an even mixture, scaled by 1/sqrt(2) to stay unitary.
 _one, _none = turn(0), turn(0) * 0
 _H = _m.Matrix([[1, 1], [1, -1]]) * _m.root(1 / 2)
 
@@ -104,6 +110,11 @@ def turned(place, share, around="y"):
     """
     if around not in ("x", "y", "z"):
         raise ChemError(f"a qubit turns around 'x', 'y', or 'z', not {around!r}")
+
+    # A turn by an angle around an axis is cos(angle/2) times
+    # the identity, minus i sin(angle/2) times the Pauli matrix
+    # of that axis. `half` is the turn by half the angle, so its
+    # parts are that cosine and that sine, and turn(1 / 4) is i.
     half = turn(share / 2)
     across = _m.pauli["xyz".index(around)] * (-half.im * turn(1 / 4))
     return gate(f"turned by {share} around {around}", _m.identity(2) * half.re + across, place)
@@ -111,11 +122,14 @@ def turned(place, share, around="y"):
 
 def controlled(what, *controls):
     """The gate done only where all of these qubits are 1."""
+    # The matrix is the identity everywhere except its last block,
+    # where all the controls are 1. That block is the gate itself.
     inside = what.matrix.shape[0]
     size = inside * 2 ** len(controls)
     first = size - inside
 
     def entry(i, j):
+        """The entry of the controlled matrix in row i and column j."""
         if i >= first and j >= first:
             return what.matrix.rows[i - first][j - first]
         return _one if i == j else _none
@@ -131,6 +145,7 @@ def controlled_not(control, target):
 
 def swap(first, second):
     """Trades two qubits."""
+    # The outcomes 01 and 10 trade places; 00 and 11 stay where they are.
     rows = [[int(i == {0: 0, 1: 2, 2: 1, 3: 3}[j]) for j in range(4)] for i in range(4)]
     return gate("swap", _m.Matrix(rows) * _one, first, second)
 
@@ -154,11 +169,17 @@ def count(state):
 
 def apply(state, what):
     """The state after one gate."""
+    # Each column of the gate's matrix says
+    # what one outcome of its qubits becomes.
     places, columns = what.places, tuple(zip(*what.matrix.rows, strict=True))
     size_ = count(state)
     if not all(0 <= place < size_ for place in places):
         raise ChemError(f"gate '{what.name}' needs qubits {places}, of {size_}")
     found = {}
+
+    # Read the bits at the gate's places as a number, to find that
+    # outcome's column, then spread its amplitude over every row
+    # the column reaches. Amplitudes that land on one outcome add.
     for bits, size in state.items():
         column = 0
         for place in places:
@@ -171,6 +192,9 @@ def apply(state, what):
                 after[place] = row >> k & 1
             after = tuple(after)
             found[after] = found[after] + entry * size if after in found else entry * size
+
+    # Amplitudes that cancel to zero leave the state,
+    # so it names only outcomes that can happen.
     found = {bits: x for bits, x in found.items() if not _m.is_zero(x)}
     _must_fit(len(found))
     return found
@@ -197,6 +221,9 @@ def measure(state, *places):
         raise ChemError(f"cannot measure qubits {places}, of {size_}")
     if not _superposition.state_is_complete(state):
         raise ChemError("the chances of this state do not add up to 1")
+
+    # Group the outcomes by what the measured qubits show. Each group is what is
+    # left after that result, scaled back up so that its chances add up to 1.
     kept = {}
     for bits, size in state.items():
         kept.setdefault(tuple(bits[p] for p in places), {})[bits] = size
@@ -249,6 +276,8 @@ def circuits_do_the_same(number, first, second):
     return _m.same(as_matrix(number, *first), as_matrix(number, *second))
 
 
+# Two qubits made to match: a Hadamard on the first, then a controlled
+# flip onto the second. This is a Bell pair, used by the theorems below.
 _pair = run(start(2), hadamard(0), controlled_not(0, 1))
 
 
@@ -260,6 +289,11 @@ def two_gates_entangle_two_qubits():
 
 @theorem
 def measuring_one_qubit_settles_the_other():
+    """Measuring the first qubit of the pair
+    leaves both 0 or both 1, each half the time.
+
+    Once one qubit is read, the other is no longer uncertain: it shows the same.
+    """
     results = measure(_pair, 0)
     return {result: (chance, after) for result, (chance, after) in results.items()} == {
         (0,): (1 / 2, basis(0, 0)),
@@ -269,7 +303,15 @@ def measuring_one_qubit_settles_the_other():
 
 @theorem
 def some_gates_undo_themselves_and_some_need_eight():
+    """Hadamard, flip and sign flip, done twice, do
+    nothing; a quarter needs four, an eighth eight.
+
+    So the eighth (T) is the finest of these
+    turns: four of them are not yet a whole turn.
+    """
+
     def same(*first):
+        """Whether these gates on one qubit together do nothing."""
         return circuits_do_the_same(1, first, ())
 
     return (
@@ -282,6 +324,11 @@ def some_gates_undo_themselves_and_some_need_eight():
 
 @theorem
 def a_hadamard_turns_one_kind_of_flip_into_the_other():
+    """A flip between two Hadamards is a sign flip, and not a flip.
+
+    The Hadamard swaps the two axes along which
+    these gates act, so each flip becomes the other.
+    """
     between = (hadamard(0), flip(0), hadamard(0))
     return circuits_do_the_same(1, between, (sign_flip(0),)) and not circuits_do_the_same(
         1, between, (flip(0),)
@@ -290,6 +337,9 @@ def a_hadamard_turns_one_kind_of_flip_into_the_other():
 
 @theorem
 def a_circuit_can_be_undone():
+    """A circuit followed by its undone circuit
+    does nothing, as every gate can be reversed.
+    """
     circuit = (hadamard(0), eighth(0), controlled_not(0, 1), turned(1, 1 / 3, "x"), swap(0, 1))
     return circuits_do_the_same(2, (*circuit, *undone(*circuit)), ())
 
@@ -305,6 +355,11 @@ def a_gate_on_one_qubit_leaves_the_others_alone():
 
 @theorem
 def three_controlled_flips_swap_two_qubits():
+    """Three controlled flips, the middle one turned around, swap two qubits.
+
+    It is the trick of swapping two numbers
+    by XOR three times, done with qubits.
+    """
     steps = (controlled_not(0, 1), controlled_not(1, 0), controlled_not(0, 1))
     return circuits_do_the_same(2, steps, (swap(0, 1),))
 
@@ -319,6 +374,9 @@ def which_qubit_controls_depends_on_how_you_look():
 @theorem
 def two_controls_can_be_built_from_one():
     """The gate that computes AND (Toffoli), from six controlled flips and gates on one qubit."""
+    # The Hadamards and eighths turn the flip of the third
+    # qubit into phases that the controlled flips add up, so
+    # that only the outcome with both controls 1 is flipped.
     back = undone(eighth(2))[0]
     steps = (
         hadamard(2),
@@ -345,6 +403,9 @@ def a_qubit_is_a_spin():
     """Turning a qubit and then asking for 0 or 1 is measuring a spin along a tilted axis."""
 
     def agrees_at(share):
+        """Whether turning by this share gives the
+        chances of a spin measured along that axis.
+        """
         found = chances(run(start(1), turned(0, share)))
         spin = _spin.measure(_spin.up, _spin.axis(share))
         return found.get((0,), 0) == spin["up"] and found.get((1,), 0) == spin["down"]
@@ -363,6 +424,8 @@ def a_whole_turn_reverses_the_sign():
 @theorem
 def forty_qubits_cost_little_if_few_outcomes_can_happen():
     """What counts is how many outcomes have an amplitude, and here there are two."""
+    # A chain of controlled flips copies the first
+    # qubit into all 40: a "cat state", all 0 or all 1.
     chain = [controlled_not(k, k + 1) for k in range(39)]
     cat = run(start(40), hadamard(0), *chain)
     return chances(cat) == {(0,) * 40: 1 / 2, (1,) * 40: 1 / 2}

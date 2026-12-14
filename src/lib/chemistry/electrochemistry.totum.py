@@ -4,6 +4,8 @@ _constants = use("constants")
 _faraday, _R = _constants.faraday, _constants.gas_constant
 _matter = use("matter")
 _thermodynamics = use("thermodynamics")
+
+# Room temperature, 25 degrees Celsius, at which standard potentials are given.
 _ROOM = quantity("298.15 K")
 
 # Standard potentials against hydrogen, from OpenStax, Chemistry 2e, appendix L.
@@ -23,12 +25,16 @@ def electrolysis(of, deposited_mass, charge_passed, electrons):
     `electrons` is how many electrons each particle takes up or gives off. This assumes
     that no charge is lost to side reactions.
     """
+    # The Faraday constant is the charge of a mole of electrons, so dividing by
+    # it counts them. Each particle deposited takes `electrons` of them.
     moles_of_electrons = charge_passed / _faraday
     return deposited_mass * electrons == moles_of_electrons * _matter.molar_mass(of)
 
 
 def cell_gibbs_change(electrons, voltage):
     """The change in Gibbs energy per mole of reaction in a cell at this voltage."""
+    # The work a cell does is its charge times its voltage; a cell that does
+    # work loses energy.
     return -electrons * _faraday * voltage
 
 
@@ -42,6 +48,8 @@ def standard_voltage(taking, giving):
 
 def cell_voltage(standard, electrons, quotient, temperature=_ROOM):
     """The voltage of a cell at any concentrations (Nernst)."""
+    # The quotient is products over reactants; as products build up, its
+    # logarithm grows and the voltage falls by RT/(nF) for each factor of e.
     return standard - _R * temperature / (electrons * _faraday) * log(quotient)
 
 
@@ -56,25 +64,46 @@ def nernst(voltage, standard, electrons, quotient, temperature=_ROOM):
 
 @theorem
 def two_moles_of_electrons_plate_a_mole_of_copper():
+    """A copper ion takes two electrons, so two moles of them plate a mole.
+
+    That is how electroplating is metered: weigh the metal, or count the
+    charge.
+    """
+    # A mole of copper weighs 63.546 g.
     return electrolysis(Cu, quantity("63.546 g"), 2 * quantity("1 mol") * _faraday, 2)
 
 
 @theorem
 def a_daniell_cell_gives_about_212_kilojoules():
+    """A Daniell cell gives 1.10 V: zinc wired to copper, each in its ions.
+
+    Moving two moles of electrons across that voltage releases about 212 kJ
+    per mole of zinc.
+    """
     change = cell_gibbs_change(2, quantity("1.10 V"))
     return abs(change + quantity("212.3 kJ/mol")) < quantity("0.1 kJ/mol")
 
 
+# In a Daniell cell copper ions take up electrons and zinc gives them off.
 _daniell = standard_voltage(ion(Cu, 2), ion(Zn, 2))
 
 
 @theorem
 def copper_and_zinc_give_1_0988_volts():
+    """The table gives the Daniell cell 0.337 V minus -0.7618 V: 1.0988 V.
+
+    The voltage of a cell comes from the two halves alone, each measured
+    against hydrogen.
+    """
     return _daniell == quantity("1.0988 V")
 
 
 @theorem
 def ten_times_more_product_costs_about_30_millivolts():
+    """With ten times more product, a two-electron cell loses 29.58 mV.
+
+    That is RT ln(10) / 2F at room temperature, the slope of every such cell.
+    """
     drop = _daniell - cell_voltage(_daniell, 2, 10)
     return abs(drop - quantity("29.58 mV")) < quantity("0.01 mV")
 
@@ -85,6 +114,10 @@ def a_cell_runs_down_exactly_at_equilibrium():
     standard = cell_gibbs_change(2, _daniell)
     constant = _thermodynamics.equilibrium_constant(standard, _ROOM)
     voltage = cell_voltage(_daniell, 2, 10)
+
+    # The voltage and Gibbs energy agree away from standard; the constant is
+    # huge, so the cell runs almost to the end; and at the constant the voltage
+    # is zero.
     return (
         agrees(cell_gibbs_change(2, voltage), _thermodynamics.gibbs_at(standard, _ROOM, 10))
         and constant > exact("1e37")

@@ -12,6 +12,9 @@ twice the spin plus one. A meson has two quarks, so its first digit is 0.
 _particles = use("particles")
 _constants = use("constants")
 _PDG = "Particle Data Group 2025"
+
+# The digit that stands for each quark. The top
+# quark decays before it can join any hadron.
 _QUARKS = {
     1: _particles.down,
     2: _particles.up,
@@ -19,6 +22,8 @@ _QUARKS = {
     4: _particles.charm,
     5: _particles.bottom,
 }
+
+# How the table writes a charge, in units of the elementary charge.
 _CHARGES = {"-": -1, "0": 0, "+": 1, "++": 2}
 
 
@@ -29,9 +34,13 @@ def contents(number):
     charge -1/3. A neutral meson of one kind of quark may be a mixture of several such pairs,
     and then the number names one of them, which gives the right charge all the same.
     """
+    # The thousands, hundreds, and tens digits:
+    # three quarks, or a zero and two for a meson.
     first, second, third = (number // 10**k % 10 for k in (3, 2, 1))
     if number in (130, 310):
         second, third = 3, 1  # The two mixtures of a neutral kaon have numbers of their own.
+
+    # A baryon is three quarks. A meson is a quark and an antiquark.
     if first:
         return tuple(_QUARKS[k] for k in (first, second, third))
     heavy, light = _QUARKS[second], _QUARKS[third]
@@ -41,6 +50,9 @@ def contents(number):
 
 
 def _read(row):
+    """The particle that one row of the table
+    describes, with its quarks worked out.
+    """
     number, name, charge_, mass_, width = row.split()
     number = int(number)
     quarks = contents(number)
@@ -48,6 +60,8 @@ def _read(row):
         "number": number,
         "mass": measured(f"{mass_} MeV", _PDG) / _constants.speed_of_light**2,
         "charge": _CHARGES[charge_],
+        # The last digit is twice the spin plus one.
+        # The neutral kaons, 130 and 310, end in 0.
         "spin": exact(max(number % 10, 1) - 1) / 2,
         "quarks": quarks,
         "baryon_number": 1 if len(quarks) == 3 else 0,
@@ -366,6 +380,8 @@ _ROWS = """
 5332 Omega(b) - 6045.8(8) 4.0(4)e-10
 """
 
+# Each row by its number, and the particles read
+# so far, so that each row is read only once.
 _table = {int(row.split()[0]): row for row in _ROWS.split("\n") if row}
 _found = {}
 
@@ -390,6 +406,7 @@ def lifetime(particle):
 
 
 def _mass(number):
+    """The mass of a listed particle, as a number of MeV."""
     return hadron(number).mass * _constants.speed_of_light**2 / quantity("1 MeV")
 
 
@@ -406,6 +423,12 @@ def every_charge_is_the_sum_of_the_quarks():
 
 @theorem
 def three_quarks_give_half_spins_and_two_give_whole_ones():
+    """Every baryon has a spin of a half, three
+    halves, or more; every meson a whole number.
+
+    Each quark has spin one half, so three
+    of them can never add up to a whole number.
+    """
     return all((2 * x.spin) % 2 == x.baryon_number for x in hadrons())
 
 
@@ -422,6 +445,8 @@ def the_masses_of_the_light_baryons_are_linked():
 
     It holds to 0.6%, taking the average over each family of charges.
     """
+    # The nucleon is the proton or neutron, and Xi is
+    # the cascade; each is an average over charges.
     nucleon = (_mass(2212) + _mass(2112)) / 2
     cascade = (_mass(3322) + _mass(3312)) / 2
     sigma = (_mass(3222) + _mass(3212) + _mass(3112)) / 3
@@ -434,6 +459,8 @@ def the_omega_was_foretold():
 
     Gell-Mann predicted 1680 MeV in 1962. It was found at 1672 in 1964.
     """
+    # Delta, Sigma, Xi, Omega: none, one, two, and
+    # three strange quarks, all with spin 3/2.
     delta, sigma, cascade = _mass(2224), _mass(3224), _mass(3324)
     step = (cascade - delta) / 2
     return abs(sigma - delta - step) < 15 and abs(cascade + step - _mass(3334)) < 30
@@ -452,6 +479,8 @@ def heavy_pairs_are_narrow_until_they_can_split():
 
     Just above that limit, the psi(3770) is over 200 times as wide as the J/psi.
     """
+    # Two neutral D mesons, each with one charm
+    # quark, is the lightest way to split in two.
     pair = 2 * _mass(421)
     narrow, wide = hadron(443), hadron(30443)
     return _mass(443) < pair < _mass(30443) and wide.width > 200 * narrow.width

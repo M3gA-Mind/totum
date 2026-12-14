@@ -19,8 +19,10 @@ Lengths are in Bohr radii, energies in hartrees, and masses in electron masses, 
 has a unit.
 """
 
+# A store for answers that take long to work out, so each is found once.
 from functools import cache as _cache
 
+# Other programs of the library that this one builds on.
 _bodies = use("interacting_bodies")
 _constants = use("constants")
 _correlation = use("electron_correlation")
@@ -28,6 +30,8 @@ _isotopes = use("isotopes")
 _orbitals = use("molecular_orbitals")
 _oscillations = use("oscillations")
 _statistical = use("statistical_mechanics")
+
+# The mass of an electron, the unit of mass here.
 _electron = use("particles").electron.mass
 
 # How long one unit of time is when hbar, the electron mass, and the hartree are all 1.
@@ -49,11 +53,15 @@ def _near(length):
 # Many questions below share the same lengths, and solving for the electrons takes a while.
 @_cache
 def _two_atoms(first, second, length, charge, unpaired, /):
+    """The energy of two atoms this far apart, with electrons from
+    `molecular_orbitals`."""
     return _orbitals.in_pairs(first, second, length, charge=charge, unpaired=unpaired).energy
 
 
 @_cache
 def _filled_with_hydrogen(centre, length, /):
+    """The energy of C, N, or O with all its hydrogens, each this far away."""
+    # A corner (1, 1, 1) times the side is sqrt(3) sides from the centre.
     side = _near(length / sqrt(3))
     corners = _CORNERS[: _HYDROGENS[centre]]
     hydrogens = [(H, tuple(side * x for x in corner)) for corner in corners]
@@ -84,29 +92,40 @@ def _valley(energy, *widths):
     Then it does so again around the lowest place, with the points closer together. How fast the
     curve rises changes along it, so that needs one more round than the place.
     """
+    # Start at 2 Bohr radii, near most bond lengths, and step by the first
+    # width.
     known, middle, step = {}, exact(2), widths[0]
 
     def at(x):
+        """The energy at length x, worked out once and then remembered."""
         if x not in known:
             known[x] = energy(x)
         return known[x]
 
+    # Walk in while the energy falls inward, then out while it falls outward.
+    # Past 8 Bohr radii the atoms are taken never to have settled.
     while not at(middle) < at(middle - step):
         middle -= step
     while not at(middle) < at(middle + step):
         middle += step
         if middle > 8:
             raise ChemError("these atoms never settle: they push each other apart at any length")
+
+    # A parabola through three points, again and closer each time; the
+    # lowest place is kept to a millionth.
     for width in widths:
         points = [(x, at(x)) for x in (middle - width, middle, middle + width)]
         lowest = _orbitals.lowest_point(points)
         middle = exact(round(lowest.value * 10**6)) / 10**6
+
+    # How fast it rises: the second difference of the last three points.
     below, level, above = (value for _, value in points)
     return lowest, (below - 2 * level + above) / width**2
 
 
 def _let_the_nuclei_settle(first, second, order):
     """Solve the electrons for one length after another, until the nuclei are not pushed."""
+    # Two rounds, with points 0.2 and then 0.05 Bohr radii apart.
     widths = exact("0.2"), exact("0.05")
     lowest, _ = _valley(lambda x: energy_at(first, second, order, x), *widths)
     return lowest * _orbitals.bohr
@@ -139,6 +158,7 @@ def bond_length(first, second, order):
     Approximate: to a few percent. The sizes were fitted to measured molecules, and not to these
     electrons.
     """
+    # Each atom's size for a bond of this order, added.
     return (_RADII[first][order - 1] + _RADII[second][order - 1]) * _picometre
 
 
@@ -149,12 +169,14 @@ def spring(first, second, charge=0):
 
 @_cache
 def _spring(first, second, charge, /):
+    """`spring`, remembered: three rounds, with points ever closer."""
     widths = (exact(width) for width in ("0.2", "0.05", "0.02"))
     return _valley(lambda x: _two_atoms(first, second, _near(x), charge, 0), *widths)
 
 
 def _nuclei(one, other):
     """The masses of two nuclei: of the atoms, without their electrons."""
+    # Counted in electron masses, so each electron takes off exactly 1.
     atoms = (_isotopes.isotope(*atom) for atom in (one, other))
     return [atom.mass / _electron - atom.protons for atom in atoms]
 
@@ -166,24 +188,34 @@ def _let_the_nuclei_swing(one, other, charge):
     further apart, and the difference in energy is the push. The way in is half a swing.
     """
     (first, _), (second, _) = one, other
+
+    # How far the nuclei are moved each way to feel the push.
     aside = exact("0.01")
 
     def energy(length):
+        """The energy of the two atoms at this length, worked out afresh."""
         # Not remembered, so that the formula does not seem faster than it is.
         return _orbitals.in_pairs(first, second, length, charge=charge).energy
 
     def push(left, right):
+        """How hard the bond pulls the nuclei together: the rise of the energy
+        per length."""
         length = _near(right.place[0] - left.place[0])
         return [(energy(length + aside) - energy(length - aside)) / (2 * aside)]
 
     # Any start will do, but a wide swing is slower than a small one, as a bond is no ideal spring.
     lowest, _ = _valley(energy, exact("0.2"), exact("0.05"))
     start = _near(lowest) + exact("0.03")
+
+    # Both nuclei start at rest, 0.03 Bohr radii further apart than the bond.
     light, heavy = _nuclei(one, other)
     nuclei = [
         _bodies.body(light, (exact(0),), (exact(0),)),
         _bodies.body(heavy, (start,), (exact(0),)),
     ]
+
+    # The step in time grows with the root of the reduced mass, as the time
+    # of a swing does. Follow the nuclei until they start to part again.
     step, before = sqrt(light * heavy / (light + heavy)) / 10, None
     for passed, (left, right) in enumerate(_bodies.follow(nuclei, push, step), start=1):
         parting = right.velocity[0] - left.velocity[0]
@@ -196,6 +228,7 @@ def _let_the_nuclei_swing(one, other, charge):
 
 def _all_in_pairs(one, other, charge):
     """The atoms are H, He, Li, C, N, or O, and the molecule is not O2, so its electrons pair up."""
+    # Count the electrons: the protons of both atoms, less the charge.
     atoms = [one[0], other[0]]
     electrons = sum(_isotopes.atomic_number(atom) for atom in atoms) - charge
     known = all(atom in (H, He, Li, C, N, O) for atom in atoms)
@@ -214,6 +247,8 @@ def swing_time(one, other, charge):
     Each atom is a pair of an element and its mass number, such as `(H, 1)`. Approximate: a wide
     swing takes longer.
     """
+    # The period of a spring, 2 pi sqrt(mu / k), in the unit of time, then
+    # in seconds.
     (first, _), (second, _) = one, other
     _, stiffness = spring(first, second, charge)
     return _oscillations.vibration_period(*_nuclei(one, other), stiffness) * _moment
@@ -221,6 +256,7 @@ def swing_time(one, other, charge):
 
 def waves(one, other, charge=0):
     """How fast a bond swings, as the number of waves of light per length that swing as fast."""
+    # Light with the same period has a wavelength of c times it.
     return 1 / (swing_time(one, other, charge) * _constants.speed_of_light)
 
 
@@ -231,6 +267,7 @@ _CUTOFF, _SPACING = exact("0.003"), exact("0.2")
 
 
 def _plain(energy):
+    """The number in an energy, whether or not it carries a unit."""
     return energy.value if isinstance(energy, Quantity) else energy
 
 
@@ -238,6 +275,9 @@ def _plain(energy):
 def _rich_energies(first, second, unpaired, length, /):
     """The energy with more orbitals: with electrons that do not dodge each other, and that do."""
     molecule_ = _orbitals.in_pairs(first, second, length, unpaired=unpaired, rich=True)
+
+    # `electron_correlation` mixes in other arrangements of the electrons
+    # that pull hard enough, which lets them dodge each other.
     mixture = _correlation.correlated(molecule_, _CUTOFF)
     return _plain(molecule_.energy), _plain(_correlation.estimate(mixture))
 
@@ -248,10 +288,14 @@ def _bottom(energies):
     Places are counted in steps from the middle one, and the curve has powers up to the fourth.
     Newton's method finds where it is level.
     """
+    # The slope, the bend, and the next two rates of change at the middle,
+    # from differences of the five energies.
     a, b, c, d, e = energies
     slope = (a - 8 * b + 8 * d - e) / 12
     bend = (16 * (b + d) - a - e - 30 * c) / 12
     third, fourth = (e - a + 2 * (b - d)) / 2, a + e - 4 * (b + d) + 6 * c
+
+    # Eight steps of Newton's method on the slope, from the middle point.
     place = exact(0)
     for _ in range(8):
         level = slope + place * (bend + place * (third / 2 + place * fourth / 6))
@@ -276,13 +320,17 @@ def dodging_spring(first, second, unpaired=0, dodge=True, spacing=_SPACING):
 
 @_cache
 def _dodging_spring(first, second, unpaired, dodge, spacing, /):
+    """`dodging_spring`, remembered: the length and the stiffness."""
     # The quick way is good enough to say where to look.
     near, _ = _valley(lambda x: _two_atoms(first, second, _near(x), 0, unpaired), exact("0.2"))
 
+    # Steps are equal in 1 / length; near the bond, one is about `spacing`
+    # in length.
     near = _plain(near)
     start, step = _near(1 / near), _near(spacing / near**2)
 
     def energy(k):
+        """The energy k steps from the start, with or without dodging."""
         return _rich_energies(first, second, unpaired, _near(1 / (start + k * step)))[int(dodge)]
 
     # But it can be off by more than a step. A curve is only good between its points, so the
@@ -292,8 +340,11 @@ def _dodging_spring(first, second, unpaired, dodge, spacing, /):
         middle -= 1
     while energy(middle + 1) < energy(middle):
         middle += 1
+
+    # The bottom of the curve through the five, in steps; then in 1 / length.
     place, rise = _bottom([energy(middle + k) for k in range(-2, 3)])
     inverse = start + (middle + place) * step
+
     # The slope of 1 / x is -1 / x^2, and where the curve is level only its square counts.
     return 1 / inverse, rise / step**2 * inverse**4
 
@@ -306,6 +357,8 @@ def dodging_waves(one, other, unpaired=0, dodge=True):
     for CO. Without dodging, N2 was 17% above and CO 12%. A search three times finer moved these by
     up to 1.2%, and half the spacing by up to 3.5%, so a closer match than that is luck.
     """
+    # As in `swing_time` and `waves`: the period of the spring, then light
+    # that swings as fast.
     (first, _), (second, _) = one, other
     _, stiffness = dodging_spring(first, second, unpaired, dodge)
     time = _oscillations.vibration_period(*_nuclei(one, other), stiffness) * _moment
@@ -320,6 +373,8 @@ _MEASURED = {
     ((N, 14), (N, 14)): ("109.768", "2358.57"),
     ((C, 12), (O, 16)): ("112.8323", "2169.81358"),
 }
+
+# One wave per centimetre, the unit of the swings above.
 _per_centimetre = quantity("100 m^-1")
 
 # The same for hydrogen with one other atom, and how many electrons stay alone.
@@ -332,6 +387,8 @@ _WITH_HYDROGEN = {
 @theorem
 def lengths_come_out_within_6_percent():
     """Nothing about these molecules went in, except which nuclei they have."""
+    # Each length found, in Bohr radii turned into picometres, over the
+    # measured one.
     return all(
         abs(spring(a, b)[0] * _orbitals.bohr / (exact(length) * _picometre) - 1) < exact("0.06")
         for ((a, _), (b, _)), (length, _) in _MEASURED.items()
@@ -350,6 +407,7 @@ def bonds_swing_10_to_35_percent_too_fast():
 @theorem
 def heavy_hydrogen_swings_slower_by_the_measured_factor():
     """The error in the stiffness drops out. Measured: 3115.50 for D2 and 4401.21 for H2."""
+    # Same electrons, so the same spring; only the masses differ.
     ratio = waves((H, 2), (H, 2)) / waves((H, 1), (H, 1))
     return abs(ratio - exact("3115.50") / exact("4401.21")) < exact("0.001")
 
@@ -362,6 +420,7 @@ def dodging_slows_the_swing_to_within_5_percent():
     """
 
     def off(atoms, speed, dodge):
+        """How far the swing found is from the measured one, as a share."""
         return dodging_waves(*atoms, dodge=dodge) / (exact(speed) * _per_centimetre) - 1
 
     return all(
@@ -376,6 +435,7 @@ def lengths_come_out_within_2_percent_when_electrons_dodge():
     """Both are too long. Without dodging, with the same orbitals, both are too short."""
 
     def off(first, second, unpaired, length, dodge):
+        """How far the length found is from the measured one, as a share."""
         found, _ = dodging_spring(first, second, unpaired, dodge)
         return found * _orbitals.bohr / (exact(length) * _picometre) - 1
 
@@ -388,6 +448,7 @@ def lengths_come_out_within_2_percent_when_electrons_dodge():
 @theorem
 def shared_pairs_pull_atoms_together():
     """Methane, ammonia, and water: the more protons in the middle, the shorter the bond."""
+    # Found from the electrons (`raw`), not from the sizes of the atoms.
     lengths = [bond_length.raw(atom, H, 1) for atom in (C, N, O)]
     return lengths[0] > lengths[1] > lengths[2]
 
@@ -400,6 +461,8 @@ def two_hydrogens_are_not_the_sum_of_their_sizes():
 
 @theorem
 def no_bond_is_fourfold_here():
+    """Sizes go up to triple bonds, so a fourfold bond is out of range;
+    a single C-C bond is two carbons of 75 pm."""
     return not bond_length.applies(C, C, 4) and bond_length(C, C, 1) == quantity("150 pm")
 
 
@@ -412,5 +475,7 @@ def oxygen_is_left_out_of_the_swings():
 @theorem
 def air_is_too_cold_to_swing():
     """One quantum of swinging in nitrogen is far more than a collision in warm air can give."""
+    # A quantum is h times the frequency. At 300 K, a molecule is under
+    # 1e-4 times as likely to have one as to be still.
     quantum = _constants.planck / swing_time((N, 14), (N, 14), 0)
     return _statistical.boltzmann_ratio(quantum, quantity("300 K")) < exact("1e-4")

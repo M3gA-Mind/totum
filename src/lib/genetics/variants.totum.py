@@ -20,10 +20,13 @@ other, such as rs334 (T and A), where the two strands cannot be told apart.
 
 from textwrap import wrap as _wrap
 
+# The genetic code and the names of changes, to check each listed change of a
+# protein.
 _code = use("genetic_code")
 _amino_acids = use("amino_acids")
 _mutations = use("mutations")
 
+# Each base and the base it pairs with on the other strand.
 _PAIR = {"A": "T", "C": "G", "G": "C", "T": "A"}
 
 
@@ -44,6 +47,10 @@ def _variant(rsid, gene, chromosome, places, bases, strand, coding, protein_, co
     )
 
 
+# Each variant: its rsid, its gene, its chromosome, its place on each reference
+# genome, its two bases on the forward strand (reference, then variant), the
+# strand its gene lies on, its change in HGVS notation, and (what was measured,
+# the source, and what it was measured in).
 listed = [
     _variant(
         "rs334",
@@ -135,11 +142,13 @@ listed = [
 ]
 """The variants on the list, each a thing with where it lies, its bases, and what was measured."""
 
+# The list again, looked up by rsid.
 _by_rsid = {variant.name: variant for variant in listed}
 
 
 def _change_of_bases(coding):
     """The bases before and after in a coding change such as c.20A>T, on the strand of the gene."""
+    # The change ends in its two bases, as in "20A>T".
     change = coding.split(":c.")[1]
     return change[-3], change[-1]
 
@@ -152,11 +161,17 @@ def _why_not_read(genome, variant):
         return f"its place on {genome.build} is not on the list"
     if not genome.called(variant.name):
         return "the file has no genotype for it"
+
+    # The file must put the variant where dbSNP does, or it is on another
+    # reference genome.
     found = genome[variant.name]
     if found.chromosome != variant.chromosome or found.position != variant.places[genome.build]:
         return (
             f"the file puts it elsewhere than {genome.build} does; is it another reference genome?"
         )
+
+    # A base that is neither of the two may mean a file read on the other
+    # strand.
     if not set(found.alleles) <= {variant.reference, variant.alternative}:
         return f"the file reads a base other than {variant.reference} or {variant.alternative}"
     if len(found.alleles) != 2:
@@ -195,6 +210,8 @@ def report(genome):
         if why is not None:
             lines.append(f"{named}: not read, because {why}.")
             continue
+
+        # Then what was measured about its molecule, in what, and by whom.
         found, source, measured_in = variant.effect
         lines.append(f"{named}: {copies(genome, variant)} of 2 copies.")
         lines += _indented(found)
@@ -218,6 +235,8 @@ def each_protein_change_is_what_its_codon_spells():
     over where the gene lies on the minus strand.
     """
     for variant in listed:
+        # The bases of the change, turned over to the forward strand where the
+        # gene lies on minus.
         before, after = _change_of_bases(variant.coding)
         forward = (_PAIR[before], _PAIR[after]) if variant.strand == "minus" else (before, after)
         if forward != (variant.reference, variant.alternative):
@@ -225,6 +244,9 @@ def each_protein_change_is_what_its_codon_spells():
         if variant.codon is None:
             continue
         number, bases = variant.codon
+
+        # The changed base must lie in the listed codon, and that codon must
+        # spell the change.
         place = int(variant.coding.split(":c.")[1][:-3])
         if (place - 1) // 3 + 1 != number:
             return False
@@ -233,10 +255,14 @@ def each_protein_change_is_what_its_codon_spells():
         )
         if change != ("missense", variant.protein_change):
             return False
+
+    # For HBB, read the codon from the whole gene as well.
     sickle = _mutations.protein_change(_code.haemoglobin_beta_gene, 20, "T", _code.standard)
     return sickle == ("missense", "p.Glu7Val") and listed[0].codon == (7, "GAG")
 
 
+# A made-up file on GRCh37: one copy of rs671, none of rs4680, and at rs334 a C
+# that neither of its listed bases is.
 _made_up = Genotypes(
     "23andMe",
     "GRCh37",

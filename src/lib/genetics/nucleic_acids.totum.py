@@ -12,6 +12,8 @@ thymidine. In water near pH 7 each phosphate in a strand carries a charge of min
 here is that of the neutral molecule, and a strand keeps the phosphate at its start.
 """
 
+# The water that each join between two nucleotides gives off, and the elements a
+# strand is made of.
 _water = molecule(H - O - H)
 _elements = [C, H, N, O, P]
 
@@ -41,6 +43,7 @@ hydrogen_bonds = {"A": 2, "T": 2, "G": 3, "C": 3}
 
 
 def _bases(strand):
+    """The letters of a strand of DNA, or a `ChemError` for anything else."""
     if not isinstance(strand, Sequence) or strand.kind != "DNA":
         raise ChemError(f"only DNA is made of these nucleotides, not {strand!r}")
     return str(strand)
@@ -49,10 +52,15 @@ def _bases(strand):
 def formula_of(strand):
     """The neutral formula of one strand of DNA: its nucleotides less a water for each bond."""
     letters = _bases(strand)
+
+    # n nucleotides make n - 1 joins, and each join takes away the atoms of one
+    # water.
     counts = {}
     for element in _elements:
         total = sum(count(element, nucleotides[letter][0]) for letter in letters)
         counts[element] = total - (len(letters) - 1) * count(element, _water)
+
+    # Write the counts back as a formula, leaving out any element with none.
     atoms = [element * n if n > 1 else element for element, n in counts.items() if n]
     return molecule(sum(atoms[1:], atoms[0]))
 
@@ -74,6 +82,8 @@ def chargaff(strand):
     It holds for any double strand, because each base faces its partner. It need not hold for one
     strand alone.
     """
+    # The partner strand is the reverse complement, so count the bases of both
+    # together.
     both = _bases(strand) + _bases(strand.reverse_complement())
     return both.count("A") == both.count("T") and both.count("G") == both.count("C")
 
@@ -101,6 +111,9 @@ def a_strand_pairs_with_its_reverse_complement_and_no_other():
 def chargaff_holds_for_a_double_strand_but_not_one_strand():
     """The insulin gene alone has more G than C, but with its partner the counts match."""
     gene = use("genetic_code").insulin_gene
+
+    # Count one strand alone: its G and C differ, though the double strand's
+    # match.
     letters = str(gene)
     return chargaff(gene) and letters.count("G") != letters.count("C")
 

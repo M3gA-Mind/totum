@@ -13,6 +13,8 @@ _angular = use("angular_momentum")
 _ladder = use("ladder_states")
 _m = use("matrices")
 _superposition = use("superposition")
+
+# The exact amplitudes 1 and 0.
 _one, _none = turn(0), turn(0) * 0
 _half = exact("1/2")
 
@@ -25,6 +27,8 @@ def _ring(size):
 
 
 def _must_be_plain(x):
+    """Nothing, if `x` is a plain number; otherwise a `ChemError`: energies
+    here have no unit."""
     number = as_quantity(x)
     if number is None or number.dimension != quantity("1").dimension:
         raise ChemError(f"energies here are plain numbers, in units of the link, unlike {x}")
@@ -43,6 +47,9 @@ def swapping(state, coupling=1):
     for spins, x in state.items():
         if not set(spins) <= {0, 1}:
             raise ChemError(f"each spin is 0 for up or 1 for down, unlike {spins}")
+
+        # Each link gives the state with the two spins swapped, times 1/2, and
+        # the state as it is, times -1/4.
         for a, b in _ring(len(spins)):
             other = list(spins)
             other[a], other[b] = spins[b], spins[a]
@@ -74,6 +81,9 @@ def flips_travel(size, waves, coupling):
     Its energy above the aligned state is -J (1 - cos k), which is above zero if J is negative.
     """
     state = one_flipped(size, waves)
+
+    # Each of the n links of the aligned ring has S.S = 1/4. The flip adds -(1 -
+    # cos k), with k a share `waves / size` of a whole turn.
     level = exact(size) / 4 - (1 - turn(exact(waves) / size).re)
     moved = _ladder.scaled(state, level * coupling * _one)
     return swapping(state, coupling) == _ladder.added(moved)  # This drops what is zero.
@@ -99,26 +109,40 @@ def _cool_the_ring(size, field):
     state of least energy, and its average energy is the answer. It is an estimate: the numbers are
     rounded, and 60 steps leave an error of up to 1e-8, in a ring of 7 near a field of 1.
     """
+    # Each pattern of spins is a number, one bit for each spin. That number XOR
+    # itself turned by one place has a 1 for each pair of neighbours that
+    # differ. A pair that is equal lowers the energy by 1, and one that differs
+    # raises it by 1.
     names = range(2**size)
     links = [bin(n ^ (n >> 1 | (n & 1) << size - 1)).count("1") for n in names]
     inner = [exact(2 * broken - size) for broken in links]
+
+    # The field flips one spin at a time: it links each pattern to those one bit
+    # away.
     flips = [1 << k for k in range(size)]
     strength = middle(field) if isinstance(field, Quantity) else exact(field)
+
     # The highest energy is as far above 0 as the lowest is below. So what is left of the lowest
     # grows most for any number above 0, and the best one is a share of the whole range.
     top, state = size * (1 + strength) / 4, [exact(1)] * len(names)
 
     def energy(now):
+        """The energy applied to a state: the links, less the field times
+        each flip of it."""
         return [
             middle(inner[n] * now[n] - strength * sum(now[n ^ flip] for flip in flips))
             for n in names
         ]
 
+    # Each step keeps the part of least energy the most, and scales the largest
+    # number back to 1, so that the numbers stay small.
     for _ in range(60):
         turned_ = energy(state)
         state = [middle(top * x - y) for x, y in zip(state, turned_, strict=True)]
         largest = max(state)
         state = [middle(x / largest) for x in state]
+
+    # The average energy of what is left.
     turned_ = energy(state)
     return sum(x * y for x, y in zip(state, turned_, strict=True)) / sum(x * x for x in state)
 
@@ -153,6 +177,7 @@ def gap(field):
 @theorem
 def two_spins_make_a_singlet_and_a_triplet():
     """The same -3/4 and 1/4 that `angular_momentum` gives for two spins one half."""
+    # The singlet changes sign when the spins are swapped; the triplet does not.
     singlet = {(0, 1): _m.root(1 / 2), (1, 0): -_m.root(1 / 2)}
     triplet = {(0, 1): _m.root(1 / 2), (1, 0): _m.root(1 / 2)}
     low, high = _angular.dot(_half, _half, 0), _angular.dot(_half, _half, 1)
@@ -172,6 +197,7 @@ def four_spins_share_their_pairs():
     """
 
     def paired(a, b, c, d):
+        """A singlet on spins a and b, times a singlet on spins c and d."""
         state = {}
         for (x, s), (y, t) in _product(((0, 1), (1, -1)), repeat=2):
             spins = [0] * 4
@@ -179,11 +205,17 @@ def four_spins_share_their_pairs():
             state[tuple(spins)] = _one * (s * t)
         return state
 
+    # Pair the ring up as 0-1 and 2-3, or as 0-3 and 2-1, and add the two.
     one, other = paired(0, 1, 2, 3), paired(0, 3, 2, 1)
     both = _ladder.added(one, other)
+
+    # The energy of the whole ring as a 16 by 16 matrix: a column for each
+    # pattern of spins.
     names = list(_product((0, 1), repeat=4))
     columns = [swapping({name: _one}) for name in names]
     ring = _m.Matrix([column.get(name, _none) for column in columns] for name in names)
+
+    # Count the levels just below -2 and just above it: none, then one.
     near = exact("1/1000")
     return (
         swapping(both) == _ladder.scaled(both, -2)
@@ -233,10 +265,13 @@ def at_that_point_each_spin_has_energy_minus_four_over_pi():
     """
 
     def left(size):
+        """How far the energy of each spin, in a ring of this size, lies from
+        -4 / pi."""
         shares = [exact(2 * k + 1) / (2 * size) for k in range(size)]
         each = -sum(_wave_energy(share, exact(1)) for share in shares) / size
         return each + 4 / pi
 
+    # Four times as many spins leave a sixteenth of the rest, as 1 / n^2 says.
     return abs(left(10)) < exact("0.006") and abs(left(10) / left(40) - 16) < exact("0.1")
 
 

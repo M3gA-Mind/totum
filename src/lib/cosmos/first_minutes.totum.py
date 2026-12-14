@@ -24,6 +24,8 @@ _isotopes = use("isotopes")
 _particles = use("particles")
 
 _c, _MEV, _SECOND = _constants.speed_of_light, quantity("1 MeV"), quantity("1 s")
+
+# Where the measured numbers come from: the review of the Particle Data Group.
 _PDG = "Particle Data Group, Review of Particle Physics 2024"
 _BBN = _PDG + ", review 24 'Big Bang Nucleosynthesis', rpp2024-rev-bbang-nucleosynthesis.pdf"
 
@@ -33,19 +35,34 @@ _neutron_atom, _hydrogen, _deuterium = (
     _isotopes.isotope(H, 1),
     _isotopes.isotope(H, 2),
 )
+
+# The rest energy of an electron, also in MeV.
 _rest = _particles.electron.mass * _c**2
 _ME = _rest / _MEV
+
 # Hydrogen atoms weigh less than a proton and electron by 13.6 eV, which beta decay counts.
+# `_Q` is how much heavier a neutron is than a proton, in MeV.
 _Q = (_decay.beta_energy(_neutron_atom) + _rest + _levels.energy(1, _hydrogen)) / _MEV
+
+# B, the energy that binds a deuteron, from the masses of the atoms.
 _dalton_energy = _constants.dalton * _c**2
 _B = (_neutron_atom.daltons + _hydrogen.daltons - _deuterium.daltons) * _dalton_energy / _MEV
+
+# The mean rest energy of a nucleon, the neutron's mean life in seconds, hbar in
+# MeV s, and the Planck mass in MeV.
 _NUCLEON = (_particles.neutron.mass + _particles.proton.mass) * _c**2 / 2 / _MEV
 _TAU = _beta.neutron_mean_life / _SECOND
 _HBAR = _constants.reduced_planck / (_MEV * _SECOND)
 _PLANCK_MASS = sqrt(_constants.reduced_planck * _c / _constants.gravitational) * _c**2 / _MEV
+
 # The weak strength, fixed by how fast a free neutron decays (Fermi's rule in `beta_spectrum`).
 _STRENGTH = 1 / (_TAU * _beta.phase_space(_beta.neutron_limit) * _ME**5)
+
+# The largest momentum that the electron of a decay can have, in MeV.
 _MOST = sqrt(_Q**2 - _ME**2)
+
+# 7 pi^4 / 120 is the sum of x^3 / (e^x + 1) over all x: the energy of fermions
+# without mass. Then the units of energy, time, and plain numbers.
 _SEVEN_120 = 7 * pi**4 / 120
 _ENERGY, _TIME, _NONE = _MEV, _SECOND, quantity("1")
 
@@ -59,10 +76,12 @@ def _need_positive(unit, **named):
 
 
 def _is_families(families):
+    """Whether this is a whole number of neutrino families, from 1 up."""
     return isinstance(families, int) and not isinstance(families, bool) and families >= 1
 
 
 def _need_families(families):
+    """Refuse a number of neutrino families that is not a whole number."""
     if not _is_families(families):
         raise ChemError(
             f"the number of neutrino families must be a whole number from 1 up: it is {families!r}"
@@ -70,6 +89,7 @@ def _need_families(families):
 
 
 def _need_cooler_than_start(temperature):
+    """Refuse a temperature below zero, or above where the steps start."""
     _need_positive(_ENERGY, temperature=temperature)
     if not temperature <= _START * _MEV:
         raise ChemError(
@@ -81,27 +101,33 @@ def _need_cooler_than_start(temperature):
 # zeta(3), a constant of mathematics, to 16 digits.
 _ZETA3 = Quantity.bounded(exact("1.2020569031595942"), pi.dimension, exact("1e-15"))
 
+# The share of the mass in helium-4 that is seen, baryons per photon, and how
+# much heavier a neutron is than a proton.
 observed_helium = measured("0.245(3)", _BBN + ", eq. 24.3")
 baryons_per_photon = measured("6.143(190)e-10", _BBN + ", p. 1")
 mass_difference = measured(
     "1.29333236(46) MeV", _PDG + ", listing for n, rpp2024-list-n.pdf, from CODATA 2018"
 )
+
 # Lithium-7 per hydrogen atom: seen in old stars, and what the other abundances lead to.
 lithium_seen = measured("1.6(3)e-10", _BBN + ", eq. 24.4")
 lithium_expected = measured("4.72(70)e-10", _BBN + ", sec. 24.5")
 
 
+# Sums over momentum run from 0 to 24 times the temperature, in 36 steps.
 _STEPS, _REACH = 36, 24
 _SPACING = exact(_REACH) / _STEPS
 _GRID = [i * _SPACING for i in range(_STEPS + 1)]
 
 
 def _simpson(values):
+    """Simpson's rule over the grid of momenta."""
     odd, even = sum(values[1:-1:2]), sum(values[2:-1:2])
     return _SPACING / 3 * (values[0] + values[-1] + 4 * odd + 2 * even)
 
 
 def _fermi(x):
+    """How full a state of fermions is at energy x, in units of temperature."""
     return 1 / (exp(x) + 1)
 
 
@@ -118,9 +144,13 @@ def _plasma(t):
     reverse. What would come out is blocked if it is already there, and this slows the decay too.
     Light and neutrinos have their own heat, so the two directions do not balance exactly later on.
     """
+    # z is the electron's mass in units of the temperature. Each momentum has
+    # its energy, and its state is this full.
     z = _ME / t
     energy = [sqrt(p * p + z * z) for p in _GRID]
     seen = [_fermi(e) for e in energy]
+
+    # The energy of the pairs, and their entropy, summed over momentum.
     share = _simpson([p * p * e * f for p, e, f in zip(_GRID, energy, seen, strict=True)])
     heat = _simpson(
         [
@@ -129,7 +159,12 @@ def _plasma(t):
         ]
     )
     entropy = 3 * heat / (4 * _SEVEN_120)
+
+    # Neutrinos keep their entropy. The pairs gave theirs to the light as they
+    # vanished, so the neutrinos are cooler by the cube root of this.
     neutrinos = t * exp(log((2 + exact("3.5") * entropy) / exact("5.5")) / 3)
+
+    # A neutron and a neutrino become a proton and an electron, or the reverse.
     absorbed, given = [], []
     for u in _GRID:
         out = neutrinos * u + _Q
@@ -137,12 +172,18 @@ def _plasma(t):
         there, met = _fermi(out / t), _fermi(u)
         absorbed.append(often * met * (1 - there))
         given.append(often * there * (1 - met))
+
+    # A neutron and a positron become a proton and an antineutrino, or the
+    # reverse.
     meeting, parting = [], []
     for p, e, f in zip(_GRID, energy, seen, strict=True):
         out = t * e + _Q
         there = _fermi(out / neutrinos)
         meeting.append(p * p * out**2 * f * (1 - there))
         parting.append(p * p * out**2 * there * (1 - f))
+
+    # A neutron decays to a proton, an electron, and an antineutrino, or all
+    # three join.
     decays, joins = [], []
     for u in _GRID:
         # The electron that comes out has any momentum up to the most that the decay can give.
@@ -153,6 +194,8 @@ def _plasma(t):
         decays.append(often * (1 - electrons) * (1 - others))
         joins.append(often * electrons * others)
     part = _MOST / _REACH
+
+    # Neutron to proton by meeting something, and back by every way.
     rate = neutrinos * _simpson(absorbed) + t**3 * _simpson(meeting)
     back = neutrinos * _simpson(given) + t**3 * _simpson(parting) + part * _simpson(joins)
     return (
@@ -166,9 +209,13 @@ def _plasma(t):
 
 def _growth(t, pairs, neutrinos, families):
     """The rate of expansion in 1/s from the energy density, for the numbers of `_plasma`."""
+    # Light counts 2, the pairs 7/2 times their share, and each neutrino family
+    # 7/4, each times its temperature to the fourth.
     density = (
         pi**2 / 30 * ((2 + exact("3.5") * pairs) * t**4 + exact("1.75") * families * neutrinos**4)
     )
+
+    # Friedmann: H = sqrt(8 pi G rho / 3), with G = 1 / (Planck mass)^2.
     return sqrt(8 * pi * density / 3) / (_PLANCK_MASS * _HBAR)
 
 
@@ -225,9 +272,13 @@ def radiation_rate(temperature, families):
     """
     hot = temperature > _rest
     pairs = exact("7/2") if hot else 0
+
+    # The neutrinos' temperature to the fourth, next to that of the light.
     cool = 1 if hot else exp(4 * log(exact("4/11")) / 3)
     count = 2 + pairs + exact("7/4") * families * cool
     t = temperature / _MEV
+
+    # Friedmann: H = sqrt(8 pi^3 g / 90) T^2 / (Planck mass).
     return sqrt(8 * pi**3 * count / 90) * t**2 / (_PLANCK_MASS * _HBAR) / _SECOND
 
 
@@ -273,6 +324,8 @@ def weak_rate(temperature):
     return 4 * _STRENGTH * t**3 * (12 * t**2 + 6 * _Q * t + _Q**2) / _SECOND
 
 
+# The steps in time: from 5 MeV down to 1/20 MeV in 60 steps, each the same
+# factor cooler. The table of them is filled once.
 _START, _FLOOR, _COUNT = 5, exact("1/20"), 60
 _COOLING = exp(-log(_START / _FLOOR) / _COUNT)
 _table = []
@@ -296,19 +349,28 @@ def _march(families, stop):
     average of the two ends.
     """
     nodes = _nodes()
+
+    # It starts in balance at 5 MeV, at the age 1 / (2 H) of a universe of
+    # light.
     t, pairs, neutrinos, *_ = nodes[0]
     share = 1 / (1 + exp(_Q / t))
     seconds = 1 / (2 * _growth(t, pairs, neutrinos, families))
     here = nodes[0]
     for there in [*nodes[1:], None]:
+        # The last step ends at `stop`.
         if there is None or middle(there[0]) < stop:
             there = (stop, *_plasma(stop))
             last = True
         else:
             last = False
         (t1, p1, n1, _, out1, back1), (t2, p2, n2, _, out2, back2) = here, there
+
+        # The time of the step. Neutrinos cool as 1 / size, so it is the log of
+        # their cooling over H, by trapezoids.
         slow = 1 / _growth(t1, p1, n1, families) + 1 / _growth(t2, p2, n2, families)
         seconds += log(n1 / n2) * slow / 2
+
+        # The share moves towards its balance, at the mean of the two rates.
         out, back = (out1 + out2) / 2, (back1 + back2) / 2
         target = back / (out + back)
         share = target + (share - target) * exp(-(out + back) * log(n1 / n2) * slow / 2)
@@ -382,6 +444,7 @@ def photons_above_threshold(temperature, ratio):
 
 
 def _tail(x, ratio):
+    """Photons per baryon above the energy x times kT, for this ratio."""
     return (x * x + 2 * x + 2) * exp(-x) / (2 * _ZETA3 * ratio)
 
 
@@ -392,12 +455,16 @@ def bottleneck_temperature(ratio):
     9% off, as the measured one may be, moves it by 0.4% (82.08 to 82.69 keV).
     """
     _need_positive(_NONE, baryons_per_photon=ratio)
+
+    # x = B / kT is between 10 and 40.
     low, high = exact(10), exact(40)
     if not middle(_tail(high, ratio)) < 1 < middle(_tail(low, ratio)):
         raise ChemError(
             "the baryons per photon must be from 3e-15 to 2e-3, where the search for the "
             f"temperature can reach it: it is {ratio}"
         )
+
+    # Halve the range 40 times.
     for _ in range(40):
         x = (low + high) / 2
         low, high = (x, high) if middle(_tail(x, ratio)) > 1 else (low, x)
@@ -433,9 +500,11 @@ def freeze_out_temperature(families):
     nodes = _nodes()
 
     def margin(node):
+        """How far the weak rate is ahead of the expansion, as a logarithm."""
         t, pairs, neutrinos, rate, *_ = node
         return middle(log(rate / _growth(t, pairs, neutrinos, families)))
 
+    # Between the two nodes where it falls behind, on a line in the logarithms.
     for here, there in pairwise(nodes):
         a, b = margin(here), margin(there)
         if b < 0:
@@ -459,8 +528,12 @@ def deuterium_per_neutron(temperature, ratio, protons):
             f"the share of baryons that are protons must be from 0 to 1: it is {protons}"
         )
     t = temperature / _MEV
+
+    # The room that each nucleon has, and the baryons per volume.
     room = 4 * pi / (_NUCLEON * t)
     baryons = ratio * 2 * _ZETA3 / pi**2 * t**3
+
+    # Spin states, 3 over 2 times 2, and the binding, exp(B / kT).
     return protons * baryons * exact("3/4") * room * sqrt(room) * exp(_B / t)
 
 
@@ -567,6 +640,8 @@ def weak_reactions_hold_the_balance_at_3_megaelectronvolts_and_not_at_0_3():
     """At 3 MeV the steps in time give the Boltzmann factor. At 0.3 MeV they are 15 times over."""
     t = quantity("3 MeV")
     late = quantity("0.3 MeV")
+
+    # How far over the Boltzmann factor the steps are at 0.3 MeV.
     lag = _ratio(late) / exp(-mass_difference / late)
     return (
         balance_of_neutrons_and_protons(_ratio(t), t, 3)
@@ -596,6 +671,8 @@ def deuterium_waits_until_the_photons_are_few():
     """It takes 82 keV, not the 100 keV of the review's rough count, which leaves out the tail."""
     ratio, rough = baryons_per_photon, quantity("0.1 MeV")
     opens = bottleneck_temperature(ratio)
+
+    # The review's rough count, B / ln(1 / ratio), without the tail.
     crude = _B * _MEV / log(1 / ratio)
     return (
         quantity("0.080 MeV") < opens < quantity("0.085 MeV")
@@ -612,6 +689,8 @@ def photons_hold_deuterium_back_until_the_temperature_falls():
     """Balanced deuterium is rare above 0.08 MeV, and would outnumber neutrons by 0.06 MeV."""
     ratio = baryons_per_photon
     cases = [quantity("0.2 MeV"), quantity("0.1 MeV")]
+
+    # A share of protons of 6/7, as when n/p is 1/7.
     low = deuterium_per_neutron(quantity("0.06 MeV"), ratio, exact("6/7"))
     return (
         all(
@@ -667,6 +746,8 @@ def the_helium_share_depends_on_how_long_deuterium_takes_to_build_up():
     ratio = baryons_per_photon
     opens, later = bottleneck_temperature(ratio), quantity("0.070 MeV")
     first, last = (deuterium_per_neutron(t, ratio, exact("6/7")) for t in (opens, later))
+
+    # How much the helium changes between the two.
     gap = 2 * (neutron_share(opens, 3) - neutron_share(later, 3))
     return (
         first < exact("1/100")
@@ -687,6 +768,9 @@ def from_0_1_megaelectronvolts_to_the_bottleneck_neutrons_only_decay():
     """The share falls as `decay` says for a neutron, and the bottleneck is at about 3 minutes."""
     opens = bottleneck_temperature(baryons_per_photon)
     early = quantity("0.1 MeV")
+
+    # The time from 0.1 MeV to the bottleneck, and the share of neutrons that
+    # survive it.
     wait = age_at(opens, 3) - age_at(early, 3)
     left = neutron_share(opens, 3) / neutron_share(early, 3)
     expected = _decay.chance_to_survive(wait, _neutron_atom.half_life)
@@ -698,8 +782,12 @@ def from_0_1_megaelectronvolts_to_the_bottleneck_neutrons_only_decay():
 def this_epoch_is_far_outside_the_range_of_the_expansion_of_today():
     """Distances were a billionth of today's, and the pairs and light are what set the rate."""
     t = bottleneck_temperature(baryons_per_photon)
+
+    # The size of the universe then: today's temperature over that one.
     size = _expansion.background_temperature * _constants.boltzmann / t
     rate = radiation_rate(quantity("3 MeV"), 3)
+
+    # Light, electron pairs, and three neutrino families count as 43/4.
     energy = pi**2 / 30 * exact("43/4") * quantity("3 MeV") ** 4
     energy = energy / (_constants.reduced_planck * _c) ** 3
     return (
@@ -752,9 +840,12 @@ def the_photon_count_above_the_threshold_is_the_tail_of_the_blackbody_curve():
     sides, does not swamp the comparison of the two sums. The 1e-4 is the gap that the 400 steps
     leave, which is about 4e-7 here (400 and 800 steps differ by that), with room.
     """
+    # One baryon per photon, at 0.1 MeV.
     ratio = exact(1)
     temperature = quantity("0.1 MeV")
     x = _B * _MEV / temperature
+
+    # Simpson's rule from x to x + 40, in 400 steps.
     step = exact(40) / 400
     values = [(x + i * step) ** 2 / (exp(x + i * step) - 1) for i in range(401)]
     total = step / 3 * (values[0] + values[-1] + 4 * sum(values[1::2]) + 2 * sum(values[2:-1:2]))

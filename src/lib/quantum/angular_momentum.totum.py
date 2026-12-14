@@ -7,13 +7,17 @@ only one of them can be sharp at a time.
 
 from math import factorial as _factorial
 
+# Other programs this one builds on: matrices, and the spin of one electron.
 _m = use("matrices")
 _spin = use("spin")
+
+# One half, and i, the square root of -1, kept exact.
 _half = exact("1/2")
 _i = amplitude(0, 1)
 
 
 def _check(*numbers):
+    """Refuse any size that is not 0, 1/2, 1, 3/2, and so on."""
     for j in numbers:
         if j < 0 or (2 * j) % 1:
             raise ChemError(f"an angular momentum is 0, 1/2, 1, 3/2, ..., not {j}")
@@ -28,6 +32,8 @@ def directions(j):
 def raising(j):
     """The matrix that adds one unit along the axis, and gives nothing at the top."""
     steps = directions(j)
+
+    # The step from m up to m + 1 has the size sqrt(j (j + 1) - m (m + 1)).
     return _m.Matrix(
         [sqrt(j * (j + 1) - m * (m + 1)) if n == m + 1 else exact(0) for m in steps] for n in steps
     )
@@ -35,6 +41,8 @@ def raising(j):
 
 def components(j):
     """The matrices of the parts along x, y, and z."""
+    # Lowering is raising turned over (its conjugate transpose); x and y are
+    # made from the two.
     up = raising(j) * amplitude(1)
     down = up.dagger
     return (
@@ -85,8 +93,12 @@ def coupling(a, m_a, b, m_b, j, m):
         return exact(0)
 
     def f(x):
+        """The factorial of a whole number that is held as an exact fraction."""
         return _factorial(int(x))
 
+    # Racah's formula: the square root of a product of factorials, times a sum
+    # over k whose terms change sign. Only the terms where every factorial is of
+    # zero or more count.
     size = (2 * j + 1) * f(a + b - j) * f(a - b + j) * f(b - a + j) / f(a + b + j + 1)
     size *= f(j + m) * f(j - m) * f(a - m_a) * f(a + m_a) * f(b - m_b) * f(b + m_b)
     total = exact(0)
@@ -120,14 +132,23 @@ def dot(a, b, j):
 def dipole_allowed(before, after):
     """Whether one photon of the usual kind can join two states, written as (j, m, parity)."""
     (j, m, parity), (j2, m2, parity2) = before, after
+
+    # Parity must flip, m may change by at most 1, j by at most 1, and never
+    # from 0 to 0.
     return parity != parity2 and abs(m - m2) <= 1 and j2 in possible_totals(j, 1) and j + j2 > 0
 
 
+# A few sizes to try the rules on: 1/2, 1, 3/2, and 2.
 _SOME = (_half, exact(1), 3 * _half, exact(2))
 
 
 @theorem
 def every_size_obeys_the_same_rules():
+    """For j of 1/2, 1, 3/2, and 2, the parts obey [x, y] = i z, and the whole
+    is j (j + 1).
+
+    One rule about the parts fixes how big the whole can be, for every size.
+    """
     return all(
         components_turn_into_each_other(components(j)) and whole_is_j_times_j_plus_one(j)
         for j in _SOME
@@ -136,11 +157,15 @@ def every_size_obeys_the_same_rules():
 
 @theorem
 def half_a_unit_gives_the_pauli_matrices():
+    """For spin 1/2 the three parts are half the Pauli matrices, as the
+    electron's spin needs."""
     return all(_m.same(part * 2, s) for part, s in zip(components(_half), _m.pauli, strict=True))
 
 
 @theorem
 def swapping_two_axes_breaks_the_rule():
+    """The rule tells the axes apart: with x and y swapped, it fails, so it is a
+    real test."""
     x, y, z = components(exact(1))
     return not components_turn_into_each_other((y, x, z))
 
@@ -160,6 +185,8 @@ def coupled_states_have_a_definite_total():
     """Check each one against the matrix of the total squared, for 1 and 1/2, and 1 and 1."""
 
     def holds(a, b):
+        """Whether every coupled state of a and b has its own total and its own
+        part along z."""
         whole = combined(a, b)
         squared = total_squared(whole)
         return all(
@@ -209,6 +236,11 @@ def spin_and_orbit_pull_opposite_ways():
 
 @theorem
 def nothing_goes_from_zero_to_zero():
+    """One photon cannot join two states with j = 0, nor two of the same parity.
+
+    It can join j = 0 to j = 1 with opposite parity, the usual way that atoms
+    emit light.
+    """
     zero, one = exact(0), exact(1)
     return dipole_allowed((zero, zero, 1), (one, zero, -1)) and not any(
         dipole_allowed(*case)

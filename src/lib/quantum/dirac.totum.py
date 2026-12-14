@@ -16,6 +16,9 @@ _relativity = use("relativity")
 _constants = use("constants")
 _half = exact("1/2")
 _i = amplitude(0, 1)
+
+# The 2 by 2 identity and zero, as amplitudes: the blocks the 4 by 4 matrices
+# are made of.
 _one, _zero = _m.identity(2) * amplitude(1), _m.identity(2) * amplitude(0)
 
 METRIC = (1, -1, -1, -1)
@@ -28,6 +31,8 @@ def _blocks(a, b, c, d):
     return _m.Matrix(top + [x + y for x, y in zip(c.rows, d.rows, strict=True)])
 
 
+# Time's matrix is diag(1, 1, -1, -1); each in space holds a Pauli matrix off
+# the diagonal.
 gamma = (
     _blocks(_one, _zero, _zero, -_one),
     *(_blocks(_zero, s, -s, _zero) for s in _m.pauli),
@@ -37,10 +42,14 @@ gamma = (
 chirality = gamma[0] @ gamma[1] @ gamma[2] @ gamma[3] * _i
 """Its eigenvalue tells left-handed from right-handed. The weak force acts on left only."""
 
+# The equation in its first form uses beta = gamma_0 and alpha_k = gamma_0
+# gamma_k. The spin is half a Pauli matrix, on the upper and the lower pair
+# alike.
 beta = gamma[0]
 alpha = tuple(gamma[0] @ g for g in gamma[1:])
 spin_parts = tuple(_blocks(s, _zero, _zero, s) / 2 for s in _m.pauli)
 
+# The 4 by 4 identity and zero, to compare matrices with.
 _unit = _m.identity(4) * amplitude(1)
 _nothing = _unit * 0
 
@@ -52,6 +61,8 @@ def clifford_rule(matrices):
     This is what makes the square of the equation give E^2 = p^2 + m^2.
     """
     return all(
+        # The anticommutator of two, ab + ba, is 2 times the sign of their
+        # direction, or zero.
         _m.same(_m.anticommutator(a, b), _unit * (2 * METRIC[j] if j == k else 0))
         for j, a in enumerate(matrices)
         for k, b in enumerate(matrices)
@@ -75,8 +86,12 @@ def electron_state(momentum, mass_, spin):
 
     Its squared size is twice its energy, which is the usual choice.
     """
+    # The energy, from E^2 = p^2 + m^2.
     energy = sqrt(sum(p * p for p in momentum) + mass_ * mass_)
     x, y, z = momentum
+
+    # The upper pair is the spin itself; the lower pair is sigma . p times it,
+    # over E + m.
     up, down = (s * amplitude(1) for s in spin)
     across = amplitude(x, -y), amplitude(x, y)
     low = (up * z + down * across[0], up * across[1] - down * z)
@@ -115,6 +130,7 @@ def _applied(spinor, field, charge_):
     """Apply sigma . (p - q A) to a pair of series in x, y, and z, with a field along z."""
 
     def push(f, i):
+        """The part i of p - q A, applied to one series f."""
         # p is -i times the slope, and A circles the z axis.
         x, y, _ = _PLACE
         potential = (-field * y / 2, field * x / 2, 0 * x)[i]
@@ -127,19 +143,31 @@ def _applied(spinor, field, charge_):
     )
 
 
+# A point at which to expand functions as series in x, y, and z, to the fourth
+# order.
 _PLACE = _calculus.variables(exact("1/2"), exact("-2/3"), exact(1), order=4)
 
 
 @theorem
 def the_matrices_follow_the_rule():
+    """The four matrices obey the Clifford rule; beta with the three alphas does
+    not.
+
+    The rule is what makes them Dirac's, so it must be able to fail.
+    """
     return clifford_rule(gamma) and not clifford_rule((gamma[0], *alpha))
 
 
 @theorem
 def squaring_the_energy_gives_relativity():
     """H^2 = p^2 + m^2, as in `relativity`, whatever the direction."""
+    # Momentum (2, 3, 6) and mass 24 give energy 25, since 4 + 9 + 36 + 576 =
+    # 625 = 25^2.
     momentum, mass_ = (exact(2), exact(3), exact(6)), exact(24)
     h = hamiltonian(momentum, mass_)
+
+    # The same numbers with units, for the law of `relativity`: 25^2 = 24^2 +
+    # 7^2.
     c = _constants.speed_of_light
     kilogram, push = quantity("24 kg"), quantity("7 kg") * c
     return _m.same(h @ h, _unit * (49 + 576)) and _relativity.energy_momentum(
@@ -150,6 +178,8 @@ def squaring_the_energy_gives_relativity():
 @theorem
 def half_the_energies_are_negative():
     """Two states of spin at each of +5 and -5. The negative ones led Dirac to the positron."""
+    # With p = 3 and m = 4, the energies are +5 and -5, two states of spin each.
+    # Count how many levels lie below each mark.
     h = hamiltonian((exact(0), exact(0), exact(3)), exact(4))
     counts = [_m.levels_below(h, exact(e)) for e in ("-5.1", "-4.9", "0.1", "4.9", "5.1")]
     return counts == [0, 2, 2, 2, 4]
@@ -157,6 +187,11 @@ def half_the_energies_are_negative():
 
 @theorem
 def moving_electrons_solve_the_equation():
+    """A free electron with momentum (2, 3, 6) and mass 24 solves the equation
+    at energy 25.
+
+    It does so for spin up, spin down, and a mix, and not at energy 26.
+    """
     momentum, mass_ = (exact(2), exact(3), exact(6)), exact(24)
     states = [electron_state(momentum, mass_, s) for s in ((1, 0), (0, 1), (3, _i * 4))]
     return all(dirac_equation(s, exact(25), momentum, mass_) for s in states) and not (
@@ -181,6 +216,8 @@ def spin_alone_is_not_kept_but_its_part_along_the_motion_is():
     """The spin along z can turn into orbit. The spin along the momentum cannot."""
     momentum = (exact(2), exact(3), exact(6))
     h = hamiltonian(momentum, exact(24))
+
+    # The spin along the momentum: p_x s_x + p_y s_y + p_z s_z.
     along = [s * p for s, p in zip(spin_parts, momentum, strict=True)]
     forward = along[0] + along[1] + along[2]
     return _m.same(_m.commutator(h, forward), _nothing) and not _m.same(
@@ -201,6 +238,12 @@ def the_spin_is_one_half():
 
 @theorem
 def handedness_is_fixed_only_without_mass():
+    """Chirality, left from right, is kept by the energy of a massless particle
+    only.
+
+    It squares to one and anticommutes with every gamma; a mass of 1 mixes left
+    with right.
+    """
     momentum = (exact(2), exact(3), exact(6))
     free, heavy = hamiltonian(momentum, exact(0)), hamiltonian(momentum, exact(1))
     return (
@@ -219,17 +262,23 @@ def the_magnetism_of_the_electron_is_twice_what_its_spin_suggests():
     """
     x, y, z = _PLACE
     field, charge_ = exact(5), exact(-1)
+
+    # Two wave parts of no special form, as series around the point.
     a = x**3 * y + z**2 * x * (2 * _i) + 1
     b = y**3 - x * y * z * _i + x * x
     twice = _applied(_applied((a, b), field, charge_), field, charge_)
 
     def plain(f):
+        """(p - q A)^2 applied to f, the energy of motion without any spin."""
+
         def push(g, i):
+            """The part i of p - q A, applied to g, as in `_applied`."""
             potential = (-field * y / 2, field * x / 2, 0 * x)[i]
             return _calculus.derivative(g, i) * (-_i) - potential * g * charge_
 
         return push(push(f, 0), 0) + push(push(f, 1), 1) + push(push(f, 2), 2)
 
+    # Spin up gains -q B, spin down +q B: the magnet of the spin, with g = 2.
     up = plain(a).value - a.value * (charge_ * field)
     down = plain(b).value + b.value * (charge_ * field)
     return twice[0].value == up and twice[1].value == down
@@ -244,9 +293,13 @@ def the_lowest_state_in_a_strong_pull_solves_the_equation():
     strength, energy = exact("3/5"), exact("4/5")
 
     def holds(at):
+        """Whether the two radial parts solve Dirac's radial equations at the
+        distance `at`."""
         (r,) = _calculus.variables(at)
         large = _calculus.exponential(exact("4/5") * _calculus.logarithm(r) - strength * r)
         small = -large / 3
+
+        # The pull of the nucleus, the strength over the distance.
         pull = -strength / at
         slopes = (_calculus.derivative(large, 0).value, _calculus.derivative(small, 0).value)
         return agrees(slopes[0], large.value / at + (energy + 1 - pull) * small.value) and agrees(
@@ -261,9 +314,12 @@ def the_lowest_state_in_a_strong_pull_solves_the_equation():
 @theorem
 def weak_pulls_give_back_the_levels_of_schrodinger():
     """The first correction is -(strength^2 / 2 n^2) (1 + strength^2 / n^2 (n / (j+1/2) - 3/4))."""
+    # The fine-structure constant, close to 1/137.
     s = exact("1/137")
 
     def close(n, j):
+        """Whether the level (n, j) agrees with the formula to within the sixth
+        power."""
         fine = s**2 / n**2 * (n / (j + _half) - exact("3/4"))
         return abs(bound_energy(n, j, s) - 1 + s**2 / (2 * n**2) * (1 + fine)) < s**6
 
@@ -286,8 +342,11 @@ def slow_electrons_obey_the_equation_of_schrodinger():
     schrodinger, p = use("schrodinger"), exact("1/100")
 
     def shape(x):
+        """A slow wave, sin(p x)."""
         return _calculus.sine(p * x)
 
+    # Schrodinger's energy, p^2 / 2, against the energy of relativity without
+    # its m c^2.
     slow = schrodinger.energy_here(shape(*_calculus.variables(exact(1))), 0)
     whole = sqrt(1 + p**2) - 1
     return agrees(slow, p**2 / 2) and 0 < slow - whole < p**4

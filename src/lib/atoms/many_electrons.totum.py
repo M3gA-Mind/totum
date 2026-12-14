@@ -23,8 +23,11 @@ _shells = use("shells")
 _trends = use("periodic_trends")
 _two = use("two_electrons")
 _variation = use("variation")
+
+# Numbers are kept as whole numbers of steps of 2^-128, as `variation` does.
 _BITS, _ONE = _variation.BITS, _variation.ONE
 
+# The unit of energy, about 27.2 eV, as in `two_electrons`.
 hartree = _two.hartree
 
 # An orbital is a mixture of functions r^(n-1) e^(-k r). Each row has the best energy known for
@@ -126,6 +129,8 @@ def best_known(atom):
 
 def functions(atom):
     """The functions for each l, as pairs of n and k in steps of 1 / 10000."""
+    # Each part reads as "2p:5.7416,2.6341", the subshell and then its
+    # values of k.
     found = {}
     for part in _FUNCTIONS[atom].split()[1:]:
         name, values = part.split(":")
@@ -142,6 +147,8 @@ def direction_share(first, second, k):
     """
     (a, m), (b, n) = first, second
     q = m - n
+
+    # The rules of angular momentum: without them the integral is zero.
     if abs(q) > k or (a + b + k) % 2 or not abs(a - b) <= k <= a + b:
         return exact(0), 1
     # The integral over the cosine x of (1 - x^2)^p times the three polynomials.
@@ -151,16 +158,25 @@ def direction_share(first, second, k):
         product = _multiplied(product, _legendre(angular, abs(part)))
     for _ in range(p):
         product = _multiplied(product, [1, 0, -1])
+
+    # The integral of each even power x^i from -1 to 1 is 2 / (i + 1); odd
+    # powers give nothing.
     area = sum(2 * x / (i + 1) for i, x in enumerate(product) if i % 2 == 0)
+
+    # The sizes that make each harmonic have size 1.
     size = exact(1)
     for angular, part in ((a, m), (b, n), (k, q)):
         size *= exact(_factorial(angular - abs(part))) / _factorial(angular + abs(part))
+
+    # Each harmonic with a positive m carries a sign of (-1)^m.
     flips = sum(part for part in (m, n, q) if part > 0)
     sign = -1 if (area < 0) != (flips % 2 == 1) else 1
     return size * area**2 * (2 * a + 1) * (2 * b + 1) / 4, sign
 
 
 def _multiplied(p, q):
+    """The product of two polynomials, each a list of its numbers, lowest power
+    first."""
     out = [exact(0)] * (len(p) + len(q) - 1)
     for i, x in enumerate(p):
         for j, y in enumerate(q):
@@ -199,6 +215,9 @@ class Tables:
             ]
             for a, members in basis.items()
         }  # In steps of 10^-40.
+
+        # The energy and the overlap of each two functions of one l, for one
+        # electron alone.
         self.h, self.s = {}, {}
         for a, members in basis.items():
             rows = [
@@ -207,6 +226,9 @@ class Tables:
             ]
             self.h[a] = [[x for x, _ in row] for row in rows]
             self.s[a] = [[x for _, x in row] for row in rows]
+
+        # Integrals that push two electrons apart, made only when they are first
+        # asked for.
         self._pairs = {}
         self._known = {}
 
@@ -216,12 +238,17 @@ class Tables:
         k, q = exact(k) / 10000, exact(q) / 10000
 
         def area(power):
+            """The integral of r^power e^(-(k + q) r), over r from 0 on."""
             return exact(_factorial(power)) / (k + q) ** (power + 1)
 
+        # The kinetic energy, half the product of the two slopes, with the
+        # l (l + 1) / r^2 of the orbit; then the pull of the nucleus, -Z / r.
         motion = (n * m + a * (a + 1)) * area(n + m - 2) - (n * q + m * k) * area(n + m - 1)
         motion = (motion + k * q * area(n + m)) / 2
         size = exact(self.scale[a][i] * self.scale[a][j]) / 10**80
         values = (motion - protons * area(n + m - 1)) * size, area(n + m) * size
+
+        # Round once, to whole steps of 2^-128.
         return tuple(round(x * _ONE) for x in values)
 
     def push(self, k, a, b, c, d):
@@ -236,6 +263,8 @@ class Tables:
         return self._known[key]
 
     def _pair(self, a, b):
+        """The product of each function of l = a with each of l = b, with their
+        scales."""
         return [
             (n + m, k + q, x * y)
             for (n, k), x in zip(self.basis[a], self.scale[a], strict=True)
@@ -243,9 +272,17 @@ class Tables:
         ]
 
     def _push(self, k, first, second):
+        """The push between two products of functions, through the pattern of
+        order k.
+
+        It goes as r^k / R^(k + 1), with r the nearer and R the farther of the
+        two electrons.
+        """
         (p, a, size), (q, b, other) = first, second
         key = (k, p, a, q, b)
         if key not in self._pairs:
+            # Split the space in two: the first electron farther out, or the
+            # second.
             both = 10000 ** (p + q + 1)
             self._pairs[key] = [
                 _nested(p - k - 1, a, q + k, b),
@@ -269,6 +306,7 @@ def _nested(a, fast, b, slow):
     return top, fast ** (a + 1) * both ** (a + b + 1)
 
 
+# The tables made so far, for each nucleus and set of functions.
 _known_tables = {}
 
 
@@ -297,6 +335,8 @@ def seats(filled, places=None):
     """
     groups = []
     for (n, a), number in sorted(filled.items()):
+        # Up spins take the directions first, from the highest m; down spins
+        # follow when all directions have one.
         directions = list(range(a, -a - 1, -1))
         up, down = directions[:number], directions[: max(0, number - len(directions))]
         if places and (n, a) in places:
@@ -314,6 +354,9 @@ def links(one, other):
     """
     a, b = one.angular, other.angular
     push, exchange = {}, {}
+
+    # The push of the average cloud of each group on the other. Only even orders
+    # survive.
     for k in range(0, 2 * min(a, b) + 1, 2):
         total = exact(0)
         for m in one.parts:
@@ -324,6 +367,9 @@ def links(one, other):
                 total += sign * sign2 * _root(x) * _root(y)
         if total:
             push[k] = total
+
+    # Electrons with equal spins also swap places, which takes some of the push
+    # away (exchange).
     if one.spin == other.spin:
         for k in range(abs(a - b), a + b + 1, 2):
             total = sum(
@@ -335,6 +381,7 @@ def links(one, other):
 
 
 def _root(x):
+    """The square root of a fraction that is the square of another one."""
     top, below = _isqrt(x.numerator), _isqrt(x.denominator)
     if top**2 != x.numerator or below**2 != x.denominator:
         raise ChemError("this should have been a square")
@@ -363,11 +410,17 @@ class State:
         kinds = {i: feels.index(feel) for i, feel in enumerate(feels)}
         fields = {i: tables.h[groups[i].angular] for i in kinds.values()}
         before = None
+
+        # Find the orbitals in the present fields, then the fields that those
+        # orbitals make.
         for turn in range(rounds):
             kept = {i: _variation.states(f, tables.s[groups[i].angular]) for i, f in fields.items()}
             for i, g in enumerate(groups):
                 self.levels[i], g.shape = kept[kinds[i]][g.n - g.angular - 1]
             new = {i: self._field(groups[i].angular, feels[i]) for i in fields}
+
+            # Mix each new field with the old one, so that the search does not
+            # swing back and forth.
             if turn > 0:
                 new = {i: mixed(table, fields[i]) for i, table in new.items()}
             fields = new
@@ -394,6 +447,9 @@ class State:
     def _field(self, a, shares):
         """The energy of one electron with this l among all others, between its functions."""
         tables, clouds = self.tables, {}
+
+        # The cloud of each other group, in its functions, weighted by how
+        # strongly it is felt.
         for way, b, k, j, share in shares[1:]:
             shape = self.groups[j].shape
             wide, share = range(len(shape)), round(share * _ONE)
@@ -402,10 +458,16 @@ class State:
                 part = shape[p] * share >> _BITS
                 for q in wide:
                     cloud[p][q] += part * shape[q] >> _BITS
+
+        # Start from one electron alone with the nucleus, then add the push of
+        # every cloud.
         field = [list(row) for row in tables.h[a]]
         size = range(len(field))
         for (way, b, k), cloud in clouds.items():
             wide = len(cloud)
+
+            # The plain push of a cloud, or, for equal spins, the exchange that
+            # takes some away.
             if way == 0:
                 table, flat = tables.push(k, a, a, b, b), [x for row in cloud for x in row]
                 for p in size:
@@ -443,13 +505,20 @@ class State:
         """The energy of the state, with a bound that counts every rounding."""
         shapes, tables = self._orbitals(), self.tables
         total = exact(0)
+
+        # The energy of each electron alone with the nucleus.
         for g, shape in zip(self.groups, shapes, strict=True):
             alone = _squeezed(tables.h[g.angular], _variation.products(shape, shape), len(shape))
             total = total + alone * len(g.parts)
+
+        # Then the push between each two groups, counted once, less the exchange
+        # for equal spins.
         for (i, j), (push, exchange) in self.links.items():
             if j > i:
                 continue
             a, b = self.groups[i].angular, self.groups[j].angular
+
+            # Within one group each pair is met twice, so it counts half.
             times = exact("1/2") if i == j else exact(1)
             for k, share in push.items():
                 one, two = (
@@ -476,10 +545,14 @@ def mixed(new, old):
 
 
 def _squeezed(table, both, size):
+    """The energy of one orbital with this table, from `both`, its numbers times
+    each other."""
     flat = [x for row in table for x in row]
     return _variation.between([flat], [(_ONE, 0)], both)
 
 
+# The states found so far, for each atom, configuration, and choice of
+# directions.
 _made = {}
 
 
@@ -489,6 +562,9 @@ def lowest(atom, filled=None, places=None):
     key = (str(atom), tuple(sorted(filled.items())), repr(places))
     if key not in _made:
         basis = functions(atom)
+
+        # The table lists no d functions for this atom; four, spread from
+        # k = 0.3 to 3, are added.
         if any(angular == 2 for _, angular in filled) and 2 not in basis:
             basis[2] = [(3, k) for k in (3000, 6000, 12000, 30000)]
         _made[key] = State(_isotopes.atomic_number(atom), basis, filled, places)
@@ -505,6 +581,9 @@ def without(filled, n, angular):
 def ionization_energy(atom):
     """The energy to take out the outermost electron: two whole calculations, subtracted."""
     filled = _shells.configuration(atom)
+
+    # Take out an electron from the last subshell, by (n, l), and compare the
+    # two energies.
     return (lowest(atom, without(filled, *max(filled))).energy - lowest(atom).energy) * hartree
 
 
@@ -526,6 +605,7 @@ def open_shells_gain_a_little_from_freedom():
 
     The energy can then only go down, and it does, by less than 5 thousandths of a hartree.
     """
+    # How far below the table's energy each of these atoms comes out.
     gains = [best_known(a) - lowest(a).energy for a in (Li, B, C, N, O, F)]
     return all(0 < gain < exact("0.005") for gain in gains)
 
@@ -534,7 +614,11 @@ def open_shells_gain_a_little_from_freedom():
 def one_electron_gives_hydrogen_back():
     """With e^(-r) among the functions the search finds -1/2, which `schrodinger` proves exact."""
     equation = use("schrodinger")
+
+    # Hydrogen, from three functions: e^(-r), e^(-2r), and r e^(-1.5 r).
     found = State(1, {0: [(1, 10000), (1, 20000), (2, 15000)]}, {(1, 0): 1}).energy
+
+    # Two points at which to check that the exact state solves the equation.
     at = [(exact(1), exact(2), exact(2)), (exact(2), exact(3), exact(6))]
     wave = equation.hydrogen_wave(1, 0, lambda x, y, z: 1)
     return abs(found + exact("1/2")) < exact("1e-20") and equation.stationary(
@@ -571,6 +655,7 @@ def equal_spins_lie_lowest():
 
     Measured: 1.26 eV (NIST). Equal spins keep the two electrons apart, so they push less.
     """
+    # Both 2p electrons of carbon in the orbital with m = 1, one with each spin.
     paired = lowest(C, places={(2, 1): ([1], [1])})
     step = (paired.energy - lowest(C).energy) * hartree
     return quantity("1.5 eV") < step < quantity("1.7 eV")
@@ -582,6 +667,7 @@ def potassium_starts_a_new_row():
 
     In hydrogen, 3d lies lower. But an s electron dives through the others to the nucleus.
     """
+    # Potassium with its last electron moved from 4s to 3d.
     other = without(_shells.configuration(K), 4, 0) | {(3, 2): 1}
     step = (lowest(K, other).energy - lowest(K).energy) * hartree
     return (4, 0) in _shells.configuration(K) and quantity("2.3 eV") < step < quantity("2.6 eV")
@@ -590,6 +676,8 @@ def potassium_starts_a_new_row():
 @theorem
 def chromium_breaks_the_filling_rule_for_a_reason():
     """Six equal spins in 3d and 4s beat the two pairs of the rule, by 1.2 eV (measured: 0.96)."""
+    # The configuration that the filling rule predicts for chromium, with its 24
+    # protons.
     rule = _shells.filling_order(24)
     step = (lowest(Cr, rule).energy - lowest(Cr).energy) * hartree
     return rule != _shells.configuration(Cr) and quantity("1.1 eV") < step < quantity("1.3 eV")
@@ -598,9 +686,12 @@ def chromium_breaks_the_filling_rule_for_a_reason():
 @theorem
 def directions_combine_as_angular_momenta_do():
     """The shares used here are squares of the couplings in `angular_momentum`."""
+    # Pairs of (l, m), and the order k of the pattern between them.
     cases = [((1, 1), (1, 0), 2), ((1, 1), (0, 0), 1), ((2, 1), (1, -1), 3), ((2, 2), (2, 0), 4)]
 
     def coupled(one, other, k):
+        """The share for these two directions, from the couplings of
+        `angular_momentum`."""
         (a, m), (b, n) = one, other
         couple = _angular.coupling
         flat = couple(exact(b), exact(0), exact(k), exact(0), exact(a), exact(0))

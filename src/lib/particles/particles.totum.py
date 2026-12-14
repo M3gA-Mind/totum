@@ -12,11 +12,20 @@ from itertools import pairwise as _pairwise
 
 _constants = use("constants")
 _c = _constants.speed_of_light
+
+# Where the measured numbers below come from: CODATA for the electron, muon,
+# proton, and neutron masses, and the Particle Data Group for the rest.
 _CODATA = "CODATA 2022, https://physics.nist.gov/cuu/Constants"
 _PDG = "Particle Data Group 2025, https://pdg.lbl.gov/2025/mcdata/mass_width_2025.txt"
 
 
 def _particle(name, mass_, charge_, spin, width=None, **numbers):
+    """A particle with these properties, and
+    zero for each conserved number not given.
+
+    A width, the spread of its mass in energy,
+    becomes a lifetime: hbar divided by the width.
+    """
     known = {"baryon_number": 0, "electron_number": 0, "muon_number": 0, "tau_number": 0}
     known |= numbers
     if width is not None:
@@ -25,13 +34,20 @@ def _particle(name, mass_, charge_, spin, width=None, **numbers):
 
 
 def _pdg(energy):
+    """A mass that the Particle Data Group gives
+    as an energy, turned into a mass by E = m c^2.
+    """
     return measured(energy, _PDG) / _c**2
 
 
+# Spins come in halves, and quark charges in thirds of the elementary charge.
 _half, _third = exact("1/2"), exact("1/3")
 _massless = quantity("0 kg")
 
 # Leptons.
+# Leptons are the particles that the strong force does
+# not touch. The two numbers after each charge and spin
+# are its mass and, for one that decays, its width.
 electron = _particle(
     "electron", measured("9.1093837139(28)e-31 kg", _CODATA), -1, _half, electron_number=1
 )
@@ -53,6 +69,8 @@ muon_neutrino = _particle("muon neutrino", _neutrino_mass, 0, _half, muon_number
 tau_neutrino = _particle("tau neutrino", _neutrino_mass, 0, _half, tau_number=1)
 
 # Quarks.
+# Each quark has a third of a baryon number,
+# so three make a proton or a neutron.
 up = _particle("up quark", _pdg("2.16(7) MeV"), 2 * _third, _half, baryon_number=_third)
 down = _particle("down quark", _pdg("4.70(7) MeV"), -_third, _half, baryon_number=_third)
 strange = _particle("strange quark", _pdg("93.5(8) MeV"), -_third, _half, baryon_number=_third)
@@ -63,6 +81,8 @@ top = _particle(
 )
 
 # Force carriers and the Higgs boson.
+# The photon and gluon have no mass. The W and
+# Z bosons carry the weak force and decay.
 photon = _particle("photon", _massless, 0, 1)
 gluon = _particle("gluon", _massless, 0, 1)
 w_boson = _particle("W boson", _pdg("80.369(13) GeV"), 1, 1, "2.14(5) GeV")
@@ -72,10 +92,13 @@ higgs = _particle("Higgs boson", _pdg("125.20(11) GeV"), 0, 0)
 
 def antiparticle(particle):
     """The antiparticle: the same mass, spin, and lifetime, with every charge reversed."""
+    # Every charge-like number changes sign. Mass and spin do not.
     reversed_ = {"charge", "baryon_number", "electron_number", "muon_number", "tau_number"}
     properties = {
         key: -value if key in reversed_ else value for key, value in particle.properties.items()
     }
+
+    # A hadron's antiparticle is made of the antiquarks of its quarks.
     if "quarks" in properties:
         properties["quarks"] = tuple(antiparticle(quark) for quark in particle.quarks)
     name = particle.name
@@ -83,17 +106,24 @@ def antiparticle(particle):
     return thing(name, **properties)
 
 
+# The positron, the antiparticle of the electron, with charge +1.
 positron = antiparticle(electron)
 
 
 def _hadron(name, mass_, charge_, spin, quarks, width=None):
+    """A particle made of quarks: three make
+    a baryon, and a quark and an antiquark a meson.
+    """
     baryon_number = 1 if len(quarks) == 3 else 0
     made_of = {"quarks": quarks, "baryon_number": baryon_number}
     return _particle(name, mass_, charge_, spin, width, **made_of)
 
 
+# The antiquarks that the mesons below are made of.
 _anti_up, _anti_down, _anti_strange = (antiparticle(q) for q in (up, down, strange))
 
+# Hadrons: the proton is stable, and each other
+# one has a measured width, and so a lifetime.
 proton = _hadron("proton", measured("1.67262192595(52)e-27 kg", _CODATA), 1, _half, (up, up, down))
 neutron = _hadron(
     "neutron",
@@ -112,6 +142,7 @@ omega_baryon = _hadron(
 charged_pion = _hadron(
     "charged pion", _pdg("139.57039(18) MeV"), 1, 0, (up, _anti_down), "2.5284(5)e-17 GeV"
 )
+
 # A mixture of up with anti-up and down with anti-down; either pair gives its numbers.
 neutral_pion = _hadron(
     "neutral pion", _pdg("134.9768(5) MeV"), 0, 0, (up, _anti_up), "7.81(12)e-9 GeV"
@@ -120,6 +151,7 @@ charged_kaon = _hadron(
     "charged kaon", _pdg("493.677(15) MeV"), 1, 0, (up, _anti_strange), "5.317(9)e-17 GeV"
 )
 
+# Every hadron in this program, for the theorems below to look at.
 hadrons = (
     proton,
     neutron,
@@ -145,6 +177,9 @@ def quarks_give_a_hadron_its_baryon_number(hadron):
 
 @theorem
 def every_hadron_matches_its_quarks():
+    """Each hadron here, and each antihadron, has
+    the charge and baryon number of its quarks.
+    """
     return all(
         quarks_give_a_hadron_its_charge(h) and quarks_give_a_hadron_its_baryon_number(h)
         for h in (*hadrons, *(antiparticle(h) for h in hadrons))
@@ -153,6 +188,9 @@ def every_hadron_matches_its_quarks():
 
 @theorem
 def atoms_are_neutral():
+    """A proton and an electron have equal and
+    opposite charges, so a hydrogen atom is neutral.
+    """
     return proton.charge + electron.charge == 0
 
 
@@ -170,16 +208,25 @@ def most_of_a_protons_mass_is_not_in_its_quarks():
 
 @theorem
 def a_muon_lives_about_2_2_microseconds():
+    """The lifetime that follows from the muon's
+    measured width is 2.197 microseconds.
+    """
     return abs(muon.lifetime - quantity("2.197 us")) < quantity("0.001 us")
 
 
 @theorem
 def a_free_neutron_lives_about_a_quarter_of_an_hour():
+    """A neutron outside a nucleus decays, on
+    average after 878 seconds, within 2 seconds.
+    """
     return abs(neutron.lifetime - quantity("878 s")) < quantity("2 s")
 
 
 @theorem
 def an_antiparticle_of_an_antiparticle_is_the_particle():
+    """Reversing every charge twice gives back
+    the electron, and the positron has charge +1.
+    """
     return antiparticle(positron).charge == electron.charge and positron.charge == 1
 
 

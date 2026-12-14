@@ -22,6 +22,9 @@ jupiter = thing("Jupiter", pull=quantity("1.2668653e17 m^3 s^-2"), radius=quanti
 
 
 def _path(name, half_length, eccentricity):
+    """A named orbit, from its half length and its eccentricity: 0 for a circle,
+    near 1 if long.
+    """
     return thing(name, half_length=quantity(half_length), eccentricity=exact(eccentricity))
 
 
@@ -38,6 +41,11 @@ neptune_orbit = _path("orbit of Neptune", "30.06992276 au", "0.00859048")
 
 
 def _weak(pull, distance):
+    """Whether gravity is weak at this distance: over 1000 times pull / c^2.
+
+    Pull / c^2 is half the radius of a black hole of that mass, so this keeps
+    far away from one.
+    """
     return pull * 1000 < distance * _c**2
 
 
@@ -87,14 +95,24 @@ def follow_past(pair, both, parts):
     """
 
     def pace(now):
+        """How long the next step is: sqrt(r^3 / pull), the time scale of an
+        orbit this size.
+        """
+        # The step needs no error bound: it is only chosen, so its middle is
+        # taken.
         square = sum((a - b) ** 2 for a, b in zip(now[0].place, now[1].place, strict=True))
         return middle(sqrt(square * sqrt(square) / both)) / parts
 
+    # The time since the start.
     passed = 0
+
     # A circle takes pi times `parts`, and an eccentricity of 0.99 not quite twice as many.
     for count, (step, now) in enumerate(_bodies.follow_closely(pair, _bodies.gravity(1), pace)):
         passed = step + passed if count else step
         yield step, passed, now
+
+        # Half an orbit is done once the second body has crossed back over the
+        # long axis.
         if now[1].place[1] - now[0].place[1] < 0 * now[0].place[1]:
             return
         if count > 20 * parts:
@@ -104,16 +122,26 @@ def follow_past(pair, both, parts):
 def _follow_two_bodies(half_length, eccentricity, pull_a, pull_b):
     """Let two bodies pull on each other, step by step, and time them from closest to furthest."""
     both = pull_a + pull_b
+
+    # Start at the closest point, where the distance is the half length times 1
+    # - e.
     near = half_length * (1 - eccentricity)
     still = 0 * orbit_speed(near, half_length, both)
+
     # Weighing each body by its own pull makes the gravitational constant 1.
     pair = [
         _bodies.body(pull_a, (0 * near, 0 * near), (still, still)),
         _bodies.body(pull_b, (near, 0 * near), (still, orbit_speed(near, half_length, both))),
     ]
+
+    # Only the last step matters: the time it ended, and where both bodies were.
     *_, (_, passed, (one, other)) = follow_past(pair, both, 300)
+
     # It crossed the line through both ends of the ellipse during the last step.
     over = (other.place[1] - one.place[1]) / (other.velocity[1] - one.velocity[1])
+
+    # Back up to that crossing. Closest to furthest is half an orbit, so double
+    # it.
     return 2 * (passed - over)
 
 
@@ -122,12 +150,16 @@ def _closed_and_weak(half_length, eccentricity, pull_a, pull_b):
     return 0 <= eccentricity <= exact("0.9") and _weak(pull_a + pull_b, half_length)
 
 
+# A body so light that it hardly pulls back: Kepler's own case.
 _light = quantity("1 m^3 s^-2")
 
 
 @reduction(
     of=_follow_two_bodies,
     when=_closed_and_weak,
+    # Earth around the Sun; Mercury, almost without pull; two equal suns; the
+    # Moon around Earth, with about 1/81 of its mass; and an orbit stretched as
+    # far as the range allows.
     tried=[
         (earth_orbit.half_length, earth_orbit.eccentricity, sun.pull, earth.pull),
         (mercury_orbit.half_length, mercury_orbit.eccentricity, sun.pull, _light),
@@ -153,18 +185,25 @@ def escape_speed(pull, distance):
 
 @theorem
 def a_year_is_about_365_and_a_quarter_days():
+    """Kepler's period for Earth's orbit is the year measured against the stars,
+    365.256 days.
+    """
     year = orbit_period(earth_orbit.half_length, sun.pull)
     return abs(year - quantity("365.256 day")) < quantity("0.005 day")
 
 
 @theorem
 def mercury_goes_round_in_88_days():
+    """Mercury, the closest planet to the Sun, goes round in about 88 days."""
     period = orbit_period(mercury_orbit.half_length, sun.pull)
     return abs(period - quantity("87.97 day")) < quantity("0.01 day")
 
 
 @theorem
 def the_period_obeys_kepler():
+    """The period of Mars, worked out from its orbit, fits Kepler's
+    third law.
+    """
     size = mars_orbit.half_length
     return kepler_third(orbit_period(size, sun.pull), size, sun.pull)
 
@@ -181,11 +220,17 @@ def two_equal_stars_circle_faster_than_kepler_said():
 
 @theorem
 def a_body_that_leaves_for_good_has_no_period():
+    """An eccentricity of 1 is not a closed orbit: the body escapes, and the
+    reduction refuses.
+    """
     return not two_body_period.applies(quantity("1 au"), exact(1), sun.pull, earth.pull)
 
 
 @theorem
 def mercury_sweeps_equal_areas():
+    """At Mercury's closest and furthest points, distance times speed is the
+    same.
+    """
     size = mercury_orbit.half_length
     near, far = distance_at(mercury_orbit, 0), distance_at(mercury_orbit, pi)
     return equal_areas(
@@ -195,18 +240,30 @@ def mercury_sweeps_equal_areas():
 
 @theorem
 def leaving_earth_takes_about_11_2_kilometres_per_second():
+    """From Earth's surface, without air, about 11.2 km/s is enough to leave it
+    for good.
+    """
     speed = escape_speed(earth.pull, earth.radius)
     return abs(speed - quantity("11.18 km/s")) < quantity("0.01 km/s")
 
 
 @theorem
 def kepler_does_not_cover_orbits_beside_a_black_hole():
+    """An orbit only ten times pull / c^2 in size, near a black hole, is out of
+    Kepler's range.
+    """
     size = 10 * sun.pull / _c**2
     return not kepler_third.applies(orbit_period(size, sun.pull), size, sun.pull)
 
 
 @theorem
 def the_ellipse_has_the_right_ends():
+    """The ellipse of Mercury is closest at a(1 - e), and its two ends add up to
+    2a.
+
+    Here a is the half length and e the eccentricity. At a right angle it is in
+    between.
+    """
     path = mercury_orbit
     near, far = distance_at(path, 0 * pi), distance_at(path, pi)
     return (

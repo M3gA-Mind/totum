@@ -1,6 +1,9 @@
 """Electric circuits: voltage, current, resistance, and capacitance."""
 
 _constants = use("constants")
+
+# The speed of light sets when a circuit counts as small, and the vacuum
+# permittivity sets how much charge a capacitor holds.
 _c, _eps = _constants.speed_of_light, _constants.vacuum_permittivity
 _electromagnetism = use("electromagnetism")
 
@@ -67,6 +70,9 @@ def discharging(start_voltage, resistance, capacitance, time):
     return start_voltage * exp(-time / (resistance * capacitance))
 
 
+# A circuit on a desk, a metre across, run at 50 Hz, the frequency of mains
+# power in many countries. Its waves are 6000 km long, so Kirchhoff's rules
+# hold on it.
 _desk, _mains = quantity("1 m"), quantity("50 Hz")
 
 
@@ -75,12 +81,20 @@ def a_divider_shares_its_voltage():
     """Two resistors in series across 12 V, carrying the same current."""
     first, second, supply = quantity("100 ohm"), quantity("200 ohm"), quantity("12 V")
     current = supply / in_series(first, second)
+
+    # Round the loop, the supply raises the voltage by 12 V and each resistor
+    # lowers it.
     drops = [supply, -current * first, -current * second]
     return ohm(quantity("4 V"), current, first) and voltages_balance(_desk, _mains, drops)
 
 
 @theorem
 def side_by_side_resistors_split_the_current():
+    """Resistors of 3 and 6 ohms side by side act as one of 2 ohms.
+
+    Each takes the full 6 V, so 2 A and 1 A flow through them. Their currents
+    add up to the 3 A from the supply.
+    """
     first, second, supply = quantity("3 ohm"), quantity("6 ohm"), quantity("6 V")
     total = supply / in_parallel(first, second)
     return total == quantity("3 A") and currents_balance(
@@ -90,6 +104,10 @@ def side_by_side_resistors_split_the_current():
 
 @theorem
 def resistors_spend_exactly_what_the_supply_gives():
+    """Two resistors in series turn into heat the 20 W the supply gives out.
+
+    Energy is conserved: no power is lost or made inside the circuit.
+    """
     current, supply = quantity("2 A"), quantity("10 V")
     parts = [quantity("1 ohm"), quantity("4 ohm")]
     spent = sum(power(current * r, current) for r in parts)
@@ -107,9 +125,17 @@ def radio_waves_need_more_than_circuit_rules():
 def a_capacitor_follows_from_gauss():
     """The field between the plates follows from the charge, and the energy from the field."""
     area, gap, voltage = quantity("1 cm^2"), quantity("0.1 mm"), quantity("10 V")
+
+    # Plates of 1 cm^2, 0.1 mm apart, at 10 V. The field between them is the
+    # voltage over the gap.
     capacitance, between = plate_capacitance(area, gap), voltage / gap
+
+    # The energy that the field holds is its energy per volume times the volume
+    # between the plates.
     held = _electromagnetism.energy_density(between, quantity("0 T")) * area * gap
     return (
+        # Gauss: the flux of the field, field times area, is the charge on a
+        # plate, C V, over eps.
         _electromagnetism.gauss_law(between * area, capacitance * voltage)
         and agrees(held, stored_energy(capacitance, voltage))
         and quantity("8.85 pF") < capacitance < quantity("8.86 pF")
@@ -118,5 +144,10 @@ def a_capacitor_follows_from_gauss():
 
 @theorem
 def a_capacitor_is_almost_empty_after_five_time_constants():
+    """A capacitor that empties through a resistor keeps under 1% after 5 RC.
+
+    RC, the resistance times the capacitance, is the time constant: here 1 ms.
+    After five of them the voltage has fallen by a factor of e^5, about 148.
+    """
     left = discharging(quantity("5 V"), quantity("1 kohm"), quantity("1 uF"), quantity("5 ms"))
     return left < quantity("5 V") / 100

@@ -16,10 +16,14 @@ These are energies at stated concentrations. In a cell the concentrations differ
 place and from moment to moment, and a pathway that falls here may not in every cell.
 """
 
+# The molecules of metabolism, the steps that join them, and the Gibbs energy of
+# a reaction.
 _m = use("metabolites")
 _pathways = use("pathways")
 _thermodynamics = use("thermodynamics")
 
+# Where the energies come from, and the temperature that they are given at: 25
+# degrees Celsius.
 _EQUILIBRATOR = "eQuilibrator 3, pH 7.5, pMg 3, I = 0.25 M, 298.15 K"
 room = quantity("298.15 K")
 
@@ -41,6 +45,7 @@ glycolysis_without_atp = measured("-151.6(33) kJ/mol", _EQUILIBRATOR)
 burning_glucose = measured("-2927.8(495) kJ/mol", _EQUILIBRATOR + ", O2 and CO2 dissolved")
 """Glucose + 6 O2 -> 6 CO2 + 6 H2O, with oxygen and carbon dioxide dissolved in water, at 1 M."""
 
+# No change in Gibbs energy, per mole.
 _nothing = quantity("0 kJ/mol")
 
 
@@ -81,6 +86,8 @@ def a_millimolar_cell_is_mass_action():
     eQuilibrator gives both numbers, so this does not test it against anything else. It checks
     that the concentrations are read as eQuilibrator means them, and that mass action here agrees.
     """
+    # ADP and phosphate made, over ATP used up, each at a thousandth of 1 M.
+    # Water does not count.
     millimolar = exact("1/1000")
     quotient = millimolar * millimolar / millimolar
     return agrees(at_concentrations(atp_split, quotient), atp_split_at_millimolar)
@@ -90,6 +97,8 @@ def a_millimolar_cell_is_mass_action():
 def glycolysis_still_runs_after_making_atp():
     """Making 2 ATP climbs, but breaking down the glucose falls further, so the whole runs."""
     return (
+        # Two ATP are made, the whole still falls, and the fall without them
+        # pays for both.
         _pathways.made(_m.atp, _pathways.glycolysis) == 2
         and runs_downhill(glycolysis_with_atp)
         and 2 * -atp_split < -glycolysis_without_atp

@@ -7,10 +7,14 @@ slow precession of a fast top, the centrifugal and Coriolis forces, and the turn
 pendulum. The Earth supplies the measurements: its flattening, and the precession of its axis.
 """
 
+# Other programs of the library that this one builds on: the constants of
+# nature, Newton's laws of motion, and the pulls of the Sun and the planets.
 _constants = use("constants")
 _mechanics = use("mechanics")
 _orbits = use("orbits")
 
+# Where the numbers of the Earth and the Moon come from, and standard gravity at
+# the Earth's surface, 9.80665 m/s^2.
 _NASA = "NASA Earth Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
 _G = _constants.standard_gravity
 _NASA_MOON = "NASA Moon Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
@@ -31,12 +35,18 @@ def _rod_sum(cells, axis):
     `axis` is the distance of the axis from the middle, in rod lengths. Each piece counts at its
     centre. Whole numbers only, so the answer is exact.
     """
+    # Piece i sits (2i + 1 - cells + 2 cells axis) / (2 cells) from the axis.
+    # Doubling keeps it a whole number, so the square of each, added up, is
+    # exact.
     top = sum((2 * i + 1 - cells + 2 * cells * axis) ** 2 for i in range(cells))
     return exact(top) / (4 * cells**3)
 
 
 def _disc_sum(cells):
     """The mean of r^2 over the square pieces of a disc of radius 1 whose centres lie inside it."""
+    # One quarter of the disc is enough: by symmetry the other three give the
+    # same mean. r2 is the square of a centre's distance from the middle, times
+    # 4 cells^2 so that it stays whole.
     count = total = 0
     for i in range(cells):
         for j in range(cells):
@@ -48,6 +58,8 @@ def _disc_sum(cells):
 
 def _ball_sum(cells):
     """The mean of x^2 + y^2 over the cubes of a ball of radius 1 whose centres lie inside it."""
+    # One eighth of the ball is enough, by symmetry. `flat` is the square of a
+    # centre's distance from the axis, times 4 cells^2 so that it stays whole.
     count = total = 0
     for i in range(cells):
         for j in range(cells):
@@ -65,10 +77,14 @@ def _add_up_the_pieces(shape, mass_, size):
     disc and a ball (radius `size`) are cut into cubes of a 120th and a 50th of the radius, and
     turn about an axis through the middle. A piece counts if its centre is inside.
     """
+    # The rod and the disc have their own sums; any other shape here is the
+    # ball.
     share = {"rod": lambda: _rod_sum(200, 0), "disc": lambda: _disc_sum(120)}.get(shape)
     return mass_ * size**2 * (share() if share else _ball_sum(50))
 
 
+# The formulas stand in for adding up the pieces, and must match them to 0.1% on
+# three bodies. The last is about the mass and the size of the Earth.
 @reduction(
     of=_add_up_the_pieces,
     tried=[
@@ -89,6 +105,8 @@ def moment_of_inertia(shape, mass_, size):
         raise ChemError(f"{shape!r} is not a shape here; use 'rod', 'disc', or 'ball'")
     _above_zero("mass", mass_)
     _above_zero("size", size)
+
+    # The share of mass times size squared for each shape, as calculus gives it.
     return (
         mass_ * size**2 * {"rod": exact(1) / 12, "disc": exact(1) / 2, "ball": exact(2) / 5}[shape]
     )
@@ -124,6 +142,9 @@ def _holds_without_slipping(acceleration, gravity, sine, cosine, shape_factor, f
     The slope is one that a body can roll down (the sine and the cosine are both from 0 to 1),
     gravity is above zero, and the shape factor and the friction are not negative.
     """
+    # Rolling needs a friction force of k / (1 + k) times m g sin(slope), with k
+    # the shape factor. The ground can give at most the coefficient times m g
+    # cos(slope).
     return (
         gravity > 0 * gravity
         and 0 <= sine <= 1
@@ -152,6 +173,7 @@ def _fast(rate, mass_, gravity, arm, inertia, spin, transverse):
     inertia are above zero. The spin can have either sign: a top that spins the other way turns
     the other way.
     """
+    # The torque of gravity on the top about its tip, m g r.
     pull = mass_ * gravity * arm
     return (
         mass_ > 0 * mass_
@@ -173,6 +195,8 @@ def top_precession(rate, mass_, gravity, arm, inertia, spin, transverse):
     Approximate: to 2% in this range. The rule leaves out the turn's own sideways swing, which
     changes the rate by the factor 1 + I' m g r cos(lean) / (I w)^2, under 1% here.
     """
+    # The slow rate: the torque of gravity over the angular momentum of the
+    # spin, I w.
     slow = mass_ * gravity * arm / (inertia * spin)
     return abs(rate - slow) < slow * exact("0.02")
 
@@ -193,9 +217,14 @@ def coriolis(velocity, spin):
             f"it has {len(velocity)}"
         )
     x, y = velocity
+
+    # The Coriolis acceleration, -2 w cross v: in the plane, v turned a quarter
+    # turn clockwise (for a frame that turns anticlockwise) and made 2 w times
+    # as large.
     return (2 * spin * y, -2 * spin * x)
 
 
+# A factor of one, give or take 1%: the error of the Foucault rule in its range.
 _ONE_PERCENT = Quantity.bounded(exact(1), pi.dimension, exact("0.01"))
 
 
@@ -210,6 +239,8 @@ def _a_nearly_straight_small_swing(rate, spin, latitude, swing, width, frequency
     """
     if not (spin > 0 * spin and frequency > 0 * frequency and swing > 0 and width >= 0):
         return False
+
+    # Airy's turn of a path that is an ellipse, which adds to the Earth's.
     own = exact(3) / 8 * frequency * swing * width
     return swing * 10 < 1 and 100 * own < spin * abs(sin(latitude))
 
@@ -226,6 +257,8 @@ def foucault_turn(rate, spin, latitude, swing, width, frequency):
     return agrees(rate, spin * sin(latitude) * _ONE_PERCENT)
 
 
+# A factor of one, give or take 0.5%: the second-order terms that Clairaut's
+# rule leaves out.
 _SECOND_ORDER = Quantity.bounded(exact(1), pi.dimension, exact("0.005"))
 
 
@@ -249,11 +282,18 @@ def clairaut(flattening, pull, ratio):
 
 # ---- Theorems ------------------------------------------------------------------------------
 
+# One kilogram and one metre, to give the formulas their units.
 _kg, _m = quantity("1 kg"), quantity("1 m")
 
 
 @theorem
 def pieces_add_up_to_a_twelfth_of_mass_times_length_squared():
+    """A rod cut into 200 pieces, about its middle, adds up to a twelfth of its
+    mass times its length squared, to 1e-5.
+
+    The pieces need no calculus, so they check the formula of
+    `moment_of_inertia` from outside it.
+    """
     return abs(_rod_sum(200, 0) - exact(1) / 12) < exact("1e-5")
 
 
@@ -263,12 +303,16 @@ def the_pieces_of_a_ball_and_a_disc_add_to_two_fifths_and_a_half():
     return (
         abs(_disc_sum(120) - exact("0.5")) < exact("2e-4")
         and abs(_ball_sum(50) - exact("0.4")) < exact("1e-3")
+        # And not a half: the sum tells the ball from the disc.
         and not abs(_ball_sum(50) - exact("0.5")) < exact("0.05")
     )
 
 
 @theorem
 def a_shape_that_is_not_known_is_refused():
+    """A cube is not one of the three shapes: asking for it raises an error, not
+    a wrong number.
+    """
     try:
         moment_of_inertia("cube", _kg, _m)
     except ChemError:
@@ -280,6 +324,9 @@ def a_shape_that_is_not_known_is_refused():
 def pieces_of_a_rod_obey_the_parallel_axes():
     """Turning the rod about its end, the sum of the pieces is the middle's plus m d^2. Exactly."""
     mass_, length = quantity("3 kg"), quantity("2 m")
+
+    # The same pieces, summed about the middle and about one end, half a length
+    # away.
     middle = mass_ * length**2 * _rod_sum(200, 0)
     end = mass_ * length**2 * _rod_sum(200, exact(1) / 2)
     return parallel_axes(end, middle, mass_, length / 2) and not parallel_axes(
@@ -289,6 +336,12 @@ def pieces_of_a_rod_obey_the_parallel_axes():
 
 @theorem
 def a_rod_end_is_a_third_of_mass_times_length_squared():
+    """A rod of 200 pieces turning about its end adds up to a third of mass
+    times length squared.
+
+    That is the twelfth about its middle plus a quarter, as the parallel axes
+    say.
+    """
     return abs(_rod_sum(200, exact(1) / 2) - exact(1) / 3) < exact("1e-4")
 
 
@@ -297,6 +350,10 @@ def pushing_each_piece_of_a_rod_makes_the_torque_of_the_formula():
     """Each piece obeys Newton's second law, and the torques add to I times the spin-up."""
     cells, mass_, length, spin_up = 10, quantity("2 kg"), quantity("1 m"), quantity("3 s^-2")
     piece, torque = mass_ / cells, quantity("0 N m")
+
+    # Piece i is x from the middle. To spin up with the rod it must speed up at
+    # the spin-up times x, and Newton's second law gives the force for that. Its
+    # torque is x times the force.
     for i in range(cells):
         x = length * (2 * i + 1 - cells) / (2 * cells)
         force = piece * (spin_up * x)
@@ -310,6 +367,12 @@ def pushing_each_piece_of_a_rod_makes_the_torque_of_the_formula():
 
 @theorem
 def a_skater_who_pulls_in_her_arms_spins_faster():
+    """A skater who pulls her moment of inertia down to a third spins three
+    times as fast.
+
+    No torque acts on her, so her angular momentum stays the same. Spinning at
+    the old rate would break that.
+    """
     wide, tight = quantity("3 kg m^2"), quantity("1 kg m^2")
     start, end = quantity("2 s^-1"), quantity("6 s^-1")
     return angular_momentum_kept([(wide, start)], [(tight, end)]) and not angular_momentum_kept(
@@ -320,6 +383,8 @@ def a_skater_who_pulls_in_her_arms_spins_faster():
 @theorem
 def a_ball_beats_a_disc_down_a_slope():
     """On one slope, g sin over 1.4 is more than g sin over 1.5."""
+    # A slope with a sine of 0.6 (about 37 degrees), and a coefficient of
+    # friction of 0.5.
     sine, cosine, grip = exact("0.6"), exact("0.8"), exact("0.5")
     ball = _G * sine / (1 + exact(2) / 5)
     disc = _G * sine / (1 + exact(1) / 2)
@@ -331,6 +396,12 @@ def a_ball_beats_a_disc_down_a_slope():
 
 @theorem
 def a_steep_slope_with_no_grip_is_beyond_rolling():
+    """On a slope with a sine of 0.8 and a coefficient of friction of only 0.1,
+    a ball slips.
+
+    The ground cannot give the friction that rolling needs, so the rolling law
+    does not answer.
+    """
     return not rolling_acceleration.applies(
         quantity("3 m s^-2"), _G, exact("0.8"), exact("0.6"), exact(2) / 5, exact("0.1")
     )
@@ -347,6 +418,8 @@ def a_fast_top_precesses_at_its_slow_rate():
         quantity("500 s^-1"),
         quantity("5e-4 kg m^2"),
     )
+
+    # The rate of the rule, m g r over I w. Twice that is refused.
     rate = args[0] * _G * args[2] / (args[3] * args[4])
     return top_precession(rate, *args) and not top_precession(2 * rate, *args)
 
@@ -359,6 +432,9 @@ def a_fast_top_holds_the_rule_against_the_exact_slow_turn():
     exact."""
     mass_, arm, inertia = quantity("1 kg"), quantity("0.05 m"), quantity("4e-4 kg m^2")
     spin, transverse = quantity("500 s^-1"), quantity("5e-4 kg m^2")
+
+    # x is I' m g r over (I w)^2, small for a fast top. The slow root of the
+    # quadratic is the turn.
     x = transverse * mass_ * _G * arm / (inertia * spin) ** 2
     exact_rate = inertia * spin / (2 * transverse) * (1 - sqrt(1 - 4 * x))
     args = (mass_, _G, arm, inertia, spin, transverse)
@@ -369,6 +445,11 @@ def a_fast_top_holds_the_rule_against_the_exact_slow_turn():
 
 @theorem
 def a_slow_top_is_beyond_the_precession_rule():
+    """The same top, spun at 10 rad/s and not 500, is too slow for the
+    precession rule.
+
+    Its I w^2 is then under 100 m g r, so the rule does not answer.
+    """
     slow_spin = quantity("10 s^-1")
     return not top_precession.applies(
         quantity("1 s^-1"),
@@ -402,8 +483,14 @@ def a_body_at_rest_in_space_circles_in_a_turning_frame():
     The two fictitious forces must add to the pull towards the axis that makes the circle: w^2 r.
     """
     spin, radius = quantity("2 s^-1"), quantity("1.5 m")
+
+    # The stone sits at (r, 0). The frame turns at w, so it sees the stone move
+    # at w r, clockwise.
     place, velocity = (radius, 0 * radius), (0 * radius * spin, -spin * radius)
     flung, sideways = centrifugal(place, spin), coriolis(velocity, spin)
+
+    # Added up, the two fictitious accelerations must point to the axis, with
+    # size w^2 r.
     toward_axis = tuple(f + s for f, s in zip(flung, sideways, strict=True))
     return abs(toward_axis[0] + spin**2 * radius) < quantity("1e-12 m s^-2") and (
         abs(toward_axis[1]) < quantity("1e-12 m s^-2")
@@ -415,15 +502,24 @@ def the_fictitious_forces_match_the_turned_path_of_a_straight_one():
     """Follow a stone that moves straight in space, as a turning frame sees it, and take its
     acceleration from three close times. It is the Coriolis plus the centrifugal, to 1e-5.
     """
+    # A frame that turns at one radian per unit of time, and a step of a
+    # thousandth of that unit. The stone moves along x at a speed of 0.7,
+    # starting from 0.4.
     spin, h = exact(1), exact("1e-3")
     speed, start = exact("0.7"), exact("0.4")
 
     def seen(t):
+        """Where the turning frame sees the stone at time t: its place, turned
+        back by w t.
+        """
         x, y = start + speed * t, exact(0) * t
         return (x * cos(spin * t) + y * sin(spin * t), y * cos(spin * t) - x * sin(spin * t))
 
     t = exact("0.5")
     before, now, after = seen(t - h), seen(t), seen(t + h)
+
+    # From three close times: the second difference gives the acceleration, the
+    # central one the velocity.
     accel = [(b - 2 * n + a) / h**2 for b, n, a in zip(before, now, after, strict=True)]
     velocity = [(a - b) / (2 * h) for b, a in zip(before, after, strict=True)]
     predicted = [
@@ -432,11 +528,17 @@ def the_fictitious_forces_match_the_turned_path_of_a_straight_one():
     return all(abs(a - p) < exact("1e-4") for a, p in zip(accel, predicted, strict=True))
 
 
+# The Earth's sidereal day, the time it takes to turn once against the stars,
+# and its flattening: how much shorter its polar radius is than its equatorial
+# one, as a share of it.
 _day = measured("23.9345(1) h", _NASA + " (sidereal rotation period)")
 _flattening = measured(
     "0.003353(1)",
     "WGS 84 flattening, 1/298.257223563 = 0.0033528, Wikipedia, World Geodetic System",
 )
+
+# The Earth's spin in radians per second, and the latitude of Paris, 48 deg 52
+# min north, in radians.
 _spin = 2 * pi / _day
 _paris = (48 + exact(52) / 60) * pi / 180
 
@@ -445,6 +547,8 @@ _paris = (48 + exact(52) / 60) * pi / 180
 def a_pendulum_at_the_south_pole_turns_in_about_a_day():
     """Researchers at the South Pole station confirmed about 24 hours (Wikipedia, Foucault pendulum,
     https://en.wikipedia.org/wiki/Foucault_pendulum). The Earth's sidereal day is 23.9345 h."""
+    # At the pole the sine of the latitude is one, and the path is a straight
+    # line.
     pole, line = pi / 2, exact(0)
     period = 2 * pi / (_spin * sin(pole))
     return foucault_turn(
@@ -460,12 +564,17 @@ def foucaults_pendulum_in_paris_turned_once_in_about_31_point_8_hours():
     swing, rate = exact("0.03"), _spin * sin(_paris)
     narrow, wide = exact("1e-4"), exact("0.03")  # sideways reach of the path
     own = sqrt(_G / quantity("67 m"))  # the pendulum of 67 m
+
+    # How long one full turn takes, and how many degrees the plane turns in an
+    # hour.
     period = 2 * pi / rate
     degrees = rate * quantity("1 h") * 180 / pi
     return (
         foucault_turn(rate, _spin, _paris, swing, narrow, own)
         and abs(period - quantity("31.8 h")) < quantity("0.1 h")
         and abs(degrees - exact("11.3")) < exact("0.1")
+        # With the cosine in place of the sine it fails; a swing too wide or a
+        # path too round is out of range.
         and not foucault_turn(_spin * cos(_paris), _spin, _paris, swing, narrow, own)
         and not foucault_turn.applies(rate, _spin, _paris, exact("0.5"), narrow, own)
         and not foucault_turn.applies(rate, _spin, _paris, swing, wide, own)
@@ -480,8 +589,13 @@ def the_earth_is_flatter_where_it_turns_as_clairaut_said():
     separate measurement of the shape. The flattening that it is compared with, 0.003353, is that
     of WGS 84, which was fitted to the same kind of survey data as NASA's radii, so the two are
     not independent: the check is of the arithmetic of the radii, and not of the Earth."""
+    # The Earth's equatorial and polar radii, and its gravity at the equator and
+    # at the pole.
     a, c = measured("6378.137(1) km", _NASA), measured("6356.752(1) km", _NASA)
     g_equator, g_pole = measured("9.780(1) m s^-2", _NASA), measured("9.832(1) m s^-2", _NASA)
+
+    # The three ratios of Clairaut's rule: the shape, the outward pull, and the
+    # gravity.
     flattening = (a - c) / a
     ratio = _spin**2 * a / g_equator
     pull = (g_pole - g_equator) / g_equator
@@ -499,6 +613,8 @@ def the_first_order_rule_is_a_sixth_of_a_percent_off_for_the_exact_ellipsoid():
     """WGS 84 (Wikipedia, World Geodetic System and Gravity of Earth) is a defined ellipsoid with
     gravity worked out from it, not a measurement. Its numbers give the rule's own error, with no
     measurement error to hide it: 0.16% for a ratio of 0.0035."""
+    # WGS 84's equatorial radius, the Earth's spin, its flattening, and its
+    # gravity at the equator and the pole.
     a, w = quantity("6378137 m"), quantity("72.92115e-6 s^-1")
     flattening = 1 / exact("298.257223563")
     g_equator, g_pole = quantity("9.7803253359 m s^-2"), quantity("9.8321849378 m s^-2")
@@ -528,6 +644,9 @@ def equator_precession(pull, distance, eccentricity, tilt, ellipticity, obliquit
         )
     if not 0 <= tilt <= 1:
         raise ChemError(f"the squared sine of the tilt must be from 0 to 1: it is {tilt}")
+
+    # The body's pull, averaged over its orbit and reduced by the tilt of that
+    # orbit.
     orbit = pull * (1 - exact(3) / 2 * tilt) / (distance**3 * sqrt((1 - eccentricity**2) ** 3))
     return exact(3) / 2 * orbit * ellipticity * cos(obliquity) / spin
 
@@ -542,9 +661,16 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
     the bounds of the inputs, which are +-0.18, allow it, so the real gap is the 0.02. The fit
     is a number taken from observations of the Earth's axis, so it is entered with `measured`;
     the sum is a formula."""
+    # J2, the flattening of the Earth's gravity, over its moment of inertia as a
+    # share of M a^2, gives the dynamical ellipticity (C - A) / C.
     j2, inertia = measured("1082.63(1)e-6", _NASA), measured("0.3308(1)", _NASA)
     ellipticity = j2 / inertia
+
+    # The tilt of the Earth's axis against its orbit, in radians.
     obliquity = measured("23.44(1)", _NASA) * pi / 180
+
+    # The Sun: its pull, its mean distance, and the eccentricity of the Earth's
+    # orbit, which lies in the ecliptic.
     sun = equator_precession(
         _orbits.sun.pull,
         measured("149.598(1)e9 m", _NASA),
@@ -554,6 +680,9 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
         obliquity,
         _spin,
     )
+
+    # The Moon: G times its mass, and the tilt of its orbit against the
+    # ecliptic.
     moon_pull = _constants.gravitational * measured("0.07346(1)e24 kg", _NASA_MOON)
     sine_tilt = sin(measured("5.145(1)", _NASA_MOON) * pi / 180) ** 2
     moon = equator_precession(
@@ -568,6 +697,8 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
     fit = measured(
         "50.40657(1)", "Williams 1994 fit, 15.94887 + 34.45770, via Wikipedia, Axial precession"
     )
+
+    # Turn radians per second into arcseconds a year.
     year = quantity("365.25 day")
     arcsec = 180 * 3600 / pi
     total = (sun + moon) * year * arcsec
@@ -593,6 +724,8 @@ def a_body_with_no_sense_is_refused_with_a_message():
     with a wrong answer or a bare Python error.
     """
     refused = 0
+
+    # Each of these calls makes no sense, and each must raise a ChemError.
     for call in (
         lambda: moment_of_inertia("rod", -_kg, _m),
         lambda: moment_of_inertia("ball", _kg, 0 * _m),
@@ -603,6 +736,9 @@ def a_body_with_no_sense_is_refused_with_a_message():
             call()
         except ChemError:
             refused += 1
+
+    # The fast top from above: in range with a positive arm, and out of it with
+    # a negative one.
     top = (quantity("1 kg"), _G, quantity("0.05 m"), quantity("4e-4 kg m^2"), quantity("500 s^-1"))
     sideways = quantity("5e-4 kg m^2")
     arm = quantity("-0.05 m")

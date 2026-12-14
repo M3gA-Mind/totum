@@ -32,10 +32,14 @@ _TABLE = {
     K: ("4.341", "0.82", 203),
     Ca: ("6.113", "1", 176),
 }
+
+# The twenty elements in order of their protons, from hydrogen to calcium.
 elements = tuple(_TABLE)
 
 
 def _row(atom):
+    """The row of `_TABLE` for an element, or an error if it is not one of the
+    twenty."""
     if atom not in _TABLE:
         raise ChemError(f"{atom} is not among the first twenty elements")
     return _TABLE[atom]
@@ -98,12 +102,16 @@ def bond_polarity(first, second):
     return abs(electronegativity(first) - electronegativity(second))
 
 
+# Each element and the one after it, where both are in the same row of the
+# table.
 _neighbours = [pair for pair in _pairwise(elements) if _same_period(*pair)]
 
 
 @theorem
 def ionization_rises_along_rows_except_at_four_places():
     """Boron and aluminium start a p subshell. Oxygen and sulfur start pairing electrons."""
+    # Pairs (a, b) where b, one step to the right, is not harder to ionize
+    # than a.
     exceptions = [str(b) for a, b in _neighbours if not harder_to_ionize_to_the_right(a, b)]
     return exceptions == ["B", "O", "Al", "S"]
 
@@ -117,6 +125,10 @@ def atoms_shrink_along_rows_except_at_noble_gases():
 
 @theorem
 def columns_grow_downwards():
+    """Down a column, from lithium to potassium and from fluorine to chlorine,
+    atoms grow larger and give up an electron more easily, because each row adds
+    a shell farther out.
+    """
     pairs = [(Li, Na), (Na, K), (Be, Mg), (Mg, Ca), (C, Si), (O, S), (F, Cl)]
     return all(larger_and_looser_below(*pair) for pair in pairs)
 
@@ -134,4 +146,10 @@ def trends_compare_only_neighbours_of_the_right_kind():
 
 @theorem
 def salt_is_ionic_and_methane_is_not():
+    """Sodium and chlorine differ by more than 1.7 in electronegativity, so salt
+    is ionic.
+
+    Carbon and hydrogen differ by less than 0.5, so methane shares its electrons
+    almost evenly.
+    """
     return bond_polarity(Na, Cl) > exact("1.7") and bond_polarity(C, H) < exact("0.5")

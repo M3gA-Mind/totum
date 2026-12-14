@@ -11,26 +11,38 @@ _avogadro = _constants.avogadro
 _m = use("matrices")
 _superposition = use("superposition")
 _weak = use("weak_force")
+
+# Where the measured numbers come from: a global
+# fit of many experiments, and one on the Sun.
 _FIT = "NuFIT 6.0, JHEP 12 (2024) 216, with Super-Kamiokande, normal ordering"
 _SUN = "Borexino, Nature 562, 505 (2018)"
+
+# One square electronvolt, a unit for differences of squared masses.
 _EV2 = quantity("1 eV^2")
 
+# The three kinds, named for the charged lepton that each is made with.
 KINDS = ("electron", "muon", "tau")
 
 # The larger side of each published error is used.
 share_12, share_23, share_13 = (
     measured(x, _FIT) for x in ("0.308(12)", "0.470(17)", "0.02215(58)")
 )
+
+# The phase that could tell matter from antimatter,
+# given in degrees and turned into radians.
 turn = measured("212(41)", _FIT) * pi / 180
 small_step = measured("7.49(19)e-5 eV^2", _FIT)
 """The difference between the squares of the second and first mass, times c^4."""
 large_step = measured("2.513(21)e-3 eV^2", _FIT)
 """The same for the third and first mass. Nobody knows yet whether the third is heaviest."""
 
+# The best values without their errors, for the theorems that need exact
+# numbers. The first mass is the zero that the steps are counted from.
 _best = [exact(x) for x in ("0.308", "0.470", "0.02215")]
 _steps = (quantity("0 eV^2"), quantity("7.49e-5 eV^2"), quantity("2.513e-3 eV^2"))
 
 
+# The best value of the phase, in radians.
 _TURN = exact(212) * pi / 180
 
 
@@ -40,6 +52,7 @@ def mixing(shares=_best, phase_=_TURN):
     return _weak.mixing_matrix(s12, s13, s23, phase_)
 
 
+# The mixing with the best values, used unless another is given.
 _matrix = mixing()
 
 
@@ -50,6 +63,10 @@ def chance(start, end, distance, energy, matrix=_matrix, steps=_steps, anti=Fals
     is the mirror image. This is for empty space, and for neutrinos near the speed of light.
     """
     a, b = KINDS.index(start), KINDS.index(end)
+
+    # Each path goes out as one kind, flies with one mass,
+    # and is caught as the other kind. A heavier mass turns
+    # its phase faster, and the paths drift out of step.
     paths = []
     for k in range(3):
         out, back = matrix.rows[a][k], matrix.rows[b][k]
@@ -73,12 +90,15 @@ def matter_pull(energy, electrons):
 
 def in_matter(energy, electrons):
     """cos of twice the mixing angle inside matter, between the first two masses."""
+    # In empty space, cos and sin^2 of twice the angle.
+    # Matter shifts the first, and so the angle.
     along = 1 - 2 * _best[0]
     across = 4 * _best[0] * (1 - _best[0])
     pulled = along - matter_pull(energy, electrons) * (1 - _best[2]) / _steps[1]
     return pulled / sqrt(pulled**2 + across)
 
 
+# The number of electrons in each cubic metre at the center of the Sun.
 _SUN_CENTER = quantity("6.0e31 m^-3")
 
 
@@ -89,6 +109,8 @@ def from_the_sun(energy, electrons=_SUN_CENTER):
     surroundings. Over such a long way all swings average out (Mikheyev, Smirnov, Wolfenstein).
     The Sun has about 100 mol of electrons in each cubic centimetre at its center.
     """
+    # The third mass hardly mixes, so it is
+    # apart, and the first two share the rest.
     rest = 1 - _best[2]
     two_kinds = (1 + in_matter(energy, electrons) * (1 - 2 * _best[0])) / 2
     return rest**2 * two_kinds + _best[2] ** 2
@@ -102,12 +124,17 @@ def nothing_is_lost(start, distance, energy):
 
 @theorem
 def three_kinds_always_add_up():
+    """Every kind, on short, middle, and Earth-wide
+    trips, is found as one of the three.
+    """
+    # A reactor, the T2K beam, and a trip through the whole Earth.
     trips = (("2 km", "4 MeV"), ("295 km", "600 MeV"), ("12742 km", "5 GeV"))
     return all(nothing_is_lost(kind, quantity(d), quantity(e)) for kind in KINDS for d, e in trips)
 
 
 @theorem
 def a_neutrino_starts_as_what_it_is():
+    """Before it has flown, a neutrino is certainly the kind it was made as."""
     here, energy = quantity("0 m"), quantity("1 GeV")
     return all(agrees(chance(a, b, here, energy), int(a == b)) for a in KINDS for b in KINDS)
 
@@ -122,6 +149,7 @@ def without_mass_nothing_would_change():
 @theorem
 def with_two_kinds_it_is_one_sine():
     """The usual formula, sin^2(2 angle) sin^2(step L / 4 E), from the same matrix."""
+    # Only the first two masses mix, and the phase is gone.
     two = mixing((_best[0], exact(0), exact(0)), exact(0))
     far, energy = quantity("60 km"), quantity("4 MeV")
     wave = sin(_steps[1] * far / (4 * energy * _hbar * _c)) ** 2
@@ -133,6 +161,7 @@ def with_two_kinds_it_is_one_sine():
 @theorem
 def reactors_lose_a_few_percent_within_two_kilometres():
     """Daya Bay found this in 2012. At 180 km, as in KamLAND, four in five can be gone."""
+    # Reactors make electron antineutrinos at a few MeV.
     near = chance("electron", "electron", quantity("1.65 km"), quantity("4 MeV"), anti=True)
     far = chance("electron", "electron", quantity("180 km"), quantity("3.6 MeV"), anti=True)
     return exact("0.91") < near < exact("0.94") and far < exact("0.22")
@@ -151,6 +180,10 @@ def from_below_half_are_missing():
     """Super-Kamiokande, 1998: from above, 15 km, they arrive. Through the Earth, many do not."""
     energy = quantity("1 GeV")
     above = chance("muon", "muon", quantity("15 km"), energy)
+
+    # Neutrinos made in the air on the far side cross the Earth,
+    # about 12000 km. The chance is averaged over a spread
+    # of lengths, as a detector cannot tell them apart.
     lengths = [quantity("12000 km") + k * quantity("41 km") for k in range(12)]
     below = sum(chance("muon", "muon", x, energy) for x in lengths) / len(lengths)
     return above > exact("0.99") and exact("0.3") < below < exact("0.65")
@@ -162,6 +195,8 @@ def the_sun_sends_fewer_than_expected():
 
     Matter in the Sun makes the difference. This solved a riddle that had stood for 30 years.
     """
+    # Slow neutrinos barely feel matter. Fast ones
+    # are turned by it as they leave the Sun.
     slow, fast = from_the_sun(quantity("0.267 MeV")), from_the_sun(quantity("8.1 MeV"))
     return (
         agrees(slow, measured("0.57(9)", _SUN), within=exact("0.28"))
@@ -179,6 +214,9 @@ def matter_turns_the_mixture():
     along, across = 1 - 2 * share, 2 * sqrt(share * (1 - share))
     pull = matter_pull(energy, electrons) * (1 - _best[2]) / step
     one = amplitude(1)
+
+    # The squared masses of the first two kinds
+    # in matter, in units of the small step.
     moved = _m.Matrix([[one * (pull - along), one * across], [one * across, one * (along - pull)]])
     angle = in_matter(energy, electrons)
     heavy = _m.column(one * sqrt((1 - angle) / 2), one * sqrt((1 + angle) / 2))
@@ -197,6 +235,9 @@ def matter_and_antimatter_may_fly_differently():
     trip = (quantity("295 km"), quantity("0.6 GeV"))
     one, other = (chance("muon", "electron", *trip, anti=x) for x in (False, True))
     stay, also = (chance("muon", "muon", *trip, anti=x) for x in (False, True))
+
+    # The difference between neutrinos and
+    # antineutrinos, from the bias of the mixing.
     angles = [
         s * trip[0] / (4 * trip[1] * _hbar * _c) for s in (*_steps[1:], _steps[2] - _steps[1])
     ]
@@ -212,6 +253,8 @@ def matter_and_antimatter_may_fly_differently():
 @theorem
 def at_least_one_neutrino_weighs_a_twentieth_of_an_electronvolt():
     """That is about ten million times less than an electron. The lightest may weigh nothing."""
+    # The heaviest weighs at least the root of the large
+    # step, even if the lightest weighs nothing.
     heaviest = sqrt(large_step)
     electron = use("particles").electron.mass * _c**2
     return (

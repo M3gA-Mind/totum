@@ -33,6 +33,7 @@ def _everywhere(count):
 
 
 def _must_be_asked(question):
+    """Refuses a question that is not a function to call."""
     if not callable(question):
         raise ChemError(f"a question is a function that takes the bits, not {question!r}")
 
@@ -58,6 +59,9 @@ def added_into(state, inputs, function):
         raise ChemError(f"the function reads from 1 to {size - 1} of the {size} qubits")
     found = {}
     for bits, x in state.items():
+        # The first bits are read as a number and given to the
+        # function, and its answer, in bits, is added to the
+        # rest, each bit flipping where the answer has a 1.
         rest = bits[inputs:]
         answer = as_bits(function(as_number(bits[:inputs])), len(rest))
         found[bits[:inputs] + tuple(a ^ b for a, b in zip(rest, answer, strict=True))] = x
@@ -69,12 +73,19 @@ def all_alike(count, question):
 
     It is 1 if the question has the same answer for all bits, and 0 if half of the answers are 1.
     """
+    # Hadamards make an even sum of every outcome, the question
+    # reverses the signs of some, and Hadamards again add them
+    # up at all 0. They add to the full size only if every sign
+    # is alike, and cancel to nothing if half are reversed.
     state = asked(_q.run(_q.start(count), *_everywhere(count)), question)
     return _q.chances(_q.run(state, *_everywhere(count))).get((0,) * count, exact(0))
 
 
 def hidden_bits(count, question):
     """The bits that a question adds up, found by asking once (Bernstein and Vazirani)."""
+    # The same circuit. With a question that adds up some of the bits,
+    # the signs it leaves are those of one outcome turned by Hadamards,
+    # so the second Hadamards bring back that outcome itself.
     state = asked(_q.run(_q.start(count), *_everywhere(count)), question)
     return _q.chances(_q.run(state, *_everywhere(count)))
 
@@ -92,9 +103,14 @@ def _worth_it(count, steps):
 
 def _run_the_search(count, steps):
     """Run the circuit: ask, then reverse everything but the even sum, and measure all qubits."""
+    # The wanted outcome: any one will do, so
+    # take the bits of a third of the size.
     wanted = as_bits(2**count // 3, count)
     state = _q.run(_q.start(count), *_everywhere(count))
     for _ in range(steps):
+        # One step: the question reverses the sign of the wanted
+        # outcome. Then, between Hadamards, every outcome but all 0 has
+        # its sign reversed, which mirrors the state about the even sum.
         state = asked(state, lambda bits: bits == wanted)
         state = asked(_q.run(state, *_everywhere(count)), any)
         state = _q.run(state, *_everywhere(count))
@@ -103,6 +119,8 @@ def _run_the_search(count, steps):
 
 def _cosine_of_odd(once, times):
     """cos(times b) from cos(b), by cos((n + 1) b) = 2 cos(b) cos(n b) - cos((n - 1) b)."""
+    # Start from cos(0 b) = 1 and cos(1 b) = cos(b),
+    # and step up one multiple at a time.
     before, now = exact(1), once
     for _ in range(times - 1):
         before, now = now, 2 * once * now - before
@@ -135,6 +153,10 @@ def fourier(*places):
     It takes about n^2 / 2 gates for n qubits, where the sum itself has 4^n terms.
     """
     steps, count = [], len(places)
+
+    # For each qubit, a Hadamard and then a turn by a half, a
+    # quarter, an eighth, ... controlled by each qubit after it.
+    # The swaps at the end put the qubits back in their order.
     for k, place in enumerate(places):
         steps.append(_q.hadamard(place))
         for j in range(k + 1, count):
@@ -148,6 +170,9 @@ def fourier(*places):
 def is_a_fourier_sum(count):
     """The circuit gives each outcome y the amplitude exp(2 pi i x y / 2^n) / root(2^n)."""
     size = 2**count
+
+    # The Fourier sum written out as a matrix:
+    # row y, column x, with the turn x y / 2^n.
     wanted = _m.Matrix([turn(exact(x * y) / size) for x in range(size)] for y in range(size))
     return _m.same(_q.as_matrix(count, *fourier(*range(count))), wanted * _m.root(exact(1) / size))
 
@@ -161,6 +186,9 @@ def phase_found(share, count):
     The amplitudes are exact, so a share whose denominator is large, or has a large prime in it, is
     refused as too slow. 1/200 works with up to 4 qubits and not with 5, and 1/127 never does.
     """
+    # Every number at once, and each qubit turns the phase by
+    # `share` times its place value. The Fourier circuit run
+    # backwards turns that wave back into the number it beats with.
     state = _q.run(_q.start(count), *_everywhere(count))
     for k in range(count):
         state = _q.run(state, _q.phase_by(k, share * 2 ** (count - 1 - k)))
@@ -172,11 +200,13 @@ def phase_found(share, count):
 
 
 def _must_be_factored(number):
+    """Refuses anything but a whole number from 3 up as the number to factor."""
     if not isinstance(number, int) or number < 3:
         raise ChemError(f"this factors whole numbers from 3 up, not {number}")
 
 
 def _must_be_count(count, most):
+    """Refuses a count of qubits that is not a whole number from 1 to `most`."""
     if not isinstance(count, int) or isinstance(count, bool) or not 1 <= count <= most:
         raise ChemError(f"`count` is from 1 to {most} qubits for the exponents here, not {count}")
 
@@ -197,14 +227,24 @@ def rounds_found(base, number, count=4):
         raise ChemError(f"the base is a whole number, not {base}")
     if _gcd(base, number) != 1:
         raise ChemError(f"{base} and {number} share a factor, so no power comes back to 1")
+
+    # How many qubits it takes to write a power of the
+    # base, as the rest of a division by `number`.
     size = (number - 1).bit_length()
     if size > 11:
         raise ChemError(f"{number} takes {size} qubits to write, and a state here has at most 12")
     _must_be_count(count, 12 - size)
+
+    # Every exponent at once in the first qubits, and the
+    # power for each written into the rest. Undoing the
+    # Fourier circuit then shows how often the powers repeat.
     state = _q.run(_q.start(count + size), *_everywhere(count))
     state = added_into(state, count, lambda power: pow(base, power, number))
     state = _q.run(state, *_q.undone(*fourier(*range(count))))
     total = {}
+
+    # Only the exponent qubits are read, so
+    # add up the chances of everything else.
     for bits, chance in _q.chances(state).items():
         found = as_number(bits[:count])
         total[found] = total.get(found, exact(0)) + chance
@@ -221,6 +261,9 @@ def steps_to_repeat(base, number, found, count=4):
     _must_be_count(count, 12)
     if isinstance(found, bool) or found not in range(2**count):
         raise ChemError(f"a result is from 0 to {2**count - 1}, not {found}")
+
+    # The closest fraction s / r with r below
+    # `number`, found by continued fractions.
     r = (exact(found) / 2**count).limit_denominator(number - 1).denominator
     return r if pow(base, r, number) == 1 else None
 
@@ -230,6 +273,10 @@ def factors(base, number, found, count=4):
     r = steps_to_repeat(base, number, found, count)
     if r is None or r % 2:
         return None
+
+    # If base^r is 1, then base^(r/2) - 1 times base^(r/2) + 1 is
+    # a multiple of the number. When neither is itself a multiple,
+    # each shares a factor with it, which Euclid's gcd finds.
     half = pow(base, r // 2, number)
     pair = sorted((_gcd(half - 1, number), _gcd(half + 1, number)))
     return tuple(pair) if pair[0] > 1 and pair[0] * pair[1] == number else None
@@ -238,6 +285,9 @@ def factors(base, number, found, count=4):
 @theorem
 def one_question_tells_constant_from_balanced():
     """All 2 constant and all 70 balanced questions about 3 bits. Without it, up to 5 are needed."""
+    # The 256 tables of answers for 3 bits, one bit for each of
+    # the 8 inputs. Those with no 1s or all 1s are constant,
+    # and those with four are balanced. Others are not asked.
     sure = {0: 0, 1: 0}
     for table in range(256):
         ones = table.bit_count()
@@ -284,6 +334,11 @@ def a_search_takes_about_the_root_of_the_size():
 
 @theorem
 def a_few_gates_make_a_fourier_sum():
+    """The circuit for 1 to 4 qubits gives the Fourier sum exactly.
+
+    So a few gates do what a sum of 4^n terms would:
+    that is where the speed of Shor's method comes from.
+    """
     return all(is_a_fourier_sum(count) for count in (1, 2, 3, 4))
 
 
@@ -301,6 +356,8 @@ def a_phase_that_fits_is_found_for_sure():
 @theorem
 def fifteen_is_three_times_five():
     """The powers of 7 repeat after 4 steps. Half of the results show it, and give the factors."""
+    # 7^1, 7^2, 7^3, 7^4 leave 7, 4, 13, 1 when divided by 15. With 16 exponents
+    # and 4 steps to repeat, only the multiples of 16 / 4 can be found.
     chances = rounds_found(7, 15)
     useful = sum(chance for found, chance in chances.items() if factors(7, 15, found) == (3, 5))
     return chances == {0: 1 / 4, 4: 1 / 4, 8: 1 / 4, 12: 1 / 4} and useful == 1 / 2

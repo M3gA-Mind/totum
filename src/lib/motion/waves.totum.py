@@ -7,11 +7,16 @@ a tube of gas cells that follow Newton's second law, and the speed of sound is h
 measurements. Sound speed in a liquid and the Doppler shift are here too.
 """
 
+# Other programs of the library that this one builds on: the constants of
+# nature, the density and surface tension of water, springs, and the speeds of
+# molecules in a gas.
 _constants = use("constants")
 _fluids = use("fluids")
 _oscillations = use("oscillations")
 _surfaces = use("surfaces")
 _statistical = use("statistical_mechanics")
+
+# The gas constant, R: Avogadro's number times Boltzmann's constant.
 _R = _constants.gas_constant
 
 # One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
@@ -30,17 +35,27 @@ def _quarter_swing(accelerations, shape, size, step):
     `accelerations(y)` gives the acceleration of each point. The time is when the pattern, summed
     over the points, first passes zero, which is a quarter of its period.
     """
+    # Start from rest on the given shape, each place carrying the tiny bound of
+    # `_ROUND`.
     y = [size * s * _ROUND for s in shape]
     rate = accelerations(y)
     speed = [a * 0 * step for a in rate]
+
+    # How far the pattern is along its own shape. It falls to zero after a
+    # quarter swing.
     along = lambda values: sum(v * s for v, s in zip(values, shape, strict=True))  # noqa: E731
     passed = 0
     while True:
+        # Leapfrog: half a step of speed, a whole step of place, then the other
+        # half step of speed.
         speed = [v + a * step / 2 for v, a in zip(speed, rate, strict=True)]
         y = [x + v * step for x, v in zip(y, speed, strict=True)]
         rate = accelerations(y)
         speed = [v + a * step / 2 for v, a in zip(speed, rate, strict=True)]
         passed += 1
+
+        # Once past zero, go back along the last step in a straight line, to
+        # where it crossed.
         here = along(y)
         if here < 0 * here:
             return passed * step - here / along(speed)
@@ -52,17 +67,26 @@ def _let_a_string_of_beads_swing(tension, density, length, mode, count=24):
     Each bead is pulled by the tension toward the line through its two neighbours. The time for the
     pattern to pass through zero is a quarter of its period; the answer is its frequency.
     """
+    # Each bead carries the mass of one gap of string, and starts on the wave of
+    # this mode.
     gap = length / (count + 1)
     bead = density * gap
     shape = [sin(pi * i * mode / (count + 1)) for i in range(1, count + 1)]
 
     def pull(y):
+        """The acceleration of each bead: tension over its mass times its gap,
+        times how far its two neighbours pull it off their line. The ends of the
+        thread are held still.
+        """
         padded = [0 * y[0], *y, 0 * y[0]]
         return [
             tension / (bead * gap) * (padded[i - 1] - 2 * padded[i] + padded[i + 1])
             for i in range(1, count + 1)
         ]
 
+    # A step much shorter than the swing of one bead, so that the leapfrog stays
+    # accurate. The wave starts small, a hundredth of a gap; four quarter swings
+    # make a period.
     step = sqrt(bead * gap / tension) / 10
     return 1 / (4 * _quarter_swing(pull, shape, gap / 100, step))
 
@@ -74,6 +98,7 @@ def _few_modes(tension, density, length, mode):
     )
 
 
+# The formula stands in for the beads, and must match them to 1% on two strings.
 @reduction(
     of=_let_a_string_of_beads_swing,
     when=_few_modes,
@@ -99,17 +124,36 @@ def _let_gas_cells_swing(ratio, molar_mass, temperature):
     Each cell is squeezed as pV^ratio = constant, and the difference in pressure on the two sides
     of a wall between cells moves it. The returned speed is twice the length over the period.
     """
+    # A tube of 1 m at one atmosphere, cut into 16 cells. The 15 walls between
+    # them move.
     cells, tube, pressure = 16, quantity("1 m"), quantity("1 atm")
     width = tube / cells
+
+    # The ideal gas gives the density, p M / (R T), and so the mass of the gas
+    # in one cell.
     weight = pressure * molar_mass / (_R * temperature) * width  # per unit of area
+
+    # The walls start on the lowest wave of a closed tube: half a wavelength
+    # along it.
     shape = [sin(pi * i / cells) for i in range(1, cells)]
 
     def push(y):
+        """The acceleration of each wall: the pressure behind it less the
+        pressure ahead, over the mass of one cell. The ends of the tube stay
+        put.
+        """
         padded = [0 * y[0], *y, 0 * y[0]]
+
+        # Each cell's width now over its width at rest. It is squeezed too fast
+        # for heat to flow, so p V^ratio stays the same, and that gives its new
+        # pressure.
         squeeze = [(width + padded[i + 1] - padded[i]) / width for i in range(cells)]
         force = [pressure * exp(-ratio * log(s)) for s in squeeze]
         return [(force[i - 1] - force[i]) / weight for i in range(1, cells)]
 
+    # A step much shorter than the time sound takes to cross one cell. Sound
+    # crosses the tube and back in one period, so its speed is twice the length
+    # over the period.
     step = sqrt(weight * width / pressure) / 10
     return tube / (2 * _quarter_swing(push, shape, width / 1000, step))
 
@@ -119,6 +163,8 @@ def _a_gas(ratio, molar_mass, temperature):
     return ratio > 1 and molar_mass > 0 * molar_mass and temperature > 0 * temperature
 
 
+# The formula stands in for the gas cells, and must match them to 0.5%: for air
+# at freezing, and for helium, a gas of single atoms, at 300 K.
 @reduction(
     of=_let_gas_cells_swing,
     when=_a_gas,
@@ -181,12 +227,17 @@ def _follow_the_crests(frequency, sound, source, listener):
     over the time between the first and the hundredth to arrive. This is the crest times worked
     out by algebra, not a simulation, and it is a derivation of the law and not a test of nature.
     """
+    # The listener starts a thousand wavelengths away.
     far = 1000 * sound / frequency
     arrivals = []
     for k in (0, 100):
+        # Crest k leaves at time k / f from where the source then is, and runs
+        # to meet the listener.
         left = k / frequency
         met = (far - source * left + sound * left) / (sound + listener)
         arrivals.append(met)
+
+    # A hundred periods of the source arrive in this time.
     return 100 / (arrivals[1] - arrivals[0])
 
 
@@ -224,6 +275,8 @@ def beats(beat, first, second):
     return beat == abs(first - second)
 
 
+# The shortest wave for the gravity formulas: surface tension adds 0.23% to its
+# speed, and more to shorter ones (see `water_wave_speed`).
 _SHORTEST_WAVE = quantity("25 cm")
 
 
@@ -294,8 +347,12 @@ def deep_water(speed, wavelength, depth, gravity):
     return abs(speed - sqrt(gravity * wavelength / (2 * pi))) < speed * exact("0.003")
 
 
+# Standard gravity, 9.80665 m/s^2, and the source of NIST's tables of fluids.
 _g = _constants.standard_gravity
 _NIST = "NIST Chemistry WebBook, fluid properties, https://webbook.nist.gov/chemistry/fluid/"
+
+# The mean molar mass of dry air, and the freezing point of water, 0 C, in
+# kelvin.
 _air_mass = measured(
     "28.96546(17) g/mol", "ISO TR 29922:2017, as quoted on Wikipedia, Gas composition"
 )
@@ -326,6 +383,8 @@ def sound_in_helium_is_nearly_three_times_that_in_air():
     is from an equation of state fitted to measurements, so this is not a separate measurement.
     """
     table = measured("972.94(1) m/s", _NIST + " (helium, 273.15 K, 0.1013 MPa)")
+
+    # Helium is made of single atoms, so its heat ratio is 5/3.
     helium = sound_speed(exact("5/3"), mass(He) * quantity("1 g/mol"), _zero)
     return abs(helium - table) < quantity("0.6 m/s")
 
@@ -338,12 +397,21 @@ def sound_in_water_comes_from_its_stiffness_and_density():
     adiabatic one. The table's sound speed there is 1498.375 m/s. The table fits all three together,
     so this shows that they agree and not that they were found apart.
     """
+    # Water's density at 25 C at three pressures. The middle one is where the
+    # speed is taken.
     low = measured("997.0470(1) kg/m^3", _NIST + " (water, 298.15 K, 0.1 MPa)")
     high = measured("997.9474(1) kg/m^3", _NIST + " (water, 298.15 K, 2.1 MPa)")
     middle = measured("997.4977(1) kg/m^3", _NIST + " (water, 298.15 K, 1.1 MPa)")
+
+    # Water's heat capacities at constant pressure and at constant volume: their
+    # ratio is the heat ratio. The isothermal stiffness is the density times the
+    # rise in pressure over the rise in density.
     heat_ratio = measured("75.27556(1) J/mol/K", _NIST) / measured("74.47888(1) J/mol/K", _NIST)
     isothermal = middle * quantity("2 MPa") / (high - low)
     table = measured("1498.375(1) m/s", _NIST + " (water, 298.15 K, 1.1 MPa)")
+
+    # Only the adiabatic stiffness gives the table's speed to 3 m/s; the
+    # isothermal one does not.
     adiabatic = liquid_sound_speed(isothermal * heat_ratio, middle)
     isothermal_only = liquid_sound_speed(isothermal, middle)
     return abs(adiabatic - table) < quantity("3 m/s") and not abs(
@@ -360,6 +428,9 @@ def a_dense_gas_departs_from_the_ideal_gas_formula():
     n2, co2 = quantity("28.0134 g/mol"), quantity("44.0095 g/mol")
     kelvin = quantity("300 K")
     link = _NIST + " (isotherm 300 K)"
+
+    # Each speed from the formula, with the table's heat ratio, Cp over Cv, at
+    # that pressure.
     nitrogen_low = sound_speed(
         measured("29.171(1) J/mol/K", link) / measured("20.819(1) J/mol/K", link), n2, kelvin
     )
@@ -370,6 +441,7 @@ def a_dense_gas_departs_from_the_ideal_gas_formula():
         measured("40.909(1) J/mol/K", link) / measured("30.141(1) J/mol/K", link), co2, kelvin
     )
     return (
+        # Then each held against the table's own speed of sound.
         abs(nitrogen_low - measured("353.16(1) m/s", link)) < quantity("1 m/s")
         and abs(nitrogen_high - measured("354.80(1) m/s", link)) < quantity("1 m/s")
         and not abs(dioxide_high - measured("261.63(1) m/s", link)) < quantity("1 m/s")
@@ -379,6 +451,8 @@ def a_dense_gas_departs_from_the_ideal_gas_formula():
 @theorem
 def the_speed_of_sound_is_the_speed_of_molecules_times_a_ratio():
     """The mean square speed from `statistical_mechanics` gives c squared as ratio / 3 times it."""
+    # The mass of one molecule of air: the molar mass over Avogadro's number,
+    # the number of molecules in a mole (6.022e23).
     molecule = _air_mass / _constants.avogadro
     thermal = _statistical.mean_square_speed(molecule, quantity("293.15 K"))
     fast = sound_speed(exact("7/5"), _air_mass, quantity("293.15 K"))
@@ -389,6 +463,10 @@ def the_speed_of_sound_is_the_speed_of_molecules_times_a_ratio():
 def one_bead_on_a_thread_is_a_spring():
     """One bead between two walls of thread is a mass on springs, which `oscillations` knows."""
     tension, length, density = quantity("10 N"), quantity("1 m"), quantity("4 g/m")
+
+    # The bead takes half the string's mass, and each half of the thread pulls
+    # it back like a spring of tension over its length. Its frequency times the
+    # spring's period must be one.
     bead, stiffness = density * length / 2, 2 * tension / (length / 2)
     beaded = _let_a_string_of_beads_swing(tension, density, length, 1, 1)
     return abs(beaded * _oscillations.spring_period(bead, stiffness) - 1) < exact("0.005")
@@ -396,6 +474,9 @@ def one_bead_on_a_thread_is_a_spring():
 
 @theorem
 def a_guitar_string_rings_in_whole_multiples():
+    """The third mode of a string rings at three times its lowest note, not at
+    twice it.
+    """
     low = string_frequency(quantity("70 N"), quantity("3 g/m"), quantity("65 cm"), 1)
     third = string_frequency(quantity("70 N"), quantity("3 g/m"), quantity("65 cm"), 3)
     return harmonic(third, low, 3) and not harmonic(third, low, 2)
@@ -403,6 +484,11 @@ def a_guitar_string_rings_in_whole_multiples():
 
 @theorem
 def doubling_the_tension_raises_the_note_by_the_root_of_two():
+    """Twice the tension raises the note by the square root of two.
+
+    The wave speed is the square root of tension over mass per length, and the
+    note goes with it.
+    """
     one = string_frequency(quantity("50 N"), quantity("3 g/m"), quantity("1 m"), 1)
     two = string_frequency(quantity("100 N"), quantity("3 g/m"), quantity("1 m"), 1)
     return agrees(two**2, 2 * one**2)
@@ -410,11 +496,17 @@ def doubling_the_tension_raises_the_note_by_the_root_of_two():
 
 @theorem
 def the_string_formula_refuses_modes_that_the_beads_cannot_show():
+    """The formula was held against the beads only for modes 1 to 3, so it does
+    not answer for the ninth.
+    """
     return not string_frequency.applies(quantity("70 N"), quantity("3 g/m"), quantity("1 m"), 9)
 
 
 @theorem
 def a_closed_pipe_has_only_odd_overtones():
+    """A pipe closed at one end rings at three times its lowest note, but not at
+    twice it.
+    """
     return closed_pipe_harmonic(300 * quantity("1 Hz"), 100 * quantity("1 Hz"), 3) and not (
         closed_pipe_harmonic(200 * quantity("1 Hz"), 100 * quantity("1 Hz"), 2)
     )
@@ -422,8 +514,15 @@ def a_closed_pipe_has_only_odd_overtones():
 
 @theorem
 def beats_are_the_difference_and_silence_comes_between_them():
+    """Notes of 440 and 444 Hz beat 4 times a second.
+
+    Added up, the two waves cancel at an eighth of a second, and are back in
+    step at a quarter.
+    """
     low, high = quantity("440 Hz"), quantity("444 Hz")
     quiet, loud = 1 / (2 * (high - low)), 1 / (high - low)
+
+    # A note as a cosine of height one, at time t.
     wave = lambda f, t: cos(2 * pi * (f * t).value)  # noqa: E731
     cancel = abs(wave(low, quiet) + wave(high, quiet)) < exact("1e-9")
     add = abs(wave(low, loud) + wave(high, loud) - 2) < exact("1e-9")
@@ -437,6 +536,12 @@ def beats_are_the_difference_and_silence_comes_between_them():
 
 @theorem
 def a_passing_siren_drops_in_pitch():
+    # 343 m/s is the speed of sound in air near room temperature.
+    """A siren of 440 Hz at 30 m/s sounds higher as it comes and lower as it
+    goes.
+
+    Timing the crests one by one gives the Doppler law both ways.
+    """
     siren, sound = quantity("440 Hz"), quantity("343 m/s")
     coming = _follow_the_crests(siren, sound, quantity("30 m/s"), quantity("0 m/s"))
     going = _follow_the_crests(siren, sound, quantity("-30 m/s"), quantity("0 m/s"))
@@ -463,6 +568,9 @@ def moving_the_listener_differs_from_moving_the_source():
 
 @theorem
 def a_source_at_the_speed_of_sound_has_no_doppler_formula():
+    """The Doppler law does not answer for a source at or above the speed of
+    sound, nor for a listener who runs away at it.
+    """
     f, c = quantity("440 Hz"), quantity("343 m/s")
     zero = quantity("0 m/s")
     return (
@@ -474,6 +582,11 @@ def a_source_at_the_speed_of_sound_has_no_doppler_formula():
 
 @theorem
 def a_jet_at_mach_two_trails_a_cone_of_thirty_degrees():
+    """At twice the speed of sound the cone's half angle has a sine of one half:
+    thirty degrees.
+
+    A source slower than sound has no cone.
+    """
     c = quantity("343 m/s")
     thirty = mach_cone(pi / 6, 2 * c, c)
     return thirty and not mach_cone(pi / 4, 2 * c, c) and not mach_cone.applies(pi / 6, c / 2, c)
@@ -481,6 +594,11 @@ def a_jet_at_mach_two_trails_a_cone_of_thirty_degrees():
 
 @theorem
 def water_waves_are_shallow_or_deep_depending_on_depth():
+    """Waves 100 m long are deep in an ocean of 1 km and shallow in water of 4
+    m.
+
+    Each limit holds in its own case and does not answer in the other's.
+    """
     g, wavelength = _g, quantity("100 m")
     ocean, puddle = quantity("1000 m"), quantity("4 m")
     deep = water_wave_speed(wavelength, ocean, g)
@@ -506,6 +624,9 @@ def the_limits_stop_where_the_full_formula_departs_from_them():
 
 @theorem
 def a_wrong_water_speed_fails_both_limits():
+    """A speed 1% too fast in deep water, or 5% too fast in shallow water, fails
+    its limit.
+    """
     g, wavelength = _g, quantity("100 m")
     ocean, puddle = quantity("1000 m"), quantity("4 m")
     deep = water_wave_speed(wavelength, ocean, g)
@@ -535,11 +656,14 @@ def one_centimetre_ripples_are_beyond_the_gravity_formulas():
     alone gives, so the deep law refuses to answer at 1 cm. At 25 cm, its shortest wavelength, the
     two differ by 0.23%, and the law holds for the speed with tension.
     """
+    # Water's surface tension and density at 20 C, in a metre of water.
     tension, density, depth = _surfaces.water_tension_20, _fluids.water_density, quantity("1 m")
     ripple, wave = quantity("1 cm"), _SHORTEST_WAVE
     real = _speed_with_surface_tension(ripple, depth, _g, tension, density)
     gravity_only = water_wave_speed(ripple, depth, _g)
     real_wave = _speed_with_surface_tension(wave, depth, _g, tension, density)
+
+    # A wave of 25 cm in water only 1 cm deep, which is shallow for it.
     shallow = _speed_with_surface_tension(wave, quantity("1 cm"), _g, tension, density)
     return (
         abs(real - quantity("0.248 m/s")) < quantity("0.01 m/s")
@@ -559,6 +683,8 @@ def the_water_formulas_refuse_what_makes_no_sense():
     """A zero or negative wavelength, depth or gravity has no wave, and no range covers it."""
     g, wave, deep = _g, quantity("100 m"), quantity("1000 m")
     speed = quantity("30 m/s")
+
+    # Each of these has no wave, and must raise a ChemError.
     refused = 0
     for case in ((0 * wave, deep, g), (-wave, deep, g), (wave, 0 * deep, g), (wave, deep, 0 * g)):
         try:
