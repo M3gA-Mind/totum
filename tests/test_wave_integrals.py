@@ -11,7 +11,6 @@ from chemlean import (
     angle,
     certificates,
     cos,
-    given,
     integer,
     integral,
     show,
