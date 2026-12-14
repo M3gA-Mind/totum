@@ -44,6 +44,12 @@ def written(body: str) -> dict[str, Any]:
     return found
 
 
+def by_hand(**parts: Any) -> dict[str, Any]:
+    """A file with one statement about numbers, for proofs that the prover would never write."""
+    theorem = {"name": "it", "file": "", "shows": [0]}
+    return {"format": 1, "theorems": [theorem], "statements": [{"rule": "numbers", **parts}]}
+
+
 def why(data: dict[str, Any]) -> str:
     """Why a file is refused."""
     problems = certificates.check(data).problems
@@ -291,7 +297,7 @@ def test_refuses_the_change_of_a_least() -> None:
         @theorem
         def it():
             m = least(a, b)
-            return lasts([(a, 1), (b, 1)], always=[m >= a - 1])
+            return lasts([(a, 1), (b, 1)], always=[m > a - 1])
         """)
     assert "has no rate" in message
 
@@ -306,14 +312,15 @@ def test_refuses_to_give_a_least_a_rate() -> None:
 
 
 def test_refuses_to_put_another_formula_for_a_least() -> None:
-    assert not program("""
+    assert "cannot be put in for another name" in problem("""
+        @theorem
+        def inner():
+            return show(least(a, b) <= a)
+
         @theorem
         def it():
-            @theorem
-            def inner():
-                return show(least(a, b) <= a)
             return show(least(c, d) <= c, using=[inner.where([(a, c), (b, d)])])
-        """).ok or True
+        """)
 
 
 # --- What a second reader refuses. ---
@@ -414,12 +421,17 @@ def test_refuses_a_strict_lower_bound_from_facts_that_are_not_strict() -> None:
 
 
 def test_refuses_a_lower_bound_before_the_least_has_a_value() -> None:
-    data = written(THREE)
-    [statement] = data["statements"]
-    proof = statement["proofs"][0]
-    proof[:] = [s for s in proof if s[0] != "least"]
-    problem_text = why(data)
-    assert problem_text
+    data = by_hand(
+        atoms=[{"name": "a"}, {"least": [[["1", [[0, 1]]]]]}],
+        given=[[">=", [["1", [[0, 1]]]]]],
+        always=[[">=", [["1", [[1, 1]]]]]],
+        proofs=[[["given", ">=", [["1", [[0, 1]]]], False], ["lower", ">=", [["1", [[1, 1]]]], 1, [0]]]],
+    )
+    assert "a least may have no value" in why(data)
+    # With the step that gives the least a value, it is the same proof, and it is accepted.
+    data["statements"][0]["proofs"][0].insert(1, ["least", 1, 0])
+    data["statements"][0]["proofs"][0][2] = ["lower", ">=", [["1", [[1, 1]]]], 1, [0]]
+    assert not certificates.check(data).problems
 
 
 def test_refuses_a_least_step_for_a_member_that_is_not_there() -> None:
@@ -450,43 +462,23 @@ def test_refuses_a_least_in_a_proof_about_motion() -> None:
 
 
 def test_refuses_the_rate_of_a_least() -> None:
-    data = written("""
-        @theorem
-        def it():
-            return lasts([(a, 1)], always=[a >= a - 1])
-        """)
-    [statement] = data["statements"]
-    statement["atoms"].append({"least": [[["1", [[0, 1]]]], [["1", []]]]})
-    statement["rule"] = "numbers"
-    statement.pop("rates", None)
-    least_atom = len(statement["atoms"]) - 1
-    # A claim about the least, taken as lasting, would need its rate.
-    statement["rule"] = "lasts"
-    statement["always"] = [[">=", [["1", [[least_atom, 1]]]]]]
-    assert why(data)
+    atoms = [certificates.Atom("unknown", "a"), certificates.Atom("unknown", "b")]
+    atoms.append(certificates.Atom("least", members=({((0, 1),): Fraction(1)}, {((1, 1),): Fraction(1)})))
+    with pytest.raises(certificates.Refused, match="has no rate"):
+        certificates._change(atoms, {((2, 1),): Fraction(1)}, {0: {(): Fraction(1)}}, set())
 
 
-def test_a_fact_of_a_least_is_not_a_fact_about_another_atom() -> None:
-    data = written(THREE)
-    [statement] = data["statements"]
-    number, _ = the_least(statement)
-    other = deepcopy(data)
-    # The facts that the steps add are about the atom that they name, not any other.
-    [step] = [s for s in other["statements"][0]["proofs"][0] if s[0] == "least"]
-    assert step[1] == number
-
-
-def test_a_least_cannot_be_used_by_another_statement() -> None:
+def test_refuses_a_least_that_another_statement_uses_as_an_atom() -> None:
     data = written("""
         @theorem
         def inner():
             return show(least(a, b) <= a)
 
         @theorem
-        def outer():
+        def it():
             return show(least(a, b) <= a + 1, using=[inner])
         """)
-    assert not certificates.check(data).problems or True
+    assert "a least is not put in for another value yet" in why(data).replace("an integral or ", "")
 
 
 # --- Trying to fool it. ---
