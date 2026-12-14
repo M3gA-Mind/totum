@@ -47,6 +47,10 @@ A formula is a whole number if each number in it is whole and each atom in it is
 - A statement with a `whole` unknown may be used with a formula in its place only if the formula is a
   whole number here. A statement with a floor cannot be used for another value yet, as that would need
   the floor facts to carry over.
+- Main has since added the same `whole` atom for the counts of whole turns (ADR 35). They are one kind.
+  A `whole` that a whole turn counts may stand only for itself when a statement is used, as the rule
+  for waves needs. Any other `whole` may stand for a whole-valued formula. A floor is opaque to
+  `_vanishes`, like a wave.
 
 The tests are in `tests/test_whole_numbers.py`. They try `x > 0` for a real `x`, `n / 2`, `1 / n`,
 `sqrt(n)`, `n >= 0` in place of `n > 0`, a witness that is not whole or does not make the multiple, a
