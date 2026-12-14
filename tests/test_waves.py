@@ -181,7 +181,9 @@ def a_positive_sine_is_not_zero():
     assert statement["atoms"][1]["sin"] == [["1", [[0, 1]]]]
     # Take away what makes the sine positive, and the same proof no longer says it is not zero.
     statement["given"] = []
-    assert certificates.check(data).problems
+    problems = certificates.check(data).problems
+    assert problems
+    assert "MSG184" in problems[0]
 
 
 def test_a_circle_claim_about_one_wave_is_written_and_checked() -> None:
@@ -215,7 +217,9 @@ def a_sine_that_rises():
     assert [kind for atom in statement["atoms"] for kind in atom] == ["name", "sin", "cos"]
     # A rate of -1 would make the sine fall while the cosine is not below zero.
     statement["rates"] = [[0, [["-1", []]]]]
-    assert certificates.check(data).problems
+    problems = certificates.check(data).problems
+    assert problems
+    assert "a proof shows something else" in problems[0]
 
 
 def test_a_reach_refuses_a_wave() -> None:
@@ -315,12 +319,16 @@ def test_the_checker_refuses_a_wave_that_is_not_zero() -> None:
     u = [{"name": "u"}]
     sine = [{"sin": [["1", [[0, 1]]]]}]
     cosine = [{"cos": [["1", [[0, 1]]]]}]
-    assert certificates.check(by_hand(u + sine, [["1", [[1, 1]]]])).problems
+    problems = certificates.check(by_hand(u + sine, [["1", [[1, 1]]]])).problems
+    assert problems
+    assert "the parts do not add up to the goal" in problems[0]
     circle = [["1", [[1, 2]]], ["1", [[2, 2]]], ["-1", []]]
     assert not certificates.check(by_hand(u + sine + cosine, circle)).problems
-    assert certificates.check(
+    problems = certificates.check(
         by_hand(u + sine + cosine, [["1", [[1, 2]]], ["1", [[2, 2]]]])
     ).problems
+    assert problems
+    assert "the parts do not add up to the goal" in problems[0]
 
 
 def test_the_checker_knows_a_whole_turn() -> None:
