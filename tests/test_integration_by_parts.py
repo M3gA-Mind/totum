@@ -13,15 +13,11 @@ from chemlean import (
     by_parts,
     certificates,
     change,
-    cos,
-    given,
-    integer,
     integral,
     show,
     sin,
     sqrt,
     unknown,
-    whole_turn,
 )
 from chemlean.checker import check
 from chemlean.witness import Book
@@ -94,7 +90,7 @@ def test_k7_integration_by_parts_for_m1_is_shown_and_certified() -> None:
     kinds = [next(iter(a)) for a in _atoms(data)]
     assert kinds.count("open_integral") == 1 and kinds.count("integral") == 1
     # The closing integral names the open one, and carries no value of its own.
-    n, closing = _closing(data)
+    _n, closing = _closing(data)
     assert closing["against"] == _open(data)[0]
     assert "value" not in closing
 
@@ -332,12 +328,12 @@ def test_forged_step_without_the_apartness_fact_is_refused() -> None:
     data = _k7()
     [step] = _walk(data)
     del step[2:]
-    assert "not shown to differ" in _why(data) or "fact" in _why(data)
+    assert "needs the fact that its ends differ" in _why(data) or "fact" in _why(data)
 
 
 def test_forged_step_with_a_wrong_apartness_fact_is_refused() -> None:
     data = _k7()
-    [step] = _walk(data)
+    [_step] = _walk(data)
     # The fact that is named has to be about the gap between the ends, and not one near it.
     gap = _poly(("-1", [[_name(data, "th"), 1]]), ("1", [[_kind(data, "whole_turn"), 1]]))
     near = [*gap, ["1", []]]
@@ -373,7 +369,7 @@ def test_the_checker_recomputes_the_antiderivative() -> None:
     closing["antiderivative"] = closing["antiderivative"][:1]
     assert "does not change at the sum" in _why(data)
     data = _k7()
-    n, closing = _closing(data)
+    _n, closing = _closing(data)
     closing["of"] = []
     assert "does not change at the sum" in _why(data)
 
@@ -422,7 +418,7 @@ def test_the_checker_refuses_a_rate_that_is_not_one_free_unknown(rate: str) -> N
 
 def test_the_checker_refuses_a_rate_in_the_antiderivative() -> None:
     data = _k7()
-    n, closing = _closing(data)
+    _n, closing = _closing(data)
     edot, e = _name(data, "edot"), _name(data, "e")
     closing["antiderivative"] = _poly(("1", [[edot, 1], [e, 1]]))
     assert _why(data)
@@ -446,17 +442,18 @@ def test_the_checker_refuses_an_end_made_of_what_changes() -> None:
 
 
 def test_the_checker_refuses_other_waves_and_other_atoms_in_the_integrals() -> None:
-    odd_wave = _kind(_k7(), "cos") - 1  # sin(th) is the wave of another angle than the parameter
     data = _k7()
-    wave = next(n for n, a in enumerate(_atoms(data)) if a.get("sin") == _poly(("1", [[5, 1]])))
-    assert odd_wave >= 0
+    wave = next(n for n, a in enumerate(_atoms(data)) if "cos" in a)
     for make in (_open, _closing):
         forged = copy.deepcopy(data)
-        make(forged)[1]["of"] = _poly(("1", [[wave, 1]]))
+        _atoms(forged)[wave] = {"cos": _poly(("2", [[_name(forged, "t"), 1]]))}
+        assert "only of polynomials in unknowns, sin(t), and cos(t)" in _why(forged)
+        forged = copy.deepcopy(data)
+        make(forged)[1]["of"] = _poly(("1", [[_kind(forged, "whole_turn"), 1]]))
         assert "only of polynomials in unknowns, sin(t), and cos(t)" in _why(forged)
     forged = copy.deepcopy(data)
     _closing(forged)[1]["antiderivative"] = _poly(("1", [[_kind(forged, "whole_turn"), 1]]))
-    assert _why(forged)
+    assert "only of polynomials in unknowns, sin(t), and cos(t)" in _why(forged)
 
 
 def test_the_checker_keeps_open_integrals_that_differ_apart() -> None:
@@ -500,7 +497,7 @@ def test_an_integral_by_parts_cannot_stand_for_another_formula(which: str) -> No
             "rule": "numbers",
             "atoms": [{"name": "u"}],
             "given": [],
-            "always": [],
+            "always": [[">=", [["1", []]]]],
             "proofs": [[["use", 0, 0, into, [], []]]],
             "start": [],
             "throughout": [],
@@ -527,4 +524,4 @@ def holds():
     assert not certificates.check(data).problems
     [step] = _walk(data)
     del step[2:]
-    assert "not shown to differ" in _why(data)
+    assert "needs the fact that its ends differ" in _why(data)

@@ -939,6 +939,10 @@ class Run:
         _ask(one.kind == "integral", "only a definite integral has this step")
         if one.against is not None and set(one.rates) != {one.by}:
             assert one.by is not None
+            _ask(
+                type(apart) is int,
+                "an integral by parts with a changing unknown needs the fact that its ends differ",
+            )
             kind, shown = self.fact(apart)
             gap = _add(one.at_to[one.by], one.at_from[one.by], -1)
             _ask(
