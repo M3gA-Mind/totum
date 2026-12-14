@@ -601,7 +601,7 @@ def test_the_checker_refuses_a_crafted_joined_with_a_fixed_source_angle() -> Non
     assert "angle of a wave" in problems[0]
 
 
-def test_the_prover_recomputes_a_wave_when_an_angle_is_placed() -> None:
+def test_the_prover_refuses_a_joined_wave_angle_placement() -> None:
     result = check(
         "from chemlean import *\n"
         'u, v = angle("u"), angle("v")\n'
