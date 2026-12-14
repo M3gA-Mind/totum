@@ -1718,6 +1718,8 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
         inside = _formula_in_words(atoms, one.of)
         if one.kind == "integral":
             word = f"integral({inside})"
+        elif one.kind == "least":
+            word = "least(" + ", ".join(_formula_in_words(atoms, m) for m in one.members) + ")"
         else:
             word = {"unknown": one.name, "root": f"sqrt({inside})", "inverse": f"(1 / ({inside}))"}[
                 one.kind
