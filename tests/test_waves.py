@@ -722,3 +722,19 @@ def test_an_event_refuses_to_replace_a_wave_angle() -> None:
     )
     assert not result.ok
     assert "angle of a wave" in result.problems[0].message
+
+
+def test_a_repeat_refuses_to_place_a_wave_angle_at_the_start() -> None:
+    """The checker reads the wave from the same angle, so even a start value is refused."""
+    result = check(
+        "from chemlean import *\n"
+        'u = angle("u")\n'
+        "s, c = sin(u), cos(u)\n"
+        "\n"
+        "@theorem\n"
+        "def fixed_wave():\n"
+        "    return repeats([(u, u)], start=[(u, 0)], keeps=[s >= 0, c >= 0])\n",
+        "waves.chem.py",
+    )
+    assert not result.ok
+    assert "`start` cannot put a formula in for u" in result.problems[0].message
