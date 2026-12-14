@@ -120,12 +120,30 @@ def _atoms_in(a: Polynomial) -> set[int]:
     return {atom for monomial in a for atom, _ in monomial}
 
 
+_PLAIN = ("unknown", "whole", "floor")
+"""Atoms that `_vanishes` leaves as they are: nothing is made of them, so they are free symbols."""
+
+
+def _whole_valued(atoms: Sequence["Atom"], a: Polynomial) -> bool:
+    """Whether a formula is a whole number wherever its atoms have a value.
+
+    It is, if each number in it is whole, and each atom in it is a whole unknown or a floor. The
+    whole numbers are closed under sums and products, so this is all that has to be asked.
+    """
+    return all(number.denominator == 1 for number in a.values()) and all(
+        atoms[atom].kind in ("whole", "floor") for atom in _atoms_in(a)
+    )
+
+
 # --- Atoms. ---
 
 
 @dataclass(frozen=True)
 class Atom:
-    """An unknown, the root of `of`, one over `of`, or a definite integral.
+    """An unknown, a whole unknown, the floor of `of`, the root of `of`, one over `of`, or an integral.
+
+    A whole unknown (`whole`) is a number that is one of ..., -1, 0, 1, ...; it has no bound and
+    never moves. A floor is the greatest whole number not above `of`; it has a value where `of` does.
 
     An integral is `of` integrated by the parameter `by` from the value `at_from[by]` to
     `at_to[by]`. Every other name in the antiderivative is held fixed along the integral, so the
@@ -156,6 +174,15 @@ def _read_atoms(data: Json) -> list[Atom]:
             _ask(above is None or isinstance(above, str), "a bound is inexact")
             names.add(name)
             atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
+        elif "whole" in one:
+            _ask(len(one) == 1, "a whole unknown has only a name")
+            name = one["whole"]
+            _ask(isinstance(name, str) and name not in names, "two unknowns have the same name")
+            names.add(name)
+            atoms.append(Atom("whole", name))
+        elif "floor" in one:
+            _ask(len(one) == 1, "a floor has only what it is the floor of")
+            atoms.append(Atom("floor", of=_polynomial(one["floor"], len(atoms))))
         elif "integral" in one:
             atoms.append(_read_integral(one["integral"], atoms))
         else:
@@ -274,9 +301,9 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     """
     while a:
         last = max(_atoms_in(a), default=None)
-        if last is None or atoms[last].kind == "unknown":
-            # All that are left are unknowns, as each other atom comes after one that it is made of.
-            others = [atom for atom in _atoms_in(a) if atoms[atom].kind != "unknown"]
+        if last is None or atoms[last].kind in _PLAIN:
+            # All that are left are plain, as each other atom comes after one that it is made of.
+            others = [atom for atom in _atoms_in(a) if atoms[atom].kind not in _PLAIN]
             if not others:
                 return False
             last = max(others)
@@ -317,6 +344,7 @@ def _change(
     total: Polynomial = {}
     for atom in _atoms_in(a):
         one = atoms[atom]
+        _ask(one.kind not in ("whole", "floor"), "a whole number or a floor does not move")
         if one.kind == "unknown":
             rate = rates.get(atom, {})
         elif one.kind == "integral":
@@ -360,7 +388,7 @@ class Run:
         """Begin with nothing. `moves` are the atoms in the rates of a motion, if this is in one."""
         self.atoms, self.statements = atoms, statements
         self.moves = set(moves)
-        self.exist = {n for n, atom in enumerate(atoms) if atom.kind == "unknown"}
+        self.exist = {n for n, atom in enumerate(atoms) if atom.kind in ("unknown", "whole")}
         self.facts: list[Claim] = []
         self.whole: list[Claim] = []
         """What was taken for true, and with it that all in it has a value."""
@@ -452,6 +480,52 @@ class Run:
         _ask(one.kind in ("root", "inverse") and kind in allowed, "that does not give it a value")
         self.exist.add(atom)
         self.facts.append((">=" if one.kind == "root" else "!=", _atom(atom)))
+
+    def _floor(self, atom: Json, side: Json) -> None:
+        """The floor `f` of P is not above P, and P is below f + 1. Both need P to have a value.
+
+        That is what the greatest whole number not above P is. `below` adds `P - f >= 0`, and
+        `above` adds `f + 1 - P > 0`.
+        """
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == "floor", "only a floor has this step")
+        _ask(_atoms_in(one.of) <= self.exist, "a floor is of what may have no value")
+        _ask(side in ("below", "above"), "a floor is below or above what it is of")
+        self.exist.add(atom)
+        if side == "below":
+            self.facts.append((">=", _add(one.of, _atom(atom), -1)))
+        else:
+            self.facts.append((">", _add(_add(_atom(atom), _number(1)), one.of, -1)))
+
+    def _whole(self, data: Json, why: Json) -> None:
+        """What is a whole number and above zero is not below 1.
+
+        The formula has to have whole numbers only, and whole unknowns and floors only. Then it
+        is a whole number, and no whole number lies above 0 and below 1. This adds `P - 1 >= 0`.
+        """
+        goal, (kind, shown) = self.read(data), self.fact(why)
+        _ask(_whole_valued(self.atoms, goal), "that may not be a whole number")
+        _ask(kind == ">" and self.same(shown, goal), "a whole number is shown above zero first")
+        self.facts.append((">=", _add(goal, _number(1), -1)))
+
+    def _multiple(self, small: Json, big: Json, by: Json, why_small: Json, why_big: Json) -> None:
+        """A positive whole number that divides a positive one is not above it.
+
+        `by` is the witness: a whole number k with big = small * k, as formulas. With small and
+        big above zero, k is above zero, as small * k is, and k is whole, so k is not below 1.
+        Then big - small = small * (k - 1) is not below zero. This adds `big - small >= 0`.
+        """
+        a, b, k = self.read(small), self.read(big), self.read(by)
+        _ask(
+            all(_whole_valued(self.atoms, one) for one in (a, b, k)),
+            "a divisor, a multiple and a witness are whole numbers",
+        )
+        _ask(self.same(_times(a, k), b), "the witness does not make the multiple")
+        (first, shown_a), (second, shown_b) = self.fact(why_small), self.fact(why_big)
+        _ask(first == second == ">", "both are shown above zero first")
+        _ask(self.same(shown_a, a) and self.same(shown_b, b), "another formula")
+        self.facts.append((">=", _add(b, a, -1)))
 
     def _sum(self, kind: Json, data: Json, parts: Json) -> None:
         """The goal is a sum of parts: a number, times known facts, times squares.
@@ -645,7 +719,7 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
 
 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
-_STEPS |= {"square", "integral", "use", "kept"}
+_STEPS |= {"square", "integral", "use", "kept", "floor", "whole", "multiple"}
 
 
 class Placed:
@@ -667,7 +741,11 @@ class Placed:
                 self.by.append(None)
                 continue
             _ask(atom.kind != "integral", "an integral is not put in for another value yet")
-            if atom.kind == "root":
+            _ask(atom.kind != "floor", "a floor is not put in for another value yet")
+            if atom.kind == "whole":
+                value = run.read(entry)
+                _ask(_whole_valued(run.atoms, value), "a whole number is only for a whole number")
+            elif atom.kind == "root":
                 value, why = run.read(entry[0]), run.fact(entry[1])
                 _ask(why[0] in (">", ">=") and run.same(why[1], value), "a root may be below zero")
                 _ask(run.same(_times(value, value), self.put(atom.of)), "it is another root")
@@ -781,6 +859,10 @@ def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
 def _read_statement(data: Json) -> Statement:
     atoms = _read_atoms(data["atoms"])
     n = len(atoms)
+    _ask(
+        data["rule"] in _NUMBERS or all(atom.kind not in ("whole", "floor") for atom in atoms),
+        "whole numbers and floors are only for what is about numbers",
+    )
 
     def claims(word: str) -> list[Claim]:
         found = [(kind, _polynomial(of, n)) for kind, of in data.get(word, [])]
@@ -1650,9 +1732,13 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
         if one.kind == "integral":
             word = f"integral({inside})"
         else:
-            word = {"unknown": one.name, "root": f"sqrt({inside})", "inverse": f"(1 / ({inside}))"}[
-                one.kind
-            ]
+            word = {
+                "unknown": one.name,
+                "whole": one.name,
+                "floor": f"floor({inside})",
+                "root": f"sqrt({inside})",
+                "inverse": f"(1 / ({inside}))",
+            }[one.kind]
         return word + (f"**{power}" if power > 1 else "")
 
     text = ""
