@@ -287,9 +287,8 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     while a:
         last = max(_atoms_in(a), default=None)
         if last is None or atoms[last].kind in _OPAQUE:
-            # All that are left are unknowns, e, and logs, which are only themselves. Each other
-            # atom
-            # comes after one that it is made of, so one of those may still be below them.
+            # All that are left are unknowns, e, and logs, which are only themselves. Another atom
+            # may be below them in the order, as each is after what it is made of.
             others = [atom for atom in _atoms_in(a) if atoms[atom].kind not in _OPAQUE]
             if not others:
                 return False
