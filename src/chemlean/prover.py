@@ -854,7 +854,10 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             facts.append(_Fact(same, False, FromName(name, "one")))
             facts.append(_Fact(add({}, same, -1), False, FromName(name, "one turned")))
         elif name.exp is not None:
-            facts += _exp_facts(name, alone, facts)
+            # e to any power is above zero, and not below one more than the power.
+            facts.append(_Fact(alone, True, FromName(name, "sign")))
+            gap = add(add(alone, constant(-1)), name.exp, -1)
+            facts.append(_Fact(gap, False, FromName(name, "exp bound")))
         elif name.log is not None:
             # The log of x is not above x - 1. It has a value only where x is above zero.
             gap = add(add(name.log, constant(-1)), alone, -1)
@@ -1423,7 +1426,8 @@ def _is_defined(formula: Unknown) -> bool:
         if not (_sign(key.base) > 0 if key.signed else _is_not_zero(key.base)):
             return False
     return all(
-        name.sure or name.square is None or _shown(name.square, False) is not None
+        (name.sure or name.square is None or _shown(name.square, False) is not None)
+        and (name.log is None or _shown(name.log, True) is not None)
         for name in _all_names_in(formula.top, *(key.base for key in formula.below))
     )
 
@@ -1559,7 +1563,7 @@ _SIZES += [1 / n for n in _SIZES[1:]]
 
 def _value(formula: Unknown, case: _Case) -> Quantity:
     """The formula in one case, in base units and without a name for its unit."""
-    from chemlean.functions import sqrt  # It builds on this module.
+    from chemlean.functions import exp, log, sqrt  # It builds on this module.
 
     def of(a: Polynomial) -> Quantity:
         total = Quantity(Fraction(0))
@@ -1571,6 +1575,10 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
                 integral = _names[x].integral
                 if integral is not None:
                     one = of(integral.value)
+                elif _names[x].exp is not None:
+                    one = exp(of(_names[x].exp or {}))
+                elif _names[x].log is not None:
+                    one = log(of(_names[x].log or {}))
                 elif inverse is not None:
                     one = 1 / of(inverse)
                 else:
@@ -1615,7 +1623,7 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
         for name in _all_names_in(
             *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below)))
         )
-        if name.square is None and name.inverse is None and name.integral is None
+        if _is_unknown(name)
     ]
     chance = random.Random(0)
 
@@ -1887,7 +1895,7 @@ def _has_a_case(example: list[Claim]) -> bool:
     for name in _all_names_in(
         *(a for c in _now.given for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
-        if name.square is None and name.number not in case:
+        if name.square is None and _is_unknown(name) and name.number not in case:
             raise ChemError(f"the example gives no number for {name.text}")
     above = (None if x in _now.moving else _names[x].above for x in case)
     if not all(low is None or value > low for low, value in zip(above, case.values(), strict=True)):
@@ -2017,11 +2025,7 @@ def _said_of_fixed(names: Iterable[_Name]) -> list[str]:
 def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
     """Every unknown in some formulas, also inside a root or below a line."""
     parts = (part for one in formulas for part in (one.top, *(key.base for key in one.below)))
-    return [
-        one
-        for one in _all_names_in(*parts)
-        if one.square is None and one.inverse is None and one.integral is None
-    ]
+    return [one for one in _all_names_in(*parts) if _is_unknown(one)]
 
 
 def change(formula: object, rates: object) -> Unknown:
@@ -2040,10 +2044,7 @@ def _is_plain(formula: Unknown) -> bool:
     """Whether it is a polynomial in unknowns, with no root, inverse, or integral in it."""
     if formula.below:
         return False
-    return all(
-        name.square is None and name.inverse is None and name.integral is None
-        for name in _all_names_in(formula.top)
-    )
+    return all(_is_unknown(name) for name in _all_names_in(formula.top))
 
 
 def _is_rate_one(rate: Unknown) -> bool:
@@ -2086,12 +2087,7 @@ def integral(
     if formula is None or parameter is None or first is None or last is None:
         raise ChemError("integral takes formulas for the antiderivative, parameter, and ends")
     name = _alone(parameter)
-    if (
-        name is None
-        or name.square is not None
-        or name.inverse is not None
-        or name.integral is not None
-    ):
+    if name is None or not _is_unknown(name):
         raise ChemError(f"the integral is over one unknown, such as u, and not {parameter}")
     if not _is_plain(formula):
         raise ChemError(
@@ -2103,7 +2099,7 @@ def integral(
     changing = _rates(rates)
     for atom in changing:
         one = _names[atom]
-        if one.square is not None or one.inverse is not None or one.integral is not None:
+        if not _is_unknown(one):
             raise ChemError(
                 "a rate in an integral is for an unknown, not a root, fraction, or integral"
             )
@@ -3764,11 +3760,11 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
     """
     if not _mentions(formula, by):
         return formula
-    if any(
-        name.integral is not None
-        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
-    ):
+    names = _all_names_in(formula.top, *(key.base for key in formula.below))
+    if any(name.integral is not None for name in names):
         raise ChemError("an integral cannot be put in for another name yet")
+    if any(name.exp is not None or name.log is not None for name in names):
+        raise ChemError("e to a power, or a log, cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
     for under, top in formula.pieces.items():
