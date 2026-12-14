@@ -50,7 +50,7 @@ chapters 7 and 10). There the region of a flow is assumed in the same way as `th
 
 - One more rule has to be trusted, and it is the first that joins two others. It was tried against random
   motions with random events, and five versions that were broken on purpose were caught.
-  [The spec](../specs/every-case.md#what-you-have-to-trust) has the numbers.
+  [The spec](../specs/every-case-trust.md#what-you-have-to-trust) has the numbers.
 - A ball that bounces is one theorem, in [`bouncing_ball.chem.py`](../../examples/bouncing_ball.chem.py).
 - The claims hold at every moment that is reached after some number of events. If events pile up before a
   moment, as the bounces of a ball that comes to rest do, nothing is said about that moment or after it.

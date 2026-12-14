@@ -13,6 +13,7 @@ from chemlean import (
     certificates,
     change,
     cos,
+    given,
     integer,
     integral,
     pi,
@@ -31,9 +32,11 @@ from chemlean.prover import (
     Proof,
     Shown,
     Unknown,
+    _now,
     _one_over,
     _refuse_wave_placement,
     _wave_angles_in,
+    nothing_given,
 )
 from chemlean.witness import Book
 
@@ -181,7 +184,9 @@ def a_positive_sine_is_not_zero():
     assert statement["atoms"][1]["sin"] == [["1", [[0, 1]]]]
     # Take away what makes the sine positive, and the same proof no longer says it is not zero.
     statement["given"] = []
-    assert certificates.check(data).problems
+    problems = certificates.check(data).problems
+    assert problems
+    assert "a proof assumes what it may not" in problems[0]
 
 
 def test_a_circle_claim_about_one_wave_is_written_and_checked() -> None:
@@ -215,7 +220,9 @@ def a_sine_that_rises():
     assert [kind for atom in statement["atoms"] for kind in atom] == ["name", "sin", "cos"]
     # A rate of -1 would make the sine fall while the cosine is not below zero.
     statement["rates"] = [[0, [["-1", []]]]]
-    assert certificates.check(data).problems
+    problems = certificates.check(data).problems
+    assert problems
+    assert "a proof shows something else" in problems[0]
 
 
 def test_a_reach_refuses_a_wave() -> None:
@@ -315,12 +322,16 @@ def test_the_checker_refuses_a_wave_that_is_not_zero() -> None:
     u = [{"name": "u"}]
     sine = [{"sin": [["1", [[0, 1]]]]}]
     cosine = [{"cos": [["1", [[0, 1]]]]}]
-    assert certificates.check(by_hand(u + sine, [["1", [[1, 1]]]])).problems
+    problems = certificates.check(by_hand(u + sine, [["1", [[1, 1]]]])).problems
+    assert problems
+    assert "the parts do not add up to the goal" in problems[0]
     circle = [["1", [[1, 2]]], ["1", [[2, 2]]], ["-1", []]]
     assert not certificates.check(by_hand(u + sine + cosine, circle)).problems
-    assert certificates.check(
+    problems = certificates.check(
         by_hand(u + sine + cosine, [["1", [[1, 2]]], ["1", [[2, 2]]]])
     ).problems
+    assert problems
+    assert "the parts do not add up to the goal" in problems[0]
 
 
 def test_the_checker_knows_a_whole_turn() -> None:
@@ -423,8 +434,8 @@ def a_sine_is_at_most_one():
 
 def test_waves_of_different_fractions_stay_apart() -> None:
     x, y, z = unknown("x"), unknown("y"), unknown("z")
-    one = cast(Unknown, sin(x / (y**2 + 1)))
-    other = cast(Unknown, sin(x / (z**2 + 1)))
+    one = sin(x / (y**2 + 1))
+    other = sin(x / (z**2 + 1))
     assert one.top != other.top
     with pytest.raises(ChemError):
         show(one == other)
@@ -900,7 +911,7 @@ def test_a_joined_theorem_refuses_a_wave_only_in_a_link_proof(
 def test_every_proof_field_of_a_link_is_read_for_wave_angles(field: str) -> None:
     """A future field of `Link` is read through its dataclass fields, not a list of names."""
     u, v = angle("u"), angle("v")
-    wave = cast(Unknown, sin(u))
+    wave = sin(u)
     number = next(iter(u.top))[0][0]
     proof = Proof(Claim(wave, ">="), ())
     fields: dict[str, object] = {
@@ -925,7 +936,7 @@ def test_every_proof_field_of_a_link_is_read_for_wave_angles(field: str) -> None
 def test_a_raw_monomial_reads_a_wave_hidden_by_two_roots_and_an_inverse() -> None:
     """A root can hide a wave two deep, and a raw polynomial key still has to find it."""
     u = angle("u")
-    wave = cast(Unknown, sin(u))
+    wave = sin(u)
     number = next(iter(u.top))[0][0]
     first = cast(Unknown, sqrt(wave**2 + 1))
     second = cast(Unknown, sqrt(first))
@@ -1023,3 +1034,144 @@ def test_the_checker_refuses_an_exists_step_for_a_wave(wave: str) -> None:
     problems = certificates.check(data).problems
     assert problems
     assert "does not give it a value" in problems[0]
+
+
+# --- What the reviews of the exact waves found. ---
+
+
+@pytest.mark.parametrize("angle_text", ["1 / u", "sqrt(u)"])
+def test_a_wave_of_a_root_or_an_inverse_has_a_value_once_its_angle_has_one(angle_text: str) -> None:
+    """The step that gives the root or inverse its value gives the wave one, so the proof reads."""
+    data = written(
+        f"""
+u = unknown("u", above=0)
+
+@theorem
+def a_wave_of_what_has_a_value():
+    return show(cos({angle_text})**2 <= 1)
+"""
+    )
+    assert not certificates.check(data).problems
+
+
+def test_a_wave_whose_angle_divides_by_what_is_not_known_to_be_nonzero_is_refused() -> None:
+    """What the angle divides by was given in a block that has closed, so the wave has no value."""
+    result = check(
+        """from chemlean import *
+
+@theorem
+def outside():
+    u = unknown("u")
+    with given(u > 0):
+        s = sin(1 / u)
+    return show(s**2 <= 1)
+""",
+        "waves.chem.py",
+    )
+    assert not result.ok
+    assert "divides by what could be zero" in result.problems[0].message
+    inside = written(
+        """
+@theorem
+def inside():
+    u = unknown("u")
+    with given(u > 0):
+        s = sin(1 / u)
+        return show(s**2 <= 1)
+"""
+    )
+    assert not certificates.check(inside).problems
+
+
+def test_a_long_sum_of_angles_is_one_angle_and_a_short_one_is_taken_apart() -> None:
+    """The addition laws double the terms of a wave for each angle, so a long sum stays whole."""
+    many = [angle(f"w{n}") for n in range(25)]
+    total = many[0]
+    for one in many[1:]:
+        total = total + one
+    assert len(sin(total).top) < 100  # With the laws it would have 2 ** 24 terms.
+    assert show(sin(total) ** 2 + cos(total) ** 2 == 1)
+    u, v, w = angle("a"), angle("b"), angle("c")
+    assert len(sin(u + v + w).top) == 4
+    assert show(sin(u + v + w) ** 2 + cos(u + v + w) ** 2 == 1)
+
+
+def test_what_the_checker_compares_of_nested_waves_grows_by_one_step_for_each_wave() -> None:
+    """A key was a string with another inside, and it grew by 4 for each wave in the angle."""
+    atoms = [certificates.Atom("unknown", name="x")]
+    for _ in range(40):
+        atoms.append(certificates.Atom("sin", of={((len(atoms) - 1, 1),): Fraction(1)}))
+    assert len(repr(certificates._atom_key(atoms, len(atoms) - 1))) < 10_000
+
+
+def test_a_given_that_cannot_open_leaves_nothing_given() -> None:
+    this = test_a_given_that_cannot_open_leaves_nothing_given
+    k = integer("k")
+    with gather("a test", this.__code__), nothing_given():
+        with (
+            pytest.raises(ChemError, match="not a whole number"),
+            given(k > 0, example=[k == Fraction(1, 2)]),
+        ):
+            pass  # pragma: no cover
+        assert not _now.given
+
+
+def test_an_example_cannot_name_what_is_worked_out_from_other_numbers() -> None:
+    this = test_an_example_cannot_name_what_is_worked_out_from_other_numbers
+    u = angle("u")
+    s = sin(u)
+    with gather("a test", this.__code__), nothing_given():
+        with (
+            pytest.raises(ChemError, match="worked out from other numbers"),
+            given(s > 0, example=[u == 1, s == -1]),
+        ):
+            pass  # pragma: no cover
+        with given(s > 0, example=[u == 1]):
+            assert show(s > 0)
+
+
+_MOTION_WITH_A_WAVE = """
+u, x = unknown("u"), unknown("x")
+"""
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        (
+            # A wave in a rate is in the proof, so an event cannot put another number for its angle.
+            """
+    jump = event([(u, 0)])
+    return lasts(
+        [(u, 0), (x, sin(u))], [], never_falls=[u >= 0], throughout=[x >= 0], events=[jump]
+    )
+""",
+            "`events` cannot put a formula in for u",
+        ),
+        (
+            """
+    return repeats([(u, 0), (x, sin(u))], start=[(u, 0), (x, 0)], keeps=[u >= 0])
+""",
+            "`steps` cannot put a formula in for u",
+        ),
+        (
+            """
+    return repeats([(x, x)], start=[(x, 0)], keeps=[x >= 0], new=[pi_angle])
+""",
+            "`new` takes ordinary unknowns, and pi is not one",
+        ),
+        (
+            """
+    m = unknown("m", above=0)
+    return settles(x, [(x, 0)], at=sin(u), within=m, never_below=0, throughout=[x >= 0])
+""",
+            "`at` takes an ordinary unknown, and sin(u) is not one",
+        ),
+    ],
+)
+def test_the_prover_refuses_what_the_checker_would_refuse_to_place(body: str, message: str) -> None:
+    result = check(
+        f"from chemlean import *\n{_MOTION_WITH_A_WAVE}\n@theorem\ndef it():{body}", "waves.chem.py"
+    )
+    assert not result.ok
+    assert message in result.problems[0].message

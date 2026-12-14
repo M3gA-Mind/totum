@@ -66,7 +66,7 @@ no free squares.
   uses higher derivatives (Platzer and Tan, the same paper), and is not part of this.
 - One more rule is trusted by the prover. It was tried against random motions of two unknowns with rates of degree
   2 at most, with claims about one unknown and claims about a gap.
-  [The spec](../specs/every-case.md#what-you-have-to-trust) has the numbers.
+  [The spec](../specs/every-case-trust.md#what-you-have-to-trust) has the numbers.
 - The second checker, `certificates.py` ([ADR 22](0022-write-proofs-down.md)), checks it too. For each claim settled
   this way, the proof file has the share g, a proof that the change less g times the claim is not below zero, and a
   proof that g has a value where the claims are only just true. The checker works out the change itself. As the

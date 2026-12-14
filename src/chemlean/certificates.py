@@ -61,6 +61,19 @@ def _ask(true: bool, why: str) -> None:
         raise Refused(why)
 
 
+_NAME = re.compile(r"(?=[^A-Za-z]*[A-Za-z])[A-Za-z0-9_'^|#]+(?: [A-Za-z0-9_'^|#]+)*")
+
+
+def _plain_name(name: object) -> bool:
+    """Whether an unknown's name is a plain word that cannot pass for anything else when printed.
+
+    It is a `str` of its own (not a subclass that prints another way), of ASCII letters, digits,
+    and a few marks, with single spaces inside and at least one letter. So it has no line break, no
+    sign or comparison that a reader could take for part of a claim, and no look-alike letters.
+    """
+    return type(name) is str and _NAME.fullmatch(name) is not None
+
+
 # --- Polynomials. ---
 
 
@@ -180,7 +193,8 @@ def _read_atoms(data: Json) -> list[Atom]:
     for one in data:
         if "name" in one:
             name, above = one["name"], one.get("above")
-            _ask(isinstance(name, str) and name not in names, "two unknowns have the same name")
+            _ask(_plain_name(name), "the name of an unknown is a plain word")
+            _ask(name not in names, "two unknowns have the same name")
             _ask(above is None or isinstance(above, str), "a bound is inexact")
             names.add(name)
             atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
@@ -189,7 +203,8 @@ def _read_atoms(data: Json) -> list[Atom]:
         elif "whole" in one:
             _ask(len(one) == 1, "a whole unknown has only a name")
             name = one["whole"]
-            _ask(isinstance(name, str) and name not in names, "two unknowns have the same name")
+            _ask(_plain_name(name), "the name of an unknown is a plain word")
+            _ask(name not in names, "two unknowns have the same name")
             names.add(name)
             atoms.append(Atom("whole", name))
         elif "floor" in one:
@@ -634,18 +649,7 @@ class Run:
             for n, atom in enumerate(atoms)
             if atom.kind in ("unknown", "pi", "whole", "whole_turn")
         }
-        # A wave has a value wherever its angle has one, so it is there with the angle.
-        waiting = [n for n, atom in enumerate(atoms) if atom.kind in ("sin", "cos")]
-        while waiting:
-            left = []
-            for n in waiting:
-                if _atoms_in(atoms[n].of) <= self.exist:
-                    self.exist.add(n)
-                else:
-                    left.append(n)
-            if len(left) == len(waiting):
-                break
-            waiting = left
+        self._waves_follow()
         self.facts: list[Claim] = []
         self.whole: list[Claim] = []
         """What was taken for true, and with it that all in it has a value."""
@@ -665,6 +669,28 @@ class Run:
         """For the proof inside `increases`: the atoms that had a value around it."""
         self.free: int | None = None
         """For the proof inside `increases`: the unknown that runs over the interval."""
+
+    def _waves_follow(self) -> None:
+        """A wave has a value wherever its angle has one, so it is there with the angle.
+
+        This is asked again whenever an atom gets a value, as a root or an inverse that an angle
+        is made of may get its value after the proof begins.
+        """
+        waiting = [
+            n
+            for n, atom in enumerate(self.atoms)
+            if atom.kind in ("sin", "cos") and n not in self.exist
+        ]
+        while waiting:
+            left = []
+            for n in waiting:
+                if _atoms_in(self.atoms[n].of) <= self.exist:
+                    self.exist.add(n)
+                else:
+                    left.append(n)
+            if len(left) == len(waiting):
+                break
+            waiting = left
 
     def go(self, steps: Json) -> "Run":
         """Take every step, or refuse."""
@@ -708,16 +734,20 @@ class Run:
         self.facts.append(claim)
 
     def _let_exist(self, atoms: set[int]) -> None:
+        self._let_exist_with_parts(atoms)
+        self._waves_follow()
+
+    def _let_exist_with_parts(self, atoms: set[int]) -> None:
         for atom in atoms - self.exist:
             self.exist.add(atom)
             one = self.atoms[atom]
             if one.kind == "integral":
                 # What it is in the state is its value, not how that value was checked.
-                self._let_exist(_atoms_in(one.value))
+                self._let_exist_with_parts(_atoms_in(one.value))
             elif one.kind == "least":
-                self._let_exist({a for member in one.members for a in _atoms_in(member)})
+                self._let_exist_with_parts({a for member in one.members for a in _atoms_in(member)})
             else:
-                self._let_exist(_atoms_in(one.of))
+                self._let_exist_with_parts(_atoms_in(one.of))
 
     def _moving(self) -> None:
         """A motion obeys its rates, so all that is in them has a value at every moment."""
@@ -746,6 +776,7 @@ class Run:
         allowed = {"root": (">", ">=", "=="), "inverse": (">", "!="), "log": (">",)}
         _ask(kind in allowed.get(one.kind, ()), "that does not give it a value")
         self.exist.add(atom)
+        self._waves_follow()
         if one.kind == "log":
             self.facts.append((">", one.of))
         else:
@@ -766,6 +797,7 @@ class Run:
         _ask(one.kind == "exp", "only e to a power has this step")
         _ask(_atoms_in(one.of) <= self.exist, "an atom is made of what may have no value")
         self.exist.add(atom)
+        self._waves_follow()
         self.facts.append((">", _atom(atom)))
 
     def _exp_zero(self, atom: Json) -> None:
@@ -832,6 +864,7 @@ class Run:
         _ask(_atoms_in(one.of) <= self.exist, "a floor is of what may have no value")
         _ask(side in ("below", "above"), "a floor is below or above what it is of")
         self.exist.add(atom)
+        self._waves_follow()
         if side == "below":
             self.facts.append((">=", _add(one.of, _atom(atom), -1)))
         else:
@@ -958,6 +991,7 @@ class Run:
         _ask(one.kind == "integral", "only a definite integral has this step")
         _ask(_atoms_in(one.value) <= self.exist, "the value of an integral may have no value")
         self.exist.add(atom)
+        self._waves_follow()
         self.facts.append(("==", _add(_atom(atom), one.value, -1)))
 
     def _least(self, atom: Json, which: Json) -> None:
@@ -975,6 +1009,7 @@ class Run:
         for member in one.members:
             _ask(_atoms_in(member) <= self.exist, "a member of a least may have no value")
         self.exist.add(atom)
+        self._waves_follow()
         gaps = [_add(member, _atom(atom), -1) for member in one.members]
         if which < len(gaps):
             self.facts.append((">=", gaps[which]))
@@ -1229,35 +1264,54 @@ def _in_words(kind: str) -> str:
     return _KIND_WORDS[kind]
 
 
-def _atom_key(atoms: Sequence[Atom], atom: int) -> str:
-    """What an atom is, in a form that says whether another statement has the same one."""
+Key = tuple[object, ...]
+"""What an atom or a formula is, as nested tuples, so that its size grows with the atoms in it."""
+
+
+def _atom_key(atoms: Sequence[Atom], atom: int, known: dict[int, Key] | None = None) -> Key:
+    """What an atom is, in a form that says whether another statement has the same one.
+
+    `known` holds the key of each atom that was met, so that each is worked out once.
+    """
+    known = {} if known is None else known
+    if atom in known:
+        return known[atom]
     one = atoms[atom]
     if one.kind in ("unknown", "whole"):
-        return repr((one.kind, one.name))
-    if one.kind == "integral":
+        found: Key = (one.kind, one.name)
+    elif one.kind == "integral":
         # Two integrals of the same integrand may still differ in their ends, so all is kept.
         assert one.by is not None
-        parts = [
-            _formula_key(atoms, one.of),
-            _formula_key(atoms, one.value),
-            _atom_key(atoms, one.by),
-            _formula_key(atoms, one.antiderivative),
+        parts: list[object] = [
+            _formula_key(atoms, one.of, known),
+            _formula_key(atoms, one.value, known),
+            _atom_key(atoms, one.by, known),
+            _formula_key(atoms, one.antiderivative, known),
         ]
         for ends in (one.rates, one.at_from, one.at_to):
             parts.append(
-                repr(sorted((_atom_key(atoms, n), _formula_key(atoms, f)) for n, f in ends.items()))
+                tuple(
+                    sorted(
+                        (_atom_key(atoms, n, known), _formula_key(atoms, f, known))
+                        for n, f in ends.items()
+                    )
+                )
             )
-        return repr((one.kind, *parts))
-    return repr((one.kind, _formula_key(atoms, one.of)))
+        found = (one.kind, *parts)
+    else:
+        found = (one.kind, _formula_key(atoms, one.of, known))
+    known[atom] = found
+    return found
 
 
-def _formula_key(atoms: Sequence[Atom], a: Polynomial) -> str:
+def _formula_key(atoms: Sequence[Atom], a: Polynomial, known: dict[int, Key] | None = None) -> Key:
     """A formula in a form that says whether another statement has the same one."""
+    known = {} if known is None else known
     terms = []
     for monomial, number in sorted(a.items()):
-        powers = tuple(sorted((_atom_key(atoms, atom), power) for atom, power in monomial))
+        powers = tuple(sorted((_atom_key(atoms, atom, known), power) for atom, power in monomial))
         terms.append((str(number), powers))
-    return repr(tuple(terms))
+    return tuple(terms)
 
 
 def _same_atom(run: "Run", other: "Statement", there: int, value: Polynomial) -> bool:
@@ -2624,6 +2678,11 @@ def _starts(s: Statement) -> dict[int, Fraction]:
 # --- In words. ---
 
 
+def _shown_name(name: str) -> str:
+    """A name as a formula shows it: in brackets if it is more than one word, as it is a factor."""
+    return f"({name})" if " " in name else name
+
+
 def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
     """A polynomial as it would be written in a program."""
 
@@ -2631,21 +2690,25 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
         one = atoms[atom]
         inside = _formula_in_words(atoms, one.of)
         if one.kind == "integral":
-            word = f"integral({inside})"
+            assert one.by is not None
+            by = _formula_in_words(atoms, _atom(one.by))
+            start = _formula_in_words(atoms, one.at_from.get(one.by, {}))
+            end = _formula_in_words(atoms, one.at_to.get(one.by, {}))
+            word = f"integral({inside} d{by} from {start} to {end})"
         elif one.kind == "least":
             word = "least(" + ", ".join(_formula_in_words(atoms, m) for m in one.members) + ")"
         elif one.kind == "pi":
             word = "pi"
         elif one.kind == "whole":
-            word = one.name
+            word = _shown_name(one.name)
         elif one.kind == "whole_turn":
             word = f"whole_turn({inside})"
         elif one.kind in ("sin", "cos", "exp", "log"):
             word = f"{one.kind}({inside})"
         else:
             word = {
-                "unknown": one.name,
-                "whole": one.name,
+                "unknown": _shown_name(one.name),
+                "whole": _shown_name(one.name),
                 "floor": f"floor({inside})",
                 "root": f"sqrt({inside})",
                 "inverse": f"(1 / ({inside}))",

@@ -24,6 +24,7 @@ from math import comb, isqrt
 from types import CodeType, FrameType
 from typing import Protocol, cast
 
+from chemlean.certificates import _plain_name
 from chemlean.errors import ChemError
 from chemlean.evidence import Evidence, Limit, assume, keep_shown, note, settle, use_theorem
 from chemlean.polynomials import (
@@ -1187,13 +1188,16 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             facts.append(_Fact(add({}, gap, -1), False, FromName(name, "integral turned")))
         elif name.least is not None:
             # The least is not above any member, and it is one of them: the product is zero.
+            attained = len(name.least) <= _ATTAINED
             product = constant(1)
             for index, member in enumerate(name.least):
                 gap = add(member, alone, -1)
                 facts.append(_Fact(gap, False, FromName(name, "least", index)))
-                product = _multiply(product, gap)
-            if len(name.least) <= _ATTAINED:
-                # The product of many gaps has too many terms for a search to be of use.
+                if attained:
+                    product = _multiply(product, gap)
+            if attained:
+                # The product of many gaps has too many terms for a search to be of use, so it is
+                # not even worked out for them.
                 facts.append(_Fact(product, False, FromName(name, "least", len(name.least))))
                 facts.append(
                     _Fact(
@@ -1838,13 +1842,19 @@ def _is_defined(formula: Unknown) -> bool:
 
     That was checked where it was made, but what was given there may no longer be given.
     """
-    for key in formula.below:
+    names = _all_names_in(formula.top, *(key.base for key in formula.below))
+    # What a wave divides by is in its angle, so it is asked for as it is for the formula itself.
+    divisors = [
+        *formula.below,
+        *(key for name in names if name.wave_angle is not None for key in name.wave_angle.below),
+    ]
+    for key in divisors:
         if not (_sign(key.base) > 0 if key.signed else _is_not_zero(key.base)):
             return False
     return all(
         (name.sure or name.square is None or _shown(name.square, False) is not None)
         and (name.log is None or _shown(name.log, True) is not None)
-        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
+        for name in names
     )
 
 
@@ -2216,6 +2226,18 @@ def _spoken(case: _Case) -> str:
 # --- What a program uses. ---
 
 
+def _plain_name_or_refuse(name: object, advice: str) -> None:
+    """Refuse a name that is not a plain word, as the checker would, so that none is printed."""
+    if not isinstance(name, str) or not name.strip():
+        raise ChemError(advice)
+    if not _plain_name(name):
+        raise ChemError(
+            f"{name!r} cannot name an unknown: a name is ASCII letters, digits, and _ ' ^ | #, "
+            "in words with single spaces, with a letter in it, so that it cannot pass for part of "
+            "a claim when a proof is printed"
+        )
+
+
 def unknown_like(name: str, like: Unknown) -> Unknown:
     """An unknown with no value chosen, and the dimension of `like`: for words that make state."""
     cases = _now.cases
@@ -2242,11 +2264,14 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
         if bound.dimension != size.dimension:
             raise ChemError(f"'above' has another unit than {name}, which is in '{unit}'")
         least = bound.value
-    if not isinstance(name, str) or not name.strip():
-        raise ChemError('give an unknown a name to print, as in unknown("x", "m")')
+    _plain_name_or_refuse(name, 'give an unknown a name to print, as in unknown("x", "m")')
     cases = _now.cases
     made = cases.name(name, size.dimension, least) if cases else _named(name, size.dimension, least)
     return Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
+
+
+_MAX_WAVE_TERMS = 10
+"""The most angles in a sum whose sine or cosine is taken apart by the addition laws."""
 
 
 def _term_key(formula: Unknown) -> tuple[object, ...]:
@@ -2312,7 +2337,14 @@ def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ..
             opaque = _term_key(formula)
             _opaque_forms[opaque] = formula
             return ((opaque, Fraction(1)),)
-    return tuple(sorted((key, share) for key, share in terms.items() if share))
+    found = tuple(sorted((key, share) for key, share in terms.items() if share))
+    if sum(_exact_wave("sin", key, share) is None for key, share in found) > _MAX_WAVE_TERMS:
+        # The addition laws double the terms of each wave with every angle in the sum, so a long
+        # one stays a single angle. That is sound: it only loses the laws of the sum.
+        opaque = _term_key(formula)
+        _opaque_forms[opaque] = formula
+        return ((opaque, Fraction(1)),)
+    return found
 
 
 def _term_unknown(key: tuple[object, ...], share: Fraction) -> Unknown:
@@ -2462,8 +2494,7 @@ def angle(name: str) -> Unknown:
 
 def integer(name: str) -> Unknown:
     """A number that is a whole number, for a whole turn such as `whole_turn(k)`."""
-    if not isinstance(name, str) or not name.strip():
-        raise ChemError('give a whole number a name to print, as in integer("k")')
+    _plain_name_or_refuse(name, 'give a whole number a name to print, as in integer("k")')
     made = _named(name, _PLAIN)
     made.whole = True
     return Unknown({((made.number, 1),): Fraction(1)}, {}, _PLAIN)
@@ -2545,7 +2576,12 @@ class given:
         assume([f"given: '{claim}'" for claim in self._claims], caller)
         before = len(_now.given)
         _now.given.extend(self._claims)
-        if not _has_a_case(self._example):
+        try:
+            found = _has_a_case(self._example)
+        except BaseException:
+            del _now.given[before:]  # The block never opens, so nothing in it is given.
+            raise
+        if not found:
             everything = " and ".join(f"'{claim}'" for claim in _now.given)
             del _now.given[before:]
             raise ChemError(
@@ -2627,6 +2663,11 @@ def _has_a_case(example: list[Claim]) -> bool:
         alone = ((names[0].number, 1),)
         if set(claim.of.top) - {alone, ONE}:
             raise ChemError(f"an example names one number at a time, as in x == 2, not '{claim}'")
+        if not _is_ordinary_name(names[0]) and not names[0].whole:
+            raise ChemError(
+                f"an example cannot name {names[0].text}, as it is worked out from other numbers; "
+                "name the numbers that it is made of"
+            )
         value = -claim.of.top.get(ONE, Fraction(0)) / claim.of.top[alone]
         if names[0].whole and value.denominator != 1:
             raise ChemError(
@@ -2804,8 +2845,8 @@ def _is_plain(formula: Unknown) -> bool:
 
 
 def _is_rate_one(rate: Unknown) -> bool:
-    """Whether a formula is exactly the number 1."""
-    return not rate.below and rate.top == {ONE: Fraction(1)}
+    """Whether a formula is exactly the number 1, with no unit."""
+    return not rate.below and rate.top == {ONE: Fraction(1)} and rate.dimension == _PLAIN
 
 
 def _is_ordinary_name(name: _Name) -> bool:
@@ -2814,6 +2855,9 @@ def _is_ordinary_name(name: _Name) -> bool:
         name.square is None
         and name.inverse is None
         and name.integral is None
+        and name.least is None
+        and name.exp is None
+        and name.log is None
         and name.trig is None
         and not name.pi_symbol
         and not name.whole
@@ -3211,7 +3255,7 @@ def _lasts(
         *_now.given,
         *(claim for one in jumps for claim in one.when),
     ]
-    event_angles = _wave_angles_in(*event_claims, *(one.steps for one in jumps))
+    event_angles = _wave_angles_in(*event_claims, *changing.values(), *(one.steps for one in jumps))
     for one in jumps:
         _refuse_wave_placement(one.steps, event_angles, "events")
     starts += [f"just before the event '{one}': '{claim}'" for one in jumps for claim in one.when]
@@ -3801,8 +3845,9 @@ def hits(
     moment the `clock` is at most the `deadline`. Both are shown at the same moment. The first
     claim of `goal` is `level == 0`, and the second is `deadline - clock >= 0`.
 
-    Both claims after "at the start" are taken from the start and are not assumed: a user of this
-    theorem, such as `joined`, has to show them at the moment where this one begins. As with
+    Both claims after "at the start" are taken from the start and are not assumed by the proof: a
+    user of this theorem, such as `joined`, has to show them at the moment where this one begins.
+    The evidence of a theorem lists them, as the claim rests on them. As with
     `happens`, the motion may end first, and what is in `throughout` is assumed, and not shown. It
     is true at every moment, also at the first one at which `level` is zero, so that the proof can
     rest on `level` having no jump there. This says nothing about what happens after that moment.
@@ -3832,6 +3877,10 @@ def hits(
             raise ChemError(f"`deadline` has to have the unit of the clock '{timer}'")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     assumed = [f"at every moment until then: '{claim}'" for claim in nature]
+    # Both are shown by whoever uses this, such as `joined`, but a theorem on its own rests on them.
+    assumed.append(f"at the start: '{Claim(-height, '>')}'")
+    if late is not None and timer is not None:
+        assumed.append(f"at the start: '{Claim(height + rise * (late - timer), '>=')}'")
     followed = [height, rise] + ([late] if late is not None else [])
     still = _taken_as_fixed(changing, followed, [height, *(claim.of for claim in nature)])
     assumed += _said_of_fixed(still)
@@ -4048,6 +4097,8 @@ def _new_number(one: object, word: str) -> _Name:
     name = _alone(one) if isinstance(one, Unknown) else None
     if name is None:
         raise ChemError(f"`{word}` takes a single unknown of its own, and not {one!r}")
+    if not _is_ordinary_name(name):
+        raise ChemError(f"`{word}` takes an ordinary unknown, and {name.text} is not one")
     return name
 
 
@@ -4648,7 +4699,7 @@ def _repeats(
     kept, true = _as_claims(keeps, "keeps"), _as_claims(each, "each")
     if not kept:
         raise ChemError("say what each step keeps, as in keeps=[x >= 0]")
-    wave_angles = _wave_angles_in(*kept, *true, *_now.given)
+    wave_angles = _wave_angles_in(*kept, *true, *_now.given, *after.values(), *first.values())
     _refuse_wave_placement(after, wave_angles, "steps")
     _refuse_wave_placement(first, wave_angles, "start")
     if any(name.number in wave_angles for name in fresh):
@@ -4839,6 +4890,8 @@ def _fresh(new: Sequence[object], after: Mapping[int, Unknown]) -> list[_Name]:
         name = _alone(one) if isinstance(one, Unknown) else None
         if name is None:
             raise ChemError(f"`new` takes unknowns, not {one!r}")
+        if not _is_ordinary_name(name):
+            raise ChemError(f"`new` takes ordinary unknowns, and {name.text} is not one")
         if name.number in after:
             raise ChemError(f"{name.text} changes in steps, so it cannot be new")
         found.append(name)

@@ -147,17 +147,18 @@ def test_the_theorem_may_use_what_it_is_given_about_the_numbers() -> None:
 
 
 @pytest.mark.parametrize(
-    "given",
+    ("given", "why_not"),
     [
-        "r >= 0, first >= 0",
-        "r < 1, first >= 0",  # A ratio below 0 has terms that change sign.
-        "r >= 0, r < 1",
-        "r >= 0, r < 1, first >= -1",
-        "r > -1, r < 1, first >= 0",
+        ("r >= 0, first >= 0", "'r < 1' has to be given"),
+        # A ratio below 0 has terms that change sign.
+        ("r < 1, first >= 0", "'geometric_next_term >= 0' is not kept by every step"),
+        ("r >= 0, r < 1", "'geometric_next_term >= 0' is not so at the start"),
+        ("r >= 0, r < 1, first >= -1", "'geometric_next_term >= 0' is not so at the start"),
+        ("r > -1, r < 1, first >= 0", "'geometric_next_term >= 0' is not kept by every step"),
     ],
 )
-def test_a_geometric_sum_is_refused_without_what_it_needs(given: str) -> None:
-    refused(given, SUM)
+def test_a_geometric_sum_is_refused_without_what_it_needs(given: str, why_not: str) -> None:
+    assert why_not in refused(given, SUM)
 
 
 @pytest.mark.parametrize("given", ["r >= 0, r <= 1, first >= 0", "r >= 0, r < 2, first >= 0"])
@@ -172,19 +173,31 @@ def test_a_ratio_of_one_or_more_is_refused_for_a_number_too() -> None:
 
 
 @pytest.mark.parametrize(
-    "given",
+    ("given", "why_not"),
     [
-        TAIL.replace("q >= 0, ", ""),
-        TAIL.replace("-s <= x, ", ""),
-        TAIL.replace("x <= s, ", ""),
-        TAIL.replace("m >= 0, ", ""),
-        TAIL.replace("-p0 <= z0, ", ""),
-        TAIL.replace("z0 <= p0", "z0 <= 2 * p0"),
+        (TAIL.replace("q >= 0, ", ""), "'series_majorant >= 0' is not kept by every step"),
+        (
+            TAIL.replace("-s <= x, ", ""),
+            "'series_power_size + series_power >= 0' is not kept by every step",
+        ),
+        (
+            TAIL.replace("x <= s, ", ""),
+            "'series_power_size + series_power >= 0' is not kept by every step",
+        ),
+        (TAIL.replace("m >= 0, ", ""), "'series_majorant >= 0' is not so at the start"),
+        (
+            TAIL.replace("-p0 <= z0, ", ""),
+            "'series_power_size + series_power >= 0' is not so at the start",
+        ),
+        (
+            TAIL.replace("z0 <= p0", "z0 <= 2 * p0"),
+            "'series_power_size - series_power >= 0' is not so at the start",
+        ),
     ],
 )
-def test_a_tail_is_refused_without_what_it_needs(given: str) -> None:
+def test_a_tail_is_refused_without_what_it_needs(given: str, why_not: str) -> None:
     """`s >= 0` and `p0 >= 0` follow from the bounds on `x` and `z0`, so they are not listed."""
-    refused(given, SERIES)
+    assert why_not in refused(given, SERIES)
 
 
 @pytest.mark.parametrize("bound", ["q * s <= 1", "q * s < 2", "q >= 0"])
@@ -198,11 +211,21 @@ def test_a_tail_is_refused_if_the_ratio_of_the_sizes_may_be_one_or_more(bound: s
 
 
 def test_the_coefficient_has_to_be_an_unknown() -> None:
-    assert "coefficient" in refused(TAIL, "power_series_tail(x, s, q, m, 1, z0, p0)")
+    assert "`coefficient` is one ordinary unknown" in refused(
+        TAIL, "power_series_tail(x, s, q, m, 1, z0, p0)"
+    )
+
+
+def test_the_coefficient_cannot_be_a_whole_number() -> None:
+    """The checker keeps only unknowns among what is new at each step, so a whole one is refused."""
+    text = refused(TAIL, "power_series_tail(x, s, q, m, integer('a'), z0, p0)")
+    assert "`coefficient` is one ordinary unknown" in text
 
 
 def test_the_coefficient_cannot_be_what_the_point_is() -> None:
-    assert "coefficient" in refused(TAIL, "power_series_tail(a, s, q, m, a, z0, p0)")
+    assert "`point` is fixed, so it cannot be about the coefficient" in refused(
+        TAIL, "power_series_tail(a, s, q, m, a, z0, p0)"
+    )
 
 
 def test_a_ratio_has_to_be_a_formula() -> None:
@@ -235,7 +258,7 @@ def test_the_checker_refuses_a_step_that_makes_the_next_term_too_large() -> None
     [made] = [piece for piece in one["after"] if len(piece[1]) == 1 and len(piece[1][0][1]) == 2]
     assert made[1][0][0] == "1"
     made[1][0][0] = "2"
-    assert certificates.check(data).problems
+    assert "a step is another one" in why(data)
 
 
 def test_the_checker_refuses_a_start_that_is_not_the_first_term() -> None:
@@ -243,7 +266,7 @@ def test_the_checker_refuses_a_start_that_is_not_the_first_term() -> None:
     one = _repeats_of(data)
     [made] = [piece for piece in one["first"] if piece[1]]
     made[1][0][0] = "2"
-    assert certificates.check(data).problems
+    assert "a step is another one" in why(data)
 
 
 def test_the_checker_refuses_a_step_of_the_tail_that_adds_a_larger_bound() -> None:
@@ -254,7 +277,7 @@ def test_the_checker_refuses_a_step_of_the_tail_that_adds_a_larger_bound() -> No
         for term in piece[1]:
             if term[0] == "1":
                 term[0] = "2"
-                assert certificates.check(data).problems
+                assert "a step is another one" in why(data)
                 term[0] = "1"
                 broken += 1
     assert broken >= 6
