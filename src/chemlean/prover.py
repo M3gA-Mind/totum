@@ -2160,6 +2160,69 @@ def integral(
     return Unknown({((found.number, 1),): Fraction(1)}, {}, formula.dimension)
 
 
+_leasts: dict[tuple[object, ...], _Name] = {}
+
+
+def _members(members: tuple[object, ...], word: str) -> list[Unknown]:
+    """The formulas to take the least or the greatest of: given one by one, or as one list."""
+    if len(members) == 1 and isinstance(members[0], list | tuple | set | frozenset):
+        members = tuple(members[0])
+    if not members:
+        raise ChemError(f"{word} of no numbers is nothing: a set has to have a member")
+    formulas = [_formula(one) for one in members]
+    found = [one for one in formulas if one is not None]
+    if len(found) != len(formulas):
+        raise ChemError(f"{word} takes formulas, such as unknowns and numbers")
+    for one in found:
+        if not _is_plain(one):
+            raise ChemError(
+                f"{word} takes polynomials in unknowns, with no root, fraction, integral, "
+                f"or another {word}, and not {one}"
+            )
+    units = {one.dimension for one in found if not _is_plain_zero(one)}
+    if len(units) > 1:
+        raise ChemError(f"{word} takes numbers with one unit, and these have several")
+    return found
+
+
+def least(*members: object) -> Unknown:
+    """The least of some formulas: one of them, and not above any of them.
+
+    The members are given one by one, `least(a, b, c)`, or as one list, `least([a, b, c])`. They
+    are polynomials in unknowns with one unit, and there is at least one. The least is a number
+    that is in every case one of them and not above any, and what is known of it is only this:
+
+        least(a, b) <= a,    least(a, b) <= b,    (a - least(a, b)) * (b - least(a, b)) == 0.
+
+    The product is 0 where the least is one of the members. So the least is attained at a member,
+    and bounds every member from below. A claim that rests on more than that has to be shown from
+    these. It has no rate, so it is only for claims about numbers, and it cannot be put in for
+    another name or used by another theorem yet.
+    """
+    forms = _members(members, "least")
+    unit = next((one.dimension for one in forms if not _is_plain_zero(one)), _PLAIN)
+    tops = {_key(one.top): one.top for one in forms}
+    chosen = tuple(top for _, top in sorted(tops.items(), key=lambda pair: sorted(pair[0])))
+    if len(chosen) == 1:
+        return Unknown(chosen[0], {}, unit)
+    key = tuple(_key(top) for top in chosen)
+    if key not in _leasts:
+        text = ", ".join(_text(top) for top in chosen)
+        _leasts[key] = _named(f"least({text})", unit, least=chosen)
+    found = _leasts[key]
+    return Unknown({((found.number, 1),): Fraction(1)}, {}, unit)
+
+
+def greatest(*members: object) -> Unknown:
+    """The greatest of some formulas: one of them, and not below any of them.
+
+    It is minus the least of their negatives, so it is attained at a member, and it bounds every
+    member from above. It is for claims about numbers, as the least is.
+    """
+    forms = _members(members, "greatest")
+    return -least([-one for one in forms])
+
+
 @dataclass(frozen=True, eq=False)
 class Event:
     """A sudden change in a motion, as `event` makes it. `lasts` takes these in `events`."""
@@ -3682,7 +3745,10 @@ def _misfit(
     formulas = [*steps.first.values(), *steps.after.values()]
     formulas += [claim.of for claim in (*shown.given, *shown.always, *shown.throughout)]
     for formula in formulas:
-        if formula.below or any(not name.free for name in _all_names_in(formula.top)):
+        if formula.below or any(
+            name.square is not None or name.least is not None
+            for name in _all_names_in(formula.top)
+        ):
             return f"'{formula}' has a root or divides by an unknown, which is not yet allowed"
     for number, value in steps.after.items():
         text = _names[number].text
