@@ -81,6 +81,14 @@ def accepted(body: str) -> dict[str, Any]:
         "with given(x > 0):\n        return show(x - 1 - log(x) >= 0)",
         "with given(x > 0, y > 0):\n        return show(log(x * y) <= x * y - 1)",
         "with given(x > 0):\n        return show(log(x) + 1 <= x)",
+        "return show(exp(x) * exp(y) == exp(x + y))",
+        "return show(exp(2 * x) == exp(x) * exp(x))",
+        "with given(x > 0):\n        return show(exp(log(x)) == x)",
+        "return show(log(exp(x)) == x)",
+        "with given(x > y):\n        return show(exp(x) > exp(y))",
+        "with given(x >= y):\n        return show(exp(x) >= exp(y))",
+        "with given(a >= p):\n        return show(exp(-p) >= exp(-a))",
+        "with given(x > y, y > 0):\n        return show(log(x) > log(y))",
     ],
 )
 def test_proves_what_follows_from_what_is_known_of_e_and_log(claim: str) -> None:
@@ -143,6 +151,30 @@ def test_refuses_what_is_false_of_e_to_a_power(claim: str) -> None:
     x = unknown("x")
     with pytest.raises(ChemError, match="does not hold in every case"):
         show(eval(claim, {"exp": exp, "x": x}))
+
+
+def test_refuses_e_to_a_power_that_climbs_where_the_power_does_not_strictly() -> None:
+    x, y = unknown("x"), unknown("y")
+    with given(x >= y), pytest.raises(ChemError, match="does not hold in every case"):
+        show(exp(x) > exp(y))
+
+
+def test_refuses_e_to_a_power_that_climbs_the_wrong_way() -> None:
+    x, y = unknown("x"), unknown("y")
+    with given(x > y), pytest.raises(ChemError, match="does not hold in every case"):
+        show(exp(y) > exp(x))
+
+
+def test_refuses_e_to_a_sum_that_is_the_sum_of_the_e_s() -> None:
+    x, y = unknown("x"), unknown("y")
+    with pytest.raises(ChemError, match="does not hold in every case"):
+        show(exp(x + y) == exp(x) + exp(y))
+
+
+def test_refuses_e_to_the_log_of_a_number_that_may_be_below_zero() -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError, match="not shown to be above zero"):
+        show(exp(log(x)) == x)
 
 
 def test_refuses_a_log_of_what_is_not_shown_above_zero() -> None:
