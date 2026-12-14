@@ -323,3 +323,13 @@ def _follow(turns: int = 3, steps: int = 40000) -> float:
 
 def test_a_float_run_agrees_that_the_lifted_angle_goes_round_with_the_point() -> None:
     assert _follow(turns=1, steps=4000) < 1e-6
+
+
+def test_the_program_in_the_specification_passes() -> None:
+    import re
+    from pathlib import Path
+
+    text = (Path(__file__).parent.parent / "docs/specs/angle-lift.md").read_text(encoding="utf-8")
+    [source] = re.findall(r"^```python\n(.*?)^```", text, re.M | re.S)
+    result = check(source, "angle_lift_spec.chem.py")
+    assert result.ok, result.problems
