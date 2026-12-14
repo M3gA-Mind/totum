@@ -177,7 +177,7 @@ def a_subinterval_integral_is_at_most_four():
 ```
 
 The rule is refused for a factor that may be below zero, such as `cos(t)`, as `cos(t) |sin(t)|` is
-negative on part of a turn. Nor does a window have a value or move with its ends. Nor does it move with an unknown of its factor.
+negative on part of a turn. Nor does a window have a value or move with its ends or with an unknown of its factor.
 
 ## What it does not do
 
