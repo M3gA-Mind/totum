@@ -3204,7 +3204,6 @@ def lift_angle(
             root * cosine - xs >= 0,
             zs - root * sine >= 0,
             root * sine - zs >= 0,
-            root > 0,
         ]
     finally:
         _now.given[:] = before
