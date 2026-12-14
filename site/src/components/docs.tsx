@@ -116,7 +116,7 @@ export function Docs({
       <aside className="sticky top-14 hidden max-h-[calc(100vh-3.5rem)] self-start overflow-y-auto py-10 text-[0.9375rem] lg:block">
         {aside ?? (
           <nav aria-label="All pages" className="space-y-7">
-            <SiteLinks path={path} />
+            <SiteLinks path={path} parts />
           </nav>
         )}
       </aside>
