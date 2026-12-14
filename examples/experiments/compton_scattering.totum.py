@@ -10,6 +10,7 @@ Then it shoots. Lumps of light hit electrons one by one, at any angle, and each 
 from energy and momentum alone. A detector at one angle collects what comes its way.
 """
 
+# The laws this experiment rests on, each a program in the library.
 constants = use("constants")
 electron = use("particles").electron
 interactions = use("interactions")
@@ -17,6 +18,7 @@ light = use("light")
 scattering = use("photon_scattering")
 simulation = use("simulation")
 
+# The speed of light.
 c = constants.speed_of_light
 
 # Wavelengths before and after, in units of 0.1 nm, and the angle in degrees. The first row is for
@@ -35,13 +37,24 @@ def electron_mass(before, after, angle):
     leaves one mass.
     """
     unit = quantity("0.1 nm")
+
+    # The light's momentum before and after, and the energy it lost to the
+    # electron.
     in_, out = (light.photon_momentum(w * unit) for w in (before, after))
     energy = light.photon_energy(before * unit) - light.photon_energy(after * unit)
+
+    # What the electron carries away: the momentum the light lost, along the
+    # beam and across it.
     along = in_ - out * cos(angle * pi / 180)
     aside = out * sin(angle * pi / 180)
+
+    # (T + mc^2)^2 = (pc)^2 + (mc^2)^2, solved for the mass:
+    # m = ((pc)^2 - T^2) / (2 T c^2).
     return ((along**2 + aside**2) * c**2 - energy**2) / (2 * energy * c**2)
 
 
+# The electron, weighed with each of Compton's four runs. Then its rest energy,
+# m c^2, from its measured mass, which the shooting below uses.
 weights = [electron_mass(*run) for run in runs]
 rest = simulation.middle(electron.mass * c**2)
 
@@ -53,18 +66,26 @@ def hit(energy, level):
     its momentum is what is missing from that of the light. One energy fits both. It is found here
     by halving the range 60 times, in whole numbers of steps, 2^64 of which are the energy it had.
     """
+    # The electron's rest energy and the cosine, in those steps, so the sums are
+    # of whole numbers.
     weight = rest / energy
     all_, still, turn = 2**64, round(weight.value * 2**64), round(level * 2**64)
     low, high = 0, all_
 
     def too_much(kept):
+        """Whether the light kept too much: the electron has too little energy
+        for its momentum.
+        """
         pushed = all_ * all_ + kept * kept - 2 * kept * turn  # Its momentum, squared.
         whole = all_ - kept + still
         return whole * whole < pushed + still * still
 
+    # Halve the range 60 times. If the middle keeps too much, the answer lies
+    # below it.
     for _ in range(60):
         half = (low + high) // 2
         low, high = (low, half) if too_much(half) else (half, high)
+
     # Where the halving ends rests on the mass of the electron, which was measured.
     return energy * Quantity(exact(low) / all_, measured=weight.measured)
 
@@ -83,6 +104,9 @@ def shoot(wavelength, shots, dice):
     energy = simulation.middle(light.photon_energy(wavelength))
     found = []
     while len(found) < shots:
+        # Every cosine is as likely, so every direction in space is. A hit is
+        # kept as often as Klein and Nishina say that light leaves at its angle,
+        # so the kept ones follow their law.
         level = 2 * dice.share() - 1
         kept = hit(energy, level)
         if dice.happens(likely(energy, kept, level)):
@@ -90,14 +114,20 @@ def shoot(wavelength, shots, dice):
     return found
 
 
+# Dice that start from 1923 throw the same every run. An angstrom is 0.1 nm, the
+# unit of `runs`.
 dice = simulation.Dice(1923)
 angstrom = quantity("0.1 nm")
+
+# Light of the two wavelengths that Compton shot: 3000 hits of each.
 x_rays = shoot(exact("0.708") * angstrom, 3000, dice)
 gamma_rays = shoot(exact("0.022") * angstrom, 3000, dice)
 
 
 def detector(shots, angle, opening=10):
     """The mean wavelength of what arrives within some degrees of an angle, and its scatter."""
+    # The cosines at the two edges of the opening. Only what arrives between
+    # them is counted.
     ends = [simulation.middle(cos((angle + x) * pi / 180)).value for x in (opening, -opening)]
     arrived = [wave / angstrom for level, wave in shots if ends[0] < level < ends[1]]
     return simulation.average(simulation.middle(x).value for x in arrived)
@@ -107,10 +137,19 @@ def detector(shots, angle, opening=10):
 def each_hit_keeps_energy_and_momentum():
     """Checked along the beam and across it, for a hit of a gamma ray at 60 degrees."""
     energy = simulation.middle(light.photon_energy(exact("0.022") * angstrom))
+
+    # Turned by 60 degrees: the cosine is 1/2 and the sine is the root of 3/4.
     level, side = exact("1/2"), sqrt(exact("3/4"))
     kept = hit(energy, level)
+
+    # The electron's momentum is what the light lost, and its energy follows
+    # from its mass.
     ahead, across = (energy - kept * level) / c, kept * side / c
     moving = sqrt(rest**2 + (ahead**2 + across**2) * c**2)
+
+    # Energy after is what it was before. Momentum along the beam is checked by
+    # the library's law, though the electron was given what the light lost, so
+    # that part holds as the hit was built.
     return abs((energy + rest) / (kept + moving) - 1) < exact("1e-12") and (
         interactions.energy_and_momentum_are_conserved(
             [(energy, energy / c), (moving, 0 * across)],
@@ -122,6 +161,8 @@ def each_hit_keeps_energy_and_momentum():
 @theorem
 def the_detector_sees_what_compton_saw():
     """X-rays at 90 degrees, and gamma rays at all three angles, to 8%, like the formula."""
+    # Compton's measured wavelength after each run, against what the detector
+    # here collects.
     shots = [x_rays, *[gamma_rays] * 3]
     return all(
         abs(detector(shot, angle)[0] / after - 1) < exact("0.08")
@@ -132,6 +173,7 @@ def the_detector_sees_what_compton_saw():
 @theorem
 def the_shot_light_follows_the_formula_that_it_was_never_told():
     """`photon_scattering` has it with the angle. At 90 degrees, 1 less the cosine is 1."""
+    # The formula: the wavelength grows by h / (m c) times 1 less the cosine.
     most = scattering.longer_by(pi / 2)
     return all(
         abs((before * angstrom + most * (1 - level)) / wave - 1) < exact("1e-9")
@@ -145,8 +187,10 @@ def hard_light_mostly_goes_on_ahead():
     """X-rays leave forwards and backwards nearly alike. Of the gamma rays, most go forwards."""
 
     def ahead(shots):
+        """The share of shots that leave forwards, with a cosine above 0."""
         return exact(sum(1 for level, _ in shots if level > 0)) / len(shots)
 
+    # X-rays: fewer than 6 in 10 go forwards. Gamma rays: more than 7 in 10.
     return ahead(x_rays) < exact("0.6") < exact("0.7") < ahead(gamma_rays)
 
 
@@ -156,6 +200,8 @@ def every_angle_weighs_an_electron():
 
     The X-rays and the gamma rays differ 30 times in wavelength, and weigh the same thing.
     """
+    # Each weight from Compton's light, against the measured mass of the
+    # electron.
     ratios = [weight / electron.mass for weight in weights]
     return all(abs(ratio - 1) < exact("0.16") for ratio in ratios) and (
         abs(sum(ratios) / len(ratios) - 1) < exact("0.02")
@@ -166,6 +212,8 @@ def every_angle_weighs_an_electron():
 def the_wavelength_grows_as_the_formula_says():
     """Compton printed no errors. Each wavelength afterwards is within 8% of the formula."""
     unit = quantity("0.1 nm")
+    # Compton's measured wavelength after, against what the formula predicts
+    # from the one before.
     return all(
         abs((before * unit + scattering.longer_by(angle * pi / 180)) / (after * unit) - 1)
         < exact("0.08")
@@ -176,6 +224,8 @@ def the_wavelength_grows_as_the_formula_says():
 @theorem
 def a_plain_wave_would_not_change():
     """A third of the wavelength at least is new for the gamma rays, and far more at 135 degrees."""
+    # A wave that only shook the electron would leave with its wavelength: the
+    # ratio would be 1.
     return all(after / before > exact("1.3") for before, after, _ in runs[1:])
 
 
@@ -185,6 +235,7 @@ def the_formula_is_energy_and_momentum_and_nothing_else():
     unit = quantity("0.1 nm")
 
     def weighed(before, angle):
+        """The mass that light weighs, if it grows as the formula says."""
         after = before + scattering.longer_by(exact(angle) * pi / 180) / unit
         return electron_mass(exact(before), after, exact(angle))
 
@@ -198,6 +249,7 @@ def the_formula_is_energy_and_momentum_and_nothing_else():
 @theorem
 def an_atom_is_too_heavy_to_show_it():
     """Light that bounces off a whole carbon atom hardly changes, and that peak is seen as well."""
+    # The mass of one carbon atom: a mole, 6.022e23 atoms, weighs 12.011 g.
     carbon = quantity("12.011 g/mol") / constants.avogadro
     return scattering.longer_by(pi / 2) > 20_000 * scattering.longer_by(pi / 2, carbon)
 
@@ -216,6 +268,7 @@ def an_atom_is_too_heavy_to_show_it():
 #
 @main
 def weigh_the_electron_with_light():
+    """Print what each run weighs, then what the detector saw beside Compton."""
     for (before, after, angle), weight in zip(runs, weights, strict=True):
         grown = f"{float(before)} to {float(after)}"
         print(f"{int(angle):3} degrees: {grown:15} gives {float(weight.value):.2e} kg")

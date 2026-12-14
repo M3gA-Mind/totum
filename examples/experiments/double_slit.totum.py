@@ -10,12 +10,16 @@ sharper than the measured ones, whose visibility was about 0.82 at best. Between
 none lies everything that `decoherence` describes, and one such case is shown too.
 """
 
+# The laws this experiment builds on.
 decoherence = use("decoherence")
 electron_mass = use("particles").electron.mass
 matter_waves = use("matter_waves")
 probability = use("probability")
 superposition = use("superposition")
 
+# The machine: electrons with 600 eV of energy of motion, two slits 62.3 nm wide
+# whose centres are 272.6 nm apart, and a screen 240 mm behind them. The
+# wavelength of each electron follows from its energy (de Broglie).
 energy = quantity("600 eV")
 slit_width, slit_gap = quantity("62.3 nm"), quantity("272.6 nm")
 screen_distance = quantity("240 mm")
@@ -32,6 +36,9 @@ def through(slit, spot):
 
 # Watch 320 micrometres of the screen, in steps of 4.
 spots = [position * quantity("4 um") for position in range(-40, 41)]
+
+# For each spot, the amplitude to reach it through the left slit, and through
+# the right one.
 paths = {spot: (through(-1, spot), through(1, spot)) for spot in spots}
 
 
@@ -42,11 +49,14 @@ def pattern(chance):
     return {spot: size / total for spot, size in found.items()}
 
 
+# Four runs: nothing records which slit, something surely does, something does
+# half the time, and only the left slit is open.
 both_open = pattern(superposition.chance)
 path_recorded = pattern(superposition.chance_if_recorded)
 half_recorded = pattern(lambda ways: decoherence.chance(ways, exact("1/2")))
 left_only = pattern(lambda ways: ways[0].probability)
 
+# The bright middle, a dark stripe beside it, and the next bright stripe.
 middle = spots[40]
 dark, bright = spots[40 + 5], spots[40 + 11]  # 20 and 44 micrometres from the middle
 
@@ -54,6 +64,8 @@ dark, bright = spots[40 + 5], spots[40 + 11]  # 20 and 44 micrometres from the m
 @theorem
 def the_wavelength_is_the_one_in_the_paper():
     """The paper gives 50.07 +- 0.13 pm."""
+    # De Broglie's prediction, from the energy alone, against the wavelength the
+    # paper gives.
     return abs(wavelength - quantity("50.07 pm")) < quantity("0.13 pm")
 
 
@@ -91,6 +103,7 @@ def half_a_record_leaves_stripes_that_are_less_clear():
     """The dark spot fills up halfway to what it is when the path is surely known."""
 
     def clear(chances):
+        """How clear the stripes are, from the middle spot and the dark one."""
         return decoherence.visibility(chances[middle], chances[dark])
 
     return clear(both_open) > clear(half_recorded) + exact("0.3") and (
@@ -100,6 +113,7 @@ def half_a_record_leaves_stripes_that_are_less_clear():
 
 @theorem
 def every_electron_lands_somewhere():
+    """In each run, the chances of all the spots in view add up to one."""
     return all(
         probability.chances_add_to_one(chances)
         for chances in (both_open, half_recorded, path_recorded, left_only)
@@ -108,8 +122,13 @@ def every_electron_lands_somewhere():
 
 def draw(title, chances, electrons, seed):
     """Fire electrons one by one, and draw where they landed."""
+    # Each electron lands at random, as likely at a spot as its chance there.
+    # Count each spot.
     landed = sample(chances, electrons, seed)
     counts = [landed.count(spot) for spot in spots]
+
+    # A chart six rows high: a spot gets a # in a row if its count reaches that
+    # height.
     print(f"{title}, {electrons} electrons")
     for level in range(6, 0, -1):
         print("  " + "".join("#" if 6 * c > (level - 1) * max(counts) else " " for c in counts))
@@ -153,6 +172,7 @@ def draw(title, chances, electrons, seed):
 #
 @main
 def fire_electrons_at_two_slits():
+    """Draw the landings, with the path unknown, half known, or known."""
     draw("Both slits open", both_open, 20, seed=1)
     draw("Both slits open", both_open, 3000, seed=1)
     draw("Both slits open, path half recorded", half_recorded, 3000, seed=1)

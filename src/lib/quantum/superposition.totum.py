@@ -87,6 +87,12 @@ def one_detector_of_an_interferometer_stays_dark():
 
 @theorem
 def recording_the_path_lights_both_detectors():
+    """If anything records which way the light went, the two ways no longer
+    cancel.
+
+    Each detector then lights half the time, which shows that the dark detector
+    came from amplitudes adding, not from chances.
+    """
     half = exact("1/2")
     return recorded_chances_add(half, _to_first_detector) and recorded_chances_add(
         half, _to_second_detector
@@ -95,12 +101,18 @@ def recording_the_path_lights_both_detectors():
 
 @theorem
 def a_scaled_state_is_complete():
+    """Scaling a state so that its chances add up to 1 makes it complete.
+
+    Amplitudes 3 and 4i give chances 9 and 16 until they are divided by 5.
+    """
     state = {"left": amplitude(3), "right": amplitude(0, 4)}
     return not state_is_complete(state) and state_is_complete(normalized(state))
 
 
 @theorem
 def a_state_surely_is_itself():
+    """A system in a state is found in that same state with certainty: the
+    overlap is 1."""
     state = normalized({"left": amplitude(1, 2), "right": amplitude(2)})
     return overlap(state, state).probability == 1
 
@@ -108,6 +120,7 @@ def a_state_surely_is_itself():
 @theorem
 def a_state_and_its_column_say_the_same():
     """The overlap of two states is the product of one column, reversed, with the other."""
+    # The second state has no outcome "b", so its column has a zero there.
     first, second = {"a": turn(1 / 8), "b": turn(0)}, {"a": turn(1 / 3)}
     (row, column_) = (as_column(x, "ab") for x in (first, second))
     return (row.dagger @ column_).rows == ((overlap(first, second),),) and as_state(

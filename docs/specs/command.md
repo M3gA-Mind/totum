@@ -144,10 +144,14 @@ A program is Python, so functions, loops, classes, and the standard library all 
 would let a rounded number decide a claim:
 
 ```python totum
+# Dividing whole numbers gives an exact fraction, and so does a negative power.
 assert 1 / 10 + 2 / 10 == 3 / 10
 assert 10**-1 == 1 / 10
+
+# `//` and `%` still count whole things: 7 is three 2s, and 1 left over.
 assert 7 // 2 == 3 and 7 % 2 == 1
 
+# Dividing in place is exact too.
 share = 6
 share /= 4
 assert share == 3 / 2

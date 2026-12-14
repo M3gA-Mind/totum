@@ -139,7 +139,7 @@ export function Workbench({
   if (!full)
     return (
       <div className="overflow-hidden rounded-lg border bg-card">
-        <div className="max-h-[36rem] overflow-auto">{editor}</div>
+        <div className="max-h-[52rem] overflow-auto">{editor}</div>
         {toolbar}
         {outcome}
       </div>

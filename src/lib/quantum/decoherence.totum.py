@@ -19,6 +19,8 @@ _WAVES = 4000
 
 
 def _is_share(x):
+    """Whether x lies from 0 to 1, counting a value that agrees with either
+    end."""
     return (agrees(x, 0) or x > 0) and (agrees(x, 1) or x < 1)
 
 
@@ -29,6 +31,9 @@ def chance(amplitudes, coherence):
     """
     if not _is_share(coherence):
         raise ChemError(f"a coherence is a number from 0 to 1, and {coherence} is not")
+
+    # Start from the chances added as if recorded, and add back this share of
+    # the interference.
     recorded = _superposition.chance_if_recorded(amplitudes)
     return recorded + coherence * (_superposition.chance(amplitudes) - recorded)
 
@@ -50,6 +55,8 @@ def chance_with_surroundings(amplitudes, records):
 @law
 def overlap_is_coherence(probability, amplitudes, records):
     """Two ways interfere as much as their records are alike: by the overlap of the two."""
+    # The chances added, plus the interference of each pair of ways, weighted by
+    # how alike their records are.
     total = _superposition.chance_if_recorded(amplitudes)
     for i, (a, left) in enumerate(zip(amplitudes, records, strict=True)):
         for b, right in zip(amplitudes[:i], records[:i], strict=True):
@@ -75,8 +82,13 @@ def stripes_or_path(visibility_, knowledge):
 
 def _add_trembling_waves(jitter):
     """Let 4000 waves meet, each with a phase of its own, and compare bright with dark stripes."""
+    # Each wave meets an unturned one, with its phase turned by a random amount
+    # of this spread.
     dice, still = _simulation.Dice(1), amplitude(1)
     waves = [phase(jitter * dice.scatter()) for _ in range(_WAVES)]
+
+    # Bright stripes are where the two add, dark ones where one is turned by
+    # half a turn.
     bright = sum(_superposition.chance([still, wave]) for wave in waves)
     dark = sum(_superposition.chance([still, -wave]) for wave in waves)
     return visibility(bright, dark)
@@ -87,6 +99,8 @@ def _gentle(jitter):
     return 0 <= jitter <= 1
 
 
+# The formula is checked against the waves for three spreads, and may be off by
+# 0.05.
 @reduction(
     of=_add_trembling_waves,
     tried=[exact("0.3"), exact("0.6"), exact(1)],
@@ -112,12 +126,19 @@ def coherence_dies_first(coherence_time, life_time):
     return agrees(coherence_time, 2 * life_time) or coherence_time < 2 * life_time
 
 
+# Two equal paths, each with half the chance: in step for a bright stripe,
+# opposite for a dark one.
 _half_way = amplitude(1 / sqrt(2))
 _bright, _dark = [_half_way / sqrt(2)] * 2, [_half_way / sqrt(2), -_half_way / sqrt(2)]
 
 
 @theorem
 def the_two_old_rules_are_the_two_ends():
+    """With full coherence the amplitudes add, and with none the chances add.
+
+    So the two rules of `superposition` are the ends of one rule, and halfway is
+    neither.
+    """
     ways = [amplitude(exact("0.6")), amplitude(exact("0.3"), exact("0.2"))]
     return (
         _superposition.amplitudes_add(chance(ways, 1), ways)
@@ -131,6 +152,8 @@ def what_the_surroundings_recorded_sets_the_interference():
     """Let each path turn a spin by another angle. The amplitudes of both know nothing else."""
 
     def holds(angle):
+        """Whether both stripes come out as the overlap of the two records
+        says."""
         records = [_spin.pointing(0), _spin.pointing(angle)]
         alike = _superposition.overlap(*records).re
         return all(
@@ -151,6 +174,8 @@ def a_record_is_not_undone_by_ignoring_it():
 
 @theorem
 def equal_paths_have_stripes_as_clear_as_their_coherence():
+    """For two equal paths, the visibility of the stripes is the coherence
+    itself."""
     share = exact("0.82")
     return agrees(visibility(chance(_bright, share), chance(_dark, share)), share)
 
@@ -170,7 +195,11 @@ def knowing_the_path_costs_exactly_as_much_as_allowed():
     """
 
     def total(angle):
+        """Whether stripes and knowledge of the path use up exactly the whole
+        allowed."""
         one, other = _spin.pointing(angle), _spin.pointing(-angle)
+
+        # Measured sideways, the spin guesses the path right with this chance.
         right = _spin.measure(one, pi / 2)["up"]
         knowledge = 2 * right - 1
         clear = _superposition.overlap(one, other).re
@@ -181,6 +210,8 @@ def knowing_the_path_costs_exactly_as_much_as_allowed():
 
 @theorem
 def nobody_sees_clear_stripes_and_the_path():
+    """Stripes of 0.8 and a path known to 0.8 would add to more than 1, so they
+    cannot both be."""
     return not stripes_or_path(exact("0.8"), exact("0.8"))
 
 
@@ -190,9 +221,12 @@ def a_phase_that_wanders_blindly_gives_steady_decay():
 
     It also means that what is left after two stretches of time is the product of the two.
     """
+    # A coherence time T2 of 3 microseconds.
     lasting = quantity("3 us")
 
     def holds(time):
+        """Whether a phase spread that grows as the root of time fades as e^(-t
+        / T2)."""
         jitter = sqrt(2 * time / lasting)
         return agrees(visibility_left(jitter), coherence_left(time, lasting))
 
@@ -203,11 +237,18 @@ def a_phase_that_wanders_blindly_gives_steady_decay():
 
 @theorem
 def a_phase_that_trembles_too_much_is_refused():
+    """A spread of half a radian is in range; one of 2 radians is not, and is
+    refused."""
     return visibility_left.applies(exact("0.5")) and not visibility_left.applies(exact(2))
 
 
 @theorem
 def a_state_cannot_outlive_itself():
+    """An excited state that lasts 50 us can keep its coherence for 100 us, but
+    not for 101.
+
+    T2 is never more than twice T1, so one more microsecond is too much.
+    """
     life = quantity("50 us")
     return coherence_dies_first(quantity("100 us"), life) and not coherence_dies_first(
         quantity("101 us"), life

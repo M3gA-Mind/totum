@@ -3,6 +3,8 @@
 [`lasts`](every-case.md) shows that something stays true for ever, if you say why. These words look for the reason.
 
 ```python totum
+# A body thrown straight up: its distance R from the centre grows at v,
+# and gravity slows v.
 R, v = unknown("R", "m", above=0), unknown("v", "m/s")
 GM = unknown("G M", "m^3 s^-2", above=0)
 fall = [(R, v), (v, -GM / R**2)]
@@ -10,6 +12,7 @@ fall = [(R, v), (v, -GM / R**2)]
 
 @main
 def what_lasts():
+    """Print what never changes, and what never falls while the body goes up."""
     print(kept(fall))
     print(rising(fall, during=[v > 0 * v]))
 ```
@@ -46,12 +49,16 @@ A body that starts faster than `w`, with energy to spare, is faster than `w` for
 R, v = unknown("R", "m", above=0), unknown("v", "m/s")
 GM, w = unknown("G M", "m^3 s^-2", above=0), unknown("w", "m/s", above=0)
 R0, v0 = unknown("R0", "m", above=0), unknown("v0", "m/s")
+
+# The same fall, from a start at R0 with the speed v0.
 fall = [(R, v), (v, -GM / R**2)]
 
 
 @theorem
 def it_never_comes_back():
+    """A body fast enough to escape stays faster than w, for a found reason."""
     with given(v0 > w, v0**2 - 2 * GM / R0 > w**2):
+        # Find what must never fall for v > w to last, and give it to `lasts`.
         why = reasons(fall, always=[v > w], start=[(R, R0), (v, v0)])
         return lasts(fall, always=[v > w], never_falls=why)
 ```

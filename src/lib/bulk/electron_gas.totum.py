@@ -25,11 +25,16 @@ _particles = use("particles")
 _solids = use("solids")
 _cube_root, _log, _root = _columns.cube_root, _columns.logarithm, _columns.root
 
+# The hartree, the unit of energy here: twice the energy that frees the electron
+# of hydrogen. A rydberg is half of one.
 hartree = 2 * _hydrogen.rydberg_energy
 rydberg = exact("1/2")
 
 # The wave number of the highest filled wave, times the spacing, if all spins are in pairs.
 _HIGHEST = exp(log(9 * pi / 4) / 3)
+
+# For spins in pairs: the energy of motion times the spacing squared, which is
+# 3/5 of the highest energy, and the energy of exchange times the spacing.
 _MOTION = 3 * _HIGHEST**2 / 10
 _EXCHANGE = -3 * _HIGHEST / (4 * pi)
 
@@ -61,6 +66,9 @@ def _to_the_four_thirds(part):
 def spread(up, down):
     """How far the spins are from being in pairs, from 0 to 1, as exchange sees it."""
     _check(up, down)
+
+    # The sum below is 2 for spins in pairs, and 2 to the 4/3 when all spins are
+    # equal.
     pairs = exp(4 * log(2) / 3) - 2
     return (_to_the_four_thirds(up) + _to_the_four_thirds(down) - 2) / pairs
 
@@ -70,10 +78,14 @@ def motion(spacing, up=1, down=1):
     _check(up, down)
     if up == down == 1:
         return _MOTION / spacing**2
+
+    # The highest wave of each spin grows as the cube root of its part, and its
+    # energy as 5/3.
     return _MOTION / spacing**2 * (_five_thirds(up) + _five_thirds(down)) / 2
 
 
 def _five_thirds(part):
+    """A part raised to the power 5/3, with zero left as it is."""
     return part if part == 0 else part * _cube_root(part) ** 2
 
 
@@ -98,11 +110,16 @@ _FITTED = [
         "0.0168869 0.11125 10.357 3.6231 0.88026 0.49671",
     )
 ]
+
+# The curvature of `spread` where the spins are in pairs, which scales how stiff
+# the pairs are.
 _STIFF = 4 / (9 * (exp(log(2) / 3) - 1))
 
 
 def _fitted(x, spacing, row):
     """The formula of Perdew and Wang, with `x` the square root of the spacing."""
+    # A row holds a scale, a slope in the spacing, and four numbers of a series
+    # in its root.
     a, slow, *four = row
     below = 2 * a * x * (four[0] + x * (four[1] + x * (four[2] + x * four[3])))
     return -2 * a * (1 + slow * spacing) * _log(1 + 1 / below)
@@ -116,6 +133,9 @@ def correlation(spacing, up=None, down=None):
         return paired
     _check(up, down)
     equal, stiff = (_fitted(x, spacing, row) for row in _FITTED[1:])
+
+    # Between pairs and equal spins, the fit blends the two, through how stiff
+    # the pairs are.
     far, fourth = spread(up, down), ((up - down) / 2) ** 4
     return paired - stiff * far * (1 - fourth) / _STIFF + (equal - paired) * far * fourth
 
@@ -131,6 +151,9 @@ def spacing_in(density):
     """The spacing in Bohr radii at a density, such as electrons per cubic metre."""
     if not isinstance(density, Quantity) or density.dimension != quantity("1 m^-3").dimension:
         raise ChemError(f"a density is a number per volume, such as '2.5e28 m^-3', not {density}")
+
+    # Each electron has a ball of volume 1 / density, and the spacing is its
+    # radius.
     return exp(log(3 / (4 * pi * density * _hydrogen.bohr_radius**3)) / 3)
 
 
@@ -190,6 +213,9 @@ def thin_gases_freeze_and_are_refused():
 def the_highest_energy_is_that_of_fermions():
     """The average over a filled ball of waves is 3/5 of the highest one."""
     spacing = exact(4)
+
+    # One electron in each ball of this radius, so its density is one over its
+    # volume.
     ball = 4 * pi * (spacing * _hydrogen.bohr_radius) ** 3 / 3
     highest = _identical.fermi_energy(1 / ball, _particles.electron.mass)
     return agrees(motion(spacing) * hartree, 3 * highest / 5)
@@ -204,10 +230,12 @@ def exchange_follows_from_filled_waves():
     sum of 1 / ((2 j + 1) (2 j + 3) (2 j + 5)). Each term is the difference of two neighbours in
     1 / (4 (2 j + 1) (2 j + 3)), so the rest of the sum is known exactly: the average is 3/4.
     """
+    # Fifty terms of the series, then the rest of it, which is known exactly.
     terms = 50
     part = sum(exact(1) / ((2 * j + 1) * (2 * j + 3) * (2 * j + 5)) for j in range(terms))
     rest = exact(1) / (4 * (2 * terms + 1) * (2 * terms + 3))
     average = exact("1/2") + 3 * (part + rest)
+
     # Each pair of electrons counts once, which is the factor of one half.
     spacing = exact(3)
     return average == exact("3/4") and (
@@ -222,6 +250,8 @@ def dense_gases_follow_the_exact_limit():
     The first number is (1 - log 2) / pi^2 (Gell-Mann and Brueckner, 1957), and the second is
     quoted with it by Perdew, Burke, and Ernzerhof (1996).
     """
+    # A spacing of a hundred-thousandth of a Bohr radius: far denser than any
+    # matter.
     spacing = exact("1e-5")
     limit = (1 - log(2)) / pi**2 * log(spacing) - exact("0.0466")
     return abs(correlation(spacing) - limit) < exact("0.0002")
@@ -242,8 +272,11 @@ def dodging_keeps_metals_from_being_magnets():
     """
 
     def without(spacing, *parts):
+        """The energy with motion and exchange alone, and no correlation."""
         return motion(spacing, *parts) + exchange(spacing, *parts)
 
+    # Without dodging, pairs win at a spacing of 5 and equal spins at 6. With
+    # it, pairs win at both 6 and 50.
     return (
         without(exact(5), 2, 0) > without(exact(5), 1, 1)
         and without(exact(6), 2, 0) < without(exact(6), 1, 1)
@@ -259,12 +292,18 @@ def sodium_is_as_dense_as_the_gas_likes():
     Nothing about sodium went in. Other metals are further off, because their inner electrons
     need room: lithium has 3.2 and cesium 5.6.
     """
+    # The slope of the energy is below zero at 4.1 and above it at 4.3: the
+    # lowest lies between.
     below, above = (
         _calculus.derivative(energy(_calculus.variables(exact(x), order=1)[0]), 0).value
         for x in ("4.1", "4.3")
     )
+
     # At 5 K: Barrett, Acta Crystallogr. 9, 671 (1956).
     edge = measured("4.225(1)e-10 m", "Barrett (1956)")
+
+    # The edge of the cube that repeats in the sodium crystal. Each cube holds
+    # two atoms, and so two outer electrons.
     found = spacing_in(_solids.body_centred / edge**3)
     return below < 0 < above and exact("0.9") < found / exact("4.2") < 1
 
@@ -272,6 +311,8 @@ def sodium_is_as_dense_as_the_gas_likes():
 @theorem
 def columns_give_the_same_energies():
     """The same formulas with many densities at once, and with spins that are partly in pairs."""
+    # Three spacings, and three parts of spin up, from paired to nearly all
+    # equal.
     spacings, ups = [exact("0.3"), exact(2), exact(30)], [exact(1), exact("1.4"), exact("1.999")]
     many = _columns.Column(spacings), _columns.Column(ups), 2 - _columns.Column(ups)
     found = exchange(*many) + correlation(*many)

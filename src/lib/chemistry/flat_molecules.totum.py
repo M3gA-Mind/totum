@@ -29,6 +29,7 @@ def _links(count, links):
 
 
 def _neighbours(count, links):
+    """For each atom, the set of atoms linked to it."""
     links = _links(count, links)
     beside = [set() for _ in range(count)]
     for a, b in links:
@@ -42,6 +43,8 @@ def _in_one_piece(count, links):
     beside, seen, to_visit = _neighbours(count, links), {0}, [0]
     if not beside:
         return False
+
+    # Spread out from atom 0 along links, and see whether every atom is reached.
     while to_visit:
         found = beside[to_visit.pop()] - seen
         seen |= found
@@ -61,6 +64,7 @@ def _skeleton(count, links):
 
 
 def _around(count, links, value):
+    """How many levels lie below this value, at it, and above it, exactly."""
     return _electrons.levels_around(_electrons.linked(count, _links(count, links)), value)
 
 
@@ -76,6 +80,7 @@ def low_levels(count, links):
 
 def weak_levels(count, links):
     """How many levels lie between -1 and 1, where electrons are held less than in a double bond."""
+    # Those below 1, less those below -1 and those at -1.
     return _around(count, links, 1)[0] - sum(_around(count, links, -1)[:2])
 
 
@@ -86,9 +91,12 @@ def levels_at_zero(count, links):
 
 def double_bonds(count, links):
     """The most double bonds that can be drawn, with no atom in two of them."""
+    # The best answer for each set of atoms still free is kept, as many paths
+    # reach the same set.
     beside, known = _neighbours(count, links), {}
 
     def most(left):
+        """The most double bonds among the atoms in `left`, none in two."""
         if left not in known:
             # An atom with one neighbour left may as well be bonded to it. Otherwise try each way.
             atom = min(left, key=lambda a: (len(beside[a] & left), a), default=None)
@@ -104,6 +112,8 @@ def double_bonds(count, links):
 
 def _one_way_to_write(count, links):
     """The same for two graphs if they differ only in how their atoms are numbered."""
+    # Number the atoms every possible way, and keep the list of links that sorts
+    # first.
     return min(
         tuple(sorted(tuple(sorted((order[a], order[b]))) for a, b in links))
         for order in permutations(range(count))
@@ -118,6 +128,10 @@ def skeletons(most):
     """
     if type(most) is not int or most < 1:
         raise ChemError(f"ask for molecules of at least 1 atom, and not {most!r}")
+
+    # A lone atom first. Then each graph of `count` atoms grows a new atom,
+    # linked to one, two, or three atoms that have room, and copies that differ
+    # only in numbering are kept once.
     graphs = [()]
     yield 1, ()
     for count in range(1, most):
@@ -181,6 +195,8 @@ def outer_levels_need_double_bonds(count, links):
     This one rests on a theorem of 2025 about the levels in the middle of such molecules, which is
     taken as given: https://arxiv.org/abs/2502.13139
     """
+    # The levels of a flat molecule come in mirror pairs only when it has no odd
+    # ring, so both ends are checked.
     most = double_bonds(count, links)
     return high_levels(count, links) <= most and low_levels(count, links) <= most
 
@@ -218,11 +234,16 @@ _four_links = (
 
 def _with_longer_link(count, links, which):
     """The same molecule with three more atoms inside one of its links."""
+    # The link a-b becomes a row a, x, y, z, b, through three new atoms numbered
+    # after the rest.
     a, b = links[which]
     new = [(a, count), (count, count + 1), (count + 1, count + 2), (count + 2, b)]
     return count + 3, [*links[:which], *links[which + 1 :], *new]
 
 
+# The six laws, in the order the theorems below refer to: the first two need
+# only one piece, the next three also at most three links for each atom, and the
+# last only that.
 _laws = (
     one_high_level_takes_three_links,
     weak_levels_and_double_bonds_share_the_links,
@@ -250,6 +271,9 @@ def the_molecule_that_breaks_other_rules_obeys():
 @theorem
 def no_bound_can_be_lowered():
     """Each is reached by some molecule, so none holds with a smaller number in it."""
+    # One molecule for each bound, where both sides are equal: three atoms in a
+    # row for the high levels, a branched chain of five for the weak ones, and
+    # three linked to three for zero.
     branched = (5, [(0, 1), (0, 2), (0, 3), (1, 4)])
     three, six = row(3), three_to_three
     return (
@@ -265,6 +289,8 @@ def no_bound_can_be_lowered():
 @theorem
 def three_atoms_inside_a_link_add_one_high_level():
     """The step of the proof that is not obvious: the levels above 1 go up by exactly one."""
+    # Tried on every link of every molecule of up to five atoms, and of three
+    # linked to three.
     return all(
         high_levels(*_with_longer_link(count, links, which)) == high_levels(count, links) + 1
         for count, links in [*skeletons(5), three_to_three]
@@ -281,6 +307,8 @@ def an_odd_ring_tells_high_from_low():
 @theorem
 def two_molecules_are_not_one():
     """Two rows of three atoms have two high levels and only four links, so they must be joined."""
+    # Atoms 0-1-2 and 3-4-5, with nothing between the rows. The laws that need
+    # one piece refuse it, and rightly, as the first would be false for it.
     apart = (6, [(0, 1), (1, 2), (3, 4), (4, 5)])
     return (
         not one_high_level_takes_three_links.applies(*apart)
@@ -292,6 +320,8 @@ def two_molecules_are_not_one():
 @theorem
 def four_links_allow_more_high_levels_than_double_bonds():
     """Eight levels lie above 1 here, and only seven double bonds can be drawn."""
+    # Read "0-1 0-5 ..." into pairs. One atom has four links, so the last law
+    # does not apply, and indeed it would be false here.
     links = [tuple(int(atom) for atom in link.split("-")) for link in _four_links.split()]
     return (
         not outer_levels_need_double_bonds.applies(15, links)
@@ -307,6 +337,9 @@ def three_links_are_the_limit():
 
     The two laws without that limit still hold.
     """
+    # Six atoms and five links. The laws that need at most three links each
+    # refuse it, each of their bounds fails, and the two that need only one
+    # piece still hold.
     five = star(5)
     zero, weak = levels_at_zero(*five), weak_levels(*five)
     return (

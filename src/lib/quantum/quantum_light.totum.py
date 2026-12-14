@@ -15,6 +15,8 @@ _many = use("many_particles")
 _photon = use("particles").photon
 _statistical = use("statistical_mechanics")
 _superposition = use("superposition")
+
+# The exact amplitudes 1, 0, and i, and the unit of a plain number.
 _one, _none = turn(0), turn(0) * 0
 _i = turn(1 / 4)
 _one_unit = quantity("1")
@@ -62,6 +64,8 @@ def _made(state, waves):
 
 
 def _unchanged(beams):
+    """The waves of beams that nothing touches: each beam stays itself, as in
+    a unit matrix."""
     return [[_one if j == k else _none for j in range(beams)] for k in range(beams)]
 
 
@@ -80,7 +84,12 @@ def mirror(state, passed, first=0, second=1):
         or not {first, second} <= set(range(beams))
     ):
         raise ChemError(f"a mirror joins two different beams of {beams}, not {first} and {second}")
+
+    # Amplitudes are roots of the shares. What is reflected is a quarter turn,
+    # i, behind.
     through, back = _m.best_root(passed), _m.best_root(1 - passed) * _i
+
+    # Each of the two beams becomes some of itself and some of the other.
     waves = _unchanged(beams)
     waves[first][first] = waves[second][second] = through * _one
     waves[first][second] = waves[second][first] = back
@@ -102,6 +111,7 @@ def chances(state):
 def companions(number_chances):
     """How often two photons come together, next to chance alone: g2 = <n (n - 1)> / <n>^2."""
     given = number_chances.values()
+
     # `warm` and `steady` leave out numbers that all together have a chance below 1e-30.
     if not abs(sum(given) - 1) < exact("1e-25") or any(chance < 0 for chance in given):
         raise ChemError("these are not chances: none is below zero, and they add up to 1")
@@ -129,6 +139,9 @@ def warm(mean):
     if not 0 <= mean <= 20:
         raise ChemError(f"the mean is at most 20 here, as more needs too many numbers, not {mean}")
     found, rest = {}, exact(1)  # The chance of at least so many photons.
+
+    # Each further photon is less likely than the one before by mean / (1 +
+    # mean).
     while not rest < exact("1e-30"):
         found[len(found)] = rest / (1 + mean)
         rest = rest * mean / (1 + mean)
@@ -144,6 +157,7 @@ def alike(overlap, passed=1 / 2):
     if not (overlap * _one).probability <= 1:
         raise ChemError("the share of one photon that is like another is from 0 to 1")
     other = _m.best_root(1 - (overlap * _one).probability)
+
     # Beams 0 and 1 are for the first kind, and 2 and 3 for the other.
     start = {(1, 1, 0, 0): overlap * _one, (1, 0, 0, 1): other * _one}
     end = mirror(mirror(start, passed, 0, 1), passed, 2, 3)
@@ -161,9 +175,18 @@ def atom_in_a_box(link, offset, most):
     """
     if isinstance(most, bool) or most < 1 or most % 1:
         raise ChemError(f"the box holds at least one quantum, and not {most}")
+
+    # The dark box with the atom low, then for each number of quanta n, the atom
+    # low with n photons and the atom excited with n - 1.
     names = [(0, 0)] + [(e, n - e) for n in range(1, most + 1) for e in (0, 1)]
 
     def entry(a, b):
+        """How the state b feeds into the state a.
+
+        Excitation costs the offset, the gap between the atom and the light.
+        Trading a photon for an excitation keeps the number of quanta, with
+        amplitude g root(n).
+        """
         if a == b:
             return offset * a[0]
         if sum(a) == sum(b):
@@ -217,6 +240,8 @@ def a_photon_takes_both_ways():
     """Between two mirrors one way is delayed. Where it goes then depends on the delay."""
 
     def sent(share, count_=1):
+        """Where photons go after two mirrors, with one way between them
+        delayed by this share."""
         inside = delayed(mirror(photons(count_, 0), 1 / 2), share)
         return chances(mirror(inside, 1 / 2))
 
@@ -228,6 +253,8 @@ def a_pair_turns_twice_as_fast():
     """Two that left together go through the same: a quarter turn does what half a turn did."""
 
     def sent(share):
+        """The chance that the pair leaves one on each side, with one way
+        delayed by this share."""
         inside = delayed(mirror(photons(1, 1), 1 / 2), share)
         return chances(mirror(inside, 1 / 2)).get((1, 1), 0)
 
@@ -244,6 +271,9 @@ def mirrors_lose_no_photons():
 @theorem
 def light_comes_in_three_kinds():
     """Photons come in crowds from a lamp, at random from a laser, and one by one from an atom."""
+    # A laser gives a steady state, a lamp gives warm light, and an atom gives
+    # one photon at a time. g2 is 1 for the laser, 2 for the lamp, and 0 for the
+    # atom.
     steady = {n: x.probability for n, x in _ladder.steady(exact(2)).items()}
     lamp, laser = companions(warm(exact(2))), companions(steady)
     return (
@@ -259,6 +289,8 @@ def light_comes_in_three_kinds():
 @theorem
 def warm_light_is_planck_light():
     """Its mean number of photons is the one that `identical_particles` gives for bosons."""
+    # A photon of visible light, in light about as warm as the surface of the
+    # Sun.
     energy, heat = quantity("2 eV"), quantity("6000 K")
     mean = _identical.mean_occupation(energy, 0 * energy, heat, fermions=False)
     found = warm(mean)
@@ -275,6 +307,8 @@ def a_laser_beam_splits_into_two_that_share_nothing():
         _ladder.steady(size * _m.root(1 / 2)),
         _ladder.steady(size * _m.root(1 / 2) * _i),
     )
+
+    # Up to 5 photons were sent, so the product is compared only for these.
     gaps = [after[(a, b)] - one[a] * other[b] for a, b in after]
     return all(abs(x.re) < exact("1e-12") and abs(x.im) < exact("1e-12") for x in gaps)
 
@@ -283,6 +317,8 @@ def a_laser_beam_splits_into_two_that_share_nothing():
 def an_excited_atom_gives_its_photon_to_the_box_and_takes_it_back():
     """In an empty box the energy goes back and forth, where in the open it would be lost."""
     link = exact(2)
+
+    # The atom and light are tuned alike. It starts excited, with no photon.
     names, energy = atom_in_a_box(link, exact(0), 1)
     start = _m.column(*(int(name == (1, 0)) for name in names))
     for time in (exact("1/3"), exact(1)):
@@ -296,6 +332,9 @@ def an_excited_atom_gives_its_photon_to_the_box_and_takes_it_back():
 def more_light_turns_the_atom_faster_by_the_root():
     """With n quanta the two levels lie 2 g root(n) apart, and this shows that light is counted."""
     names, energy = atom_in_a_box(exact(1), exact(0), 3)
+
+    # Three photons and the atom low, plus two photons and the atom excited, in
+    # equal parts.
     state = {(0, 3): _m.root(1 / 2), (1, 2): _m.root(1 / 2)}
     column = _m.column(*(state.get(name, _none) for name in names))
     return _m.is_eigenstate(energy, column, _m.root(3))

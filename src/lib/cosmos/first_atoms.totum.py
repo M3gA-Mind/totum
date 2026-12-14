@@ -29,6 +29,7 @@ _electron = use("particles").electron
 _qed = use("quantum_electrodynamics")
 _statistical = use("statistical_mechanics")
 
+# The paper that lists the rates below, and units of time and volume.
 _SEAGER = "Seager, Sasselov, and Scott, ApJ 523, L1 (1999), arXiv:astro-ph/9909275"
 _SECOND, _CUBE = quantity("1 s"), quantity("1 m^3")
 
@@ -38,16 +39,21 @@ _SECOND, _CUBE = quantity("1 s"), quantity("1 m^3")
 two_photons = exact("8.22458") / _SECOND
 _CATCH = [exact(x) for x in ("4.309", "0.6166", "0.6703", "0.5300")]
 
+# Hydrogen-1: what frees it from the first level and from the second, the jump
+# between them, and the wavelength of the light of that jump.
 _atom = _isotopes.isotope(H, 1)
 _loose = middle(-_hydrogen.energy(1, _atom))
 _second = middle(-_hydrogen.energy(2, _atom))
 _jump = _loose - _second
 _wave = middle(_h * _c / _jump)
+
+# The heat of the glow today.
 _warm = middle(_oldest.temperature_today)
 
 
 def catch_rate(temperature):
     """How often an electron is caught in any level but the first, per proton and per electron."""
+    # A fit in the logarithm of the heat over 10,000 K, with the numbers above.
     high, power, width, other = _CATCH
     warmth = log(temperature / quantity("10000 K"))
     return (exact("1e-19") * high * exp(-power * warmth) / (1 + width * exp(other * warmth))) * (
@@ -57,15 +63,23 @@ def catch_rate(temperature):
 
 def _balance(redshift, faster):
     """Everything about the gas at a redshift that does not depend on how much of it is free."""
+    # The heat of the light then, and hydrogen atoms per volume.
     temperature = _warm * (1 + redshift)
     atoms = _oldest.hydrogen_atoms(redshift)
     catches = catch_rate(temperature) * faster
+
     # Light tears atoms out of the second level as often as it must for a balance.
     torn = catches * _statistical.parted(_electron.mass, _second, temperature)
+
+    # How many atoms are in the second level, for each in the first.
     lifted = _statistical.boltzmann_ratio(_jump, temperature)
     growth = _oldest.expansion_rate(redshift)
+
     # How often the light of the last jump gets away, as its pitch drops while space grows.
     escapes = 8 * pi * growth / _wave**3
+
+    # Catching and tearing apart, per e-fold of distances, and the ways out of
+    # the second level, next to the way by two photons.
     return [
         middle(x)
         for x in (
@@ -81,12 +95,15 @@ def _loss(share, gas):
     """The share of free electrons that is caught for good, for each doubling by e of distances."""
     catches, torn, escapes, tears = gas
     bound = 1 - share
+
     # Of the atoms in the second level, some get down before the light tears them apart again.
     if bound > 0:
         down = escapes / bound + 1
         kept = down / (down + tears)
     else:
         kept = exact(1)
+
+    # Caught less torn apart, times the share that gets down to stay.
     return kept * (catches * share**2 - torn * bound)
 
 
@@ -139,14 +156,20 @@ def follow(start=1700, end=200, steps=360, faster=1):
     if not start > end >= 200:
         raise ChemError(f"the redshifts must fall, and to at least 200, not from {start} to {end}")
     start, end = exact(start), exact(end)
+
+    # Equal steps in the logarithm of 1 + redshift.
     width = log((1 + start) / (1 + end)) / steps
+
+    # It starts with the share that a balance gives (Saha).
     share = middle(_oldest.ionised_share(_warm * (1 + start), _oldest.hydrogen_atoms(start))).value
     path = [(start, share)]
     before = _loss(share, _balance(start, faster))
     for i in range(1, steps + 1):
+        # The redshift at the end of this step, and the gas there.
         redshift = middle((1 + start) * exp(-width * i) - 1).value
         gas = _balance(redshift, faster)
         guess = share
+
         # Newton's way to find where the step ends. The slope leaves out how `kept` changes.
         for _ in range(30):
             loss = _loss(guess, gas)
@@ -162,6 +185,8 @@ def follow(start=1700, end=200, steps=360, faster=1):
                 f"no share of free electrons was found at redshift {float(redshift):.0f}, so take "
                 "more steps"
             )
+
+        # Keep the share, and its loss for the next step.
         share, before = guess, middle(_loss(guess, gas))
         path.append((redshift, share))
     return path
@@ -179,10 +204,12 @@ def light_set_free(path):
         raise ChemError("the path needs at least two points, as `follow` gives them")
 
     def stopped(redshift, share):
+        """How often light is stopped at this redshift and share."""
         # How often a photon meets a free electron, for each doubling by e of distances.
         electrons = share * _oldest.hydrogen_atoms(redshift)
         return middle(electrons * _qed.thomson_area * _c / _oldest.expansion_rate(redshift))
 
+    # Below the end of the path the share is taken to stay as it is.
     last, left = path[-1]
     slices = 60
     width = log(1 + last) / slices
@@ -193,6 +220,8 @@ def light_set_free(path):
             f"redshift {float(last):.0f}, where the share is not known, so follow it to a lower "
             "redshift"
         )
+
+    # Then back up the path, step by step, until light was stopped once.
     for (high, more), (low, less) in zip(reversed(path[:-1]), reversed(path[1:]), strict=True):
         reach = log((1 + high) / (1 + low))
         first, last = stopped(low, less), stopped(high, more)
@@ -216,6 +245,7 @@ def share_at(path, redshift):
     raise ChemError(f"the path does not reach redshift {redshift}")
 
 
+# The path that the theorems use, with 360 steps.
 _path = follow()
 
 
@@ -258,6 +288,7 @@ def more_levels_would_hardly_change_that():
 @theorem
 def it_began_in_balance():
     """Starting earlier changes nothing, and at 1600 the share is still that of Saha to 0.01%."""
+    # The share at 1600, against that of a balance.
     z = exact(1600)
     saha = _oldest.ionised_share(_warm * (1 + z), _oldest.hydrogen_atoms(z))
     return abs(share_at(_path, z) / saha - 1) < exact("0.0001") and (
@@ -302,6 +333,7 @@ def two_photons_at_once_is_the_faster_way_down():
 
 @theorem
 def a_path_out_of_reach_is_refused():
+    """A start at a redshift of 3000, far from 1600 to 1800, is refused."""
     try:
         follow(start=3000)
     except ChemError:

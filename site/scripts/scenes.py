@@ -19,9 +19,11 @@ GLOW = """\
 # The hydrogen atom, from the library, with a nucleus of one proton.
 hydrogen_atom = use("hydrogen")
 atom = use("isotopes").isotope(H, 1)
+
 # The light it gives off when its electron falls from one level to another.
 light = hydrogen_atom.wavelength({}, {}, atom)
 
+# Red light has a wavelength between 620 and 750 nanometres.
 assert quantity("620 nm") < light < quantity("750 nm"), "this light is not red"
 """
 
@@ -37,6 +39,7 @@ speed = quantity("{} km/s")
 # At this speed, the far side of the orbit just touches the ground.
 slowest = sqrt(2 * earth.pull * earth.radius / (start * (start + earth.radius)))
 
+# Fast enough to miss the ground, and too slow to leave for good.
 assert speed > slowest, "it hits the ground"
 assert speed < orbits.escape_speed(earth.pull, start), "it never comes back"
 """

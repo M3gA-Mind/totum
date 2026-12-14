@@ -57,12 +57,15 @@ _FREE = {
     N: (exact("7.4"), exact("24.2"), exact("3.34")),
     O: (exact("5.4"), exact("15.6"), exact("3.19")),
 }
+
+# How many electrons each free atom has without a partner, in its lowest state.
 _UNPAIRED = {H: 1, C: 2, N: 3, O: 2}
 
 # Where the pull is switched off, as a part of the sum of two radii, and how steeply.
 _SWITCH = {_functionals.sloped: exact("0.94"), _functionals.mixed: exact("0.96")}
 _STEEPNESS = 20
 
+# Free atoms already solved, by atom, functional, and number of functions.
 _known = {}
 
 
@@ -75,12 +78,17 @@ def _rounded(cloud, kinds):
     """
     # Functions that differ only in their direction come in the same order, so number each kind.
     names = [(kind, kinds[:i].count(kind)) for i, kind in enumerate(kinds)]
+
+    # Each of the 6 orders of the axes x, y, and z takes every function to one
+    # of its kind. The flips of sign need no table: all they do is cancel what
+    # is odd along an axis, below.
     turns = [
         [names.index((tuple(kind[k] for k in order), shell)) for kind, shell in names]
         for order in _permutations(range(3))
     ]
 
     def entry(i, j):
+        """The entry of the round cloud between functions i and j."""
         # If one is odd along an axis and the other is not, the two sides cancel.
         if any((a - b) % 2 for a, b in zip(kinds[i], kinds[j], strict=True)):
             return 0
@@ -91,6 +99,9 @@ def _rounded(cloud, kinds):
 
 def _at_points(grid, cloud, start):
     """The density at each point of functions from number `start` on, in steps of 2^-160."""
+    # The density at a point is the sum, over every two functions, of their
+    # entry in the cloud times the value of each there. The cloud is first
+    # brought to the steps of `tensors`.
     n, width = len(cloud), grid.values.sizes[1]
     shift = _variation.BITS - _tensors.BITS
     values = grid.values.part(slice(start, start + n), slice(None))
@@ -98,6 +109,9 @@ def _at_points(grid, cloud, start):
     near = _tensors.sums("ij, jp -> ip", table, values).entries
     both = list(map(int.__mul__, near, values.entries))
     rows = (both[k : k + width] for k in range(0, n * width, width))
+
+    # Add up the rows at each point. Rounding can leave a density just below
+    # zero; it counts as 0.
     return [max(x, 0) << _BITS - 2 * _tensors.BITS for x in map(sum, zip(*rows, strict=True))]
 
 
@@ -105,6 +119,9 @@ def _cubes(grid, place):
     """The cube of the distance of each point from a place."""
     middle = [_columns.steps(x) for x in place]
     squares = [sum((x - y) ** 2 for x, y in zip(p, middle, strict=True)) for p in grid.points]
+
+    # r^3 is r times r^2, with r the whole square root of r^2, each in steps of
+    # 2^-160.
     return [_isqrt(x) * (x >> _BITS) >> _BITS for x in squares]
 
 
@@ -112,10 +129,14 @@ def _free(atom, functional, count):
     """The round cloud of a free atom with so many functions, and the sum of r^3 over it."""
     case = atom, functional, count
     if case not in _known:
+        # The atom alone, with as many functions as it has in the molecule: the
+        # `rich` ones, or those with `leaning` too.
         place = (0, 0, 0)
         alone = _orbitals.Molecule([(atom, place)], unpaired=_UNPAIRED[atom], rich=True)
         if alone.integrals.count != count:
             alone = _orbitals.Molecule([(atom, place)], 0, _UNPAIRED[atom], True, leaning=True)
+
+        # Make its cloud round, and keep it with its volume.
         density = _functionals.Density(alone, functional)
         kinds = [kind for shell in alone.integrals.shells for kind in shell.kinds]
         cloud = _rounded(density.cloud(), kinds)
@@ -170,20 +191,31 @@ class Swaying:
         grid, cloud = density.density()
         places = [place for _, place in density.integrals.nuclei]
         real = [i for i, z in enumerate(density.protons) if z]
+
+        # The round cloud of each atom when free, set down where the atom is, on
+        # the same points.
         free, volumes = {}, {}
         for i in real:
             count = density.owner.count(i)
             rounded, volumes[i] = _free(density.atoms[i][0], density.functional, count)
             free[i] = _at_points(grid, rounded, density.owner.index(i))
+
+        # Hirshfeld's shares: each atom takes of the real density at a point
+        # what its free density is of all the free densities there. Where those
+        # are all 0, the share is 0 too.
         total = [sum(some) or 1 for some in zip(*free.values(), strict=True)]
         sizes = {}
         for i in real:
             mine = [x * y // z for x, y, z in zip(cloud, free[i], total, strict=True)]
             at = [exact(x) / _GRID for x in places[i]]
             sizes[i] = _volume(grid, mine, at) / volumes[i]
+
         # A point that stands for both sides of a mirror counts for the atoms of both.
         images = _images(grid, places)
         self.shares = [sum(sizes[image[i]] for image in images) / len(images) for i in real]
+
+        # From the free atom: leaning grows with the volume, C with its square,
+        # and the radius with its cube root.
         self.atoms = []
         for i, share in zip(real, self.shares, strict=True):
             leaning, constant, radius = _FREE[density.atoms[i][0]]
@@ -200,6 +232,9 @@ class Swaying:
         """The energy of two atoms, switched off where they touch."""
         apart = sqrt(sum((x - y) ** 2 for x, y in zip(one[0], other[0], strict=True)))
         ratio = apart / (self.switch * (one[3] + other[3]))
+
+        # C / R^6, times a switch that is near 1 far away and near 0 well inside
+        # `ratio` 1.
         return -_constant(one, other) / apart**6 / (1 + exp(_STEEPNESS * (1 - ratio)))
 
 
@@ -242,11 +277,17 @@ def hold(molecule_, count, functional, **points):
         raise ChemError(f"the first molecule has from 1 to {total - 1} of the atoms, not {count!r}")
     if len(set(molecule_.filled)) > 1 or sum(molecule_.filled) != sum(molecule_.protons):
         raise ChemError("each molecule must have all its spins in pairs, and no charge")
+
+    # If a turn of the pair takes the first molecule onto the second, solve it
+    # alone just once and count it twice.
     kept = range(count)
     sides = [kept] if _alike(molecule_, kept) else [kept, range(count, total)]
     whole = _functionals.Density(molecule_, functional, **points)
     parts = [_functionals.Density(molecule_.part(side), functional, **points) for side in sides]
     times = 2 // len(sides)
+
+    # The pair less each molecule alone: first from the functional, then from
+    # the pull.
     return (
         whole.energy - times * sum(part.energy for part in parts),
         Swaying(whole).energy - times * sum(Swaying(part).energy for part in parts),
@@ -281,6 +322,9 @@ def methane_at(z, way):
 
     Bonds are 1.087 angstroms. Two hydrogens are above the carbon, or below it if `way` is -1.
     """
+    # Each hydrogen is a bond times the root of 2/3 out to the side, and of 1/3
+    # up or down. Then any two bonds meet at the angle whose cosine is -1/3,
+    # that of a tetrahedron.
     out, up = (_orbitals.steps(sqrt(exact(x)) * _bond) for x in ("2/3", "1/3"))
     z = _orbitals.steps(exact(z) * _orbitals.angstrom)
     upper, lower = z + way * up, z - way * up
@@ -293,16 +337,21 @@ def methane_at(z, way):
     ]
 
 
+# The bond of methane, 1.087 angstroms, and half the bond of H2, 0.741
+# angstroms: the measured lengths that `reaction_heats` takes from NIST CCCBDB.
 _bond = exact("1.087") * _orbitals.angstrom
 _half = _orbitals.steps(exact("0.3705") * _orbitals.angstrom)
 _hydrogen = [(H, (_half, 0, 0)), (H, (-_half, 0, 0))]
 
 
 def _solved(atoms):
+    """The electrons of these atoms, with `rich` orbitals and the functional
+    `sloped`."""
     molecule_ = _orbitals.Molecule(atoms, rich=True)
     return _functionals.Density(molecule_, _functionals.sloped)
 
 
+# Methane and H2, each solved once for what follows.
 methane_ = _solved(methane_at(0, 1))
 hydrogen_ = _solved(_hydrogen)
 
@@ -333,6 +382,7 @@ def molecules_pull_as_hard_as_their_light_says():
     Methane has 174.6 of 129.6, which is the worst. Two separate programs give the same: these
     numbers agree with those of PySCF 2.15, with the same orbitals, to within 0.1%.
     """
+    # C between two molecules of each kind, against the measured one.
     return all(
         pulls_as_measured(constant(sways, sways), known, density)
         for density, known in _MEASURED
@@ -346,10 +396,15 @@ def atoms_shrink_when_they_bond():
 
     Hydrogen loses most, down to 0.64 of its volume next to oxygen, which takes its electron.
     """
+    # Water and methane, if their atoms kept their free sizes: at least 1.7 and
+    # 2.1 times the measured C.
     for (density, known), least in zip(_MEASURED[3:], ("1.7", "2.1"), strict=True):
         free = [(None, *_FREE[atom]) for atom, _ in density.atoms]
         if not sum(_constant(a, b) for a in free for b in free) > exact(least) * known:
             return False
+
+    # In water, oxygen keeps over 95% of its free volume, and a hydrogen 60% to
+    # 70%.
     shares = Swaying(_functionals.water_).shares
     return exact("0.6") < shares[1] < exact("0.7") and shares[0] > exact("0.95")
 
@@ -361,10 +416,14 @@ def unlike_atoms_follow_the_formula_of_london():
     This compares two ways to write one formula, here and in `weak_attractions`. It is no test of
     the formula itself.
     """
+    # Give each atom the energy (4/3) C / leaning^2. Then London's formula, with
+    # the leaning as a volume, gives C for two alike atoms.
     one, other = (None, *_FREE[C]), (None, *_FREE[H])
     volume, energies = _orbitals.bohr**3, []
     for _, leaning, strength, _ in (one, other):
         energies.append(exact("4/3") * strength / leaning**2 * hartree)
+
+    # Then the two unlike atoms, in SI units there and in atomic units here.
     found = _weak.london_c6(*energies, one[1] * volume, other[1] * volume)
     return agrees(found / (hartree * volume**2), _constant(one, other))
 
@@ -372,10 +431,14 @@ def unlike_atoms_follow_the_formula_of_london():
 @theorem
 def far_away_it_is_the_law_of_london_and_in_a_bond_it_is_off():
     """At 20 Bohr radii the pull is C / R^6. Across the bond of nitrogen, under 1e-5 of it."""
+    # One atom of nitrogen, and a copy of it 20 Bohr radii away.
     sways = Swaying(_functionals.nitrogen)
     one = sways.atoms[0]
     far = ((0, 0, 20), *one[1:])
     near = (0, 0, 0), *one[1:]
+
+    # C / R^6 across the bond of N2 with no switch, at its length of 2.074353
+    # Bohr radii (1.0977 angstroms, measured, as in `molecular_orbitals`).
     full = _constant(*sways.atoms) / (exact("2.074353") ** 6)
     return (
         abs(sways._pull(near, far) * 20**6 / -_constant(one, one) - 1) < exact("1e-6")
@@ -383,6 +446,7 @@ def far_away_it_is_the_law_of_london_and_in_a_bond_it_is_off():
     )
 
 
+# H2, and methane with its carbon 3.4 angstroms above the middle of H2.
 _pair = _orbitals.Molecule(_hydrogen + methane_at("3.4", 1), rich=True)
 
 
@@ -395,6 +459,8 @@ def some_molecules_hold_together_only_by_it():
     are claimed.
     """
     plain, pull = (x * kilojoules for x in hold(_pair, 2, _functionals.sloped))
+
+    # Above zero without the pull, so apart; below zero with it, so together.
     return plain > quantity("0 kJ/mol") > plain + pull
 
 
@@ -404,6 +470,8 @@ def borrowed_orbitals_would_look_like_a_pull():
 
     So each molecule must be solved with the orbitals of both, or they seem to hold together.
     """
+    # H2 alone, and H2 with the orbitals of methane beside it but none of its
+    # atoms.
     alone = _orbitals.Molecule(_hydrogen, rich=True).energy
     beside = _pair.part(range(2))
     return beside.energy < alone and sum(beside.protons) == 2
@@ -413,6 +481,9 @@ def borrowed_orbitals_would_look_like_a_pull():
 def what_it_was_not_made_for_is_refused():
     """The rule without slopes has no such fit, few orbitals make atoms too large, and a molecule
     pulled apart is outside the range of the law."""
+    # The rule `local`, H2 without `rich` orbitals, a part with no atoms, a part
+    # with an atom that is not there, a first molecule that is all 7 atoms, and
+    # H2 torn into two lone spins.
     cases = [
         lambda: Swaying(_functionals.Density(_pair.part(range(2)), _functionals.local)),
         lambda: Swaying(_functionals.Density(_orbitals.Molecule(_hydrogen), _functionals.sloped)),
@@ -427,6 +498,9 @@ def what_it_was_not_made_for_is_refused():
             case()
         except ChemError:
             refused += 1
+
+    # H2 pulled to 6 Bohr radii, with its spins still paired: the law does not
+    # cover it.
     torn = _solved([(H, (0, 0, 0)), (H, (0, 0, 6))])
     sways = Swaying(torn)
     return refused == len(cases) and not pulls_as_measured.applies(

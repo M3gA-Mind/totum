@@ -31,7 +31,7 @@ def methane_burns_the_most_oxygen():
 
 ```text
 plan.totum.py: not finished (2 theorems; resting 2 on sorry)
-  plan.totum.py:8: theorem 'carbon_holds_few_hydrogens'
+  plan.totum.py:7: theorem 'carbon_holds_few_hydrogens'
     to show: one more carbon makes room for at most two more hydrogens
     waiting for it: theorem 'methane_burns_the_most_oxygen'
 ```

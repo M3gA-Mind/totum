@@ -42,6 +42,7 @@ assert mass(water) == exact("18.015")
 # A theorem is a claim with a name, and can take several steps.
 @theorem
 def oxygen_runs_out():
+    """5 methane burn in 6 oxygen until the oxygen is gone. 2 are left."""
     # Start with 5 methane and 6 oxygen, and let the reaction happen until it stops.
     after = simulate([burn], 5 * methane + 6 * oxygen, steps=100)
     # Each methane uses two oxygen, so three burn and two are left over.
@@ -51,6 +52,7 @@ def oxygen_runs_out():
 # The program starts here, but only if every claim above is true.
 @main
 def burn_methane():
+    """Print the reaction balanced, with the smallest whole numbers."""
     # `balance` finds the numbers for you.
     print(balance(methane + oxygen >> carbon_dioxide + water))  # CH4 + 2 O2 -> CO2 + 2 H2O
 ```
@@ -195,11 +197,14 @@ A single motion from an exact start can be shown to exist, to be the only one, a
 for a whole time. `encloses` follows it in steps, and the checker works every box out again.
 
 ```python totum
+# Where a weight on a spring is, and how fast it moves.
 x, v = unknown("x"), unknown("v")
 
 
 @theorem
 def the_spring_after_one_unit():
+    """Let go from 1 at rest, one unit later it is near cos(1) = 0.5403."""
+    # x changes at v, and v at -x: the spring pulls back as far as it is drawn.
     return encloses(
         [(x, v), (v, -x)],
         start=[x == 1, v == 0],
@@ -245,6 +250,8 @@ speed = [quantity("1e6 m/s"), still, still]
 fired = fields.charged_body(electron.mass, -e, [quantity("0 m")] * 3, speed)
 steered = fields.pushed_by(magnetic=(off, off, quantity("1 mT")))
 
+# The clock ticks every 100 picoseconds. At each tick the electron moves,
+# and the field steers it.
 start = world(tick=quantity("100 ps")).add("electron", fired).let(fields.moves, steered)
 
 # Just as fast as before, and the other way.
@@ -308,6 +315,7 @@ hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger 
 between two exact fractions, here in atomic units (hartrees, with R in Bohr radii of 0.0529 nm):
 
 ```python totum
+# C lies between these two exact numbers, which the library works out.
 low, high = use("far_atoms").london_constant()
 assert exact("6.4990") < low < high < exact("6.4992")
 ```
@@ -419,7 +427,11 @@ base does:
 code, mutations = use("genetic_code"), use("mutations")
 gene = code.haemoglobin_beta_gene  # from RefSeq; UniProt sequenced the protein
 assert code.translate(gene, code.standard) == code.haemoglobin_beta
+
+# Base 20 changed to T turns amino acid 7, glutamate, into valine:
+# the change behind sickle cell.
 assert mutations.protein_change(gene, 20, "T", code.standard) == ("missense", "p.Glu7Val")
+
 glycines = use("amino_acids").formula_of(protein("GG"))
 assert glycines == C * 4 + H * 8 + N * 2 + O * 3  # two glycines, less a water
 ```

@@ -15,6 +15,9 @@ The method itself is only this good for such a small energy, and this pair is on
 was fitted to.
 """
 
+# The laws it builds on: the pull of electrons that sway together, functionals
+# of the density, two far atoms, molecular orbitals, and weak attractions
+# between atoms.
 attraction = use("cloud_attraction")
 functionals = use("density_functionals")
 far = use("far_atoms")
@@ -30,6 +33,7 @@ _one = [
     (H, "0", "-1.026339", "1.494868"),
     (H, "0", "0.000089", "2.948284"),
 ]
+
 # Their energy for this pair, a calculation and not a measurement: -0.53 kcal/mol.
 best = exact("-0.53") * quantity("4.184 kJ/mol")
 
@@ -37,12 +41,19 @@ best = exact("-0.53") * quantity("4.184 kJ/mol")
 def placed(side):
     """One molecule of the pair, on the side 1 or -1."""
     return [
+        # Each place, from angstroms to Bohr radii, with all signs changed on
+        # the other side.
         (atom, tuple(side * orbitals.steps(exact(x) * orbitals.angstrom) for x in place))
         for atom, *place in _one
     ]
 
 
+# Both molecules, with the larger set of orbitals for each atom (`rich`).
 pair = orbitals.Molecule(placed(1) + placed(-1), rich=True)
+
+# The energy of being together, per mole of pairs: from the density alone, and
+# from the electrons that sway together. The first 5 atoms are one molecule, and
+# `radii=20` puts fewer points around each atom than the usual 30.
 without, pull = (
     energy * attraction.kilojoules
     for energy in attraction.hold(pair, 5, functionals.sloped, radii=20)
@@ -58,7 +69,12 @@ def without_the_pull_methane_does_not_hold_together():
 def _triangle(angle_cos, angle_sin):
     """Three atoms that sway like argon, with two sides of 1 nm and an angle between them."""
     side, zero = quantity("1 nm"), quantity("0 nm")
+
+    # How easily argon leans (its polarizability volume, the value that
+    # `weak_attractions` takes from NIST), and how fast it sways.
     volume, speed = quantity("1.664e-30 m^3"), quantity("2.4e16 s^-1")
+
+    # Two atoms lie along a side, and the third at the angle from the first.
     places = (zero, zero, zero), (side, zero, zero), (angle_cos * side, angle_sin * side, zero)
     return [(volume, speed, place) for place in places]
 
@@ -87,7 +103,12 @@ def in_tiny_joules(energy):
 @main
 def what_holds_methane_together():
     """Print the energy of the pair with and without the pull."""
+    # The least and the most that C can be for two hydrogen atoms, with 5 powers
+    # of each distance.
     low, high = far.london_constant(5)
+
+    # The pair without the pull, the pull alone, and both, beside the best
+    # calculation.
     print("Two molecules of methane, 0.37 nm apart:")
     print(f"  clouds alone      {in_kilojoules(without)}")
     print(f"  swaying together  {in_kilojoules(pull)}")
@@ -95,6 +116,10 @@ def what_holds_methane_together():
     print(f"  best calculation  {in_kilojoules(best)}")
     print("Two hydrogen atoms pull with C / R^6, and C is between")
     print(f"  {float(low):.6f} and {float(high):.6f} atomic units")
+
+    # Three atoms like argon, 1 nm apart: in a triangle of equal sides, where
+    # the cosine of each angle is 1/2, and in a line with the first in the
+    # middle.
     corner = weak.axilrod_teller(_triangle(exact("1/2"), exact("0.8660254")))
     line = weak.axilrod_teller(_triangle(-1, 0))
     print("Three atoms have an energy that no two of them have:")

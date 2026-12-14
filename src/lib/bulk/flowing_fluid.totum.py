@@ -21,6 +21,8 @@ _fluids = use("fluids")
 _viscous = use("viscous_flow")
 _simulation = use("simulation")
 
+# Zero and a half as plain numbers, and the units in which the cells keep their
+# numbers.
 _NONE, _HALF = _Decimal(0), _Decimal("0.5")
 _METRE, _SPEED = quantity("1 m"), quantity("1 m/s")
 _GAIN, _SPREAD = quantity("1 m s^-2"), quantity("1 m^2/s")
@@ -48,6 +50,7 @@ class Grid:
             raise ChemError("only a grid of the same size and kind can be added to a grid")
 
         def added(one, two):
+            """Two lists of columns, added number by number."""
             return [
                 [a + b for a, b in zip(p, q, strict=True)] for p, q in zip(one, two, strict=True)
             ]
@@ -56,6 +59,8 @@ class Grid:
 
     def __mul__(self, by):
         """Multiply by a number or a quantity, such as a time."""
+        # The unit of the product is the grid's unit times that of `by`; the
+        # numbers are scaled.
         by = by if isinstance(by, Quantity) else Quantity(exact(by))
         unit = Quantity(exact(1), by.dimension)
         size = _plain(by, unit)
@@ -88,9 +93,15 @@ def fluid(
     if slide is not None and not walls[1]:
         raise ChemError("only a wall can slide; close the fluid along y with walls=(..., True)")
     none = 0 * density * _GAIN
+
+    # The swirl at every corner of a cell. Without one, it is zero everywhere
+    # and nothing moves.
     edges = [[0 * size * _SPEED] * (rows + 1) for _ in range(columns + 1)]
     if swirl is not None:
         edges = [[swirl(i * size, j * size) for j in range(rows + 1)] for i in range(columns + 1)]
+
+    # Each speed is the difference of the swirl at the two ends of its edge,
+    # over its length. What enters a cell then always equals what leaves it.
     along = [
         [_plain((edges[i][j + 1] - edges[i][j]) / size, _SPEED) for j in range(rows)]
         for i in range(columns + 1)
@@ -99,6 +110,7 @@ def fluid(
         [_plain((edges[i][j] - edges[i + 1][j]) / size, _SPEED) for j in range(rows + 1)]
         for i in range(columns)
     ]
+
     # Cosines and sines are off by a little, so one side may miss the other by that much.
     tiny = _Decimal("1e-20") * (1 + _largest(along, up))
     for start, end, wall in (
@@ -111,6 +123,8 @@ def fluid(
             raise ChemError(
                 "the swirl must not change along a wall, or fluid would pass through it"
             )
+
+    # No fluid passes through a wall, so the speed across it is zero.
     if walls[0]:
         along[0] = [_NONE] * rows
     if walls[1]:
@@ -135,6 +149,9 @@ def _waves(count, wall, /):
     The sum over all cells of one pattern times another is 0, and of one times itself is 1.
     """
     patterns, bends = [], []
+
+    # Pattern k turns k times around the row, or k halves with walls at its
+    # ends.
     for k in range(count):
         turns = exact(k) / (2 * count) if wall else exact(k) / count
         if wall:
@@ -143,6 +160,8 @@ def _waves(count, wall, /):
             row = [cos(2 * pi * turns * j) for j in range(count)]
         else:
             row = [sin(2 * pi * turns * j) for j in range(count)]
+
+        # Scale each pattern so that its squares add up to 1.
         length = sqrt(sum(x**2 for x in row))
         patterns.append([_plain(x / length, 1) for x in row])
         bends.append(_plain(2 * cos(2 * pi * turns) - 2, 1))
@@ -160,6 +179,8 @@ def _pressure(pile, walls):
     It is split into waves along x and y, and each wave is settled on its own. No other method is
     as quick for a sheet this small, and it leaves only the error of rounding.
     """
+    # Write what piles up as a sum of waves, divide each by how strongly it
+    # bends, and add the waves back up into a pressure in each cell.
     (xs, bend_x), (ys, bend_y) = _waves(len(pile), walls[0]), _waves(len(pile[0]), walls[1])
     waves = _times(_times(xs, list(zip(*pile, strict=True))), ys)
     for i, a in enumerate(bend_x):
@@ -185,8 +206,14 @@ def _changes(here):
     """How fast the speeds in a fluid change."""
     u, v, size = here.flow.along, here.flow.up, _plain(here.size, _METRE)
     slide = _plain(here.slide, _SPEED)
+
+    # Friction spreads speed as the viscosity over the density does, across a
+    # cell squared.
     rub = _plain(here.viscosity / here.density, _SPREAD) / size**2
     push_x, push_y = (_plain(push / here.density, _GAIN) for push in here.push)
+
+    # The fluid carries its speed along. Speeds between two edges are averaged,
+    # hence the 4.
     carry = 1 / (4 * size)
     columns, rows = len(u), len(u[0])
     closed_x, closed_y = here.walls
@@ -197,12 +224,17 @@ def _changes(here):
         gain_u, gain_v = [], []
         for j in range(rows):
             above = (j + 1) % rows
+
             # Behind a wall, a speed is mirrored, so that the fluid sticks to the wall itself.
             x, y = u1[j], v1[j]
             low = -x if closed_y and j == 0 else u1[j - 1]
             high = 2 * slide - x if closed_y and above == 0 else u1[above]
             near = -y if closed_x and i == 0 else v0[j]
             far = -y if closed_x and right == 0 else v2[j]
+
+            # Each gain is the push, less what the flow carries out of the cell,
+            # plus what friction brings in from its four neighbours. An edge on
+            # a wall does not move.
             if closed_x and i == 0:
                 gain_u.append(_NONE)
             else:
@@ -236,12 +268,16 @@ def _changes(here):
         du.append(gain_u)
         dv.append(gain_v)
     largest = _largest(du, dv)  # Rounding is a share of these, even if pressure cancels them.
+
+    # Pressure pushes from high to low, by just enough that no cell gains or
+    # loses fluid.
     pressure = _pressure(_piles(du, dv), here.walls)
     for i in range(columns):
         p, before = pressure[i], pressure[i - 1]
         if not (closed_x and i == 0):
             du[i] = [a - (b - c) for a, b, c in zip(du[i], p, before, strict=True)]
         dv[i] = [a if closed_y and j == 0 else a - (p[j] - p[j - 1]) for j, a in enumerate(dv[i])]
+
     # Do not trust the pressure: add up again what enters and leaves each cell.
     if _largest(_piles(du, dv)) > largest * _Decimal("1e-18"):
         raise ChemError("the pressure does not keep the fluid from piling up")
@@ -260,9 +296,13 @@ def longest_tick(here):
     The method stands 2.7 times the second limit that a single look per tick would (Runge and
     Kutta).
     """
+    # A sliding lid may be faster than any fluid, and counts as well.
     fastest = here.flow.fastest
     if abs(here.slide) > fastest:
         fastest = abs(here.slide)
+
+    # Friction evens out a cell in about its size squared over 8 times the
+    # viscosity per density.
     by_friction = exact("2.7") * here.density * here.size**2 / (8 * here.viscosity)
     if fastest == 0 * fastest:
         return by_friction
@@ -278,6 +318,7 @@ def flows(world_):
     than a few cells, and the fluid is not squeezed, so it is far slower than sound. Friction turns
     motion into heat, so this cannot be followed back.
     """
+    # Every fluid in the world changes its flow; anything else is left alone.
     rates = {}
     for name, one in world_.things.items():
         if one.name == "fluid":
@@ -293,6 +334,7 @@ def flows(world_):
 
 def speed_at(here, place):
     """The speed of the fluid at a place, along x and y, evened out between the nearest edges."""
+    # The place counted in cells, which must lie inside any walls.
     count = len(here.flow.along), len(here.flow.along[0])
     spot = [_plain(x, here.size) for x in place]
     for x, n, closed in zip(spot, count, here.walls, strict=True):
@@ -301,6 +343,8 @@ def speed_at(here, place):
 
     def read(part, way, i, j):
         """A speed on the grid, or beyond its sides."""
+        # Beyond a wall, the speed is mirrored, so that it matches the wall's
+        # own on the wall. Without walls, the sheet wraps around.
         at, sign, extra = [i, j], 1, 0
         for k in (0, 1):
             if here.walls[k] and not 0 <= at[k] < count[k]:
@@ -312,6 +356,8 @@ def speed_at(here, place):
             at[k] %= count[k]
         return extra + sign * part[at[0]][at[1]]
 
+    # For each direction, find the four nearest edges, and weigh each by how
+    # near it is.
     found = []
     for way, part in enumerate((here.flow.along, here.flow.up)):
         shifted = [x if k == way else x - _HALF for k, x in enumerate(spot)]
@@ -335,11 +381,16 @@ def _push_between_plates(gap, drop, density, viscosity):
 
     Sixteen cells from plate to plate make it 0.8% too fast, and twice as many a quarter of that.
     """
+    # One column of sixteen cells between walls at the top and bottom; along x
+    # it wraps around.
     size = gap / 16
     here = fluid((1, 16), size, density, viscosity, walls=(False, True), push=(drop, 0 * drop))
+
     # Friction needs about this long to cross the gap, and a tick that is fine enough for it.
     across = _simulation.middle(density * gap**2 / viscosity)
     now = world(across / 800).add("water", here).let(flows)
+
+    # Step on until the mean speed grows by less than one part in ten thousand.
     before = 0 * _SPEED
     while True:
         now = now.after(across / 10)
@@ -355,6 +406,8 @@ def _smooth(gap, drop, density, viscosity):
     return _fluids.reynolds(density, speed, gap, viscosity) < 1000
 
 
+# The density and viscosity of water at 20 degrees Celsius, from `fluids`, and
+# of honey.
 _water = (_fluids.water_density, _fluids.water_viscosity)
 _honey = (quantity("1400 kg/m^3"), quantity("10 Pa s"))
 
@@ -362,6 +415,8 @@ _honey = (quantity("1400 kg/m^3"), quantity("10 Pa s"))
 @reduction(
     of=_push_between_plates,
     when=_smooth,
+    # Each case: the gap, how fast pressure drops along the plates, and the
+    # fluid.
     tried=[
         (quantity("1 mm"), quantity("100 Pa/m"), *_water),
         (quantity("0.1 mm"), quantity("5 kPa/m"), *_water),
@@ -384,6 +439,8 @@ def a_fast_flow_between_plates_is_refused():
     return not flow_between_plates.applies(quantity("2 cm"), quantity("100 Pa/m"), *_water)
 
 
+# A made-up fluid, as light as air but very thick: its viscosity over density is
+# 0.1 m^2/s.
 _thick = (quantity("1 kg/m^3"), quantity("0.1 Pa s"))
 
 
@@ -392,6 +449,7 @@ def _whirls(count):
     side = 2 * pi * _METRE
 
     def swirl(x, y):
+        """Whirls of Taylor and Green: one each way in every pi metres."""
         return -cos(x / _METRE) * cos(y / _METRE) * _SPEED * _METRE
 
     return (
@@ -403,6 +461,8 @@ def _whirls(count):
 
 def _too_fast(count, time):
     """How much more speed is left in the whirls than in those of Taylor and Green."""
+    # Exactly, the speed fades as exp(-2 nu t), with nu the viscosity over
+    # density, 0.1 m^2/s.
     start = _whirls(count)
     left = start.after(time).sea.flow.fastest / start.sea.flow.fastest
     return left / exp(-2 * exact("0.1") * time / quantity("1 s")) - 1
@@ -416,11 +476,16 @@ def whirls_die_away_as_taylor_and_green_said():
     calculus, friction = use("calculus"), exact("0.1")
 
     def known(t, x, y, z):
+        """The pressure and speeds of the whirls of Taylor and Green, as they
+        fade with time.
+        """
         left = calculus.exponential(-2 * friction * t)
         u, v = calculus.cosine(x) * calculus.sine(y), -calculus.sine(x) * calculus.cosine(y)
         p = -(calculus.cosine(2 * x) + calculus.cosine(2 * y)) * left**2 / 4
         return p, u * left, v * left, 0
 
+    # The flow is checked at one time and place; the cells are run with 8 and 16
+    # each way.
     event = (quantity("2 s") / quantity("1 s"), exact("1/3"), exact("1/4"), 1)
     coarse, fine = (_too_fast(count, quantity("2 s")) for count in (8, 16))
     return (
@@ -457,6 +522,7 @@ _ghia = {
 
 def _gaps(count):
     """How far the speeds in the box are from those numbers."""
+    # The speed along x at the middle of the box, at each height they give.
     box = _box(count).box
     return [
         abs(speed_at(box, (_METRE / 2, exact(height) * _METRE))[0] / _SPEED - exact(speed))
@@ -478,12 +544,18 @@ def finer_cells_come_closer_to_what_others_found():
 
 @theorem
 def nothing_piles_up_after_many_ticks():
+    """After 200 ticks, no cell has gained or lost fluid, to 18 digits: none is
+    squeezed.
+    """
     flow = _box(12).box.flow
     return _largest(_piles(flow.along, flow.up)) < _Decimal("1e-18")
 
 
 @theorem
 def fluid_sticks_to_the_walls():
+    """Fluid at the floor stands still, and at the lid moves with it, as real
+    fluid does.
+    """
     box = _box(12).box
     at_floor = speed_at(box, (_METRE / 3, 0 * _METRE))
     at_lid = speed_at(box, (_METRE / 3, _METRE))
@@ -500,6 +572,8 @@ def a_fluid_without_walls_goes_on_for_ever():
     of cells are close to those of the swirl that it was made from.
     """
     sea, side = _whirls(16).sea, 2 * pi * _METRE
+
+    # A place between edges, and the same place shifted by whole sheets.
     x, y = quantity("1 m"), quantity("2.5 m")
     u, v = speed_at(sea, (x, y))
     beyond = speed_at(sea, (x - side, y + 2 * side))
@@ -513,6 +587,7 @@ def a_fluid_without_walls_goes_on_for_ever():
 @theorem
 def still_fluid_stays_still():
     """Even if it is pushed, as by its weight, as long as a wall is in the way."""
+    # The weight of a cubic metre of this fluid, at 1 kg/m^3, pulls down.
     weight = quantity("-9.8 N/m^3")
     pool = fluid((4, 4), _METRE, *_thick, walls=(True, True), push=(0 * weight, weight))
     later = world().add("pool", pool).let(flows).after(quantity("20 ms")).pool
@@ -524,6 +599,9 @@ def a_tick_that_is_too_long_is_refused():
     """Both when friction is too quick for it, and when the fluid crosses a cell."""
     thick = fluid((4, 4), quantity("1 cm"), quantity("1 kg/m^3"), quantity("1 Pa s"))
     quick = _whirls(8).sea
+
+    # A tick of 1 ms is too long for friction in cells of 1 cm, and of 1 s for
+    # fluid at 1 m/s.
     refused = 0
     for here, tick in ((thick, quantity("1 ms")), (quick, quantity("1 s"))):
         try:
@@ -540,6 +618,7 @@ def what_cannot_be_a_fluid_is_refused():
     size, flat = _METRE / 4, _SPEED * _METRE
 
     def made(**options):
+        """A fluid of four by four cells, with some options."""
         return fluid((4, 4), size, *_thick, **options)
 
     refused = 0

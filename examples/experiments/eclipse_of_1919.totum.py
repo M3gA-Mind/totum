@@ -12,12 +12,15 @@ are put where they stood that day, their light is sent past the Sun, and the pla
 measured again a thousand times, with the errors of the real ones.
 """
 
+# Library programs: curved space and time, the equation of Einstein, the Sun,
+# and tools to simulate. c is the speed of light.
 curved = use("curved_spacetime")
 einstein = use("einstein_equations")
 orbits = use("orbits")
 simulation = use("simulation")
 c = use("constants").speed_of_light
 
+# The Sun, with its pull and radius, and an arcsecond: a 3600th of a degree.
 sun, arcsecond = orbits.sun, curved.arcsecond
 
 
@@ -29,13 +32,18 @@ def follow_past(pull, closest, rule, steps=400):
     away, after a quarter turn. `rule` adds what the mass does. How far the ray has turned when it
     gets to 0 is half of the answer, as it came in the same way.
     """
+    # How strong the pull is where the ray passes, with no unit. For the Sun it
+    # is about 2e-6.
     small = simulation.middle(pull / (c**2 * closest)).value
     start, step = (exact(1), exact(0)), simulation.middle(pi / 2 / steps).value
 
     def bending(state):
+        """How fast `near` and its slope change, as the ray turns."""
         near, slope = state
         return slope, -near + rule(small, near)
 
+    # Follow it for a quarter turn, where a straight ray would be at 0. The turn
+    # that it still needs to get there, twice over, is the bend.
     near, slope = simulation.follow(bending, start, step, steps)[-1]
     return 2 * near / -slope
 
@@ -50,6 +58,7 @@ def with_newton(small, near):
     return small / (1 + 2 * small)
 
 
+# The two predictions, for a ray that grazes the edge of the Sun, in arcseconds.
 bend = follow_past(sun.pull, sun.radius, with_einstein) / arcsecond
 newton = follow_past(sun.pull, sun.radius, with_newton) / arcsecond
 
@@ -80,11 +89,14 @@ def at_the_edge(moved):
     return top / sum(1 / far**2 for far, *_ in stars)
 
 
+# What the seven measured stars give at the edge of the Sun.
 read_off = at_the_edge([moved for _, moved, _ in stars])
 
 
 def plates(angle, seed):
     """Make and measure the plates a thousand times, in a world where light turns by this angle."""
+    # Each star moves by the angle over its distance, plus a random error like
+    # that of its plate.
     dice, angle = simulation.Dice(seed), simulation.middle(angle).value
     return [
         at_the_edge([angle / far + probable * error * dice.scatter() for far, _, error in stars])
@@ -92,6 +104,9 @@ def plates(angle, seed):
     ]
 
 
+# A thousand sets of plates in each of three worlds: light does not bend, bends
+# as Newton says, or bends as Einstein says. Each world has its own seed, so the
+# dice are the same every run.
 worlds = {
     "nothing": plates(quantity("0 m") / quantity("1 m"), 1),
     "Newton": plates(newton, 2),
@@ -102,6 +117,7 @@ worlds = {
 # that. These are in arcseconds, at the edge of the Sun.
 sobral = measured("1.98(18)", "Dyson et al. 1920, 4-inch lens: 1.98 with a probable error of 0.12")
 principe = measured("1.61(45)", "Dyson et al. 1920: 1.61 with a probable error of 0.30")
+
 # Radio telescopes across the Earth measured 541 distant sources, as a share of the forecast.
 radio = measured("0.99992(23)", "Shapiro et al., PRL 92, 121101 (2004)")
 
@@ -121,6 +137,7 @@ def einstein_forecasts_1_75_arcseconds():
 
 @theorem
 def newton_forecasts_half_of_that():
+    """A body falling as Newton says turns by 0.87 arcseconds, half as much."""
     return abs(newton - exact("0.87")) < exact("0.01") and abs(bend / newton - 2) < exact("1e-4")
 
 
@@ -155,6 +172,7 @@ def no_world_of_newton_makes_plates_like_these():
 
 @theorem
 def sobral_agrees_with_einstein_and_rules_out_newton():
+    """The best plates fit Einstein, and neither half of his angle nor none."""
     return (
         agrees(sobral, bend, within=exact("0.6"))
         and not agrees(sobral, newton)
@@ -195,6 +213,7 @@ def radio_waves_have_settled_it_since():
 #
 @main
 def compare_the_plates():
+    """Print the forecasts, the measurements, and the plates of each world."""
     print(f"Newton:    {float(newton.value):.2f} arcseconds")
     print(f"Einstein:  {float(bend.value):.2f}")
     print(f"Sobral:    {sobral}")

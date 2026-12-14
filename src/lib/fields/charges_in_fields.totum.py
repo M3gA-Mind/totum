@@ -7,6 +7,7 @@ them are held against that. The bodies are slow: Newton's second law is used, an
 each law says where that stops.
 """
 
+# Constants of nature, and the programs whose laws this one builds on.
 _constants = use("constants")
 _c, _e = _constants.speed_of_light, _constants.elementary_charge
 _magnetism = use("magnetism")
@@ -14,8 +15,16 @@ _electrostatics = use("electrostatics")
 _relativity = use("relativity")
 _particles = use("particles")
 
+# A metre, and no speed, no electric field, and no magnetic field (a tesla, T,
+# is its unit).
 _metre, _rest, _none, _zero = quantity("1 m"), quantity("0 m/s"), quantity("0 V/m"), quantity("0 T")
+
+# How many steps a charge takes in the time a magnetic field turns it by one
+# radian.
 _TICKS = 24
+
+# The masses of the electron and the proton: the CODATA 2022 values that
+# `particles` gives.
 _electron, _proton = quantity("9.1093837139e-31 kg"), quantity("1.67262192595e-27 kg")
 
 
@@ -31,6 +40,7 @@ def charged_body(mass_, charge_, place, velocity):
 
 
 def _all(world_):
+    """The things in the world that are charged bodies, by name."""
     return {name: one for name, one in world_.things.items() if one.name == "charged body"}
 
 
@@ -48,11 +58,13 @@ def pushed_by(electric=(_none,) * 3, magnetic=(_zero,) * 3):
     """
 
     def at(field, place):
+        """The field at a place, or the field itself if it is even."""
         return field(place) if callable(field) else field
 
     @rule
     def lorentz_pushes(world_):
         """A steady field gives each charge the Lorentz force of `magnetism`, over its mass."""
+        # Newton's second law: the velocity changes by the force over the mass.
         return {
             name: {
                 "velocity": tuple(
@@ -86,6 +98,7 @@ def bottle(strength, length):
     """
 
     def field(place):
+        """The three parts of the field of the bottle at a place."""
         x, y, z = place
         return (
             -strength * x * z / length**2,
@@ -106,22 +119,35 @@ def coulomb_pushes(world_):
     push back. The fields carry the missing momentum. So a charge faster than a tenth of the speed
     of light is refused.
     """
+    # Every pair of charged bodies pushes, so there must be at least one pair.
     held = _all(world_)
     if len(held) < 2:
         raise ChemError("it takes two charged bodies to push on each other")
+
+    # Refuse a fast charge before anything moves.
     for name, one in held.items():
         if not slow(sqrt(sum(v**2 for v in one.velocity))):
             raise ChemError(
                 f"{name} moves faster than a tenth of the speed of light; the magnetic push "
                 "between moving charges is not equal and opposite, and this rule has no such push"
             )
+
+    # Each body's velocity starts with no change, and gains the push of each
+    # pair it is in.
     rates = {name: [_rest / quantity("1 s")] * 3 for name in held}
     names = list(held)
     for i, a in enumerate(names):
         for b in names[i + 1 :]:
+            # The line from b to a, and its length.
             away = [x - y for x, y in zip(held[a].place, held[b].place, strict=True)]
             distance = sqrt(sum(x**2 for x in away))
+
+            # Coulomb's force over the distance: times each part of that line,
+            # it gives the push.
             size = _electrostatics.force(held[a].charge, held[b].charge, distance) / distance
+
+            # a is pushed one way along the line and b the other: equal and
+            # opposite.
             for name, sign in ((a, 1), (b, -1)):
                 gained = [sign * size * x / held[name].mass for x in away]
                 rates[name] = [r + g for r, g in zip(rates[name], gained, strict=True)]
@@ -134,8 +160,13 @@ def _follow(mass_, charge_, speed, along, electric, magnetic, tick=None):
     A tick is a 24th of the time in which the field could turn the motion by a radian. The fields
     are an electric one along y and a magnetic one along z, the sizes `electric` and `magnetic`.
     """
+    # The charge starts at the origin, moving at `speed` along x and `along`
+    # along z.
     start = charged_body(mass_, charge_, (0 * _metre,) * 3, (speed, _rest, along))
     push = pushed_by((_none, electric, _none), (_zero, _zero, magnetic))
+
+    # The field turns the charge by a radian in m / (|q| B); unless told, a tick
+    # is a 24th of that.
     tick = tick or mass_ / (abs(charge_) * magnetic) / _TICKS
     return world(tick).add("q", start).let(moves, push)
 
@@ -146,6 +177,7 @@ def _turn(mass_, charge_, electric, field, speed):
     It gives the time of one turn, and how far the charge has gone along x by then. Numbers must
     be exact.
     """
+    # Take one step first, so that the sideways speed is no longer exactly zero.
     here = _follow(mass_, charge_, speed, _rest, electric, field)
     tick = here.tick
     here = here.after(tick)
@@ -153,9 +185,13 @@ def _turn(mass_, charge_, electric, field, speed):
     while True:
         here = here.after(tick)
         now = here.q
+
+        # The sideways speed changes sign twice in each full turn.
         if (before.velocity[1] > _rest) != (now.velocity[1] > _rest):
             crossings += 1
             if crossings == 2:
+                # Find where it crossed zero, on a straight line between the
+                # last two steps, and give the time and the place along x there.
                 share = before.velocity[1] / (before.velocity[1] - now.velocity[1])
                 return (
                     here.time - tick + tick * share,
@@ -178,6 +214,8 @@ def _slow_charge(mass_, charge_, field, speed):
     of=_one_turn_time,
     when=_slow_charge,
     tried=[
+        # An electron, a proton, and a body with four proton masses and two
+        # charges, like a helium nucleus, each in a field and at a speed.
         (_electron, -_e, quantity("1 mT"), quantity("1e6 m/s")),
         (_proton, _e, quantity("1 T"), quantity("1e5 m/s")),
         (4 * _proton, 2 * _e, quantity("0.1 T"), quantity("3e6 m/s")),
@@ -234,6 +272,7 @@ def _slow_drift(mass_, charge_, electric, field, start):
     of=_drift_by_following,
     when=_slow_drift,
     tried=[
+        # Charges let go at rest, and moving with the drift or against it.
         (_electron, -_e, quantity("1 V/m"), quantity("1 mT"), quantity("0 m/s")),
         (_proton, _e, quantity("1e3 V/m"), quantity("1 T"), quantity("3e3 m/s")),
         (4 * _proton, 2 * _e, quantity("1e5 V/m"), quantity("0.1 T"), quantity("-2e6 m/s")),
@@ -261,6 +300,9 @@ def _crossed_and_slow(drift, electric, magnetic):
     """The electric field is across the magnetic one, and E / B is below a tenth of light's."""
     if len(electric) != 3 or len(magnetic) != 3 or len(drift) != 3:
         return False
+
+    # E and B are at right angles when the sum of the products of their parts is
+    # zero.
     across = sum(e * b for e, b in zip(electric, magnetic, strict=True))
     size = lambda v: sqrt(sum(x**2 for x in v))  # noqa: E731
     return (
@@ -350,6 +392,9 @@ def relativistic_period(mass_, charge_, field, momentum):
             "the mass and the field must be above zero and the charge not zero: "
             f"they are {mass_}, {field}, {charge_}"
         )
+
+    # The energy of the charge, its rest energy included: E^2 = (p c)^2 + (m
+    # c^2)^2.
     energy = sqrt((momentum * _c) ** 2 + (mass_ * _c**2) ** 2)
     return 2 * pi * energy / (abs(charge_) * field * _c**2)
 
@@ -363,9 +408,13 @@ def relativistic_cyclotron(period, mass_, charge_, field, momentum):
 @theorem
 def going_round_takes_the_time_of_the_formula_whatever_the_speed():
     """Ten times the speed gives a circle ten times as wide in the same time."""
+    # A proton in a field of one tesla, timed at two speeds ten times apart.
     case = (_proton, _e, quantity("1 T"))
     slower = cyclotron_period.raw(*case, quantity("1e4 m/s"))
     faster = cyclotron_period.raw(*case, quantity("1e5 m/s"))
+
+    # The radius of its circle at a speed: its momentum over its charge times
+    # the field.
     radius = lambda v: _magnetism.circle_radius(_proton * v, _e, quantity("1 T"))  # noqa: E731
     return (
         abs(faster / slower - 1) < exact("1e-6")
@@ -377,21 +426,27 @@ def going_round_takes_the_time_of_the_formula_whatever_the_speed():
 @theorem
 def the_period_is_refused_for_a_fast_charge_and_a_wrong_one_is_false():
     """At a tenth of light's speed or more the range stops it, and half or double is false."""
+    # A proton at a slow speed, and at a third of the speed of light.
     case = (_proton, _e, quantity("1 T"), quantity("1e5 m/s"))
     fast = (_proton, _e, quantity("1 T"), quantity("1e8 m/s"))
     right = cyclotron_period(*case)
     return (
+        # The range refuses the fast proton, a field below zero, no speed, and a
+        # negative mass.
         not cyclotron_law.applies(right, *fast)
         and not cyclotron_period.applies(*fast)
         and not cyclotron_period.applies(_proton, _e, quantity("-1 T"), quantity("1e5 m/s"))
         and not cyclotron_period.applies(_proton, _e, quantity("1 T"), quantity("0 m/s"))
         and not cyclotron_period.applies(-_proton, _e, quantity("1 T"), quantity("1e5 m/s"))
+        # Within the range, the right period holds, and half or double of it
+        # does not.
         and cyclotron_law(right, *case)
         and not cyclotron_law(right / 2, *case)
         and not cyclotron_law(right * 2, *case)
     )
 
 
+# The papers that the measured numbers below come from.
 _TRAP = "Hanneke, Fogwell Hoogerheide and Gabrielse, arXiv:1009.4831, Table I"
 _RING = "Bennett et al. (Muon g-2), Phys. Rev. D 73, 072003 (2006), arXiv:hep-ex/0602035"
 
@@ -405,8 +460,12 @@ def a_single_electron_in_a_penning_trap_turns_at_150_ghz():
     rounding. The table does not say how the field was found, so the two may not be independent.
     The speed of 1e6 m/s is only there to meet the range; the period does not depend on it.
     """
+    # The field of the trap, and how often the electron goes round (a GHz is 1e9
+    # times a second).
     field, frequency = measured("5.36(1) T", _TRAP), measured("150.0(1) GHz", _TRAP)
     mass_, speed = _particles.electron.mass, quantity("1e6 m/s")
+
+    # One turn takes one over the frequency; twice that is false.
     return cyclotron_law(1 / frequency, mass_, -_e, field, speed) and not agrees(
         2 / frequency, cyclotron_period(mass_, -_e, field, speed)
     )
@@ -421,11 +480,20 @@ def muons_in_that_ring_turn_in_149_ns_where_the_slow_formula_gives_5():
     paper gives no uncertainty, so each is one unit of its last digit. The momentum is the magic
     one, fixed by the muon's anomaly and mass and not by this field, so the radius is a check.
     """
+    # The field of the ring, and the momentum of a muon in it (a GeV, a billion
+    # electronvolts, over the speed of light is a momentum).
     mass_, field = _particles.muon.mass, measured("1.4513(1) T", _RING)
     momentum = measured("3.094(1) GeV", _RING) / _c
+
+    # The time of one turn that the paper gives.
     seen = measured("149(1) ns", _RING)
+
+    # The slow formula, at a slow speed, which its period does not depend on.
     slow_one = cyclotron_period(mass_, _e, field, quantity("1e5 m/s"))
     return (
+        # The radius follows from the momentum and the field. The relativistic
+        # period fits, the slow law is out of range for the muons, and its
+        # period is over 25 times too short.
         agrees(_magnetism.circle_radius(momentum, _e, field), measured("7.112(1) m", _RING))
         and relativistic_cyclotron(seen, mass_, _e, field, momentum)
         and not cyclotron_law.applies(seen, mass_, _e, field, _c * exact("0.9994"))
@@ -437,8 +505,12 @@ def muons_in_that_ring_turn_in_149_ns_where_the_slow_formula_gives_5():
 def at_low_speed_the_relativistic_period_is_the_slow_one_and_carries_the_energy():
     """It differs by the factor gamma, 5.6e-8 here. The energy it gives is that of `relativity`."""
     speed, field = quantity("1e5 m/s"), quantity("1 T")
+
+    # A proton at 1e5 m/s, a three-thousandth of the speed of light.
     momentum = _relativity.momentum(_proton, speed)
     fast_one = relativistic_period(_proton, _e, field, momentum)
+
+    # Work the energy back out of the period: E = |q| B c^2 T / (2 pi).
     energy = _e * field * _c**2 * fast_one / (2 * pi)
     return (
         exact("1e-8") < fast_one / cyclotron_period(_proton, _e, field, speed) - 1 < exact("1e-7")
@@ -450,16 +522,25 @@ def at_low_speed_the_relativistic_period_is_the_slow_one_and_carries_the_energy(
 @theorem
 def a_charge_that_also_moves_along_the_field_winds_a_helix():
     """Along the field it keeps its speed. Across, it goes out one diameter and comes back."""
+    # A proton across a 1 T field at 1e5 m/s, and along it at half that.
     field, across, along = quantity("1 T"), quantity("1e5 m/s"), quantity("5e4 m/s")
     here = _follow(_proton, _e, across, along, _none, field)
+
+    # Follow it for 160 ticks, a little over one turn, keeping its widest reach
+    # from the z axis.
     widest = 0 * _metre
     for _ in range(160):
         here = here.after(here.tick)
         widest = max(
             widest, sqrt(here.q.place[0] ** 2 + here.q.place[1] ** 2), key=lambda x: x.value
         )
+
+    # The radius of the circle it goes round; the widest point is a diameter
+    # from the start.
     radius = _magnetism.circle_radius(_proton * across, _e, field)
     return (
+        # It reaches out a diameter, and keeps its speed along the field, and
+        # moves at that speed.
         abs(widest / (2 * radius) - 1) < exact("1e-3")
         and abs(here.q.velocity[2] / along - 1) < exact("1e-12")
         and abs(here.q.place[2] / (along * here.time) - 1) < exact("1e-12")
@@ -470,10 +551,16 @@ def a_charge_that_also_moves_along_the_field_winds_a_helix():
 def crossed_fields_carry_every_charge_the_same_way_at_the_same_speed():
     """An electron and a proton in the same fields drift together, and a reversed drift is false."""
     electric, field = quantity("1e3 V/m"), quantity("1 T")
+
+    # E along y and B along z, so the drift, E / B = 1e3 m/s, is along x.
     fields = ((_none, electric, _none), (_zero, _zero, field))
     drift = (quantity("1e3 m/s"), _rest, _rest)
     reversed_ = (-quantity("1e3 m/s"), _rest, _rest)
+
+    # A strong electric field along B is not across it, which is out of range.
     along = (_none, _none, quantity("1e12 V/m"))
+
+    # An electron and a proton, each let go at rest and followed for one turn.
     sides = [_turn(m, q, electric, field, _rest) for m, q in ((_electron, -_e), (_proton, _e))]
     return (
         drift_law(drift, *fields)
@@ -483,6 +570,7 @@ def crossed_fields_carry_every_charge_the_same_way_at_the_same_speed():
         and not drift_speed.applies(_proton, _e, _none, field, _rest)
         and not drift_speed.applies(_proton, _e, electric, -field, _rest)
         and abs(drift_speed(_proton, _e, electric, field, _rest) - drift[0]) < quantity("1e-9 m/s")
+        # Each went E / B along x over its turn, to within 0.1 m/s.
         and all(abs(x / t - drift[0]) < quantity("0.1 m/s") for t, x in sides)
     )
 
@@ -496,6 +584,10 @@ def a_charge_let_go_in_crossed_fields_dips_along_the_electric_field_by_two_m_e_o
     electron's, which is 1836 times less, and so is the depth.
     """
     electric, field = quantity("1e3 V/m"), quantity("1 T")
+
+    # Follow a proton and an electron from rest for 160 ticks, keeping the
+    # furthest each goes the way it is pushed: along the electric field for the
+    # proton, against it for the electron.
     result = []
     for mass_, charge_ in ((_proton, _e), (_electron, -_e)):
         here = _follow(mass_, charge_, _rest, _rest, electric, field)
@@ -503,6 +595,8 @@ def a_charge_let_go_in_crossed_fields_dips_along_the_electric_field_by_two_m_e_o
         for _ in range(160):
             here = here.after(here.tick)
             deepest = max(deepest, here.q.place[1] * charge_ / abs(charge_), key=lambda x: x.value)
+
+        # Compare that with 2 m E / (|q| B^2), the depth of the cycloid.
         result.append(deepest / (2 * mass_ * electric / (abs(charge_) * field**2)))
     return all(abs(r - 1) < exact("1e-3") for r in result)
 
@@ -517,7 +611,12 @@ def _sideways(mass_, charge_, speed, electric, field):
 def only_one_speed_goes_straight_through_crossed_fields():
     """Electron or proton, the speed E / B goes straight, and faster and slower ones bend apart."""
     electric, field = quantity("1e3 V/m"), quantity("1 mT")
+
+    # The speed E / B, here 1e6 m/s.
     speed = filter_speed(electric, field)
+
+    # At that speed an electron and a proton go straight; at double or half it,
+    # a proton bends.
     right = [_sideways(m, q, speed, electric, field) for m, q in ((_electron, -_e), (_proton, _e))]
     fast = _sideways(_proton, _e, speed * 2, electric, field)
     slower = _sideways(_proton, _e, speed / 2, electric, field)
@@ -526,6 +625,8 @@ def only_one_speed_goes_straight_through_crossed_fields():
         and not velocity_filter(speed * 2, electric, field)
         and not velocity_filter.applies(_c, electric, field)
         and all(abs(y) < quantity("1e-12 m") for y in right)
+        # The fast and the slow proton bend to opposite sides, each by more than
+        # a micrometre.
         and fast * slower < quantity("0 m^2")
         and min(abs(fast), abs(slower)) > quantity("1 um")
     )
@@ -534,11 +635,20 @@ def only_one_speed_goes_straight_through_crossed_fields():
 @theorem
 def a_magnetic_bottle_turns_a_charge_back_where_the_formula_says():
     """A proton at pitch sine 3/5 goes out to 4/3 of the length of the bottle, and turns there."""
+    # A 1 T bottle 2.5 cm long, and a proton at 1e5 m/s.
     strength, length, speed = quantity("1 T"), quantity("2.5 cm"), quantity("1e5 m/s")
+
+    # Its velocity is 3/5 across the field and 4/5 along it, so the sine of its
+    # pitch is 3/5.
     here = _follow(_proton, _e, speed * exact("3/5"), speed * exact("4/5"), _none, strength)
+
+    # The same proton, now in the field of the bottle instead of a uniform one.
     here = (
         world(here.tick).add("q", here.q).let(moves, pushed_by(magnetic=bottle(strength, length)))
     )
+
+    # Follow it until its speed along z turns from forward to backward, keeping
+    # its furthest z.
     reached, last = 0 * _metre, here.q
     while True:
         here = here.after(here.tick)
@@ -546,6 +656,9 @@ def a_magnetic_bottle_turns_a_charge_back_where_the_formula_says():
         if here.q.velocity[2] < _rest and last.velocity[2] > _rest:
             break
         last = here.q
+
+    # The radius of its circle at the middle, and its speed at the end, which a
+    # magnetic field cannot change.
     gyro = _magnetism.circle_radius(_proton * speed * exact("3/5"), _e, strength)
     kept = sqrt(sum(v**2 for v in here.q.velocity))
     return (
@@ -573,12 +686,19 @@ def _two_protons(speed):
 @theorem
 def two_protons_pushing_apart_keep_their_momentum_and_energy():
     """Let go 1 nm apart, they gain the energy that the potential between them held."""
+    # Let them go at rest, and follow them for 300 fs (a femtosecond, fs, is
+    # 1e-15 s).
     later = _two_protons(_rest).after(quantity("300 fs"))
     gap = later.b.place[0] - later.a.place[0]
+
+    # The potential energy at the start and at the end; what was lost must have
+    # become motion.
     held = _electrostatics.potential_energy(_e, _e, quantity("1 nm"))
     left = _electrostatics.potential_energy(_e, _e, gap)
     gained = sum(_proton * v**2 / 2 for one in (later.a, later.b) for v in one.velocity)
     return (
+        # Their momenta cancel, the energy adds up, and they have flown more
+        # than 2 nm apart.
         abs(later.a.velocity[0] + later.b.velocity[0]) < quantity("1e-9 m/s")
         and abs((held - left) / gained - 1) < exact("1e-6")
         and gap > quantity("2 nm")
@@ -588,6 +708,7 @@ def two_protons_pushing_apart_keep_their_momentum_and_energy():
 @theorem
 def a_charge_faster_than_a_tenth_of_light_is_refused_by_the_coulomb_rule():
     """The message says why, and nothing is followed."""
+    # Send one proton at a third of the speed of light; the rule must refuse it.
     try:
         _two_protons(quantity("1e8 m/s")).after(quantity("2 fs"))
     except ChemError as problem:
@@ -599,17 +720,31 @@ def a_charge_faster_than_a_tenth_of_light_is_refused_by_the_coulomb_rule():
 def the_magnetic_push_between_two_moving_charges_is_not_equal_and_opposite():
     """One charge moves at the other, which moves across. Only one of them is pushed."""
     far, speed = quantity("1 nm"), quantity("1e6 m/s")
+
+    # mu0 / (4 pi), the constant in the magnetic field of a moving charge (Biot
+    # and Savart).
     k, nothing = _constants.vacuum_permeability / (4 * pi), 0 * far
 
     def field(velocity, away):
+        """The magnetic field of a charge moving at `velocity`, at a place
+        `away` from it."""
         size = sqrt(sum(x**2 for x in away))
         return tuple(k * _e / size**3 * part for part in _magnetism.cross(velocity, away))
 
+    # One proton moves along x, straight at the other, which moves along y. No
+    # electric field.
     mover, crosser, no_e = (speed, _rest, _rest), (_rest, speed, _rest), (_none,) * 3
+
+    # A moving charge makes no magnetic field straight ahead of it, so the
+    # crosser feels nothing.
     on_crosser = _magnetism.force_on_charge(
         _e, crosser, no_e, field(mover, (far, nothing, nothing))
     )
+
+    # The crosser's field does push the mover.
     on_mover = _magnetism.force_on_charge(_e, mover, no_e, field(crosser, (-far, nothing, nothing)))
+
+    # That push is (v / c)^2 of the Coulomb push between them.
     share = (speed / _c) ** 2
     return (
         all(agrees(x, 0 * x) for x in on_crosser)

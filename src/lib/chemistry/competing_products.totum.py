@@ -17,6 +17,7 @@ _barriers = use("barriers")
 _conjugation = use("conjugation")
 _simulation = use("simulation")
 
+# The most steps that a raw run in time may take, to keep it short.
 _MOST_STEPS = 20_000
 _RESOLVED = exact("1e-6")  # the least share of the start that the raw run follows to each product
 
@@ -40,6 +41,7 @@ def gap_from_ratio(ratio, temperature):
     return _R * temperature * log(ratio)
 
 
+# A raw run counts amounts and rates in whole steps of 1e-18.
 _FINE = 10**18
 
 
@@ -60,16 +62,22 @@ def _run(flows, state, steps, size):
             f"this run needs {steps} steps and at most {_MOST_STEPS} are taken: "
             "bring the rates closer together or look for a shorter time"
         )
+
+    # Rates and amounts as whole numbers of 1e-18, and the step as a fraction.
     rows = [[(j, round(rate * _FINE)) for j, rate in row] for row in flows]
     now = [round(amount * _FINE) for amount in state]
     top, bottom = size.numerator, size.denominator
 
     def slope(at):
+        """How fast each amount changes, at these amounts."""
         return [sum(rate * at[j] for j, rate in row) // _FINE for row in rows]
 
     def shift(k, share):
+        """The amounts now, moved along slope `k` for a step over `share`."""
         return [a + b * top // (share * bottom) for a, b in zip(now, k, strict=True)]
 
+    # Each step tries the slope at the start, twice half way, and at the
+    # end, and moves by a mix of them weighted 1, 2, 2, 1.
     for _ in range(steps):
         k1 = slope(now)
         k2 = slope(shift(k1, 2))
@@ -116,11 +124,16 @@ def _let_both_run(barrier_b, barrier_c, energy_b, energy_c, temperature, time, h
     counts = _counts(barrier_b, barrier_c, energy_b, energy_c, temperature, time)
     forward_b, forward_c, back_b, back_c = counts
     steps = halves * _steps_for(counts)
+
+    # A loses to B and to C and gains what comes back; B and C gain from A
+    # and lose what goes back. Time is counted in units of `time`.
     flows = [
         [(0, -(forward_b + forward_c)), (1, back_b), (2, back_c)],
         [(0, forward_b), (1, -back_b)],
         [(0, forward_c), (2, -back_c)],
     ]
+
+    # All of the start is A.
     _, b, c = _run(flows, [exact(1), exact(0), exact(0)], steps, exact(1) / steps)
     if not (b > 0 and c > 0):
         raise ChemError(
@@ -163,6 +176,8 @@ def kinetic_lasts(barrier_b, barrier_c, energy_b, energy_c, temperature):
     _above_zero("the way back from B", barrier_b - energy_b)
     _above_zero("the way back from C", barrier_c - energy_c)
     *_, back_b, back_c = _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
+
+    # The life of a rate constant k is 1 / k.
     return 1 / (25 * _bigger(back_b, back_c))
 
 
@@ -192,6 +207,8 @@ def _before_they_turn_back(barrier_b, barrier_c, energy_b, energy_c, temperature
     if time > kinetic_lasts(barrier_b, barrier_c, energy_b, energy_c, temperature):
         return False
     counts = _counts(barrier_b, barrier_c, energy_b, energy_c, temperature, time)
+
+    # Enough has gone each way forward for the raw run to count it.
     return min(counts[:2]) >= _RESOLVED and _steps_for(counts) <= _MOST_STEPS
 
 
@@ -209,6 +226,7 @@ def _after_they_settle(barrier_b, barrier_c, energy_b, energy_c, temperature, ti
     return _steps_for(counts) <= _MOST_STEPS
 
 
+# Units, and room temperature, 25 degrees Celsius.
 _KJ, _K = quantity("1 kJ/mol"), quantity("1 K")
 _ROOM = quantity("298.15 K")
 
@@ -272,10 +290,14 @@ def _swap_rates(first_barrier, second_barrier, difference, swap_barrier, tempera
 
 def _swap_plan(first_barrier, second_barrier, difference, swap_barrier, temperature):
     """The four rates in units of the fastest, how long the run lasts in those, and its steps."""
+    # Each rate over the fastest, so that the fastest is 1.
     rates = _swap_rates(first_barrier, second_barrier, difference, swap_barrier, temperature)
     fastest = max(_simulation.middle(r) for r in rates)
     kf, kg, to_g, to_f = (_simulation.middle(r / fastest).value for r in rates)
     in_g = to_g / (to_g + to_f)  # the share of G once the forms have settled
+
+    # The rate of reaction of the settled mixture. Ten lives of it leave a
+    # share of about e^-10 of the start, under a ten-thousandth.
     pace = kf * (1 - in_g) + kg * in_g
     lasts = 10 / pace
     return kf, kg, to_g, to_f, lasts, int(lasts) + 1
@@ -295,6 +317,9 @@ def _let_two_forms_swap(
     kf, kg, to_g, to_f, lasts, steps = _swap_plan(
         first_barrier, second_barrier, difference, swap_barrier, temperature
     )
+
+    # F and G swap with each other, and each feeds its own product: P from
+    # F, and Q from G.
     flows = [
         [(0, -(kf + to_g)), (1, to_f)],
         [(0, to_g), (1, -(kg + to_f))],
@@ -322,6 +347,8 @@ def _swap_fast(first_barrier, second_barrier, difference, swap_barrier, share, t
     kf, kg, to_g, to_f = _swap_rates(
         first_barrier, second_barrier, difference, swap_barrier, temperature
     )
+
+    # Each form swaps out at least 100 times as fast as it reacts.
     middle = _simulation.middle
     if not (middle(to_g) >= 100 * middle(kf) and middle(to_f) >= 100 * middle(kg)):
         return False
@@ -375,12 +402,16 @@ def product_ratio(observed, gap, temperature):
     measured ratio are wide.
     """
     expected = ratio_from_gap(gap, temperature)
+
+    # Within 10% of what the gap gives.
     return abs(_simulation.middle(observed) - expected) < expected / 10
 
 
 @theorem
 def a_gap_of_one_kilojoule_gives_one_and_a_half_and_the_ratio_follows_the_sign_and_size():
     """RT is 2.48 kJ/mol at room temperature, so 1 kJ/mol is a ratio of 1.5, and 10 is 5.7."""
+    # The gap that gives a ratio of 10, and the ratios for 1 kJ/mol either
+    # way, which must multiply to 1.
     ten = gap_from_ratio(10, _ROOM)
     return (
         exact("1.49") < ratio_from_gap(_KJ, _ROOM) < exact("1.50")
@@ -391,6 +422,8 @@ def a_gap_of_one_kilojoule_gives_one_and_a_half_and_the_ratio_follows_the_sign_a
     )
 
 
+# Two made-up cases, as barriers to B and C, energies of B and C, and the
+# temperature. In the first B has the lower barrier; in the second they tie.
 _EARLY = (70 * _KJ, 72 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM)
 _EQUAL = (75 * _KJ, 75 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM)
 
@@ -403,6 +436,8 @@ def the_product_that_forms_first_is_not_the_one_that_lasts():
     alike, so B and C are made alike, and only the energies decide at last (0.2 of B to C).
     Each formula is tried outside its own range, where it is far off, and is refused there.
     """
+    # Early, the raw ratio is near what the barriers say. Late, it is far
+    # from it, and each formula is refused where the other holds.
     early, late = quantity("0.01 s"), quantity("1200 s")
     return (
         kinetic_ratio.applies(*_EARLY, quantity("0.05 s"))
@@ -424,6 +459,8 @@ def kinetic_control_lasts_under_half_a_second_here_and_settling_takes_two_thousa
     time where the raw ratio is 2.4% off, and the formula is refused just past it.
     """
     lasts, settles = kinetic_lasts(*_EQUAL), settles_after(*_EQUAL)
+
+    # Each formula holds just inside its edge, and is refused just outside.
     return (
         quantity("0.44 s") < lasts < quantity("0.45 s")
         and quantity("1110 s") < settles < quantity("1130 s")
@@ -435,6 +472,8 @@ def kinetic_control_lasts_under_half_a_second_here_and_settling_takes_two_thousa
     )
 
 
+# A made-up case of two forms: each barrier, how far G is above F, and the
+# barrier of the swap.
 _SWAPS = (60 * _KJ, 60 * _KJ, 4 * _KJ, 48 * _KJ)
 
 
@@ -447,6 +486,7 @@ def forms_that_swap_fast_give_the_same_products_from_any_start_and_slow_ones_do_
     Q to P (0.2), by the raw steps. A swap over 80 kJ/mol is slower than either reaction, and then
     the ratio is that of the start: it is refused, and the raw ratios are far apart.
     """
+    # Starts with 1% and 99% of F, and the same forms with a slow swap.
     cold, warm = exact("0.01"), exact("0.99")
     slow = (*_SWAPS[:3], 80 * _KJ)
     ends = [_let_two_forms_swap(*_SWAPS, share, _ROOM) for share in (cold, warm)]
@@ -467,14 +507,24 @@ def forms_that_swap_fast_give_the_same_products_from_any_start_and_slow_ones_do_
 # bromide can take either: the one next to the new hydrogen (the 1,2 product), or the far one (the
 # 1,4 product).
 _proton, _bromide = ion(H, 1), ion(Br, -1)
+
+# Butadiene, CH2=CH-CH=CH2, and a methyl group, CH3.
 _butadiene = molecule(C(H * 2) - double - C(H) - C(H) - double - C(H * 2))
 _METHYL = C(H * 3)
+
+# The proton takes the pair of a double bond, and bonds to one of its two
+# carbons. The other is left with the charge.
 _hydrogen, _first, _second = site(H, charge=1), site(C), site(C)
 _protonate = mechanism(
     (_hydrogen, _first - double - _second), arrow(_first - _second, _first - _hydrogen)
 )
+
+# Bromide gives a pair to a carbon with a charge, and bonds to it.
 _bromine, _charged = site(Br, charge=-1), site(C, charge=1)
 _add_to_charge = mechanism((_bromine, _charged), arrow(_bromine, _bromine - _charged))
+
+# The cation with its charge beside the double bond, the one with its charge
+# at the end, and the two adducts: 3-bromobut-1-ene and 1-bromobut-2-ene.
 _conjugated = ion(_METHYL - C(H, charge=1) - C(H) - double - C(H * 2))
 _end = ion(C(H * 2, charge=1) - C(H * 2) - C(H) - double - C(H * 2))
 _adduct_12 = molecule(_METHYL - C(H, Br) - C(H) - double - C(H * 2))
@@ -500,6 +550,8 @@ def the_arrows_give_both_adducts_from_one_cation_and_a_proton_at_the_other_end_g
     """
     cations = _made(_protonate(_proton, _butadiene))
     adducts = _made(_add_to_charge(_bromide, _conjugated))
+
+    # The charge is shared over three carbons in a row, with 2 electrons.
     chain, electrons = _conjugation.chain(3), 2
     levels = _conjugation.chain_levels(3)
     return (
@@ -528,6 +580,8 @@ def the_arrows_give_both_adducts_from_one_cation_and_a_proton_at_the_other_end_g
 _OPENSTAX = "OpenStax, Organic Chemistry, 14.3, https://openstax.org/books/organic-chemistry/pages/14-3-kinetic-versus-thermodynamic-control-of-reactions"
 _cold_12, _cold_14 = measured("71(1)", _OPENSTAX), measured("29(1)", _OPENSTAX)
 _warm_12, _warm_14 = measured("15(1)", _OPENSTAX), measured("85(1)", _OPENSTAX)
+
+# 0 C and 40 C, in kelvin.
 _ICE, _WARM = quantity("273.15 K"), quantity("313.15 K")
 
 
@@ -542,6 +596,8 @@ def hydrogen_bromide_on_butadiene_leads_by_two_kilojoules_cold_and_trails_by_fou
     a ratio apart the energies must be known to 1 kJ/mol. The bounds are those of whole
     percentages, and they are wide.
     """
+    # Cold, 1,2 leads, so its barrier is lower. Warm, 1,4 leads, so it is the
+    # more stable.
     barrier_gap = gap_from_ratio(_cold_12 / _cold_14, _ICE)
     energy_gap = gap_from_ratio(_warm_14 / _warm_12, _WARM)
     return (
@@ -569,8 +625,14 @@ def raw_steps_with_those_gaps_make_71_to_29_early_and_15_to_85_late_and_say_how_
     """
     barrier_gap = gap_from_ratio(_simulation.middle(_cold_12 / _cold_14), _ICE)
     energy_gap = gap_from_ratio(_simulation.middle(_warm_14 / _warm_12), _WARM)
+
+    # B is the 1,2 adduct, and C the 1,4. The barrier of 70 kJ/mol and the
+    # energy of -5 kJ/mol are assumed; only the two gaps come from the ratios.
     way = (70 * _KJ, 70 * _KJ + barrier_gap, -5 * _KJ + energy_gap, -5 * _KJ)
     cold, warm = (*way, _ICE), (*way, _WARM)
+
+    # Run cold for half the time that kinetic control lasts, and warm until
+    # just after the products have settled.
     window = kinetic_lasts(*cold) / 2
     settled = settles_after(*warm) * exact("1.01")
     first = _let_both_run(*cold, window)
@@ -596,6 +658,7 @@ def raw_steps_with_those_gaps_make_71_to_29_early_and_15_to_85_late_and_say_how_
 # The paper's absolute values at 298 K, 6.14e-11 and 7.43e-11 cm^3/molecule/s, give 45% at the
 # primary site, which it gives too. Each is a channel (six primary hydrogens, two secondary). The
 # temperatures are taken as exact. The gap is set from 298 K alone; the other two were not used.
+# The hottest of the three temperatures, used again below.
 _HOT = quantity("387 K")
 _FOJCIK = "Fojcik et al., Molecules 30, 4406 (2025), Table 1, https://pmc.ncbi.nlm.nih.gov/articles/PMC12654972/"
 _propane = {
@@ -623,10 +686,14 @@ def chlorine_atoms_pick_the_secondary_site_of_propane_by_half_a_kilojoule_at_thr
     three come from one paper. The bound on each rate is that of its table value; the paper's
     other rates, of the reference, are common to both.
     """
+    # Secondary over primary at each temperature, and the gap from 298 K.
     ratio = {t: _simulation.middle(s / p) for t, (p, s) in _propane.items()}
     base = quantity("298 K")
     gap = gap_from_ratio(ratio[base], base)
     others = [t for t in ratio if t != base]
+
+    # The gap holds at the others, and wrong gaps do not. Last, per hydrogen:
+    # three times the ratio, as the primary site has six and the other two.
     return (
         quantity("0.4 kJ/mol") < gap < quantity("0.55 kJ/mol")
         and all(product_ratio(ratio[t], gap, t) for t in others)
@@ -648,8 +715,11 @@ def an_energy_error_of_six_kilojoules_is_a_factor_of_ten_and_hides_the_butadiene
     adduct is first. Each 1 kJ/mol of error is a factor of 1.5. And a ratio is refused for a
     temperature that is not above zero, so a confused unit does not give a plausible one.
     """
+    # One kilocalorie per mole, and the barrier gap of the butadiene case.
     kcal = quantity("4.184 kJ/mol")
     cold = gap_from_ratio(_simulation.middle(_cold_12 / _cold_14), _ICE)
+
+    # A temperature of zero must be refused.
     try:
         ratio_from_gap(kcal, 0 * _K)
         refused = False

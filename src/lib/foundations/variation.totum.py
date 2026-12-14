@@ -12,9 +12,14 @@ the table of the energy between each two functions, and `s` the table of their o
 from itertools import compress as _compress
 from math import isqrt as _isqrt
 
+# Exact matrices, which count the levels below a value with certainty.
 _matrices = use("matrices")
+
+# The type of an exact fraction.
 _fraction = type(exact(1))
 
+# Guesses are whole numbers of steps of
+# 2^-128, and ONE is the number 1 in steps.
 BITS = 128
 ONE = 1 << BITS
 
@@ -25,12 +30,16 @@ def whole(x):
 
 
 def _times(a, b):
+    """The product of two numbers in steps, rounded down to steps."""
     return a * b >> BITS
 
 
 def _factor(s):
     """The triangle whose square is `s` (Cholesky), and its inverse."""
     n = len(s)
+
+    # Build the lower triangle L, row by row,
+    # so that L times its transpose is s.
     low = [[0] * n for _ in range(n)]
     for i in range(n):
         for j in range(i + 1):
@@ -41,6 +50,8 @@ def _factor(s):
                 low[i][i] = _isqrt(left)
             else:
                 low[i][j] = left // low[j][j]
+
+    # Then invert L, a column at a time, which is easy for a triangle.
     back = [[0] * n for _ in range(n)]
     for j in range(n):
         back[j][j] = ONE * ONE // low[j][j]
@@ -50,6 +61,7 @@ def _factor(s):
 
 
 def _product(a, b):
+    """The product of two tables in steps, rounded to steps."""
     columns = list(zip(*b, strict=True))
     return [[sum(map(int.__mul__, row, c)) >> BITS for c in columns] for row in a]
 
@@ -60,23 +72,31 @@ def _turned(a, rounds=12):
     a = [list(row) for row in a]
     turns = [[ONE if i == j else 0 for j in range(n)] for i in range(n)]
     for _ in range(rounds):
+        # Stop once what is off the diagonal adds up to almost nothing.
         if sum(abs(a[i][j]) for i in range(n) for j in range(i)) < ONE >> 100:
             break
         for p in range(n):
             for q in range(p + 1, n):
                 if not a[p][q]:
                     continue
+
+                # The turn that clears a[p][q]: its tangent
+                # is the small root of t^2 + 2 tilt t = 1.
                 tilt = (a[q][q] - a[p][p]) * ONE // (2 * a[p][q])
                 size = abs(tilt) + _isqrt(tilt * tilt + ONE * ONE)
                 tangent = (ONE if tilt >= 0 else -ONE) * ONE // size
                 cosine = ONE * ONE // _isqrt(tangent * tangent + ONE * ONE)
                 sine = tangent * cosine >> BITS
+
+                # Turn columns p and q, then rows p and q, by that angle.
                 for row in a:
                     x, y = row[p], row[q]
                     row[p], row[q] = cosine * x - sine * y >> BITS, sine * x + cosine * y >> BITS
                 up, down = a[p], a[q]
                 a[p] = [cosine * x - sine * y >> BITS for x, y in zip(up, down, strict=True)]
                 a[q] = [sine * x + cosine * y >> BITS for x, y in zip(up, down, strict=True)]
+
+                # Keep the product of every turn: its columns are the states.
                 for row in turns:
                     x, y = row[p], row[q]
                     row[p], row[q] = cosine * x - sine * y >> BITS, sine * x + cosine * y >> BITS
@@ -90,10 +110,15 @@ def states(h, s):
     """
     found = []
     for some in _groups(h, s):
+        # With s = L L^T, h x = E s x becomes an
+        # ordinary problem for the table L^-1 h L^-T.
         back = _factor([[s[i][j] for j in some] for i in some])
         across = [list(row) for row in zip(*back, strict=True)]
         near = [[h[i][j] for j in some] for i in some]
         levels, turns = _turned(_product(_product(back, near), across))
+
+        # Turn each state back into amounts of the
+        # functions, and put it in place in the whole list.
         for level, short in zip(levels, zip(*_product(across, turns), strict=True), strict=True):
             state = [0] * len(h)
             for i, x in zip(some, short, strict=True):
@@ -109,6 +134,8 @@ def _groups(h, s):
     """
     left, groups = set(range(len(h))), []
     while left:
+        # Grow the group from one function, through each
+        # energy or overlap that links it to another.
         some = new = {min(left)}
         while new:
             new = {j for i in new for j in left if h[i][j] or s[i][j] or h[j][i] or s[j][i]} - some
@@ -124,6 +151,8 @@ def lowest_state(h, s, near, rounds=4):
     Solving (h - near s) x = s y again and again brings it out.
     """
     n = len(h)
+
+    # The lower triangle of h - near s, to be factored once.
     low = [[h[i][j] - _times(near, s[i][j]) for j in range(i + 1)] for i in range(n)]
     for i in range(n):  # low = L D L^T, with D on the diagonal.
         row = low[i]
@@ -134,6 +163,10 @@ def lowest_state(h, s, near, rounds=4):
             shared = row[j]
             row[j] = shared * ONE // low[j][j]
             row[i] -= _times(shared, row[j])
+
+    # Inverse iteration: each round solves (h - near s) x = s y, which grows
+    # the state nearest `near` fastest. The solve goes through L, then D,
+    # then L^T, and the result is scaled so that its largest entry is 1.
     state = [ONE] * n
     for _ in range(rounds):
         right = [sum(map(int.__mul__, row, state)) >> BITS for row in s]
@@ -158,9 +191,14 @@ def mean(h, s, state):
     size = range(len(state))
 
     def summed(table):
+        """state . table . state: each entry times
+        the amounts of the two functions it joins.
+        """
         rows = (sum(table[i][j] * state[j] for j in size) * state[i] for i in size)
         return sum(rows)
 
+    # The energy over the overlap of the state
+    # with itself, so its size does not matter.
     return summed(h) / summed(s)
 
 
@@ -172,9 +210,14 @@ def _alike(x, y):
 
 def lowest_energy(h, s):
     """The energy of the best mixture of these functions, computed anew for the state found."""
+    # Each pair of functions has one energy
+    # and one overlap, whichever comes first.
     for table in (h, s):
         if not all(_alike(table[i][j], table[j][i]) for i in range(len(h)) for j in range(i)):
             raise ChemError("these tables must be symmetric: each pair has one energy and overlap")
+
+    # Guess with whole numbers, then work out
+    # the energy of the guess again, exactly.
     steps = [[[whole(x) for x in row] for row in table] for table in (h, s)]
     return mean(h, s, [as_fraction(x) for x in states(*steps)[0][1]])
 
@@ -187,6 +230,8 @@ def span(x):
     """Write a number as such a pair. Rounding either of the two costs at most one step."""
     if not isinstance(x, Quantity):
         return whole(x), 1
+
+    # Round the error up, and add a step for rounding the value.
     return whole(x), -(-x.error * ONE // 1) + 1
 
 
@@ -198,6 +243,8 @@ def added_up(first, second):
     """
     v, e = zip(*first, strict=True)
     w, f = zip(*second, strict=True)
+
+    # The bound |v| f + |w| e + e f, summed over every pair, in steps squared.
     missing = sum(map(int.__mul__, map(abs, v), f)) + sum(map(int.__mul__, map(abs, w), e))
     missing += sum(map(int.__mul__, e, f))
     return sum(map(int.__mul__, v, w)) >> BITS, (missing >> BITS) + 2
@@ -235,6 +282,7 @@ def bounded(value, largest, one, two, off):
     """Such a sum as a number with its bound, from the size of the largest entry in each row."""
     e, (w, f) = [y for _, y in one], zip(*two, strict=True)
     sizes, others = [abs(x) + y for x, y in one], [abs(x) + y for x, y in two]
+
     # The table's own error, and then the errors of the two lists.
     error = off * sum(sizes) * sum(others)
     error += sum(map(int.__mul__, largest, sizes)) * sum(f)
@@ -255,14 +303,21 @@ def independent(states, s, off=1):
     kept = []
     for state in states:
         for _ in range(2):  # The second time removes what rounding left.
+            # Take off what the state shares with each
+            # one kept, as overlaps in s measure it.
             spread = [sum(map(int.__mul__, row, state)) >> BITS for row in s]
             for other in kept:
                 shared = sum(map(int.__mul__, other, spread)) >> BITS
                 state = [x - _times(shared, y) for x, y in zip(state, other, strict=True)]
             spread = [sum(map(int.__mul__, row, state)) >> BITS for row in s]
+
+            # Then scale it to size 1.
             size = _isqrt(max(sum(map(int.__mul__, state, spread)), 1))
             state = [x * ONE // size for x in state]
         kept.append(state)
+
+    # Measure, with bounds, how far the overlaps of
+    # the results are from 1 and 0: the table d.
     worst = 0
     table = [[(x, off) for x in row] for row in s]
     for i, state in enumerate(kept):
@@ -271,9 +326,15 @@ def independent(states, s, off=1):
         for j, other in enumerate(kept[: i + 1]):
             value, error = added_up(spread, [(x, 0) for x in other])
             worst = max(worst, abs(value - (ONE if i == j else 0)) + error)
+
+    # The largest eigenvalue of d is at most the
+    # size of the table times its largest entry.
     worst *= len(kept)
     if 2 * worst > ONE:
         raise ChemError("these states are too much alike to tell apart")
+
+    # Each number is off by at most that, times
+    # the numbers for the same function added up.
     errors = [(worst * sum(map(abs, across)) >> BITS) + 1 for across in zip(*kept, strict=True)]
     return [list(zip(state, errors, strict=True)) for state in kept]
 
@@ -285,16 +346,21 @@ def no_state_is_below_the_lowest(h, s, state, lowest):
     return agrees(found, lowest) or found > lowest
 
 
+# Four sites in a row, each linked to its neighbours:
+# an energy of 2 on each, and -1 between.
 _table = [
     [exact(x) for x in row]
     for row in ((2, -1, 0, 0), (-1, 2, -1, 0), (0, -1, 2, -1), (0, 0, -1, 2))
 ]
+
+# The functions do not overlap: s is the identity.
 _apart = [[exact(int(i == j)) for j in range(4)] for i in range(4)]
 
 
 @theorem
 def the_search_finds_the_lowest_level():
     """Four linked sites have levels 2 - 2 cos(k pi / 5), and the guess is good to 20 digits."""
+    # The lowest of those levels, with k = 1.
     true = 2 - 2 * cos(pi / 5)
     return abs(lowest_energy(_table, _apart) - true) < exact("1e-20") and (
         lowest_energy(_table, _apart) > true - exact("1e-40")
@@ -306,6 +372,9 @@ def every_level_is_found():
     """The program `matrices` counts levels with certainty, and it agrees."""
     steps = [[[whole(x) for x in row] for row in t] for t in (_table, _apart)]
     matrix = _matrices.Matrix(_table)
+
+    # Just below each level found there are k
+    # levels, and just above it there are k + 1.
     return all(
         _matrices.levels_below(matrix, as_fraction(level) - exact("1e-9")) == k
         and _matrices.levels_below(matrix, as_fraction(level) + exact("1e-9")) == k + 1
@@ -315,6 +384,11 @@ def every_level_is_found():
 
 @theorem
 def a_bad_guess_is_only_too_high():
+    """A poor guess at the lowest state never
+    gives an energy below the lowest level.
+
+    That is what makes a search safe: any state it finds can only be too high.
+    """
     true = 2 - 2 * cos(pi / 5)
     guesses = ([1, 1, 1, 1], [1, 2, 2, 1], [1, 0, 0, 0], [1, -1, 1, -1])
     return all(
@@ -325,9 +399,13 @@ def a_bad_guess_is_only_too_high():
 @theorem
 def both_searches_agree():
     """Also when the functions overlap."""
+    # Overlaps that shrink by a factor of 5 for each step apart.
     s = [[exact(1) if i == j else exact("1/5") ** abs(i - j) for j in range(4)] for i in range(4)]
     steps = [[[whole(x) for x in row] for row in t] for t in (_table, s)]
     level = states(*steps)[0][0]
+
+    # Inverse iteration, aimed just below the
+    # lowest level that the full search found.
     other = [as_fraction(x) for x in lowest_state(*steps, level - ONE // 1000)]
     return abs(mean(_table, s, other) - lowest_energy(_table, s)) < exact("1e-15")
 
@@ -344,9 +422,15 @@ def pairs_of_whole_numbers_keep_their_promise():
 @theorem
 def states_can_be_made_independent():
     """Three that overlap come out with size 1 and nothing shared, within tight bounds."""
+    # Overlaps that shrink as 0.6 to the distance apart.
     s = [[whole(exact("0.6") ** abs(i - j)) for j in range(5)] for i in range(5)]
+
+    # Three guesses, which grow along the five
+    # functions as 1, i + 1, and (i + 1)^2.
     guesses = [[ONE * (i + 1) ** k // 7**k for i in range(5)] for k in range(3)]
     found = independent(guesses, s)
+
+    # Each result overlaps itself by 1 and the others by 0, within 1e-30.
     table = [[(x, 1) for x in row] for row in s]
     spread = [[added_up(row, state) for row in table] for state in found]
     return all(
@@ -358,6 +442,7 @@ def states_can_be_made_independent():
 
 @theorem
 def states_that_are_alike_are_refused():
+    """Two equal states cannot be made independent, and are refused."""
     same = [[ONE, 0], [ONE, 0]]
     try:
         independent(same, [[ONE, 0], [0, ONE]])

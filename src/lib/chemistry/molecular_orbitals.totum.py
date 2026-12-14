@@ -25,8 +25,13 @@ _hydrogen = use("hydrogen")
 _isotopes = use("isotopes")
 _molecules = use("molecules")
 _variation = use("variation")
+
+# Numbers in the search are whole numbers of steps of 2^-128, as in
+# `variation`.
 _BITS, _ONE = _variation.BITS, _variation.ONE
 
+# The units of this program: the hartree for energy, the Bohr radius for
+# length, and the angstrom, 10^-10 m, in which bond lengths are measured.
 hartree = _atoms.hartree
 bohr = _hydrogen.bohr_radius
 angstrom = quantity("1e-10 m")
@@ -41,6 +46,9 @@ _EXPONENTS = {
     N: ("99.10616896 18.05231239 4.885660238", "3.780455879 0.8784966449 0.2857143744"),
     O: ("130.7093214 23.80886605 6.443608313", "5.033151319 1.169596125 0.38038896"),
 }
+
+# The weights of the three Gaussians of the same STO-3G set, alike for every
+# atom: for an inner s orbital, an outer s orbital, and an outer p orbital.
 _INNER = [exact(x) for x in ["0.1543289673", "0.5353281423", "0.4446345422"]]
 _OUTER = [exact(x) for x in ["-0.09996722919", "0.3995128261", "0.7001154689"]]
 _TILTED = [exact(x) for x in ["0.155916275", "0.6076837186", "0.3919573931"]]
@@ -122,12 +130,17 @@ def brought(atom, place, rich=False, leaning=False, wide=False):
 
 @_remembered(maxsize=256)
 def _brought(atom, place, rich, leaning, wide, /):
+    """The shells of `brought`, kept so the same atom gets the same ones."""
     if wide:
         return _brought_wide(atom, place)
+
     if leaning and not rich:
         raise ChemError("only the rich orbitals have functions that lean")
     if atom not in (_RICH if rich else _EXPONENTS):
         raise ChemError(f"there are no orbitals here for {atom}")
+
+    # 6-31G*: one shell for each row of `_RICH`, and d functions on heavy
+    # atoms, which have more rows than hydrogen.
     if rich:
         shells = [
             _gaussians.Shell(place, *([exact(x) for x in part.split()] for part in row))
@@ -137,6 +150,9 @@ def _brought(atom, place, rich, leaning, wide, /):
         if heavy:
             return [*shells, _gaussians.Shell(place, [_LEANING], d=[1])]
         return shells + ([_gaussians.Shell(place, [_LEANING_HYDROGEN], p=[1])] if leaning else [])
+
+    # STO-3G: a 1s shell, and for atoms past helium a shell of 2s and 2p that
+    # share their exponents.
     inner, outer = ([exact(x) for x in text.split()] for text in _EXPONENTS[atom])
     shells = [_gaussians.Shell(place, inner, _INNER)]
     if outer:
@@ -149,6 +165,9 @@ def _brought_wide(atom, place):
     shells = brought(atom, place, rich=True, leaning=True)
     if atom not in _WIDE:
         return shells
+
+    # Drop the one d shell of the rich set, and add the far s and p, the two
+    # sizes of d, and the f.
     far, sizes, turned = _WIDE[atom]
     return [
         *shells[:-1],
@@ -195,10 +214,15 @@ class Molecule:
         self.atoms = [(atom, tuple(place)) for atom, place in atoms]
         self.protons = [_isotopes.atomic_number(atom) for atom, _ in self.atoms]
         self._fill(charge, unpaired)
+
+        # Gather the functions of all atoms, note which atom owns each, and
+        # work out every integral between them once.
         shells = [brought(atom, place, rich, leaning, wide) for atom, place in self.atoms]
         self.owner = [i for i, some in enumerate(shells) for shell in some for _ in shell.kinds]
         nuclei = [(z, place) for z, (_, place) in zip(self.protons, self.atoms, strict=True)]
         self.integrals = _gaussians.Integrals([x for some in shells for x in some], nuclei)
+
+        # Find the orbitals, then the energy and what else follows from them.
         self._search(rounds)
         self._settle()
 
@@ -209,6 +233,8 @@ class Molecule:
         electrons = sum(self.protons) - charge
         if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
             raise ChemError(f"{electrons} electrons cannot leave {unpaired} unpaired")
+
+        # Spin up gets the unpaired electrons, and both get half of the rest.
         self.filled = ((electrons + unpaired) // 2, (electrons - unpaired) // 2)
 
     def part(self, kept, charge=0, unpaired=0, rounds=200):
@@ -225,6 +251,9 @@ class Molecule:
         kept = list(kept) if isinstance(kept, _Iterable) else []
         if not kept or not all(_whole(i) and 0 <= i < len(self.atoms) for i in kept):
             raise ChemError(f"name some of the atoms from 0 to {len(self.atoms) - 1} to keep")
+
+        # The atoms that leave keep their functions, but their nuclei get no
+        # charge: only the pull of the nuclei changes.
         found = Molecule.__new__(Molecule)
         found.rich, found.atoms, found.owner = self.rich, self.atoms, self.owner
         found.protons = [z if i in kept else 0 for i, z in enumerate(self.protons)]
@@ -240,28 +269,42 @@ class Molecule:
         """Let the orbitals settle in the field of all electrons. The result is only a guess."""
         if not _whole(rounds) or rounds < 1:
             raise ChemError(f"`rounds` is a whole number from 1 up, not {rounds!r}")
+
         # Below, only as many orbitals are filled as there are, so spare electrons would vanish.
         if max(self.filled) > self.integrals.count:
             raise ChemError("there are more electrons than places for them")
+
+        # Start from the clouds of the separate atoms, and their fields.
         table = self.integrals
         clouds = self._start()
         self.fields, before, tried = self._fields(clouds), None, []
         last = self.fields, clouds
+
         for _ in range(rounds):
+            # The orbitals of each spin in the present field, lowest first.
+            # With as many electrons of each spin, both spins share them.
             found = [_variation.states(self.fields[0], table.overlaps)]
             same = self.filled[0] == self.filled[1]
             found.append(found[0] if same else _variation.states(self.fields[1], table.overlaps))
             self.levels = [[level for level, _ in kept] for kept in found]
+
+            # Electrons fill the lowest orbitals, which make new clouds, and
+            # those make new fields.
             self.shapes = [
                 [shape for _, shape in kept[:n]] for kept, n in zip(found, self.filled, strict=True)
             ]
             clouds = [self._cloud(shapes) for shapes in self.shapes]
             new = self._fields(clouds)
             wrong = self._wrong(new, clouds)
+
+            # Settled: the sum of the filled levels moved by under 2^-17 since
+            # the last round, and each cloud stays put in its field to 2^-13.
             total = sum(sum(some[:n]) for some, n in zip(self.levels, self.filled, strict=True))
             still = before is not None and abs(total - before) < _ONE >> 17
             if still and max(map(abs, wrong), default=0) < _ONE >> 13:
                 return
+
+            # Not yet: mix what was tried into the fields for the next round.
             before = total
             tried.append((new, clouds, wrong))
             last = self._mixed(tried, last)
@@ -279,6 +322,9 @@ class Molecule:
         then only turns the cloud within itself.
         """
         size, wrong = range(self.integrals.count), []
+
+        # F P S less its mirror image S P F: only the entries below the
+        # diagonal are needed, as the rest are the same with a minus sign.
         for field, cloud in zip(fields, clouds, strict=True):
             half = _product(field, _product(cloud, self.integrals.overlaps))
             wrong += [half[i][j] - half[j][i] for i in size for j in range(i)]
@@ -295,17 +341,26 @@ class Molecule:
         """
         new, newest, _ = tried[-1]
         moves = [_less(x, y) for x, y in zip(newest, last[1], strict=True)]
+
         # How the energy starts to change on the way to the newest.
         start = sum(map(_overlap, last[0], moves))
+
+        # Far from the end: the energy along the way is a parabola, so go to
+        # its lowest point, or all the way to the newest if it is still
+        # falling there. Start the list of what was tried afresh.
         if -start > _FAR:
             bend = sum(map(_overlap, map(_less, new, last[0]), moves))
             part = -(start << _BITS) // bend if -start < bend else _ONE
             shares, kept = [_ONE - part, part], [last, (new, newest)]
             tried.clear()
+
+        # Near the end: mix the last few tried, so that `_wrong` is smallest.
         else:
             del tried[:-_KEPT]
             shares = _smallest([wrong for _, _, wrong in tried])
             kept = [some[:2] for some in tried]
+
+        # Mix the fields, then the clouds, for each spin, with the same shares.
         return tuple(
             [_together(shares, [some[kind][spin] for some in kept]) for spin in range(2)]
             for kind in range(2)
@@ -318,11 +373,17 @@ class Molecule:
         """
         cloud = [[0] * self.integrals.count for _ in range(self.integrals.count)]
         kinds = [kind for shell in self.integrals.shells for kind in shell.kinds]
+
+        # How many functions of each kind each atom has had so far.
         met = {}
         for i, (atom, kind) in enumerate(zip(self.owner, kinds, strict=True)):
             # The first two s functions take two electrons each, and the first p functions the rest.
             z, number = self.protons[atom], met.get((atom, kind), 0)
             met[atom, kind] = number + 1
+
+            # Halve each count, since each spin gets its own cloud. The three p
+            # functions share what is left past four electrons equally, so
+            # each gets a sixth of it for each spin.
             if sum(kind) == 0 and number < 2:
                 cloud[i][i] = max(0, min(z - 2 * number, 2)) * _ONE // 2
             elif sum(kind) == 1 and number == 0:
@@ -330,6 +391,11 @@ class Molecule:
         return [cloud] * 2
 
     def _cloud(self, shapes):
+        """The cloud of these filled orbitals, as a table between functions.
+
+        Its entry (i, j) adds up, over the orbitals, the weight of function i
+        times the weight of function j.
+        """
         columns = [[shape[i] for shape in shapes] for i in range(self.integrals.count)]
         return [[sum(map(int.__mul__, x, y)) >> _BITS for y in columns] for x in columns]
 
@@ -341,7 +407,12 @@ class Molecule:
         two, and orbitals are of one kind or the other.
         """
         shells = self.integrals.shells
+
+        # An axis along which every shell has the same place: the plane across
+        # it, through all nuclei, is a mirror.
         flat = [len({shell.place[axis] for shell in shells}) == 1 for axis in range(3)]
+
+        # Group functions by whether their power along each such axis is odd.
         groups = {}
         for i, kind in enumerate(kind for shell in shells for kind in shell.kinds):
             key = tuple(power % 2 for power, same in zip(kind, flat, strict=True) if same)
@@ -351,23 +422,35 @@ class Molecule:
     def _fields(self, clouds):
         """The energy of one electron among all others, between its functions, for each spin."""
         table, size = self.integrals, range(self.integrals.count)
+
         # A cloud never mixes functions of two sides, and nor does a field: see `_sides`.
         alike = self._sides()
+
+        # The whole cloud, of both spins, listed by pair of functions; each
+        # entry of a pair and its mirror (i, j) and (j, i) is added in.
         flat = {}
         for some in alike:
             for i in some:
                 for j in some:
                     place = table.pair[i][j]
                     flat[place] = flat.get(place, 0) + clouds[0][i][j] + clouds[1][i][j]
+
+        # The push of the whole cloud of electrons on each pair of functions,
+        # which every electron feels, whatever its spin.
         among, amounts = _itemgetter(*flat, 0), [*flat.values(), 0]
         push = {
             place: sum(map(int.__mul__, among(table.pushes[place]), amounts)) >> _BITS
             for place in flat
         }
+
         # One more place than needed, so that the getter always returns a list. It is not used.
         spots = [[_itemgetter(*(row[k] for k in some), 0) for row in table.pair] for some in alike]
         side = {i: number for number, some in enumerate(alike) for i in some}
         kinds = alike if self.exchange else []  # Without exchange there is nothing to add up.
+
+        # One field for each spin, or one for both if the spins fill alike.
+        # Each entry is the energy of motion and of the nuclei, plus the push
+        # of the cloud, less the exchange with electrons of the same spin.
         fields = []
         for cloud in clouds[: 1 if self.filled[0] == self.filled[1] else 2]:
             field = [[0] * len(size) for _ in size]
@@ -377,6 +460,7 @@ class Molecule:
                 for j in alike[side[i]]:
                     if j > i:
                         break
+
                     # Electrons with equal spins keep apart, which lowers their energy.
                     apart = sum(
                         sum(map(int.__mul__, shares, spots[number][j](row))) >> _BITS
@@ -392,6 +476,9 @@ class Molecule:
         """The energy, the charges, and the dipole of the state found, with bounds."""
         table, size = self.integrals, range(self.integrals.count)
         off = table.off
+
+        # Build each cloud again from the orbitals, now with a bound on each
+        # entry, and add the two spins up into one.
         clouds = []
         for shapes in self.shapes:
             cloud = [(0, 0)] * len(size) ** 2
@@ -402,17 +489,27 @@ class Molecule:
         flat = [(x + y, e + f) for (x, e), (y, f) in zip(*clouds, strict=True)]
 
         def mean(entries):
+            """How much of a table between functions all electrons hold."""
             return _variation.between([[x for row in entries for x in row]], _WHOLE, flat, off)
 
+        # The energy of each electron alone with the nuclei, and half the push
+        # of the whole cloud on itself, as each pair of electrons counts once.
         full = self._paired(flat)
         energy = mean(table.energies)
         energy = energy + _variation.between(table.pushes, full, full, off) / 2
+
         # Electrons with equal spins keep apart. That takes off half of the push between their
         # cloud and itself, with the second place of one side and the first of the other swapped.
         if self.exchange:
             for apart in self._swapped_pushes(clouds):
                 energy = energy - self.exchange * apart / 2
+
+        # The nuclei push each other apart too.
         self.energy = energy + table.repulsion()
+
+        # Each atom holds the electrons of the rows of its own functions, which
+        # gives it half of what it shares with each other atom. Its charge is
+        # its protons less those electrons.
         self.charges = []
         for atom, z in enumerate(self.protons):
             mine = [
@@ -420,6 +517,9 @@ class Molecule:
                 for i, row in enumerate(table.overlaps)
             ]
             self.charges.append(z - mean(mine))
+
+        # The dipole: the charge of the nuclei times their places, less that
+        # of the electrons, along each axis, in units of e times Bohr radii.
         self.dipole = tuple(
             sum(z * place[k] for z, (_, place) in zip(self.protons, self.atoms, strict=True))
             - mean(table.places[k])
@@ -435,11 +535,16 @@ class Molecule:
         """
         table, size = self.integrals, range(self.integrals.count)
         spots = [_itemgetter(*row) if len(row) > 1 else list for row in table.pair]
+
         # What is multiplied by zero adds nothing, but still counts for the largest entry.
         kept = []
         for cloud in clouds:
             rows = [cloud[k * len(size) :][: len(size)] for k in size]
             kept.append([([bool(x) for x, _ in row], [x for x, _ in row if x]) for row in rows])
+
+        # For each pair (i, j) with j not past i, add up the push of (i, k)
+        # on (j, m) times the cloud at (k, m), and weigh it by the cloud at
+        # (i, j); the pairs with j past i give the same, so they count twice.
         totals, largest = [0] * len(clouds), []
         for i in size:
             rows = [table.pushes[table.pair[i][k]] for k in size]
@@ -455,6 +560,9 @@ class Molecule:
                             if amounts
                         )
                         totals[number] += found * share * (1 if i == j else 2)
+
+        # Turn each total into a number with a bound, from the largest push
+        # in each row and the bounds of the cloud.
         found = []
         for cloud, total in zip(clouds, totals, strict=True):
             most = [largest[table.pair[i][j]] for i in size for j in size]
@@ -464,6 +572,9 @@ class Molecule:
     def _paired(self, flat):
         """A table between functions, given row by row, as a list over pairs of them."""
         sums = [(0, 0)] * len(self.integrals.pushes)
+
+        # (i, j) and (j, i) are one pair: add both of their entries, with
+        # their bounds, into its place.
         for place, (x, e) in zip(
             (p for row in self.integrals.pair for p in row), flat, strict=True
         ):
@@ -476,17 +587,20 @@ class Molecule:
         return _variation.as_fraction(self.levels[spin][number - 1])
 
 
+# The number 1, with no error, as a table of one entry.
 _WHOLE = [(_ONE, 0)]
 _KEPT = 6  # How many of the last fields are mixed.
 _FAR = _ONE // 100  # With more hartrees than this to gain, the search is far from settled.
 
 
 def _product(a, b):
+    """The product of two tables, as matrices, in steps of 2^-128."""
     columns = list(zip(*b, strict=True))
     return [[sum(map(int.__mul__, x, y)) >> _BITS for y in columns] for x in a]
 
 
 def _less(a, b):
+    """The first table less the second, entry by entry."""
     return [list(map(int.__sub__, x, y)) for x, y in zip(a, b, strict=True)]
 
 
@@ -510,21 +624,27 @@ def _smallest(lists):
     """
     n = len(lists)
     rows = [[exact(sum(map(int.__mul__, x, y))) for y in lists] for x in lists]
+
     # Each product gets the same push (Lagrange), whose size then follows from the sum.
     shares, left = [exact(0)] * n, [[*row, exact(1)] for row in rows]
     for k in reversed(range(n)):
         pivot = left[k][k]
+
         # The newest go first. One that the others nearly make up is left out.
         if pivot * 10**20 <= rows[k][k] or not pivot:
             for row in left:
                 row[k] = exact(0)
             left[k] = [exact(0)] * (n + 1)
             continue
+
+        # Gauss-Jordan elimination, exact in fractions.
         left[k] = [x / pivot for x in left[k]]
         for i in range(n):
             if i != k and left[i][k]:
                 times = left[i][k]
                 left[i] = [x - times * y for x, y in zip(left[i], left[k], strict=True)]
+
+    # Scale the shares to add up to 1. If nothing is left, take the newest.
     shares = [row[n] for row in left]
     total = sum(shares)
     if not total:
@@ -544,6 +664,8 @@ def in_pairs(first, second, distance, **options):
 
 def water(degrees, length):
     """A molecule of water with this angle, and bonds of this length in Bohr radii."""
+    # Oxygen at the origin, and each hydrogen at half the angle from the z
+    # axis, on either side, rounded to millionths of a Bohr radius.
     half = exact(degrees) * pi / 360
     side, up = (round((length * f(half)).value * 10**6) for f in (sin, cos))
     side, up = exact(side) / 10**6, exact(up) / 10**6
@@ -555,9 +677,12 @@ def lowest_point(points):
     (a, below), (b, middle), (c, above) = points
     if c - b != b - a:
         raise ChemError("the three points need equal steps")
+
+    # The bottom of the parabola, from its slope and its bend at the middle.
     return b + (b - a) * (below - above) / (below - 2 * middle + above) / 2
 
 
+# Energies of lone atoms already worked out, by element.
 _alone = {}
 
 
@@ -570,6 +695,8 @@ def alone(atom, unpaired):
 
 # Measured shapes at rest: NIST CCCBDB, release 22, after Hoy and Bunker (1979) for water, and
 # Huber and Herzberg (1979) for nitrogen and oxygen.
+# Water: an angle of 104.478 degrees and bonds of 0.9578 angstroms; N2 and
+# O2: bonds of 1.0977 and 1.2075 angstroms. Oxygen has two unpaired spins.
 _water = water("104.478", steps(exact("0.9578") * angstrom))
 _nitrogen = in_pairs(N, N, steps(exact("1.0977") * angstrom))
 _oxygen_length = steps(exact("1.2075") * angstrom)
@@ -583,6 +710,7 @@ def is_bound(molecule_, *parts):
     Both are upper bounds here, so this is evidence and not proof. `covalent_bonds` proves it
     for hydrogen, whose parts are known exactly.
     """
+    # Start the sum at zero in the unit of the parts.
     return molecule_.energy < sum(parts, exact(0) * parts[0])
 
 
@@ -593,6 +721,8 @@ def hydrogen_gives_the_textbook_numbers():
     At 1.4 Bohr radii the overlap is 0.6593, and the energy is -1.1167 hartrees.
     """
     molecule_ = in_pairs(H, H, exact("1.4"))
+
+    # How much the 1s orbitals of the two atoms overlap.
     overlap = _variation.as_fraction(molecule_.integrals.overlaps[0][1])
     return abs(overlap - exact("0.6593")) < exact("1e-4") and (
         abs(molecule_.energy + exact("1.1167")) < exact("1e-4")
@@ -605,9 +735,13 @@ def water_is_bent():
 
     `molecules` gets the same shape from counting pairs of electrons.
     """
+    # The measured bond length, and the energy at 90, 100, and 110 degrees.
     length = steps(exact("0.9578") * angstrom)
     points = [(exact(a), water(a, length).energy) for a in (90, 100, 110)]
     straight = water(180, length).energy
+
+    # The bottom of the parabola, and a straight molecule more than 0.05
+    # hartrees higher.
     return (
         exact(99) < lowest_point(points) < exact(102)
         and straight - points[1][1] > exact("0.05")
@@ -619,8 +753,15 @@ def water_is_bent():
 def oxygen_pulls_electrons_from_hydrogen():
     """Water gets a negative end. Its dipole is 1.73 debye, where 1.857 is measured (CCCBDB)."""
     oxygen, hydrogen, other = _water.charges
+
+    # The debye, the usual unit of a dipole, is 3.33564e-30 coulomb metres.
+    # Water is built with z as its axis of symmetry, so its dipole points
+    # along z.
     debye = quantity("3.33564e-30 C") * quantity("1 m")
     size = _water.dipole[2] * _constants.elementary_charge * bohr / debye
+
+    # Oxygen is negative, the two hydrogens are equally positive, the whole
+    # is neutral, and the dipole is within 10% of the measured one.
     return (
         oxygen < exact("-0.3")
         and hydrogen > exact("0.15")
@@ -639,6 +780,9 @@ def oxygen_is_magnetic():
     """
     paired = in_pairs(O, O, _oxygen_length)
     cost = (paired.energy - _oxygen.energy) * hartree
+
+    # Of 16 electrons, 9 have spin up; the 8th and 9th orbitals of that spin
+    # have one energy, and each holds one of the unpaired electrons.
     top = abs(_oxygen.level(9) - _oxygen.level(8))
     return quantity("2 eV") < cost < quantity("2.5 eV") and top < exact("1e-6")
 
@@ -646,19 +790,25 @@ def oxygen_is_magnetic():
 @theorem
 def nitrogen_pairs_all_its_electrons():
     """Its three bonds are filled, and the next orbital is far above: it hardly reacts."""
+    # 14 electrons fill 7 orbitals of each spin; the 8th is the first empty one.
     gap = (_nitrogen.level(8) - _nitrogen.level(7)) * hartree
+
+    # A lone nitrogen atom has three unpaired electrons.
     return gap > quantity("15 eV") and is_bound(_nitrogen, *[alone(N, 3)] * 2)
 
 
 @theorem
 def helium_forms_no_molecule():
     """Two atoms have more energy together than apart, at every distance tried."""
+    # Distances of 1 to 4 Bohr radii.
     return not any(is_bound(in_pairs(He, He, exact(d)), *[alone(He, 0)] * 2) for d in (1, 2, 3, 4))
 
 
 @theorem
 def helium_holds_a_bare_proton():
     """HeH+ was the first molecule in the universe. The proton alone has no electrons."""
+    # The nuclei 1.46 Bohr radii apart; the parts are a helium atom and a
+    # bare proton, whose energy is zero, so only helium is listed.
     return is_bound(in_pairs(He, H, exact("1.46"), charge=1), alone(He, 0))
 
 
@@ -668,12 +818,18 @@ def methane_is_a_tetrahedron():
 
     The bonds are 1.087 angstroms long, as measured (CCCBDB).
     """
+    # A tetrahedron: hydrogens at four corners of a cube around the carbon,
+    # whose half-edge is the bond over sqrt(3).
     side = steps(exact("1.087") * angstrom / sqrt(3))
     corners = [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)]
     solid = Molecule([(C, (0, 0, 0))] + [(H, tuple(side * x for x in c)) for c in corners])
+
+    # A flat square, with bonds of the same length.
     side = steps(exact("1.087") * angstrom)
     corners = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)]
     flat = Molecule([(C, (0, 0, 0))] + [(H, tuple(side * x for x in c)) for c in corners])
+
+    # The four hydrogens carry one charge, and the square costs over 5 eV.
     return (
         all(agrees(charge, solid.charges[1]) for charge in solid.charges[2:])
         and (flat.energy - solid.energy) * hartree > quantity("5 eV")
@@ -687,6 +843,8 @@ def bonds_come_out_too_weak():
 
     Breaking nitrogen takes 946 kJ per mole, but less than a fifth of that comes out.
     """
+    # The energy to pull N2 apart into two atoms, per mole, against the
+    # average triple bond of `molecules`.
     found = (2 * alone(N, 3) - _nitrogen.energy) * hartree * _constants.avogadro
     return found < _molecules.bond_energy(N, N, 3) / 5
 
@@ -694,6 +852,8 @@ def bonds_come_out_too_weak():
 @theorem
 def more_freedom_only_lowers_the_energy():
     """Three Gaussians give helium -2.808, and the many functions of `many_electrons` -2.862."""
+    # More functions to mix can only lower the energy, but never below the
+    # best that one orbital for each electron can do.
     return alone(He, 0) > _atoms.lowest(He).energy > exact("-2.8617")
 
 
@@ -703,6 +863,7 @@ def turning_a_molecule_changes_nothing():
 
     This tests every integral with p orbitals, as they mix when the molecule turns.
     """
+    # (1, 2, 2) is 3 Bohr radii from the origin, as 1 + 4 + 4 = 9.
     straight = in_pairs(Li, H, exact(3))
     slanted = Molecule([(Li, (0, 0, 0)), (H, (1, 2, 2))])
     return abs(straight.energy - slanted.energy) < exact("1e-7")
@@ -711,6 +872,7 @@ def turning_a_molecule_changes_nothing():
 @theorem
 def electrons_must_fit():
     """Three electrons cannot all be in pairs, and two cannot leave one alone."""
+    # H2 with an extra electron, then H2 with one unpaired: both are refused.
     for options in ({"charge": -1}, {"unpaired": 1}):
         try:
             in_pairs(H, H, exact("1.4"), **options)

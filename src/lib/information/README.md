@@ -22,6 +22,8 @@ algorithms, and the correction of errors. It builds on `foundations` (`constants
 
 ```python totum
 q = use("qubits")
+
+# Two qubits at 0. A Hadamard gate, then a controlled not, entangles them.
 pair = q.run(q.start(2), q.hadamard(0), q.controlled_not(0, 1))
 
 assert q.chances(pair) == {(0, 0): 1 / 2, (1, 1): 1 / 2}

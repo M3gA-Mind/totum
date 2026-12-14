@@ -22,8 +22,17 @@ _mechanics = use("mechanics")
 _simulation = use("simulation")
 
 _METRE, _SECOND = quantity("1 m"), quantity("1 s")
+
+# The ratio of the two heat capacities of air, 7/5, as for a gas of molecules of
+# two atoms.
 _AIR = exact("7/5")
+
+# How strong the friction between shells that run into each other is, in the
+# rule of von Neumann and Richtmyer.
 _FRICTION = _Decimal(2)
+
+# Each step lasts a quarter of the time that sound, or a closing shell, takes to
+# cross a shell.
 _PACE = _Decimal(1) / 4
 
 
@@ -38,19 +47,34 @@ class Burst:
 
     def __init__(self, energy, density, pressure, hot, width, shells, index=_AIR):
         """Put `energy` into the innermost `hot` shells. All shells start out equally thick."""
+        # The ratio of heat capacities, less one: what turns heat per kilogram
+        # into pressure.
         self._extra = _Decimal(index.numerator) / index.denominator - 1
+
+        # Each shell lies between two edges, which move. The speeds are those of
+        # the edges.
         self._edges = [_plain(width, _METRE) * i for i in range(shells + 1)]
         self._speeds = [_Decimal(0)] * (shells + 1)
         rho = _plain(density, quantity("1 kg m^-3"))
         cubes = [edge**3 for edge in self._edges]
+
         # All amounts are for one unit of solid angle, so that 4 pi is left out until the end.
         self._masses = [rho * (b - a) / 3 for a, b in _pairwise(cubes)]
+
+        # The heat per kilogram of the still air, from its pressure, and the
+        # extra heat per kilogram that the explosion puts into the innermost
+        # shells.
         cold = _plain(pressure, quantity("1 Pa")) / (rho * self._extra)
         added = _plain(energy / (4 * pi), quantity("1 J")) / sum(self._masses[:hot])
         self._heats = [cold + added if i < hot else cold for i in range(shells)]
         self._rooms = [1 / rho] * shells  # The volume of each kilogram.
+
+        # The pressure of each shell, and the friction it feels, which is none
+        # at the start.
         self._pushes = [self._extra * heat * rho for heat in self._heats]
         self._rubs = [_Decimal(0)] * shells
+
+        # Shells past `_far` are still at rest, so each step leaves them out.
         self._time, self._far = _Decimal(0), hot + 3
         self._cold = cold
 
@@ -62,12 +86,16 @@ class Burst:
     @property
     def front(self):
         """The middle of the shell where the gas is being squeezed hardest."""
+        # The friction is largest where the gas is squeezed fastest, which is at
+        # the front.
         at = max(range(self._far), key=self._rubs.__getitem__)
         return exact(str((self._edges[at] + self._edges[at + 1]) / 2)) * _METRE
 
     @property
     def energy(self):
         """Heat and motion together, above that of the still air."""
+        # Speeds are known at the edges, so a shell's energy of motion averages
+        # the squared speeds of its two edges.
         heat = sum(m * (e - self._cold) for m, e in zip(self._masses, self._heats, strict=True))
         motion = sum(
             m * (a**2 + b**2) / 4
@@ -78,6 +106,9 @@ class Burst:
     def step(self):
         """Let every shell push its neighbours for a moment, and give way."""
         far, edges, speeds = self._far, self._edges, self._speeds
+
+        # The step is short enough that sound, at sqrt(index (index - 1) heat),
+        # or a shell closing in, cannot cross any shell in it.
         wait = min(
             (edges[i + 1] - edges[i])
             / (
@@ -87,23 +118,40 @@ class Burst:
             for i in range(far)
         )
         wait *= _PACE  # No sound may cross a shell in one step.
+
+        # Newton: each edge speeds up by the difference in pressure and friction
+        # across it, times the area r^2, over the mass of half a shell on either
+        # side.
         total = [p + q for p, q in zip(self._pushes[: far + 1], self._rubs, strict=False)]
         for i in range(1, far + 1):
             mass_ = (self._masses[i - 1] + self._masses[i]) / 2
             speeds[i] -= wait * edges[i] ** 2 * (total[i] - total[i - 1]) / mass_
+
+        # Then every edge moves at its new speed, and each shell takes a new
+        # volume per kilogram.
         for i in range(1, far + 1):
             edges[i] += wait * speeds[i]
         cubes = [edge**3 for edge in edges[: far + 2]]
         for i in range(far + 1):
             room = (cubes[i + 1] - cubes[i]) / (3 * self._masses[i])
             change, closing = room - self._rooms[i], speeds[i] - speeds[i + 1]
+
+            # Friction acts only on a shell being squeezed, and grows as the
+            # square of how fast.
             rub = _FRICTION * closing**2 / room if closing > 0 else _Decimal(0)
+
             # The work done on the shell, with the pressure halfway between before and after.
             work = (self._pushes[i] / 2 + rub) * change
+
+            # The new pressure is part of that halfway pressure, so solve for
+            # the new heat.
             heat = (self._heats[i] - work) / (1 + self._extra * change / (2 * room))
             self._heats[i], self._rooms[i] = heat, room
             self._pushes[i], self._rubs[i] = self._extra * heat / room, rub
         self._time += wait
+
+        # Once the outermost moving shell is squeezed or moves, the next one
+        # joins in.
         if self._rubs[far] > 0 or speeds[far] > 0:
             self._far += 1
         if self._far + 2 > len(self._masses):
@@ -116,18 +164,26 @@ class Burst:
             while self.time < time:
                 before = (self.time, self.front)
                 self.step()
+
+            # Step past each time, then read the radius between the steps on
+            # either side of it.
             (early, small), (late, large) = before, (self.time, self.front)
             found.append(small + (large - small) * ((time - early) / (late - early)))
         return found
 
 
+# An explosion of 70 TJ, in air about as dense as air near the ground.
 _energy, _density = quantity("70 TJ"), quantity("1.25 kg m^-3")
 _thin = quantity("100 Pa")  # Next to no pressure ahead, as in the formula of Taylor.
+
+# The front is compared with the formula of Taylor at these moments.
 _times = [quantity(f"{t} ms") for t in (1, 2, 4)]
 
 
 def _too_far(width):
     """How much further than in the formula of Taylor the front is, on average over some times."""
+    # Enough shells of this width to reach 80 m, with the explosion in the
+    # innermost four.
     burst = Burst(_energy, _density, _thin, 4, width, round((80 * _METRE / width).value))
     shares = [
         # The energy goes as the fifth power of the radius.
@@ -137,6 +193,8 @@ def _too_far(width):
     return sum(shares) / len(shares), burst
 
 
+# How far ahead of Taylor's front the shells run, with shells of 1 m and of half
+# a metre.
 _coarse, _ = _too_far(quantity("1 m"))
 _fine, _burst = _too_far(quantity("0.5 m"))
 
@@ -157,16 +215,21 @@ def _push_shells(energy, density, time, outside):
 
 def _still_strong(energy, density, time, outside):
     """The pressure behind the front is over 10 times the pressure `outside`, ahead of it."""
+    # Taylor's formula needs a strong front: it takes the pressure ahead to be
+    # nothing.
     radius = _radius(energy, density, time)
     return _blast_waves.front_pressure(density, radius, time) > 10 * outside
 
 
+# The pressure of the air at sea level: one standard atmosphere.
 _air_now = quantity("1 atm")
 
 
 @reduction(
     of=_push_shells,
     when=_still_strong,
+    # The full explosion early and late, one ten times weaker, and one in air
+    # four times thinner.
     tried=[
         (_energy, _density, quantity("1 ms"), _air_now),
         (_energy, _density, quantity("4 ms"), _air_now),
@@ -198,6 +261,8 @@ def the_front_grows_as_taylor_said():
 @theorem
 def thinner_shells_come_closer():
     """Half the thickness leaves half the gap, so endlessly thin ones would leave none."""
+    # The gap shrinks by a factor between 0.4 and 0.6, and twice the fine gap is
+    # the coarse one.
     return exact("0.4") < _fine / _coarse < exact("0.6") and abs(2 * _fine - _coarse) < exact(
         "0.004"
     )
@@ -212,6 +277,7 @@ def the_energy_is_still_there():
 @theorem
 def still_air_stays_still():
     """With nothing added, no shell moves."""
+    # Twelve shells of still air at one atmosphere, stepped twenty times.
     calm = Burst(quantity("0 J"), _density, quantity("1 atm"), 2, quantity("1 m"), 12)
     for _ in range(20):
         calm.step()
@@ -223,7 +289,15 @@ def a_shell_follows_the_second_law_of_newton():
     """One step of a shell edge, against force = mass * acceleration, with the pressure of a gas."""
     burst = Burst(_energy, _density, quantity("1 atm"), 2, quantity("1 m"), 12)
     burst.step()
+
+    # The pressure of the two hot shells of 1 m: (index - 1) times the energy
+    # over their volume. Beside that, the one atmosphere ahead of them is too
+    # small to count.
     hot = _energy / (4 * pi / 3 * quantity("8 m^3")) * exact("2/5")
+
+    # The edge at 2 m carries half of the shell inside it and half of the one
+    # outside, per unit of solid angle, and the force on it is the pressure
+    # times its area, r^2 = 4 m^2.
     weighs = (quantity("8 m^3") - quantity("1 m^3")) + (quantity("27 m^3") - quantity("8 m^3"))
     moved = _density * weighs / 3 / 2
     gained = exact(str(burst._speeds[2])) * quantity("1 m/s") / burst.time

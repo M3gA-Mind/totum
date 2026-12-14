@@ -7,17 +7,23 @@ Hammett's relation says that a group on a benzene ring acts alike on benzoic aci
 up to a factor that belongs to the reaction. It is held where the group acts only through the ring.
 """
 
+# The constants of acids and of water from
+# OpenStax, and the general law of mass action.
 _acids = use("acids")
 _equilibrium = use("equilibrium")
 
+# The two tables of pKa that the measured values
+# below come from, and one mole per litre.
 _REICH = "Reich, pKa tables, organicchemistrydata.org/hansreich/resources/pka (DMSO p.7, water p.9)"
 _WILLIAMS = "Williams, pKa Data, organicchemistrydata.org/hansreich/resources/pka, pages 7 and 9"
 _MOLAR = quantity("1 mol/L")
+
 # The sources give each pKa to its last digit and no uncertainty. One unit of that digit is taken
 # as the standard uncertainty, so a bound is three units.
 
 
 def _log10(x):
+    """The logarithm of x in base 10, the base that pKa is written in."""
     return log(x) / log(10)
 
 
@@ -30,9 +36,14 @@ class Acid:
 
 
 def _ring(group):
+    """A benzene ring, six carbons with three
+    double bonds, with `group` on one of them.
+    """
     return ring(C(H) - double - C(H) - C(H) - double - C(H) - C(H) - double - C(group))
 
 
+# The acids and bases of the theorems, drawn bond by bond. A charge
+# of -1 marks the atom that holds the extra pair of electrons.
 phenol = molecule(_ring(O - H))
 ethoxide = ion(C(H * 3) - C(H * 2) - O(charge=-1))
 hydroxide = ion(O(H, charge=-1))
@@ -53,6 +64,7 @@ in_dmso = {
     "acetone": Acid(acetone, measured("26.5(1)", _REICH), "DMSO"),
     "phenylacetylene": Acid(phenylacetylene, measured("28.8(1)", _REICH), "DMSO"),
 }
+
 # Water as an acid is 14.0 here: the constant of H+ times OH-, as the table says. 15.7 is the same
 # acid on the scale that counts water as a solute.
 in_water = {
@@ -65,14 +77,26 @@ in_water = {
 
 
 def _transfer(giver, acid_charge, base_charge):
+    """A mechanism: a base of O or N with this charge takes the H on `giver`."""
     acid, proton, base = giver, site(H), site(O, N, charge=base_charge)
+
+    # One arrow: the base's lone pair makes the new bond to H.
+    # The other: the old bond's pair stays on the giver.
     return mechanism((acid - proton, base), arrow(base, base - proton), arrow(acid - proton, acid))
 
 
+# Givers: a neutral or a positive O or N, and
+# an alkyne C, which has only two neighbours.
 _heteroatom = [site(O, N, charge=0), site(O, N, charge=1)]
 _alkyne = site(C, joined=2)
+
+# Each gives to a negative base, and a positive O
+# or N, such as ammonium, to a neutral one too.
 _by_atom = [_transfer(giver, 0, -1) for giver in (_heteroatom[0], _heteroatom[1], _alkyne)]
 _by_atom += [_transfer(_heteroatom[1], 1, 0)]
+
+# A base takes an H from the carbon next to a C=O, the alpha carbon. Its
+# bond becomes a C=C, and the C=O pair moves onto the oxygen: an enolate.
 _base, _hydrogen, _alpha, _carbonyl, _oxygen = (
     site(O, N, charge=-1),
     site(H),
@@ -94,6 +118,9 @@ def transfers(acid, base):
     This says what is possible on paper. The laws below say which way it goes.
     """
     found = [r for step in [*_by_atom, _enolize] for r in step(acid, base)]
+
+    # Two mechanisms, or two like hydrogens, can give
+    # the same reaction: keep each once, in order.
     different = []
     for r in found:
         if r not in different:
@@ -145,6 +172,9 @@ def _apart(candidates, chosen):
     _only_acids(chosen, *candidates)
     if len({c.solvent for c in candidates}) != 1 or chosen not in candidates:
         return False
+
+    # Some candidate is clearly lowest, by more than
+    # two units even at the ends of the bounds.
     return any(
         all(_clear(o.pka - c.pka, exact(2)) for o in candidates if o is not c) for c in candidates
     )
@@ -166,6 +196,9 @@ def lowest_pka_leaves(candidates, chosen):
 _N_H = Acid(None, measured("14.4(1)", _REICH), "DMSO")  # PhC(O)NHOBn
 _O_H = Acid(None, measured("18.0(1)", _REICH), "DMSO")  # PhC(O)NMeOH
 _WHOLE = measured("13.7(1)", _REICH)  # PhC(O)NHOH itself
+
+# The two anions that benzohydroxamic acid can
+# make: without its N-H, or without its O-H.
 _N_ANION = ion(_ring(C(double - O) - N(O - H, charge=-1)))
 _O_ANION = ion(_ring(C(double - O) - N(H) - O(charge=-1)))
 
@@ -195,6 +228,9 @@ _CASES = {  # substituent, position: (benzoic acid pKa, phenol pKa)
     ("Cl", "ortho"): ("2.94", "8.48"),
     ("NO2", "ortho"): ("2.17", "7.23"),
 }
+
+# Benzoic acid and phenol themselves, with H
+# in place of any group, from the same tables.
 _BENZOIC_H = measured("4.20(1)", _WILLIAMS)
 _PHENOL_H = measured("9.95(1)", _WILLIAMS)
 
@@ -220,6 +256,8 @@ def hammett_miss(log_ratio, sigma_, anchor_log_ratio, anchor_sigma):
 
 def _through_the_ring(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, position, solvent="water"):
     """A meta group, or para with sigma from -0.25 to 0.3, in water, with an anchor above 0.3."""
+    # Every number must be exact or a plain Quantity
+    # without a unit; anything else is refused.
     for value in (log_ratio, sigma_, anchor_log_ratio, anchor_sigma):
         if not isinstance(value, Quantity):
             exact(value)  # which refuses a float
@@ -233,6 +271,8 @@ def _through_the_ring(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, positio
         return False
     if position == "meta":
         return True
+
+    # A para group must be settled inside -0.25 to 0.3, bounds and all.
     return _clear(sigma_ + exact("0.25"), 0) and _clear(exact("0.3") - sigma_, 0)
 
 
@@ -255,10 +295,15 @@ def hammett(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, position, solvent
     return hammett_miss(log_ratio, sigma_, anchor_log_ratio, anchor_sigma) < exact("0.5")
 
 
+# The one group that fixes rho for phenols: meta-nitro,
+# the largest sigma of the meta groups here.
 _ANCHOR = ("NO2", "meta")
 
 
 def _case(group):
+    """The arguments of `hammett` for a group: its
+    phenol shift and sigma, the anchor's, where.
+    """
     return (phenol_shift(*group), sigma(*group), phenol_shift(*_ANCHOR), sigma(*_ANCHOR), group[1])
 
 
@@ -270,6 +315,8 @@ def phenol_gives_its_proton_to_ethoxide_in_dmso():
     """
     used, formed = in_dmso["phenol"], in_dmso["ethanol"]
     constant = transfer_log(used, formed)
+
+    # Of the ways the mechanisms find, exactly one makes phenoxide.
     (found,) = [r for r in transfers(phenol, ethoxide) if phenoxide in r.products.amounts]
     return found == phenol + ethoxide >> phenoxide + ethanol and _clear(constant, 10)
 
@@ -278,8 +325,12 @@ def phenol_gives_its_proton_to_ethoxide_in_dmso():
 def ethoxide_takes_a_hydrogen_of_acetone_and_makes_an_enolate():
     """The mechanism moves three pairs. The table gives 10^3.3, bound 0.6 in the log: 2 to 4."""
     used, formed = in_dmso["acetone"], in_dmso["ethanol"]
+
+    # Acetone has only C-H hydrogens, so the one way found is the enolate's.
     (found,) = transfers(acetone, ethoxide)
     enolate = ion(C(H * 2) - double - C(C(H * 3)) - O(charge=-1))
+
+    # The log of the constant lies between 2 and 4, bounds and all.
     return (
         found == acetone + ethoxide >> enolate + ethanol
         and _clear(transfer_log(used, formed), 2)
@@ -293,6 +344,8 @@ def a_terminal_alkyne_goes_to_ethoxide_only_about_tenfold():
     used, formed = in_dmso["phenylacetylene"], in_dmso["ethanol"]
     constant = transfer_log(used, formed)
     (found,) = transfers(phenylacetylene, ethoxide)
+
+    # The end carbon of the triple bond keeps the pair, as the acetylide anion.
     anion = ion(_ring(C(triple - C(charge=-1))))
     return anion in found.products.amounts and _clear(constant, 0) and not _clear(constant, 2)
 
@@ -302,6 +355,9 @@ def acetic_acid_is_the_stronger_acid_in_water_and_ammonium_in_dmso():
     """Neither scale is the other's: the order of two acids can turn over when the solvent does."""
     water_order = in_water["acetic acid"].pka < in_water["ammonium"].pka
     dmso_order = in_dmso["ammonium"].pka < in_dmso["acetic acid"].pka
+
+    # A pKa from water against one from DMSO
+    # means nothing, so the law refuses the pair.
     mixed = transfer_log(in_water["acetic acid"], in_dmso["ammonium"])
     return (
         water_order
@@ -314,11 +370,21 @@ def acetic_acid_is_the_stronger_acid_in_water_and_ammonium_in_dmso():
 def acetic_acid_and_hydroxide_in_water_agree_with_the_constants_of_acids():
     """Two sources: the pKa table gives 10^9.2, and Ka over Kw from OpenStax gives 1.8e9."""
     used, formed = in_water["acetic acid"], in_water["water"]
+
+    # The constant of the transfer is Ka of
+    # acetic acid over the constant of water.
     constant = _acids.acetic_constant / _acids.water_constant()
     r = reaction(acetic_acid + hydroxide >> acetate + water)
     one = _MOLAR
+
+    # 0.1 M acetate with 1e-3 M of acid and of hydroxide left
+    # still goes forward. With 1e-6 M of each it has gone past
+    # the balance, and goes back.
     at_rest = {acetic_acid: one / 1000, hydroxide: one / 1000, acetate: one / 10, water: one}
     past = {acetic_acid: one / 10**6, hydroxide: one / 10**6, acetate: one / 10, water: one}
+
+    # At the balance, acid and hydroxide are equal
+    # and their product is 0.1 M over the constant.
     equilibrium_mix = {
         acetic_acid: sqrt(one**2 / 10 / constant),
         hydroxide: sqrt(one**2 / 10 / constant),
@@ -338,6 +404,9 @@ def hydrofluoric_acid_gives_a_proton_to_acetate_by_about_36():
     """Ka of HF over Ka of acetic acid (OpenStax) against the two pKa values (Reich)."""
     used, formed = in_water["hydrofluoric acid"], in_water["acetic acid"]
     constant = _acids.hydrofluoric_constant / _acids.acetic_constant
+
+    # It holds this way round and fails the other
+    # way, where the sign of the log is wrong.
     return proton_transfer(_log10(constant), used, formed) and not proton_transfer(
         _log10(constant), formed, used
     )
@@ -349,9 +418,12 @@ def the_mechanism_lists_two_hydrogens_of_hydroxamic_acid_and_the_lower_pka_wins(
 
     This reads the models' table; the law that picks the lowest is not tested by it.
     """
+    # The products of every way found, but for the ethanol that each makes.
     ones = transfers(hydroxamic, ethoxide)
     bases = {p for r in ones for p in r.products.amounts if p not in (ethanol,)}
     candidates = [_N_H, _O_H]
+
+    # Two anions, and the law picks the N-H and refuses the O-H.
     return (
         bases == {_N_ANION, _O_ANION}
         and lowest_pka_leaves(candidates, _N_H)
@@ -367,14 +439,20 @@ def the_whole_molecule_sits_near_its_nitrogen_model_and_far_from_its_oxygen_mode
     hydrogens add. It is 0.7 lower than that, which is what replacing the other hydrogen by a
     benzyl or a methyl changes; how much of it is that is not known here.
     """
+    # Settled below the N-H model, and further
+    # below the O-H model than below the N-H one.
     return _clear(_N_H.pka - _WHOLE, 0) and _clear(_O_H.pka - _WHOLE, _N_H.pka - _WHOLE)
 
 
 @theorem
 def two_hydrogens_two_and_a_half_units_apart_are_outside_the_rule():
     """In acetohydroxamic acid the models give 17.1 and 19.6: a gap of 2.5, too near 2 to settle."""
+    # The N-H and O-H models of acetohydroxamic acid, in DMSO.
     nitrogen = Acid(None, measured("17.1(1)", _REICH), "DMSO")
     oxygen = Acid(None, measured("19.6(1)", _REICH), "DMSO")
+
+    # The second case mixes an acid of pKa 5.0 in
+    # water with the O-H model in DMSO: no one scale.
     return not lowest_pka_leaves.applies(
         [nitrogen, oxygen], nitrogen
     ) and not lowest_pka_leaves.applies(
@@ -389,6 +467,8 @@ def sigma_is_the_shift_in_benzoic_acid_and_matches_hammetts_table_roughly():
     Here they are 0.75 and 0.21, each with a bound of 0.06; their differences, 0.04 and 0.017,
     lie inside it.
     """
+    # Hammett's values against sigma read off
+    # the benzoic acids of Williams's table.
     return agrees(sigma("NO2", "meta"), exact("0.710"), within=exact("0.07")) and agrees(
         sigma("Cl", "para"), exact("0.227"), within=exact("0.07")
     )
@@ -400,6 +480,7 @@ def rho_of_phenols_from_one_group_is_within_its_bound_of_hammetts_2_008():
 
     The difference, 0.13, is under the bound of 0.28 that rho has from one group.
     """
+    # Rho is how much more a group moves phenol than it moves benzoic acid.
     rho = phenol_shift(*_ANCHOR) / sigma(*_ANCHOR)
     return agrees(rho, exact("2.008"), within=exact("0.3"))
 
@@ -412,6 +493,8 @@ def sigma_from_benzoic_acids_predicts_phenols_for_groups_it_was_not_fitted_on():
     groups did nothing at all (meta and para methyl, meta methoxy, para fluoro), as their own shifts
     are smaller than that. The other seven would not, and they carry the test.
     """
+    # Every group in the range but the anchor,
+    # which made rho and so cannot test it.
     tested = [g for g in _CASES if g != _ANCHOR and hammett.applies(*_case(g))]
     return len(tested) == 11 and all(hammett(*_case(g)) for g in tested)
 
@@ -420,6 +503,8 @@ def sigma_from_benzoic_acids_predicts_phenols_for_groups_it_was_not_fitted_on():
 def a_wrong_sigma_is_false():
     """The sigma of m-chloro with the phenol shift of m-methyl misses by 0.9."""
     _, _, anchor_log, anchor_sigma, _ = _case(_ANCHOR)
+
+    # Two groups crossed: the shift of one against the sigma of the other.
     return not hammett(
         phenol_shift("CH3", "meta"), sigma("Cl", "meta"), anchor_log, anchor_sigma, "meta"
     )
@@ -436,6 +521,9 @@ def strong_pi_groups_and_ortho_groups_are_outside_and_do_miss():
     """
     out = [("NO2", "para")]
     out += [("CH3", "ortho"), ("Cl", "ortho"), ("NO2", "ortho")]
+
+    # Each is out of range, and its miss is
+    # settled above half a unit, bounds and all.
     return all(
         not hammett.applies(*_case(g)) and _clear(hammett_miss(*_case(g)[:4]), exact("0.5"))
         for g in out
@@ -446,7 +534,12 @@ def strong_pi_groups_and_ortho_groups_are_outside_and_do_miss():
 def hammett_is_refused_in_dmso_for_ortho_and_for_a_weak_anchor():
     """Even an ortho group with a mild sigma is outside, as is an anchor with sigma near zero."""
     log_ratio, sigma_, anchor_log, anchor_sigma, position = _case(("Cl", "meta"))
+
+    # Meta-methyl, whose sigma is near zero, as an anchor.
     weak = _case(("CH3", "meta"))
+
+    # The same meta-chloro case in DMSO, at ortho,
+    # and with the weak anchor: each is refused.
     return (
         not hammett.applies(log_ratio, sigma_, anchor_log, anchor_sigma, position, "DMSO")
         and not hammett.applies(log_ratio, exact("0.1"), anchor_log, anchor_sigma, "ortho")

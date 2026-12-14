@@ -7,19 +7,25 @@ needle of a compass: the torque is the magnetic moment crossed with the field. F
 its field is that of the small magnet of `maxwell`. Places and directions are (x, y, z).
 """
 
+# The constants of nature, and the fields of a wire, a coil, and a small magnet,
+# from other programs. mu0, the magnetic constant, sets how much field one
+# ampere makes.
 _constants = use("constants")
 _mu = _constants.vacuum_permeability
 _magnetism = use("magnetism")
 _maxwell = use("maxwell")
 
+# One ampere, the current in most of the cases below.
 _AMPERE = quantity("1 A")
 
 
 def _size(v):
+    """The length of a vector: the root of the sum of its squares."""
     return sqrt(sum(x**2 for x in v))
 
 
 def _dot(a, b):
+    """The dot product: the parts of two vectors multiplied, and added."""
     return sum(x * y for x, y in zip(a, b, strict=True))
 
 
@@ -38,8 +44,13 @@ def piece_field(current, piece, offset):
     on the piece.
     """
     _three(piece=piece, offset=offset)
+
+    # On the piece itself the distance is zero, and the field would be endless.
     if not _size(offset) > 0 * _size(offset):
         raise ChemError("the place is on the piece, where its field is endless: move the place")
+
+    # mu0 I / (4 pi r^3) times dl x r: the third power, not the square, because
+    # r has a length.
     scale = _mu * current / (4 * pi * _size(offset) ** 3)
     return tuple(scale * x for x in _magnetism.cross(piece, offset))
 
@@ -66,8 +77,11 @@ def field_of_pieces(current, pieces, place):
     `pieces` lists pairs of the middle of a piece and its length and direction.
     """
     _three(place=place)
+
+    # Fields add: start from none, and add the field of each piece in turn.
     total = [quantity("0 T")] * 3
     for middle, piece in pieces:
+        # The offset runs from the middle of the piece to the place.
         offset = tuple(a - b for a, b in zip(place, middle, strict=True))
         total = [t + f for t, f in zip(total, piece_field(current, piece, offset), strict=True)]
     return tuple(total)
@@ -78,7 +92,11 @@ def straight_pieces(start, end, count):
     _three(start=start, end=end)
     if count != int(count) or count < 1:
         raise ChemError(f"a wire is cut into a whole number of pieces, 1 or more: it is {count}")
+
+    # One step is the length and direction of one piece.
     step = tuple((b - a) / count for a, b in zip(start, end, strict=True))
+
+    # The middle of piece i is i and a half steps from the start.
     return [
         (tuple(a + (2 * i + 1) * s / 2 for a, s in zip(start, step, strict=True)), step)
         for i in range(count)
@@ -94,11 +112,18 @@ def ring_pieces(radius, count, height=None):
         raise ChemError(f"the radius of a loop must be above zero: it is {radius}")
     if count != int(count) or count < 1:
         raise ChemError(f"a loop is cut into a whole number of pieces, 1 or more: it is {count}")
+
+    # With no height given, the loop lies in the plane z = 0.
     height = 0 * radius if height is None else height
     result = []
     for i in range(count):
+        # The middle of piece i is at this angle, and the piece is the arc it
+        # spans.
         angle = pi * (2 * i + 1) / count
         around = radius * 2 * pi / count
+
+        # Its middle on the circle, and its length pointing along the circle,
+        # anticlockwise.
         result.append(
             (
                 (radius * cos(angle), radius * sin(angle), height),
@@ -117,6 +142,7 @@ def force_on_wire(force, current, length, field):
 
 def moment_of_loop(current, area):
     """The magnetic moment of a flat loop: the current times its area, along the loop's axis."""
+    # The loop lies flat in the xy plane, so its moment points along z.
     return (0 * current * area, 0 * current * area, current * area)
 
 
@@ -146,6 +172,8 @@ def _a_loop(current, radius, height):
 @reduction(
     of=_add_up_a_loop,
     when=_a_loop,
+    # In the plane of the loop, a little above it, and a bigger loop further
+    # off.
     tried=[
         (_AMPERE, quantity("10 cm"), quantity("0 m")),
         (_AMPERE, quantity("10 cm"), quantity("7 cm")),
@@ -163,10 +191,17 @@ def _add_up_a_long_wire(current, distance, length):
 
     The place is level with the middle of the wire, `distance` from it.
     """
+    # Eight pieces for each distance of wire, so a piece is an eighth of the
+    # distance long.
     count = 8 * int((length / distance).value)
     half = length / 2
     nothing = 0 * distance
+
+    # The wire lies along z with its middle at the origin, and the place is out
+    # along x.
     pieces = straight_pieces((nothing, nothing, -half), (nothing, nothing, half), count)
+
+    # There the field circles the wire, so it points along y.
     return field_of_pieces(current, pieces, (distance, nothing, nothing))[1]
 
 
@@ -200,11 +235,16 @@ def _add_up_a_coil(current, turns_per_length, radius, length):
     The turns are 1 / n apart. A part of a turn at the end is left out, so the coil is shorter than
     `length` by less than one turn.
     """
+    # A whole number of turns: n turns a metre, for the length of the coil.
     turns = int((turns_per_length * length).value)
     pieces = []
     for i in range(turns):
+        # The turns are 1 / n apart, with the middle of the coil at the origin.
         height = (2 * i + 1 - turns) / (2 * turns_per_length)
         pieces += ring_pieces(radius, 8, height)
+
+    # The field is read at the middle of the coil, where it points along the
+    # axis.
     nothing = 0 * radius
     return field_of_pieces(current, pieces, (nothing, nothing, nothing))[2]
 
@@ -248,8 +288,12 @@ def _add_up_forces_on_a_loop(current, radius, field):
     """Push on each of 24 pieces of a loop in the xy plane, and add up each push's turning."""
     total = quantity("0 N m")
     for middle, piece in ring_pieces(radius, 24):
+        # The push on a piece is I dl x B, and it turns the loop by r x F about
+        # its centre.
         push = _magnetism.cross(piece, field)
         turn = _magnetism.cross(middle, tuple(current * p for p in push))
+
+        # Only the turning about y is kept, to compare with the formula.
         total += turn[1]
     return total
 
@@ -279,6 +323,7 @@ def _loop_in_field(current, radius, field):
 )
 def turning_of_loop_about_y(current, radius, field):
     """A flat loop in the xy plane turns about y as its moment crossed with the field says."""
+    # The moment of the loop is the current times its area, pi r^2.
     moment = moment_of_loop(current, pi * radius**2)
     return _magnetism.cross(moment, field)[1]
 
@@ -311,20 +356,29 @@ def coil_pair_field(turns, current, radius, gap, height):
 
     The height is measured from the middle between them. Each coil is one loop of `turns` turns.
     """
+    # Two rings of 48 pieces, half a gap below the middle and half a gap above
+    # it.
     first = ring_pieces(radius, 48, -gap / 2)
     second = ring_pieces(radius, 48, gap / 2)
     here = (0 * radius, 0 * radius, height)
+
+    # The turns of a flat coil all lie in one place, so it has `turns` times the
+    # field of one.
     return turns * field_of_pieces(current, first + second, here)[2]
 
 
 def helmholtz_field(turns, current, radius):
     """The field in the middle of two flat coils one radius apart, each of `turns` turns."""
+    # The axis formula for each coil, half a radius away, added:
+    # (4/5)^(3/2) mu N I / R.
     return exact(8) / (5 * sqrt(5)) * _mu * turns * current / radius
 
 
 @theorem
 def a_piece_of_wire_obeys_biot_and_savart():
     """Close to a short piece the field circles it, and a field twice as strong is refused."""
+    # A piece 1 mm long along y, and a place 2 cm away along x: twenty times as
+    # far.
     piece = (quantity("0 m"), quantity("1 mm"), quantity("0 m"))
     offset = (quantity("2 cm"), quantity("0 m"), quantity("0 m"))
     field = piece_field(_AMPERE, piece, offset)
@@ -336,6 +390,7 @@ def a_piece_of_wire_obeys_biot_and_savart():
 
 @theorem
 def biot_and_savart_is_refused_for_a_piece_as_long_as_its_distance():
+    """Seen from 5 mm, a piece 1 cm long is not short: the law is refused."""
     piece = (quantity("0 m"), quantity("1 cm"), quantity("0 m"))
     offset = (quantity("5 mm"), quantity("0 m"), quantity("0 m"))
     return not biot_savart.applies(piece_field(_AMPERE, piece, offset), _AMPERE, piece, offset)
@@ -350,9 +405,13 @@ def a_wire_in_a_field_is_pushed_sideways():
     along = (quantity("0 N"), quantity("0 N"), quantity("0 N"))
     amp = 5 * _AMPERE
     parallel = (quantity("0 T"), quantity("0 T"), quantity("0 T"))
+
+    # A wire along x in a field along y is pushed along z:
+    # 5 A x 0.1 m x 0.2 T = 0.1 N.
     return (
         force_on_wire(push, amp, length, field)
         and not force_on_wire(along, amp, length, field)
+        # A field along the wire, or no field, does not push it at all.
         and force_on_wire(along, amp, length, (quantity("0.2 T"), quantity("0 T"), quantity("0 T")))
         and force_on_wire(along, amp, length, parallel)
     )
@@ -360,6 +419,11 @@ def a_wire_in_a_field_is_pushed_sideways():
 
 @theorem
 def the_pieces_of_a_loop_add_up_to_the_axis_formula_and_a_wrong_one_does_not():
+    """The axis formula agrees with the sum of 48 pieces to 0.1%.
+
+    A formula twice as strong would be 50% out, so the sum can tell the two
+    apart.
+    """
     here = field_on_loop_axis(_AMPERE, quantity("10 cm"), quantity("5 cm"))
     raw = field_on_loop_axis.raw(_AMPERE, quantity("10 cm"), quantity("5 cm"))
     return abs(here / raw - 1) < exact("0.001") and abs(here / (2 * raw) - 1) > exact("0.4")
@@ -370,9 +434,14 @@ def a_loop_turns_as_the_sum_of_pushes_on_its_pieces():
     """In a 0.1 T field along x, a 1 A loop of 10 cm radius has 3.14e-3 N m about y."""
     field = (quantity("0.1 T"), quantity("0 T"), quantity("0 T"))
     turn = turning_of_loop_about_y(_AMPERE, quantity("10 cm"), field)
+
+    # m B = 1 A x pi (0.1 m)^2 x 0.1 T = 3.14e-3 N m, as the moment is at
+    # right angles to B.
     return abs(turn - quantity("3.1415926e-3 N m")) < quantity("1e-9 N m")
 
 
+# A real pair of coils, on its maker's page: 320 turns each, 136 mm across,
+# 4.2 mT per ampere.
 _THREE_B = (
     "3B Scientific Helmholtz coils D 1000644, https://3bscientific.com/cm/helmholtz-coils-d-"
     '1000644-u191051-3b-scientific-teltron,p_661_9634.html: "320 each", "136 mm approx.", '
@@ -384,6 +453,8 @@ _per_ampere = measured("4.2(1)e-3 T/A", _THREE_B)  # the page gives two digits: 
 @theorem
 def a_pair_of_coils_one_radius_apart_has_the_helmholtz_field():
     """Summed from pieces, 320 turns of 68 mm radius make 4.231 mT per ampere in the middle."""
+    # Half the maker's diameter of 136 mm, and the coils one radius apart: the
+    # Helmholtz gap.
     radius = quantity("68 mm")
     summed = coil_pair_field(320, _AMPERE, radius, radius, 0 * radius)
     formula = helmholtz_field(320, _AMPERE, radius)
@@ -398,6 +469,9 @@ def a_published_helmholtz_pair_gives_the_field_that_the_pieces_add_up_to():
     Coils on top of each other would give 5.9 mT/A, and coils two radii apart 2.1 mT/A.
     """
     radius = quantity("68 mm")
+
+    # Per ampere, in the middle: coils a radius apart, on top of each other, two
+    # radii apart.
     pair = coil_pair_field(320, _AMPERE, radius, radius, 0 * radius) / _AMPERE
     one = coil_pair_field(320, _AMPERE, radius, 0 * radius, 0 * radius) / _AMPERE
     far = coil_pair_field(320, _AMPERE, radius, 2 * radius, 0 * radius) / _AMPERE
@@ -410,6 +484,9 @@ def a_published_helmholtz_pair_gives_the_field_that_the_pieces_add_up_to():
 def the_field_between_helmholtz_coils_is_flat_and_not_for_other_gaps():
     """A quarter radius off the middle it moves by under 0.5%; with gap two radii, over 5%."""
     radius = quantity("10 cm")
+
+    # For each gap, the field at the middle and a quarter radius along the axis
+    # from it.
     flat, dip = {}, {}
     for gap, seen in ((radius, flat), (2 * radius, dip)):
         for height in (quantity("0 m"), radius / 4):
@@ -423,12 +500,14 @@ def the_field_between_helmholtz_coils_is_flat_and_not_for_other_gaps():
 def a_long_wire_and_a_long_coil_hold_only_when_long():
     """A wire twice as long as its distance, a coil twice as long as its radius, or one with its
     turns two radii apart, fall short."""
+    # Each case is outside its range: too short, or with turns too far apart.
     wire = (_AMPERE, quantity("5 cm"), quantity("10 cm"))
     coil = (_AMPERE, quantity("1000 m^-1"), quantity("1 cm"), quantity("2 cm"))
     sparse = (_AMPERE, quantity("100 m^-1"), quantity("5 mm"), quantity("10 cm"))
     wire_ratio = field_near_long_wire.raw(*wire) / _magnetism.field_of_wire(wire[0], wire[1])
     coil_ratio = field_in_long_coil.raw(*coil) / _magnetism.field_in_coil(coil[0], coil[1])
     return (
+        # Short, negative, or empty cases are refused by every range.
         not field_near_long_wire.applies(*wire)
         and not field_near_long_wire.applies(_AMPERE, quantity("-5 cm"), quantity("1 m"))
         and not field_in_long_coil.applies(
@@ -443,6 +522,8 @@ def a_long_wire_and_a_long_coil_hold_only_when_long():
         and not field_in_long_coil.applies(*coil)
         and not field_in_long_coil.applies(*sparse)
         and abs(field_in_long_coil.gap(*sparse)) > exact("0.2")
+        # Twice as long as it is wide, a wire or a coil gives 1 / sqrt(2) of the
+        # endless field.
         and abs(wire_ratio - exact("0.707")) < exact("0.01")
         and abs(coil_ratio - exact("0.707")) < exact("0.01")
     )
@@ -452,6 +533,8 @@ def a_long_wire_and_a_long_coil_hold_only_when_long():
 def near_a_loop_the_small_magnet_formula_is_too_strong_by_the_missing_terms():
     """Two radii above a loop the small-magnet formula is 40% too strong, so it is refused there."""
     case = (_AMPERE, quantity("10 cm"), quantity("20 cm"))
+
+    # The small-magnet field two radii above a loop of 10 cm radius.
     ratio = _mu * _AMPERE * pi * quantity("10 cm") ** 2 / (2 * pi * quantity("20 cm") ** 3)
     return not field_of_small_loop.applies(*case) and (
         abs(ratio / field_of_small_loop.raw(*case) - exact("1.4")) < exact("0.01")
@@ -463,19 +546,28 @@ def far_from_a_loop_it_is_the_small_magnet_of_maxwell():
     """Above and beside a loop the field is 2 : -1, as for the potential in `maxwell`."""
     radius, far = quantity("1 cm"), quantity("30 cm")
     nothing = 0 * radius
+
+    # A ring of 1 cm radius, read 30 cm above it and 30 cm out in its plane.
     pieces = ring_pieces(radius, 48)
     above = field_of_pieces(_AMPERE, pieces, (nothing, nothing, far))[2]
     beside = field_of_pieces(_AMPERE, pieces, (far, nothing, nothing))[2]
+
+    # The same two places, above and beside, for the small magnet of `maxwell`.
     maxwell_above = _maxwell.Fields(_maxwell.small_magnet, (0, 0, 0, 2)).magnetic[2]
     maxwell_beside = _maxwell.Fields(_maxwell.small_magnet, (0, 2, 0, 0)).magnetic[2]
     return abs(above / beside - maxwell_above / maxwell_beside) < exact("0.01")
 
 
+# Earth's field is nearly that of a dipole, a small magnet. IGRF, the
+# international reference field, gives its three coefficients, and the radius
+# that it is worked out at.
 _IGRF = (
     "IGRF-13, https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf13coeffs.txt: g 1 0 = -29404.8, "
     "g 1 1 = -1450.9, h 1 1 = 4652.5 nT at 2020.0; reference radius a = 6371.2 km, from "
     'https://www.ngdc.noaa.gov/IAGA/vmod/igrf.html ("Here, a = 6371.2 km")'
 )
+
+# NOAA's rough range of the strength of the field over Earth's surface.
 _NOAA = (
     "NOAA NCEI, https://www.ngdc.noaa.gov/geomag/faqgeom.shtml: \"Earth's magnetic field "
     'intensity is roughly between 25,000 - 65,000 nT"'
@@ -491,6 +583,8 @@ _g10 = measured("29404.8(50) nT", _IGRF)
 _g11 = measured("1450.9(50) nT", _IGRF)
 _h11 = measured("4652.5(50) nT", _IGRF)
 _dipole_term = sqrt(_g10**2 + _g11**2 + _h11**2)
+
+# The reference radius of IGRF, the radius of the Earth in its model.
 _earth_radius = quantity("6371.2 km")
 # The page gives no uncertainty: one unit of the last digit, which is 1000 nT.
 _weakest, _strongest = measured("25000(1000)e-9 T", _NOAA), measured("65000(1000)e-9 T", _NOAA)
@@ -503,7 +597,12 @@ def _earth_as_a_loop(size):
     Returns the field on its axis and in its plane, at the Earth's radius, and their ratio, which
     does not depend on the current or its error.
     """
+    # A dipole of moment m has the field mu m / (4 pi a^3) at its equator,
+    # a away: so this is m.
     moment = 4 * pi * _earth_radius**3 * _dipole_term / _mu
+
+    # A loop's moment is its current times its area, so this current gives the
+    # loop that moment.
     current = moment / (pi * size**2)
     nothing = 0 * size
     pieces = ring_pieces(size, 48)
@@ -527,8 +626,12 @@ def a_loop_with_the_moment_of_the_earth_has_a_field_in_the_range_of_the_surface(
     100 km radius is not a point (it is off by 0.07%).
     """
     size = quantity("100 km")
+
+    # The pole is on the axis of the loop, and the equator in its plane.
     pole, equator, ratio = _earth_as_a_loop(size)
     return (
+        # Both lie inside NOAA's range, and twice or half the moment would leave
+        # it.
         pole < _strongest
         and equator > _weakest
         and 2 * pole > _strongest
@@ -544,17 +647,24 @@ def a_compass_needle_is_turned_towards_the_field():
     The torque turns it towards the field, and the energy is least when it points along it.
     """
     size = quantity("0.01 A m^2")
+
+    # The field at Earth's magnetic equator, B0, along x.
     field = (_dipole_term, 0 * _dipole_term, 0 * _dipole_term)
 
     def moment(angle):
+        """The needle's moment, at `angle` from the field, in the xy plane."""
         return (size * cos(angle), size * sin(angle), 0 * size)
 
     def energy(angle):
+        """Its energy in the field, -m . B."""
         return -_dot(moment(angle), field)
 
     angle = pi / 6
     turn = _magnetism.cross(moment(angle), field)
     nothing = quantity("0 N m")
+
+    # A negative turn about z swings the needle back to x. The energy rises all
+    # the way round, by 2 m B from along the field to against it.
     return (
         magnetic_torque(turn, moment(angle), field)
         and magnetic_energy(energy(angle), moment(angle), field)
@@ -566,6 +676,7 @@ def a_compass_needle_is_turned_towards_the_field():
 
 @theorem
 def a_moment_along_the_field_feels_no_torque():
+    """A needle along the field is not turned; a made-up torque is refused."""
     size = quantity("0.01 A m^2")
     field = (quantity("30 uT"), quantity("0 T"), quantity("0 T"))
     along = (size, quantity("0 A m^2"), quantity("0 A m^2"))
@@ -577,6 +688,7 @@ def a_moment_along_the_field_feels_no_torque():
 
 @theorem
 def a_moment_opposed_to_the_field_has_the_most_energy():
+    """Against the field, a needle has the energy +m B: the most it can have."""
     size, field = quantity("0.01 A m^2"), quantity("30 uT")
     zero = quantity("0 A m^2")
     against = (-size, zero, zero)

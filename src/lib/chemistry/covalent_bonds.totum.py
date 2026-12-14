@@ -23,8 +23,13 @@ _oscillations = use("oscillations")
 _particles = use("particles")
 _schrodinger = use("schrodinger")
 _variation = use("variation")
+
+# Tables of integrals hold whole numbers of steps of 2^-128, so that no rounding
+# goes unbounded.
 _BITS, _ONE = _variation.BITS, _variation.ONE
 
+# The unit of energy here: twice the energy that holds the electron of a
+# hydrogen atom.
 hartree = _orbitals.hartree
 
 # How fast the functions fall off. Any choice gives an upper bound, and this one gives a low one.
@@ -35,14 +40,20 @@ _WIDE = [exact("0.13")]
 # The energy of a hydrogen atom, which `schrodinger` proves.
 atom = exact("-1/2")
 
+# Tables of integrals already worked out, by the distance between the protons.
 _tables = {}
 
 
 def integrals(distance):
     """Every integral for two protons at this distance."""
     if distance not in _tables:
+        # Both protons lie on the z axis.
         places = [(0, 0, 0), (0, 0, distance)]
         shells = []
+
+        # On each proton: three round s functions, and two shells of an s and
+        # three p each, which let the cloud lean towards the other proton. That
+        # is 11 each, and 22 in all.
         for place in places:
             shells += [_gaussians.Shell(place, [k], [1]) for k in _NARROW + _WIDE]
             shells += [_gaussians.Shell(place, [k], [1], [1]) for k in _MIDDLE]
@@ -52,6 +63,9 @@ def integrals(distance):
 
 def _worth(h, s, off, state, distance):
     """The energy of a state with bounds, and the protons pushing each other apart."""
+    # The energy is <state|h|state> over <state|state>, each with a bound on its
+    # rounding. The protons repel each other by 1/distance, which the electrons
+    # do not change.
     both = _variation.products(*[[(x, 0) for x in state]] * 2)
     above, below = (
         _variation.between([[x for row in table for x in row]], [(_ONE, 0)], both, off)
@@ -65,6 +79,8 @@ def one_electron(distance, odd=False):
 
     If `odd`, the electron changes sign halfway, so that it is never in the middle.
     """
+    # Every state of one electron, lowest first. The lowest is even across the
+    # middle; the next is odd, and changes sign there.
     table = integrals(distance)
     found = _variation.states(table.energies, table.overlaps)
     return _worth(table.energies, table.overlaps, table.off, found[int(odd)][1], distance)
@@ -80,8 +96,17 @@ def _pairs(kinds, equal_spins):
     count, found, seen = len(kinds), [], set()
 
     def across(i):
+        """The same function on the other proton, and -1 if a mirror flips it.
+
+        The functions of the second proton follow those of the first in the
+        same order. A function with a factor of z points the other way in the
+        mirror between them.
+        """
         return (i + count // 2) % count, -1 if kinds[i][2] else 1
 
+    # Functions that are round about the axis (s, and p along it) mix only with
+    # each other, and so do those along x. Those along y follow the x ones, one
+    # place later.
     for group in ("along", "x"):
         if group == "along":
             members = [i for i, (x, y, _) in enumerate(kinds) if not x and not y]
@@ -89,10 +114,16 @@ def _pairs(kinds, equal_spins):
             members = [i for i, (x, _, _) in enumerate(kinds) if x]
         for a in members:
             for b in members:
+                # Each placement comes with its mirror image. Two electrons of
+                # equal spin cannot share one function, and a placement already
+                # seen as a mirror is skipped.
                 (c, sign), (d, other) = across(a), across(b)
                 if b > a or (equal_spins and a == b) or (a, b) in seen:
                     continue
                 seen |= {(a, b), (max(c, d), min(c, d))}
+
+                # With equal spins, the mirror image enters with the opposite
+                # sign.
                 turned = -sign * other if equal_spins else sign * other
                 terms = [(a, b, 1), (c, d, turned)]
                 if group == "x":
@@ -107,22 +138,39 @@ def two_electrons(distance, equal_spins=False):
     Electrons are fermions: swapping them changes the sign. Opposite spins do that by
     themselves, so the rest of the state must not, and for equal spins it is the reverse.
     """
+    # Each distance takes long, so each answer is kept.
     key = distance, equal_spins
     if key not in _found:
         _found[key] = _two_electrons(distance, equal_spins)
     return _found[key]
 
 
+# The energies of H2 already found, by distance and spins.
 _found = {}
 
 
 def _two_electrons(distance, equal_spins):
+    """The energy of H2 at this distance, worked out afresh.
+
+    It is an upper bound, with its error.
+    """
+    # Every way to place the two electrons, built from all 22 functions.
     table = integrals(distance)
     pairs = _pairs([kind for shell in table.shells for kind in shell.kinds], equal_spins)
+
+    # Swapping the electrons keeps the sign for opposite spins, and turns it for
+    # equal ones.
     swapped = -1 if equal_spins else 1
     h, s, push, pair = table.energies, table.overlaps, table.pushes, table.pair
 
     def between(one, two):
+        """The energy and the overlap between two placements, in steps.
+
+        The second is taken both as it is and with its electrons swapped.
+        """
+        # Each electron has its own energy while the other only overlaps, and
+        # then they push each other. A product of two tables has twice the
+        # steps, so the push is raised to match.
         energy = overlap = 0
         for a, b, w in one:
             for c, d, u in two:
@@ -132,15 +180,21 @@ def _two_electrons(distance, equal_spins):
                     energy += v * push[pair[a][e]][pair[b][f]] << _BITS
         return energy >> _BITS, overlap >> _BITS
 
+    # The tables are symmetric, so only half of the cells are worked out.
     size = range(len(pairs))
     cells = [[between(pairs[i], pairs[j]) for j in range(i + 1)] for i in size]
     energies, overlaps = (
         [[cells[max(i, j)][min(i, j)][k] for j in size] for i in size] for k in range(2)
     )
+
     # Each cell adds up to 32 terms, of two products and one push. A product is off by the
     # size of each factor (and one more) times what the other is off.
     largest = max(max(map(abs, row)) for t in (h, s) for row in t) // _ONE + 1
     off = 32 * 5 * table.off * (largest + 1) + 1
+
+    # Look for the state nearest a rough guess of its energy, without the push
+    # of the protons. The guess only steers the search; the energy found is
+    # bounded whatever it is.
     near = _variation.whole((exact("-1.01") if equal_spins else exact("-1.18")) - 1 / distance)
     state = _variation.lowest_state(energies, overlaps, near)
     return _worth(energies, overlaps, off, state, distance)
@@ -160,26 +214,40 @@ def surely_bound(energy, atoms):
 # 10.1016/j.chemphys.2005.10.031, for one electron at 2 Bohr radii, and Sims and Hagstrom, J. Chem.
 # Phys. 124, 094101 (2006) for two at 1.4. Measured: Huber and Herzberg (1979) in NIST CCCBDB.
 _ONE_ELECTRON, _TWO_ELECTRONS = exact("-0.6026342144949"), exact("-1.1744757142")
+
+# Measured: the length of the bond of H2, and how fast it swings, in waves per
+# centimetre.
 _LENGTH, _WAVES = quantity("0.7414e-10 m"), exact("4401.21")
 
+# The energy of H2 at three distances around its lowest point, 0.1 Bohr radii
+# apart.
 _at = [exact(x) for x in ("1.3", "1.4", "1.5")]
 _curve = [(d, two_electrons(d)) for d in _at]
 
+# The bond rests where a parabola through the three points is lowest.
 bond_length = _orbitals.lowest_point(_curve) * _orbitals.bohr
+
 # How fast the energy rises to both sides, which makes the bond a spring.
 stiffness = (_curve[0][1] - 2 * _curve[1][1] + _curve[2][1]) * 100
 _spring = stiffness * hartree / _orbitals.bohr**2
+
+# How far the molecule lies below two separate atoms, near the bottom of the
+# curve.
 bond_depth = (2 * atom - _curve[1][1]) * hartree
 
 
 def vibration():
     """The angular frequency of two protons on that spring."""
+    # Two equal masses on one spring swing as one mass of half the size, the
+    # reduced mass.
     return 2 * pi / _oscillations.spring_period(_particles.proton.mass / 2, _spring)
 
 
 @theorem
 def one_electron_binds_two_protons():
     """It finds -0.6020 hartrees, where the best is -0.6026 and an atom apart has -0.5."""
+    # The protons 2 Bohr radii apart. Being an upper bound, it lies above the
+    # best, and close.
     energy = one_electron(exact(2))
     return surely_bound(energy, 1) and 0 < energy - _ONE_ELECTRON < exact("0.001")
 
@@ -193,6 +261,8 @@ def it_must_be_found_in_the_middle():
 @theorem
 def two_hydrogen_atoms_form_a_bond():
     """The proof. It finds over 98% of the binding, and never more than there is."""
+    # The energy at 1.4 Bohr radii, and the share of the best binding energy
+    # that it finds.
     energy = _curve[1][1]
     share = (2 * atom - energy) / (2 * atom - _TWO_ELECTRONS)
     return surely_bound(energy, 2) and exact("0.98") < share < 1
@@ -201,6 +271,9 @@ def two_hydrogen_atoms_form_a_bond():
 @theorem
 def equal_spins_do_not_bond():
     """Electrons with equal spins cannot both be in the middle (Pauli), so the atoms repel."""
+    # Two electrons with spin up in one place break the exclusion rule; and at
+    # 1, 2, and 3 Bohr radii, the best state of equal spins lies above two
+    # atoms.
     return not _identical.exclusion({"the middle, spin up": 2}) and not any(
         surely_bound(two_electrons(exact(d), equal_spins=True), 2) for d in (1, 2, 3)
     )
@@ -215,6 +288,9 @@ def the_bond_has_the_measured_length():
 @theorem
 def the_bond_swings_as_fast_as_measured():
     """4401 waves per centimetre, to 2%. No measured property of a molecule went in."""
+    # Spectroscopists count a frequency as waves per length: the frequency over
+    # the speed of light. The measured value is per centimetre, so it is turned
+    # into per metre.
     waves = vibration() / (2 * pi * _constants.speed_of_light)
     return abs(waves / (_WAVES * quantity("100 m^-1")) - 1) < exact("0.02")
 
@@ -225,6 +301,9 @@ def breaking_it_takes_what_chemists_measure():
 
     The rest is 4.4 eV for each molecule, within 4% of the 436 kJ per mole in `molecules`.
     """
+    # Half a quantum of the swing, h-bar times the angular frequency over 2, is
+    # never given back. A mole is 6.022e23 molecules, so Avogadro's number turns
+    # one molecule into a mole.
     energy = bond_depth - _constants.reduced_planck * vibration() / 2
     return abs(energy * _constants.avogadro / _molecules.bond_energy(H, H) - 1) < exact("0.04")
 
@@ -236,6 +315,9 @@ def far_apart_they_are_two_atoms():
     With both in one orbital, as in `molecular_orbitals`, half of the time both are on the same
     atom, and the molecule wrongly costs far more than two atoms.
     """
+    # 8 Bohr radii apart the atoms barely touch. With free mixing the pair is
+    # within a thousandth of two atoms; with one shared orbital it is over 0.2
+    # hartrees too high.
     far = exact(8)
     single = _orbitals.in_pairs(H, H, far).energy - 2 * _orbitals.alone(H, 1)
     return 0 < two_electrons(far) - 2 * atom < exact("0.001") and single > exact("0.2")
@@ -244,6 +326,8 @@ def far_apart_they_are_two_atoms():
 @theorem
 def the_energy_of_an_atom_is_exact():
     """e^(-r) solves the equation with -1/2 at every place tried."""
+    # The lowest wave of hydrogen, checked at two places, in the pull of one
+    # proton.
     wave = _schrodinger.hydrogen_wave(1, 0, lambda x, y, z: 1)
     at = [(exact(1), exact(2), exact(2)), (exact(2), exact(3), exact(6))]
     return _schrodinger.stationary(wave, _schrodinger.pull_of(1), atom, at)

@@ -21,21 +21,27 @@ Two are drawn as they are, and not as their names are written:
   balanced equation names, and not the whole mixture of forms in a cell.
 """
 
+# A phosphate group with both of its acid protons off, to join to a molecule by
+# an oxygen.
 _PHOSPHATE = "P(=O)([O-])[O-]"
 
 
 def drawn(smiles, charge_, name):
     """Read a SMILES, and check that it has the charge that the textbook gives the molecule."""
+    # A wrong number of protons taken off shows up as a wrong charge.
     species = read_smiles(smiles)
     if charge(species) != charge_:
         raise ChemError(f"{name} is drawn with charge {charge(species)}, not {charge_}")
     return species
 
 
+# A proton, H+, which reactions between ions take or give, and water.
 proton = ion(H, 1)
 water = molecule(H - O - H)
 phosphate = drawn("O" + _PHOSPHATE, -2, "phosphate")
 
+# The sugars and their phosphates in glycolysis, from glucose down to pyruvate,
+# and lactate, which muscle makes from pyruvate when it runs short of oxygen.
 glucose = drawn("C([C@@H]1[C@H]([C@@H]([C@H](C(O1)O)O)O)O)O", 0, "glucose")
 glucose_6_phosphate = drawn(
     "C([C@@H]1[C@H]([C@@H]([C@H](C(O1)O)O)O)O)O" + _PHOSPHATE, -2, "glucose 6-phosphate"
@@ -59,10 +65,13 @@ phosphoenolpyruvate = drawn(f"C=C(C(=O)[O-])O{_PHOSPHATE}", -3, "phosphoenolpyru
 pyruvate = drawn("CC(=O)C(=O)[O-]", -1, "pyruvate")
 lactate = drawn("CC(C(=O)[O-])O", -1, "lactate")
 
+# Adenosine, with a gap, {}, where a chain of two or three phosphates joins it.
 _ADENOSINE = "C1=NC(=C2C(=N1)N(C=N2)[C@H]3[C@@H]([C@@H]([C@H](O3)CO{})O)O)N"
 atp = drawn(_ADENOSINE.format("P(=O)([O-])OP(=O)([O-])O" + _PHOSPHATE), -4, "ATP")
 adp = drawn(_ADENOSINE.format("P(=O)([O-])O" + _PHOSPHATE), -3, "ADP")
 
+# What NAD+ and NADH share: a sugar and two phosphates joined to adenosine. Each
+# puts its own ring in front, and that ring is where NAD+ takes up a hydride.
 _DINUCLEOTIDE = (
     "[C@H]2[C@@H]([C@@H]([C@H](O2)COP(=O)([O-])OP(=O)([O-])OC[C@@H]3[C@H]([C@H]"
     "([C@@H](O3)N4C=NC5=C(N=CN=C54)N)O)O)O)O"
@@ -107,6 +116,8 @@ def each_ion_is_its_molecule_less_the_protons_it_gave_up():
 
     This holds every drawing against a formula that someone else wrote down.
     """
+    # Put back the protons that each drawing gave up, and compare it with
+    # PubChem's formula.
     return all(
         conserved(drawn + proton * protons if protons else drawn, molecule(atoms))
         for drawn, atoms, protons in _PUBCHEM_FORMULAS

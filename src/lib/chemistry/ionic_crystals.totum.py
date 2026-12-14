@@ -12,6 +12,9 @@ _constants = use("constants")
 _electrostatics = use("electrostatics")
 _solids = use("solids")
 _thermodynamics = use("thermodynamics")
+
+# Avogadro's number, the charge of a proton, and Coulomb's constant, 1 / (4 pi
+# epsilon_0).
 _N, _e, _k = _constants.avogadro, _constants.elementary_charge, _constants.coulomb
 _NIST = "NIST Chemistry WebBook, SRD 69"
 
@@ -54,21 +57,34 @@ def _energy_of_a_cube(z, distance, cubes=5):
     _length(distance)
     _charges(ion=z)
     nothing, charges = 0 * distance, []
+
+    # Every site of the cube but the centre, `cubes` steps out along each axis.
     for i in range(-cubes, cubes + 1):
         for j in range(-cubes, cubes + 1):
             for k in range(-cubes, cubes + 1):
                 if i == j == k == 0:
                     continue
+
+                # Halve the share once for each face of the cube that the site
+                # lies on.
                 share = exact(1)
                 for step in (i, j, k):
                     if abs(step) == cubes:
                         share = share / 2
+
+                # Ions alternate in sign, so the nearest neighbours carry the
+                # opposite sign to the centre, and their sign is taken as plus.
                 sign = 1 if (i + j + k) % 2 else -1
                 charges.append((sign * share * z * _e, (i * distance, j * distance, k * distance)))
+
+    # The pull on the centre ion is its charge times the potential there, per
+    # mole of pairs.
     centre = _electrostatics.potential(charges, (nothing, nothing, nothing))
     return z * _e * centre * _N
 
 
+# The cube is tried for sodium chloride (charge 1, 282.01 pm) and magnesium
+# oxide (charge 2, 210.6 pm), the distances listed for both below.
 @reduction(
     of=_energy_of_a_cube,
     tried=[(1, quantity("282.01 pm")), (2, quantity("210.6 pm"))],
@@ -100,11 +116,16 @@ def naive_sum(radius_squared):
             f"the radius squared must be at least 1 (the nearest ion): it is {radius_squared}"
         )
     total, reach = exact(0), 1
+
+    # The smallest whole number of steps that reaches past the sphere along each
+    # axis.
     while reach * reach <= radius_squared:
         reach += 1
     for i in range(-reach, reach + 1):
         for j in range(-reach, reach + 1):
             for k in range(-reach, reach + 1):
+                # `d` is the square of the distance, in units of the nearest
+                # distance.
                 d = i * i + j * j + k * k
                 if 0 < d <= radius_squared:
                     total += (1 if (i + j + k) % 2 else -1) / sqrt(exact(d))
@@ -123,6 +144,8 @@ def born_lande_energy(madelung, z_plus, z_minus, distance, exponent):
     _charges(positive=z_plus, negative=z_minus)
     if not exponent > 1:
         raise ChemError(f"the Born exponent must be above 1: it is {exponent}")
+
+    # The pull between one pair of ions at the distance where the crystal rests.
     pair = _k * z_plus * z_minus * _e**2 / distance
     return _N * madelung * pair * (1 - 1 / exponent)
 
@@ -164,6 +187,9 @@ def _mostly_ionic(lattice, cation, anion, z_plus, z_minus, madelung, distance, e
     """
     if isinstance(exponent, Quantity) or not _BORN_LEAST <= exponent <= _BORN_MOST:
         return False
+
+    # An element without a listed electronegativity cannot be shown to bond as
+    # ions.
     if cation not in _PAULING or anion not in _PAULING:
         return False
     return exact(_PAULING[anion]) - exact(_PAULING[cation]) > exact("1.7")
@@ -173,6 +199,7 @@ def _mostly_ionic(lattice, cation, anion, z_plus, z_minus, madelung, distance, e
 # https://en.wikipedia.org/wiki/Born%E2%80%93Land%C3%A9_equation (after Johnson). The calculated
 # numbers come from the formula and the experimental ones from cycles, and not from this program.
 _PUBLISHED = {"NaCl": (756, 787), "LiF": (1007, 1046), "CaCl2": (2170, 2255)}
+
 # The formula is short of the cycle by this share of the cycle in each: 3.9%, 3.7% and 3.8%.
 _SHORTFALL = max(exact(b - a) / b for a, b in _PUBLISHED.values())
 
@@ -204,6 +231,9 @@ def born_lande(lattice, cation, anion, z_plus, z_minus, madelung, distance, expo
     nearly alike in electronegativity, as in silver chloride, it is 14.5% under.
     """
     energy = born_lande_energy(madelung, z_plus, z_minus, distance, exponent)
+
+    # `lattice` is the energy from the cycle; the formula must fall within the
+    # allowed share of it.
     return abs(lattice - energy) < lattice * allowed_gap(exponent)
 
 
@@ -216,6 +246,8 @@ def hess_cycle(formation, atoms_of_metal, ionization, atoms_of_halogen, affinity
     All values are per mole of salt, in the heat taken up by each step, and `lattice` is the
     energy released in the last one.
     """
+    # Making the ions takes heat in, and the affinity and the lattice give heat
+    # out.
     steps = atoms_of_metal + ionization + atoms_of_halogen - affinity - lattice
     return agrees(steps, formation)
 
@@ -234,11 +266,17 @@ def lattice_energy(
     positive, negative = ion(cation, 1), ion(anion, -1)
     salt = molecule(cation + anion)
     made = reaction(positive + negative >> salt)
+
+    # Heats of formation: each gaseous ion is made from the elements, step by
+    # step.
     heats = {
         positive: atoms_of_metal + ionization,
         negative: atoms_of_halogen - affinity,
         salt: formation,
     }
+
+    # The reaction gives heat out, and the lattice energy is that heat counted
+    # as released.
     return -_thermodynamics.reaction_enthalpy(made, heats)
 
 
@@ -286,6 +324,9 @@ def measured_lattice_energy(name):
     """The energy that ions release on forming a salt, from its measured heats (Born-Haber)."""
     _known(name)
     cation, anion, formation, atoms_m, ionization, atoms_x, affinity, _, _ = salts[name]
+
+    # Ionization energy and affinity are listed per atom, in eV, and turned into
+    # heats per mole.
     return lattice_energy(
         cation, anion, formation, atoms_m, _per_mole(ionization),
         atoms_x, _per_mole(affinity),
@@ -306,6 +347,9 @@ _RADII = {
     Li: 76, Na: 102, K: 138, Rb: 152, Cs: 167, Mg: 72, Ag: 115,
     F: 133, Cl: 181, Br: 196, I: 220, O: 140,
 }  # fmt: skip
+
+# Each salt: its cation, its anion, and how many nearest neighbours each ion
+# really has.
 structures = {
     "NaCl": (Na, Cl, 6), "KCl": (K, Cl, 6), "NaF": (Na, F, 6), "NaBr": (Na, Br, 6),
     "LiF": (Li, F, 6), "CsCl": (Cs, Cl, 8), "CsBr": (Cs, Br, 8), "CsI": (Cs, I, 8),
@@ -332,6 +376,9 @@ def radius_ratio_neighbours(cation, anion):
                 f"no ion radius is listed for {atom}: use one of {', '.join(map(str, _RADII))}"
             )
     ratio = exact(_RADII[cation]) / _RADII[anion]
+
+    # A count is allowed if the cation is big enough to touch all those anions
+    # at once.
     allowed = [n for n in (3, 4, 6, 8) if critical_ratio(n) < ratio]
     return max(allowed) if allowed else 2
 
@@ -359,7 +406,11 @@ _NaCl_edge = measured("564.02(1) pm", "https://en.wikipedia.org/wiki/Sodium_chlo
 @theorem
 def adding_every_ion_in_a_neutral_cube_gives_the_madelung_constant():
     """The cube sum gives 1.7476, the published constant, to 2 parts in 10,000."""
+    # The nearest distance in sodium chloride, as in `salts` below.
     distance = quantity("282.01 pm")
+
+    # Divide the cube's energy by that of one pair, per mole, to leave the bare
+    # constant.
     pair = _k * _e**2 / distance * _N
     found = coulomb_energy.raw(1, distance) / pair
     return abs(found - rock_salt_madelung) < exact("0.0004")
@@ -369,6 +420,9 @@ def adding_every_ion_in_a_neutral_cube_gives_the_madelung_constant():
 def a_crystal_binds_1_75_times_more_than_one_pair():
     """The pair of ions alone has the energy that `electrostatics` gives, 492 kJ/mol."""
     distance = quantity("282.01 pm")
+
+    # A lone pair of opposite charges has negative energy; the minus sign counts
+    # it as released.
     pair = _electrostatics.potential_energy(-_e, _e, distance) * -_N
     return (
         abs(pair - quantity("492 kJ/mol")) < quantity("1 kJ/mol")
@@ -381,6 +435,10 @@ def a_crystal_binds_1_75_times_more_than_one_pair():
 def what_cannot_be_a_distance_an_exponent_or_a_salt_is_refused():
     """A Born exponent of 1 divided by zero, and an unknown salt or ion was a bare lookup error."""
     refused = 0
+
+    # Thirteen bad requests: exponents out of range, unknown salts and ions, a
+    # time used as a distance, a negative charge or distance, a softness past
+    # the distance, and impossible sizes.
     for ask in (
         lambda: allowed_gap(1),
         lambda: allowed_gap(exact("1.1")),
@@ -400,6 +458,10 @@ def what_cannot_be_a_distance_an_exponent_or_a_salt_is_refused():
             ask()
         except ChemError:
             refused += 1
+
+    # The law also stays out of gold chloride, which has no listed
+    # electronegativity, and out of a Born exponent of 1.1, below the 5 of the
+    # lightest ions.
     return (
         refused == 13
         and not born_lande.applies(
@@ -455,11 +517,16 @@ def the_cycle_closes_for_each_salt():
     This checks the bookkeeping of signs, not nature: both use the same heats.
     """
     results = []
+
+    # Each salt must close its cycle with the lattice energy found for it.
     for name, (_, _, formation, atoms_m, ion_m, atoms_x, affinity, _, _) in salts.items():
         lattice = measured_lattice_energy(name)
         results.append(
             hess_cycle(formation, atoms_m, _per_mole(ion_m), atoms_x, _per_mole(affinity), lattice)
         )
+
+    # With the sign of the affinity of chlorine flipped, the cycle for NaCl must
+    # not close.
     wrong = hess_cycle(
         salts["NaCl"][2], salts["NaCl"][3], _per_mole(salts["NaCl"][4]),
         salts["NaCl"][5], -_per_mole(salts["NaCl"][6]), measured_lattice_energy("NaCl"),
@@ -475,6 +542,8 @@ def ions_as_points_are_a_few_percent_under_the_cycle_for_alkali_halides():
     size, with their errors (for NaF, the heats and the distance leave 1.1 points). They have the
     sign and size of the published shortfall of NaCl, LiF and CaCl2.
     """
+    # The gap of each salt is how far the formula falls short, as a share of the
+    # cycle.
     gaps = {}
     for name in ("NaCl", "KCl", "NaF"):
         cycle = measured_lattice_energy(name)
@@ -506,6 +575,8 @@ def magnesium_oxide_is_4_percent_above_the_published_energy_and_inside_the_gap()
     explain.
     """
     published = quantity("3795 kJ/mol")
+
+    # Both ions are like neon, so the Born exponent is 7.
     model = born_lande_energy(rock_salt_madelung, 2, 2, _MgO_distance, 7)
     return born_lande(published, Mg, O, 2, 2, rock_salt_madelung, _MgO_distance, 7) and exact(
         "0.03"
@@ -521,6 +592,9 @@ def born_mayer_with_30_pm_is_closer_but_still_under_the_cycle():
     The softness is a published fit to compressibility, not a measurement made here.
     """
     cycle, distance = measured_lattice_energy("NaCl"), salts["NaCl"][7]
+
+    # The order must be Born-Lande, then Born-Mayer, then the cycle, from least
+    # to most.
     mayer = born_mayer_energy(rock_salt_madelung, 1, 1, distance, quantity("30 pm"))
     landé = model_lattice_energy("NaCl")
     return landé < mayer < cycle and exact("0.015") < (cycle - mayer) / cycle < exact("0.03")
@@ -531,6 +605,8 @@ def a_missing_push_or_a_wrong_constant_is_caught():
     """Without the `1 - 1/n` term (9.6% over the cycle), or with half the Madelung constant, NaCl
     is refused."""
     cycle, distance = measured_lattice_energy("NaCl"), salts["NaCl"][7]
+
+    # A Born exponent of a million makes `1 - 1/n` all but 1: the push is gone.
     no_push = abs(
         cycle - born_lande_energy(rock_salt_madelung, 1, 1, distance, 10**6)
     ) < cycle * allowed_gap(8)
@@ -548,6 +624,9 @@ def pure_ions_fail_for_silver_chloride():
     cycle = measured_lattice_energy("AgCl")
     case = (Ag, Cl, 1, 1, rock_salt_madelung, salts["AgCl"][7], salts["AgCl"][8])
     model = model_lattice_energy("AgCl")
+
+    # NaCl, with the same charges and the same kind of crystal, stays inside the
+    # range.
     return (
         not born_lande.applies(cycle, *case)
         and born_lande.applies(measured_lattice_energy("NaCl"), Na, Cl, 1, 1,
@@ -559,6 +638,11 @@ def pure_ions_fail_for_silver_chloride():
 
 @theorem
 def the_radius_ratio_rule_is_right_for_eight_salts_and_wrong_for_six():
+    """Guessing a structure from the sizes of ions is right for 8 of 14 salts.
+
+    It is wrong for the other 6. This names each one, so that a rule that is
+    often taught is shown with how often it fails.
+    """
     right = [n for n in structures if radius_ratio_rule(n)]
     wrong = [n for n in structures if not radius_ratio_rule(n)]
     return right == ["NaCl", "NaBr", "LiF", "CsCl", "CsBr", "CsI", "MgO", "AgCl"] and wrong == [
@@ -569,6 +653,8 @@ def the_radius_ratio_rule_is_right_for_eight_salts_and_wrong_for_six():
 @theorem
 def the_critical_ratios_come_from_geometry():
     """Octahedral holes close at 0.4142 and cubic ones at 0.7321."""
+    # Six neighbours need sqrt(2) - 1, eight need sqrt(3) - 1, and more
+    # neighbours need more room.
     return (
         abs(critical_ratio(6) - (sqrt(exact(2)) - 1)) < exact("1e-9")
         and abs(critical_ratio(8) - (sqrt(exact(3)) - 1)) < exact("1e-9")
@@ -583,4 +669,7 @@ def the_cell_of_salt_holds_four_pairs_and_weighs_2_17_grams_per_cm3():
     That is the density in `solids`, and it checks the distance used for the energies.
     """
     density = _solids.crystal_density(molecule(Na + Cl), _solids.rock_salt, _NaCl_edge)
+
+    # 2.17 g/cm3 is the measured density of salt, with one in the last digit as
+    # its error.
     return agrees(density, measured("2.17(1) g/cm^3", "CRC, via Wikipedia: Sodium chloride"))

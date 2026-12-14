@@ -3,6 +3,8 @@
 Run them with `uv run totum examples/common_molecules.totum.py`. Every false line is reported.
 """
 
+# Library programs: the shapes of molecules, and whether a substance is solid,
+# liquid, or gas.
 molecules = use("molecules")
 phases = use("phases")
 
@@ -46,6 +48,8 @@ assert mass(carbon_dioxide) == exact("44.009")
 assert mass(glucose) == exact("180.156")
 
 # What they look like.
+# Electrons around the middle atom keep as far apart as they can, and that
+# decides the shape. `(O, 2)` is an oxygen held by a double bond.
 assert molecules.shape(molecules.compound(O, H, H)) == "bent"
 assert molecules.shape(molecules.compound(C, (O, 2), (O, 2))) == "linear"
 assert molecules.shape(molecules.compound(C, H, H, H, H)) == "tetrahedral"
@@ -85,5 +89,6 @@ assert same_bonds(alanine, mirror)
 #
 @main
 def describe_some_molecules():
+    """Print the atoms, charge, and molar mass of three molecules."""
     for substance in (water, carbon_dioxide, glucose):
         print(describe(substance))

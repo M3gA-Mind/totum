@@ -8,15 +8,14 @@ import { decode, encode } from "@/lib/share"
 
 const FIRST = `# Hydrogen burns in oxygen to make water.
 burn = reaction(2 * hydrogen + oxygen >> 2 * water)
+
 # A claim on one line: water weighs exactly 18.015 grams a mole.
 assert mass(water) == exact("18.015")
-
 
 @theorem
 def nothing_is_lost():
     """Burning keeps every gram: the products weigh what the reactants did."""
     return mass(burn.reactants) == mass(burn.products)
-
 
 # Runs last, and only once every claim above holds.
 @main

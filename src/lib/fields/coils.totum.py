@@ -7,6 +7,7 @@ circuits followed step by step, with Kirchhoff's voltage law and Faraday's law a
 
 from totum.units import middle
 
+# The laws this program builds on, and mu0, the magnetic constant of the vacuum.
 _magnetism = use("magnetism")
 _circuits = use("circuits")
 _electromagnetism = use("electromagnetism")
@@ -15,6 +16,8 @@ _mu = use("constants").vacuum_permeability
 # One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
 _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
 
+# The same, give or take only 1e-400, for the long run with an alternating
+# source.
 _TINY = Quantity.bounded(exact(1), pi.dimension, exact("1e-400"))
 _second, _ohm = quantity("1 s"), quantity("1 ohm")
 
@@ -144,8 +147,12 @@ def _follow_rise(voltage, resistance, inductance, time):
     drop across the resistor, and Faraday's law says that this push is the inductance times the
     rate of change of current.
     """
+    # Start with no current; `_ROUND` keeps the exact fractions from growing at
+    # each step.
     step, current = time / 400, 0 * voltage / resistance * _ROUND
     for _ in range(400):
+        # Each step guesses the current at its end, then moves by the mean rate
+        # at its two ends.
         rate = (voltage - resistance * current) / inductance
         guess = current + rate * step
         current += ((rate + (voltage - resistance * guess) / inductance) / 2) * step
@@ -170,6 +177,8 @@ def _gentle(voltage, resistance, inductance, time):
     of=_follow_rise,
     when=_gentle,
     tried=_tried(
+        # Four circuits. The last is at the edge of the range: 40 s is 400 times
+        # L / R.
         ("12 V", "10 ohm", "0.2 H", "5 ms"),
         ("5 V", "1 kohm", "50 mH", "0.2 ms"),
         ("1 V", "0.5 ohm", "1 H", "4 s"),
@@ -192,6 +201,7 @@ def _follow_swing(start, inductance, capacitance, time):
     The capacitor's voltage is its charge over C, and Faraday's law says that voltage drives the
     coil's current. Each step moves the current half a step, then the charge, then the current.
     """
+    # The capacitor starts with all of its charge, and the coil with no current.
     step, charge, current = time / 2000, start * _ROUND, 0 * start / sqrt(inductance * capacitance)
     for _ in range(2000):
         current -= charge / (inductance * capacitance) * step / 2
@@ -212,6 +222,8 @@ def _early_swing(start, inductance, capacitance, time):
         and 0 * time <= time
     ):
         return False
+
+    # How many radians the swing has turned by then: the time over sqrt(L C).
     turned = time / sqrt(inductance * capacitance)
     return turned <= 8 and abs(cos(turned)) >= exact("1/2")
 
@@ -246,22 +258,34 @@ def _follow_alternating(voltage, resistance, inductance, capacitance, frequency)
     the start has died away (fifteen times its slowest time constant), the peak is read from the
     mean square current over one more whole cycle.
     """
+    # At least 400 steps a cycle, doubled until each step is under a 40th of the
+    # circuit's fastest time: sqrt(L C), or L / R.
     cut = 400
     while 1 / frequency / cut > min(sqrt(inductance * capacitance), inductance / resistance) / 40:
         cut *= 2
     step = 1 / frequency / cut
 
     def rates(time, charge, current):
+        """The rates of change of the charge and the current, at a time."""
         push = (
             voltage * cos(2 * pi * frequency * time) - resistance * current - charge / capacitance
         )
         return current, push / inductance
 
+    # Start with no charge and no current; `_TINY` keeps the exact fractions
+    # from growing.
     time, charge = 0 * _second * _TINY, 0 * voltage / resistance * _second * _TINY
     current = 0 * voltage / resistance * _TINY
+
+    # The start dies away at the rate R / (2 L), or slower when the resistance
+    # overdamps the swing (when that rate squared is above 1 / (L C)). Wait
+    # fifteen times its time.
     decay, pull = resistance / (2 * inductance), 1 / (inductance * capacitance)
     slowest = decay - sqrt(decay**2 - pull) if decay**2 > pull else decay
     settled, total, counted = 15 / slowest, 0 * current**2, 0
+
+    # Step as in the rise above. Once settled, add up the square of the current
+    # for one cycle.
     while counted < cut:
         dq, di = rates(time, charge, current)
         dq2, di2 = rates(time + step, charge + dq * step, current + di * step)
@@ -271,6 +295,8 @@ def _follow_alternating(voltage, resistance, inductance, capacitance, frequency)
         time += step
         charge += (dq + dq2) / 2 * step
         current += (di + di2) / 2 * step
+
+    # The mean of the square of a cosine is half the square of its peak.
     return sqrt(2 * total / counted)
 
 
@@ -302,6 +328,9 @@ def _steady_range(voltage, resistance, inductance, capacitance, frequency):
     of=_follow_alternating,
     when=_steady_range,
     tried=_tried(
+        # The circuit of the theorems below, also at its swing (1.59 kHz) and at
+        # the edges of the range: half the swing (796 Hz), and twice sqrt(L / C)
+        # (200 ohm) near four times the swing.
         ("10 V", "50 ohm", "10 mH", "1 uF", "1 kHz"),
         ("10 V", "50 ohm", "10 mH", "1 uF", "1.59 kHz"),
         ("3 V", "200 ohm", "0.1 H", "2 uF", "300 Hz"),
@@ -324,8 +353,12 @@ def current_peak(voltage, resistance, inductance, capacitance, frequency):
 
 # Theorems
 
+# A coil of 1000 turns, 1 cm^2 across and 50 cm long, long enough for
+# `long_coil`.
 _metre, _hertz = quantity("1 m"), quantity("1 Hz")
 _coil_shape = (1000, quantity("1 cm^2"), quantity("50 cm"))
+
+# A source, a resistor, a coil, and a capacitor, for the circuits below.
 _volts, _ohms, _henries, _farads = (quantity(t) for t in ("10 V", "50 ohm", "10 mH", "1 uF"))
 
 
@@ -333,12 +366,19 @@ _volts, _ohms, _henries, _farads = (quantity(t) for t in ("10 V", "50 ohm", "10 
 def a_long_coils_flux_gives_its_inductance():
     """The field is from `magnetism`, and the inductance follows from the flux it makes."""
     turns, area, length = _coil_shape
+
+    # A current of 2 A, and the flux it makes through one turn: the field inside
+    # times the area.
     current = quantity("2 A")
     flux = _magnetism.field_in_coil(current, turns / length) * area
+
+    # The inductance is the flux through all the turns, per amp.
     inductance = turns * flux / current
     return (
         inductance_from_flux(inductance, turns, flux, current)
         and long_coil(inductance, turns, area, length)
+        # It comes to about a quarter of a millihenry, and double or half of it
+        # is false.
         and quantity("0.25 mH") < inductance < quantity("0.26 mH")
         and not long_coil(2 * inductance, turns, area, length)
         and not long_coil(inductance / 2, turns, area, length)
@@ -352,6 +392,9 @@ def the_energy_of_a_coil_is_the_energy_of_its_field():
     turns, area, length = _coil_shape
     current = quantity("2 A")
     field = _magnetism.field_in_coil(current, turns / length)
+
+    # The energy in the field is its energy per volume, times the volume inside
+    # the coil.
     held = _electromagnetism.energy_density(quantity("0 V/m"), field) * area * length
     inductance = solenoid_inductance(turns, area, length)
     return coil_energy(held, inductance, current) and not coil_energy(2 * held, inductance, current)
@@ -365,12 +408,19 @@ def a_rising_current_obeys_kirchhoff_and_faraday():
     coil's flux is L I, and Faraday's law gives its push as L dI/dt, which with the resistor's
     drop must make the source's volts, to a millionth. A wrong sign for the push is refused.
     """
+    # A 12 V source, a 10 ohm resistor, and a 0.2 H coil, 15 ms after the switch
+    # is closed.
     volts, ohms, henries = quantity("12 V"), quantity("10 ohm"), quantity("0.2 H")
     time, nudge = quantity("15 ms"), quantity("1 us")
     current = rising_current(volts, ohms, henries, time)
     before = rising_current(volts, ohms, henries, time - nudge)
     after = rising_current(volts, ohms, henries, time + nudge)
+
+    # The coil's push, L dI/dt, from the slope of the current across two
+    # microseconds.
     push = henries * (after - before) / (2 * nudge)
+
+    # What the resistor leaves of the source's volts must be that push.
     close, left = volts * exact("1e-6"), volts - current * ohms
     return (
         abs(left - push) < close
@@ -383,18 +433,30 @@ def a_rising_current_obeys_kirchhoff_and_faraday():
 def the_steps_of_the_raw_circuits_are_refused_where_they_fail():
     """Past 400 time constants the raw rise gives 0 A, at 20 radians the raw swing has drifted,
     near a zero of the charge a share of it is out, and the alternating run is refused beyond Q."""
+    # 100 s is 1000 times L / R for this coil, past the 400 that the raw rise
+    # can take.
     over = rising_current.applies(quantity("1 V"), _ohm, quantity("0.1 H"), quantity("100 s"))
+
+    # And there the raw run is far from the 1 A that the current reaches.
     broken = abs(
         rising_current.raw(quantity("1 V"), _ohm, quantity("0.1 H"), quantity("100 s"))
         - quantity("1 A")
     )
+
+    # sqrt(L C) is 0.1 ms here, so 2 ms is 20 radians of swing; at 0.47 ms the
+    # charge is near zero.
     swing = (quantity("1 uC"), _henries, _farads)
     late, zero = quantity("2 ms"), quantity("0.47 ms")
+
+    # sqrt(L / C): three times it, a third of it, and a drive at 100 Hz are out
+    # of range.
     z = sqrt(_henries / _farads)
     q_low = (_volts, 3 * z, _henries, _farads, quantity("1.5 kHz"))
     q_high = (_volts, z / 3, _henries, _farads, quantity("1.5 kHz"))
     slow = (_volts, z, _henries, _farads, quantity("100 Hz"))
     return (
+        # Refused: a long time, a time or resistance below zero, bare numbers,
+        # and the cases above.
         not over
         and not rising_current.applies(quantity("1 V"), _ohm, quantity("0.1 H"), quantity("-1 s"))
         and not rising_current.applies(quantity("1 V"), -_ohm, quantity("0.1 H"), quantity("1 s"))
@@ -414,6 +476,8 @@ def the_steps_of_the_raw_circuits_are_refused_where_they_fail():
 
 @theorem
 def one_time_constant_gets_two_thirds_of_the_way():
+    """After one time constant, L / R, the current is 1 - 1/e, about 63%, of
+    where it ends up."""
     volts, ohms, henries = quantity("12 V"), quantity("10 ohm"), quantity("0.2 H")
     current = rising_current(volts, ohms, henries, henries / ohms)
     start = rising_current(volts, ohms, henries, quantity("0 s"))
@@ -426,13 +490,23 @@ def one_time_constant_gets_two_thirds_of_the_way():
 def a_quarter_swing_empties_the_capacitor_and_keeps_the_energy():
     """The coil's energy and the capacitor's, from `circuits`, add up to the same all the time."""
     start, henries, farads = quantity("2 uC"), _henries, _farads
+
+    # A quarter of a period, and sqrt(L C), the time in which the swing turns
+    # one radian.
     quarter = 1 / resonant_frequency(henries, farads) / 4
     omega = sqrt(henries * farads)
     time = quantity("0.07 ms")
     charge = swinging_charge(start, henries, farads, time)
+
+    # The current is the rate of change of the charge, so it goes as minus the
+    # sine.
     current = -start / omega * sin(time / omega)
+
+    # The energy in the capacitor and in the coil, 0.07 ms after letting go.
     held = _circuits.stored_energy(farads, charge / farads) + energy_in_coil(henries, current)
     return (
+        # A quarter period empties the capacitor, the energy stays what it was
+        # at the start, and the swing is between 1.5 and 1.6 kHz.
         abs(start * cos(quarter / omega)) < start * exact("1e-9")
         and agrees(held, _circuits.stored_energy(farads, start / farads))
         and quantity("1.5 kHz") < resonant_frequency(henries, farads) < quantity("1.6 kHz")
@@ -443,6 +517,8 @@ def a_quarter_swing_empties_the_capacitor_and_keeps_the_energy():
 def resonance_lets_the_most_current_through():
     """At resonance the coil and capacitor cancel, and only the resistor holds the current back."""
     peak = resonant_frequency(_henries, _farads)
+
+    # The peak current at the swing, and 10% below and above it.
     amps = {
         k: current_peak(_volts, _ohms, _henries, _farads, peak * exact(k))
         for k in ("1", "0.9", "1.1")
@@ -452,6 +528,8 @@ def resonance_lets_the_most_current_through():
         and agrees(amps["1"], _volts / _ohms)
         and amps["0.9"] < amps["1"]
         and amps["1.1"] < amps["1"]
+        # Below the swing the capacitor holds back more than the coil; above it,
+        # the coil does.
         and reactance(_henries, _farads, peak / 2) < quantity("0 ohm")
         and reactance(_henries, _farads, 2 * peak) > quantity("0 ohm")
     )
@@ -460,10 +538,18 @@ def resonance_lets_the_most_current_through():
 @theorem
 def only_the_resistor_spends_power():
     """The source gives volts times amps times the power factor; the resistor spends all of it."""
+    # Drive the circuit at 1.2 kHz, off its swing, so the power factor is below
+    # one.
     peak = quantity("1.2 kHz")
     amps = current_peak(_volts, _ohms, _henries, _farads, peak)
     factor = power_factor(_ohms, _henries, _farads, peak)
+
+    # The root mean square volts and amps: the peaks over the square root of
+    # two.
     rms = (_volts / sqrt(exact(2)), amps / sqrt(exact(2)))
+
+    # The resistor spends the current squared times its resistance: half the
+    # peak's on average.
     spent = amps**2 / 2 * _ohms
     return average_power(spent, *rms, factor) and not average_power(spent, *rms, exact(1))
 
@@ -471,12 +557,19 @@ def only_the_resistor_spends_power():
 @theorem
 def a_transformer_steps_volts_down_and_amps_up():
     """Mains of 230 V on 1000 turns, and 50 turns on the other side, with a 4 A load."""
+    # 230 V on 1000 turns gives 11.5 V on 50.
     volts = (quantity("230 V"), quantity("11.5 V"), 1000, 50)
+
+    # The primary's amps, with 4 A in the load.
     amps = lambda i: (quantity(i), quantity("4 A"))  # noqa: E731
     return (
+        # 0.2 A balances the amp-turns, and 0.215 A is within the tenth that
+        # magnetises the core.
         ideal_transformer(*volts, *amps("0.2 A"))
         and ideal_transformer(*volts, *amps("0.215 A"))
         and volts[0] * quantity("0.2 A") == quantity("46 W") == volts[1] * quantity("4 A")
+        # A wrong secondary voltage is false, and so is a primary current of 0.3
+        # A or 0.1 A.
         and not ideal_transformer(quantity("230 V"), quantity("23 V"), 1000, 50, *amps("0.2 A"))
         and not ideal_transformer(*volts, *amps("0.3 A"))
         and not ideal_transformer(*volts, *amps("0.1 A"))
@@ -493,9 +586,15 @@ def the_lhc_dipole_circuit_holds_a_gigajoule():
     The 1.1 GJ is rounded to two digits. It was surely worked out from the same inductance and
     current, so this checks the arithmetic and the factor of a half, not the physics.
     """
+    # The inductance of one dipole and its current, as the talk gives them.
     inductance = measured("99(1) mH", _LHC)
     current = measured("11.85(1) kA", _LHC)
+
+    # A circuit has 154 dipoles.
     circuit = 154 * energy_in_coil(inductance, current)
+
+    # Within 0.1 GJ of the talk's figure, while twice or four times it is far
+    # out.
     return abs(circuit - quantity("1.1 GJ")) < quantity("0.1 GJ") and all(
         abs(wrong * circuit - quantity("1.1 GJ")) > quantity("0.3 GJ") for wrong in (2, 4)
     )
@@ -511,6 +610,8 @@ def short_fat_coils_hold_less_than_the_long_coil_formula_says():
     The paper gives 13.1 mH and 13.7 mH from the formula, and measures 10.4 mH and 10.2 mH. They
     are only twice as long as wide, so `long_coil` refuses them, and the formula is 25% too high.
     """
+    # Both coils are 15 cm long. Each has its turns, its width, and its measured
+    # inductance.
     length = quantity("15 cm")
     coils = [
         (720, quantity("6.2 cm"), measured("10.4(1) mH", _KIEL)),
@@ -518,17 +619,30 @@ def short_fat_coils_hold_less_than_the_long_coil_formula_says():
     ]
     refused, too_high = [], []
     for turns, width, real in coils:
+        # The area of a round coil, and what the long-coil formula gives for it.
         area = pi * (width / 2) ** 2
         formula = solenoid_inductance(turns, area, length)
+
+        # The range refuses each coil, and the formula is 20% to 40% above what
+        # was measured.
         refused.append(not long_coil.applies(real, turns, area, length))
         too_high.append(formula > real * exact("1.2") and formula < real * exact("1.4"))
     return all(refused) and all(too_high)
 
 
 _LAB = "Table 1 of 'Teaching forced damped oscillator using RLC circuit' (arXiv:1908.01891)"
+
+# The inductance of the lab's coil and the capacitance of its capacitor, as
+# labelled.
 _coil, _capacitor = quantity("4.83 mH"), quantity("4.7 uF")
+
+# The frequencies of the table, in hertz.
 _frequencies = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1044, 1200, 1800]
 _frequencies += [2400, 3000, 3600, 4200, 5400]
+
+# The currents the lab measured, in milliamps, in the order of the frequencies
+# above. There is one run for each setting of the resistance dial, in ohms: 6,
+# 20, 50, and 100.
 _table = {
     6: """5.32 10.38 14.85 18.66 21.72 24.1 25.77 26.91 27.6 27.82 27.84 27.61
           24.29 20.54 17.43 15.04 13.18 10.49""",
@@ -550,6 +664,7 @@ def _row(resistance):
 
 
 def _at(number):
+    """A frequency in hertz, from a bare number."""
     return number * _hertz
 
 
@@ -561,11 +676,16 @@ def the_lab_current_peaks_near_where_the_coil_and_capacitor_swing():
     peak is 1.2% below it. A series circuit peaks at the swing whatever the resistance, so the
     real coil or capacitor differs a little from its label.
     """
+    # 1044 Hz in the table; six rows before it is 500 Hz, and five after it is
+    # 3600 Hz.
     spot = _frequencies.index(1044)
     peaks = True
     for resistance in _table:
         row = _row(resistance)
         peaks = peaks and row[spot] > row[spot - 6] and row[spot] > row[spot + 5]
+
+    # The swing of the labelled coil and capacitor is within 2% of 1044 Hz, and
+    # above it.
     swing = resonant_frequency(_coil, _capacitor)
     return peaks and abs(swing / _at(1044) - 1) < exact("0.02") and swing > _at(1044)
 
@@ -580,11 +700,19 @@ def _fit(coil):
     which says nothing about the circuit).
     """
     first = _row(6)
+
+    # The middle of the first run's current at 100 Hz and at 1044 Hz.
     low, top = middle(first[0]), middle(first[_frequencies.index(1044)])
     ratio = top / low
+
+    # With the volts V and the resistance R unknown, each current is V /
+    # sqrt(R^2 + X^2), with X the reactance. Their ratio leaves only R to solve
+    # for.
     at_low = reactance(coil, _capacitor, _at(100)) ** 2
     at_top = reactance(coil, _capacitor, _at(1044)) ** 2
     total = sqrt((at_low - ratio**2 * at_top) / (ratio**2 - 1))
+
+    # The volts are then the current at 1044 Hz times the impedance there.
     return top * impedance(total, coil, _capacitor, _at(1044)), total
 
 
@@ -598,16 +726,22 @@ def _misfits(coil, spots):
     volts, total = _fit(coil)
     result = {}
     for resistance in _table:
+        # The dial reads 6 ohm in the first run, and the rest of the resistance
+        # carries over.
         ohms = resistance * _ohm + total - quantity("6 ohm")
         worst = exact(0)
         for number, seen in zip(_frequencies, _row(resistance), strict=True):
             if number in spots:
                 drive = volts / impedance(ohms, coil, _capacitor, _at(number))
+
+                # The largest the miss can be, over the smallest the measured
+                # current can be.
                 worst = max(worst, abs(drive - seen).most / seen.least)
         result[resistance] = worst
     return result
 
 
+# Every frequency of the table but the last.
 _BELOW_5400 = [number for number in _frequencies if number < 5400]
 
 
@@ -640,8 +774,11 @@ def the_lab_row_at_5400_hz_disagrees_with_the_circuit_in_the_runs_with_more_resi
     the last row of the table repeats its first. So this is not one misprint. The table is not
     trusted there, and the disagreement is stated and left in.
     """
+    # The 20 ohm and the 6 ohm runs, and the last row of the table.
     row_6, row_20 = _row(6), _row(20)
     last = _frequencies.index(5400)
+
+    # Predict that row alone, from the same fit.
     misses = _misfits(_coil, [5400])
     return (
         row_20[last] > row_6[last]
@@ -653,6 +790,7 @@ def the_lab_row_at_5400_hz_disagrees_with_the_circuit_in_the_runs_with_more_resi
 @theorem
 def a_coil_with_the_wrong_inductance_does_not_fit_the_lab_currents():
     """A coil 10% too big, 5% too small, or half as big, fails the 5% that the real one passes."""
+    # Each wrong coil misses some current of some run by more than 5%.
     return all(
         any(share > exact("0.05") for share in _misfits(_coil * factor, _BELOW_5400).values())
         for factor in (exact("1.1"), exact("0.95"), exact("1/2"))

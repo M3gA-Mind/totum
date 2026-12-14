@@ -18,6 +18,8 @@ _einstein = use("einstein_equations")
 _expansion = use("expansion")
 _orbits = use("orbits")
 _stars = use("stars")
+
+# The Sun's mass, where the measurements come from, and a year.
 _solar = _stars.solar_mass
 _EHT = "Event Horizon Telescope, ApJL 875, L1 (2019)"
 _PROBE = "Everitt et al., PRL 106, 221101 (2011)"
@@ -28,11 +30,13 @@ _mas = pi / 648000000
 
 def horizon(mass_, turn):
     """How far out the edge is. `turn` is the angular momentum divided by the mass."""
+    # The outer root of r^2 - 2 M r + a^2 = 0, the Delta of Kerr's metric.
     return mass_ + sqrt(mass_**2 - turn**2)
 
 
 def edge_area(mass_, turn):
     """The area of the edge."""
+    # 4 pi (r^2 + a^2), which is 8 pi M r at the edge.
     return 8 * pi * mass_ * horizon(mass_, turn)
 
 
@@ -70,6 +74,7 @@ def temperature(mass_):
 
 def entropy(mass_):
     """The disorder of a black hole: a quarter of its edge, in the smallest areas (Bekenstein)."""
+    # The Schwarzschild radius, and the Planck area, hbar G / c^3.
     radius = 2 * _gravity * mass_ / _c**2
     smallest = _hbar * _gravity / _c**3
     return _boltzmann * 4 * pi * radius**2 / (4 * smallest)
@@ -96,8 +101,13 @@ def small_changes_balance(mass_, turn):
 
     It is the first law of thermodynamics, with the pull k at the edge in place of temperature.
     """
+    # Mass and turning, as numbers that carry their own slopes.
     m, j = _calculus.variables(mass_, mass_ * turn, order=1)
+
+    # The area over 8 pi, as a function of both.
     area = m**2 + _calculus.root(m**4 - j**2)
+
+    # How the area grows with mass and with turning.
     by_mass, by_turn = (_calculus.derivative(area, i).value for i in (0, 1))
     pull, pace = edge_gravity(mass_, turn), drag_at_edge(mass_, turn)
     return agrees(pull * by_mass, 1) and agrees(pull * by_turn, -pace)
@@ -108,9 +118,12 @@ def circles_follow_from_the_curvature():
     """An orbit at 4 and one at 9, around a hole with turn 3/5. No force is left over, exactly."""
 
     def left_over(distance, root):
+        """The force left on a circle at this distance, the square of `root`."""
         turn = exact("3/5")
         pace = 1 / (exact(root) ** 3 + turn)
         paths = _einstein.Curvature(_einstein.kerr(1, turn), (0, distance, 0, 0)).paths[1]
+
+        # The outward part of the path equation, for a circle at this pace.
         return paths[0][0] + 2 * pace * paths[0][3] + pace**2 * paths[3][3]
 
     return left_over(4, 2) == 0 == left_over(9, 3) and agrees(
@@ -124,6 +137,7 @@ def inside_the_last_orbit_everything_falls():
     radii = [exact(x) for x in ("2", "4", "6", "8")]
 
     def is_last(distance, turn):
+        """Whether the energy of a circle is least at this distance."""
         return agrees(_calculus.slope(lambda r: orbit_energy(r, turn), distance), 0)
 
     return (
@@ -140,6 +154,7 @@ def inside_the_last_orbit_everything_falls():
 @theorem
 def falling_in_frees_more_than_fusion():
     """Gas that spirals in gives up 5.7% of its m c^2, and 42% at full turn. Fusion gives 0.7%."""
+    # Gas on the last orbit, at r, keeps sqrt(1 - 2 / (3 r)) of its m c^2.
     still, full = (1 - sqrt(1 - 2 / (3 * exact(r))) for r in (6, 1))
     four_protons = 4 * use("particles").proton.mass * _c**2
     fusion = _stars.fusion_energy() / four_protons
@@ -153,21 +168,26 @@ def falling_in_frees_more_than_fusion():
 @theorem
 def space_itself_is_dragged_round():
     """A thing dropped without any turn still goes round, and at the edge it keeps its pace."""
+    # A hole of mass 5 and turn 3, whose edge is at 9, and a place just outside.
     hole, turn = exact(5), exact(3)
     near = 9 + exact("1e-9")
     table = _einstein.kerr(hole, turn)(0, near, exact(0), 0)
+
+    # A thing with no turning of its own goes round at this pace.
     pace = -table[0][3] / table[3][3]
     return agrees(horizon(hole, turn), 9) and abs(pace - drag_at_edge(hole, turn)) < exact("1e-9")
 
 
 @theorem
 def the_laws_of_black_holes_are_those_of_heat():
+    """Small changes of two holes balance as in the first law of heat."""
     return small_changes_balance(exact(5), exact(3)) and small_changes_balance(exact(13), exact(5))
 
 
 @theorem
 def a_turning_hole_stores_energy():
     """Slowing it down at a fixed area frees up to 29% of its mass (Penrose; Christodoulou)."""
+    # The mass left once a hole at full turn is slowed, with its area kept.
     left = sqrt(edge_area(exact(1), exact(1)) / (16 * pi))
     return exact("0.292") < 1 - left < exact("0.293")
 
@@ -179,8 +199,11 @@ def the_first_collision_seen_obeyed_the_area_law():
     The edges grew even if the first two did not turn, when they are largest. If all that was
     sent out had been the most that the law allows, only 46 suns would be left.
     """
+    # Before, taken without turn, and after, with its turn in units of mass.
     before = [(exact("35.8"), 0), (exact("29.1"), 0)]
     after = (exact("62.0"), exact("0.67") * 62)
+
+    # The least mass with the area of the first two.
     least = sqrt(exact("35.8") ** 2 + exact("29.1") ** 2)
     return (
         edges_never_shrink(before, after)
@@ -214,9 +237,13 @@ def black_holes_fade_away():
     """
 
     def shining(mass_):
+        """The light of a black body as large as the edge, and as warm."""
         return _stars.brightness(_curved.schwarzschild_radius(_gravity * mass_), temperature(mass_))
 
+    # With a power that grows as 1 / M^2, it lasts M c^2 / (3 L).
     added = _solar * _c**2 / (3 * shining(_solar))
+
+    # A hole of 170 million tonnes.
     small = life_left(quantity("1.7e11 kg"))
     return (
         agrees(added / life_left(_solar), 1)
@@ -228,6 +255,7 @@ def black_holes_fade_away():
 @theorem
 def light_can_circle_at_one_and_a_half_radii():
     """At r = 3 M light goes round, which makes the dark disk look 27^(1/2) M wide."""
+    # Light on a circle at 3: its pace squared, from the metric.
     table = _einstein.Curvature(_einstein.kerr(1, 0), (0, 3, 0, 0))
     squared = -table.metric[0][0] / table.metric[3][3]
     return squared == exact("1/27") and (table.paths[1][0][0] + squared * table.paths[1][3][3] == 0)
@@ -243,8 +271,11 @@ def the_picture_of_m87_has_the_right_size():
     """
     mass_ = measured("6.2(11)e9", _EHT) * _solar  # The larger of the two errors.
     distance = measured("16.8(8)", _EHT) * _expansion.megaparsec
+
+    # The shadow is sqrt(27) G M / c^2 in radius, in millionths of an arcsecond.
     across = 2 * sqrt(27) * _gravity * mass_ / (_c**2 * distance) / _mas * 1000
     seen = measured("42(3)", _EHT)
+
     # What is measured carries three standard errors.
     return 37 < middle(across) < 39 and abs(middle(across - seen)) < across.error / 3
 
@@ -258,10 +289,16 @@ def gyroscopes_felt_the_earth_turn():
     """
     earth = _orbits.earth
     r = quantity("7027.4 km")  # Half the length of its orbit, from the press kit of the mission.
+
+    # How fast curved space tilts a gyroscope in orbit at r.
     tilt = sqrt(earth.pull / r**3) * 3 * earth.pull / (2 * _c**2 * r)
+
     # How hard the Earth is to turn is 0.3307 M R^2 (IERS Conventions 2010).
+    # The Earth turns 7.292115e-5 radians a second.
     spin = exact("0.3307") * earth.pull * earth.radius**2 * quantity("7.292115e-5 s^-1")
     star = cos(exact("16.84") * pi / 180)  # The guide star is this far from the equator.
+
+    # How fast the Earth's turning drags the gyroscope round.
     drag = spin / (2 * _c**2 * r**3) * star
     return (
         agrees(tilt * _year / _mas, measured("6601.8(183)", _PROBE))

@@ -10,6 +10,9 @@ equal to 1, and the formulas are then used in ordinary units.
 
 _calculus = use("calculus")
 _constants = use("constants")
+
+# alpha, the fine structure constant, about 1/137: how strongly light and
+# charges couple.
 _alpha = _constants.fine_structure
 _c, _hbar = _constants.speed_of_light, _constants.reduced_planck
 _dirac = use("dirac")
@@ -18,11 +21,17 @@ _matrices = use("matrices")
 _moments = use("magnetic_moments")
 _particles = use("particles")
 _electron, _muon, _tau = _particles.electron, _particles.muon, _particles.tau
+
+# The energy of an electron at rest, m c^2, and the 4 by 4 unit matrix that
+# Dirac's matrices act on.
 _rest = _electron.mass * _c**2
 _unit = _matrices.identity(4) * amplitude(1)
 
 # The strength as measured from the recoil of atoms, which does not rest on this theory.
 alpha_from_rubidium = 1 / measured("137.035999206(11)", "Morel et al., Nature 588, 61 (2020)")
+
+# How much the magnetism of the electron exceeds g = 2, as (g - 2) / 2, and the
+# same for the muon.
 measured_anomaly = measured("1.15965218059(13)e-3", "Fan et al., PRL 130, 071801 (2023)")
 muon_anomaly = measured("1.16592062(41)e-3", "CODATA 2022")
 
@@ -36,6 +45,7 @@ ANOMALY_TERMS = (
     exact("-1.912245764"),
     measured("5.891(61)", "Volkov 2024"),
 )
+
 # Other particles, which come and go as pairs, add a little more. The quarks and the weak force
 # are from Aoyama et al., PRD 97, 036001 (2018).
 _QUARKS = measured("1.6927(120)e-12", "Aoyama et al. 2018")
@@ -65,18 +75,23 @@ def strength_at(energy, quarks=_QUARK_PAIRS):
     cloud. Each charged lepton adds a logarithm. The part of the quarks, `quarks`, is measured
     at the mass of the Z boson, so the answer holds there.
     """
+    # Each lepton hides some charge: the logarithm of the energy over its rest
+    # energy, squared, less 5/3.
     leptons = sum(
         log((energy / (x.mass * _c**2)) ** 2) - exact("5/3") for x in (_electron, _muon, _tau)
     )
     return _alpha / (1 - _alpha / (3 * pi) * leptons - quarks)
 
 
+# The classical radius of the electron, alpha hbar / (m c), about 2.8 fm.
 _classical_radius = _alpha * _hbar / (_electron.mass * _c)
 thomson_area = 8 * pi / 3 * _classical_radius**2
 """How large an electron looks to soft light."""
 
 
 def _dot(a, b):
+    """The product of two four-vectors, with the signs of time and space from
+    `dirac`."""
     return sum(s * x * y for s, x, y in zip(_dirac.METRIC, a, b, strict=True))
 
 
@@ -92,10 +107,19 @@ def compton_diagrams(before, light, after, light_after, mass_):
     over spins at the start and summed at the end, and leaves out the factor e^4.
     """
     slash, gamma = _dirac.slash, _dirac.gamma
+
+    # The electron in between carries p + k, or p - k' in the other order. Each
+    # way is divided by how far that is from its mass: (p + k)^2 - m^2 = 2 p.k,
+    # and (p - k')^2 - m^2 = -2 p.k'.
     middle = slash(tuple(a + b for a, b in zip(before, light, strict=True))) + _unit * mass_
     other = slash(tuple(a - b for a, b in zip(before, light_after, strict=True))) + _unit * mass_
     first, second = 2 * _dot(before, light), -2 * _dot(before, light_after)
+
+    # The sums over the spins of the electron at the start and at the end.
     start, end = slash(before) + _unit * mass_, slash(after) + _unit * mass_
+
+    # Join the indices of the two photons, with the signs of the metric: that
+    # sums over the ways each photon can be polarized.
     total = exact(0)
     for j in range(4):
         for k in range(4):
@@ -111,8 +135,13 @@ def pair_diagram(first, second, out, out_other):
     One diagram, with masses left out, averaged and summed over spins, without the factor e^4.
     """
     slash, gamma = _dirac.slash, _dirac.gamma
+
+    # The photon in between carries the momentum of both.
     whole = tuple(a + b for a, b in zip(first, second, strict=True))
     total = exact(0)
+
+    # A trace for the electron and the positron, one for the muons, joined by
+    # the photon.
     for j in range(4):
         for k in range(4):
             left = (slash(second) @ gamma[j] @ slash(first) @ gamma[k]).trace.re
@@ -137,8 +166,11 @@ def muon_pair_area(energy):
 def positronium_rates():
     """How often the two forms of positronium decay: opposite spins into 2 photons, aligned
     spins into 3. Each includes the first correction."""
+    # The rest energy of the electron, as a rate.
     step = _rest / _hbar
     opposite = _alpha**5 / 2 * step * (1 - _alpha / pi * (5 - pi**2 / 4))
+
+    # Aligned spins need three photons, and so one more factor of alpha.
     aligned = 2 * (pi**2 - 9) / (9 * pi) * _alpha**6 * step
     return opposite, aligned * (1 - exact("10.286606") * _alpha / pi)
 
@@ -159,6 +191,7 @@ def the_magnetism_of_the_electron_matches_to_twelve_digits():
 
     Sixth-order pairs of muons, left out here, are below 10^-13.
     """
+    # Add what the quarks, the weak force, and pairs of muons and of taus add.
     found = electron_anomaly(alpha_from_rubidium) + _QUARKS + _WEAK
     found = found + sum(heavy_pair_shift(alpha_from_rubidium, x) for x in (_muon, _tau))
     return abs(found - measured_anomaly) < exact("1.5e-12")
@@ -178,6 +211,8 @@ def muons_feel_electron_pairs_more():
     With the third-order coefficient of 24.0505 (Aoyama et al. 2020), what is left of the
     measured value is about 7e-8, which is the work of the quarks.
     """
+    # The terms that pairs of electrons add for the muon, which is about 207
+    # times as heavy.
     ratio = _muon.mass / _electron.mass
     more = log(ratio) / 3 - exact("25/36") + pi**2 / (4 * ratio)
     x = _alpha / pi
@@ -190,10 +225,20 @@ def two_diagrams_give_the_formula_of_klein_and_nishina():
     """For light of energy m, at a right angle and at two others. Every number is exact."""
 
     def holds(energy, cosine, sine):
+        """Whether the two diagrams give Klein and Nishina for this energy, bent
+        by this angle."""
         mass_ = exact(1)
+
+        # The light keeps less energy after it bounces, the more so the more it
+        # is bent (Compton).
         after = energy / (1 + energy / mass_ * (1 - cosine))
+
+        # An electron at rest, and light along z. The light leaves in the plane
+        # of x and z.
         before, light = (mass_, *(exact(0),) * 3), (energy, exact(0), exact(0), energy)
         light_after = (after, after * sine, exact(0), after * cosine)
+
+        # What the electron carries away, which must still have the mass 1.
         left = tuple(a + b - c for a, b, c in zip(before, light, light_after, strict=True))
         squared = compton_diagrams(before, light, left, light_after, mass_)
         return _dot(left, left) == 1 and klein_nishina(squared, energy, after, cosine)
@@ -210,6 +255,10 @@ def one_diagram_gives_the_angles_of_muon_pairs():
     """The squared amplitude is 1 + cosine^2, which colliders see."""
 
     def holds(cosine, sine):
+        """Whether one diagram gives 1 + cosine^2 for muons that leave at this
+        angle."""
+        # An electron and a positron meet head on along z, each with energy 1.
+        # The muons leave back to back, at this angle to z.
         z, one = exact(0), exact(1)
         out, back = (one, sine, z, cosine), (one, -sine, z, -cosine)
         return pair_diagram((one, z, z, one), (one, z, z, -one), out, back) == 1 + cosine**2
@@ -225,12 +274,16 @@ def adding_up_every_angle_gives_the_whole_area():
     """
     average = _calculus.integral(lambda x: 1 + x * x, exact(-1), exact(1)) / 2
     area = muon_pair_area(quantity("10 GeV"))
+
+    # A barn, 1e-28 m^2, the unit of area for collisions.
     barn = quantity("1e-28 m^2")
     return agrees(average, exact("4/3")) and abs(area / barn - exact("0.868e-9")) < exact("1e-12")
 
 
 @theorem
 def the_thomson_area_matches_its_published_value():
+    """The area of Thomson, from alpha and the mass of the electron, matches
+    CODATA's."""
     return agrees(thomson_area, measured("6.6524587051(62)e-29 m^2", "CODATA 2022"))
 
 
@@ -245,6 +298,8 @@ def electricity_is_stronger_up_close():
 def positronium_lives_as_long_as_the_theory_says():
     """The two lives differ by a factor of over a thousand: 0.125 and 142 nanoseconds."""
     opposite, aligned = positronium_rates()
+
+    # The two rates as measured.
     seen = (
         measured("7990.9(17) us^-1", "Al-Ramadhan and Gidley, PRL 72, 1632 (1994)"),
         measured("7.0401(7) us^-1", "Asai et al., arXiv:0805.4672 (2008)"),
@@ -258,6 +313,8 @@ def positronium_lives_as_long_as_the_theory_says():
 def empty_space_would_break_down_at_a_quintillion_volts_per_metre():
     """Over the length in which the light of an electron's mass fits, it gives that mass."""
     field = breaking_field()
+
+    # The reduced Compton wavelength of the electron, hbar / (m c).
     length = _hbar / (_electron.mass * _c)
     return agrees(_constants.elementary_charge * field * length, _rest) and abs(
         field - quantity("1.323e18 V/m")
@@ -268,10 +325,14 @@ def empty_space_would_break_down_at_a_quintillion_volts_per_metre():
 def empty_space_pushes_mirrors_together():
     """At a micrometre apart it is about a millipascal: like sunlight's push 290 times over."""
     push = empty_space_pressure(quantity("1 um"))
+
+    # The intensity of sunlight at the Earth, 1361 watts per square metre.
     sunlight = _electromagnetism.light_pressure(quantity("1361 W m^-2"))
     return quantity("1.2 mPa") < push < quantity("1.4 mPa") and 280 < push / sunlight < 290
 
 
 @theorem
 def the_anomaly_is_the_one_in_magnetic_moments():
+    """The anomaly measured here agrees with the g of the electron in
+    `magnetic_moments`."""
     return agrees(_moments.electron_g / 2 - 1, measured_anomaly)

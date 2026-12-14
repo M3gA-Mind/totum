@@ -6,6 +6,9 @@ energy gap then protects them from every small disturbance (Bardeen, Cooper, and
 float.
 """
 
+# Constants of nature: Boltzmann's constant, the charge of a proton, how a
+# vacuum carries a magnetic field, and Planck's constant, with h-bar, Planck's
+# constant over 2 pi.
 _calculus = use("calculus")
 _constants = use("constants")
 _boltzmann, _e = _constants.boltzmann, _constants.elementary_charge
@@ -13,6 +16,8 @@ _magnetic = _constants.vacuum_permeability
 _hbar, _planck = _constants.reduced_planck, _constants.planck
 _electron = use("particles").electron
 _superposition = use("superposition")
+
+# Where the measured gaps below come from.
 _TABLE = "Schmueser, Superconductivity, https://doi.org/10.3204/PUBDB-2026-00742"
 
 flux_quantum = _planck / (2 * _e)
@@ -48,12 +53,19 @@ def warm_gap_sum(reach):
     """
 
     def part(x):
+        """tanh(x / 2) / x, written with the exponential that `calculus` can
+        bound.
+        """
         return (1 - 2 / (1 + _calculus.exponential(x))) / x
 
+    # From 0 to 1/100 the part lies between 0.499 and 0.5, so that piece is
+    # bounded by hand.
     start = exact("1/100")
     first = start * Quantity.bounded(exact("0.4995"), (0,) * 7, exact("0.0005"))
     steps = [
         start,
+        # Then integrate the rest in pieces that widen as the part changes more
+        # slowly.
         exact("1/30"),
         exact("1/10"),
         exact("1/3"),
@@ -80,6 +92,7 @@ def _weak_coupling(gap, critical_temperature):
 @law(when=_weak_coupling)
 def one_ratio_for_all(gap, critical_temperature):
     """The gap is 1.764 k T_c. Approximate: to 5%, if the attraction is weak."""
+    # The gap measured in units of k T_c, against the 1.764 found above.
     ratio = gap / (_boltzmann * critical_temperature)
     return abs(ratio / gap_ratio - 1) < exact("0.05")
 
@@ -98,6 +111,8 @@ _RATIOS = {
 
 def gap_of(strength, top_energy):
     """The gap for an attraction of this strength between electrons within `top_energy`."""
+    # This is top_energy / sinh(1 / strength), the answer to the sum at zero
+    # temperature.
     return 2 * top_energy / (exp(1 / strength) - exp(-1 / strength))
 
 
@@ -120,6 +135,7 @@ def two_junction_current(flux):
     return abs(cos(pi * flux / flux_quantum))
 
 
+# The imaginary unit, i, as an amplitude.
 _i = amplitude(0, 1)
 
 
@@ -134,6 +150,9 @@ def five_metals_share_the_ratio():
     """Measured for tin, indium, thallium, tantalum, and niobium."""
     temperature = quantity("5 K")  # It cancels out.
     metals = {name: exact(x) for name, x in _RATIOS.items()}
+
+    # The gaps of the weakly coupled metals must fit the law; those of mercury
+    # and lead are outside its range, so the law must refuse them.
     good = [x * _boltzmann * temperature for x in metals.values() if x < 2]
     strong = [x * _boltzmann * temperature for x in metals.values() if x >= 2]
     return (
@@ -149,8 +168,13 @@ def even_a_faint_attraction_makes_a_gap():
 
     Halving the strength from 0.2 makes the gap 148 times smaller, yet it never reaches zero.
     """
+    # The energy below which electrons attract: about that of the shaking of the
+    # atoms.
     top = quantity("0.03 eV")
     strong, weak = gap_of(exact("0.2"), top), gap_of(exact("0.1"), top)
+
+    # At zero temperature, the sum of the pairs up to `top` must be one over the
+    # strength.
     reach = top / strong
     return (
         148 < strong / weak < 149
@@ -165,11 +189,15 @@ def a_magnet_floats_because_the_field_stays_out():
     depth = field_depth(quantity("2.5e28 m^-3"))
 
     def field(x):
+        """A field of 0.01 T at the surface, fading with the London depth below
+        it.
+        """
         return quantity("0.01 T") * _calculus.exponential(-x / depth)
 
     return (
         quantity("23 nm") < depth < quantity("25 nm")
         and fields_stay_outside(field, quantity("10 nm"), depth)
+        # A field that fades at twice the depth does not obey the law.
         and not fields_stay_outside(field, quantity("10 nm"), 2 * depth)
     )
 
@@ -177,6 +205,9 @@ def a_magnet_floats_because_the_field_stays_out():
 @theorem
 def flux_comes_in_steps():
     """CODATA 2022 lists 2.067833848e-15 Wb. The state must return to itself after one turn."""
+    # A pair of charge 2e going once around a ring with one flux quantum gains a
+    # whole turn of phase. A single electron would gain only half a turn, and
+    # its state would change sign.
     turn = phase(2 * _e * flux_quantum / _hbar)
     half = phase(_e * flux_quantum / _hbar)
     listed = quantity("2.067833848e-15 V s")
@@ -197,6 +228,8 @@ def volts_can_be_counted():
 @theorem
 def a_current_flows_without_any_voltage():
     """It follows the sine of the phase between the two sides (Josephson, 1962)."""
+    # Half the chance on each side, with the second side turned by each angle
+    # against the first.
     coupling, share = quantity("1e-6 eV"), 1 / sqrt(2)
     angles = [exact(x) for x in ("0", "1/2", "1", "2")]
     return all(
@@ -217,10 +250,19 @@ def two_junctions_measure_tiny_fields():
     """
 
     def both(flux, start):
+        """The current of both junctions, as a share of the most, for this phase
+        of the first.
+        """
         return (sin(start) + sin(start + 2 * pi * flux / flux_quantum)) / 2
 
     def holds(flux):
+        """Whether the formula gives the largest current for this flux, checked
+        three ways.
+        """
         largest, turn = two_junction_current(flux), 2 * pi * flux / flux_quantum
+
+        # Sixteen phases around the circle, nudged so that none falls just on
+        # the best one.
         starts = [pi * k / 8 + exact("1/100") for k in range(16)]
         return (
             agrees(largest**2, _superposition.chance([amplitude(1) / 2, phase(turn) / 2]))
@@ -241,6 +283,8 @@ def heavier_atoms_lower_the_temperature():
 
     Mercury with an average mass of 199.5 turns at 4.185 K, and with 203.4 at 4.146 K (Kittel).
     """
+    # If T_c goes as mass to the power -p, then p is the log of the ratio of T_c
+    # over that of mass.
     power = log(exact("4.185") / exact("4.146")) / log(exact("203.4") / exact("199.5"))
     return abs(power - exact("0.5")) < exact("0.03")
 
@@ -248,5 +292,7 @@ def heavier_atoms_lower_the_temperature():
 @theorem
 def two_quantum_effects_give_the_kilogram():
     """Volts from junctions and ohms from the quantum Hall effect measure h and e together."""
+    # The quantum Hall effect gives the resistance h / e^2, the von Klitzing
+    # constant.
     hall = _planck / _e**2
     return agrees(4 / (josephson_constant**2 * hall), _planck)

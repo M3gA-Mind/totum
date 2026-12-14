@@ -44,8 +44,14 @@ def gravity(strength):
     """The pull between two bodies, for a gravitational constant of `strength`."""
 
     def pull(one, other):
+        """The force on `one` from `other`: towards it, and weaker as the
+        distance squared.
+        """
         away = [b - a for a, b in zip(one.place, other.place, strict=True)]
         distance = sqrt(sum(x**2 for x in away))
+
+        # Over the distance cubed, since `away` is itself as long as the
+        # distance.
         size = strength * one.mass * other.mass / distance**3
         return [size * x for x in away]
 
@@ -56,8 +62,13 @@ def spring(stiffness, length):
     """A spring between two bodies that pulls when it is stretched beyond `length`."""
 
     def pull(one, other):
+        """The force on `one` from `other`: stiffness times how far the spring
+        is stretched.
+        """
         away = [b - a for a, b in zip(one.place, other.place, strict=True)]
         distance = sqrt(sum(x**2 for x in away))
+
+        # Stretched, it pulls the two together; squeezed, it pushes them apart.
         size = stiffness * (distance - length) / distance
         return [size * x for x in away]
 
@@ -66,12 +77,16 @@ def spring(stiffness, length):
 
 def _accelerations(bodies, push):
     """Add up the pushes on each body. Each pair is worked out once (Newton's third law)."""
+    # The first of each pair gets the force, and the second the force turned
+    # around.
     totals = [[None] * len(one.place) for one in bodies]
     for i, one in enumerate(bodies):
         for j in range(i + 1, len(bodies)):
             for k, force in enumerate(push(one, bodies[j])):
                 totals[i][k] = force if totals[i][k] is None else totals[i][k] + force
                 totals[j][k] = -force if totals[j][k] is None else totals[j][k] - force
+
+    # Newton's second law: each speeds up by its force over its mass.
     return [
         [force / one.mass for force in total] for one, total in zip(bodies, totals, strict=True)
     ]
@@ -79,10 +94,13 @@ def _accelerations(bodies, push):
 
 def _one_step(bodies, rates, push, step):
     """Change the speeds for half a step, then the places, then the speeds again."""
+    # Half a step of speeding up, at the accelerations of the old places.
     halfway = [
         [v + a * step / 2 for v, a in zip(one.velocity, rate, strict=True)]
         for one, rate in zip(bodies, rates, strict=True)
     ]
+
+    # A whole step of moving, at those halfway velocities.
     moved = [
         [x + v * step for x, v in zip(one.place, half, strict=True)]
         for one, half in zip(bodies, halfway, strict=True)
@@ -91,6 +109,8 @@ def _one_step(bodies, rates, push, step):
         thing("body", mass=one.mass, place=tuple(place), velocity=tuple(half))
         for one, place, half in zip(bodies, moved, halfway, strict=True)
     ]
+
+    # The pushes at the new places, then the other half step of speeding up.
     rates = _accelerations(bodies, push)
     bodies = [
         thing(
@@ -115,6 +135,9 @@ def follow(bodies, push, step):
         raise ChemError("it takes two bodies to interact")
     bodies = _rounded(bodies)
     rates = _accelerations(bodies, push)
+
+    # The accelerations at the end of one step serve as those at the start of
+    # the next.
     while True:
         bodies, rates = _one_step(bodies, rates, push, step)
         yield bodies
@@ -132,6 +155,8 @@ def follow_closely(bodies, push, pace):
     rates = _accelerations(bodies, push)
     while True:
         step = pace(bodies)
+
+        # A step of no time, or less, would never get anywhere.
         if not step > 0 * step:
             raise ChemError(f"a step has to take some time, not {step}")
         bodies, rates = _one_step(bodies, rates, push, step)
@@ -151,8 +176,11 @@ def _state(bodies, push, step, steps):
     return next(path)
 
 
+# A metre, and no speed.
 _metre, _still = quantity("1 m"), quantity("0 m/s")
 _G = quantity("1 m^3 kg^-1 s^-2")  # Strong enough for small things to circle in seconds.
+
+# Three bodies in a plane, each with a mass, a place (x, y), and a velocity.
 _three = [
     body(quantity(m), [quantity(x), quantity(y)], [quantity(u), quantity(v)])
     for m, x, y, u, v in (
@@ -169,6 +197,7 @@ def three_bodies_keep_their_momentum():
     after = _state(_three, gravity(_G), quantity("10 ms"), 200)
 
     def along(bodies, way):
+        """The mass and the speed of each body along one direction."""
         return [(one.mass, one.velocity[way]) for one in bodies]
 
     return all(
@@ -183,6 +212,9 @@ def the_way_back_leads_to_the_start():
     after = _state(_three, push, step, 100)
     turned = [body(b.mass, b.place, [-v for v in b.velocity]) for b in after]
     back = _state(turned, push, step, 100)
+
+    # The steps undo each other, so the bodies end where they began, but for
+    # rounding.
     return all(
         abs(x - y) < quantity("1e-25 m")
         for a, b in zip(_three, back, strict=True)
@@ -196,6 +228,9 @@ def smaller_steps_are_four_times_better_when_halved():
     push = gravity(_G)
 
     def energy(bodies):
+        """All the energy: of motion, less G m m / r for each pair, which
+        gravity stores.
+        """
         stored = sum(
             _G
             * a.mass
@@ -207,6 +242,9 @@ def smaller_steps_are_four_times_better_when_halved():
         return energy_of_motion(bodies) - stored
 
     start = energy(_three)
+
+    # Follow them for one second, in 50 steps and in 100, and see how far the
+    # energy drifts.
     coarse, fine = (
         abs(energy(_state(_three, push, quantity("1 s") / n, n)) - start) for n in (50, 100)
     )
@@ -215,6 +253,7 @@ def smaller_steps_are_four_times_better_when_halved():
 
 @theorem
 def it_takes_two():
+    """One body alone has nothing to push on it, so following it is refused."""
     try:
         next(follow(_three[:1], gravity(_G), quantity("1 s")))
     except ChemError:

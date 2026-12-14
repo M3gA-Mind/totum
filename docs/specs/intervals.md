@@ -12,6 +12,7 @@ u = unknown("u")
 
 @theorem
 def a_cube_does_not_fall():
+    """u^3 is no lower at 2 than at 0, as its slope 3 u^2 is not below 0."""
     return increases(u**3, by=u, start=0, end=2)
 ```
 
@@ -45,6 +46,7 @@ u, a, b = unknown("u"), unknown("a"), unknown("b")
 
 @theorem
 def a_cube_changes_between_the_slopes_at_its_ends():
+    """From a to b, u^3 rises by 3 a^2 to 3 b^2 for each unit of u."""
     with given(a >= 0, b >= a):
         return all(mean_value(u**3, by=u, start=a, end=b, lower=3 * a**2, upper=3 * b**2))
 ```
@@ -70,6 +72,7 @@ u, b = unknown("u"), unknown("b")
 
 @theorem
 def a_quartic_stays_near_its_taylor_polynomial():
+    """u^4 at b is within 24 b b^3 / 3! of its Taylor polynomial at 0."""
     with given(b >= 0):
         return all(taylor_bound(u**4, by=u, at=0, end=b, order=2, bound=24 * b))
 ```
@@ -110,6 +113,7 @@ u, a, b = unknown("u"), unknown("a"), unknown("b")
 
 @theorem
 def the_sine_does_not_move_faster_than_its_angle():
+    """The sine changes by no more than its angle, as |cos| <= 1."""
     with given(b >= a):
         return show(all(mean_value(sin(u), by=u, start=a, end=b, lower=-1, upper=1)))
 ```
@@ -127,7 +131,9 @@ u, a, b = unknown("u"), unknown("a"), unknown("b")
 
 @theorem
 def one_over_u_does_not_rise():
+    """Above zero, 1 / u falls by at most 1 / a^2 for each unit of u."""
     with given(a > 0, b >= a):
+        # Only to write 1 / u: u is between the ends, so it is not zero.
         with given(u >= a, u <= b):
             f = 1 / u
         return show(all(mean_value(f, by=u, start=a, end=b, lower=-1 / a**2, upper=0)))
@@ -166,13 +172,16 @@ u, a, b = unknown("u"), unknown("a"), unknown("b")
 
 @theorem
 def e_is_above_its_taylor_polynomial_of_the_second_degree():
+    """For b at least 0, e^b is at least 1 + b + b^2 / 2."""
     with given(b >= 0):
         return show(increases(exp(u) - 1 - u - u**2 / 2, by=u, start=0, end=b))
 
 
 @theorem
 def a_log_is_below_its_tangent_at_b():
+    """Beyond b, the log stays below the straight line that touches it at b."""
     with given(b > 0, a >= b):
+        # How far the tangent is above the log, for u between the ends.
         with given(u >= b, u <= a):
             f = log(b) + u / b - 1 - log(u)
         return show(increases(f, by=u, start=b, end=a))

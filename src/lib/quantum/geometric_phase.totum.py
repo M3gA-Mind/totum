@@ -22,6 +22,8 @@ def facing(tilt, around):
 
     Both are shares of a whole turn, so the state is exact.
     """
+    # A spin that leans by an angle has cos and sin of half that angle: a spin
+    # one half turns at half speed.
     lean = turn(tilt * _half)
     return {"up": lean.re, "down": lean.im * turn(around)}
 
@@ -33,6 +35,8 @@ def loop_amplitude(states):
     falls below 1, as some of each state is lost.
     """
     total = turn(0)
+
+    # The last state is joined back to the first, to close the loop.
     for one, other in _pairwise([*states, states[0]]):
         total = total * _superposition.overlap(one, other)
     return total
@@ -42,6 +46,9 @@ def _angle(x):
     """The phase of an amplitude, from 0 up to half a turn, which is where its i part is above 0."""
     if not x.im > 0:
         raise ChemError("this phase is not between 0 and half a turn")
+
+    # arctan(re / im) is measured from the i axis, so a quarter turn less it is
+    # the phase.
     return pi / 2 - _calculus.arctangent(x.re / x.im)
 
 
@@ -61,17 +68,25 @@ def _turn_the_field_around(tilt):
 
     The energy turns the phase as well, by the same amount both ways, so the gap is the loop's.
     """
+    # The field goes 20 times around, each time in 1000 steps, and leans by
+    # `tilt` of a turn.
     slow, steps = 20, len(_places) // 2
     step = middle(2 * pi * slow / steps)
     lean = 2 * pi * tilt
     c, s = middle(cos(step / 2)), middle(sin(step / 2))
     z, flat = middle(cos(lean)), middle(sin(lean))
+
+    # The spin starts along the field, as the real and i parts of its up and
+    # down amplitudes.
     start = (middle(cos(lean / 2)), exact(0), middle(sin(lean / 2)), exact(0))
 
     def led(way):
+        """The overlap of the spin, led around once in this direction (1 or -1),
+        with its start."""
         ar, ai, br, bi = start
         for k in range(steps):
             x, y = (flat * part for part in _places[way * (2 * k + 1) % (2 * steps)])
+
             # The spin turns around the field by a small angle: cos - i sin (n . sigma).
             ar, ai, br, bi = (
                 middle(value)
@@ -84,9 +99,13 @@ def _turn_the_field_around(tilt):
             )
         return amplitude(start[0] * ar + start[2] * br, start[0] * ai + start[2] * bi)
 
+    # The phase from energy cancels between the two ways; half the gap is the
+    # loop's own.
     return _angle(led(1).conjugate * led(-1)) / 2
 
 
+# The formula is compared with leading the spin for three cones, and may be off
+# by 0.005.
 @reduction(
     of=_turn_the_field_around,
     when=_narrow,
@@ -103,6 +122,8 @@ def phase_of_a_round_trip(tilt):
 
 def potential(flux, x, y):
     """The vector potential around a long thin coil along z, which holds all the field inside."""
+    # The flux is spread evenly around each circle, and thins as 1 over the
+    # distance.
     size = flux / (2 * pi) / (x * x + y * y)
     return -y * size, x * size
 
@@ -113,9 +134,13 @@ def way_sum(corners, flux):
         raise ChemError("a closed way needs at least two corners")
 
     def along(one, other):
+        """The potential added up along the straight side from `one` to
+        `other`."""
         dx, dy = other[0] - one[0], other[1] - one[1]
 
         def slope(t):
+            """The part of the potential along the side, at a share t of the
+            way."""
             a_x, a_y = potential(flux, one[0] + dx * t, one[1] + dy * t)
             return a_x * dx + a_y * dy
 
@@ -178,6 +203,9 @@ def a_flat_circle_reverses_the_sign():
 def many_small_steps_come_close_to_a_smooth_loop():
     """The overlaps around a cone give the same phase as the field that is led around it."""
     steps, tilt = 120, exact("1/12")
+
+    # Each small step turns the phase by the same amount, so one step is enough
+    # to find it.
     each = _superposition.overlap(facing(tilt, 0), facing(tilt, exact(1) / steps))
     found = steps * _calculus.arctangent(each.im / each.re)
     return abs(found - phase_of_a_round_trip(tilt)) < exact("0.001")
@@ -189,6 +217,7 @@ def a_wide_cone_needs_more_care():
     return not phase_of_a_round_trip.applies(1 / 6) and not phase_of_a_round_trip.applies(0)
 
 
+# A flux of one volt second, and a square of side 2 around the coil.
 _flux = quantity("1 V s")
 _square = [(exact(x), exact(y)) for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
 
@@ -198,6 +227,8 @@ def there_is_no_field_where_the_charge_goes():
     """The potential is not zero there, but nothing turns in it, so there is no force."""
 
     def field(at):
+        """The magnetic field along z at this place: how much the potential
+        turns there."""
         x, y = _calculus.variables(*at)
         a_x, a_y = potential(exact(1), x, y)
         return _calculus.derivative(a_y, 0).value - _calculus.derivative(a_x, 1).value
@@ -224,6 +255,8 @@ def any_way_around_the_coil_gives_the_same():
 @theorem
 def the_flux_step_of_a_superconductor_turns_bright_to_dark():
     """It is h / 2e, as charges pair up there. For one electron that is half a turn."""
+    # A step of flux h / 2e gives one electron half a turn, so bright stripes
+    # turn dark; two steps give a whole turn, and nothing changes.
     charge_ = _constants.elementary_charge
     one, two = (phase(hidden_phase(charge_, n * _metals.flux_quantum)) for n in (1, 2))
     return agrees(one.re, -1) and agrees(two.re, 1)

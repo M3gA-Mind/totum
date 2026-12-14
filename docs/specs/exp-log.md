@@ -9,22 +9,26 @@ x, y = unknown("x"), unknown("y")
 
 @theorem
 def e_to_a_power_is_above_zero_and_above_one_more_than_the_power():
+    """e^x is above zero, and at least 1 + x, for every x."""
     return show(exp(x) > 0) and show(exp(x) >= 1 + x)
 
 
 @theorem
 def e_to_a_sum_is_a_product():
+    """e^(x + y) is e^x times e^y."""
     return show(exp(x + y) == exp(x) * exp(y))
 
 
 @theorem
 def a_log_is_below_the_number_less_one():
+    """For x above zero, log x is at most x - 1."""
     with given(x > 0):
         return show(log(x) <= x - 1)
 
 
 @theorem
 def a_power_that_is_larger_gives_a_larger_e():
+    """A larger power of e is a larger number."""
     with given(x > y):
         return show(exp(x) > exp(y))
 ```
@@ -64,18 +68,21 @@ x, y, k, t = unknown("x"), unknown("y"), unknown("k"), unknown("t")
 
 @theorem
 def what_decays_is_never_more_than_there_was():
+    """What decays as e^(-k t) never grows past where it started."""
     with given(k > 0, t >= 0):
         return show(exp(-k * t) <= 1)
 
 
 @theorem
 def a_power_that_is_larger_by_what_follows_gives_a_larger_e():
+    """If y is at least x + 1, e^y is larger than e^x."""
     with given(x + 1 <= y):
         return show(exp(x) < exp(y))
 
 
 @theorem
 def the_log_of_a_product_is_the_sum_of_the_logs():
+    """log(x y) is log x + log y, and log(x^2) is 2 log x."""
     with given(x > 0, y > 0):
         return show(log(x * y) == log(x) + log(y)) and show(log(x**2) == 2 * log(x))
 ```
@@ -119,13 +126,16 @@ k, n, x = unknown("k"), unknown("n"), unknown("x")
 
 @theorem
 def half_is_left_after_a_half_life_whatever_the_rate():
+    """At any rate of decay k, half of n is left after log(2) / k."""
     with given(k > 0):
+        # The time in which e^(-k t) halves.
         half_life = exact_log(2) / k
         return show(half_life > 0) and show(n * exp(-k * half_life) == n / 2)
 
 
 @theorem
 def an_eighth_is_left_after_three_half_lives():
+    """After three half-lives, an eighth is left."""
     with given(k > 0):
         half_life = exact_log(2) / k
         return show(n * exp(-k * 3 * half_life) == n / 8)
@@ -133,13 +143,17 @@ def an_eighth_is_left_after_three_half_lives():
 
 @theorem
 def ten_times_less_acid_is_one_more_on_the_scale_of_pH():
+    """pH is -log10 of the acid, so a tenth as much adds one."""
     with given(x > 0):
         return show(-log(x / 10) / exact_log(10) == -log(x) / exact_log(10) + 1)
 
 
 @theorem
 def the_log_of_two_is_between_a_half_and_five_sixths():
+    """log 2 is between 1/2 and 5/6, shown by hand, as it has no digits."""
+    # log 2 is log 4/3 + log 3/2, and each log is at most its number less one.
     split = exact_log(2) == exact_log(4 / 3) + exact_log(3 / 2)
+    # e^(-log 2), which is 1/2, is at least 1 - log 2.
     low = exp(-exact_log(2)) >= 1 - exact_log(2)
     return show(exact_log(2) <= 5 / 6, using=[split]) and show(exact_log(2) >= 1 / 2, using=[low])
 ```
@@ -176,11 +190,13 @@ x = unknown("x")
 
 @theorem
 def e_to_a_power_times_e_to_the_opposite_power_is_one():
+    """e^x times e^(-x) is 1."""
     return show(exp(x) * exp(-x) == 1)
 
 
 @theorem
 def e_to_the_opposite_power_is_one_over_it():
+    """e^(-x) is 1 / e^x."""
     return show(exp(-x) == 1 / exp(x))
 ```
 
@@ -200,6 +216,7 @@ p = unknown("p")
 
 @theorem
 def a_growing_p_has_a_growing_log_and_e():
+    """As p grows from above zero, log p and e^(-1/p) never fall."""
     with given(p > 0):
         return lasts(
             [(p, 1)], always=[], never_falls=[log(p) >= 0, exp(-1 / p) >= 0], throughout=[p > 0]
@@ -218,15 +235,20 @@ u, x, y = unknown("u"), unknown("x"), unknown("y")
 
 @theorem
 def a_log_is_above_one_less_one_over_the_number():
+    """For x at least 1, log x is at least 1 - 1 / x."""
     with given(x >= 1):
         with given(u >= 1, u <= x):
+            # Only to write 1 / u, where u is between the ends.
             f = log(u) - 1 + 1 / u
         return show(increases(f, by=u, start=1, end=x))
 
 
 @theorem
 def e_is_convex():
+    """e at the middle of x and y is at most the mean of e^x and e^y."""
     with given(y >= x):
+        # How far the mean of e^x and e^u is above e at their middle.
+        # It is 0 where u = x.
         f = (exp(x) + exp(u)) / 2 - exp((x + u) / 2)
         return show(increases(f, by=u, start=x, end=y))
 ```

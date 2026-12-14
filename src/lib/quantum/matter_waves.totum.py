@@ -32,6 +32,8 @@ def path_amplitude(length, wavelength_):
 
 
 def _widen(x, error):
+    """The same quantity, with the largest value of `error` added to its
+    bound."""
     return Quantity.bounded(x.value, x.dimension, x.error + error.most)
 
 
@@ -48,12 +50,16 @@ def opening_amplitude(centre, width, spot, distance, wavelength_, strips=40):
     slope of a path. The midpoint rule is then off by at most that times (strip width)^2 / 24,
     which is added to the error.
     """
+    # Cut the opening into strips, and start at the middle of the first one.
     strip = width / strips
     start = centre - width / 2 + strip / 2
     total = sum(
         path_amplitude(sqrt(distance**2 + (spot - start - i * strip) ** 2) - distance, wavelength_)
         for i in range(strips)
     )
+
+    # The bound on the error of the midpoint rule, as the docstring above
+    # explains.
     k = 2 * pi / wavelength_
     slope = (abs(spot - centre) + width / 2) / distance
     missed = ((k * slope) ** 2 + k / distance) * strip**2 / 24
@@ -84,18 +90,22 @@ _electron = _particles.electron
 @theorem
 def electrons_at_600_electronvolts_have_a_wavelength_of_50_picometres():
     """Bach et al. (New J. Phys. 15, 033018, 2013) give 50.07 +- 0.13 pm for their beam."""
+    # Electrons given 600 electronvolts of energy of motion, as in that beam.
     found = wavelength_at_energy(_electron.mass, quantity("600 eV"))
     return abs(found - quantity("50.07 pm")) < quantity("0.13 pm")
 
 
 @theorem
 def everyday_things_have_no_visible_wavelength():
+    """A 100 g ball at 10 m/s has a wavelength below 1e-30 m, far too small to
+    see."""
     return wavelength(quantity("0.1 kg") * quantity("10 m/s")) < quantity("1e-30 m")
 
 
 @theorem
 def half_a_wavelength_of_difference_cancels():
     """This is where `superposition` takes over: two paths, one amplitude each."""
+    # Any wavelength will do: 50 pm, about that of the electrons above.
     size = quantity("50 pm")
     paths = [path_amplitude(0 * size, size), path_amplitude(size / 2, size)]
     return _superposition.amplitudes_add(0, paths)
@@ -104,6 +114,9 @@ def half_a_wavelength_of_difference_cancels():
 @theorem
 def one_opening_is_dark_where_its_paths_cancel():
     """A single slit has its first dark line where its edges differ by a whole wavelength."""
+    # Electrons of 50 pm through a slit 62 nm wide, onto a screen 1 m away. The
+    # first dark line lies where the two edges of the slit differ in length by
+    # one wavelength.
     size, width, distance = quantity("50 pm"), quantity("62 nm"), quantity("1 m")
     dark = distance * size / width
     centre = 0 * width
@@ -114,18 +127,24 @@ def one_opening_is_dark_where_its_paths_cancel():
 
 @theorem
 def an_electron_in_an_atom_cannot_sit_still():
+    """An electron held within 50 pm, as in an atom, cannot have a speed as
+    sharp as 1 km/s."""
     atom, slow = quantity("50 pm"), _electron.mass * quantity("1 km/s")
     return not uncertainty(atom, slow)
 
 
 @theorem
 def a_free_electron_spreads_within_femtoseconds():
+    """A packet for an electron, 0.1 nm wide, is more than 5 times as wide after
+    a femtosecond."""
     start = quantity("0.1 nm")
     return spread_after(start, _electron.mass, quantity("1 fs")) > 5 * start
 
 
 @theorem
 def the_wavelength_undoes_the_momentum():
+    """A momentum turned into a wavelength and back is the same momentum, and
+    not twice it."""
     push = quantity("1e-24 kg m/s")
     return de_broglie(wavelength(push), push) and not de_broglie(wavelength(push), 2 * push)
 
@@ -137,6 +156,9 @@ def halfway_to_the_dark_line_an_opening_gives_four_over_pi_squared():
     Finer strips must agree with coarser ones, within the error that each one states.
     """
     size, width, distance = quantity("50 pm"), quantity("62 nm"), quantity("1 m")
+
+    # An opening centred 10 nm off the axis, and a spot halfway from its middle
+    # to its first dark line.
     place = (quantity("10 nm"), width, quantity("10 nm") + distance * size / (2 * width))
     coarse = opening_amplitude(*place, distance, size)
     fine = opening_amplitude(*place, distance, size, strips=160)
@@ -151,6 +173,9 @@ def halfway_to_the_dark_line_an_opening_gives_four_over_pi_squared():
 def the_smoothest_packet_just_meets_the_limit():
     """After a long time it is as wide as its spread in speed has carried it."""
     start, time = quantity("0.1 nm"), quantity("1 ns")
+
+    # The least spread in momentum that the limit allows for this width, and how
+    # far a spread in speed that size carries the packet in this time.
     push = _constants.reduced_planck / (2 * start)
     carried = push / _electron.mass * time
     return (

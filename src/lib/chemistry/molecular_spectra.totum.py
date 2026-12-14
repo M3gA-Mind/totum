@@ -14,15 +14,25 @@ table states none. Not covered here: Raman line strengths, band intensities, col
 absorption of dissolved substances (Beer-Lambert, which a formula alone cannot test).
 """
 
+# Other programs of the library that this one builds on.
 _angular = use("angular_momentum")
 _constants = use("constants")
 _isotopes = use("isotopes")
 _moments = use("magnetic_moments")
 _simulation = use("simulation")
 _statistical = use("statistical_mechanics")
+
+# Planck's constant h, the speed of light c, and Boltzmann's constant k, from
+# `constants`. A wavenumber times h c is an energy; k T is the thermal energy at
+# a temperature T.
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
+
+# One wave per centimetre, the unit in which spectroscopists give line
+# positions.
 _per_cm = quantity("1 cm^-1")
 
+# Where the measured constants below come from, one name for each molecule's
+# table.
 _CO = "Huber and Herzberg (1979), https://webbook.nist.gov/cgi/cbook.cgi?ID=C630080&Mask=1000"
 _CO_NIST = (
     "NIST Diatomic Spectral Database, 12C16O, H0, read in the archived copy of 2022 of "
@@ -37,13 +47,20 @@ co_anharmonic = measured("13.28831(1) cm^-1", _CO)
 co_turn = measured("1.93128087(1) cm^-1", _CO)
 co_turn_loss = measured("0.01750441(1) cm^-1", _CO)
 co_stretch = measured("6.12147(1)e-6 cm^-1", _CO)
+
 # The next term of the turning, H (J (J + 1))^3, which the law leaves out.
 _co_next = measured("0.17178(11) Hz", _CO_NIST) / _c
+
+# Hydrogen chloride: its bond length, then its swing and turn constants as for
+# CO.
 hcl_length = measured("1.27455(1)e-10 m", _HCL)
 hcl_swing = measured("2990.946(1) cm^-1", _HCL)
 hcl_anharmonic = measured("52.8186(1) cm^-1", _HCL)
 hcl_turn = measured("10.59341(1) cm^-1", _HCL)
 hcl_turn_loss = measured("0.30718(1) cm^-1", _HCL)
+
+# Deuterium chloride: the same bond with a heavier hydrogen, to test the isotope
+# shift.
 dcl_swing = measured("2145.163(1) cm^-1", _DCL)
 dcl_turn = measured("5.448794(1) cm^-1", _DCL)
 
@@ -92,6 +109,8 @@ _HYDROGEN, _DEUTERIUM, _CHLORINE = (H, 1), (H, 2), (Cl, 35)
 def _above_zero(**values):
     """Refuse a mass, a constant, or a frequency that is zero or less, and say which."""
     for name, value in values.items():
+        # Compare with a zero of the same unit, so that quantities with units
+        # can be checked too.
         if not value > 0 * value:
             raise ChemError(f"the {name} must be above zero: it is {value}")
 
@@ -116,6 +135,9 @@ def reduced_mass(first, second):
 def length_from_constant(mu, constant):
     """The bond length that a rotational constant says."""
     _above_zero(mass=mu, constant=constant)
+
+    # B = h / (8 pi^2 c I) with the moment of inertia I = mu r^2, solved for the
+    # length r.
     return sqrt(_h / (8 * pi**2 * _c * mu * constant))
 
 
@@ -152,7 +174,13 @@ def _resolved(line, constant, stretch, j):
     """
     if not isinstance(j, int) or isinstance(j, bool) or j < 0 or not constant > 0 * constant:
         return False
+
+    # The middles of B and D are enough for a range, which only has to say yes
+    # or no.
     b, d = _simulation.middle(constant), _simulation.middle(stretch)
+
+    # How much the next term moves the line from J to J + 1, with D^2 / B in
+    # place of H.
     next_term = d**2 / b * (((j + 1) * (j + 2)) ** 3 - (j * (j + 1)) ** 3)
     return next_term * 10**6 < abs(rotation_line(b, d, j))
 
@@ -172,6 +200,10 @@ def rotation_lines_are_two_b_apart(line, constant, stretch, j):
 def band_lines(origin, turn_up, turn_low, j):
     """R(J) and P(J + 1) in a swing-and-turn band: the swing from v = 0 to 1 with a turn from J."""
     _whole_turn(j)
+
+    # B' (upper level) + B'' (lower level) spreads the lines; their difference
+    # bends the branches toward each other, since a swinging bond is longer and
+    # turns more slowly.
     up = turn_up + turn_low
     gap = turn_up - turn_low
     return origin + up * (j + 1) + gap * (j + 1) ** 2, origin - up * (j + 1) + gap * (j + 1) ** 2
@@ -185,12 +217,16 @@ def band_has_no_middle_line(origin, r_zero, p_one, turn_up, turn_low):
 
 def infrared_allowed(dipole, j, j_after):
     """A turn or swing takes in light only if the dipole moment changes, and J changes by one."""
+    # A turn level with J has parity (-1)^J; the photon rule of angular_momentum
+    # needs it.
     sign = (-1) ** j, (-1) ** j_after
     return dipole != 0 and _angular.dipole_allowed((j, 0, sign[0]), (j_after, 0, sign[1]))
 
 
 def raman_allowed(j, j_after):
     """Scattering gives a shifted line if the turn changes by two, as a rank two tensor adds."""
+    # Two photons take part, so parity stays, and J may move by up to two, but
+    # not stay put.
     same_side = (-1) ** j == (-1) ** j_after
     return same_side and j_after != j and j_after in _angular.possible_totals(j, 2)
 
@@ -210,6 +246,8 @@ def _hot(constant, temperature):
 
 def _weights(constant, temperature):
     """Give each J its Boltzmann weight with 2J + 1 states, up to J = 60."""
+    # Each level: its energy as a rigid rotor (no stretch), and its 2J + 1
+    # directions of turning.
     levels = {j: (_h * _c * rotor_level(constant, 0 * constant, j), 2 * j + 1) for j in range(61)}
     return _statistical.populations(levels, temperature)
 
@@ -231,6 +269,9 @@ def _fill_the_levels(constant, temperature):
     top = max(chances, key=lambda j: chances[j])
     if top == 0:
         return exact(0)  # the lowest level is the likeliest: there is no peak above it
+
+    # The vertex of the parabola through the chances at top - 1, top and top +
+    # 1.
     below, here, above = chances[top - 1], chances[top], chances[top + 1]
     return top + (below - above) / (2 * (below - 2 * here + above))
 
@@ -238,6 +279,9 @@ def _fill_the_levels(constant, temperature):
 @reduction(
     of=_fill_the_levels,
     when=_hot,
+    # Cases where the formula is held against the raw weights: CO and HCl in the
+    # level v = 0 (B less half of ae) when warm and hot, a large B at the hot
+    # edge, and HCl at the cold edge.
     tried=[
         (co_turn - co_turn_loss / 2, quantity("300 K")),
         (co_turn - co_turn_loss / 2, quantity("1000 K")),
@@ -273,6 +317,8 @@ def well_depth(wave, anharmonic):
 
 def morse_dissociation(wave, anharmonic):
     """The energy from the lowest level to the break, in joules per mole."""
+    # The zero-point energy: the lowest level sits we/2 - wexe/4 above the
+    # bottom of the well.
     lowest = wave / 2 - anharmonic / 4
     return (well_depth(wave, anharmonic) - lowest) * _h * _c * _constants.avogadro
 
@@ -286,6 +332,8 @@ def isotopes_scale_with_mass(wave_a, turn_a, mu_a, wave_b, turn_b, mu_b):
     DCl) are 0.002% for the swing and 0.005% for the turn; the 0.1% allows for hydrogen. The
     centrifugal constant goes as 1 / mu^2 and is not tested here.
     """
+    # The ratios b / a that the masses predict, each held to a thousandth of
+    # itself.
     swing, turn = sqrt(mu_a / mu_b), mu_a / mu_b
     return abs(wave_b / wave_a - swing) < swing / 1000 and abs(turn_b / turn_a - turn) < turn / 1000
 
@@ -299,14 +347,20 @@ def shift_in_ppm(frequency, reference):
 @law
 def shift_follows_shielding(shift, shielded, bare):
     """A nucleus feels (1 - s) of the field, so the shift in millionths is (s0 - s) / (1 - s0)."""
+    # A shielding s0 of 1 or more would leave the reference nucleus no field at
+    # all.
     if not bare < 1:
         raise ChemError(f"the bare shielding must be under 1: it is {bare}")
     return agrees(shift, (bare - shielded) / (1 - bare) * 10**6)
 
 
+# B of carbon monoxide in its lowest swing level, v = 0, where the measured
+# lines start.
 _B0 = level_constant(co_turn, co_turn_loss)
 
 
+# Reduced masses of HCl and DCl, and B of HCl in the levels v = 0 and v = 1, for
+# the theorems.
 _mu_hcl = reduced_mass(atom_mass(_HYDROGEN), atom_mass(_CHLORINE))
 _mu_dcl = reduced_mass(atom_mass(_DEUTERIUM), atom_mass(_CHLORINE))
 _B0 = level_constant(co_turn, co_turn_loss)
@@ -317,6 +371,8 @@ _hcl_B1 = level_constant(hcl_turn, hcl_turn_loss, 1)
 @theorem
 def carbon_monoxide_turns_at_the_measured_microwave_lines():
     """The four measured lines, J = 1-0 to 4-3, are 2 B (J + 1) less the stretch, to a millionth."""
+    # Each line, from MHz to waves per length, and the gap between levels, both
+    # meet the law.
     return all(
         rotation_lines_are_two_b_apart(line / _c, _B0, co_stretch, j)
         and rotation_lines_are_two_b_apart(rotation_line(_B0, co_stretch, j), _B0, co_stretch, j)
@@ -334,13 +390,20 @@ def the_next_term_of_the_turning_is_small_where_the_law_is_asked():
     """
 
     def share(j):
+        """The next term of the turning at J, in millionths of the line, with
+        the measured H."""
         next_term = _co_next * (((j + 1) * (j + 2)) ** 3 - (j * (j + 1)) ** 3)
         return next_term / rotation_line(_B0, co_stretch, j) * 10**6
 
     def asked(b, d, j):
+        """Whether the range of the law lets in the line from J to J + 1 for
+        this B and D."""
         return rotation_lines_are_two_b_apart.applies(rotation_line(b, d, j), b, d, j)
 
     hcl_stretch = 4 * _hcl_B0**3 / hcl_swing**2
+
+    # The range stops CO after J = 12 and HCl after J = 2; the stand-in D^2 / B
+    # is 3 to 4 times H.
     return (
         asked(_B0, co_stretch, 12)
         and not asked(_B0, co_stretch, 13)
@@ -355,6 +418,8 @@ def the_next_term_of_the_turning_is_small_where_the_law_is_asked():
 @theorem
 def leaving_out_the_stretch_or_a_factor_of_two_is_caught():
     """Without 4 D (J + 1)^3 the first line is 6 parts per million off; B alone is off by half."""
+    # The first measured line, J = 1-0, turned from a frequency into waves per
+    # length.
     line = co_lines[0] / _c
     return not rotation_lines_are_two_b_apart(line, _B0, 0 * co_stretch, 0) and (
         not rotation_lines_are_two_b_apart(line, _B0 / 2, co_stretch, 0)
@@ -367,6 +432,9 @@ def hydrogen_and_deuterium_chloride_have_one_bond_length():
     one = length_from_constant(_mu_hcl, hcl_turn)
     if not agrees(one, hcl_length):  # the table's length was worked out from this B: formula check
         return False
+
+    # The length from DCl's own B is the independent one: it agrees to a
+    # ten-thousandth.
     other = length_from_constant(_mu_dcl, dcl_turn)
     return abs(one - other) < one / 10**4
 
@@ -374,6 +442,7 @@ def hydrogen_and_deuterium_chloride_have_one_bond_length():
 @theorem
 def heavier_hydrogen_swings_and_turns_slower_as_mass_says():
     """DCl against HCl: the swing is 0.71722 as large, and the turn 0.51436 as large."""
+    # The law must hold both ways round: DCl from HCl, and HCl from DCl.
     args = hcl_swing, hcl_turn, _mu_hcl, dcl_swing, dcl_turn, _mu_dcl
     swapped = dcl_swing, dcl_turn, _mu_dcl, hcl_swing, hcl_turn, _mu_hcl
     return isotopes_scale_with_mass(*args) and isotopes_scale_with_mass(*swapped)
@@ -382,6 +451,8 @@ def heavier_hydrogen_swings_and_turns_slower_as_mass_says():
 @theorem
 def a_photon_joins_turn_levels_that_differ_by_one():
     """The rule for J = 0 to 5 comes from adding spin 1 to J, with parity, in angular_momentum."""
+    # For every pair of levels up to J = 5, allowed exactly when J differs by
+    # one.
     return all(
         infrared_allowed(1, j, j2) == (abs(j - j2) == 1) for j in range(6) for j2 in range(6)
     )
@@ -402,6 +473,8 @@ def scattered_light_shifts_by_two_steps_of_turn():
 @theorem
 def raman_stokes_shifts_are_b_times_four_j_plus_six():
     """From the levels: J = 0 gives 6 B, and each next line is 4 B further."""
+    # The gap between the rigid levels J + 2 and J meets the law for J = 0 to 7;
+    # 4 B for J = 0 does not.
     return all(
         raman_stokes_shift(rotor_level(_B0, 0 * _B0, j + 2) - rotor_level(_B0, 0 * _B0, j), _B0, j)
         for j in range(8)
@@ -421,6 +494,9 @@ def hydrogen_chloride_lacks_a_line_in_the_middle_of_its_band():
     origin = hcl_swing - 2 * hcl_anharmonic
     gap = hcl_r_zero - hcl_p_one
     computed = band_lines(origin, _hcl_B1, _hcl_B0, 0)
+
+    # The law holds, the gap is near 41, the lines from the constants are as far
+    # apart within 0.05, and a P(1) moved by 2 waves per centimetre is caught.
     return (
         band_has_no_middle_line(origin, hcl_r_zero, hcl_p_one, _hcl_B1, _hcl_B0)
         and exact("41") * _per_cm < gap < exact("41.5") * _per_cm
@@ -436,6 +512,9 @@ def carbon_monoxide_is_strongest_at_seven_and_hydrogen_chloride_at_three():
     """Room temperature, from raw Boltzmann weights of 61 levels; the formula says 6.8 and 2.6."""
     room = quantity("300 K")
     co, hcl = strongest_line(_B0, room), strongest_line(_hcl_B0, room)
+
+    # The whole J counted from the weights, then the formula's peak, which lies
+    # between them.
     return (
         likeliest_level(_B0, room) == 7
         and likeliest_level(_hcl_B0, room) == 3

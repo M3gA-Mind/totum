@@ -139,7 +139,20 @@ function headings(source: string): string[] {
   ].map((match) => match[1])
 }
 
+/** The names in a Python file's `__all__`, as written between its brackets. */
+function exported(path: string): string[] {
+  const list = /^__all__ = \[([\s\S]*?)\]/m.exec(read(path))
+  if (!list) throw new Error(`${path} has no __all__`)
+  return [...list[1].matchAll(/"(\w+)"/g)].map((match) => match[1])
+}
+
 const MODULES: Record<string, () => unknown> = {
+  /** The names that `from totum import *` gives a program, for highlighting them. */
+  "virtual:vocabulary": () => ({
+    words: exported("src/totum/__init__.py"),
+    elements: exported("src/totum/atoms.py"),
+    molecules: exported("src/totum/molecules.py"),
+  }),
   /** What exists, and where. Small, as every page loads it. */
   "virtual:repository": () => ({
     documents: documents(),

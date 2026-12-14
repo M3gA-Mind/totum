@@ -38,17 +38,26 @@ which grows as claims are tried.
 ## Numbers
 
 ```python totum
+# Python's exact fractions, to ask what kind a number is.
 from fractions import Fraction
 
+# The gas constant, as an exact number, and the measured electron mass.
 gas_constant = quantity("8.314 J/mol/K")
 electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
 
+# Masses and quotients are exact fractions.
+# A quantity has a value, a unit, and an error.
 assert isinstance(mass(water), Fraction) and isinstance(1 / 3, Fraction)
 assert gas_constant.error == 0 and gas_constant.to("kJ/mol/K") == exact("0.008314")
 assert gas_constant.dimension == (1, 2, -2, 0, -1, -1, 0)
+
+# A measurement keeps its mark, and its error bounds it on each side.
 assert electron_mass.measured and not gas_constant.measured
 assert electron_mass.least < electron_mass.value < electron_mass.most
 assert electron_mass.most - electron_mass.value == electron_mass.error
+
+# A root has an error, as it has endless digits.
+# A turn and a phase are amplitudes.
 assert isinstance(sqrt(2), Quantity) and sqrt(2).error > 0
 assert isinstance(turn(1 / 4), Algebraic) and turn(1 / 4).im == 1
 assert isinstance(phase(1), Amplitude) and isinstance(phase(1).re, Quantity)
@@ -88,17 +97,23 @@ be written: `x**2 + 1` prints as `1 + x^2`.
 ## Chemistry
 
 ```python totum
+# A reaction that balances, and one that does not, which `reaction` refuses.
 burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 short = methane + oxygen >> carbon_dioxide + water
 
+# A formula is a Structure, a substance a Species, an amount of them a Mixture.
 assert isinstance(H * 2 + O, Structure) and isinstance(water, Species)
 assert isinstance(2 * water, Mixture) and isinstance(short, Reaction)
 assert water.mass == mass(water) and water.charge == 0
 assert water.atoms == (H * 2 + O).atoms
+
+# What a reaction takes and makes, and which atoms do not add up.
 assert burn.reactants == methane + 2 * oxygen
 assert burn.reverse().products == burn.reactants
 assert burn.imbalances == []
 assert short.imbalances == ["H: 4 on the left, 2 on the right", "O: 2 on the left, 3 on the right"]
+
+# Firing it once uses up what it takes, and gives None if there is not enough.
 assert burn.fire(methane + 3 * oxygen) == oxygen + carbon_dioxide + 2 * water
 assert burn.fire(methane + oxygen) is None
 ```
@@ -157,11 +172,15 @@ def a_thrown_ball():
     return newton_kinetic(quantity("2 J"), quantity("1 kg"), quantity("2 m/s"))
 
 
+# A ball at a third of the speed of light, outside the range of the law.
 fast = (quantity("2 J"), quantity("1 kg"), quantity("100000 km/s"))
 
+# A marked function becomes a Law or a Theorem, with a name and a statement.
 assert isinstance(newton_kinetic, Law) and isinstance(a_thrown_ball, Theorem)
 assert a_thrown_ball.name == "a_thrown_ball"
 assert a_thrown_ball.statement == "A ball of 1 kg at 2 m/s has 2 J."
+
+# Calling one says whether it holds. `applies` says whether the law may be used.
 assert a_thrown_ball()
 assert not newton_kinetic(quantity("3 J"), quantity("1 kg"), quantity("2 m/s"))
 assert not newton_kinetic.applies(*fast)
@@ -200,6 +219,7 @@ with its line.
 A program may catch one, as any Python error. Then the claim that caught it says nothing about why:
 
 ```python totum
+# A mistake raises ChemError, and its message says what is wrong.
 try:
     reaction(methane + oxygen >> carbon_dioxide + water)
     refused = False

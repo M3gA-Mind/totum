@@ -15,15 +15,22 @@ _moments = use("magnetic_moments")
 _momentum = use("angular_momentum")
 _particles = use("particles")
 _PDG = "Particle Data Group 2025"
+
+# A gigaelectronvolt, about the rest energy
+# of a proton, and i, the square root of -1.
 _GEV = quantity("1 GeV")
 _half = exact("1/2")
 _i = amplitude(0, 1)
 
+# Every quark comes in three colors, often called red, green, and blue.
 COLORS = 3
 
 # The strength of the force at the mass of the Z boson.
 strength_at_z = measured("0.1180(9)", _PDG)
+
+# The rest energy of the Z boson, where that strength was measured.
 z_energy = _particles.z_boson.mass * _c**2
+
 # How strongly a pion answers to the weak force (Flavour Lattice Averaging Group 2021), in the
 # convention where it is 92 MeV.
 pion_constant = measured("130.2(8) MeV", "FLAG 2021") / sqrt(2)
@@ -32,11 +39,16 @@ pion_constant = measured("130.2(8) MeV", "FLAG 2021") / sqrt(2)
 def _pair(a, b, value):
     """A matrix that links two colors."""
     rows = [[amplitude(0)] * 3 for _ in range(3)]
+
+    # The matrix must equal its own conjugate
+    # transpose, so the mirror entry is the conjugate.
     rows[a][b], rows[b][a] = value, value.conjugate
     return _m.Matrix(rows)
 
 
+# One, as an amplitude, for the entries of the matrices.
 _one = amplitude(1)
+
 # The eight matrices of Gell-Mann, halved. Each is a way for a gluon to change color.
 generators = tuple(
     matrix / 2
@@ -71,6 +83,8 @@ def slope_terms(flavors):
 
     The 33 comes from gluons, and wins as long as there are at most 16 kinds of quark.
     """
+    # Gluons make the force weaker up close, and
+    # quarks make it stronger, as in electricity.
     return (33 - 2 * flavors) / (12 * pi), (153 - 19 * flavors) / (24 * pi**2)
 
 
@@ -82,16 +96,25 @@ def strength(energy, start=strength_at_z, at=z_energy, flavors=5):
     bound on the answer needs the true value to lie inside. The error includes what halving
     leaves out.
     """
+    # With both terms there is no formula for
+    # the strength itself, only for a "clock" of it.
     first, second = slope_terms(flavors)
     ratio = second / first
 
     def clock(s):
+        """The reading of the clock for the strength s."""
         # Along the solution this grows by b0 for each unit of ln E^2.
         return 1 / s + ratio * log(ratio * s / (1 + ratio * s))
 
     def solve(begin, span):
+        """The strength after `span` units of ln
+        E^2 from `begin`, with a bound on its error.
+        """
         target = clock(begin) + first * span
         low, high = exact("0.01"), exact("1.5")
+
+        # Refuse a target that the range cannot
+        # hold, then halve the range 24 times.
         if not clock(high) < target:
             raise ChemError("the force is too strong here for this method")
         if not clock(low) > target:
@@ -103,6 +126,7 @@ def strength(energy, start=strength_at_z, at=z_energy, flavors=5):
                 low = middle
             else:
                 high = middle
+
         # The clock falls from above the target at `low` to below it at `high`, so the answer
         # lies in between, and so does `middle`, which is one of the two. Between them the
         # clock has the slope -1 / (s^2 (1 + r s)), by the derivative of each term. Its size is
@@ -112,7 +136,9 @@ def strength(energy, start=strength_at_z, at=z_energy, flavors=5):
         miss = abs(clock(middle) - target).most * steepest
         return middle * Quantity.bounded(exact(1), (0,) * 7, miss / middle)
 
+    # How far the energy is from the start, in units of ln E^2.
     span = log(energy / at) * 2
+
     # The errors of the start and of the energy are followed separately, from each end.
     lowest = solve(start.least, span)
     highest = solve(start.most, span)
@@ -132,6 +158,8 @@ def quarks_come_in_three_colors(ratio, energy, flavors):
     The strong force adds a little. Approximate: to 4%, away from particles that pairs of heavy
     quarks form.
     """
+    # Each quark comes in three colors, and pairs
+    # of each are made in proportion to charge^2.
     squares = sum(q.charge**2 for q in flavors)
     expected = COLORS * squares * (1 + strength(energy) / pi)
     return abs(ratio - expected) < expected * exact("0.04")
@@ -149,6 +177,9 @@ def confining_energy(distance, pull, tension):
 def neutral_pion_width(colors=COLORS):
     """How fast a neutral pion turns into two photons. It goes as the number of colors squared."""
     energy = _particles.neutral_pion.mass * _c**2
+
+    # The pion's rest energy. Both photons come
+    # from a loop of quarks of every color.
     return _alpha**2 * energy**3 / (64 * pi**3 * pion_constant**2) * exact(colors**2) / 9
 
 
@@ -160,6 +191,8 @@ def nucleon_moment(pair_charge, odd_charge):
     """
     one = exact(1)
     total = exact(0)
+
+    # Add up the two ways the spins can combine, each weighted by its chance.
     for m_pair, m_odd in ((one, -_half), (exact(0), _half)):
         chance = _momentum.coupling(one, m_pair, _half, m_odd, _half, _half) ** 2
         total = total + chance * 2 * (pair_charge * m_pair + odd_charge * m_odd)
@@ -188,6 +221,7 @@ def gluons_do_not_commute():
 @theorem
 def a_quark_has_a_color_charge_of_four_thirds():
     """The squares of the eight matrices add up to 4/3 times one."""
+    # Every quark color has the same charge, so the sum is a multiple of one.
     squares = [t @ t for t in generators]
     total = squares[0]
     for s in squares[1:]:
@@ -201,6 +235,9 @@ def a_gluon_has_a_color_charge_of_three():
     t = generators
 
     def structure(a, b, c):
+        """The structure constant f_abc: how much
+        of gluon c two gluons a and b make together.
+        """
         # From [t_a, t_b] = i f t_c, and the trace of t_c squared, which is 1/2.
         return (_m.commutator(t[a], t[b]) @ t[c]).trace.im * 2
 
@@ -225,6 +262,7 @@ def quarks_attract_only_if_the_whole_has_no_color():
 @theorem
 def the_force_fades_at_high_energy():
     """Gross, Wilczek, and Politzer, 1973. With 17 kinds of quark it would grow instead."""
+    # The strength at 10 GeV and at 1000 GeV.
     strong, weak = strength(10 * _GEV), strength(1000 * _GEV)
     return (
         exact("0.17") < strong < exact("0.19")
@@ -249,6 +287,8 @@ def collisions_count_the_colors():
     3.96 at 29 GeV, above it (PRD 31, 1537, 1985).
     """
     p = _particles
+
+    # The quarks light enough to be made below the bottom quark, and above it.
     four = (p.up, p.down, p.strange, p.charm)
     five = (*four, p.bottom)
     return (
@@ -261,6 +301,9 @@ def collisions_count_the_colors():
 
 @theorem
 def at_the_z_boson_the_count_of_colors_is_outside_the_rule():
+    """At 2 GeV and at 91 GeV the rule does not
+    apply: too near the resonances, or the Z boson.
+    """
     quarks = (_particles.up, _particles.down)
     return not any(quarks_come_in_three_colors.applies(1, x * _GEV, quarks) for x in (2, 91))
 
@@ -269,6 +312,9 @@ def at_the_z_boson_the_count_of_colors_is_outside_the_rule():
 def the_neutral_pion_counts_the_colors_too():
     """Measured: 7.81 eV. With one color it would be 0.86 eV."""
     seen = _particles.neutral_pion
+
+    # The width, worked out with three colors,
+    # and the lifetime that follows from it.
     found = neutral_pion_width()
     life = _hbar / found
     return (
@@ -282,6 +328,9 @@ def the_neutral_pion_counts_the_colors_too():
 def quark_spins_explain_the_magnets_of_the_nucleons():
     """The neutron's moment should be -2/3 of the proton's. Measured: -0.685."""
     p = _particles
+
+    # A proton is two up quarks and a down. A
+    # neutron is two down quarks and an up.
     proton = nucleon_moment(p.up.charge, p.down.charge)
     neutron = nucleon_moment(p.down.charge, p.up.charge)
     seen = _moments.neutron_g / _moments.proton_g
@@ -291,10 +340,14 @@ def quark_spins_explain_the_magnets_of_the_nucleons():
 @theorem
 def pulling_quarks_apart_never_gets_easier():
     """With a tension of 0.9 GeV for each femtometre, it is a pull of 14 tonnes."""
+    # The pull of the string between the quarks,
+    # and a strength of 0.4 for the part up close.
     tension = quantity("0.9 GeV") / quantity("1 fm")
     near, mid, far = (
         confining_energy(quantity(d), exact("0.4"), tension) for d in ("0.1 fm", "1 fm", "2 fm")
     )
+
+    # The weight of a tonne at the surface of the Earth.
     tonne = quantity("1000 kg") * _constants.standard_gravity
     return near < 0 * _GEV < mid < far and 14 < tension / tonne < 15
 

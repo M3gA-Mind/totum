@@ -15,6 +15,8 @@ _gravity, _boltzmann = _constants.gravitational, _constants.boltzmann
 _gases = use("gases")
 _orbits = use("orbits")
 _simulation = use("simulation")
+
+# The Sun, and its mass. Its pull is G times its mass.
 _sun = _orbits.sun
 _solar = _sun.pull / _gravity
 
@@ -32,8 +34,13 @@ def build(dense, centre, steps=128):
     """
 
     def outwards(state):
+        """How the four numbers of a layer change with depth.
+
+        They are depth, distance squared, mass over distance cubed, and binding.
+        """
         depth, square, packed, _ = state
         density = dense(max(depth, 0 * depth))
+
         # One step down in depth goes this far out, since depth falls as mass / distance^2.
         further = -2 / packed
         return (
@@ -43,7 +50,9 @@ def build(dense, centre, steps=128):
             -density * square * sqrt(square),
         )
 
+    # Walk the depth from the middle down to 0, the surface, in equal steps.
     first = centre / steps
+
     # Around the middle the density hardly changes, which gives the first shell.
     start = (
         centre - first,
@@ -51,8 +60,12 @@ def build(dense, centre, steps=128):
         dense(centre - first * exact("0.6")) / 3,
         exact(0),
     )
+
+    # Take the middle of each bound, then follow the shells out to the surface.
     start = tuple(_simulation.middle(x) for x in start)
     layers = _simulation.follow(outwards, start, -start[0] / steps, steps)
+
+    # The last layer is the surface.
     _, square, packed, bound = layers[-1]
     radius = sqrt(square)
     return thing(
@@ -60,6 +73,7 @@ def build(dense, centre, steps=128):
     )
 
 
+# Each ball is built once, and kept.
 _built = {}
 
 
@@ -77,6 +91,7 @@ def ball(index):
     if index not in _built:
 
         def dense(depth):
+            """The density at a depth: the depth to the power of the index."""
             whole = depth ** int(index)
             return whole if index.denominator == 1 else whole * sqrt(depth)
 
@@ -87,6 +102,7 @@ def ball(index):
 
 def central_density(index, mass_, radius):
     """The density in the middle of a star with this mass and radius."""
+    # The ball has density 1 in the middle. Scale it to this mass and radius.
     shape = ball(index)
     return mass_ * shape.radius**3 / (4 * pi * radius**3 * shape.mass)
 
@@ -94,12 +110,16 @@ def central_density(index, mass_, radius):
 def central_pressure(index, mass_, radius):
     """The pressure in the middle of a star with this mass and radius."""
     shape = ball(index)
+
+    # G M^2 / (4 pi R^4) has the units of pressure. The shape of the star sets
+    # the number in front.
     weight = _gravity * mass_**2 / (4 * pi * radius**4)
     return weight * shape.radius**4 / (shape.mass**2 * (exact(index) + 1))
 
 
 def central_temperature(index, mass_, radius, particle):
     """The heat in the middle, if it is a gas of particles with this average mass."""
+    # For an ideal gas, pressure / density = k T / (the mass of a particle).
     squeeze = central_pressure(index, mass_, radius) / central_density(index, mass_, radius)
     return squeeze * particle / _boltzmann
 
@@ -110,6 +130,8 @@ def particle_mass(hydrogen, helium):
     Takes the shares of the mass that are hydrogen and helium. What is left is heavier atoms, which
     give about one particle for every two nucleons.
     """
+    # Particles per dalton: hydrogen gives 2 (a proton and an electron), helium
+    # 3 for every 4.
     metals = 1 - hydrogen - helium
     return _constants.dalton / (2 * hydrogen + 3 * helium / 4 + metals / 2)
 
@@ -119,11 +141,15 @@ def share_held_by_light(mass_, particle):
 
     Such a star has index 3. Its weight alone sets the share, whatever its size.
     """
+    # Light presses with a T^4 / 3, where a = 4 sigma / c.
     radiation = 4 * _constants.stefan_boltzmann / _constants.speed_of_light
     kind = (_boltzmann / particle) ** 4 * 3 / radiation
+
     # With b the share of the gas: (1 - b) / b^4 = this.
     wanted = (mass_ / (4 * pi * ball(3).mass)) ** 2 * (pi * _gravity) ** 3 / kind
     wanted = _simulation.middle(wanted).value
+
+    # Halve the interval forty times to find the share held by light.
     low, high = exact(0), exact(1)
     for _ in range(40):
         light = (low + high) / 2
@@ -185,6 +211,12 @@ def a_star_of_index_1_is_known_exactly():
 
 @theorem
 def a_ball_of_one_density_is_known_exactly():
+    """A body of one density has a radius of sqrt(6).
+
+    Its mass is a third of its radius cubed.
+
+    Those follow by hand, so the shells can be checked against them.
+    """
     made = ball(0)
     return abs(made.radius**2 / 6 - 1) < exact("1e-9") and (
         abs(made.mass / (made.radius**3 / 3) - 1) < exact("1e-9")
@@ -194,17 +226,27 @@ def a_ball_of_one_density_is_known_exactly():
 @theorem
 def the_formula_for_index_1_holds_itself_up():
     """Found by differentiating its pressure, at two depths in a star with the size of the Sun."""
+    # A middle density of 1 g/cm^3, and a scale that puts the surface at the
+    # Sun's radius. For index 1 the pressure is `stiffness` times the density
+    # squared.
     middle = quantity("1 g cm^-3")
     scale = _sun.radius / pi
     stiffness = 2 * pi * _gravity * scale**2
 
     def density(distance):
+        """The density at a distance: sin(x) / x of that in the middle."""
         x = distance / scale
         return middle * _calculus.sine(x) / x
 
     def holds(at):
+        """Whether the pressure holds up the weight at this distance out."""
         x = at / scale
+
+        # The mass inside, from adding up the density sin(x) / x over the ball.
         inside = 4 * pi * middle * scale**3 * (sin(x) - x * cos(x))
+
+        # How fast the pressure, stiffness times density squared, falls with
+        # distance.
         drop = -_calculus.slope(lambda r: stiffness * density(r) ** 2, at)
         return pressure_holds_the_weight(drop, middle * sin(x) / x, inside, at)
 
@@ -214,6 +256,8 @@ def the_formula_for_index_1_holds_itself_up():
 @theorem
 def half_the_step_leaves_about_a_sixteenth_of_the_error():
     """For index 3 the radius is 6.896849 and the mass 2.018236 (Chandrasekhar, 1939)."""
+    # The mass found with 32, 64, and 128 steps. The error of a method of fourth
+    # order shrinks sixteen times when the step is halved.
     rough, middling, fine = (
         build(lambda depth: depth**3, exact(1), steps).mass for steps in (32, 64, 128)
     )
@@ -240,9 +284,13 @@ def the_middle_of_the_sun_is_at_12_million_kelvin_or_more():
     Detailed models, with the helium that it has made since, give 15.7 million (Bahcall and
     others, ApJ 555, 990, 2001). The simple star leaves that out, and is a quarter too cold.
     """
+    # The Sun's mix when it was born: 71% hydrogen and 27% helium by mass, the
+    # rest heavier atoms.
     particle = particle_mass(exact("0.71"), exact("0.27"))
     heat = central_temperature(3, _solar, _sun.radius, particle)
     density = central_density(3, _solar, _sun.radius)
+
+    # Also check the ideal gas law, P V = n R T, on one litre at the middle.
     litre = quantity("1 L")
     per_volume = density / particle / _constants.avogadro  # Moles of particles.
     return (
@@ -278,12 +326,20 @@ def a_star_without_fusion_would_last_24_million_years():
 
 @theorem
 def a_star_of_index_5_has_no_surface():
+    """At index 5 the binding number 3 / (5 - n) has no value.
+
+    So the range leaves it out.
+
+    Index 4.5 is still inside.
+    """
     return not binding_number.applies(exact(5)) and binding_number.applies(exact("4.5"))
 
 
 @theorem
 def a_neutron_star_needs_more_than_newton():
     """At its surface G M / (r c^2) is about 1/6. At that of the Sun it is two in a million."""
+    # Any layer will do: only how far out it is, and how much mass is inside,
+    # decide the range.
     layer = quantity("1 Pa/m"), quantity("1 g/cm^3")
     law = pressure_holds_the_weight
     return law.applies(*layer, _solar, _sun.radius) and (

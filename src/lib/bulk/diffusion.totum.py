@@ -74,7 +74,10 @@ def walk(steps):
     return {2 * k - steps: exact(_choose(steps, k)) / 2**steps for k in range(steps + 1)}
 
 
+# The viscosity of water, about 1 mPa s, and room temperature, 20 C.
 _water, _warm = quantity("1 mPa s"), quantity("293.15 K")
+
+# A grain 1 micrometre across, and the drag that the water puts on it.
 _radius = quantity("0.5 um")
 _grain = friction(_water, _radius)
 
@@ -86,14 +89,23 @@ def kicks_and_friction_have_one_cause():
     `statistical_mechanics` says how they are then spread out. As many must drift along the
     force as spread back against it, at every place, and only one spread rate does that.
     """
+    # A steady pull of 10 femtonewtons on each grain, as gravity or a
+    # field might give.
     force = quantity("10 fN")
 
     def density(x):
+        """How crowded the grains are at `x`, up to a fixed factor:
+        e^(force x / kT).
+        """
         return _calculus.exponential(x * (force / (_boltzmann * _warm)))
 
     def balanced_at(place):
+        """Whether the crowd is as Boltzmann says, and drift equals spread."""
         here = density(place)
         away = _statistical.boltzmann_ratio(-force * place, _warm)
+
+        # Grains drift along the force at its speed against friction, and
+        # diffuse back down the slope of the crowd.
         drift = here * force / _grain
         back = spread_rate(_warm, _grain) * _calculus.slope(density, place)
         return agrees(here, away) and agrees(drift, back)
@@ -103,9 +115,16 @@ def kicks_and_friction_have_one_cause():
 
 @theorem
 def the_cloud_solves_the_diffusion_equation():
+    """A cloud that starts at one point and widens as a bell curve obeys
+    Fick's equation.
+
+    It is checked at places from the middle to 5 um out, after 1 and
+    30 seconds.
+    """
     rate = spread_rate(_warm, _grain)
 
     def holds(place, time):
+        """Whether the cloud obeys the diffusion equation here and then."""
         return diffusion_equation(
             lambda x, t: crowd(rate, x, t), rate, quantity(place), quantity(time)
         )
@@ -118,6 +137,7 @@ def blind_steps_go_as_far_as_the_root_of_their_number():
     """Every path of up to 400 steps is counted, exactly. The mean square is the number."""
 
     def holds(steps):
+        """Whether the chances add to one, and the mean square is `steps`."""
         chances = walk(steps)
         return _probability.chances_add_to_one(chances) and (
             sum(p * x**2 for x, p in chances.items()) == steps
@@ -130,6 +150,9 @@ def blind_steps_go_as_far_as_the_root_of_their_number():
 def many_blind_steps_make_the_same_cloud():
     """With D = 1/2, a place holds twice the density, as a walk only reaches every other one."""
     chances = walk(400)
+
+    # A step of size 1 in each unit of time spreads like D = 1/2, since
+    # the mean square is 2 D t.
     cloud = {x: 2 * crowd(exact("1/2"), exact(x), exact(400)) for x in (0, 10, 20, 40)}
     return all(abs(chances[x] / p - 1) < exact("0.003") for x, p in cloud.items())
 
@@ -138,6 +161,9 @@ def many_blind_steps_make_the_same_cloud():
 def a_micrometre_grain_moves_about_a_micrometre_in_a_second():
     """This is why it can be seen in a microscope at all."""
     spread = mean_square(spread_rate(_warm, _grain), quantity("1 s"))
+
+    # The mass of the grain: a ball of a material at 1.2 g/cm^3, a
+    # little denser than water.
     weight = quantity("1.2 g/cm^3") * 4 * pi / 3 * _radius**3
     return brownian_motion(spread, _warm, _grain, weight, quantity("1 s")) and quantity(
         "0.9 um"
@@ -158,6 +184,7 @@ def the_average_distance_in_a_plane_is_what_rayleigh_found():
     """Add up distance times chance over rings, for a mean square of 1 in each direction."""
 
     def ring(r):
+        """Distance r times the chance per length of r, which Rayleigh found."""
         return r**2 * _calculus.exponential(-(r**2) / 2)
 
     # Beyond 8, the rings hold less than 10 * e^-32.

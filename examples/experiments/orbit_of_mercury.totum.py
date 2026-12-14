@@ -5,9 +5,11 @@ the other planets explains 532 of them. Einstein's curved spacetime gives the re
 program finds by following Mercury along its path.
 """
 
+# Einstein's curved spacetime, and Newton's orbits of the planets.
 curved = use("curved_spacetime")
 orbits = use("orbits")
 
+# The Sun, a century of 36525 days, and the four planets nearest to it.
 sun = orbits.sun
 century = 36525 * quantity("1 day")
 planets = {
@@ -24,6 +26,8 @@ def turn_per_century(path):
     return curved.turn_from_geodesic(sun.pull, path) * laps / curved.arcsecond
 
 
+# How far each orbit turns in a century, from curved spacetime alone. This is
+# the prediction.
 turns = {name: turn_per_century(path) for name, path in planets.items()}
 
 
@@ -51,6 +55,7 @@ def mercury_turns_most():
 
 @theorem
 def the_short_formula_is_good_enough_here():
+    """The short formula of weak gravity is within 1% for Mercury."""
     path = orbits.mercury_orbit
     return curved.orbits_turn(curved.turn_from_geodesic(sun.pull, path), sun.pull, path)
 
@@ -64,5 +69,6 @@ def the_short_formula_is_good_enough_here():
 #
 @main
 def follow_the_planets():
+    """Print how far each orbit turns in a century, by curved spacetime."""
     for name, turn in turns.items():
         print(f"{name}: {float(turn.value):.2f} arcseconds per century")
