@@ -1,0 +1,545 @@
+"""Neighbours that point in opposite ways (antiferromagnets), and the magnetism of free electrons.
+
+In an antiferromagnet each spin has a lower energy when its neighbours point the other way, so
+below the Neel temperature T_N the crystal splits into two sublattices of opposite spins, and its
+net moment is zero. Mean field, which lets each spin feel only the average of its neighbours,
+gives a Neel temperature T_N = theta and above it a Curie-Weiss law C / (T + theta), with a minus
+sign where a ferromagnet has one. Real crystals have a theta larger than T_N: a sheet of Ising
+spins has 1.76, MnF2 about 1.7, and MnO about 5. Mean field leaves out that spins keep
+fluctuating, and for MnO that the neighbours of the second shell matter as much as the first.
+
+A metal has no spins on its atoms, and is still weakly magnetic. A gas of free electrons has a
+spin susceptibility that comes from the few electrons near the Fermi energy that can turn
+(Pauli), and a diamagnetism a third as large and of the other sign from their orbits (Landau).
+Both are for electrons that do not push each other. For sodium and potassium the sum is 62% and
+73% of the measured susceptibility, and the spin part of sodium alone is about 1.4 times the
+free value: the electrons help each other to line up (exchange), which the free gas leaves
+out, and the ion cores add a diamagnetism that this program does not separate.
+
+Susceptibilities are in SI: per volume without a unit, or per mole in m^3/mol. A table in cgs, as
+CRC gives, is multiplied by 4 pi. Where the measured numbers come from is named at each one.
+"""
+
+_constants = use("constants")
+_k, _avogadro = _constants.boltzmann, _constants.avogadro
+_mu0, _hbar = _constants.vacuum_permeability, _constants.reduced_planck
+_mu_b = use("magnetic_moments").bohr_magneton
+_materials = use("magnetic_materials")
+_ising = use("lined_up_spins")
+_electron_gas = use("electron_gas")
+_identical = use("identical_particles")
+_solids = use("solids")
+_electron_mass = use("particles").electron.mass
+
+_half = exact("1/2")
+_CGS = 4 * pi  # a cgs molar susceptibility, times this, is the SI one
+
+_CRC = "CRC Handbook, Magnetic Susceptibility of the Elements and Inorganic Compounds"
+_NEEL_MNO = (
+    "Magnetic properties and spin structure of MnO single crystal and powder, arXiv:1702.03879"
+)
+_NEEL_MNF2 = (
+    "Pavizhakumari and Olsen, arXiv:2503.01283, table II (experimental column; "
+    "MnO 120 K there, 118 K in the paper above)"
+)
+_BARRETT = "Barrett, Acta Crystallogr. 9, 671 (1956), cubic cell at 5 K"
+_SCHUMACHER = "Schumacher and Slichter, Phys. Rev. 101, 58 (1956), sodium at 79 K"
+
+# What a law leaves out, as a bound on its answer. For the Curie-Weiss law: the filled shells add a
+# diamagnetic part of about 1% (as in `magnetic_materials`).
+_MODEL = Quantity.bounded(exact(1), pi.dimension, exact("0.01"))
+
+# The moment of the electron is 1.00116 Bohr magnetons, not 1: its square is 0.23% more.
+_FREE = Quantity.bounded(exact(1), pi.dimension, exact("0.003"))
+
+# The crystals were measured at 5 K and the susceptibilities at room temperature, where sodium and
+# potassium have grown by 6% and 7% in volume (linear expansion 71 and 83 millionths per kelvin,
+# CRC Handbook). The molar susceptibility goes as the volume to 2/3, so this is under 5%.
+_WARM = Quantity.bounded(exact(1), pi.dimension, exact("0.05"))
+
+# The 5 to 292.5 K range of room temperature, as in `magnetic_materials`.
+_room = quantity("292.5 K") * Quantity.bounded(exact(1), pi.dimension, exact("1/39"))
+
+
+def _table(text, source):
+    """A measured molar susceptibility from a table in cgs, in SI."""
+    return measured(text + " cm^3/mol", source) * _CGS
+
+
+# ---------------------------------------------------------------------------------------------
+# Neighbours that point in opposite ways
+# ---------------------------------------------------------------------------------------------
+
+
+def weiss_scale(coupling, neighbours, spin):
+    """z J S (S + 1) / (3 k): mean field's theta, for the energy J S_i . S_j on each of z pairs.
+
+    It is both the Neel temperature and the number in C / (T + theta). `coupling` must be above
+    zero (J below zero would line the spins up) and the neighbours at least 1.
+    """
+    if not (coupling > 0 * coupling and neighbours >= 1):
+        raise ChemError(
+            f"an antiferromagnet needs a coupling above zero and one neighbour or more: "
+            f"{coupling}, {neighbours}"
+        )
+    if not (spin >= _half and 2 * spin == int(2 * spin)):
+        raise ChemError(f"the spin must be 1/2, 1, 3/2, ... : it is {spin}")
+    return neighbours * coupling * spin * (spin + 1) / (3 * _k)
+
+
+def _pulls_apart(t_neel, coupling, neighbours, spin):
+    """The coupling is above zero, there is a neighbour, and the spin is 1/2, 1, 3/2, ..."""
+    return (
+        coupling > 0 * coupling and neighbours >= 1 and spin >= _half and 2 * spin == int(2 * spin)
+    )
+
+
+@law(when=_pulls_apart)
+def mean_field_neel_point(t_neel, coupling, neighbours, spin):
+    """Two sublattices of z neighbours each order at T_N = z J S (S + 1) / (3 k) (Neel, 1932).
+
+    Approximate, and too high. For a square sheet of Ising spins, whose answer is exact (Onsager),
+    it is 1.76 times too high, and for MnO, with the two shells of neighbours that neutron
+    scattering
+    finds, it is 1.6 times too high (192 K against 120 K, from table II of Pavizhakumari and
+    Olsen, arXiv:2503.01283). It is a law for what mean field solves, and is not a prediction.
+    """
+    return agrees(t_neel, weiss_scale(coupling, neighbours, spin))
+
+
+def _warm_above(chi, density, g, spin, temperature, weiss):
+    """The Weiss temperature is above zero, and the sample is at five times it or warmer."""
+    return weiss > 0 * weiss and temperature >= 5 * weiss
+
+
+@law(when=_warm_above)
+def curie_weiss_antiferromagnet(chi, density, g, spin, temperature, weiss):
+    """Spins that prefer opposite neighbours give C / (T + theta), with theta above zero (Neel).
+
+    Approximate: to 1%, as for the other laws of `magnetic_materials`, plus the gap of the formula
+    to counted spins, which is under 0.9% from 5 theta upward (see
+    `antiferromagnet_susceptibility`).
+    It is for a weak field. Nearer than 5 theta the gap grows to 2.3% at 3 theta, for the sheet
+    that was counted.
+    Theta is the Weiss temperature found from
+    warm samples, and is not the Neel temperature: in a real crystal it is 1.7 to 5 times as much.
+    """
+    return agrees(chi, _materials.curie_constant(density, g, spin) / (temperature + weiss) * _MODEL)
+
+
+def _sheet_states():
+    """Go through all 65,536 states of a 4 by 4 sheet that wraps around, and count each case.
+
+    The case is the number of pairs of neighbours that agree and the total spin, which is the number
+    of spins up less the number down. Each spin is one bit, four bits to a row.
+    """
+    cases = {}
+    for state in range(1 << 16):
+        unlike = (state ^ (state >> 4 | (state & 15) << 12)).bit_count()
+        for row in range(4):
+            line = state >> (4 * row) & 15
+            unlike += (line ^ (line >> 1 | (line & 1) << 3)).bit_count()
+        case = (32 - unlike, 16 - 2 * state.bit_count())
+        cases[case] = cases.get(case, 0) + 1
+    return cases
+
+
+# The counts, made once.
+_SHEET = _sheet_states()
+
+
+def _counted_sheet(density, moment_, temperature, weiss):
+    """Go through all 65,536 states of a 4 by 4 sheet that wraps around, unlike ones preferred.
+
+    Each of the 16 spins has moment `moment_` up or down and 4 neighbours, so a pair has energy +J
+    if it agrees and -J if not, with J = k theta / 4. With no field, the susceptibility is
+    mu0 n m^2 <s^2> / (k T 16), with s the total spin and its mean taken over the Boltzmann weights.
+    """
+    ratio = weiss / (4 * temperature)
+
+    # Weigh each case by exp(-J (agreeing - unlike) / kT), with 32 pairs in all.
+    weight = total = 0
+    for (like, spin_total), count in _SHEET.items():
+        w = count * exp(ratio * exact(32 - 2 * like))
+        weight += w
+        total += w * spin_total**2
+    return _mu0 * density * moment_**2 * total / weight / (_k * temperature * 16)
+
+
+def _far_above(density, moment_, temperature, weiss):
+    """The temperature is at least five times the Weiss temperature, and all are above zero."""
+    return (
+        weiss > 0 * weiss
+        and temperature >= 5 * weiss
+        and density > 0 * density
+        and moment_ > 0 * moment_
+    )
+
+
+@reduction(
+    of=_counted_sheet,
+    when=_far_above,
+    tried=[
+        (quantity("1e28 m^-3"), _mu_b, quantity("500 K"), quantity("100 K")),
+        (quantity("1e28 m^-3"), _mu_b, quantity("1500 K"), quantity("300 K")),
+        (quantity("5e27 m^-3"), _mu_b, quantity("5000 K"), quantity("100 K")),
+        (quantity("2e28 m^-3"), _mu_b, quantity("620 K"), quantity("120 K")),
+    ],
+    within=exact("0.01"),
+)
+def antiferromagnet_susceptibility(density, moment_, temperature, weiss):
+    """Spins that prefer opposite neighbours give mu0 n m^2 / (k (T + theta)) (Neel, Weiss).
+
+    Approximate: a counted 4 by 4 sheet, with 4 neighbours each, is within 0.9% from 5 theta
+    upward, and 1.3% at 4 theta, 2.3% at 3 theta, and 4.8% at 2 theta. Only z = 4 and spin 1/2 with
+    an up or down moment were counted, and the sheet that wraps around is small (its loops of four
+    spins are not those of a large sheet), so the range is for what was counted.
+    """
+    return _mu0 * density * moment_**2 / (_k * (temperature + weiss))
+
+
+def susceptibility_across_the_axis(density, g, spin, weiss):
+    """C / (2 theta): below T_N, a field across the spins turns them and gets the value at T_N.
+
+    In mean field it does not depend on temperature. A field along the spins gets 0 at zero
+    temperature, as the two sublattices cannot both gain. A powder has a third along the axis and
+    two thirds across it, so at zero temperature it has 2/3 of the value at T_N.
+    """
+    return _materials.curie_constant(density, g, spin) / (2 * weiss)
+
+
+# ---------------------------------------------------------------------------------------------
+# Free electrons
+# ---------------------------------------------------------------------------------------------
+
+
+def fermi_energy(density):
+    """The highest filled energy of electrons with spins in pairs (see `identical_particles`)."""
+    return _identical.fermi_energy(density, _electron_mass)
+
+
+def states_at_fermi_energy(density):
+    """The states per volume and energy at the top of the filled ones, both spins: 3 n / (2 E_F)."""
+    return 3 * density / (2 * fermi_energy(density))
+
+
+def pauli_susceptibility(density):
+    """mu0 mu_B^2 times the states at the top: only electrons near it can turn (Pauli)."""
+    return _mu0 * _mu_b**2 * states_at_fermi_energy(density)
+
+
+def molar_volume(cell, atoms_in_cell):
+    """The volume of a mole of atoms in a crystal whose cell has this edge, as a cube."""
+    return _avogadro * cell**3 / atoms_in_cell
+
+
+def _degenerate(chi, density, temperature):
+    """The electrons are degenerate: kT is at most a hundredth of the Fermi energy."""
+    return (
+        density > 0 * density
+        and temperature > 0 * temperature
+        and _k * temperature * 100 <= fermi_energy(density)
+    )
+
+
+@law(when=_degenerate)
+def pauli_paramagnetism(chi, density, temperature):
+    """Electrons that do not push each other have chi = mu0 mu_B^2 g(E_F) = 3 mu0 mu_B^2 n / 2 E_F.
+
+    Approximate: to 0.3% for electrons that do not push each other, since the moment is 1.00116
+    magnetons, and the warmth of the gas takes away (pi^2 / 12)(kT / E_F)^2, which is under
+    0.01% in range. It does not hold for a metal: the electrons help each other to line up, which
+    makes the spin of sodium about 1.4 times as strong as this (see the theorems).
+    """
+    return agrees(chi, pauli_susceptibility(density) * _FREE)
+
+
+@law(when=_degenerate)
+def landau_diamagnetism_of_free_electrons(chi, density, temperature):
+    """The orbits of the electrons give -1/3 of the Pauli value (Landau, 1930), for the free mass.
+
+    Approximate: to 0.3%, for electrons with the mass of a free one and no lattice. In a metal the
+    mass of the electron in its band changes it by (m / m*)^2, and no table here separates the
+    orbits from the ion cores' own diamagnetism. It is not compared with counted levels: at zero
+    temperature they oscillate with the field (de Haas and van Alphen) more than the Landau term.
+    """
+    return agrees(chi, -pauli_susceptibility(density) / 3 * _FREE)
+
+
+def _split_spheres(density, field):
+    """Fill one sphere of waves for each spin, up to E_F + mu_B B and E_F - mu_B B, and count.
+
+    A wave with its moment along the field has the lower energy, so that sphere is the larger. Each
+    sphere holds n = (2 m E)^(3/2) / (6 pi^2 hbar^3) electrons. The moment is mu_B times the
+    surplus. The energy E_F is of the gas without a field, from `identical_particles`.
+    """
+    top = fermi_energy(density)
+    shift = _mu_b * field
+
+    def held(energy):
+        """The electrons of one spin, below this energy."""
+        two_m_e = 2 * _electron_mass * energy
+        return two_m_e * sqrt(two_m_e) / (6 * pi**2 * _hbar**3)
+
+    return _mu_b * (held(top + shift) - held(top - shift))
+
+
+def _weak_for_electrons(density, field):
+    """The magnetic energy mu_B B is from 1e-5 to 1e-3 of the Fermi energy."""
+    if not density > 0 * density:
+        return False
+    push = abs(_mu_b * field)
+    return push * 100000 >= fermi_energy(density) and push * 1000 <= fermi_energy(density)
+
+
+@reduction(
+    of=_split_spheres,
+    when=_weak_for_electrons,
+    tried=[
+        (quantity("2.54e28 m^-3"), quantity("1 T")),
+        (quantity("2.54e28 m^-3"), quantity("50 T")),
+        (quantity("2.54e28 m^-3"), quantity("-10 T")),
+        (quantity("1.32e28 m^-3"), quantity("1 T")),
+        (quantity("8.5e28 m^-3"), quantity("100 T")),
+    ],
+    within=exact("0.001"),
+)
+def pauli_magnetization(density, field):
+    """The magnetic moment per volume of free electrons in a weak field: chi B / mu0 (Pauli).
+
+    Approximate: the split spheres agree to 0.1% in the range. The true gap is far smaller (about
+    1e-7 at the strong end, from the next term of the powers of 3/2), but the difference of two
+    nearly equal sphere counts loses digits below a hundred-thousandth, so the range stops there
+    and `within` holds the loss of digits that is left.
+    """
+    return pauli_susceptibility(density) * field / _mu0
+
+
+# ---------------------------------------------------------------------------------------------
+# What was measured
+# ---------------------------------------------------------------------------------------------
+
+# The moment of Mn2+, five unpaired electrons: spin 5/2.
+_MN_SPIN = exact("5/2")
+
+
+@theorem
+def a_sheet_of_unlike_neighbours_orders_where_a_sheet_of_like_ones_does():
+    """Turning every spin of one sublattice maps one onto the other: the same count of states.
+
+    The count of the 65,536 states by agreeing pairs is the count by unlike pairs of a sheet that
+    wants to line up, so the partition function is the same and Onsager's critical point is the
+    Neel point. It is the work of `lined_up_spins`, as for any lattice that splits into two.
+    """
+    # The count by number of agreeing pairs, over all the total spins.
+    by_pairs = [0] * 33
+    for (like, _total), count in _SHEET.items():
+        by_pairs[like] += count
+    return (
+        by_pairs == _ising.sheet_counts(4, 4)[::-1]
+        and sum(by_pairs) == 2**16
+        # The total spin of a state with a spin up for every one down is 0, and the
+        # counts are symmetric in it.
+        and all(_SHEET.get((like, -s), 0) == count for (like, s), count in _SHEET.items())
+    )
+
+
+@theorem
+def mean_field_puts_the_neel_point_far_too_high():
+    """For a square sheet, mean field gives theta = T_N = 4 J / k. The sheet has T_N = 0.57 of that.
+
+    Onsager's critical point is 2 J / (k ln(1 + sqrt 2)), and the Curie-Weiss law above it has
+    theta = 4 J / k at high temperature, from the first correction of the counting: the ratio of the
+    two is 2 ln(1 + sqrt 2) = 1.763. Mean field says 1.
+    """
+    j = quantity("10 meV")
+    exact_neel = _ising.critical_temperature(j)
+    mean_field = weiss_scale(j, 4, _half) * 4  # S (S + 1) = 3/4, so the Ising J is 4 J_heisenberg
+    # A Heisenberg J of 4 J_ising for a spin 1/2 has z J S (S+1) / 3k = z J_ising / k.
+    ratio = mean_field / exact_neel
+    return (
+        agrees(ratio, 2 * log(1 + sqrt(2)))
+        and exact("1.76") < ratio < exact("1.77")
+        and mean_field_neel_point(mean_field, j * 4, 4, _half)
+        and not mean_field_neel_point(exact_neel, j * 4, 4, _half)
+        and not mean_field_neel_point.applies(mean_field, quantity("-1 meV"), 4, _half)
+    )
+
+
+@theorem
+def counted_spins_that_prefer_opposite_neighbours_follow_curie_weiss_with_a_plus():
+    """At T = 5 theta, C / (T + theta) is 5/6 of Curie's law, and 65,536 counted states agree to 1%.
+
+    The count is the raw physics of the reduction and does not use the formula. The wrong sign of
+    theta (a ferromagnet's C / (T - theta)) and Curie's law both fail it.
+    """
+    n, t, theta = quantity("1e28 m^-3"), quantity("1500 K"), quantity("300 K")
+    counted = antiferromagnet_susceptibility.raw(n, _mu_b, t, theta)
+    return (
+        curie_weiss_antiferromagnet(counted, n, 2, _half, t, theta)
+        and not _materials.curie_law(counted, n, 2, _half, quantity("0.1 T"), t)
+        and not agrees(counted, _materials.curie_constant(n, 2, _half) / (t - theta) * _MODEL)
+        # Near theta the formula and the count part: the range stops at five.
+        and antiferromagnet_susceptibility.gap(n, _mu_b, theta * 3, theta) > exact("0.02")
+        and not antiferromagnet_susceptibility.applies(n, _mu_b, theta * 3, theta)
+        and not curie_weiss_antiferromagnet.applies(counted, n, 2, _half, theta * 3, theta)
+    )
+
+
+@theorem
+def below_the_neel_point_a_powder_has_two_thirds_of_its_peak():
+    """In mean field the susceptibility peaks at T_N, at C / (2 T_N), and falls to 2/3 of that.
+
+    It is a result of mean field only, and is not compared with counted spins. Above T_N the law
+    falls as T grows, and at T_N it is C / (T_N + theta) = C / (2 theta).
+    """
+    n, theta = quantity("1e28 m^-3"), quantity("100 K")
+    peak = _materials.curie_constant(n, 2, _half) / (theta + theta)
+    across = susceptibility_across_the_axis(n, 2, _half, theta)
+    powder_at_zero = (0 + 2 * across) / 3
+    warm = _materials.curie_constant(n, 2, _half) / (theta * 2 + theta)
+    return (
+        agrees(across, peak)
+        and agrees(powder_at_zero, peak * 2 / 3)
+        # Above T_N it falls as the sample warms.
+        and warm < peak
+    )
+
+
+@theorem
+def manganese_oxide_and_fluoride_have_a_larger_theta_than_their_neel_point():
+    """The Weiss temperature that a room value needs is 5.2 times T_N for MnO and 1.7 for MnF2.
+
+    Both have Mn2+, spin 5/2, as `magnetic_materials` finds. The CRC gives 4850 and 10700 millionths
+    of a cm^3/mol at room temperature (285 to 300 K), printed to a unit of its last
+    digit. The ratios
+    are 5.2 (0.25) and 1.7 (0.4). Mean field says theta = T_N, which puts the susceptibility at 2.2
+    (0.07) times that measured for MnO and 1.14 (0.07) times for MnF2. The needed theta comes from
+    one temperature, and 292 K is under 5 theta, out of the
+    range of `curie_weiss_antiferromagnet`: it is the Weiss temperature of this point, which a fit
+    to warmer samples would put elsewhere. The Neel points are 118 K (arXiv:1702.03879) and 67 K
+    (arXiv:2503.01283, table II), measured by neutrons and magnetization.
+    """
+    mno = _table("4850(10)e-6", _CRC)
+    mnf2 = _table("10700(100)e-6", _CRC)
+    t_mno = measured("118(1) K", _NEEL_MNO)
+    t_mnf2 = measured("67(1) K", _NEEL_MNF2)
+    curie = _materials.curie_constant(_avogadro, 2, _MN_SPIN)
+
+    # theta that fits one temperature, and what mean field would have given for
+    # the susceptibility.
+    needs_mno, needs_mnf2 = curie / mno - _room, curie / mnf2 - _room
+    mean_field_mno, mean_field_mnf2 = curie / (_room + t_mno), curie / (_room + t_mnf2)
+    return (
+        exact("4.5") < needs_mno / t_mno < exact("5.8")
+        and exact("1.2") < needs_mnf2 / t_mnf2 < exact("2.3")
+        and exact("2.0") < mean_field_mno / mno < exact("2.4")
+        and exact("1.0") < mean_field_mnf2 / mnf2 < exact("1.3")
+        # Neither is in the range of the law at room temperature.
+        and not curie_weiss_antiferromagnet.applies(mno, _avogadro, 2, _MN_SPIN, _room, t_mno)
+        and not curie_weiss_antiferromagnet.applies(mnf2, _avogadro, 2, _MN_SPIN, _room, t_mnf2)
+        # The law with theta = T_N does not give either value, and with the theta
+        # that fits it does (by construction, so it is not a test).
+        and not agrees(mno, curie / (_room + t_mno) * _MODEL)
+        and not agrees(mnf2, curie / (_room + t_mnf2) * _MODEL)
+    )
+
+
+@theorem
+def a_sheet_of_free_electrons_follows_the_split_spheres():
+    """Counting the electrons of each spin, with a sphere of waves for each, gives Pauli's value.
+
+    The sum is of two spheres, at E_F plus and minus mu_B B. It does not use the density of states,
+    so it holds the factor 3/2 and the idea that only electrons near the top turn. A field
+    of 50 T on sodium is far from the range.
+    """
+    n = quantity("2.54e28 m^-3")
+    field = quantity("10 T")
+    # The Fermi energy here is 5/3 of the energy of motion of `electron_gas`.
+    gas_energy = _electron_gas.motion(_electron_gas.spacing_in(n)) * _electron_gas.hartree
+    counted = _mu0 * pauli_magnetization.raw(n, field) / field
+    return (
+        agrees(fermi_energy(n), gas_energy * 5 / 3)
+        and pauli_paramagnetism(counted, n, quantity("300 K"))
+        # The simple guesses fail: all electrons turning as Curie's law (moment mu_B,
+        # at 300 K), and half the states at the top.
+        and not agrees(counted, _mu0 * n * _mu_b**2 / (_k * quantity("300 K")), within=exact("0.5"))
+        and not agrees(counted, pauli_susceptibility(n) / 2)
+        # A hot gas is out of range, and so is a field that is too strong.
+        and not pauli_paramagnetism.applies(counted, n, quantity("40000 K"))
+        and not pauli_magnetization.applies(n, quantity("2000 T"))
+        and not pauli_magnetization.applies(n, quantity("0.001 T"))
+    )
+
+
+@theorem
+def free_electrons_in_sodium_and_potassium_fall_short_of_what_is_measured():
+    """The free-electron susceptibility, Pauli plus Landau, is 62% of sodium's, 73% of potassium's.
+
+    The CRC gives +16 and +20.8 millionths of a cm^3/mol at room temperature, printed to a unit of
+    its
+    last digit. The electrons are those of one per atom, in the cube of 4.225 and 5.225 angstroms
+    that the crystal repeats, each cell with two atoms (Barrett, 1956). The measured number holds
+    the ion core as well, which is diamagnetic and which no table here separates from the Landau
+    term of the electrons, so the sign of the gap is one sum of three things: the electrons help
+    each other to line up (up), they have the mass of a band and not of a free electron, and the
+    core (down). The spin alone, by resonance (below), has no core in it.
+    """
+    na, k = _table("16(1)e-6", _CRC), _table("20.8(1)e-6", _CRC)
+    cells = [
+        (na, measured("4.225(1)e-10 m", _BARRETT)),
+        (k, measured("5.225(2)e-10 m", _BARRETT)),
+    ]
+    ratios = []
+    for chi, cell in cells:
+        n = _solids.body_centred / cell**3
+        # One electron per atom: the electrons are as many as the atoms.
+        both = (pauli_susceptibility(n) - pauli_susceptibility(n) / 3) * molar_volume(
+            cell, _solids.body_centred
+        )
+        ratios.append(both * _WARM / chi)
+    na_ratio, k_ratio = ratios
+    return (
+        exact("0.4") < na_ratio < exact("0.85")
+        and exact("0.65") < k_ratio < exact("0.80")
+        # Neither agrees: sodium and potassium are not free-electron gases.
+        and na_ratio < 1
+        and k_ratio < 1
+    )
+
+
+@theorem
+def the_spin_of_the_electrons_of_sodium_is_near_one_and_a_half_times_the_free_value():
+    """Resonance of the electrons gives 0.95 (10) millionths for sodium, and Pauli 0.66: 1.4 times.
+
+    Schumacher and Slichter (1956), at 79 K, per volume in cgs, so times 4 pi in SI. The crystal is
+    that of 5 K (Barrett, 1956); at 79 K it is a few tenths of a percent larger, under the error of
+    the measurement. Their error, as the library bounds it (three times the printed one), is 30%,
+    so the number alone does not exclude the free value at its lower end: the claim is the size
+    of the ratio, and that the free gas is not above it. The 1956 paper itself says that its values
+    disagree substantially with the simple Pauli model. The electrons help each other to line up
+    (exchange), and the gas of `electron_gas` has that in its exchange term but not here.
+    """
+    spin = measured("0.95(10)e-6", _SCHUMACHER) * _CGS
+    cell = measured("4.225(1)e-10 m", _BARRETT)
+    n = _solids.body_centred / cell**3
+    free = pauli_susceptibility(n)
+    return (
+        pauli_paramagnetism(free, n, quantity("79 K"))
+        and exact("0.9") < spin / free < exact("2.0")
+        and spin.value > free.value
+    )
+
+
+@theorem
+def free_electrons_have_a_third_as_much_diamagnetism_as_paramagnetism():
+    """Landau's value has the opposite sign and a third of Pauli's, so the sum is 2/3 of it."""
+    n = quantity("2.54e28 m^-3")
+    pauli = pauli_susceptibility(n)
+    return (
+        landau_diamagnetism_of_free_electrons(-pauli / 3, n, quantity("300 K"))
+        and not landau_diamagnetism_of_free_electrons(pauli / 3, n, quantity("300 K"))
+        and not landau_diamagnetism_of_free_electrons(-pauli, n, quantity("300 K"))
+        and not landau_diamagnetism_of_free_electrons.applies(-pauli / 3, n, quantity("1e5 K"))
+        and agrees(pauli + (-pauli / 3), pauli * 2 / 3)
+    )

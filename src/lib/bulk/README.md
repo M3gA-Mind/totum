@@ -17,6 +17,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`lined_up_spins`](lined_up_spins.totum.py) | The Ising model: a chain never orders, a square sheet orders below Onsager's critical point with Yang's magnetization, and mean field gets both wrong. |
 | [`magnetic_materials`](magnetic_materials.totum.py) | Curie's law, the Brillouin function, Curie-Weiss, and Langevin diamagnetism, checked against measured susceptibilities of oxygen, Mn and Gd salts, gadolinium, and helium. |
 | [`moving_gas`](moving_gas.totum.py) | Gas pushing gas, followed shell by shell from Newton's laws alone, compared with the blast wave. |
+| [`opposite_spins`](opposite_spins.totum.py) | Antiferromagnets in mean field (Neel point, Curie-Weiss with a plus sign, theta above T_N in MnO and MnF2) and free-electron magnetism (Pauli, Landau), measured against sodium and potassium, where free electrons fall short. |
 | [`phases`](phases.totum.py) | Solids, liquids, and gases, and the heat to change between them: Clausius-Clapeyron and latent heat. |
 | [`plasma`](plasma.totum.py) | Free charges shield each other, swing at the plasma frequency, turn back radio waves, and ionize by Saha's equation, and a fusion plasma ignites by Lawson's condition. |
 | [`solids`](solids.totum.py) | Crystals and how solids stretch, warm up, and diffract: Bragg, Hooke, and Dulong-Petit. |
