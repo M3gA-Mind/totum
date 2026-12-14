@@ -61,6 +61,7 @@ def encloses(
     goal: Sequence[object] = (),
     always: Sequence[object] = (),
     digits: int = 12,
+    steps: int = 1,
 ) -> bool:
     """Show where the one motion from an exact start is, for a stretch of time, as boxes.
 
@@ -79,7 +80,7 @@ def encloses(
 
     It says nothing of any other start, or of a time past the end. Nothing builds on it yet.
     """
-    motion = _read(rates, start, time, digits)
+    motion = _read(rates, start, time, digits, steps)
     claims = {word: _claims(found, word) for word, found in (("goal", goal), ("always", always))}
     still = [*motion.still(claims["goal"], claims["always"])]
     assume(
@@ -115,13 +116,14 @@ def enclosure(
     time: object,
     of: Sequence[object] = (),
     digits: int = 12,
+    steps: int = 1,
 ) -> list[Claim]:
     """What `encloses` can show about each formula in `of` at the end of the time, as claims.
 
     It bounds each formula in `of` from both sides, or else each unknown that has a rate. It shows
     nothing by itself: give the claims, or rounder ones that you can read, to `encloses`.
     """
-    motion = _read(rates, start, time, digits)
+    motion = _read(rates, start, time, digits, steps)
     asked = [_formula(one) for one in _listed(of, "of", "formulas")]
     if any(one is None or one.below for one in asked):
         raise ChemError("`of` takes polynomials, with no division")
@@ -149,9 +151,10 @@ class _Motion:
         value: dict[int, Fraction],
         time: Fraction,
         digits: int,
+        steps: int,
     ) -> None:
         self.rates, self.begins, self.value = rates, begins, value
-        self.time, self.digits = time, digits
+        self.time, self.digits, self.steps = time, digits, steps
 
     def moving(self) -> list[Unknown]:
         """Each unknown that has a rate."""
@@ -176,12 +179,14 @@ def _claims(found: object, word: str) -> list[Claim]:
     return claims
 
 
-def _read(rates: object, start: object, time: object, digits: int) -> _Motion:
+def _read(rates: object, start: object, time: object, digits: int, steps: int) -> _Motion:
     changing = _rates(rates)
     if not changing:
         raise ChemError("nothing moves; say how each unknown changes, such as [(place, speed)]")
     if type(digits) is not int or not 1 <= digits <= 60:
         raise ChemError("`digits` is a whole number from 1 to 60")
+    if type(steps) is not int or not 1 <= steps <= _MOST_STEPS:
+        raise ChemError(f"`steps` is a whole number from 1 to {_MOST_STEPS}")
     for number, rate in changing.items():
         if rate.below or any(not isinstance(p, int) for m in rate.top for _, p in m):
             raise ChemError("a rate is a polynomial here, with no division or root")
@@ -205,7 +210,7 @@ def _read(rates: object, start: object, time: object, digits: int) -> _Motion:
             raise ChemError(
                 f"say where {_names[number].text} starts, as in {_names[number].text} == 1"
             )
-    return _Motion(changing, begins, value, _how_long(time, changing), digits)
+    return _Motion(changing, begins, value, _how_long(time, changing), digits, steps)
 
 
 # --- Guessing the steps. ---
@@ -217,9 +222,9 @@ def _follow(motion: _Motion) -> tuple[Enclosure, _Box]:
     bits = 4 * motion.digits
     place: _Box = {n: (v, v) for n, v in motion.value.items()}
     steps: list[tuple[Fraction, dict[int, Interval]]] = []
-    left, longest = motion.time, motion.time
+    left, ceiling = motion.time, motion.time / motion.steps
     while left > 0:
-        h = min(left, longest)
+        h = min(left, ceiling)
         found = _step(rates, place, h, bits)
         while found is None:
             h /= 2
@@ -232,7 +237,6 @@ def _follow(motion: _Motion) -> tuple[Enclosure, _Box]:
         box, place = found
         steps.append((h, {n: box[n] for n in rates}))
         left -= h
-        longest = left
         if len(steps) > _MOST_STEPS:
             raise ChemError("the motion took too many steps to follow")
     return Enclosure(motion.time, tuple(steps)), place
