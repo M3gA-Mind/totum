@@ -56,20 +56,30 @@ def codon_change(codon, place, base, number, table):
 
 
 def protein_change(gene, place, base, table):
-    """What a change of one base, at `place` of the gene, does to the protein it spells."""
+    """What a change of one base, at `place` of the gene, does to the protein it spells.
+
+    A change in the first codon is "start changed", written p.Met1? as HGVS writes it. The cell
+    reads a gene's first codon as a start, not as an amino acid, and whether it still starts the
+    protein at a changed codon, or at a later one, is not something the code can tell.
+    """
     changed(gene, place, base)
+    if place <= 3:
+        return "start changed", "p.Met1?"
     number = (place - 1) // 3 + 1
     codon = dna(_code.codons(gene)[number - 1])
     return codon_change(codon, (place - 1) % 3 + 1, base, number, table)
 
 
 def _changes_at(position, table):
-    """Every change of one base at one position of a codon for an amino acid, and its kind."""
+    """Every change of one base at one position of a codon for an amino acid, and its kind.
+
+    Each codon is taken as one inside a gene, here the second, and not as its start.
+    """
     kinds = []
     for codon in _code.sense_codons(table):
         for base in "ACGT":
             if base != codon[position]:
-                kinds.append(protein_change(dna(codon), position + 1, base, table)[0])
+                kinds.append(codon_change(dna(codon), position + 1, base, 2, table)[0])
     return kinds
 
 

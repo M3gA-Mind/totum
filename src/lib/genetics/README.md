@@ -12,6 +12,6 @@ base does to the protein. Genes and proteins are written as letters, with `dna(.
 | [`amino_acids`](amino_acids.chem.py) | The twenty amino acids, drawn and held against PubChem; a protein is its amino acids less a water for each bond, and ubiquitin weighs what its sequence says. |
 | [`dna_melting`](dna_melting.chem.py) | SantaLucia's nearest-neighbour model of when two strands come apart, within 1 K of four measured duplexes and 3.8 K off for a fifth, in 1 M salt only. |
 | [`genetic_code`](genetic_code.chem.py) | The standard and the vertebrate mitochondrial codes from NCBI; the insulin and haemoglobin genes spell their proteins. |
-| [`mutations`](mutations.chem.py) | Whether a change of one base changes nothing, an amino acid, or ends the protein, named as in ClinVar: HBB c.20A>T is p.Glu7Val. |
+| [`mutations`](mutations.chem.py) | Whether a change of one base changes nothing, an amino acid, the start, or the end of the protein, named as in ClinVar: HBB c.20A>T is p.Glu7Val. |
 | [`nucleic_acids`](nucleic_acids.chem.py) | The four nucleotides of DNA, drawn; strands lose a water for each bond, pair A with T and G with C, and obey Chargaff's rule. |
 | [`variants`](variants.chem.py) | Five cited variants of the human genome, read from a raw file of 23andMe or AncestryDNA: how many copies, and what was measured about the molecule each changes. Never health. |

@@ -90,13 +90,21 @@ def test_a_protein_may_end_with_a_stop() -> None:
         (dna, "ATGQ", "written only with A, C, G, T"),
         (dna, "", "at least one letter"),
         (protein, "M*AL", r"stop, '\*', which may only end"),
-        (protein, "*", r"stop, '\*'"),
+        (protein, "**", r"letter 1 of protein.*stop, '\*', which may only end"),
         (protein, "MXL", "not one of the 20 amino acids"),
     ],
 )
 def test_refuses_letters_it_cannot_read_exactly(make: object, letters: str, message: str) -> None:
     with pytest.raises(ChemError, match=message):
         make(letters)  # type: ignore[operator]
+
+
+def test_a_protein_that_ends_in_a_stop_can_be_walked_indexed_and_cut() -> None:
+    chain = protein("MAL*")
+    assert [str(letter) for letter in chain] == ["M", "A", "L", "*"]
+    assert chain[3] == protein("*")
+    assert chain[2:] == protein("L*")
+    assert chain[:3] + chain[3:] == chain
 
 
 def test_refuses_what_a_kind_cannot_do() -> None:
@@ -211,6 +219,28 @@ def test_a_missing_or_uncalled_variant_is_an_error(tmp_path: Path) -> None:
         genome["rs2"]
     with pytest.raises(ChemError, match="by its rsid as text"):
         genome[671]  # type: ignore[index]
+
+
+@pytest.mark.parametrize(
+    ("said", "build"),
+    [
+        ("NCBI36", "NCBI36"),
+        ("NCBI Build 36", "NCBI36"),
+        ("hg18", "NCBI36"),
+        ("hg19", "GRCh37"),
+        ("GRCh37.p13", "GRCh37"),
+        ("hg38", "GRCh38"),
+    ],
+)
+def test_reads_every_usual_name_of_a_reference_genome(
+    tmp_path: Path, said: str, build: str
+) -> None:
+    text = TWENTY_THREE.replace("build 37 (also known as Annotation Release 104)", said)
+    file = write(tmp_path, "genome.txt", text)
+    assert read_genotypes(file).build == build
+    other = "GRCh38" if build != "GRCh38" else "GRCh37"
+    with pytest.raises(ChemError, match=f"says its positions are on {build}, not {other}"):
+        read_genotypes(file, build=other)
 
 
 def test_the_reference_genome_is_never_guessed(tmp_path: Path) -> None:

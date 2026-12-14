@@ -154,3 +154,16 @@ def test_the_report_names_no_disease() -> None:
     assert "1 of 2 copies" in text
     for word in ("disease", "risk", "anemia", "anaemia", "trait", "intolerance", "diagnos"):
         assert word not in text
+
+
+def test_the_shortest_gene_encodes_its_protein() -> None:
+    assert code.encodes(dna("ATGTAA"), protein("M*"), code.standard)
+
+
+@pytest.mark.parametrize("base", ["T", "C", "G"])
+def test_a_change_in_the_start_codon_is_not_called_a_substitution(base: str) -> None:
+    # TTG is still a start in the standard table, and CTG and GTG are not: either way HGVS
+    # writes p.Met1?, since the code alone cannot tell where the protein now starts.
+    gene = dna("ATGGGGTAA")
+    assert mutations.protein_change(gene, 1, base, code.standard) == ("start changed", "p.Met1?")
+    assert mutations.protein_change(gene, 3, "A", code.standard) == ("start changed", "p.Met1?")
