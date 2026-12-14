@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **60 are covered, 11 in part, and 30 not at all**.
+these, 101 entries are about physics or chemistry: **63 are covered, 8 in part, and 30 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -44,6 +44,7 @@ The program named holds the law or a theorem that shows it.
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
+| Gibbs-Helmholtz equation | `heat_and_pressure` |
 | Heisenberg's uncertainty principle | `matter_waves` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
@@ -56,7 +57,9 @@ The program named holds the law or a theorem that shows it.
 | Lagrangian points | `tides` |
 | Langmuir equation | `catalysts` |
 | Larmor formula | `radiating_charges` |
+| Le Chatelier's principle | `heat_and_pressure` |
 | Lenz's law | `electromagnetism` |
+| Maxwell's equations and relations | `electromagnetism`, `heat_and_pressure` |
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` |
 | Newton's laws | `mechanics`, `heat_flow` |
@@ -85,14 +88,11 @@ The program named holds the law or a theorem that shows it.
 | --- | --- |
 | Beer-Lambert law | by distance only, not by how much is dissolved |
 | Gay-Lussac's law | pressure against temperature only, not combining volumes |
-| Gibbs-Helmholtz equation | heat and entropy taken as fixed |
 | Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
 | Huygens-Fresnel principle | flat openings far away only |
 | Joule's laws | power from voltage and current only |
-| Le Chatelier's principle | amounts only, not heat or pressure |
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
 | Maupertuis's principle | in the form of Euler and Lagrange |
-| Maxwell's equations and relations | the equations, not the relations of heat |
 | Pascal's law | only as pressure that grows with depth |
 
 ## Missing

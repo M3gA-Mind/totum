@@ -1,6 +1,6 @@
 # fields
 
-Electric and magnetic fields and light: Maxwell's equations, static fields, the fields of currents, charges that fields steer, circuits, coils, optics, polarization, lasers, light from charges that speed up, photon scattering, and noise. It builds on `foundations` (`calculus`, `constants`, `errors`, `matrices`, `probability`, `simulation`, `spacetime`), `quantum` (`angular_momentum`, `matter_waves`, `quantum_electrodynamics`, `spin`), `particles` (`interactions`, `particles`), `motion` (`mechanics`, `relativity`), `atoms` (`hydrogen`), `nuclei` (`isotopes`), and `bulk` (`diffusion`, `statistical_mechanics`). `bulk`, `nuclei`, and `quantum` in turn use `light` or `electromagnetism` from here.
+Electric and magnetic fields and light: Maxwell's equations, static fields, the fields of currents, charges that fields steer, circuits, coils, optics, polarization, lasers, light from charges that speed up, photon scattering, and noise. It builds on `foundations` (`calculus`, `constants`, `errors`, `matrices`, `probability`, `simulation`, `spacetime`), `particles` (`interactions`, `particles`), `quantum` (`angular_momentum`, `matter_waves`, `quantum_electrodynamics`, `spin`), `nuclei` (`isotopes`), `atoms` (`hydrogen`), `bulk` (`diffusion`, `statistical_mechanics`), and `motion` (`mechanics`, `relativity`). `bulk`, `nuclei`, and `quantum` in turn use `light` or `electromagnetism` from here.
 
 | Program | What it claims |
 | --- | --- |

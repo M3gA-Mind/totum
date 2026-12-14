@@ -3,9 +3,9 @@
 Quantum information: qubits, the gates and circuits that turn them, the real things that can be
 qubits, entanglement, what no plan made in advance can explain, what can be sent and hidden,
 algorithms, and the correction of errors. It builds on `foundations` (`constants`, `matrices`,
-`simulation`), `quantum` (`angular_momentum`, `magnetic_moments`, `mixed_states`, `spin`,
-`spin_chains`, `superposition`, `time_evolution`), `particles` (`particles`), `fields`
-(`polarization`), and `bulk` (`statistical_mechanics`).
+`simulation`), `particles` (`particles`), `quantum` (`angular_momentum`, `magnetic_moments`,
+`mixed_states`, `spin`, `spin_chains`, `superposition`, `time_evolution`), `bulk`
+(`statistical_mechanics`), and `fields` (`polarization`).
 
 | Program | What it claims |
 | --- | --- |

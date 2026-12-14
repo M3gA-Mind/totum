@@ -1,6 +1,6 @@
 # astronomy
 
-Planets and their moons, here and at other stars, and stars, what they leave behind, and gas that falls onto it. It also says what their light tells, and how far away they are. Each star is built shell by shell from the laws of gases, quantum mechanics, and gravity. It builds on `foundations` (`calculus`, `constants`, `simulation`), `quantum` (`identical_particles`, `quantum_electrodynamics`), `nuclei` (`binding`, `isotopes`, `nuclear_matter`, `nuclear_reactions`), `particles` (`neutrino_oscillation`, `particles`), `atoms` (`hydrogen`), `bulk` (`gases`, `statistical_mechanics`), `motion` (`interacting_bodies`, `moving_bodies`, `orbits`), and `cosmos` (`black_hole_paths`, `curved_spacetime`, `expansion`, `rotating_black_holes`).
+Planets and their moons, here and at other stars, and stars, what they leave behind, and gas that falls onto it. It also says what their light tells, and how far away they are. Each star is built shell by shell from the laws of gases, quantum mechanics, and gravity. It builds on `foundations` (`calculus`, `constants`, `errors`, `simulation`), `particles` (`neutrino_oscillation`, `particles`), `quantum` (`identical_particles`, `quantum_electrodynamics`), `nuclei` (`binding`, `isotopes`, `nuclear_matter`, `nuclear_reactions`), `atoms` (`hydrogen`), `bulk` (`gases`, `statistical_mechanics`), `fields` (`photon_scattering`), `motion` (`interacting_bodies`, `moving_bodies`, `orbits`), and `cosmos` (`black_hole_paths`, `curved_spacetime`, `expansion`, `rotating_black_holes`).
 
 | Program | What it claims |
 | --- | --- |
