@@ -2090,6 +2090,10 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
     return Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
 
 
+_MAX_WAVE_TERMS = 10
+"""The most angles in a sum whose sine or cosine is taken apart by the addition laws."""
+
+
 def _term_key(formula: Unknown) -> tuple[object, ...]:
     """Every part of a formula that is not an angle term, so that two are kept apart."""
     return ("expr", _key(formula.top), frozenset(formula.below.items()))
@@ -2153,7 +2157,14 @@ def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ..
             opaque = _term_key(formula)
             _opaque_forms[opaque] = formula
             return ((opaque, Fraction(1)),)
-    return tuple(sorted((key, share) for key, share in terms.items() if share))
+    found = tuple(sorted((key, share) for key, share in terms.items() if share))
+    if sum(_exact_wave("sin", key, share) is None for key, share in found) > _MAX_WAVE_TERMS:
+        # The addition laws double the terms of each wave with every angle in the sum, so a long
+        # one stays a single angle. That is sound: it only loses the laws of the sum.
+        opaque = _term_key(formula)
+        _opaque_forms[opaque] = formula
+        return ((opaque, Fraction(1)),)
+    return found
 
 
 def _term_unknown(key: tuple[object, ...], share: Fraction) -> Unknown:
