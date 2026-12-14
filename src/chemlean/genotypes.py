@@ -17,8 +17,11 @@ from pathlib import Path
 from chemlean.errors import ChemError
 from chemlean.sequences import beside_caller, read_lines
 
-_BUILDS = {"36": "NCBI36", "37": "GRCh37", "38": "GRCh38"}
-_BUILD = re.compile(r"\b(?:build|GRCh)\s*(3[678])(?:\.\d+)?\b", re.IGNORECASE)
+_BUILDS = {"36": "NCBI36", "37": "GRCh37", "38": "GRCh38", "18": "NCBI36", "19": "GRCh37"}
+# A file names its reference genome as NCBI's build ("build 37", "NCBI36", "GRCh37.p13") or as
+# UCSC's ("hg18", "hg19", "hg38"). Every spelling is read, so that `build=` cannot silently
+# relabel positions that the file says are on another one.
+_BUILD = re.compile(r"\b(?:(?:build|GRCh|NCBI)\s*(3[678])(?:\.\d+)?|hg(18|19|38))\b", re.IGNORECASE)
 _COLUMNS = {
     ("rsid", "chromosome", "position", "genotype"): "23andMe",
     ("rsid", "chromosome", "position", "allele1", "allele2"): "AncestryDNA",
@@ -101,7 +104,7 @@ class Genotypes:
 
 def _build(comments: list[str], stated: str | None, name: str) -> str:
     """The reference genome that the positions are on, from the file or from the reader."""
-    found = {_BUILDS[match] for line in comments for match in _BUILD.findall(line)}
+    found = {_BUILDS[a or b] for line in comments for a, b in _BUILD.findall(line)}
     if len(found) > 1:
         raise ChemError(f"{name} names several reference genomes: {', '.join(sorted(found))}")
     if stated is not None and stated not in _BUILDS.values():
