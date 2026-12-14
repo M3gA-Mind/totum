@@ -122,4 +122,6 @@ They include a log of `x - 1` for which only `x > 0` is shown, a log with `x >= 
   e to a sum, e to a log, and e to each side of a claim about logs.
 - `e^x > 1 + x` for `x != 0`, and the bounds `e^x <= 1 / (1 - x)` for `x < 1`.
 - A word for the log of a number: [ADR 58](0058-a-word-for-the-exact-log-of-a-number.md) adds `exact_log`.
+- A power that is not a whole number: [ADR 61](0061-a-power-that-is-not-a-whole-number.md) makes `p ** y` the
+  formula `exp(y * log(p))`, with no new atom and no new step.
 - The three-body leaf files can use these, with `given(p > 0)` for each log.

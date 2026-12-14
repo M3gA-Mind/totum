@@ -378,11 +378,72 @@ class Unknown(OwnArithmetic):
 
     __rmul__ = __mul__
 
-    def __pow__(self, power: int) -> "Unknown":
-        if not isinstance(power, int):
-            raise ChemError("the power of an unknown has to be a whole number")
+    def __pow__(self, power: object) -> "Unknown":
+        """This to a power, which is a whole number, another exact number, or a formula.
+
+        A whole number is the product of that many of this, for any base, and that is what a
+        polynomial has. No other power is a product. So a half is the root, `sqrt(p) ** k`, which
+        is there for a base that is not below zero. All else is `exp(y * log(p))`, e to the power
+        times the log of the base, which is there for a base that is shown to be above zero. A
+        power that comes to a whole number is that whole power, however it is written.
+        """
+        if isinstance(power, int):
+            return self._to_whole(power)
+        value = _as_power(power)
+        if any(value.dimension):
+            raise ChemError(
+                f"cannot raise {self} to the power {value}: "
+                "the unit of a power is not 1, so divide by a unit"
+            )
+        number = _number_alone(value)
+        if number is not None and number.denominator == 1:
+            return self._to_whole(int(number))
+        if number is not None and number.denominator == 2:
+            return self._root_for_a_half(number)._to_whole(number.numerator)
+        if any(self.dimension):
+            raise ChemError(
+                f"cannot raise {self} to the power {value}: its unit is not 1, so divide by a unit"
+            )
+        log_of_base = self._log_where_above_zero()
+        if log_of_base is None:
+            raise ChemError(
+                f"cannot raise {self} to the power {value}: {self} is not shown to be above zero, "
+                "and only a whole number as the power takes a base that may be zero or below; "
+                "say when it is, as in `with given(x > 0):`"
+            )
+        return (value * log_of_base).exponential()
+
+    def __rpow__(self, base: object) -> "Unknown":
+        """A number to this power. `2 ** n` is e to `n` times the exact log of 2."""
+        if isinstance(base, float | complex):
+            raise ChemError(
+                f"{base!r} is a rounded float, so it cannot be raised to the power of an "
+                "unknown; use exact(...)"
+            )
+        value = _formula(base)
+        if value is None:
+            raise ChemError(
+                f"cannot raise {base!r} to the power of an unknown: it is not an exact number"
+            )
+        return value**self
+
+    def _root_for_a_half(self, half: Fraction) -> "Unknown":
+        """The root of this, for a power that is a whole number of halves."""
+        if any(power % 2 for power in self.dimension):
+            raise ChemError(
+                f"cannot raise {self} to the power {half}: its unit is not the square of a unit"
+            )
+        if not self.never_negative and not _is_shown(self >= self * 0):
+            raise ChemError(
+                f"cannot raise {self} to the power {half}: it could be below zero; "
+                "say when it is not, as in `with given(x >= 0):`"
+            )
+        return self._root()
+
+    def _to_whole(self, power: int) -> "Unknown":
+        """The product of `power` of this, or one over it for a power below zero."""
         if power < 0:
-            return 1 / self**-power
+            return 1 / self._to_whole(-power)
         below = {key: n * power for key, n in self.below.items()} if power else {}
         dimension = tuple(d * power for d in self.dimension)
         good = self.never_negative or power % 2 == 0
@@ -454,6 +515,10 @@ class Unknown(OwnArithmetic):
             raise ChemError(f"cannot take sqrt of {self}: its unit is not the square of a unit")
         if not self.never_negative and not self >= self * 0:
             raise ChemError(f"cannot take sqrt of {self}: it is below zero")
+        return self._root()
+
+    def _root(self) -> "Unknown":
+        """The root of what has the square of a unit and is shown not to be below zero."""
         half = tuple(power // 2 for power in self.dimension)
         top, below = self.top, dict(self.below)
         for key, power in self.below.items():
@@ -506,15 +571,18 @@ class Unknown(OwnArithmetic):
         """
         if any(self.dimension):
             raise ChemError(f"cannot take log of {self}: its unit is not 1, so divide by a unit")
-        try:
-            above = bool(self > 0)
-        except ChemError:
-            above = False
-        if not above:
+        found = self._log_where_above_zero()
+        if found is None:
             raise ChemError(
                 f"cannot take log of {self}: it is not shown to be above zero; "
                 "say when it is, as in `with given(x > 0):`"
             )
+        return found
+
+    def _log_where_above_zero(self) -> "Unknown | None":
+        """The natural log of what has no unit, or `None` if it is not shown to be above zero."""
+        if not _is_shown(self > 0):
+            return None
         number = _in_parts(self)
         if number == constant(1):
             return Unknown({}, {}, _PLAIN, True, None, True)
@@ -940,6 +1008,31 @@ def _formula(value: object) -> Unknown | None:
     return Unknown(
         constant(number.value), {}, number.dimension, number.value >= 0, None, number.value >= 0
     )
+
+
+def _as_power(power: object) -> Unknown:
+    """What something is raised to, as a formula. A float and what is not a number are refused."""
+    if isinstance(power, float | complex):
+        raise ChemError(f"{power!r} is a rounded float, so it cannot be a power; use exact(...)")
+    value = _formula(power)
+    if value is None:
+        raise ChemError(f"the power of an unknown is an exact number or a formula, not {power!r}")
+    return value
+
+
+def _number_alone(formula: Unknown) -> Fraction | None:
+    """The number that a formula comes to, if it has no name in it and is over nothing."""
+    if formula.below or not set(formula.top) <= {ONE}:
+        return None
+    return formula.top.get(ONE, Fraction(0))
+
+
+def _is_shown(claim: object) -> bool:
+    """Whether a claim holds in every case that is given here. It takes no cases to find out."""
+    try:
+        return bool(claim)
+    except ChemError:
+        return False
 
 
 def _factors(a: Polynomial) -> tuple[Fraction, list[tuple[Polynomial, int]]]:

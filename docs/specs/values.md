@@ -85,7 +85,9 @@ subtracts, multiplies, and divides. It has no order, so `<` is an error.
 
 **An `Unknown`** is a formula. Arithmetic on it gives another formula, and nothing is worked out until a claim
 is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, and `change` take one and give one. It prints as it would
-be written: `x**2 + 1` prints as `1 + x^2`.
+be written: `x**2 + 1` prints as `1 + x^2`. `**` takes a whole number, another exact number, or a formula as
+the power, and [a power that is not whole](exp-log.md#a-power-that-is-not-a-whole-number) is a root, or e to a
+log: `p ** y` prints as `exp(y log(p))`.
 
 ## Chemistry
 
