@@ -9,9 +9,21 @@ the theorem is given.
 
 import sys
 from collections.abc import Sequence
+from fractions import Fraction
 
 from chemlean.errors import ChemError
-from chemlean.prover import Unknown, _alone, _formula, _mentions, _repeats, unknown
+from chemlean.polynomials import ONE
+from chemlean.prover import (
+    Claim,
+    Unknown,
+    _alone,
+    _formula,
+    _mentions,
+    _names_in,
+    _repeats,
+    _replaced,
+    unknown,
+)
 
 
 def _mine(word: str, value: object) -> Unknown:
