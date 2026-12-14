@@ -53,6 +53,12 @@ The tests are in `tests/test_whole_numbers.py`. They try `x > 0` for a real `x`,
 divisor or multiple that is only not below zero, `x - floor(x) > 0`, a floor of what has no value, a real
 formula put in for a whole unknown, and a whole unknown in a motion. Each is refused.
 
+## What the words say
+
+The words of a theorem name every whole unknown first: `n is a whole number`. Before this, a claim such
+as `given: n > 0, so: n - 1 >= 0` read as a claim over every real number, which is false for `1/2`.
+The proof rules were sound. The text was not. A floor shows as `floor(...)`, so it needs no line.
+
 ## What is not done
 
 - No `integer(name)` in the language, and the prover does not write the new atoms or steps. So no
