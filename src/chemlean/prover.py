@@ -41,6 +41,8 @@ from chemlean.polynomials import (
 from chemlean.units import Dimension, OwnArithmetic, Quantity, as_quantity, parse_unit
 
 _PLAIN: Dimension = parse_unit("").dimension
+_ATTAINED = 6
+"""The most members that a least has, for the search to be given that it is one of them."""
 _COLUMNS = 600
 """The most products that one search looks at. More would take minutes and seldom help."""
 
@@ -872,10 +874,14 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
                 gap = add(member, alone, -1)
                 facts.append(_Fact(gap, False, FromName(name, "least", index)))
                 product = _multiply(product, gap)
-            facts.append(_Fact(product, False, FromName(name, "least", len(name.least))))
-            facts.append(
-                _Fact(add({}, product, -1), False, FromName(name, "least turned", len(name.least)))
-            )
+            if len(name.least) <= _ATTAINED:
+                # The product of many gaps has too many terms for a search to be of use.
+                facts.append(_Fact(product, False, FromName(name, "least", len(name.least))))
+                facts.append(
+                    _Fact(
+                        add({}, product, -1), False, FromName(name, "least turned", len(name.least))
+                    )
+                )
         elif name.above is not None and name.number not in _now.moving:
             over_bound = add(alone, constant(name.above), -1)
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))

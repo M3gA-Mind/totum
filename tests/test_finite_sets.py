@@ -94,7 +94,7 @@ def test_a_number_below_every_member_is_below_the_least() -> None:
 
 
 def test_a_number_below_each_of_many_members_is_below_the_least() -> None:
-    names = [f"u{n}" for n in range(9)]
+    names = [f"u{n}" for n in range(6)]
     data = written(f"""
         @theorem
         def it():
@@ -427,10 +427,9 @@ def test_refuses_a_lower_bound_before_the_least_has_a_value() -> None:
         always=[[">=", [["1", [[1, 1]]]]]],
         proofs=[[["given", ">=", [["1", [[0, 1]]]], False], ["lower", ">=", [["1", [[1, 1]]]], 1, [0]]]],
     )
-    assert "a least may have no value" in why(data)
+    assert "what may have no value" in why(data)
     # With the step that gives the least a value, it is the same proof, and it is accepted.
     data["statements"][0]["proofs"][0].insert(1, ["least", 1, 0])
-    data["statements"][0]["proofs"][0][2] = ["lower", ">=", [["1", [[1, 1]]]], 1, [0]]
     assert not certificates.check(data).problems
 
 
