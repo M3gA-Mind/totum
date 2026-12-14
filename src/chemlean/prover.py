@@ -24,6 +24,7 @@ from math import comb, isqrt
 from types import CodeType, FrameType
 from typing import Protocol, cast
 
+from chemlean.certificates import _plain_name
 from chemlean.errors import ChemError
 from chemlean.evidence import Evidence, Limit, assume, keep_shown, note, settle, use_theorem
 from chemlean.polynomials import (
@@ -2225,6 +2226,18 @@ def _spoken(case: _Case) -> str:
 # --- What a program uses. ---
 
 
+def _plain_name_or_refuse(name: object, advice: str) -> None:
+    """Refuse a name that is not a plain word, as the checker would, so that none is printed."""
+    if not isinstance(name, str) or not name.strip():
+        raise ChemError(advice)
+    if not _plain_name(name):
+        raise ChemError(
+            f"{name!r} cannot name an unknown: a name is ASCII letters, digits, and _ ' ^ | #, "
+            "in words with single spaces, with a letter in it, so that it cannot pass for part of "
+            "a claim when a proof is printed"
+        )
+
+
 def unknown_like(name: str, like: Unknown) -> Unknown:
     """An unknown with no value chosen, and the dimension of `like`: for words that make state."""
     cases = _now.cases
@@ -2251,8 +2264,7 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
         if bound.dimension != size.dimension:
             raise ChemError(f"'above' has another unit than {name}, which is in '{unit}'")
         least = bound.value
-    if not isinstance(name, str) or not name.strip():
-        raise ChemError('give an unknown a name to print, as in unknown("x", "m")')
+    _plain_name_or_refuse(name, 'give an unknown a name to print, as in unknown("x", "m")')
     cases = _now.cases
     made = cases.name(name, size.dimension, least) if cases else _named(name, size.dimension, least)
     return Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
@@ -2482,8 +2494,7 @@ def angle(name: str) -> Unknown:
 
 def integer(name: str) -> Unknown:
     """A number that is a whole number, for a whole turn such as `whole_turn(k)`."""
-    if not isinstance(name, str) or not name.strip():
-        raise ChemError('give a whole number a name to print, as in integer("k")')
+    _plain_name_or_refuse(name, 'give a whole number a name to print, as in integer("k")')
     made = _named(name, _PLAIN)
     made.whole = True
     return Unknown({((made.number, 1),): Fraction(1)}, {}, _PLAIN)
