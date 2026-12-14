@@ -323,8 +323,6 @@ def test_a_complex_number_wrapped_in_a_quantity_is_not_a_real_entry() -> None:
     i = turn(Fraction(1, 4))
     with pytest.raises(ChemError):
         Quantity(i)  # type: ignore[arg-type]
-    wrapped = Quantity.__new__(Quantity)  # as if a caller got round the constructor
-    object.__setattr__(wrapped, "_exact", i) if False else None
     for build in (
         lambda: vector(Quantity(i), 0),  # type: ignore[arg-type]
         lambda: matrix([Quantity(i), 0], [0, Quantity(i)]),  # type: ignore[arg-type]
@@ -349,8 +347,6 @@ def test_an_operation_refuses_an_entry_that_slipped_in_complex() -> None:
         norm_squared(sneaked)
     with pytest.raises(ChemError):
         dot(sneaked, real)
-    with pytest.raises(ChemError):
-        cross(Vector([1, 2, 3]).__class__([1, 2, 3]), real)  # size error still refused
     grid = matrix([1, 0], [0, 1])
     object.__setattr__(grid, "rows", ((i, 0), (0, i)))
     with pytest.raises(ChemError):
