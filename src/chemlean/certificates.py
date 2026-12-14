@@ -513,7 +513,7 @@ class Run:
         self.facts.append(("==", _add(_atom(atom), both, -1)))
 
     def _exp_log(self, atom: Json, log: Json) -> None:
-        """e to the power of a log is what the log is of, which is above zero as the log has a value."""
+        """e to the power of a log is what the log is of, which is above zero as it has a value."""
         one, other = self._exp_atom(atom), self._exp_atom(log, "log")
         _ask(self.same(one.of, _atom(log)), "e is not to the power of that log")
         self.facts.append(("==", _add(_atom(atom), other.of, -1)))
