@@ -2302,7 +2302,16 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
     def name(atom: int, power: int) -> str:
         one = atoms[atom]
         inside = _formula_in_words(atoms, one.of)
-        if one.kind == "integral":
+        if one.kind == "integral" and one.wave and one.by is not None:
+            ends = [
+                _formula_in_words(atoms, f) for f in (*one.at_from.values(), *one.at_to.values())
+            ]
+            parameter = atoms[one.by].name
+            word = (
+                f"integral(({_formula_in_words(atoms, one.factor)}) * |{one.wave}({parameter})|, "
+                f"{parameter}, from {ends[0]} to {ends[1]})"
+            )
+        elif one.kind == "integral":
             word = f"integral({inside})"
         elif one.kind == "pi":
             word = "pi"
