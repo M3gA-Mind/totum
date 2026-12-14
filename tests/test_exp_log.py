@@ -380,3 +380,51 @@ def test_a_tube_is_not_made_for_e_to_a_power_or_a_log_yet(kind: str) -> None:
     what = certificates.Atom(kind, of={((0, 1),): Fraction(1)})
     with pytest.raises(certificates.Refused, match="only for a root or one over something"):
         certificates._solves(what, tube, [tube], [1, 1, 1])
+
+
+def forged_repeats(entry: Any) -> dict[str, Any]:
+    """x starts at 0 and grows by 1 a step, and e^x <= 1 is kept: false, as e^1 is above 1."""
+    e = poly(("1", atom(1)))
+    claim = [">=", poly(("1", ()), ("-1", atom(1)))]
+    start = ["exp", 1]
+    return by_hand(
+        "repeats",
+        atoms=[*UNKNOWNS[:1], {"exp": X}],
+        always=[claim],
+        first=[[0, []]],
+        after=[[0, poly(("1", atom(0)), ("1", ()))]],
+        new=[],
+        proofs=[
+            {"into": [[], entry], "steps": [start, ["sum", ">=", e, [["1", [0], []]]]]},
+            {"into": [X, entry], "steps": [start, ["sum", ">=", e, [["1", [0], []]]]]},
+        ],
+    )
+
+
+@pytest.mark.parametrize("entry", [None, ONE, poly(("1", atom(1)))])
+def test_refuses_a_step_that_changes_what_e_to_a_power_is_of(entry: Any) -> None:
+    """The step makes x one larger, and e^x is left as it was. That is not a state of this motion."""
+    problems = certificates.check(forged_repeats(entry)).problems
+    assert problems
+    assert "not put in for another value yet" in problems[0] or "needed" in problems[0]
+
+
+def test_refuses_an_event_that_changes_what_e_to_a_power_is_of() -> None:
+    """The same for an event: x jumps, and a claim about e^x would be taken for what it was."""
+    e = poly(("1", atom(1)))
+    data = by_hand(
+        "lasts",
+        atoms=[*UNKNOWNS[:1], {"exp": X}],
+        rates=[[0, ONE]],
+        start=[[">=", e]],
+        always=[[">=", e]],
+        proofs=[[["exp", 1], ["sum", ">=", e, [["1", [0], []]]]]],
+        events=[
+            {
+                "steps": [[0, poly(("1", atom(0)), ("5", ()))]],
+                "when": [],
+                "proofs": [{"into": [X, None], "steps": [["exp", 1]]}],
+            }
+        ],
+    )
+    assert certificates.check(data).problems
