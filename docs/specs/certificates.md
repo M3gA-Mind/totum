@@ -93,6 +93,8 @@ number.
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
+| `increases`, atom, start, end, P, fact, steps | that the polynomial P at `end`, less at `start`, is not below zero. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends. `fact` is that `start` is not above `end` |
+| `import`, fact | only inside `steps` of `increases`: a fact of the proof around it that says nothing of the unknown that runs |
 | `floor`, atom, `below` or `above` | that `P - f >= 0`, or that `f + 1 - P > 0`, for the floor `f` of P, where P has a value |
 | `whole`, P, fact | that `P - 1 >= 0`, from the fact that `P > 0`, where P is a whole number |
 | `multiple`, a, b, k, fact, fact | that `b - a >= 0`, from `a > 0` and `b > 0`, where `b` is `a * k` and all three are whole numbers |
@@ -130,6 +132,12 @@ The value is a formula in the state; it moves with any name in that formula that
 motion, including by the wave chain rule. See [definite integrals](integrals.md). An integral cannot be put
 in for another atom or used by another theorem yet.
 
+**An increase.** The step `increases` is the mean value theorem for a polynomial. The checker works out the
+change of P by the unknown, and asks the proof inside for a run of its own. It starts with two facts: the unknown is
+not below `start` and not above `end`. It may take, with `import`, only the facts around it that say nothing of the
+unknown, also inside a root, below a line, or in the value of an integral. It may not use `given`, and the unknown
+may have no bound. A fact about the unknown itself could be true only at its one value, and the proof is for each value
+between the ends. See [intervals](intervals.md).
 **Boxes.** An `encloses` statement has `rates`, `fixed`, `start` (one `==` for each unknown), `goal`, `always`, a `time`,
 and `steps`. Each step has a `time`, a `box`, and an `end`, as lists of `[low, high]` for the unknowns that have a
 rate, in the order of their atoms. All numbers are strings that hold a whole number or a fraction. The checker works

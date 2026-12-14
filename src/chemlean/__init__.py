@@ -19,6 +19,7 @@ from chemlean.errors import ChemError, TheoremError
 from chemlean.flows import encloses, enclosure
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
 from chemlean.inchi import read_inchi
+from chemlean.intervals import increases, mean_value, taylor_bound
 from chemlean.joins import joined
 from chemlean.language import (
     Law,
@@ -137,6 +138,7 @@ __all__ = [
     "gronwall",
     "happens",
     "hits",
+    "increases",
     "integer",
     "integral",
     "ion",
@@ -147,6 +149,7 @@ __all__ = [
     "log",
     "main",
     "mass",
+    "mean_value",
     "measured",
     "mechanism",
     "molecule",
@@ -177,6 +180,7 @@ __all__ = [
     "site",
     "sorry",
     "sqrt",
+    "taylor_bound",
     "theorem",
     "thing",
     "triple",
