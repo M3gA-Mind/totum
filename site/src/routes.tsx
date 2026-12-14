@@ -23,9 +23,9 @@ const programs = [
 export const routes: Route[] = [
   {
     path: "/",
-    title: "Totum: a programming language to understand our world",
+    title: "Totum: a programming language to understand our entire world",
     about:
-      "A simple, agent-friendly programming language to understand our world. Specialized for chemistry, physics, and quantum mechanics.",
+      "A simple programming language to understand our entire world, with the laws of nature built in.",
     load: async () => {
       const { default: Home } = await import("@/pages/home")
       return <Home />

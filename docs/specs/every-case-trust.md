@@ -87,12 +87,15 @@ the number is, and is not listed, but for a number that is new at each step.
   fires there: that is still given. An event does the same each time: it has no number that is new each time, as
   `repeats` has.
 - A motion needs something to show. `lasts` with no claim in `always` and none in `never_falls` is refused.
-- Numbers have to be exact, so `pi` and measured numbers are refused.
+- Numbers have to be exact, so `pi`, `log(2)`, and measured numbers are refused. `pi_angle` and
+  [`exact_log(2)`](exp-log.md#the-log-of-a-number) are exact, and have no digits.
 - An [`abs_wave_integral`](integrals.md#the-size-of-a-wave-abs_wave_integral) has a value only between half
   multiples of `pi_angle`, or for an antiderivative zero where the wave is. A window has no value, and is
   bounded only through the three orders of its ends, given as facts.
 - The mean value theorem and Taylor bounds are for polynomials, waves, roots, and quotients, as an inequality, with
   no strict form. See [intervals](intervals.md).
+- An [`integral`](integrals.md#a-log-a-division-or-a-root) with a log, a division, or a root has its value only
+  between ends in a known order, where each of them is shown to have a value. It takes no end at infinity.
 - Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
 - The search stops at products of two given things, and at squares that completing the square finds.
 - `joined` takes theorems about one motion, or about numbers. It does not take what `repeats` showed, so joining a

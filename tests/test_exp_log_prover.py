@@ -383,7 +383,7 @@ def test_random_opposite_powers_are_shown_and_random_others_are_refused() -> Non
         else:
             # The product is e to what was added, which is not 1 where `x` and `y` are 1.
             assert not math.isclose(math.exp(eval(more, {"x": 1.0, "y": 1.0})), 1.0)
-            result = check(dedent(HEAD) + program, "proofs.chem.py")
+            result = check(dedent(HEAD) + program, "proofs.totum.py")
             assert not result.ok
             assert "does not hold in every case: it fails for" in str(result.problems)
             refused += 1

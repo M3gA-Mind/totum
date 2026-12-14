@@ -172,8 +172,11 @@ def beside_caller(path: str | Path, depth: int) -> Path:
     if path.is_absolute():
         return path
     caller = sys._getframe(depth + 1)
-    program = Path(caller.f_globals.get("__file__") or "")
-    return program.resolve().parent / path if program.is_file() else path.resolve()
+    named = caller.f_globals.get("__file__")
+    # A program with a name reads beside it, even when that name is not a file on disk, as on the
+    # site, which checks each program as /programs/program.totum.py. One with no name reads from
+    # the working folder.
+    return Path(named).resolve().parent / path if named else path.resolve()
 
 
 def read_lines(path: Path) -> list[str]:

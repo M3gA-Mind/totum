@@ -1,14 +1,15 @@
 # Totum
 
-**A simple, agent-friendly programming language to understand our world.**
-Specialized for chemistry, physics, and quantum mechanics.
+**A simple programming language to understand our entire world, with the laws of nature built in.**
 
-In Totum you write down something you believe about the physical world, and the computer checks
-it. You can say that a reaction balances, that a satellite at 9 km/s stays in orbit, or that liquid
-oxygen sticks to a magnet. If a claim is false, the checker names the line and says what is wrong.
+In Totum you write down something you believe about the world, and the computer checks it. You can
+say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
+to a magnet, or that a change in one letter of a gene changes the protein it makes. If a claim is
+false, the checker names the line and says what is wrong.
 
-It comes with a library of over 160 programs that describe nature, from quarks to the expansion of
-the universe. Your own programs can build on any of them.
+The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
+the expansion of the universe, through atoms, chemistry, and the molecules of life. Your own
+programs build on any of them.
 
 Totum is written inside Python, so if you can read a little Python you can read it. Programs are
 files whose names end in `.totum.py`.
@@ -146,10 +147,10 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-[`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the physical
-world in the language itself. There is a folder each for particles, quantum mechanics, nuclei,
-atoms, chemistry, the chemistry of life, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one
-program by name:
+They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
+describes the world in the language itself. There is a folder each for particles, quantum
+mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
+fields, motion, astronomy, and the cosmos. `use` brings in one program by name:
 
 ```python
 from totum import *
@@ -441,21 +442,26 @@ assert energy.atp_split_at_millimolar < energy.atp_split  # more in a cell than 
 ### Genes and genomes
 
 DNA, RNA, and proteins are written as letters, and anything else is refused. `read_fasta` reads
-sequence files, and `read_genotypes` reads the raw file of 23andMe or AncestryDNA on your computer.
-The [`genetics`](https://github.com/tinyhumansai/totum/blob/main/src/lib/genetics) programs read
-genes with the genetic code, and give a protein's formula and mass:
+sequence files. The [`genetics`](https://github.com/tinyhumansai/totum/blob/main/src/lib/genetics)
+programs read genes with the genetic code, give a protein's formula, and say what a change of one
+base does:
 
 ```python
 from totum import *
 
-code, amino_acids = use("genetic_code"), use("amino_acids")
-gene = dna("ATGGTGCATTAA")
-assert gene.transcribed() == rna("AUGGUGCAUUAA")
-assert code.translate(gene, code.standard) == protein("MVH*")
-assert (
-    amino_acids.formula_of(protein("GG")) == C * 4 + H * 8 + N * 2 + O * 3
-)  # two glycines, less a water
+code, mutations = use("genetic_code"), use("mutations")
+gene = code.haemoglobin_beta_gene  # from RefSeq; UniProt sequenced the protein
+assert code.translate(gene, code.standard) == code.haemoglobin_beta
+assert mutations.protein_change(gene, 20, "T", code.standard) == ("missense", "p.Glu7Val")
+glycines = use("amino_acids").formula_of(protein("GG"))
+assert glycines == C * 4 + H * 8 + N * 2 + O * 3  # two glycines, less a water
 ```
+
+`read_genotypes` reads the raw file of 23andMe or AncestryDNA on your own computer, and
+[`variants`](https://github.com/tinyhumansai/totum/blob/main/src/lib/genetics/variants.totum.py)
+says how many copies of five cited variants it shows, and what was measured about each molecule,
+never anything about health. See
+[`reading_a_genome.totum.py`](https://github.com/tinyhumansai/totum/blob/main/examples/reading_a_genome.totum.py).
 
 ## Famous experiments
 

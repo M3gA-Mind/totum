@@ -14,3 +14,4 @@ base does to the protein. Genes and proteins are written as letters, with `dna(.
 | [`genetic_code`](genetic_code.totum.py) | The standard and the vertebrate mitochondrial codes from NCBI; the insulin and haemoglobin genes spell their proteins. |
 | [`mutations`](mutations.totum.py) | Whether a change of one base changes nothing, an amino acid, the start, or the end of the protein, named as in ClinVar: HBB c.20A>T is p.Glu7Val. |
 | [`nucleic_acids`](nucleic_acids.totum.py) | The four nucleotides of DNA, drawn; strands lose a water for each bond, pair A with T and G with C, and obey Chargaff's rule. |
+| [`variants`](variants.totum.py) | Five cited variants of the human genome, read from a raw file of 23andMe or AncestryDNA: how many copies, and what was measured about the molecule each changes. Never health. |

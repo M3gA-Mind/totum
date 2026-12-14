@@ -2,7 +2,7 @@
 
 import pytest
 
-from totum import ChemError, dna, protein, quantity, rna, use
+from totum import ChemError, Genotypes, dna, protein, quantity, rna, use
 
 code = use("genetic_code")
 amino_acids = use("amino_acids")
@@ -96,6 +96,67 @@ def test_two_different_strands_count_a_quarter_of_the_concentration() -> None:
     assert melting.melting_temperature(strand, total) < melting.melting_temperature(
         strand, 4 * total
     )
+
+
+variants = use("variants")
+
+
+def _genome(build: str, rows: dict[str, tuple[str, int, tuple[str, ...] | None]]) -> Genotypes:
+    return Genotypes("23andMe", build, "made up for a test", rows)
+
+
+def _listed(rsid: str) -> object:
+    return next(variant for variant in variants.listed if variant.name == rsid)
+
+
+def test_counts_copies_on_either_reference_genome() -> None:
+    old = _genome("GRCh37", {"rs4680": ("22", 19951271, ("A", "A"))})
+    new = _genome("GRCh38", {"rs4680": ("22", 19963748, ("G", "A"))})
+    assert variants.copies(old, _listed("rs4680")) == 2
+    assert variants.copies(new, _listed("rs4680")) == 1
+
+
+@pytest.mark.parametrize(
+    ("build", "rows", "rsid", "why"),
+    [
+        ("GRCh37", {}, "rs671", "the file has no genotype for it"),
+        ("NCBI36", {"rs671": ("12", 110726149, ("G", "A"))}, "rs671", "its place on NCBI36"),
+        ("GRCh37", {"rs671": ("12", 111803962, ("G", "A"))}, "rs671", "puts it elsewhere"),
+        ("GRCh37", {"rs671": ("12", 112241766, ("C", "T"))}, "rs671", "a base other than G or A"),
+        ("GRCh37", {"rs671": ("12", 112241766, ("G",))}, "rs671", "one base there, not two"),
+    ],
+)
+def test_refuses_a_variant_the_file_cannot_answer(
+    build: str, rows: dict[str, tuple[str, int, tuple[str, ...] | None]], rsid: str, why: str
+) -> None:
+    genome = _genome(build, rows)
+    assert not variants.carries.applies(genome, _listed(rsid))
+    with pytest.raises(ChemError, match=why):
+        variants.copies(genome, _listed(rsid))
+
+
+def test_a_variant_not_on_the_list_is_not_read() -> None:
+    genome = _genome("GRCh37", {"rs99": ("1", 5, ("A", "A"))})
+    with pytest.raises(
+        ChemError, match="rs99 is not read: only the variants on this list are read"
+    ):
+        variants.copies(genome, "rs99")
+
+
+def test_no_message_or_report_shows_a_genotype() -> None:
+    genome = _genome("GRCh37", {"rs671": ("12", 112241766, ("C", "T"))})
+    with pytest.raises(ChemError) as refused:
+        variants.copies(genome, _listed("rs671"))
+    assert "CT" not in str(refused.value) and "C, T" not in str(refused.value)
+    assert all("CT" not in line for line in variants.report(genome))
+
+
+def test_the_report_names_no_disease() -> None:
+    genome = _genome("GRCh37", {"rs334": ("11", 5248232, ("T", "A"))})
+    text = " ".join(variants.report(genome)).lower()
+    assert "1 of 2 copies" in text
+    for word in ("disease", "risk", "anemia", "anaemia", "trait", "intolerance", "diagnos"):
+        assert word not in text
 
 
 def test_the_shortest_gene_encodes_its_protein() -> None:

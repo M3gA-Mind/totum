@@ -95,7 +95,10 @@ finds nothing for a goal with e or a log in it, the prover makes a few names and
   sides are `log(x y)` and `log(x) + log(y)`. e to each is `x y`, so the logs of the two are equal, and the
   log of e to a side is that side;
 - e to the sum of the powers, for a product of e to some powers. So `exp(x) * exp(y) * exp(-x - y) == 1` and
-  `exp(3 * x) == exp(x) ** 3` are shown.
+  `exp(3 * x) == exp(x) ** 3` are shown;
+- e to the opposite power, beside e to a power in which a log alone has a number below zero. So
+  `exp(-2 * log(x)) == 1 / x ** 2` is shown;
+- the log of e to the power 0, which is 0, beside the log of a number.
 
 The order of two powers does not have to be given word for word. `y - x > 0` follows from `x + 1 <= y`, and
 the prover shows that with a short search: a sum of what is known, each times a product of names. The file
@@ -108,6 +111,68 @@ for e to the power 0, and the steps `exp_zero`, `exp_add`, `exp_log`, `log_exp`,
 Laws of chemistry that are one of these are shown with no hint: a reaction with the same barrier is faster
 where it is hotter, `k * exp(-a / (b * z)) > k * exp(-a / (b * t))` for `z > t`, and the acid constant in
 logs, `log(k) == log(x) + log(a) - log(y)` from `k * y == x * a`.
+
+## The log of a number
+
+`log(2)` is a number with digits and a bound on its error, and nothing is shown for every case with such a
+number. `exact_log(2)` is the log itself, with no digits, as a name that a proof can use.
+
+```python
+from totum import *
+
+k, n, x = unknown("k"), unknown("n"), unknown("x")
+
+
+@theorem
+def half_is_left_after_a_half_life_whatever_the_rate():
+    with given(k > 0):
+        half_life = exact_log(2) / k
+        return show(half_life > 0) and show(n * exp(-k * half_life) == n / 2)
+
+
+@theorem
+def an_eighth_is_left_after_three_half_lives():
+    with given(k > 0):
+        half_life = exact_log(2) / k
+        return show(n * exp(-k * 3 * half_life) == n / 8)
+
+
+@theorem
+def ten_times_less_acid_is_one_more_on_the_scale_of_pH():
+    with given(x > 0):
+        return show(-log(x / 10) / exact_log(10) == -log(x) / exact_log(10) + 1)
+
+
+@theorem
+def the_log_of_two_is_between_a_half_and_five_sixths():
+    split = exact_log(2) == exact_log(4 / 3) + exact_log(3 / 2)
+    low = exp(-exact_log(2)) >= 1 - exact_log(2)
+    return show(exact_log(2) <= 5 / 6, using=[split]) and show(exact_log(2) >= 1 / 2, using=[low])
+```
+
+All four pass.
+
+- `exact_log(n)` takes a whole number, a fraction, or an exact number without a unit, above zero.
+  `exact_log(1)` is 0. It prints as `log(2)`.
+- All that is known of it is what is known of any log: `exp(exact_log(2)) == 2`,
+  `exact_log(6) == exact_log(2) + exact_log(3)`, `exact_log(3) > exact_log(2)`, and `exact_log(2) <= 1`.
+  It is above zero for a number above 1, and below zero for a number below 1, also where it is only in
+  what is given: from `x > exact_log(2)` follows `x > 0`.
+- A log to the base ten is a log over `exact_log(10)`: `exact_log(100) / exact_log(10) == 2`.
+- **It has no digits.** A bound on it is shown by hand, as the last theorem does: `log(2)` is
+  `log(4/3) + log(3/2)`, and each log is at most its number less one. `exact_log(2) < 1` alone is not shown,
+  and neither is `exact_log(3) > 1`: nothing here has digits of e. To compare with a decimal, use `log(2)`.
+- **A time is not given as a half-life.** What is given has to hold in a case with a fraction for each
+  unknown, and no fraction is `log(2) / k`. So `with given(t == exact_log(2) / k):` is refused with "no case
+  was found", and the half-life is written as a formula, as above. `t > exact_log(2) / k` can be given:
+  with the hint `exp(-exact_log(2)) == 1 / 2`, less than half is left then.
+- It is refused for zero and below, for a number with a bound on its error (use `log`), for a number with a
+  unit, and for an unknown (use `log`). There is no such word for e to a number: `exp(1)` has digits.
+
+The second checker has nothing new for it. The file has the atom `{"log": [["2", []]]}`, the log of the
+polynomial 2, and the step `exists` with the step that 2 is above zero. It is the name that `log` already
+made of a formula that comes to a number, such as `log(x - x + 2)`. See
+[ADR 56](../adr/0056-a-word-for-the-exact-log-of-a-number.md).
 
 ## Opposite powers
 
@@ -185,6 +250,45 @@ claim for `-f` from `x` to 1.
 Each law in the table under [What it knows](#what-it-knows) follows from the rate in the same way, and so does the tangent of a log at any
 point. [The page on intervals](intervals.md#e-to-a-power-and-logs) lists them, and says what the step does not do.
 
+## Integrals
+
+`exp` and `log` have a rate, so [`integral`](integrals.md) takes an antiderivative with them. You show the
+antiderivative, and the integral of its rate is what it comes to at the end, less what it comes to at the start:
+
+```python
+from totum import *
+
+x, a, b, k = unknown("x"), unknown("a"), unknown("b"), unknown("k")
+
+
+@theorem
+def what_has_decayed_by_a_time():
+    return show(integral(-exp(-k * x), [(x, 1)], by=x, start=0, end=b) == 1 - exp(-k * b))
+
+
+@theorem
+def the_integral_of_a_log():
+    with given(b >= 1):
+        with given(x >= 1, x <= b):
+            F = x * log(x) - x
+        return show(integral(F, [(x, 1)], by=x, start=1, end=b) == b * log(b) - b + 1)
+
+
+@theorem
+def the_integral_of_one_over_a_square():
+    with given(a > 0, b >= a):
+        with given(x >= a, x <= b):
+            F = -1 / x
+        return show(integral(F, [(x, 1)], by=x, start=a, end=b) == 1 / a - 1 / b)
+```
+
+All three pass, and the second checker accepts each. The first asks for nothing: e to a power has a value and a
+rate at every number, so the integral is its value between any two ends. The other two have a log or a division,
+which have no value everywhere. So the order of the ends is given, and each part is shown to have a value at
+every point between them. `log(x)` is made where `x` is between the ends, as for
+[`increases`](#bounds-from-the-rate). [The page on integrals](integrals.md#a-log-a-division-or-a-root) says what
+is asked, and what is refused: ends on both sides of zero, an integral from 0, a parameter with a bound.
+
 ## What is refused
 
 - `log(x)` where `x > 0` is not shown. `x >= 0` and `x != 0` are not enough, and the refusal says so. There is
@@ -203,8 +307,9 @@ point. [The page on intervals](intervals.md#e-to-a-power-and-logs) lists them, a
   in them are refused. The checker refuses an `exp` or `log` atom that `use` would put in.
 - **It does not follow them in tubes.** `reaches` has tubes for roots and one over something. An `exp` or a `log` in
   it is refused.
-- **It does not make e to the opposite power.** `exp(x) * (1 - x) <= 1` for `x < 1` needs `exp(-x) >= 1 - x`,
-  and `show` finds it only with `exp(-x)` in the claim. It does not find `log(x) >= 1 - 1 / x` either.
+- **It makes e to the opposite power only for a sum of logs.** `exp(x) * (1 - x) <= 1` for `x < 1` needs
+  `exp(-x) >= 1 - x`, and `show` finds it only with `exp(-x)` in the claim. It does not find
+  `log(x) >= 1 - 1 / x` either.
 - **`show` knows no more of e than the facts above.** `exp(x) >= 1 + x + x ** 2 / 2` for `x >= 0` is true, and so
   is `(exp(x) + exp(y)) / 2 >= exp((x + y) / 2)`. `show` finds neither alone. Each is shown by
   [the mean value step](#bounds-from-the-rate), where you write the formula whose rate gives it.
@@ -215,7 +320,8 @@ point. [The page on intervals](intervals.md#e-to-a-power-and-logs) lists them, a
   and over 40 seconds before the names were made, and take 0.9, 4.0, 33.4 and over 40 with them.
 - **It is not a bound on the error of the number.** `exp(1)` as a number keeps its [guaranteed bound](language.md).
   An `exp` of an unknown has no number until the unknown has one.
-- **`log` of a number is still for a positive number.** `log(0)` is an error, as before.
+- **`log` of a number is still for a positive number,** and still has digits and a bound. `log(0)` is an
+  error, as before. The log of a number with no digits is [`exact_log`](#the-log-of-a-number).
 
 ## How it is checked
 
@@ -225,6 +331,7 @@ are the same with each as a name. So `exp(x + y)` and `exp(x) * exp(y)` are diff
 `exp_add` says that they are the same. All steps are in [the certificate file](certificates.md#what-is-in-the-file).
 The reason that each step is sound, and what was decided against, is [ADR 36](../adr/0036-exp-and-log-of-an-unknown.md).
 The names that a proof may have beside those of its claim are in
-[ADR 54](../adr/0054-a-name-for-e-to-the-power-zero.md) and
+[ADR 59](../adr/0059-a-name-for-e-to-the-power-zero.md) and
 [ADR 55](../adr/0055-names-that-the-laws-of-e-and-log-need.md). That the mean value step takes both is
-[ADR 58](../adr/0058-one-step-for-every-function-with-a-rate.md).
+[ADR 58](../adr/0058-one-step-for-every-function-with-a-rate.md). That an integral takes them is
+[ADR 60](../adr/0060-integrals-of-e-logs-division-and-roots.md).

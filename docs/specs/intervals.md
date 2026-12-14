@@ -230,8 +230,9 @@ An equality is `mean_value` with `lower=0` and `upper=0`. Each row is for an end
 ## What the checker asks
 
 It is the step `increases` in [the certificate file](certificates.md#what-is-in-the-file). It reads the
-runner, the two ends, the polynomial, the fact that the ends are in order, and a proof of the rate. It
-asks all of these:
+runner, the two ends, the polynomial, the fact that the ends are in order, and a proof of the rate. An
+[integral with a log, a division, or a root](integrals.md#a-log-a-division-or-a-root) has the same kind
+of proof inside, for a point between its ends. The step asks all of these:
 
 - The runner is an unknown without a bound. The ends say nothing of it, not even inside a root, below a line,
   or in the value of an integral.

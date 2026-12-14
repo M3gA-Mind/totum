@@ -3,9 +3,8 @@
 This file is the single source of truth for how humans and coding agents work in
 this repository. `CLAUDE.md` is a symlink to it.
 
-Totum is a simple, agent-friendly programming language to understand our world,
-specialized for chemistry, physics, and quantum mechanics. It is embedded in Python, and
-programs are `*.totum.py` files. Read
+Totum is a simple programming language to understand our entire world, with the laws of nature
+built in. It is embedded in Python, and programs are `*.totum.py` files. Read
 [`docs/specs/language.md`](docs/specs/language.md) before changing what they can say, and
 [`docs/specs/world.md`](docs/specs/world.md) before changing what the library covers.
 

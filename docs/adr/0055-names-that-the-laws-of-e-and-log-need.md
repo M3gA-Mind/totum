@@ -11,7 +11,7 @@ with a step in the second checker. Two things kept most of them out of reach.
 **A law was only offered between names that are in the claim.** `e^(a + b) = e^a e^b` is a fact about three
 names, and "a larger power gives a larger e" is one about two. `exp(-x) <= 1` has one name. So does each side
 of `log(x * y) == log(x) + log(y)`: nothing in it is e to anything.
-[ADR 54](0054-a-name-for-e-to-the-power-zero.md) made one name, e to the power 0, for one law.
+[ADR 59](0059-a-name-for-e-to-the-power-zero.md) made one name, e to the power 0, for one law.
 
 **The order of two powers was looked up, and not shown.** `exp(x) < exp(y)` was found from `x < y`, given word
 for word, and not from `x + 1 <= y`, nor from `x <= z` and `z <= y`.
@@ -132,6 +132,9 @@ All 43 are written to a file that `certificates.check` accepts. 38 take under a 
 - **Writing `exp(a) * exp(b)` as `exp(a + b)` in the formula.** ADR 36 decided against it, and that holds.
 
 ## Left for later
+
+[ADR 56](0056-a-word-for-the-exact-log-of-a-number.md) adds two names to those above: e to the opposite
+power where that is e to a sum of logs, and the log of e to the power 0 beside the log of a number.
 
 - The bound `e^x <= 1 / (1 - x)` for `x < 1`, and with it `log(x) >= 1 - 1 / x`.
 - A second-order bound on e, and that e is convex. Both need a rule in the checker.

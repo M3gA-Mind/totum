@@ -101,6 +101,7 @@ number.
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
 | `integral`, atom, fact | for an integral by parts with a changing unknown: the same, with a fact that the ends differ |
+| `integral`, atom, fact, steps | for an integral with a log, a root, or one over something: the same, with a fact that the ends are in order, and a proof that all of it has a value at any point between them |
 | `window`, inner, outer, orders | that an integral of a factor not below zero times the size of a wave, over the inner ends, is at most that over the outer ends, from three facts that the ends are in order |
 | `exp`, atom | that e to a power has a value, as the power has, and is above 0 |
 | `exp_zero`, atom | that e to the power 0 is 1 |
@@ -141,7 +142,27 @@ There are two conservative fragments. The original one has polynomials in the pa
 that do not change along it. The wave-aware one has exactly the rate map `t' = 1` and polynomials in `t`,
 `sin(t)`, `cos(t)`, and fixed ordinary unknown coefficients. Its ends are only zero, one fixed ordinary
 unknown angle, or a direct `whole_turn(k)`. Roots, inverses, nested integrals and waves, other angles, and
-other rates are refused.
+other rates are refused there.
+
+The original fragment also takes e to a power of these, with exactly the rate map `t' = 1`. e to a
+polynomial has a value and a rate at every number, so nothing else is asked. Each `exp` is made again at
+each end, from an atom that is in the list before the integral, or as 1 for the power 0.
+
+**An integral with a log, a root, or one over something.** These have no value at some numbers, and a root
+has no rate where it is zero. So such an atom is read, but nothing is known of it until its step. When it is
+read, the checker asks that its atoms are unknowns, e to a power, logs, roots, and one over these, that only
+the parameter changes, at the rate 1, and has no bound, that the ends are polynomials in other unknowns,
+and that the antiderivative changes at the integrand. It works out the value with each atom made again at
+each end, as `increases` does. The atom is then opaque: it is not rewritten as its value, it may not be in a
+motion that moves anything it is made of, and a claim about it that is taken for true gives a value to none
+of its parts. The step `integral`, atom, fact, steps gives it its value. The fact says that the end is not
+below the start, or that the start is not below the end. The steps are a proof for any one number of the
+parameter between the two, set up as the proof inside `increases` is: two facts to begin with, `import` only
+of what says nothing of the parameter, and no `given`. It has to give a value to every atom of the
+antiderivative, of the integrand, and of the rate that the checker works out, with one over each root that
+changes and one over what each log is of. Then all of it is differentiable and continuous on the closed
+interval, and the fundamental theorem gives the value. See [definite integrals](integrals.md) and
+[ADR 60](../adr/0060-integrals-of-e-logs-division-and-roots.md).
 
 Endpoint substitution replaces the parameter and every wave together. At zero and whole turns the checker
 uses the exact angle-level sine and cosine values. At a symbolic ordinary angle, each endpoint wave it needs
