@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { animate, INK, Stage, stillOnly, useCanvas } from "../stage"
+import { animate, INK, Stage, stillOnly, tint, useCanvas } from "../stage"
 import { Button } from "@/components/ui/button"
 
 // The numbers of the program: Frisch and Smith, Am. J. Phys. 31, 342 (1963).
@@ -48,7 +48,7 @@ export default function MuonLifetime() {
       pen.textBaseline = "middle"
 
       // The mountain, and the two places where muons were counted.
-      pen.fillStyle = "rgba(185, 168, 196, 0.16)"
+      pen.fillStyle = tint(INK.muted, 0.16)
       pen.beginPath()
       pen.moveTo(0, sea)
       pen.lineTo(width * 0.04, sea - (sea - top) * 0.35)
@@ -75,14 +75,14 @@ export default function MuonLifetime() {
         const y = top + Math.min(fallen, muon.dies, 1) * (sea - top)
         if (muon.dies < Math.min(fallen, 1)) {
           // It decayed here: a faint mark stays where it happened.
-          pen.fillStyle = "rgba(255, 154, 174, 0.45)"
+          pen.fillStyle = tint(INK.rose, 0.45)
           pen.fillRect(muon.x - 1, y - 1, 2, 2)
         } else if (fallen >= 1) {
           landed++
           pen.fillStyle = INK.green
           pen.fillRect(muon.x - 1, sea + 3, 2, 4)
         } else {
-          pen.strokeStyle = "rgba(147, 187, 255, 0.4)"
+          pen.strokeStyle = tint(INK.blue, 0.4)
           pen.beginPath()
           pen.moveTo(muon.x, Math.max(top, y - 14))
           pen.lineTo(muon.x, y)

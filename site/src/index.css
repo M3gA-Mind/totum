@@ -48,6 +48,8 @@
   --muted-foreground: light-dark(#62536c, #b9a8c4);
   --border: light-dark(#e2dae8, #3d2b48);
   --ring: #a14fbd;
+  /* The background of an experiment's picture: see components/experiments/stage.tsx. */
+  --picture: light-dark(#f7f1fa, #1e1027);
   --radius: 0.5rem;
 }
 

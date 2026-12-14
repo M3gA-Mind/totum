@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 
-import { animate, INK, Stage, stillOnly, useCanvas } from "../stage"
+import { animate, INK, Stage, stillOnly, tint, useCanvas } from "../stage"
 import { Button } from "@/components/ui/button"
 
 // The Sun, as in `orbits`, and the angle at its edge, 4 G M / (c^2 R), in arcseconds.
@@ -57,8 +57,8 @@ export default function EclipseOf1919() {
       pen.font = "12px system-ui, sans-serif"
       // The covered Sun, its glow, and the stars beside it, pushed outwards.
       const glow = pen.createRadialGradient(cx, cy, sun, cx, cy, sun * 2.6)
-      glow.addColorStop(0, "rgba(248, 234, 246, 0.55)")
-      glow.addColorStop(1, "rgba(248, 234, 246, 0)")
+      glow.addColorStop(0, tint(INK.pale, 0.55))
+      glow.addColorStop(1, tint(INK.pale, 0))
       pen.fillStyle = glow
       pen.fillRect(sky.x, sky.y, sky.w, sky.h)
       pen.fillStyle = "#000"

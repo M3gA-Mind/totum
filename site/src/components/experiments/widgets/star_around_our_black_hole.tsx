@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react"
 
-import { animate, INK, Slider, Stage, stillOnly, useCanvas } from "../stage"
+import {
+  animate,
+  INK,
+  Slider,
+  Stage,
+  stillOnly,
+  tint,
+  useCanvas,
+} from "../stage"
 import { Button } from "@/components/ui/button"
 
 // The orbit of S2 as the program has it, from the fit of the GRAVITY Collaboration, A&A 636, L5
@@ -106,7 +114,7 @@ export default function StarAroundOurBlackHole() {
       // The last year of the path, brighter where it is newer.
       for (let k = 0; k < 60; k++) {
         const [x, z] = at(place(around(now - (k / 60) * 1)))
-        pen.fillStyle = `rgba(255, 176, 112, ${0.6 * (1 - k / 60)})`
+        pen.fillStyle = tint(INK.amber, 0.6 * (1 - k / 60))
         pen.fillRect(x - 1, z - 1, 2, 2)
       }
       const [hx, hz] = at([0, 0])

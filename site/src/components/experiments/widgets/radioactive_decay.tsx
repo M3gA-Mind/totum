@@ -1,6 +1,14 @@
 import { useState } from "react"
 
-import { animate, INK, Slider, Stage, stillOnly, useCanvas } from "../stage"
+import {
+  animate,
+  INK,
+  Slider,
+  Stage,
+  stillOnly,
+  tint,
+  useCanvas,
+} from "../stage"
 
 // Carbon-14, as in the program: its half-life is 5700(30) years (NUBASE2020).
 const HALF_LIFE = 5700
@@ -115,12 +123,12 @@ export default function RadioactiveDecay() {
             ? INK.green
             : years - life < 500
               ? INK.amber
-              : "rgba(248, 234, 246, 0.08)"
+              : tint(INK.pale, 0.08)
         pen.fillRect(x, y, dot, dot)
       })
       axes()
       // The program allows each count four spreads from the average: this band.
-      pen.fillStyle = "rgba(224, 140, 245, 0.16)"
+      pen.fillStyle = tint(INK.violet, 0.16)
       pen.beginPath()
       const steps = 120
       for (let i = 0; i <= 2 * steps; i++) {

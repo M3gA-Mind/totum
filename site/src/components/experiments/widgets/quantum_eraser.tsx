@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 
-import { animate, INK, Stage, stillOnly, useCanvas } from "../stage"
+import { animate, INK, Stage, stillOnly, tint, useCanvas } from "../stage"
 import { Button } from "@/components/ui/button"
 
 // The amplitudes of the program, after Walborn and others, Phys. Rev. A 65, 033818 (2002). A pair
@@ -95,7 +95,7 @@ export default function QuantumEraser() {
       function draw() {
         const sorted = sorting.current
         pen.clearRect(0, 0, width, height)
-        pen.fillStyle = "rgba(248, 234, 246, 0.75)"
+        pen.fillStyle = tint(INK.pale, 0.75)
         for (const dot of dots) {
           // Sorted, the photons whose partner passed along a go above, and the others below.
           if (sorted) pen.fillStyle = dot.first ? INK.green : INK.rose

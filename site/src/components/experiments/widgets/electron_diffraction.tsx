@@ -1,6 +1,14 @@
 import { useState } from "react"
 
-import { animate, INK, Slider, Stage, stillOnly, useCanvas } from "../stage"
+import {
+  animate,
+  INK,
+  Slider,
+  Stage,
+  stillOnly,
+  tint,
+  useCanvas,
+} from "../stage"
 
 // The crystal and the electrons, as in the program. Nickel repeats every 352.4 pm, as X-rays show.
 const H = 6.62607015e-34
@@ -115,7 +123,7 @@ export default function ElectronDiffraction() {
       pen.fillText("seen at 54 V", fits ? tx + 4 : tx, fits ? ty - 2 : ty - 8)
       pen.textAlign = "left"
       // How strongly the crystal sends electrons each way.
-      pen.fillStyle = "rgba(224, 140, 245, 0.28)"
+      pen.fillStyle = tint(INK.violet, 0.28)
       pen.strokeStyle = INK.violet
       pen.beginPath()
       pen.moveTo(ix, base)
@@ -125,7 +133,7 @@ export default function ElectronDiffraction() {
       pen.closePath()
       pen.fill()
       pen.stroke()
-      pen.fillStyle = "rgba(248, 234, 246, 0.6)"
+      pen.fillStyle = tint(INK.pale, 0.6)
       for (const [angle, jitter] of hits)
         pen.fillRect(...at(angle, radius - 3 - jitter * 16), 1.6, 1.6)
       // Electrons on their way: down to the crystal, then out to the detector.

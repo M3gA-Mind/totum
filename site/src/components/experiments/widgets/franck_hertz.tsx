@@ -1,6 +1,14 @@
 import { useState } from "react"
 
-import { animate, INK, Slider, Stage, stillOnly, useCanvas } from "../stage"
+import {
+  animate,
+  INK,
+  Slider,
+  Stage,
+  stillOnly,
+  tint,
+  useCanvas,
+} from "../stage"
 
 // The tube of the program: 40 mm of mercury vapour, about 0.5 mm between two atoms, and 1 hit in 5
 // that makes an atom take its step once an electron has enough energy. The plate holds back half a
@@ -64,7 +72,7 @@ export default function FranckHertz() {
       // Where atoms took energy so far: the glow, in bands across the tube.
       const most = Math.max(...glow, 6)
       glow.forEach((count, i) => {
-        pen.fillStyle = `rgba(224, 140, 245, ${(0.5 * count) / most})`
+        pen.fillStyle = tint(INK.violet, (0.5 * count) / most)
         pen.fillRect(
           tube.x + (i / 100) * tube.w,
           tube.y,
@@ -92,7 +100,7 @@ export default function FranckHertz() {
       pen.textAlign = "left"
       for (const { x, y, born } of flashes) {
         const age = now - born
-        pen.fillStyle = `rgba(224, 140, 245, ${Math.max(0, 0.9 - age * 1.5)})`
+        pen.fillStyle = tint(INK.violet, Math.max(0, 0.9 - age * 1.5))
         pen.beginPath()
         pen.arc(x, y, 3 + age * 14, 0, 2 * Math.PI)
         pen.fill()
@@ -128,7 +136,7 @@ export default function FranckHertz() {
       CURVE.forEach((part, i) => pen.lineTo(across(SETTINGS[i]), up(part)))
       pen.stroke()
       // What they measured: one step of 4.9 volts, good to 0.1 V.
-      pen.fillStyle = "rgba(255, 176, 112, 0.25)"
+      pen.fillStyle = tint(INK.amber, 0.25)
       pen.fillRect(across(4.8), plot.y, across(5) - across(4.8), plot.h)
       pen.fillStyle = INK.amber
       pen.fillText("4.9 V, measured", across(5) + 4, up(0.08))

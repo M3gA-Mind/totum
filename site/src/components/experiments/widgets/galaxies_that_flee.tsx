@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 
-import { animate, INK, Stage, stillOnly, useCanvas } from "../stage"
+import { animate, INK, Stage, stillOnly, tint, useCanvas } from "../stage"
 import { Button } from "@/components/ui/button"
 
 // Hubble's table 1, as printed: distance in millions of parsecs, and speed away from us in km/s
@@ -121,7 +121,7 @@ export default function GalaxiesThatFlee() {
       for (const slope of [0, 200, 400])
         pen.fillText(`${slope}`, along(slope), ruler.y - 10)
       pen.textAlign = "left"
-      pen.strokeStyle = "rgba(248, 234, 246, 0.35)"
+      pen.strokeStyle = tint(INK.pale, 0.35)
       for (const chance of slopes.current) {
         pen.beginPath()
         pen.moveTo(along(chance), ruler.y - 6)

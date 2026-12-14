@@ -6,8 +6,10 @@
  */
 import { type ReactNode, useEffect, useRef } from "react"
 
-/** The colours a picture draws with, which read on the dark canvas. */
-export const INK = {
+import { THEME_CHANGED } from "@/components/theme"
+
+/** The colours a picture draws with in the dark, each of which reads on its background. */
+const DARK = {
   background: "#1e1027",
   pale: "#f8eaf6",
   violet: "#e08cf5",
@@ -17,6 +19,49 @@ export const INK = {
   blue: "#93bbff",
   muted: "#b9a8c4",
   faint: "rgba(248, 234, 246, 0.18)",
+}
+
+/** The same colours in the light. `pale` is what stands out most, which here is the darkest. */
+const LIGHT: typeof DARK = {
+  background: "#f7f1fa",
+  pale: "#1e1027",
+  violet: "#8a2fb0",
+  green: "#17694d",
+  rose: "#b3123b",
+  amber: "#b0530c",
+  blue: "#1f4fb5",
+  muted: "#62536c",
+  faint: "rgba(30, 16, 39, 0.16)",
+}
+
+export type Colour = keyof typeof DARK
+
+function palette(): typeof DARK {
+  // Pages are written ahead of time in the dark, as they start in it.
+  if (typeof document === "undefined") return DARK
+  return document.documentElement.dataset.theme === "light" ? LIGHT : DARK
+}
+
+/**
+ * The colours a picture draws with, for the theme it is drawn in. Each is read when it is used,
+ * and a picture is drawn again from scratch when the theme changes, so none is kept from before.
+ */
+export const INK = Object.defineProperties(
+  {},
+  Object.fromEntries(
+    Object.keys(DARK).map((name) => [
+      name,
+      { enumerable: true, get: () => palette()[name as Colour] },
+    ])
+  )
+) as Readonly<typeof DARK>
+
+/** One of the colours of `INK`, see-through by `alpha`, from 0 to 1. */
+export function tint(colour: string, alpha: number): string {
+  const [r, g, b] = [1, 3, 5].map((at) =>
+    parseInt(colour.slice(at, at + 2), 16)
+  )
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
 /** The canvas, measured in CSS pixels: what `setup` draws on. */
@@ -99,11 +144,19 @@ export function useCanvas(
       stop?.()
       start()
     })
+    // A picture drawn in one theme is drawn again in the other.
+    const recolour = () => {
+      if (!seen) return
+      stop?.()
+      start()
+    }
     seeing.observe(element)
     sizing.observe(element)
+    window.addEventListener(THEME_CHANGED, recolour)
     return () => {
       seeing.disconnect()
       sizing.disconnect()
+      window.removeEventListener(THEME_CHANGED, recolour)
       stop?.()
     }
   }, [key])
@@ -129,7 +182,7 @@ export function Stage({
       <canvas
         ref={canvas}
         className="block h-80 w-full rounded-lg"
-        style={{ background: INK.background }}
+        style={{ background: "var(--picture)" }}
         role="img"
         aria-label={label}
       />

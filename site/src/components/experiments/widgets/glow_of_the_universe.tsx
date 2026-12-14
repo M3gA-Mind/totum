@@ -22,10 +22,10 @@ const TABLE =
   "20.87 -116 155; 21.33 -432 282"
 
 const LAWS = {
-  Planck: { color: INK.violet, name: "Planck's law" },
-  Wien: { color: INK.amber, name: "Wien's law" },
-  "Rayleigh–Jeans": { color: INK.rose, name: "light without quanta" },
-}
+  Planck: { color: "violet", name: "Planck's law" },
+  Wien: { color: "amber", name: "Wien's law" },
+  "Rayleigh–Jeans": { color: "rose", name: "light without quanta" },
+} as const
 type Law = keyof typeof LAWS
 
 /** Brightness at a number of waves per centimetre, in megajanskys per steradian. */
@@ -126,7 +126,7 @@ export default function GlowOfTheUniverse() {
         box.bottom - box.top + 20
       )
       pen.clip()
-      pen.strokeStyle = LAWS[law].color
+      pen.strokeStyle = INK[LAWS[law].color]
       pen.lineWidth = 2
       pen.beginPath()
       for (let waves = 0.2; waves <= 0.2 + share * 21.8; waves += 0.05) {
@@ -145,7 +145,7 @@ export default function GlowOfTheUniverse() {
       }
       pen.textAlign = "right"
       pen.fillText("● the sky, measured by FIRAS", box.right, box.top - 8)
-      pen.fillStyle = LAWS[law].color
+      pen.fillStyle = INK[LAWS[law].color]
       pen.fillText(`— ${LAWS[law].name}`, box.right, box.top + 10)
     }
 

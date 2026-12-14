@@ -1,6 +1,14 @@
 import { useState } from "react"
 
-import { animate, INK, Slider, Stage, stillOnly, useCanvas } from "../stage"
+import {
+  animate,
+  INK,
+  Slider,
+  Stage,
+  stillOnly,
+  tint,
+  useCanvas,
+} from "../stage"
 import { Button } from "@/components/ui/button"
 
 // As in the program: alpha particles (charge 2) at gold (charge 79). The Coulomb constant times
@@ -86,7 +94,7 @@ export default function RutherfordScattering() {
       pen.font = "12px system-ui, sans-serif"
       pen.textAlign = "left"
       if (spread) {
-        pen.fillStyle = "rgba(255, 154, 174, 0.10)"
+        pen.fillStyle = tint(INK.rose, 0.1)
         pen.fillRect(0, 0, width, height)
         pen.fillStyle = INK.muted
         const across = Math.round(THOMSON / (2 * edge[0]))

@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { animate, INK, Stage, stillOnly, useCanvas } from "../stage"
+import { animate, INK, Stage, stillOnly, tint, useCanvas } from "../stage"
 import { Button } from "@/components/ui/button"
 
 const HC = 1239.841984 // keV times picometres
@@ -27,7 +27,7 @@ const ATOMS = {
   },
 }
 type Atom = keyof typeof ATOMS
-const SHADES = [INK.blue, INK.green, INK.amber]
+const SHADES = ["blue", "green", "amber"] as const
 
 /** The energy of each flash, and of the kick that it gives the atom, which is E^2 / 2Mc^2. */
 function flashes({ waves, after }: { waves: number[]; after: number }) {
@@ -80,7 +80,7 @@ export default function MassAndEnergy() {
               ground - 14
             )
         }
-        pen.fillStyle = arrive < 1 ? INK.faint : "rgba(224, 140, 245, 0.35)"
+        pen.fillStyle = arrive < 1 ? INK.faint : tint(INK.violet, 0.35)
         pen.beginPath()
         pen.arc(x, ground, size, 0, 2 * Math.PI)
         pen.fill()
@@ -94,7 +94,7 @@ export default function MassAndEnergy() {
           out = i + 1
           const reach = Math.min(1, age / 0.9) * (height * 0.22 - size)
           const way = ways[which][i]
-          pen.strokeStyle = SHADES[i]
+          pen.strokeStyle = INK[SHADES[i]]
           pen.lineWidth = 2
           pen.beginPath()
           for (let r = size + 2; r < size + reach; r += 2) {
@@ -115,7 +115,7 @@ export default function MassAndEnergy() {
       const row = (y: number, parts: number[], start: number) => {
         let x = start
         parts.forEach((part, i) => {
-          pen.fillStyle = SHADES[i]
+          pen.fillStyle = INK[SHADES[i]]
           pen.fillRect(x, y, part * scale - 1, 10)
           x += part * scale
         })

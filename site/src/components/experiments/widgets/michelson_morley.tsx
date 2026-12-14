@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { animate, INK, Stage, stillOnly, useCanvas } from "../stage"
+import { animate, INK, Stage, stillOnly, tint, useCanvas } from "../stage"
 import { Button } from "@/components/ui/button"
 
 // As in the program: an arm of 11 m holds 2e7 waves of yellow light, and the Earth moves at
@@ -111,7 +111,7 @@ export default function MichelsonMorley() {
       for (let px = 0; px < eye.width; px++) {
         const light =
           Math.cos(Math.PI * ((px - eye.width / 2) / 24 + predicted(turn))) ** 2
-        pen.fillStyle = `rgba(255, 220, 140, ${0.06 + 0.8 * light})`
+        pen.fillStyle = tint(INK.amber, 0.06 + 0.8 * light)
         pen.fillRect(eye.left + px, eye.top, 1, eye.height)
       }
 

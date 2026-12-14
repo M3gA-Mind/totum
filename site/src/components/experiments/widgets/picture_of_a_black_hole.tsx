@@ -1,6 +1,14 @@
 import { useState } from "react"
 
-import { animate, INK, Slider, Stage, stillOnly, useCanvas } from "../stage"
+import {
+  animate,
+  INK,
+  Slider,
+  Stage,
+  stillOnly,
+  tint,
+  useCanvas,
+} from "../stage"
 import { Button } from "@/components/ui/button"
 
 // Distances are in units of G M / c^2, as in the program. The disc of gas goes from the last
@@ -156,7 +164,7 @@ export default function PictureOfABlackHole() {
       const ratio = seen[0] / told[0]
       const spread = Math.hypot(seen[1] / seen[0], told[1] / told[0])
       const ring = SHADOW * ratio * scale
-      pen.strokeStyle = "rgba(127, 214, 179, 0.35)"
+      pen.strokeStyle = tint(INK.green, 0.35)
       pen.lineWidth = Math.max(1.5, 2 * ring * spread)
       pen.beginPath()
       pen.arc(middle.x, middle.y, ring, 0, 2 * Math.PI)

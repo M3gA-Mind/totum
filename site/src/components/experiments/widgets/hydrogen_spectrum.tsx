@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { animate, INK, Stage, stillOnly, useCanvas } from "../stage"
+import { animate, INK, Stage, stillOnly, tint, useCanvas } from "../stage"
 import { Button } from "@/components/ui/button"
 
 // The Rydberg constant (CODATA 2022), made smaller because the electron and the proton circle
@@ -24,7 +24,7 @@ function wavelength(upper: number, lower: number): number {
 
 /** The colour of light that people can see, roughly as it looks; grey if they cannot. */
 function colour(nm: number, alpha: number): string {
-  if (nm < 380 || nm > 750) return `rgba(185, 168, 196, ${alpha})`
+  if (nm < 380 || nm > 750) return tint(INK.muted, alpha)
   const stops: [number, number][] = [
     [380, 275],
     [440, 245],
@@ -109,7 +109,7 @@ export default function HydrogenSpectrum() {
       for (let px = 12; px < width - 12; px++) {
         const nm = 90 * (2000 / 90) ** ((px - 12) / (width - 24))
         pen.fillStyle =
-          nm < 380 || nm > 750 ? "rgba(248, 234, 246, 0.04)" : colour(nm, 0.12)
+          nm < 380 || nm > 750 ? tint(INK.pale, 0.04) : colour(nm, 0.12)
         pen.fillRect(px, strip.top, 1, strip.bottom - strip.top)
       }
       for (const [upper, bright] of glow) {

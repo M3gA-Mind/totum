@@ -1,6 +1,14 @@
 import { useRef, useState } from "react"
 
-import { animate, INK, Slider, Stage, stillOnly, useCanvas } from "../stage"
+import {
+  animate,
+  INK,
+  Slider,
+  Stage,
+  stillOnly,
+  tint,
+  useCanvas,
+} from "../stage"
 import { Button } from "@/components/ui/button"
 
 // Tonomura and others, Phys. Rev. Lett. 56, 792 (1986); Osakabe and others, Phys. Rev. A 34, 815.
@@ -30,7 +38,7 @@ export default function HiddenMagnet() {
       for (let x = 0; x < width; x++) {
         const light =
           Math.cos(Math.PI * ((x - middle.x) / spacing + shift)) ** 2
-        pen.fillStyle = `rgba(248, 234, 246, ${0.08 + 0.72 * light})`
+        pen.fillStyle = tint(INK.pale, 0.08 + 0.72 * light)
         pen.fillRect(x, 0, 1, height)
       }
     }
@@ -54,7 +62,7 @@ export default function HiddenMagnet() {
       pen.arc(middle.x, middle.y, inner, 0, 2 * Math.PI, true)
       pen.fill()
       const field = steps === 0 ? 0 : 0.35 + (0.5 * steps) / MOST
-      pen.strokeStyle = `rgba(255, 176, 112, ${field})`
+      pen.strokeStyle = tint(INK.amber, field)
       pen.lineWidth = 2
       pen.setLineDash([6, 8])
       pen.lineDashOffset = -seconds * 18
@@ -71,7 +79,7 @@ export default function HiddenMagnet() {
       }
 
       pen.font = "12px system-ui, sans-serif"
-      pen.fillStyle = "rgba(30, 16, 39, 0.85)"
+      pen.fillStyle = tint(INK.background, 0.85)
       pen.fillRect(0, height - 24, width, 24)
       pen.fillStyle = INK.muted
       pen.textBaseline = "middle"

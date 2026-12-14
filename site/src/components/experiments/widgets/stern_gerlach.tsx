@@ -1,6 +1,14 @@
 import { useState } from "react"
 
-import { animate, INK, Slider, Stage, stillOnly, useCanvas } from "../stage"
+import {
+  animate,
+  INK,
+  Slider,
+  Stage,
+  stillOnly,
+  tint,
+  useCanvas,
+} from "../stage"
 
 // As in the program: 10,000 silver atoms from the oven, each with a spin of one half.
 const ATOMS = 10000
@@ -138,7 +146,7 @@ export default function SternGerlach() {
       pen.textAlign = "center"
       pen.fillText("oven", oven[0] + 6, oven[1] + 28)
       magnets.forEach((m, i) => {
-        pen.fillStyle = "rgba(147, 187, 255, 0.16)"
+        pen.fillStyle = tint(INK.blue, 0.16)
         pen.fillRect(m.x - box / 2, m.y - 17, box, 34)
         pen.strokeStyle = INK.blue
         pen.strokeRect(m.x - box / 2, m.y - 17, box, 34)

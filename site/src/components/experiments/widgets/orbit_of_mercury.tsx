@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { animate, INK, Stage, stillOnly, useCanvas } from "../stage"
+import { animate, INK, Stage, stillOnly, tint, useCanvas } from "../stage"
 import { Button } from "@/components/ui/button"
 
 // The orbits and the Sun of `orbits`: half the longest width in au, and the eccentricity.
@@ -69,7 +69,7 @@ export default function OrbitOfMercury() {
       if (traces.length < seconds * 4) traces.push(turn)
       pen.clearRect(0, 0, width, height)
       pen.lineWidth = 1
-      pen.strokeStyle = "rgba(224, 140, 245, 0.22)"
+      pen.strokeStyle = tint(INK.violet, 0.22)
       for (const old of traces) orbit(old)
       pen.strokeStyle = INK.violet
       pen.lineWidth = 1.5

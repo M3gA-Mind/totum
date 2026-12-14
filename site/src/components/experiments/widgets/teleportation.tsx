@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { animate, INK, Stage, stillOnly, useCanvas } from "../stage"
+import { animate, INK, Stage, stillOnly, tint, useCanvas } from "../stage"
 import { Button } from "@/components/ui/button"
 
 // The five ways to shake that were sent, with the dip measured for each: Bouwmeester and others,
@@ -138,7 +138,7 @@ export default function Teleportation() {
         [opposite, INK.rose, recent.some((e) => e.both && !e.right)],
       ]
       for (const [[x, y], colour, on] of detectors) {
-        pen.fillStyle = on ? colour : "rgba(248, 234, 246, 0.25)"
+        pen.fillStyle = on ? colour : tint(INK.pale, 0.25)
         pen.beginPath()
         pen.arc(x, y, 6, 0, 2 * Math.PI)
         pen.fill()

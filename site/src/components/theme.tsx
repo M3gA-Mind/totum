@@ -13,15 +13,16 @@ type Theme = "dark" | "light"
 
 /** Where the choice is kept between visits. `index.html` reads the same key. */
 const KEY = "theme"
-const CHANGED = "themechange"
+/** The event sent on `window` when the theme changes, for what draws its own colours. */
+export const THEME_CHANGED = "themechange"
 
 function current(): Theme {
   return document.documentElement.dataset.theme === "light" ? "light" : "dark"
 }
 
 function watch(changed: () => void) {
-  window.addEventListener(CHANGED, changed)
-  return () => window.removeEventListener(CHANGED, changed)
+  window.addEventListener(THEME_CHANGED, changed)
+  return () => window.removeEventListener(THEME_CHANGED, changed)
 }
 
 function choose(theme: Theme) {
@@ -31,7 +32,7 @@ function choose(theme: Theme) {
   } catch {
     // A browser that keeps nothing still switches, for this page.
   }
-  window.dispatchEvent(new Event(CHANGED))
+  window.dispatchEvent(new Event(THEME_CHANGED))
 }
 
 /** A button in the bar that turns the lights on, or off again. */

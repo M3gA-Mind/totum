@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { animate, INK, Stage, stillOnly, useCanvas } from "../stage"
+import { animate, INK, Stage, stillOnly, tint, useCanvas } from "../stage"
 import { Button } from "@/components/ui/button"
 
 // The same machine as in the program: Bach and others, New J. Phys. 15, 033018 (2013).
@@ -39,7 +39,7 @@ export default function DoubleSlit() {
     let total = 0
 
     function fire(number: number) {
-      pen.fillStyle = "rgba(248, 234, 246, 0.75)"
+      pen.fillStyle = tint(INK.pale, 0.75)
       for (let i = 0; i < number; i++) {
         const spot = (land(recorded) / VIEW + 1) / 2
         counts[Math.min(BINS - 1, Math.floor(spot * BINS))]++

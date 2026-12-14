@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { animate, INK, Stage, stillOnly, useCanvas } from "../stage"
+import { animate, INK, Stage, stillOnly, tint, useCanvas } from "../stage"
 import { Button } from "@/components/ui/button"
 
 // The tower and the iron, as in the program. Clocks at the top of 22.5 m of the Earth run faster.
@@ -174,7 +174,7 @@ export default function FallingLight() {
         up(expected) + (way === "up" ? -6 : 16)
       )
       if (trace.length) {
-        pen.fillStyle = "rgba(127, 214, 179, 0.22)"
+        pen.fillStyle = tint(INK.green, 0.22)
         pen.beginPath()
         trace.forEach(([x, mid, spread]) =>
           pen.lineTo(across(x), up(mid + spread))

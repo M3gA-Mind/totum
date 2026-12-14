@@ -62,7 +62,7 @@ export function ExperimentPicture({ name }: { name: string }) {
 
   if (loaded?.name !== name)
     // As tall as a picture with its controls, so that nothing jumps when it arrives.
-    return <div className="h-94 rounded-lg bg-[#1e1027]" aria-busy="true" />
+    return <div className="h-94 rounded-lg bg-(--picture)" aria-busy="true" />
   return <loaded.Picture key={name} />
 }
 
