@@ -695,7 +695,6 @@ def test_the_second_checker_refuses_a_reciprocal_that_is_not_shown_to_have_a_val
     """Take away the step that says that one over the runner has a value, from the proof inside."""
     data, steps = reciprocal()
     step = next(one for one in steps if one[0] == "increases")
-    [statement] = data["statements"]
     inside = step[6]
     found = next(i for i, one in enumerate(inside) if one[0] == "exists")
     del inside[found]
@@ -780,7 +779,7 @@ def test_the_second_checker_refuses_a_root_that_is_not_shown_to_be_above_zero_in
 
 
 def test_a_file_for_a_quotient_that_was_changed_in_one_place_is_never_a_false_claim() -> None:
-    """Change each number of a file for 1 / u from 1 to 2 by one, in turn. What is accepted is true."""
+    """Change each number of a file for 1 / u from 1 to 2 by one. What is accepted is true."""
     body = """
         @theorem
         def it():

@@ -31,7 +31,6 @@ from chemlean.prover import (
     _is_ordinary_name,
     _is_plain_zero,
     _mentions,
-    _Name,
     _named,
     _not_shown,
     _now,
