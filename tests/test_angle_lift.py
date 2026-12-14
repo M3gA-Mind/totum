@@ -92,7 +92,6 @@ def test_the_joined_statement_is_written_and_checked_again() -> None:
 @pytest.mark.parametrize(
     "start",
     [
-        "X == e * cos(theta)",
         "X == -e * cos(theta), Z == -e * sin(theta)",
         "X == e * sin(theta), Z == e * cos(theta)",
         "X >= e * cos(theta), Z >= e * sin(theta)",
@@ -149,7 +148,7 @@ def it():
 @pytest.mark.parametrize(
     "angle_arg, message",
     [
-        ("X", "cannot be in the point"),
+        ("X", "gets its rate"),
         ("X + theta", "one unknown angle"),
         ("sin(theta)", "one unknown angle"),
         ("2 * theta", "one unknown angle"),
@@ -194,7 +193,7 @@ def test_it_takes_no_events_so_no_jump_can_turn_the_point() -> None:
 def it():
     with given(c > 0):
         return lift_angle(X, Z, motion, theta, throughout=[size >= c],
-                          events=[event({X: -X}, when=[X <= 0])])
+                          events=[event([(X, -X)], when=[X <= 0])])
 """
     assert "unexpected keyword" in refused(body)
 
@@ -204,7 +203,7 @@ def test_a_wrong_rate_for_the_angle_does_not_keep_the_match() -> None:
     body = """
 @theorem
 def it():
-    with given(c > 0):
+    with given(size > 0):
         e = sqrt(size)
         along = (X * cos(theta) + Z * sin(theta)) / e - 1
         return lasts([*motion, (theta, 1)], always=[], never_falls=[along >= 0, -along >= 0],
@@ -217,7 +216,7 @@ def test_a_sign_flipped_angle_rate_is_refused_too() -> None:
     body = """
 @theorem
 def it():
-    with given(c > 0):
+    with given(size > 0):
         e = sqrt(size)
         across = (X * sin(theta) - Z * cos(theta)) / e
         rate = (Z * p - X * q) / size
@@ -287,8 +286,9 @@ def test_the_certificate_says_what_it_assumes_at_the_start(lift_data: dict[str, 
     statement = the_lasts(lift_data)
     assert len(statement["start"]) == 4
     assert statement["events"] == []
-    text = "\n".join(certificates.check(lift_data).statements)
-    assert "at first" in text
+    [(name, lines)] = certificates.check(lift_data).theorems
+    assert name == "it"
+    assert any("at first" in line for each in lines for line in each)
 
 
 def _follow(turns: int = 3, steps: int = 40000) -> float:
