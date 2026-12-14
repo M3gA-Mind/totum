@@ -598,6 +598,8 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
             if name.number not in found:
                 found[name.number] = name
                 waiting += [a for a in (name.square, name.inverse) if a is not None]
+                if name.whole_turn_of is not None:
+                    waiting.append(name.whole_turn_of)
                 if name.wave_angle is not None:
                     waiting.append(name.wave_angle.top)
                     waiting += [key.base for key in name.wave_angle.below]
