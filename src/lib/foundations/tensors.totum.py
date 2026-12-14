@@ -19,6 +19,7 @@ from array import array as _array
 from functools import cache as _cache
 from itertools import compress as _compress
 from math import prod as _prod
+from math import sumprod as _sumprod
 from operator import itemgetter as _itemgetter
 
 # Exact matrices, to check the quick sums against.
@@ -131,18 +132,23 @@ def _everywhere(bit, width, /):
 
 def _packed(rows, width):
     """Each row as one whole number: the sum of entry k times 2^(128 k)."""
-    signs = _everywhere(63, width)
-    found = []
-    for row in rows:
-        # Two 64-bit halves for each slot: the entry goes
-        # in the low half, and the high one is zero.
-        slots = _array("q", bytes(width * _SLOT // 8))
-        slots[::2] = _array("q", row)
+    signs, size = _everywhere(63, width), width * _SLOT // 8
 
-        # Read without signs, a negative entry is too large by 2^64. Flipping its highest bit and
-        # taking that bit off again puts this right.
-        found.append((int.from_bytes(slots.tobytes(), "little") ^ signs) - signs)
-    return found
+    # Two 64-bit halves for each slot, for all rows at once: the
+    # entry goes in the low half, and the high one is zero.
+    entries = []
+    for row in rows:
+        entries += row
+    slots = _array("q", bytes(len(entries) * _SLOT // 8))
+    slots[::2] = _array("q", entries)
+    data = slots.tobytes()
+
+    # Read without signs, a negative entry is too large by 2^64. Flipping its highest bit and
+    # taking that bit off again puts this right.
+    return [
+        (int.from_bytes(data[k : k + size], "little") ^ signs) - signs
+        for k in range(0, len(data), size)
+    ]
 
 
 def _unpacked(long, width):
@@ -188,7 +194,7 @@ def _blocks(rows, width):
 
 def _multiplied(left, right, shared, width):
     """The product of two matrices, whose rows have `shared` and `width` entries."""
-    most = [max(max(entries), -min(entries)) for entries in (left, right)]
+    most = [max(map(abs, entries)) for entries in (left, right)]
 
     # Below this, no entry of the result can reach the next slot, where it would go unnoticed.
     if max(most) >= ONE << 7 or most[0] * most[1] * shared >= 1 << _SLOT - 1:
@@ -196,19 +202,27 @@ def _multiplied(left, right, shared, width):
     if width == 1:
         # With one column, plain sums of products are quickest.
         return [
-            nearest(sum(map(int.__mul__, left[k : k + shared], right)), BITS)
+            nearest(_sumprod(left[k : k + shared], right), BITS)
             for k in range(0, len(left), shared)
         ]
 
-    # Split the columns of the right table into
-    # blocks, and pack the rows of each block.
+    # Split the columns of the right table into blocks, and put the
+    # columns of each row in the order of the blocks, once for all of them.
     rows = [right[k : k + width] for k in range(0, len(right), width)]
-    blocks, places = [], []
-    for columns, reached in _blocks(rows, width):
-        size = sum(columns)
+    groups, places = _blocks(rows, width), []
+    for columns, _ in groups:
         places += _compress(range(width), columns)
-        some = (list(_compress(row, columns)) for row in _compress(rows, reached))
+
+    # One more place than needed, so that the getter always returns a tuple. It is not used.
+    ordered = list(map(_itemgetter(*places, 0), rows)) if places else []
+
+    # Pack the rows that reach each block, with the columns of that block only.
+    blocks, start = [], 0
+    for columns, reached in groups:
+        size = sum(columns)
+        some = (row[start : start + size] for row in _compress(ordered, reached))
         blocks.append((reached, _packed(some, size), size, [0] * size))
+        start += size
 
     # Where each column is, once the blocks stand one after another with a zero at the end.
     where = [len(places)] * width
@@ -225,7 +239,7 @@ def _multiplied(left, right, shared, width):
             amounts = list(_compress(row, reached))
 
             # What is multiplied by zero adds nothing.
-            long = sum(map(int.__mul__, filter(None, amounts), _compress(packed, amounts)))
+            long = _sumprod(filter(None, amounts), _compress(packed, amounts))
             made += _unpacked(long, size) if long else nothing
         found += in_order([*made, 0]) if in_order else made
     return found
