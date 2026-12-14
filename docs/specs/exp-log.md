@@ -43,6 +43,7 @@ does not take them from the prover.
 | `exp(x) > 0` | always |
 | `exp(x) >= 1 + x` | always |
 | `exp(a + b) == exp(a) * exp(b)` | the three are all in the claim |
+| `exp(a) * exp(-a) == 1` | the two are in the claim |
 | `exp(log(x)) == x` | `log(x)` is in the claim, so `x > 0` is shown |
 | `log(exp(x)) == x` | always |
 | `exp(a) > exp(b)`, and `>=` | `a - b > 0` (or `>=`) is given, or shown, as a fact of its own |
@@ -52,7 +53,30 @@ does not take them from the prover.
 
 The facts about two names are only used where both names are in the claim or in what is given. A claim
 `exp(x + y) >= exp(x)` needs `exp(x)`, `exp(y)`, and `exp(x + y)` to be named, and `y >= 0` to be given. The
-search does not make a new name to fit a law.
+search makes one name to fit a law, and no other: e to the power 0.
+
+## Opposite powers
+
+```python
+from chemlean import *
+
+x = unknown("x")
+
+
+@theorem
+def e_to_a_power_times_e_to_the_opposite_power_is_one():
+    return show(exp(x) * exp(-x) == 1)
+
+
+@theorem
+def e_to_the_opposite_power_is_one_over_it():
+    return show(exp(-x) == 1 / exp(x))
+```
+
+Both pass. The two powers add up to 0, so the product is e to the power 0, which is 1. No formula has
+e to the power 0, as `exp` of 0 is written as the number 1. So the prover names it for the proof, and the
+file has it as the atom `{"exp": []}`. The checker takes two steps with it: `exp_add`, that it is the product,
+and `exp_zero`, that it is 1. It works for any two powers that add up to 0, such as `x - y` and `y - x`.
 
 ## How fast they change
 
@@ -91,8 +115,10 @@ def a_growing_p_has_a_growing_log_and_e():
   in them are refused. The checker refuses an `exp` or `log` atom that `use` would put in.
 - **It does not follow them in tubes.** `reaches` has tubes for roots and one over something. An `exp` or a `log` in
   it is refused.
-- **It does not find a law that needs a name that is not there.** `exp(x) * exp(y) >= exp(x)` for `y >= 0` needs `exp(x + y)`
-  in the claim, as the search does not make it.
+- **It does not find a law that needs a name that is not there,** but for e to the power 0.
+  `exp(x) * exp(y) >= exp(x)` for `y >= 0` needs `exp(x + y)` in the claim, as the search does not make it.
+  So three powers that add up to 0 are not found: `exp(x) * exp(y) * exp(-x - y) == 1` needs `exp(x + y)`
+  to be named. Nor is `exp(-x) <= 1` for `x >= 0`, which needs `exp(x)` in the claim.
 - **It is not a bound on the error of the number.** `exp(1)` as a number keeps its [guaranteed bound](language.md).
   An `exp` of an unknown has no number until the unknown has one.
 - **`log` of a number is still for a positive number.** `log(0)` is an error, as before.

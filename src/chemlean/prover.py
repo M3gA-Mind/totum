@@ -1021,11 +1021,12 @@ class FromLaw:
     """A fact from a law of e and log, for which the checker has a step of its own.
 
     `says` is "exp add" for `e^(a + b) = e^a e^b`, with the names `(e^(a + b), e^a, e^b)`;
-    "exp log" for `e^(log x) = x`, with `(e^(log x), log x)`; "log exp" for `log(e^x) = x`, with
-    `(log(e^x), e^x)`; and "exp mono" or "log mono" for a power or number above (or not below)
-    another, with `(high, low)`. The first three are written as two facts, and the second is
-    "turned", for minus the first. `fact` is, for the last two, the given fact that the power or
-    the number of the first is above that of the second.
+    "exp zero" for `e^0 = 1`, with `(e^0,)`; "exp log" for `e^(log x) = x`, with
+    `(e^(log x), log x)`; "log exp" for `log(e^x) = x`, with `(log(e^x), e^x)`; and "exp mono" or
+    "log mono" for a power or number above (or not below) another, with `(high, low)`. The first
+    four are written as two facts, and the second is "turned", for minus the first. `fact` is,
+    for the last two, the given fact that the power or the number of the first is above that of
+    the second.
     """
 
     says: str
@@ -1349,6 +1350,8 @@ def _laws_of_e_and_log(names: Sequence[_Name], given: Sequence[_Fact]) -> list[_
 
     for first, second in itertools.combinations_with_replacement(exps, 2):
         both = add(first.exp or {}, second.exp or {})
+        if not both:
+            found += _opposite_powers(first, second)
         for whole in exps:
             if whole.exp == both:
                 gap = add(_one(whole), _multiply(_one(first), _one(second)), -1)
@@ -1372,6 +1375,48 @@ def _laws_of_e_and_log(names: Sequence[_Name], given: Sequence[_Fact]) -> list[_
                     found.append(
                         _Fact(one, fact.strict, FromLaw(f"{kind} mono", (high, low), False, fact))
                     )
+    return found
+
+
+def _e_to_zero() -> _Name:
+    """The name of e to the power 0, which no formula has: `exp` of 0 is written as the number 1.
+
+    It is only for a proof to go through. The checker has it as any other e to a power, and has
+    a step that says that it is 1.
+    """
+    one = _exps.get(_key({}))
+    if one is None:
+        one = _named("exp(0)", _PLAIN, exp={}, arg=Unknown({}, {}, _PLAIN))
+        _exps[_key({})] = one
+    return one
+
+
+def _opposite_powers(first: _Name, second: _Name) -> list[_Fact]:
+    """That e to a power times e to the opposite power is 1, as two facts, each with its proof.
+
+    The powers add up to 0. So the product is e to the power 0, by the law of sums, and that is
+    1. The claim has no e to the power 0 for the law to be about, so it is named here, and each
+    fact is the sum of the two steps, in which that name cancels.
+    """
+    zero = _e_to_zero()
+    product = _multiply(_one(first), _one(second))
+    is_product = add(_one(zero), product, -1)
+    is_one = add(_one(zero), constant(1), -1)
+    found: list[_Fact] = []
+    for turned in (False, True):
+        sign = -1 if turned else 1
+        steps = [
+            _Fact(
+                add({}, is_product, -sign),
+                False,
+                FromLaw("exp add", (zero, first, second), not turned),
+            ),
+            _Fact(add({}, is_one, sign), False, FromLaw("exp zero", (zero,), turned)),
+        ]
+        of = add({}, add(product, constant(1), -1), sign)
+        parts: list[_Part] = [(Fraction(1), (step,), ()) for step in steps]
+        if _adds_up(of, False, parts, steps):
+            found.append(_Fact(of, False, Sum(of, False, parts)))
     return found
 
 
