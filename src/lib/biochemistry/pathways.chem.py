@@ -77,12 +77,9 @@ triose_phosphate_isomerase = reaction(
     _m.dihydroxyacetone_phosphate >> _m.glyceraldehyde_3_phosphate
 )
 glyceraldehyde_phosphate_dehydrogenase = reaction(
-    _m.glyceraldehyde_3_phosphate + _phosphate + _nad
-    >> _m.bisphosphoglycerate + _nadh + _proton
+    _m.glyceraldehyde_3_phosphate + _phosphate + _nad >> _m.bisphosphoglycerate + _nadh + _proton
 )
-phosphoglycerate_kinase = reaction(
-    _m.bisphosphoglycerate + _adp >> _m.phosphoglycerate_3 + _atp
-)
+phosphoglycerate_kinase = reaction(_m.bisphosphoglycerate + _adp >> _m.phosphoglycerate_3 + _atp)
 phosphoglycerate_mutase = reaction(_m.phosphoglycerate_3 >> _m.phosphoglycerate_2)
 enolase = reaction(_m.phosphoglycerate_2 >> _m.phosphoenolpyruvate + _water)
 pyruvate_kinase = reaction(_m.phosphoenolpyruvate + _adp + _proton >> _m.pyruvate + _atp)
