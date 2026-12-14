@@ -71,6 +71,8 @@ Still not found, as each needs another name that the search does not make:
 
 ## Left for later
 
+Both are done in [ADR 55](0055-names-that-the-laws-of-e-and-log-need.md).
+
 - Names for e to a sum of powers, for products of three and more.
 - `exp(-k * t) <= 1` for `k >= 0` and `t >= 0`, which needs e to the power 0 beside one e, and the order
   of the two powers from what is given, where it is not itself given.

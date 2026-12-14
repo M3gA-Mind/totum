@@ -181,7 +181,10 @@ the table, each of which asks what its law needs. A log has a value only by `exi
 is the log of, by being taken for true with a value in a theorem, or by being in the rates of a motion, as a
 root does. The change of `exp P` is `exp P` times the change of `P`, and that of `log P` is the change of `P`
 times one over `P`, which has to be an atom of the statement. An `exp` or `log` atom is not put in for another
-value by `use`, an event, or `repeats`, and `reaches` has no tube for one. See [exp and log](exp-log.md).
+value by `use`, an event, or `repeats`, and `reaches` has no tube for one. A proof may have atoms that its claim
+does not have, such as `{"exp": []}` for e to the power 0, or the log of e to a power: the prover makes them where a law
+needs a name ([ADR 55](../adr/0055-names-that-the-laws-of-e-and-log-need.md)). The checker treats them as any other
+atom, and each still gets its value from a step. See [exp and log](exp-log.md).
 **The least of some numbers.** A `least` atom is a number like an unknown for every identity: `_vanishes` takes it for one
 that nobody has chosen. It has a value in each state, and it is one of its members and not above any of them. Its
 members are polynomials in unknowns, at least one. It has no rate, so a statement with one is refused unless its rule

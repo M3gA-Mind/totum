@@ -391,11 +391,12 @@ def test_random_opposite_powers_are_shown_and_random_others_are_refused() -> Non
     assert refused > 10
 
 
-def test_e_to_the_opposite_power_alone_is_still_left_open() -> None:
-    """The prover names e to the power 0, and no other e to a power. So `exp(-x) <= 1` for
-    `x >= 0` is left open, as it needs `exp(x)`. With that in the claim, it is shown."""
+def test_a_bound_that_needs_e_to_the_opposite_power_is_still_left_open() -> None:
+    """The prover makes e to the power 0, e to a sum, and e to a log, but not e to the opposite
+    power. So `exp(x) * (1 - x) <= 1` for `x < 1` is left open, as it needs `exp(-x) >= 1 - x`.
+    With `exp(-x)` in the claim, it is shown."""
     x = unknown("x")
-    with given(x >= 0):
+    with given(x < 1):
         with pytest.raises(ChemError, match="It may still be true"):
-            show(exp(-x) <= 1)
-        assert show(exp(-x) <= exp(x) * exp(-x))
+            show(exp(x) * (1 - x) <= 1)
+        assert show(exp(x) * (1 - x) <= exp(x) * exp(-x))

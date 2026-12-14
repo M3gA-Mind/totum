@@ -42,18 +42,72 @@ does not take them from the prover.
 | --- | --- |
 | `exp(x) > 0` | always |
 | `exp(x) >= 1 + x` | always |
-| `exp(a + b) == exp(a) * exp(b)` | the three are all in the claim |
+| `exp(a + b) == exp(a) * exp(b)` | always, for products of any number of them |
 | `exp(a) * exp(-a) == 1` | the two are in the claim |
+| `exp(a) <= 1`, and `<` | `a <= 0` (or `<`) follows from what is given |
 | `exp(log(x)) == x` | `log(x)` is in the claim, so `x > 0` is shown |
 | `log(exp(x)) == x` | always |
-| `exp(a) > exp(b)`, and `>=` | `a - b > 0` (or `>=`) is given, or shown, as a fact of its own |
-| `log(a) > log(b)`, and `>=` | the same for `a - b`, and both logs are in the claim |
+| `exp(a) > exp(b)`, and `>=` | `a - b > 0` (or `>=`) is given, or a short search shows it from what is given |
+| `log(a) > log(b)`, and `>=` | the same for `a - b` |
+| `log(x * y) == log(x) + log(y)` | both logs have a value. Also for a quotient, a whole power, and a root |
+| `log(x) >= 0`, and `>` | `x >= 1` (or `>`) follows from what is given |
 | `log(x) <= x - 1` | `log(x)` is in the claim |
 | `exp(0)` is 1, and `log(1)` is 0 | always. These are written as the numbers before the checker sees them |
 
-The facts about two names are only used where both names are in the claim or in what is given. A claim
-`exp(x + y) >= exp(x)` needs `exp(x)`, `exp(y)`, and `exp(x + y)` to be named, and `y >= 0` to be given. The
-search makes one name to fit a law, and no other: e to the power 0.
+A law is a fact between names: e to a sum is a product, of three of them, and a larger power gives a larger
+e, of two. Where a claim does not have all of them, the prover makes the ones that are missing, as the next
+section says.
+
+## Names that the claim does not have
+
+```python
+from chemlean import *
+
+x, y, k, t = unknown("x"), unknown("y"), unknown("k"), unknown("t")
+
+
+@theorem
+def what_decays_is_never_more_than_there_was():
+    with given(k > 0, t >= 0):
+        return show(exp(-k * t) <= 1)
+
+
+@theorem
+def a_power_that_is_larger_by_what_follows_gives_a_larger_e():
+    with given(x + 1 <= y):
+        return show(exp(x) < exp(y))
+
+
+@theorem
+def the_log_of_a_product_is_the_sum_of_the_logs():
+    with given(x > 0, y > 0):
+        return show(log(x * y) == log(x) + log(y)) and show(log(x**2) == 2 * log(x))
+```
+
+All three pass. None was shown before [ADR 55](../adr/0055-names-that-the-laws-of-e-and-log-need.md).
+
+`exp(-k * t) <= 1` has one name, and the law that a larger power gives a larger e needs two. So when a search
+finds nothing for a goal with e or a log in it, the prover makes a few names and looks once more:
+
+- e to the power 0, which is 1;
+- e to each log, which is what the log is of;
+- e to each side of a goal that has a log alone in a term, and the log of that. For the product above the
+  sides are `log(x y)` and `log(x) + log(y)`. e to each is `x y`, so the logs of the two are equal, and the
+  log of e to a side is that side;
+- e to the sum of the powers, for a product of e to some powers. So `exp(x) * exp(y) * exp(-x - y) == 1` and
+  `exp(3 * x) == exp(x) ** 3` are shown.
+
+The order of two powers does not have to be given word for word. `y - x > 0` follows from `x + 1 <= y`, and
+the prover shows that with a short search: a sum of what is known, each times a product of names. The file
+has it as a step of its own, which `exp_mono` names. Before it searches, it works the gap out in 12 cases
+that meet what is given, and looks no further if it is below zero in one.
+
+The second checker has no new step for any of this. The file has the names as atoms, such as `{"exp": []}`
+for e to the power 0, and the steps `exp_zero`, `exp_add`, `exp_log`, `log_exp`, `exp_mono`, and `log_mono`.
+
+Laws of chemistry that are one of these are shown with no hint: a reaction with the same barrier is faster
+where it is hotter, `k * exp(-a / (b * z)) > k * exp(-a / (b * t))` for `z > t`, and the acid constant in
+logs, `log(k) == log(x) + log(a) - log(y)` from `k * y == x * a`.
 
 ## Opposite powers
 
@@ -115,10 +169,15 @@ def a_growing_p_has_a_growing_log_and_e():
   in them are refused. The checker refuses an `exp` or `log` atom that `use` would put in.
 - **It does not follow them in tubes.** `reaches` has tubes for roots and one over something. An `exp` or a `log` in
   it is refused.
-- **It does not find a law that needs a name that is not there,** but for e to the power 0.
-  `exp(x) * exp(y) >= exp(x)` for `y >= 0` needs `exp(x + y)` in the claim, as the search does not make it.
-  So three powers that add up to 0 are not found: `exp(x) * exp(y) * exp(-x - y) == 1` needs `exp(x + y)`
-  to be named. Nor is `exp(-x) <= 1` for `x >= 0`, which needs `exp(x)` in the claim.
+- **It does not make e to the opposite power.** `exp(x) * (1 - x) <= 1` for `x < 1` needs `exp(-x) >= 1 - x`,
+  and is shown only with `exp(-x)` in the claim. `log(x) >= 1 - 1 / x` is not shown either.
+- **It knows no more of e than the facts above.** `exp(x) >= 1 + x + x ** 2 / 2` for `x >= 0` is true, and so
+  is `(exp(x) + exp(y)) / 2 >= exp((x + y) / 2)`. No step of the checker says either, so neither is shown.
+- **The names are few.** At most 12 are made for one search, and a goal with more than 6 logs on its two sides,
+  counted with their numbers, gets no sides. An order of two powers is found only if a sum of known facts,
+  each times a product of names, shows it, and only if a case that meets what is given is found in 400 tries.
+- **A claim that is not shown takes a little longer to give up.** The four claims above took 0.9, 3.2, 30.3
+  and over 40 seconds before the names were made, and take 0.9, 4.0, 33.4 and over 40 with them.
 - **It is not a bound on the error of the number.** `exp(1)` as a number keeps its [guaranteed bound](language.md).
   An `exp` of an unknown has no number until the unknown has one.
 - **`log` of a number is still for a positive number.** `log(0)` is an error, as before.
@@ -130,3 +189,6 @@ The checker keeps both as names that it does not look inside: two formulas with 
 are the same with each as a name. So `exp(x + y)` and `exp(x) * exp(y)` are different until the step
 `exp_add` says that they are the same. All steps are in [the certificate file](certificates.md#what-is-in-the-file).
 The reason that each step is sound, and what was decided against, is [ADR 36](../adr/0036-exp-and-log-of-an-unknown.md).
+The names that a proof may have beside those of its claim are in
+[ADR 51](../adr/0051-a-name-for-e-to-the-power-zero.md) and
+[ADR 55](../adr/0055-names-that-the-laws-of-e-and-log-need.md).
