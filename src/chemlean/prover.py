@@ -3448,6 +3448,138 @@ def happens(
     return True
 
 
+def hits(
+    level: object,
+    rates: object,
+    rising_by: object,
+    clock: object = None,
+    deadline: object = None,
+    throughout: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show that something below zero first comes to zero, and by when: a first hit.
+
+    `rates` says how the unknowns change. `level` is a formula that starts below zero, and
+    `rising_by` is a rate that does not change with time. This shows, for every state in which
+    `level` is below zero:
+
+    1. `rising_by` is above zero.
+    2. `level` rises at a rate of at least `rising_by`.
+    3. `level` has a value at every moment, also at one where it is not below zero.
+
+    **Why that is enough.** Take the first moment at which `level` is not below zero. Until then,
+    by 2, `level` has risen by at least `rising_by` times the time that went by, and by 1 that has
+    no end. So if the motion goes on for at least `-level / rising_by` from the start, that moment
+    comes. By 3, `level` has no jump, so at that moment it is not below zero, and it was below zero
+    just before, so it is exactly zero. (A goal that was a bare `level >= 0` could not say that.)
+
+    With `clock` and `deadline`, the theorem also says when. `clock` is an unknown whose rate is 1,
+    and `deadline` is a formula that does not change. If at the start `level + rising_by *
+    (deadline - clock) >= 0`, then `-level / rising_by` is at most `deadline - clock`, so at that
+    moment the `clock` is at most the `deadline`. Both are shown at the same moment. The first
+    claim of `goal` is `level == 0`, and the second is `deadline - clock >= 0`.
+
+    Both claims after "at the start" are taken from the start and are not assumed: a user of this
+    theorem, such as `joined`, has to show them at the moment where this one begins. As with
+    `happens`, the motion may end first, and what is in `throughout` is assumed, and not shown. It
+    is true at every moment, also at the first one at which `level` is zero, so that the proof can
+    rest on `level` having no jump there. This says nothing about what happens after that moment.
+    """
+    height, rise = _formula(level), _formula(rising_by)
+    if height is None or rise is None:
+        raise ChemError("`level` and `rising_by` take formulas or exact numbers")
+    changing = _rates(rates)
+    if _mentions(rise, changing):
+        raise ChemError(f"'{rise}' changes with time, and `rising_by` has to be a fixed rate")
+    if (clock is None) != (deadline is None):
+        raise ChemError("`clock` and `deadline` go together: say both, or neither")
+    timer, late = None, None
+    if clock is not None:
+        late, timer = _formula(deadline), clock if isinstance(clock, Unknown) else None
+        name = None if timer is None else _alone(timer)
+        if late is None or timer is None or name is None:
+            raise ChemError("`clock` is one unknown, and `deadline` a formula or an exact number")
+        ticks = changing.get(name.number)
+        if ticks is None or ticks.below or dict(ticks.top) != {ONE: Fraction(1)}:
+            raise ChemError(f"'{timer}' is a clock only if its rate is exactly 1")
+        if ticks.dimension != _PLAIN:
+            raise ChemError(f"the rate of the clock '{timer}' is a number without a unit")
+        if _mentions(late, changing):
+            raise ChemError(f"'{late}' changes with time, and `deadline` has to be fixed")
+        if late.dimension != timer.dimension:
+            raise ChemError(f"`deadline` has to have the unit of the clock '{timer}'")
+    nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
+    assumed = [f"at every moment until then: '{claim}'" for claim in nature]
+    followed = [height, rise] + ([late] if late is not None else [])
+    still = _taken_as_fixed(changing, followed, [height, *(claim.of for claim in nature)])
+    assumed += _said_of_fixed(still)
+    assume(assumed, sys._getframe(1).f_code)
+    before, was_moving = _now.given[:], _now.moving
+    fixed = [claim for claim in before if not _mentions(claim.of, changing)]
+    _now.given[:] = fixed
+    _now.moving = was_moving | changing.keys()
+    unmet = Claim(-height, ">")
+    try:
+        for _ in nature:  # One may divide by what another says is not zero.
+            _use_if_defined(nature)
+        for claim in nature:
+            if not _is_defined(claim.of):
+                raise ChemError(f"'{claim}' may divide by zero, so say in `throughout` why not")
+        if not _is_defined(height) or (late is not None and not _is_defined(late)):
+            raise ChemError(
+                f"'{height}' or its deadline may have no value at a moment, also one at which it "
+                "is zero or above, so say in `throughout` why it has"
+            )
+        # This is shown before `level < 0` is taken: it has to hold at the moment that it ends.
+        exists = _proof_with(Claim(height * height, ">="), helpers)
+        if not exists:
+            raise ChemError(f"cannot show that '{height}' has a value at every moment")
+        _use_if_defined([unmet])
+        if not _has_a_case(_as_claims(example, "example")):
+            raise ChemError(
+                "no state was found that meets all claims of `throughout` with the level below "
+                "zero. If there is one, name it with example=[x == 2, ...]"
+            )
+        rises = height.change(changing) if _is_defined(height) else None
+        fits = rises is None or rises.dimension == rise.dimension
+        if not fits and not any(_is_plain_zero(one) for one in (rises, rise) if one is not None):
+            raise ChemError(
+                f"`rising_by` has the wrong unit: it is how much '{height}' rises in each unit of "
+                f"time, so it has the unit of its change, which is '{rises}'"
+            )
+        steady = _proof_with(Claim(rise, ">"), helpers) if _is_defined(rise) else None
+        if not steady:
+            raise ChemError(f"cannot show that '{rise}' is above zero, and `rising_by` has to be")
+        if rises is None or not _is_defined(rises):
+            raise ChemError(f"'{height}' or its change may have no value before it is zero")
+        rising = _proof_with(Claim(rises - rise, ">="), helpers)
+        if not rising:
+            raise ChemError(f"'{height}' may rise more slowly than '{rise}': its change is {rises}")
+        starts, goals = [unmet], [Claim(height, "==")]
+        if late is not None and timer is not None:
+            left = late - timer
+            starts.append(Claim(height + rise * left, ">="))
+            goals.append(Claim(left, ">="))
+    finally:
+        _now.given[:], _now.moving = before, was_moving
+    keep_shown(
+        _about_motion(
+            "hits",
+            changing,
+            still,
+            fixed,
+            start=starts,
+            throughout=nature,
+            goal=goals,
+            proofs=[steady, rising, exists],
+            counts=(height, rise),
+            clocked=None if late is None or timer is None else (timer, late),
+        )
+    )
+    return True
+
+
 def settles(
     formula: object,
     rates: object,
@@ -3824,7 +3956,9 @@ class Shown:
     proofs: "tuple[Proof | InProportion, ...]" = ()
     """Of all that the rule asks for, in its order."""
     counts: tuple[Unknown, Unknown] | None = None
-    """What counts down to the goal, and by how much at least."""
+    """What counts down to the goal, and by how much at least. For "hits": level and rise."""
+    clocked: tuple[Unknown, Unknown] | None = None
+    """For "hits", if it says when: the clock, and the deadline that it is not past at the hit."""
     steps: "Steps | None" = None
     links: "tuple[Link, ...]" = ()
     path: object = None
@@ -3918,6 +4052,7 @@ def _about_motion(
     events: Iterable[Jump] = (),
     limits: Mapping[int, Unknown] | None = None,
     settling: Settling | None = None,
+    clocked: tuple[Unknown, Unknown] | None = None,
 ) -> Shown:
     return Shown(
         rule,
@@ -3935,6 +4070,7 @@ def _about_motion(
         events=tuple(events),
         limits=dict(limits or {}),
         settling=settling,
+        clocked=clocked,
     )
 
 
