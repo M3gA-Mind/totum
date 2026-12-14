@@ -112,8 +112,9 @@ def every_step_of_glycolysis_balances():
 def glycolysis_is_the_textbook_reaction():
     """The ten steps add up to the net reaction of glycolysis that the textbooks write.
 
-    That is glucose + 2 NAD+ + 2 ADP + 2 Pi -> 2 pyruvate + 2 NADH + 2 ATP + 2 H2O + 2 H+, the reaction as Garrett and Grisham, and most textbooks, write it. The sum here is
-    worked out from the steps, so a step written wrong would show.
+    That is glucose + 2 NAD+ + 2 ADP + 2 Pi -> 2 pyruvate + 2 NADH + 2 ATP + 2 H2O + 2 H+, as
+    Garrett and Grisham write it. The sum here is worked out from the steps, so a step written
+    wrong would show.
     """
     textbook = reaction(
         _glucose + 2 * _nad + 2 * _adp + 2 * _phosphate

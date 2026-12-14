@@ -78,11 +78,8 @@ _PUBCHEM_FORMULAS = [
     (glucose, C * 6 + H * 12 + O * 6, 0),  # glucose, C6H12O6
     (glucose_6_phosphate, C * 6 + H * 13 + O * 9 + P, 2),  # glucose 6-phosphate, C6H13O9P
     (fructose_6_phosphate, C * 6 + H * 13 + O * 9 + P, 2),  # fructose 6-phosphate, C6H13O9P
-    (
-        fructose_bisphosphate,
-        C * 6 + H * 14 + O * 11 + P * 2,
-        4,
-    ),  # fructose 1,6-bisphosphate, C6H14O11P2
+    # fructose 1,6-bisphosphate, C6H14O12P2, CID 10267
+    (fructose_bisphosphate, C * 6 + H * 14 + O * 12 + P * 2, 4),
     (
         dihydroxyacetone_phosphate,
         C * 3 + H * 7 + O * 6 + P,
