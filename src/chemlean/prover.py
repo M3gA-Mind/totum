@@ -608,7 +608,7 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
     return list(found.values())
 
 
-def _wave_angles_of(claims: Iterable[Claim]) -> set[int]:
+def _wave_angles_of(claims: Iterable["Claim"]) -> set[int]:
     """Every name that makes up the angle of a wave in these claims."""
     found: set[int] = set()
     for claim in claims:
