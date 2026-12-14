@@ -1,15 +1,14 @@
-import type { ReactNode } from "react"
+import { type ReactNode, useState } from "react"
 import repository from "virtual:repository"
 
 import { Code } from "@/components/code"
 import { Install } from "@/components/install"
 import { Discord, Forum } from "@/components/join"
 import {
-  Card,
   Choices,
   ExperimentAbout,
+  ExperimentPicture,
   PICTURED,
-  useDeck,
 } from "@/components/experiments"
 import { Hero } from "@/components/hero"
 import { Button } from "@/components/ui/button"
@@ -53,10 +52,10 @@ const EXPERIMENTS = [
   "michelson_morley",
 ]
 
-/** One experiment to play with, and the others, each of which turns the card over to it. */
+/** One experiment to play with, and buttons that show each of the others in its place. */
 function DoExperiments() {
   const names = EXPERIMENTS.filter((name) => PICTURED.includes(name))
-  const { shown, turn, choose } = useDeck(names[0])
+  const [shown, choose] = useState(names[0])
   return (
     <Part
       title="Do the experiment again"
@@ -72,7 +71,7 @@ function DoExperiments() {
         </div>
       }
     >
-      <Card name={shown} turn={turn} />
+      <ExperimentPicture name={shown} />
     </Part>
   )
 }
@@ -118,9 +117,8 @@ export default function Home() {
           A programming language to understand our entire world
         </h1>
         <p className="mt-5 max-w-[34rem] text-lg leading-relaxed">
-          The laws of nature are built in, from quarks to the cosmos. Write
-          down what you believe about the world, and Totum checks whether it
-          holds.
+          The laws of nature are built in, from quarks to the cosmos. Write down
+          what you believe about the world, and Totum checks whether it holds.
         </p>
         <div className="mt-6">
           <Install />
@@ -151,6 +149,8 @@ export default function Home() {
           <Workbench program={PROGRAM} />
         </Part>
 
+        <DoExperiments />
+
         <Part
           wide
           title="From quarks to the cosmos"
@@ -165,8 +165,6 @@ export default function Home() {
           <WorldMap initial="molecular_orbitals" />
         </Part>
 
-        <DoExperiments />
-
         <Part
           title="Use it on your own machine"
           text={
@@ -177,8 +175,8 @@ export default function Home() {
                   uv
                 </a>
                 , nothing has to be installed first. Programs are Python files
-                whose names end in .totum.py. Checking one runs it, so only check
-                programs you trust.
+                whose names end in .totum.py. Checking one runs it, so only
+                check programs you trust.
               </p>
               <p>
                 Working with an agent?{" "}

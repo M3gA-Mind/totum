@@ -1,16 +1,14 @@
 /**
- * The pictures of the experiments: one you can play with for each, and a deck that turns over
- * from one to the next.
+ * The pictures of the experiments: one you can play with for each, and buttons to choose which.
  *
  * A picture is `widgets/<name>.tsx`, named as `examples/experiments/<name>.totum.py` is, and what
  * the page says beside it is `widgets/<name>.meta.ts`. Each is found by its file name, so a new
  * experiment needs only those two files.
  */
-import { type ComponentType, useEffect, useRef, useState } from "react"
+import { type ComponentType, useEffect, useState } from "react"
 import repository from "virtual:repository"
 
 import type { Meta } from "./meta"
-import { stillOnly } from "./stage"
 import { addressOf } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
@@ -87,53 +85,7 @@ export function ExperimentAbout({ name }: { name: string }) {
   )
 }
 
-type Turn = "still" | "away" | "back"
-
-/**
- * Which experiment is shown, and the way to show another: the picture turns away like a card,
- * and comes back as the new one.
- */
-export function useDeck(initial: string) {
-  const [shown, setShown] = useState(initial)
-  const [turn, setTurn] = useState<Turn>("still")
-  const timer = useRef(0)
-
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  function choose(next: string) {
-    if (next === shown) return
-    clearTimeout(timer.current)
-    if (stillOnly()) return setShown(next)
-    setTurn("away")
-    timer.current = window.setTimeout(() => {
-      setShown(next)
-      setTurn("back")
-      timer.current = window.setTimeout(() => setTurn("still"), 20)
-    }, 220)
-  }
-
-  return { shown, turn, choose }
-}
-
-/** The picture, on a card that turns over when another experiment is chosen. */
-export function Card({ name, turn }: { name: string; turn: Turn }) {
-  return (
-    <div className="[perspective:1600px]">
-      <div
-        className={cn(
-          "transition-transform duration-[220ms] [transform-style:preserve-3d]",
-          turn === "away" && "[transform:rotateY(90deg)] ease-in",
-          turn === "back" && "[transform:rotateY(-90deg)] duration-0",
-          turn === "still" && "[transform:rotateY(0deg)] ease-out"
-        )}
-      >
-        <ExperimentPicture name={name} />
-      </div>
-    </div>
-  )
-}
-
-/** A button for each experiment, which turns the card over to it. */
+/** A button for each experiment, which shows its picture in place of the one before. */
 export function Choices({
   names,
   shown,

@@ -1,12 +1,12 @@
+import { useState } from "react"
 import repository from "virtual:repository"
 
 import { Docs } from "@/components/docs"
 import {
-  Card,
   Choices,
   ExperimentAbout,
+  ExperimentPicture,
   PICTURED,
-  useDeck,
 } from "@/components/experiments"
 import { addressOf } from "@/lib/site"
 
@@ -29,13 +29,13 @@ function List({ folder }: { folder: "examples/" | "examples/experiments/" }) {
   )
 }
 
-/** Every experiment that has a picture, on one card that turns over to each. */
+/** Every experiment that has a picture, and buttons to choose which one is shown. */
 function Deck() {
-  const { shown, turn, choose } = useDeck(PICTURED[0])
+  const [shown, choose] = useState(PICTURED[0])
   return (
     <section className="mt-8 space-y-6">
       <Choices names={PICTURED} shown={shown} choose={choose} />
-      <Card name={shown} turn={turn} />
+      <ExperimentPicture name={shown} />
       <ExperimentAbout name={shown} />
     </section>
   )
