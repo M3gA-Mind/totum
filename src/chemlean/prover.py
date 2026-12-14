@@ -1685,12 +1685,15 @@ def _is_defined(formula: Unknown) -> bool:
 
     That was checked where it was made, but what was given there may no longer be given.
     """
-    for key in formula.below:
+    names = _all_names_in(formula.top, *(key.base for key in formula.below))
+    # What a wave divides by is in its angle, so it is asked for as it is for the formula itself.
+    divisors = [*formula.below, *(key for name in names if name.wave_angle for key in name.wave_angle.below)]
+    for key in divisors:
         if not (_sign(key.base) > 0 if key.signed else _is_not_zero(key.base)):
             return False
     return all(
         name.sure or name.square is None or _shown(name.square, False) is not None
-        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
+        for name in names
     )
 
 
@@ -2659,8 +2662,8 @@ def _is_plain(formula: Unknown) -> bool:
 
 
 def _is_rate_one(rate: Unknown) -> bool:
-    """Whether a formula is exactly the number 1."""
-    return not rate.below and rate.top == {ONE: Fraction(1)}
+    """Whether a formula is exactly the number 1, with no unit."""
+    return not rate.below and rate.top == {ONE: Fraction(1)} and rate.dimension == _PLAIN
 
 
 def _is_ordinary_name(name: _Name) -> bool:
