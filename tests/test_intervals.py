@@ -757,3 +757,65 @@ def test_the_second_checker_refuses_a_reciprocal_shown_from_a_fact_about_the_run
         ],
     }
     assert "about the runner" in why(data)
+
+
+def test_the_second_checker_refuses_a_root_that_is_not_shown_to_be_above_zero_inside() -> None:
+    """Take away the steps that say that the root, and one over it, have a value inside."""
+    data = written("""
+        @theorem
+        def it():
+            with given(a >= 0, b >= a):
+                with given(u >= a, u <= b):
+                    f = (u**2 + 1).square_root()
+                return show(increases(f, by=u, start=a, end=b))
+        """)
+    [statement] = data["statements"]
+    [steps] = statement["proofs"]
+    step = next(one for one in steps if one[0] == "increases")
+    inside = step[6]
+    kept = [one for one in inside if one[0] != "exists"]
+    assert len(kept) < len(inside)
+    step[6] = kept
+    assert why(data)
+
+
+def test_a_file_for_a_quotient_that_was_changed_in_one_place_is_never_a_false_claim() -> None:
+    """Change each number of a file for 1 / u from 1 to 2 by one, in turn. What is accepted is true."""
+    body = """
+        @theorem
+        def it():
+            with given(u >= 1, u <= 2):
+                f = 1 / u
+            return increases(-f, by=u, start=1, end=2)
+        """
+    data = written(body)
+
+    def places(node: Any, path: list[Any]) -> list[list[Any]]:
+        found = []
+        if isinstance(node, list | dict):
+            for key, one in node.items() if isinstance(node, dict) else enumerate(node):
+                found += places(one, [*path, key])
+        elif (isinstance(node, int) and not isinstance(node, bool)) or (
+            isinstance(node, str) and node.lstrip("-").isdigit()
+        ):
+            found.append(path)
+        return found
+
+    tried = accepted_changes = 0
+    for path in places(data["statements"], []):
+        for change in (1, -1, 5):
+            changed = deepcopy(data)
+            target: Any = changed["statements"]
+            for key in path[:-1]:
+                target = target[key]
+            old = target[path[-1]]
+            target[path[-1]] = old + change if isinstance(old, int) else str(int(old) + change)
+            tried += 1
+            if certificates.check(changed).problems:
+                continue
+            accepted_changes += 1
+            for kind, polynomial in changed["statements"][0]["always"]:
+                if all(not powers for _, powers in polynomial):
+                    value = sum(Fraction(number) for number, _ in polynomial)
+                    assert (value >= 0) if kind == ">=" else (value > 0) if kind == ">" else True
+    assert tried > 50 and accepted_changes > 0
