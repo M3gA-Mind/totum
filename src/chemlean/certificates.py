@@ -7,8 +7,11 @@ nothing. It can run by itself:
     python -m chemlean.certificates proofs.json
 
 **What a formula is here.** A polynomial with exact fractions, in *atoms*. An atom is an unknown, or
-the root of a polynomial in earlier atoms, or one over such a polynomial, or a definite integral,
-which is its antiderivative at the end less at the start, by the fundamental theorem. So
+the root of a polynomial in earlier atoms, or one over such a polynomial, or e to the power of such
+a polynomial, or its natural logarithm, or a definite integral, which is its antiderivative at the
+end less at the start, by the fundamental theorem. An `exp` or `log` atom is opaque to
+`_vanishes`: only the steps `exp`, `exp_zero`, `exp_add`, `exp_log`, `log_exp`, `exp_mono`,
+`log_mono`, `exp_bound`, and `log_bound` say anything of it. So
 `1 / x + sqrt(y)` is the sum of two atoms. A polynomial is `[[number, [[atom, power], ...]], ...]`,
 and a claim is `[kind, polynomial]`, which says that the polynomial is `>`, `>=`, `==`, or `!=`
 zero.
@@ -40,6 +43,8 @@ Json = Any
 """What `json` gives. Each part is checked where it is read, and whatever else fails is refused."""
 
 FORMAT = 1
+_OPAQUE = ("unknown", "exp", "log")
+"""Atoms that `_vanishes` does not take out: nothing about what they are made of makes two formulas equal."""
 _KINDS = (">", ">=", "==", "!=")
 _NUMBERS = ("numbers", "cases")
 _OPPOSITE = {">": ">=", ">=": ">"}
@@ -125,7 +130,10 @@ def _atoms_in(a: Polynomial) -> set[int]:
 
 @dataclass(frozen=True)
 class Atom:
-    """An unknown, the root of `of`, one over `of`, or a definite integral.
+    """An unknown, the root of `of`, one over `of`, e to the power `of`, its logarithm, or an integral.
+
+    A `log` atom has a value only where `of` is above zero. Like a root, it is only used where
+    that was shown, or where a theorem takes it for true with a value.
 
     An integral is `of` integrated by the parameter `by` from the value `at_from[by]` to
     `at_to[by]`. Every other name in the antiderivative is held fixed along the integral, so the
@@ -160,7 +168,10 @@ def _read_atoms(data: Json) -> list[Atom]:
             atoms.append(_read_integral(one["integral"], atoms))
         else:
             [(kind, of)] = one.items()
-            _ask(kind in ("root", "inverse"), f"nothing is known of atoms of the kind {kind}")
+            _ask(
+                kind in ("root", "inverse", "exp", "log"),
+                f"nothing is known of atoms of the kind {kind}",
+            )
             atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
     return atoms
 
@@ -270,13 +281,15 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
 
     - Let i be one over D. Times a power of D, which is not zero, each power of i is one of D.
     - Let r be the root of p. Then r^2 is p, so what is left is A + B r. It is zero if A and B are.
-    - What is left is a polynomial in unknowns, which is zero if it has no terms.
+    - What is left is a polynomial in unknowns, and in e's and logs, each of which is only a name here.
+      It is zero if it has no terms. That e^x e^y and e^(x + y) are one is not seen: a "no" is safe.
     """
     while a:
         last = max(_atoms_in(a), default=None)
-        if last is None or atoms[last].kind == "unknown":
-            # All that are left are unknowns, as each other atom comes after one that it is made of.
-            others = [atom for atom in _atoms_in(a) if atoms[atom].kind != "unknown"]
+        if last is None or atoms[last].kind in _OPAQUE:
+            # All that are left are unknowns, e, and logs, which are only themselves. Each other atom
+            # comes after one that it is made of, so one of those may still be below them.
+            others = [atom for atom in _atoms_in(a) if atoms[atom].kind not in _OPAQUE]
             if not others:
                 return False
             last = max(others)
@@ -292,6 +305,7 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
             for power, part in parts.items():
                 a = _add(a, _times(part, _power(of, highest - power)))
         else:
+            _ask(atoms[last].kind == "root", "an atom of an unknown kind")
             even: Polynomial = {}
             odd: Polynomial = {}
             for power, part in parts.items():
