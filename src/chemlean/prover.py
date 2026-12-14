@@ -622,9 +622,7 @@ def _wave_angles_of(claims: Iterable["Claim"]) -> set[int]:
     return found
 
 
-def _refuse_wave_placement(
-    by: Mapping[int, Unknown], claims: Iterable["Claim"], word: str
-) -> None:
+def _refuse_wave_placement(by: Mapping[int, Unknown], claims: Iterable["Claim"], word: str) -> None:
     """Refuse to replace an angle whose wave these claims use.
 
     The checker reads a wave from the angle that it was written with, so a proof that changed the
@@ -634,9 +632,7 @@ def _refuse_wave_placement(
     angles = _wave_angles_of(claims)
     for number, value in by.items():
         name = _names[number]
-        if number in angles and (
-            value.below or value.top != {((number, 1),): Fraction(1)}
-        ):
+        if number in angles and (value.below or value.top != {((number, 1),): Fraction(1)}):
             raise ChemError(
                 f"`{word}` cannot put a formula in for {name.text}: it is the angle of a wave "
                 "that is used"
