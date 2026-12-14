@@ -296,7 +296,7 @@ Keep stoichiometric reactions and the balance check. Then add:
 | 5 | geometry; Dietz systems; atom-mapped reactions and rules | world.md rows first ("map first") |
 
 Stage 1 also covers the ROADMAP item "molecules with more than one central atom". The library
-program `molecules` ([src/lib/chemistry/molecules.chem.py](../../../src/lib/chemistry/molecules.chem.py))
+program `molecules` ([src/lib/chemistry/molecules.totum.py](../../../src/lib/chemistry/molecules.totum.py))
 builds one centre with neighbours. It could take a graph and run its VSEPR and octet laws on
 every atom.
 

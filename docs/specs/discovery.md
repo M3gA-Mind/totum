@@ -67,7 +67,7 @@ lists them, so you can also write them down, and then the search does not have t
 If it finds no reason, it stops with an error, and lists all that it found to last. Then name other parts, look at
 what else has to be true at the start, or ask whether the claim is false.
 
-[`find_what_lasts.chem.py`](../../examples/find_what_lasts.chem.py) does this, and finds all that a planet keeps:
+[`find_what_lasts.totum.py`](../../examples/find_what_lasts.totum.py) does this, and finds all that a planet keeps:
 its spin, its energy, and the vector of Laplace, which points along the long axis.
 
 ## How it works

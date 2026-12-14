@@ -318,11 +318,11 @@ def show_the_pair():
 The claims say `==` and not "nearly", because the square root of 1/2 inside the Hadamard gate is kept
 exactly. A state may have at most 4096 outcomes, which is 12 qubits if all of them can happen.
 
-From here, [`quantum_information`](../src/lib/information/quantum_information.chem.py) moves a state
-without sending it, [`quantum_algorithms`](../src/lib/information/quantum_algorithms.chem.py) finds
-the factors of 15, and [`physical_qubits`](../src/lib/information/physical_qubits.chem.py) works out
+From here, [`quantum_information`](../src/lib/information/quantum_information.totum.py) moves a state
+without sending it, [`quantum_algorithms`](../src/lib/information/quantum_algorithms.totum.py) finds
+the factors of 15, and [`physical_qubits`](../src/lib/information/physical_qubits.totum.py) works out
 which pulse makes a gate on a real electron. The
-[first teleportation](../examples/experiments/teleportation.chem.py) compares all this with a
+[first teleportation](../examples/experiments/teleportation.totum.py) compares all this with a
 laboratory.
 
 ## Let time run
@@ -417,7 +417,7 @@ whether the last guess survives.
 The guesses and their fates are in `hydrocarbons.jsonl`, which the program writes beside itself. They are
 judged again each time the file is read, so a false fate in it is found.
 [Records of a search](specs/records.md) has the details, and
-[an example](../examples/searching_graphs.chem.py) searches for laws about flat molecules.
+[an example](../examples/searching_graphs.totum.py) searches for laws about flat molecules.
 [A longer search](research/flat-molecules/README.md) of that kind ended with six laws.
 An AI wrote proofs of them, which no mathematician has checked. Five related claims are still open.
 [Another](research/invented-forces/README.md) made up forces, and asked which ones give two bodies a rhythm.
@@ -445,11 +445,11 @@ def ten_carbons_hold_at_most_22():
     return carbon_holds_few_hydrogens() and 2 * 10 + 2 == 22
 ```
 
-`totum --sorries carbon.chem.py` does not call it `ok`, and lists each missing step and what waits for it:
+`totum --sorries carbon.totum.py` does not call it `ok`, and lists each missing step and what waits for it:
 
 ```text
-carbon.chem.py: not finished (2 theorems; resting 2 on sorry)
-  carbon.chem.py:10: theorem 'carbon_holds_few_hydrogens'
+carbon.totum.py: not finished (2 theorems; resting 2 on sorry)
+  carbon.totum.py:10: theorem 'carbon_holds_few_hydrogens'
     to show: one more carbon makes room for at most two more hydrogens
     waiting for it: theorem 'ten_carbons_hold_at_most_22'
 ```
@@ -491,5 +491,5 @@ If you do not want to trust the prover, `totum --proofs FILE` writes each proof 
 - Read [the language reference](specs/language.md). It is one page, and beside it are
   [the values](specs/values.md) that its words give back, and [the command](specs/command.md).
 - Open an experiment, such as the
-  [double slit](../examples/experiments/double_slit.chem.py), and change it.
+  [double slit](../examples/experiments/double_slit.totum.py), and change it.
 - Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.

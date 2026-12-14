@@ -186,9 +186,9 @@ function useReaction(): Play {
     program: `from totum import *\n\n${line}\n`,
     line,
     says: balanced
-      ? "burn.chem.py: ok (0 theorems)"
+      ? "burn.totum.py: ok (0 theorems)"
       : [
-          `burn.chem.py:3: error: not balanced: ${found.reaction}`,
+          `burn.totum.py:3: error: not balanced: ${found.reaction}`,
           ...found.problems,
         ].join("\n"),
   }

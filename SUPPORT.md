@@ -16,7 +16,7 @@ Search existing issues first, then check the
 [language reference](docs/specs/language.md).
 
 A good report includes the commit, the output of `python --version`, a minimal
-`.chem.py` program, and the expected and actual behavior.
+`.totum.py` program, and the expected and actual behavior.
 
 ## Response Expectations
 

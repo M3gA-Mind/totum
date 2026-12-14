@@ -5,8 +5,8 @@ const loaders = import.meta.glob<string>(
     "../../../docs/**/*.md",
     "../../../ROADMAP.md",
     "../../../CONTRIBUTING.md",
-    "../../../examples/**/*.chem.py",
-    "../../../src/lib/**/*.chem.py",
+    "../../../examples/**/*.totum.py",
+    "../../../src/lib/**/*.totum.py",
   ],
   { query: "?raw", import: "default" }
 )

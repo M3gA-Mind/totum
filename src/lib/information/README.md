@@ -9,14 +9,14 @@ algorithms, and the correction of errors. It builds on `foundations` (`constants
 
 | Program | What it claims |
 | --- | --- |
-| [`entanglement`](entanglement.chem.py) | When a whole is known and its parts are not: shared bits, noisy pairs, cats, and swapping. |
-| [`error_correction`](error_correction.chem.py) | How checks mend a qubit without looking at it, in codes of three to nine qubits. |
-| [`nonlocality`](nonlocality.chem.py) | The quantum limit on correlations, two proofs that answers are not waiting to be found, and why no message gets through. |
-| [`physical_qubits`](physical_qubits.chem.py) | Real things as qubits: levels from spin, charge, mass, and g, and the pulses that make each gate. |
-| [`quantum_algorithms`](quantum_algorithms.chem.py) | Asking once about everything: a hidden sum, a search, the Fourier circuit, phases, and the factors of 15. |
-| [`quantum_information`](quantum_information.chem.py) | What can be copied, moved, hidden, and told apart: teleportation, two bits in one qubit, and keys that show who listened. |
-| [`qubits`](qubits.chem.py) | Systems with two states: gates, circuits and how to undo them, and measuring some of the qubits. |
-| [`stabilizers`](stabilizers.chem.py) | Hundreds of qubits in a short table, and where that stops. |
+| [`entanglement`](entanglement.totum.py) | When a whole is known and its parts are not: shared bits, noisy pairs, cats, and swapping. |
+| [`error_correction`](error_correction.totum.py) | How checks mend a qubit without looking at it, in codes of three to nine qubits. |
+| [`nonlocality`](nonlocality.totum.py) | The quantum limit on correlations, two proofs that answers are not waiting to be found, and why no message gets through. |
+| [`physical_qubits`](physical_qubits.totum.py) | Real things as qubits: levels from spin, charge, mass, and g, and the pulses that make each gate. |
+| [`quantum_algorithms`](quantum_algorithms.totum.py) | Asking once about everything: a hidden sum, a search, the Fourier circuit, phases, and the factors of 15. |
+| [`quantum_information`](quantum_information.totum.py) | What can be copied, moved, hidden, and told apart: teleportation, two bits in one qubit, and keys that show who listened. |
+| [`qubits`](qubits.totum.py) | Systems with two states: gates, circuits and how to undo them, and measuring some of the qubits. |
+| [`stabilizers`](stabilizers.totum.py) | Hundreds of qubits in a short table, and where that stops. |
 
 ## Writing a circuit
 

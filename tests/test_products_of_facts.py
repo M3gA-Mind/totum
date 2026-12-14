@@ -40,7 +40,7 @@ def program(claim: str, known: str) -> str:
 
 def checked(claim: str, known: str) -> list[str]:
     """What is wrong with the program, to the checker or to the second checker of its proofs."""
-    result = check(program(claim, known), "products.chem.py")
+    result = check(program(claim, known), "products.totum.py")
     if not result.ok:
         return [problem.message for problem in result.problems]
     book = Book()
@@ -124,7 +124,7 @@ def test_no_claim_of_the_grid_that_is_false_is_shown() -> None:
 
 def written(claim: str, known: str) -> dict[str, Any]:
     """The proof of the claim, as it is written down."""
-    result = check(program(claim, known), "products.chem.py")
+    result = check(program(claim, known), "products.totum.py")
     book = Book()
     assert result.ok
     for one in result.theorems:

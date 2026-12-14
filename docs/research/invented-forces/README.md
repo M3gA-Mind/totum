@@ -2,8 +2,8 @@
 
 - **Status:** Done once, on 2026-12-11, for two bodies. Five questions are open.
 - **In the language:** the rule, the laws, and the forces are in
-  [`invented_forces`](../../../src/lib/motion/invented_forces.chem.py). A small version of the search is
-  [`inventing_forces`](../../../examples/inventing_forces.chem.py), with its [record](../../../examples/inventing_forces.jsonl).
+  [`invented_forces`](../../../src/lib/motion/invented_forces.totum.py). A small version of the search is
+  [`inventing_forces`](../../../examples/inventing_forces.totum.py), with its [record](../../../examples/inventing_forces.jsonl).
 
 This is idea 1 of [where Totum could discover something](../competitors/directions.md#1-invent-forces-and-rules):
 make up forces, and collect motions unlike any known. It asks which forces make two bodies move to a rhythm.

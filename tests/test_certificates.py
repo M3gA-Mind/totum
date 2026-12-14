@@ -30,7 +30,7 @@ g, far = unknown("g", "m s^-2", above=0), unknown("far", "m")
 
 def written(body: str, *, theorem: str = "") -> dict[str, Any]:
     """The proofs of a program, as another program would read them from a file."""
-    result = check(dedent(HEAD) + dedent(body), "proofs.chem.py")
+    result = check(dedent(HEAD) + dedent(body), "proofs.totum.py")
     assert result.ok, result.problems
     book = Book()
     for one in result.theorems:
@@ -793,7 +793,7 @@ def test_runs_where_totum_is_not_installed(tmp_path: Path) -> None:
 def test_writes_proofs_and_checks_the_file(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    program, proofs = tmp_path / "a.chem.py", tmp_path / "proofs.json"
+    program, proofs = tmp_path / "a.totum.py", tmp_path / "proofs.json"
     program.write_text(dedent(HEAD) + JOINED, encoding="utf-8")
     assert totum(["--proofs", str(proofs), str(program)]) == 0
     assert "proofs.json: ok (3 theorems about every case, checked again)" in capsys.readouterr().out
@@ -815,7 +815,7 @@ def test_says_which_proof_could_not_be_written(
         raise NotWritten("a part is missing")
 
     monkeypatch.setattr(Book, "number", fail)
-    program = tmp_path / "a.chem.py"
+    program = tmp_path / "a.totum.py"
     program.write_text(dedent(HEAD) + JOINED, encoding="utf-8")
     assert totum(["--proofs", str(tmp_path / "proofs.json"), str(program)]) == 1
     assert "error: the proof of whole: a part is missing" in capsys.readouterr().err

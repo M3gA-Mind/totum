@@ -7,7 +7,7 @@ Repeat them before trusting them: the box is shared, so wall times move by a few
 - Interpreter: CPython 3.12.16 from `uv run` (the project's `.venv`). A system CPython
   3.14.4 was used only for the version comparison below.
 - Corpus: 58 programs — 46 in `src/lib/`, 12 in `examples/` (`find src/lib examples -name
-  '*.chem.py' | wc -l`).
+  '*.totum.py' | wc -l`).
 
 ## The headline numbers
 
@@ -33,11 +33,11 @@ already loaded:
 
 | Program | Time | Share |
 | --- | --- | --- |
-| `examples/experiments/double_slit.chem.py` | 1.572 s | 33% |
-| `examples/experiments/rutherford_scattering.chem.py` | 1.370 s | 29% |
-| `examples/experiments/blackbody_radiation.chem.py` | 0.295 s | 6% |
-| `src/lib/bulk/gases.chem.py` | 0.241 s | 5% |
-| `src/lib/bulk/statistical_mechanics.chem.py` | 0.237 s | 5% |
+| `examples/experiments/double_slit.totum.py` | 1.572 s | 33% |
+| `examples/experiments/rutherford_scattering.totum.py` | 1.370 s | 29% |
+| `examples/experiments/blackbody_radiation.totum.py` | 0.295 s | 6% |
+| `src/lib/bulk/gases.totum.py` | 0.241 s | 5% |
+| `src/lib/bulk/statistical_mechanics.totum.py` | 0.237 s | 5% |
 | median of all 58 | 0.0060 s | — |
 | total | 4.78 s | 100% |
 
@@ -111,13 +111,13 @@ So roughly 1.0 s, about 19% of a cold run, is spent re-executing programs whose 
 process already has. Routing the CLI through `use`'s memo would recover it with no new
 machinery and no new trust assumptions. That is the cheapest real win available.
 
-`use` has a second, smaller cost: each call does `LIBRARY.rglob("*.chem.py")` and sorts the
+`use` has a second, smaller cost: each call does `LIBRARY.rglob("*.totum.py")` and sorts the
 result to resolve one name. With 212 `use` calls over 46 library files it does not show in
 the profile, but it is O(library) filesystem work per import and will.
 
 ## Exact arithmetic: how big do the numbers get?
 
-Instrumenting `Quantity.bounded` during `double_slit.chem.py` (76,378 calls):
+Instrumenting `Quantity.bounded` during `double_slit.totum.py` (76,378 calls):
 
 | Measure | Value |
 | --- | --- |

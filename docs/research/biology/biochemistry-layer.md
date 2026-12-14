@@ -88,7 +88,7 @@ sample sizes.
 A proposal. None of this is implemented.
 
 ```python
-# src/lib/biochemistry/bioenergetics.chem.py  — PROPOSED, does not exist
+# src/lib/biochemistry/bioenergetics.totum.py  — PROPOSED, does not exist
 """The energy budget of a cell, in ATP."""
 
 from totum import *
@@ -117,7 +117,7 @@ def runs_downhill(steps, energies):
 And a test, in the style the language already uses:
 
 ```python
-# examples/glycolysis.chem.py  — PROPOSED
+# examples/glycolysis.totum.py  — PROPOSED
 from totum import *
 
 pathways = use("pathways")

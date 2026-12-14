@@ -7,7 +7,7 @@ function List({ folder }: { folder: "examples/" | "examples/experiments/" }) {
   return (
     <ul className="mt-6">
       {repository.examples
-        .filter(({ file, name }) => file === `${folder}${name}.chem.py`)
+        .filter(({ file, name }) => file === `${folder}${name}.totum.py`)
         .map(({ file, title, about }) => (
           <li key={file} className="border-t py-4">
             <a className="link text-lg font-semibold" href={addressOf(file)}>

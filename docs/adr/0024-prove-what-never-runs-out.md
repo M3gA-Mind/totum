@@ -55,7 +55,7 @@ no free squares.
 ## Consequences
 
 - No reactant of A + B -> C runs out, and no part of the SIR model goes below zero, for every rate constant and
-  every amount at the start. [`nothing_runs_out.chem.py`](../../examples/nothing_runs_out.chem.py) proves both.
+  every amount at the start. [`nothing_runs_out.totum.py`](../../examples/nothing_runs_out.totum.py) proves both.
 - `lasts([(x, x)], always=[x > 0])` is now shown, as it should be. It was refused before.
 - A rest that may be below zero is refused with a case: `x' = -x - 1`, `x' = -sqrt(x)`. So is a share that has no
   value where the unknown is zero: `x' = -x / x^2`, which is `-1 / x`. All of these empty `x` in a finite time.

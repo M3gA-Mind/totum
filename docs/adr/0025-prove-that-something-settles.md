@@ -46,7 +46,7 @@ is a number", as it only knows numbers that it is given.
 - `a_falling_number_with_a_floor_has_an_infimum` of the research on three bodies is shown by one call. In a copy of
   that program its `sorry` is gone, and the limit speed that rests on it is one joined theorem.
 - A limit can be used. If the speed of a puck settles at a `w` above zero, `happens` takes `w` as its fixed rate, and
-  the puck passes every mark: [`sliding_puck.chem.py`](../../examples/sliding_puck.chem.py).
+  the puck passes every mark: [`sliding_puck.totum.py`](../../examples/sliding_puck.totum.py).
 - One more rule has to be trusted, with its part in `certificates.py`. It was tried against random motions whose
   limits are known exactly, and against versions broken on purpose.
   [The spec](../specs/every-case-trust.md#what-you-have-to-trust) has the numbers.

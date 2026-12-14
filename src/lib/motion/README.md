@@ -4,17 +4,17 @@ Classical motion for things much slower than light, plus relativistic energy and
 
 | Program | What it claims |
 | --- | --- |
-| [`chaos`](chaos.chem.py) | Period doubling in the logistic map has the published Feigenbaum ratio, every cycle at r = 4 has exponent log 2, and tiny differences grow exponentially in a wide double pendulum but not in a gentle one. |
-| [`interacting_bodies`](interacting_bodies.chem.py) | Bodies that push and pull on each other, followed step by step; momentum is kept and the way back leads to the start. |
-| [`invented_forces`](invented_forces.chem.py) | Two bodies under forces that nature does not have: what their motion must obey anyway, and which parts of a force give it a rhythm. Some proofs are by an AI, and no mathematician has reviewed them. |
-| [`least_action`](least_action.chem.py) | Motion from one rule: paths of least action give Newton, inverse-square gravity, and conserved quantities. |
-| [`mechanics`](mechanics.chem.py) | Motion, force, and gravity at low speed: Newton's second and third laws, momentum, and energy of motion. |
-| [`moving_bodies`](moving_bodies.chem.py) | Bodies in a world with a clock: each rule adds one push, and the pushes give where they are at any time, forwards or backwards. An estimate, as the clock moves in ticks. |
-| [`orbits`](orbits.chem.py) | Orbits of a light body around a heavy one: Kepler's third law and equal areas. |
-| [`oscillations`](oscillations.chem.py) | Springs and pendulums without friction: the small-pendulum period and where it stops holding. |
-| [`relativity`](relativity.chem.py) | Energy and momentum at any speed, without gravity: how they fit together, and where Newton falls short. |
-| [`turning_bodies`](turning_bodies.chem.py) | A body's moment of inertia is its pieces added up, and it fixes torque, rolling, the precession of a fast top, the fictitious forces of a turning frame, and the turn of the Earth's flattening, axis, and Foucault pendulums. |
-| [`waves`](waves.chem.py) | Waves go at a speed the medium fixes: strings, sound in gases and liquids, the Doppler shift and Mach cone, and water waves in shallow and deep limits. |
+| [`chaos`](chaos.totum.py) | Period doubling in the logistic map has the published Feigenbaum ratio, every cycle at r = 4 has exponent log 2, and tiny differences grow exponentially in a wide double pendulum but not in a gentle one. |
+| [`interacting_bodies`](interacting_bodies.totum.py) | Bodies that push and pull on each other, followed step by step; momentum is kept and the way back leads to the start. |
+| [`invented_forces`](invented_forces.totum.py) | Two bodies under forces that nature does not have: what their motion must obey anyway, and which parts of a force give it a rhythm. Some proofs are by an AI, and no mathematician has reviewed them. |
+| [`least_action`](least_action.totum.py) | Motion from one rule: paths of least action give Newton, inverse-square gravity, and conserved quantities. |
+| [`mechanics`](mechanics.totum.py) | Motion, force, and gravity at low speed: Newton's second and third laws, momentum, and energy of motion. |
+| [`moving_bodies`](moving_bodies.totum.py) | Bodies in a world with a clock: each rule adds one push, and the pushes give where they are at any time, forwards or backwards. An estimate, as the clock moves in ticks. |
+| [`orbits`](orbits.totum.py) | Orbits of a light body around a heavy one: Kepler's third law and equal areas. |
+| [`oscillations`](oscillations.totum.py) | Springs and pendulums without friction: the small-pendulum period and where it stops holding. |
+| [`relativity`](relativity.totum.py) | Energy and momentum at any speed, without gravity: how they fit together, and where Newton falls short. |
+| [`turning_bodies`](turning_bodies.totum.py) | A body's moment of inertia is its pieces added up, and it fixes torque, rolling, the precession of a fast top, the fictitious forces of a turning frame, and the turn of the Earth's flattening, axis, and Foucault pendulums. |
+| [`waves`](waves.totum.py) | Waves go at a speed the medium fixes: strings, sound in gases and liquids, the Doppler shift and Mach cone, and water waves in shallow and deep limits. |
 
 ## How to check
 

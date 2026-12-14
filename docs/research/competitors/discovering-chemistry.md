@@ -94,7 +94,7 @@ Chemists picked which proposals to run. We know of no repeat by others.
 2. **An audit of other programs' routes.** Totum reports missing atoms exactly. It could read routes from
    AiZynthFinder or a language model and name the atoms without a source. Patents often leave out what
    everyone knows to add, so the report must say "unaccounted for", and not "false".
-3. **Proof that nothing on a list is better.** [`strange_mixtures`](../../../examples/strange_mixtures.chem.py)
+3. **Proof that nothing on a list is better.** [`strange_mixtures`](../../../examples/strange_mixtures.totum.py)
    looks for the mixture with the strongest bonds. An exact linear program would also give each element a
    price. Those prices show, for each molecule on the shelf, why it lost.
 4. **Complete lists of small molecules**, with a count that is worked out in a second way. Trinorbornane shows

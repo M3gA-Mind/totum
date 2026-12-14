@@ -30,7 +30,7 @@ def gets_there():
 
 
 def run(body: str, head: str = HEAD) -> Result:
-    return check(dedent(head) + dedent(body), "joins.chem.py")
+    return check(dedent(head) + dedent(body), "joins.totum.py")
 
 
 def join(arguments: str, around: str = "") -> Result:
