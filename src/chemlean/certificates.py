@@ -144,6 +144,11 @@ class Atom:
     rates: dict[int, Polynomial] = field(default_factory=dict)
     at_from: dict[int, Polynomial] = field(default_factory=dict)
     at_to: dict[int, Polynomial] = field(default_factory=dict)
+    wave: str = ""
+    """For an integral of `factor * |wave|`: "sin" or "cos". Empty for an ordinary integral."""
+    factor: Polynomial = field(default_factory=dict)
+    opaque: bool = False
+    """A window: an integral with no antiderivative, and so no value. Only `window` gives it facts."""
 
 
 def _read_atoms(data: Json) -> list[Atom]:
@@ -273,6 +278,8 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     changing = {atom for atom, rate in rates.items() if rate}
     _ask(set(at_from) == {by}, "an integral has only the parameter's value at the start")
     _ask(set(at_to) == {by}, "an integral has only the parameter's value at the end")
+    if "wave" in data:
+        return _read_abs_integral(data, atoms, of, antiderivative, by, rates, at_from, at_to)
     wave_aware = any(atoms[atom].kind in ("sin", "cos") for atom in _atoms_in(antiderivative))
     if wave_aware:
         _ask(set(rates) == {by}, "a wave integral has exactly the rate of its parameter")
@@ -325,6 +332,264 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         rates=rates,
         at_from=at_from,
         at_to=at_to,
+    )
+
+
+# --- Integrals of a wave that is split where it changes sign. ---
+
+_MOST_QUARTERS = 64
+"""The most quarter turns that a sign-split integral may cross. The prover has the same."""
+
+
+def _pi_units(atoms: Sequence[Atom], end: Polynomial) -> Fraction | None:
+    """How many pi an end is, if it is a sum of pi and of whole turns by a literal number of turns.
+
+    Only a half number of pi counts, as only those have a sine and cosine that are exactly known.
+    """
+    total = Fraction(0)
+    for monomial, number in end.items():
+        if len(monomial) != 1 or monomial[0][1] != 1:
+            return None
+        one = atoms[monomial[0][0]]
+        if one.kind == "pi":
+            total += number
+        elif one.kind == "whole_turn" and set(one.of) <= {()}:
+            total += 2 * number * one.of.get((), Fraction(0))
+        else:
+            return None
+    return total if (2 * total).denominator == 1 else None
+
+
+def _quarter_wave(kind: str, quarter: int) -> int:
+    """The sine or cosine at `quarter` quarter turns of pi: a quarter of pi is 0, 1, 0, -1 around."""
+    return (0, 1, 0, -1)[quarter % 4] if kind == "sin" else (1, 0, -1, 0)[(quarter) % 4]
+
+
+def _quarter_sign(kind: str, quarter: int) -> int:
+    """The sign of the sine or cosine between `quarter` and `quarter + 1` halves of pi.
+
+    It does not change inside, since the sine is zero only at the multiples of pi and the cosine
+    only at the odd multiples of pi / 2, which are the ends of such a stretch. Read off from its
+    values at the middle, `quarter + 1/2` halves of pi.
+    """
+    return 1 if _quarter_wave("sin" if kind == "sin" else "cos", 0) == 0 and _sign_at_middle(
+        kind, quarter
+    ) > 0 else -1
+
+
+def _sign_at_middle(kind: str, quarter: int) -> int:
+    """The sign of the sine or cosine at the middle of a stretch between two quarters of a turn.
+
+    The middle is at (2 quarter + 1) pi / 4. There sin = (c_0 + c_1) / sqrt 2 where c_0 and c_1 are
+    the exact values of the ends, which are 0 and +-1 so that exactly one is not zero; and
+    cos is likewise. So the sign is that of the one end that is not zero.
+    """
+    one = _quarter_wave(kind, quarter)
+    two = _quarter_wave(kind, quarter + 1)
+    return (one + two) // abs(one + two)
+
+
+def _abs_atoms_ok(atoms: Sequence[Atom], one: Polynomial, by: int) -> bool:
+    """Whether a polynomial is only in sin(by), cos(by), and fixed unknowns other than by."""
+    for atom in _atoms_in(one):
+        item = atoms[atom]
+        if item.kind == "unknown":
+            if atom == by:
+                return False
+        elif item.kind not in ("sin", "cos") or item.of != _atom(by):
+            return False
+    return True
+
+
+def _nonnegative_factor(atoms: Sequence[Atom], factor: Polynomial) -> bool:
+    """Whether a factor is not below zero for any angle: numbers not below zero, times even powers
+    of sines and cosines of the parameter."""
+    for monomial, number in factor.items():
+        if number < 0:
+            return False
+        for atom, power in monomial:
+            if atoms[atom].kind not in ("sin", "cos") or power % 2:
+                return False
+    return True
+
+
+def _wave_atom(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> int | None:
+    """The atom for the sine or cosine of exactly this angle, if there is one."""
+    return next((n for n, a in enumerate(atoms) if a.kind == kind and a.of == angle), None)
+
+
+def _vanishing_part(atoms: Sequence[Atom], top: Polynomial, by: int, kind: str) -> Polynomial | None:
+    """R with F = W R, if F is a polynomial that is zero wherever the wave W is, or None.
+
+    A sine of power two or more is one less the cosine squared, so F = F0(c) + s F1(c) with a sine
+    of power at most 1 after `_settle_waves`. It is zero where s is, where c is 1 or -1, exactly if
+    F0 has a factor 1 - c^2, which is s^2; then F = s (s G + F1) with F0 = (1 - c^2) G. A cosine is
+    zero where it is, with s = 1 or -1, exactly if each term has a cosine.
+    """
+    sine, cosine = _wave_atom(atoms, "sin", _atom(by)), _wave_atom(atoms, "cos", _atom(by))
+    if sine is None or cosine is None:
+        return None
+    top = _settle_waves(atoms, top)
+    if kind == "cos":
+        found: Polynomial = {}
+        for monomial, number in top.items():
+            powers = dict(monomial)
+            if not powers.get(cosine):
+                return None
+            powers[cosine] -= 1
+            made = tuple(sorted((x, n) for x, n in powers.items() if n))
+            found[made] = found.get(made, Fraction(0)) + number
+        return {m: n for m, n in found.items() if n}
+    even: dict[int, Polynomial] = {}
+    odd: Polynomial = {}
+    for monomial, number in top.items():
+        powers = dict(monomial)
+        if powers.get(sine, 0) > 1:
+            return None
+        if powers.pop(sine, 0):
+            odd = _add(odd, {tuple(sorted((x, n) for x, n in powers.items() if n)): number})
+            continue
+        degree = powers.pop(cosine, 0)
+        rest = {tuple(sorted((x, n) for x, n in powers.items() if n)): number}
+        even[degree] = _add(even.get(degree, {}), rest)
+    quotient: dict[int, Polynomial] = {}
+    for degree in sorted(even, reverse=True):
+        if degree >= 2 and even[degree]:
+            quotient[degree - 2] = even[degree]
+            even[degree - 2] = _add(even.get(degree - 2, {}), even[degree])
+            even[degree] = {}
+    if even.get(0) or even.get(1):
+        return None
+    result = dict(odd)
+    for degree, part in quotient.items():
+        shape = _times(_atom(sine), _power(_atom(cosine), degree))
+        result = _add(result, _times(shape, part), -1)
+    return result
+
+
+def _end_wave_magnitude(atoms: Sequence[Atom], kind: str, end: Polynomial) -> Polynomial:
+    """|sin| or |cos| at an end: exact where the angle is known, or else a root that is it.
+
+    The root atom must already be there, and be the root of the square of the genuine wave atom
+    of that angle, taken down by the circle. Nothing is invented here.
+    """
+    exact = _exact_angle_wave(atoms, kind, end)
+    if exact is not None:
+        return _number(abs(exact))
+    wave = _wave_atom(atoms, kind, end)
+    _ask(wave is not None, "a symbolic end of a sign-split integral has no genuine wave atom")
+    assert wave is not None
+    square = _settle_waves(atoms, _times(_atom(wave), _atom(wave)))
+    root = next((n for n, a in enumerate(atoms) if a.kind == "root" and a.of == square), None)
+    _ask(root is not None, "a symbolic end of a sign-split integral has no root for its magnitude")
+    assert root is not None
+    return _atom(root)
+
+
+def _read_abs_integral(
+    data: Json,
+    atoms: Sequence[Atom],
+    of: Polynomial,
+    antiderivative: Polynomial,
+    by: int,
+    rates: dict[int, Polynomial],
+    at_from: dict[int, Polynomial],
+    at_to: dict[int, Polynomial],
+) -> Atom:
+    """Read the integral of `factor * |wave|`, and work out its value from its parts.
+
+    The wave is the sine or cosine of the parameter. On a stretch where it has one sign, the
+    integrand is that sign times `factor * wave`, whose antiderivative F is shown to change at
+    exactly `of = factor * wave`. With both ends a half number of pi, the stretches are the quarters
+    of a half turn, and the sign of each is read off the exact values at its two ends. With other
+    ends, F is zero where the wave is, so that the sign times F does not jump there, and the value
+    is the magnitude of the wave times R at the ends, for F = wave R. With no antiderivative, this
+    is a window, which has no value. Every sine and cosine here is of the parameter alone.
+    """
+    kind, opaque = data["wave"], data.get("opaque", False)
+    _ask(kind in ("sin", "cos"), "a sign-split integral is of a sine or a cosine")
+    _ask(type(opaque) is bool, "a window is yes or no")
+    factor = _polynomial(data["factor"], len(atoms))
+    _ask(set(rates) == {by}, "a sign-split integral has exactly the rate of its parameter")
+    wave = _wave_atom(atoms, kind, _atom(by))
+    _ask(wave is not None, "a sign-split integral has no wave of its parameter")
+    assert wave is not None
+    _ask(
+        _abs_atoms_ok(atoms, factor, by) and _abs_atoms_ok(atoms, antiderivative, by),
+        "a sign-split integral is only of sin(t), cos(t), and fixed unknowns",
+    )
+    _ask(
+        _vanishes(atoms, _add(of, _times(factor, _atom(wave)), -1)),
+        "the integrand of a sign-split integral is not its factor times its wave",
+    )
+    ends = (at_from[by], at_to[by])
+    for end in ends:
+        _ask(
+            _pi_units(atoms, end) is not None or _is_wave_integral_end(atoms, end, by),
+            "the end of a sign-split integral is only 0, one fixed angle, whole_turn(k), or a "
+            "half number of pi",
+        )
+    plain = Atom(
+        "integral",
+        of=of,
+        by=by,
+        antiderivative=antiderivative,
+        rates=rates,
+        at_from=at_from,
+        at_to=at_to,
+        wave=kind,
+        factor=factor,
+        opaque=opaque,
+    )
+    if opaque:
+        _ask(not antiderivative, "a window has no antiderivative")
+        return plain
+    needed: set[int] = set()
+    change = _change(atoms, antiderivative, rates, needed)
+    _ask(
+        _vanishes(atoms, _add(change, of, -1)),
+        "the antiderivative does not change at the integrand",
+    )
+    low, high = (_pi_units(atoms, end) for end in ends)
+    value: Polynomial = {}
+    if low is not None and high is not None:
+        first, last = int(2 * low), int(2 * high)
+        _ask(first <= last, "a sign-split integral runs from the lower end to the higher one")
+        _ask(last - first <= _MOST_QUARTERS, "a sign-split integral crosses too many quarter turns")
+        waves = {n: a.kind for n, a in enumerate(atoms) if a.kind in ("sin", "cos")}
+        waves = {n: kind_ for n, kind_ in waves.items() if atoms[n].of == _atom(by)}
+
+        def at(quarter: int) -> Polynomial:
+            return _put_atoms(
+                antiderivative,
+                {n: _number(_quarter_wave(kind_, quarter)) for n, kind_ in waves.items()},
+                keep=True,
+            )
+
+        before = at(first)
+        for quarter in range(first, last):
+            after = at(quarter + 1)
+            gain = _add(after, before, -1)
+            value = _add(value, gain, _quarter_sign(kind, quarter))
+            before = after
+    else:
+        part = _vanishing_part(atoms, antiderivative, by, kind)
+        _ask(part is not None, "the antiderivative is not zero where the wave is, for these ends")
+        assert part is not None
+        for end, sign in ((ends[1], 1), (ends[0], -1)):
+            size = _end_wave_magnitude(atoms, kind, end)
+            value = _add(value, _times(size, _put_wave_end(atoms, part, by, end)), sign)
+    return Atom(
+        "integral",
+        of=of,
+        value=value,
+        by=by,
+        antiderivative=antiderivative,
+        rates=rates,
+        at_from=at_from,
+        at_to=at_to,
+        wave=kind,
+        factor=factor,
     )
 
 
