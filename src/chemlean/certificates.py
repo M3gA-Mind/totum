@@ -463,18 +463,92 @@ class Run:
         self.facts.append((">", _add(_atom(atom), _number(bound), -1)))
 
     def _exists(self, atom: Json, why: Json) -> None:
-        """The root of what is not below zero, or one over what is not zero. A root is not below it.
+        """The root of what is not below zero, one over what is not zero, or the log of what is above it.
 
-        For one over something, this adds that it is not zero.
+        A root is not below zero. For one over something, this adds that it is not zero. A log
+        is only given a value by `>`, so there is no log of zero or of a number below it. It adds
+        that what it is the log of is above zero.
         """
         _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
         one, (kind, shown) = self.atoms[atom], self.fact(why)
         _ask(_atoms_in(one.of) <= self.exist, "an atom is made of what may have no value")
         _ask(self.same(shown, one.of), "that is shown of another formula")
-        allowed = (">", ">=", "==") if one.kind == "root" else (">", "!=")
-        _ask(one.kind in ("root", "inverse") and kind in allowed, "that does not give it a value")
+        allowed = {"root": (">", ">=", "=="), "inverse": (">", "!="), "log": (">",)}
+        _ask(kind in allowed.get(one.kind, ()), "that does not give it a value")
         self.exist.add(atom)
-        self.facts.append((">=" if one.kind == "root" else "!=", _atom(atom)))
+        if one.kind == "log":
+            self.facts.append((">", one.of))
+        else:
+            self.facts.append((">=" if one.kind == "root" else "!=", _atom(atom)))
+
+    def _exp_atom(self, atom: Json, kind: str = "exp") -> Atom:
+        """An atom of this kind that has a value."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == kind, f"this step is only for an atom of the kind {kind}")
+        _ask(atom in self.exist, "an atom may have no value")
+        return one
+
+    def _exp(self, atom: Json) -> None:
+        """e to any power has a value, if the power has one, and is above zero."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == "exp", "only e to a power has this step")
+        _ask(_atoms_in(one.of) <= self.exist, "an atom is made of what may have no value")
+        self.exist.add(atom)
+        self.facts.append((">", _atom(atom)))
+
+    def _exp_zero(self, atom: Json) -> None:
+        """e to the power 0 is 1."""
+        one = self._exp_atom(atom)
+        _ask(not one.of, "the power is not zero")
+        self.facts.append(("==", _add(_atom(atom), _number(1), -1)))
+
+    def _exp_add(self, atom: Json, left: Json, right: Json) -> None:
+        """e^(a + b) is e^a times e^b."""
+        one = self._exp_atom(atom)
+        first, second = self._exp_atom(left), self._exp_atom(right)
+        _ask(self.same(one.of, _add(first.of, second.of)), "the powers do not add up")
+        both = _times(_atom(left), _atom(right))
+        self.facts.append(("==", _add(_atom(atom), both, -1)))
+
+    def _exp_log(self, atom: Json, log: Json) -> None:
+        """e to the power of a log is what the log is of. That is above zero, as the log has a value."""
+        one, other = self._exp_atom(atom), self._exp_atom(log, "log")
+        _ask(self.same(one.of, _atom(log)), "e is not to the power of that log")
+        self.facts.append(("==", _add(_atom(atom), other.of, -1)))
+
+    def _log_exp(self, atom: Json, exp: Json) -> None:
+        """The log of e to a power is that power."""
+        one, other = self._exp_atom(atom, "log"), self._exp_atom(exp)
+        _ask(self.same(one.of, _atom(exp)), "it is not the log of that e to a power")
+        self.facts.append(("==", _add(_atom(atom), other.of, -1)))
+
+    def _exp_mono(self, high: Json, low: Json, why: Json) -> None:
+        """If one power is above (not below) another, so is e to it, as e^x only climbs."""
+        first, second = self._exp_atom(high), self._exp_atom(low)
+        kind, shown = self.fact(why)
+        _ask(kind in (">", ">="), "that does not say a power is above another")
+        _ask(self.same(shown, _add(first.of, second.of, -1)), "that is shown of other powers")
+        self.facts.append((kind, _add(_atom(high), _atom(low), -1)))
+
+    def _log_mono(self, high: Json, low: Json, why: Json) -> None:
+        """If one number is above (not below) another, so is its log, as log only climbs."""
+        first, second = self._exp_atom(high, "log"), self._exp_atom(low, "log")
+        kind, shown = self.fact(why)
+        _ask(kind in (">", ">="), "that does not say a number is above another")
+        _ask(self.same(shown, _add(first.of, second.of, -1)), "that is shown of other numbers")
+        self.facts.append((kind, _add(_atom(high), _atom(low), -1)))
+
+    def _exp_bound(self, atom: Json) -> None:
+        """e^x is not below 1 + x, for any x."""
+        one = self._exp_atom(atom)
+        self.facts.append((">=", _add(_add(_atom(atom), _number(1), -1), one.of, -1)))
+
+    def _log_bound(self, atom: Json) -> None:
+        """The log of x is not above x - 1. It has a value, so x is above zero."""
+        one = self._exp_atom(atom, "log")
+        self.facts.append((">=", _add(_add(one.of, _number(1), -1), _atom(atom), -1)))
 
     def _sum(self, kind: Json, data: Json, parts: Json) -> None:
         """The goal is a sum of parts: a number, times known facts, times squares.
@@ -669,6 +743,8 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
 _STEPS |= {"square", "integral", "use", "kept"}
+_STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_mono"}
+_STEPS |= {"exp_bound", "log_bound"}
 
 
 class Placed:
@@ -690,6 +766,10 @@ class Placed:
                 self.by.append(None)
                 continue
             _ask(atom.kind != "integral", "an integral is not put in for another value yet")
+            _ask(
+                atom.kind not in ("exp", "log"),
+                "e to a power, or a log, is not put in for another value yet",
+            )
             if atom.kind == "root":
                 value, why = run.read(entry[0]), run.fact(entry[1])
                 _ask(why[0] in (">", ">=") and run.same(why[1], value), "a root may be below zero")
@@ -1672,6 +1752,8 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
         inside = _formula_in_words(atoms, one.of)
         if one.kind == "integral":
             word = f"integral({inside})"
+        elif one.kind in ("exp", "log"):
+            word = f"{one.kind}({inside})"
         else:
             word = {"unknown": one.name, "root": f"sqrt({inside})", "inverse": f"(1 / ({inside}))"}[
                 one.kind
