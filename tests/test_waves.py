@@ -523,7 +523,7 @@ def test_the_checker_refuses_a_joined_that_keeps_the_wave_of_a_ghost_angle() -> 
                 {"cos": [["1", [[0, 1]]]]},
                 {"name": "v"},
             ],
-            "rates": [[0, [["-1", cosine]]], [3, [["1", []]]]],
+            "rates": [[0, [["-1", [[2, 1]]]]], [3, [["1", []]]]],
             "fixed": [],
             "links": [
                 {
