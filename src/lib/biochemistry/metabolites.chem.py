@@ -116,7 +116,7 @@ def each_ion_is_its_molecule_less_the_protons_it_gave_up():
 @theorem
 def nadh_is_nad_with_a_hydride():
     """NADH holds one more hydrogen than NAD+ and one more electron: a hydride ion, H-."""
-    return formula(nad + ion(H, -1)) == formula(nadh)
+    return conserved(nad + ion(H, -1), nadh)
 
 
 @theorem
