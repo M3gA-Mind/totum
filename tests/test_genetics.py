@@ -134,7 +134,9 @@ def test_refuses_a_variant_the_file_cannot_answer(
 
 def test_a_variant_not_on_the_list_is_not_read() -> None:
     genome = _genome("GRCh37", {"rs99": ("1", 5, ("A", "A"))})
-    with pytest.raises(ChemError, match="rs99 is not read: only the variants on this list are read"):
+    with pytest.raises(
+        ChemError, match="rs99 is not read: only the variants on this list are read"
+    ):
         variants.copies(genome, "rs99")
 
 
