@@ -2076,11 +2076,7 @@ def _said_of_fixed(names: Iterable[_Name]) -> list[str]:
 def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
     """Every unknown in some formulas, also inside a root or below a line."""
     parts = (part for one in formulas for part in (one.top, *(key.base for key in one.below)))
-    return [
-        one
-        for one in _all_names_in(*parts)
-        if one.free
-    ]
+    return [one for one in _all_names_in(*parts) if one.free]
 
 
 def change(formula: object, rates: object) -> Unknown:
@@ -3805,8 +3801,7 @@ def _misfit(
     formulas += [claim.of for claim in (*shown.given, *shown.always, *shown.throughout)]
     for formula in formulas:
         if formula.below or any(
-            name.square is not None or name.least is not None
-            for name in _all_names_in(formula.top)
+            name.square is not None or name.least is not None for name in _all_names_in(formula.top)
         ):
             return f"'{formula}' has a root or divides by an unknown, which is not yet allowed"
     for number, value in steps.after.items():

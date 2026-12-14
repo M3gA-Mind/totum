@@ -2,7 +2,6 @@
 
 import json
 import random
-from copy import deepcopy
 from fractions import Fraction
 from itertools import product
 from textwrap import dedent
@@ -425,7 +424,9 @@ def test_refuses_a_lower_bound_before_the_least_has_a_value() -> None:
         atoms=[{"name": "a"}, {"least": [[["1", [[0, 1]]]]]}],
         given=[[">=", [["1", [[0, 1]]]]]],
         always=[[">=", [["1", [[1, 1]]]]]],
-        proofs=[[["given", ">=", [["1", [[0, 1]]]], False], ["lower", ">=", [["1", [[1, 1]]]], 1, [0]]]],
+        proofs=[
+            [["given", ">=", [["1", [[0, 1]]]], False], ["lower", ">=", [["1", [[1, 1]]]], 1, [0]]]
+        ],
     )
     assert "what may have no value" in why(data)
     # With the step that gives the least a value, it is the same proof, and it is accepted.
@@ -462,7 +463,9 @@ def test_refuses_a_least_in_a_proof_about_motion() -> None:
 
 def test_refuses_the_rate_of_a_least() -> None:
     atoms = [certificates.Atom("unknown", "a"), certificates.Atom("unknown", "b")]
-    atoms.append(certificates.Atom("least", members=({((0, 1),): Fraction(1)}, {((1, 1),): Fraction(1)})))
+    atoms.append(
+        certificates.Atom("least", members=({((0, 1),): Fraction(1)}, {((1, 1),): Fraction(1)}))
+    )
     with pytest.raises(certificates.Refused, match="has no rate"):
         certificates._change(atoms, {((2, 1),): Fraction(1)}, {0: {(): Fraction(1)}}, set())
 
@@ -524,7 +527,9 @@ def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> 
         sign = 1 if word == "least" else -1
         members = []
         for _ in range(chance.choice([2, 3, 4])):
-            gap = _plus(({n: 0 for n in _NAMES}, chance.choice([0, 1, 2])), floor, chance.choice([0, 1, 2]))
+            gap = _plus(
+                ({n: 0 for n in _NAMES}, chance.choice([0, 1, 2])), floor, chance.choice([0, 1, 2])
+            )
             members.append(_plus(level, gap, sign))
         if chance.random() < 0.5:
             at = chance.randrange(len(members))
@@ -549,7 +554,7 @@ def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> 
             if _value(floor, at) < 0:
                 continue
             values = [_value(one, at) for one in members]
-            total = (min(values) if word == "least" else _value(level, at) - max(values))
+            total = min(values) if word == "least" else _value(level, at) - max(values)
             total = total - _value(level, at) if word == "least" else total
             assert total > 0 if kind == ">" else total >= 0, (source, at)
         book = Book()
