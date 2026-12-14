@@ -24,10 +24,11 @@ from chemlean.prover import (
     Claim,
     Proof,
     Unknown,
+    _all_names_in,
     _alone,
     _formula,
     _is_defined,
-    _is_plain,
+    _is_ordinary_name,
     _is_plain_zero,
     _mentions,
     _named,
@@ -56,6 +57,25 @@ class Increase(Proof):
     outside: "tuple[Claim, ...]" = ()
 
 
+def _is_smooth(formula: Unknown) -> bool:
+    """Whether a formula is made of unknowns, the exact pi, waves, roots, and division, only.
+
+    These are the atoms that `increases` in the second checker has a rate for. Where a root or a
+    denominator is, the proof of the rate has to show that it has a value inside the interval.
+    """
+    return all(
+        _is_ordinary_name(name) or name.pi_symbol or name.trig is not None or name.square is not None
+        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
+    )
+
+
+def _is_constant_formula(formula: Unknown) -> bool:
+    """Whether it is a polynomial in unknowns and the exact pi, which an end of an interval is."""
+    return not formula.below and all(
+        _is_ordinary_name(name) or name.pi_symbol for name in _all_names_in(formula.top)
+    )
+
+
 def _runner(by: object) -> Unknown:
     one = _formula(by)
     name = None if one is None else _alone(one)
@@ -78,8 +98,8 @@ def _runner(by: object) -> Unknown:
 
 def _end(value: object, runner: Unknown, word: str) -> Unknown:
     formula = _formula(value)
-    if formula is None or not _is_plain(formula):
-        raise ChemError(f"the {word} of an interval has to be a polynomial in unknowns")
+    if formula is None or not _is_constant_formula(formula):
+        raise ChemError(f"the {word} of an interval has to be a polynomial in unknowns and pi")
     name = _alone(runner)
     assert name is not None
     if _mentions(formula, {name.number}):
@@ -191,8 +211,10 @@ def increases(
     """
     runner = _runner(by)
     poly = _formula(antiderivative)
-    if poly is None or not _is_plain(poly):
-        raise ChemError("the antiderivative has to be a polynomial in unknowns")
+    if poly is None or not _is_smooth(poly):
+        raise ChemError(
+            "the antiderivative has to be made of unknowns, pi, waves, roots, and division"
+        )
     name = _alone(runner)
     assert name is not None
     return Increasing(poly, runner, _end(start, runner, "start"), _end(end, runner, "end"), using)
@@ -215,8 +237,8 @@ def _bound(value: object, runner: Unknown, word: str) -> Unknown:
     formula = _formula(value)
     name = _alone(runner)
     assert name is not None
-    if formula is None or not _is_plain(formula):
-        raise ChemError(f"the {word} has to be a polynomial in unknowns")
+    if formula is None or not _is_smooth(formula):
+        raise ChemError(f"the {word} has to be made of unknowns, pi, waves, roots, and division")
     if _mentions(formula, {name.number}):
         raise ChemError(f"the {word} may not be about {name.text}, which runs")
     return formula
@@ -246,8 +268,8 @@ def mean_value(
     """
     runner = _runner(by)
     poly = _formula(f)
-    if poly is None or not _is_plain(poly):
-        raise ChemError("the function has to be a polynomial in unknowns")
+    if poly is None or not _is_smooth(poly):
+        raise ChemError("the function has to be made of unknowns, pi, waves, roots, and division")
     if lower is None and upper is None:
         raise ChemError("give a `lower` or an `upper` bound for the derivative")
     first, last = _end(start, runner, "start"), _end(end, runner, "end")
@@ -291,8 +313,8 @@ def taylor_bound(
         raise ChemError("the order of a Taylor bound is a whole number, 0 or more")
     runner = _runner(by)
     poly = _formula(f)
-    if poly is None or not _is_plain(poly):
-        raise ChemError("the function has to be a polynomial in unknowns")
+    if poly is None or not _is_smooth(poly):
+        raise ChemError("the function has to be made of unknowns, pi, waves, roots, and division")
     low, last = _end(at, runner, "point"), _end(end, runner, "end")
     big = _bound(bound, runner, "bound")
     name = _alone(runner)
