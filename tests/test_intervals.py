@@ -878,14 +878,13 @@ def test_the_sine_lies_above_its_chord_on_a_quarter_turn() -> None:
                     return show(sin(e) >= 2 * e / pi, using=[*low, s1, s2, s3])
                 cosine = taylor_bound(cos(w), by=w, at=0, end=u, order=4, bound=1)
                 bound = 1 - u**2 / 2 + u**4 / 24 + u**5 / 120 <= exact("3/5")
-                return show(
-                    increases(2 * u / pi - sin(u), by=u, start=e, end=pi / 2, using=[*cosine, bound])
-                )
+                falls = increases(2 * u / pi - sin(u), by=u, start=e, end=pi / 2, using=[*cosine, bound])
+                return show(falls)
         """)
 
 
 def test_refuses_the_sine_chord_without_the_bounds_on_pi() -> None:
-    """Without 3 < pi < 16/5 the exact pi may be any number with its waves, and the claim is false."""
+    """Without 3 < pi < 16/5, pi is any number that has its waves, and the claim is not shown."""
     refused_by_prover("""
         @theorem
         def it():
