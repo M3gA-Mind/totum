@@ -3707,6 +3707,10 @@ def hits(
             raise ChemError(f"`deadline` has to have the unit of the clock '{timer}'")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     assumed = [f"at every moment until then: '{claim}'" for claim in nature]
+    # Both are shown by whoever uses this, such as `joined`, but a theorem on its own rests on them.
+    assumed.append(f"at the start: '{Claim(-height, '>')}'")
+    if late is not None and timer is not None:
+        assumed.append(f"at the start: '{Claim(height + rise * (late - timer), '>=')}'")
     followed = [height, rise] + ([late] if late is not None else [])
     still = _taken_as_fixed(changing, followed, [height, *(claim.of for claim in nature)])
     assumed += _said_of_fixed(still)
