@@ -714,7 +714,7 @@ def test_the_second_checker_refuses_a_reciprocal_at_an_end_that_has_no_value() -
 
 def test_the_second_checker_refuses_an_end_atom_that_is_not_in_the_list() -> None:
     """The end `a` gives one over `a`. Make that atom one over something else."""
-    data, steps = reciprocal()
+    data, _ = reciprocal()
     [statement] = data["statements"]
     atoms = statement["atoms"]
     one_over_a = next(i for i, atom in enumerate(atoms) if atom == {"inverse": [["1", [[0, 1]]]]})
