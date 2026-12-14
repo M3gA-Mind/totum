@@ -3712,6 +3712,8 @@ def _formulas_in_shown(shown: Shown) -> list[Unknown]:
     if shown.on is not None:
         formulas.append(shown.on.of)
     formulas += [*(shown.rates or {}).values(), *shown.limits.values()]
+    if shown.counts is not None:
+        formulas += shown.counts
     if shown.steps is not None:
         formulas += [*shown.steps.first.values(), *shown.steps.after.values()]
     if shown.settling is not None:
