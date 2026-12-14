@@ -125,7 +125,7 @@ def test_reads_fasta_by_the_first_word_of_each_name(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("text", "message"),
     [
-        ("ATG\n", "no '>' line"),
+        ("; only a comment\n", "no '>' line"),
         ("ATG\n>a\nTTT\n", "letters before the first '>' line"),
         (">a\nATG\n>a\nTTT\n", "a is named twice"),
         (">\nATG\n", "must name its sequence"),

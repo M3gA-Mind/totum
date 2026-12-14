@@ -31,7 +31,7 @@ def _refusal(kind: str, letters: str, at: int) -> str:
     where = f"letter {at + 1} of {word}(...)"
     if letter.isspace():
         return f"{where} is a space or a line break; write the letters with nothing between them"
-    if letter.isalpha() and letter.upper() in alphabet + ("U" if kind == "DNA" else ""):
+    if letter.islower() and letter.upper() in alphabet + ("U" if kind == "DNA" else ""):
         return (
             f"{where} is the lowercase {letter!r}; write capitals, and if lowercase marks a "
             "repeat in your file, decide first whether to keep that part"
