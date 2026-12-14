@@ -622,7 +622,9 @@ def _wave_angles_of(formulas: Iterable[Unknown]) -> set[int]:
     return found
 
 
-def _refuse_wave_placement(by: Mapping[int, Unknown], formulas: Iterable[Unknown], word: str) -> None:
+def _refuse_wave_placement(
+    by: Mapping[int, Unknown], formulas: Iterable[Unknown], word: str
+) -> None:
     """Refuse to replace an angle whose wave these formulas use.
 
     The checker reads a wave from the angle that it was written with, so a proof that changed the
