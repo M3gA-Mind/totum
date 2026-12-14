@@ -611,18 +611,7 @@ class Run:
             for n, atom in enumerate(atoms)
             if atom.kind in ("unknown", "pi", "whole", "whole_turn")
         }
-        # A wave has a value wherever its angle has one, so it is there with the angle.
-        waiting = [n for n, atom in enumerate(atoms) if atom.kind in ("sin", "cos")]
-        while waiting:
-            left = []
-            for n in waiting:
-                if _atoms_in(atoms[n].of) <= self.exist:
-                    self.exist.add(n)
-                else:
-                    left.append(n)
-            if len(left) == len(waiting):
-                break
-            waiting = left
+        self._waves_follow()
         self.facts: list[Claim] = []
         self.whole: list[Claim] = []
         """What was taken for true, and with it that all in it has a value."""
@@ -642,6 +631,26 @@ class Run:
         """For the proof inside `increases`: the atoms that had a value around it."""
         self.free: int | None = None
         """For the proof inside `increases`: the unknown that runs over the interval."""
+
+    def _waves_follow(self) -> None:
+        """A wave has a value wherever its angle has one, so it is there with the angle.
+
+        This is asked again whenever an atom gets a value, as a root or an inverse that an angle
+        is made of may get its value after the proof begins.
+        """
+        waiting = [
+            n for n, atom in enumerate(self.atoms) if atom.kind in ("sin", "cos") and n not in self.exist
+        ]
+        while waiting:
+            left = []
+            for n in waiting:
+                if _atoms_in(self.atoms[n].of) <= self.exist:
+                    self.exist.add(n)
+                else:
+                    left.append(n)
+            if len(left) == len(waiting):
+                break
+            waiting = left
 
     def go(self, steps: Json) -> "Run":
         """Take every step, or refuse."""
