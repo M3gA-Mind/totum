@@ -272,14 +272,26 @@ def _plain(energy):
 
 
 @_cache
-def _rich_energies(first, second, unpaired, length, /):
-    """The energy with more orbitals: with electrons that do not dodge each other, and that do."""
-    molecule_ = _orbitals.in_pairs(first, second, length, unpaired=unpaired, rich=True)
+def _rich(first, second, unpaired, length, /):
+    """The molecule with more orbitals, whose electrons do not dodge each other."""
+    return _orbitals.in_pairs(first, second, length, unpaired=unpaired, rich=True)
+
+
+@_cache
+def _rich_energy(first, second, unpaired, length, dodge, /):
+    """The energy with more orbitals: with electrons that do not dodge each other, or that do.
+
+    Each is worked out only where it is asked for. A length tried only without dodging takes no
+    mixture, which is the slow part.
+    """
+    molecule_ = _rich(first, second, unpaired, length)
+    if not dodge:
+        return _plain(molecule_.energy)
 
     # `electron_correlation` mixes in other arrangements of the electrons
     # that pull hard enough, which lets them dodge each other.
     mixture = _correlation.correlated(molecule_, _CUTOFF)
-    return _plain(molecule_.energy), _plain(_correlation.estimate(mixture))
+    return _plain(_correlation.estimate(mixture))
 
 
 def _bottom(energies):
@@ -331,7 +343,7 @@ def _dodging_spring(first, second, unpaired, dodge, spacing, /):
 
     def energy(k):
         """The energy k steps from the start, with or without dodging."""
-        return _rich_energies(first, second, unpaired, _near(1 / (start + k * step)))[int(dodge)]
+        return _rich_energy(first, second, unpaired, _near(1 / (start + k * step)), dodge)
 
     # But it can be off by more than a step. A curve is only good between its points, so the
     # lowest of the five must be the middle one.
