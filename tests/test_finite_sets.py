@@ -502,16 +502,23 @@ def _value(one: tuple[dict[str, int], int], at: dict[str, Fraction]) -> Fraction
 
 
 def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> None:
-    """Random claims `k least(...) + rest >= 0` are tried against the true least on a grid."""
+    """Random claims about a least or a greatest are tried against the true one on a grid.
+
+    The claims are `least(...) + rest >= 0` and `rest - greatest(...) >= 0`, with a floor given,
+    which the search is quick to show or to refuse. Each one that is shown has to be true at
+    every point of the grid where the floor holds, and its proof has to be checked again.
+    """
     chance = random.Random(40)
     points = [dict(zip(_NAMES, one, strict=True)) for one in product(_GRID, repeat=3)]
     shown = 0
-    for _ in range(14):
+    for _ in range(40):
         members = [_linear(chance) for _ in range(chance.choice([2, 3, 4]))]
-        rest, kind, word = _linear(chance), chance.choice([">", ">="]), chance.choice(["l", "g"])
-        word = "least" if word == "l" else "greatest"
-        floor = _linear(chance)
-        claim = f"{word}({', '.join(map(_text, members))}) + {_text(rest)} {kind} 0"
+        rest, kind, floor = _linear(chance), chance.choice([">", ">="]), _linear(chance)
+        word = chance.choice(["least", "greatest"])
+        formula = f"{word}({', '.join(map(_text, members))})"
+        claim = f"{formula} + {_text(rest)} {kind} 0"
+        if word == "greatest":
+            claim = f"-{formula} + {_text(rest)} {kind} 0"
         source = (
             "from chemlean import *\n"
             "x, y, z = unknown('x'), unknown('y'), unknown('z')\n"
@@ -526,7 +533,7 @@ def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> 
             if _value(floor, at) < 0:
                 continue
             values = [_value(one, at) for one in members]
-            chosen = min(values) if word == "least" else max(values)
+            chosen = min(values) if word == "least" else -max(values)
             total = chosen + _value(rest, at)
             assert total > 0 if kind == ">" else total >= 0, (source, at)
         book = Book()
@@ -534,4 +541,4 @@ def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> 
             assert book.add(theorem)
         data = json.loads(json.dumps(book.data()))
         assert not certificates.check(data).problems, source
-    assert shown
+    assert shown >= 3
