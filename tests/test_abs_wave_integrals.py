@@ -495,3 +495,54 @@ def test_checker_only_takes_a_factor_that_is_never_below_zero() -> None:
     }
     for name, (factor, ok) in cases.items():
         assert certificates._nonnegative_factor(atoms, factor) is ok, name
+
+
+def test_checker_refuses_a_closed_form_when_a_constant_makes_the_antiderivative_jump() -> None:
+    # F + 1 changes at the same integrand, but |sin| * R is then not continuous at the zeros.
+    data = _written(_CLOSED)
+    _, _, one = _integrals(data)[0]
+    one["antiderivative"] = [*one["antiderivative"], ["1", []]]
+    assert "not zero where the wave is" in _problems(data)
+
+
+def test_checker_refuses_a_split_integral_that_runs_backwards() -> None:
+    data = _written(_SPLIT)
+    _, _, one = _integrals(data)[0]
+    one["at_from"], one["at_to"] = one["at_to"], one["at_from"]
+    assert "lower end" in _problems(data)
+
+
+def test_checker_divides_an_antiderivative_by_the_wave_only_where_it_is_zero_there() -> None:
+    [statement] = _written(_CLOSED)["statements"]
+    atoms = certificates._read_atoms(statement["atoms"])
+    by = next(i for i, a in enumerate(atoms) if a.kind == "unknown" and a.name == "t")
+    sine_atom = next(i for i, a in enumerate(atoms) if a.kind == "sin" and a.of == _atom(by))
+    cosine_atom = next(i for i, a in enumerate(atoms) if a.kind == "cos" and a.of == _atom(by))
+    s, c, one = (
+        {((sine_atom, 1),): Fraction(1)},
+        {((cosine_atom, 1),): Fraction(1)},
+        {(): Fraction(1)},
+    )
+
+    def part(top: Any, kind: str) -> Any:
+        return certificates._vanishing_part(atoms, top, by, kind)
+
+    times, add = certificates._times, certificates._add
+    # The sine: s^2 = 1 - c^2 is s * s, s c is s * c, and s is s * 1. A constant or a cosine is not.
+    assert part(times(s, s), "sin") == s
+    assert part(add(one, times(c, c), -1), "sin") == s
+    assert part(times(s, c), "sin") == c
+    assert part(s, "sin") == one
+    assert part(one, "sin") is None
+    assert part(c, "sin") is None
+    assert part(add(times(s, s), one), "sin") is None
+    # The cosine: each term has a cosine to take out.
+    assert part(c, "cos") == one
+    assert part(times(c, s), "cos") == s
+    assert part(s, "cos") is None
+    assert part(add(c, one), "cos") is None
+    assert part(times(s, s), "cos") is None
+
+
+def _atom(number: int) -> Any:
+    return {((number, 1),): Fraction(1)}
