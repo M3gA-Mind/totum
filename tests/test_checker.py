@@ -30,9 +30,8 @@ def test_the_command_checks_and_starts_examples(capsys: pytest.CaptureFixture[st
 
 
 def test_a_program_is_given_every_name_of_totum_without_importing_it() -> None:
-    result = check(
-        'burn = reaction(2 * hydrogen + oxygen >> 2 * water)\nassert mass(water) == exact("18.015")\n'
-    )
+    burn = "burn = reaction(2 * hydrogen + oxygen >> 2 * water)\n"
+    result = check(burn + 'assert mass(water) == exact("18.015")\n')
     assert result.ok
     assert len(result.assertions) == 1
 

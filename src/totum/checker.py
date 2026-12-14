@@ -34,7 +34,7 @@ OLD_SUFFIX = ".chem.py"
 def _given() -> dict[str, Any]:
     """Every name of Totum, which each program is given as if it began with `from totum import *`.
 
-    `totum` is read here, when a program is checked, as it is still being loaded when this module is.
+    `totum` is read here, when a program is checked, as it is still loading when this module is.
     """
     return {name: getattr(totum, name) for name in totum.__all__}
 

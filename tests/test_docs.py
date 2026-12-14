@@ -169,9 +169,7 @@ def test_the_programs_that_specify_values_and_the_command_pass(page: str, progra
 
 
 # The programs behind what `docs/specs/command.md` shows the command printing.
-BURN = """from totum import *
-
-burn = balance(methane + oxygen >> carbon_dioxide + water)
+BURN = """burn = balance(methane + oxygen >> carbon_dioxide + water)
 
 assert charge(burn.reactants) == 0
 
@@ -185,16 +183,12 @@ def nothing_is_lost():
 def burn_methane():
     print(burn)
 """
-WRONG = """from totum import *
-
-assert mass(water) == 18
+WRONG = """assert mass(water) == 18
 assert charge(water) == 1, "water has no charge"
 heavy = mass(watr)
 assert mass(methane) > mass(water)
 """
-RESTS = """from totum import *
-
-electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
+RESTS = """electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
 x = unknown("x")
 
 assert electron_mass < quantity("1e-30 kg")
@@ -205,9 +199,7 @@ def a_number_above_one_is_below_its_square():
     with given(x > 1):
         return show(x**2 > x)
 """
-PLAN = """from totum import *
-
-known = [methane, ethane, propane, butane]
+PLAN = """known = [methane, ethane, propane, butane]
 
 
 @theorem
@@ -216,9 +208,7 @@ def carbon_holds_few_hydrogens():
     seen = all(count(H, m) <= 2 * count(C, m) + 2 for m in known)
     return seen and sorry("one more carbon makes room for at most two more hydrogens")
 """
-FALL = """from totum import *
-
-
+FALL = """
 def let_it_fall(height):
     \"\"\"Drop a stone and follow it in 1000 small steps until it lands.\"\"\"
     speed, fallen, time = quantity("0 m/s"), quantity("0 m"), quantity("0 s")
@@ -235,9 +225,7 @@ def fall_time(height):
     \"\"\"Without air, the time to fall grows as the square root of the height.\"\"\"
     return sqrt(2 * height / quantity("9.8 m s^-2"))
 """
-SEARCH = """from totum import *
-
-
+SEARCH = """
 @question(holds=["hydrogen <= 4 * carbon"], fails=["hydrogen >= 2 * carbon"])
 def hydrocarbons():
     \"\"\"How many hydrogen atoms can carbon atoms hold?\"\"\"
