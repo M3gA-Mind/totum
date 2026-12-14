@@ -53,7 +53,6 @@ src/totum/
 ├── worlds.py       # things with state, rules for how it changes, and a clock
 ├── library.py      # `use`: one program building on another
 ├── cli.py          # the `totum` command
-├── llms-full.txt   # the guide for agents that `totum --llms` prints; made by site/scripts/llms.py
 └── errors.py       # ChemError and TheoremError
 src/lib/            # the laws of nature, written in the language, one folder per layer
 tests/              # one file per area
@@ -62,6 +61,7 @@ examples/           # complete programs, checked in CI; experiments/ runs the li
 docs/learn.md      # a tour for newcomers; a test runs each of its programs
 docs/specs/, docs/adr/, docs/research/
 llms.txt            # links for agents, in the form of llmstxt.org; made by site/scripts/llms.py
+hatch_build.py      # puts `totum/llms-full.txt`, made from the pages, into each wheel
 site/               # the documentation site, deployed to GitHub Pages
 ```
 
@@ -227,7 +227,7 @@ someone who has never seen the code can read what it does, how to use it, and wh
 | something a newcomer should meet early | a section with a program in `docs/learn.md` |
 | what the project can do | `README.md`, with a short example, and `ROADMAP.md` |
 | a kind of claim, or what claims rest on | how the site shows it, in `site/src/`; look at its pages and its playground |
-| a page that an agent should read, or a library program or law | nothing by hand: run `uv run python site/scripts/llms.py`, which rewrites `llms.txt` and `src/totum/llms-full.txt` (served by the site and printed by `totum --llms`); a test fails if they are old |
+| a page that an agent should read, or a library program or law | nothing by hand for a program or a law: `llms-full.txt` is never checked in, and the site build, the wheel build, and `totum --llms` make it from the pages. `llms.txt` lists documents only; if you change the title or description of one it links to, run `uv run python site/scripts/llms.py`, and a test fails if it is old |
 | a module, a command, or a way of working | this file |
 | something that is hard to reverse | a new record in `docs/adr/`, with what was decided against and why |
 
