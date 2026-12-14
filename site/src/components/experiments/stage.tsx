@@ -147,7 +147,7 @@ export function Slider({
 }) {
   return (
     <label className="flex items-center gap-3 text-sm">
-      <span className="text-muted-foreground">{label}</span>
+      <span className="whitespace-nowrap text-muted-foreground">{label}</span>
       <input
         type="range"
         className="w-36 accent-[var(--violet)]"
