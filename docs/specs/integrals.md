@@ -7,11 +7,14 @@
 integral from a to b of F'(x) dx = F(b) - F(a).
 ```
 
-The integral is over the parameter `x` alone. `F` may depend on `x` and on names that do not change
-along the integral. Every other name is held fixed. The value is `F(b) - F(a)`.
+The integral is over the parameter `x` alone. Usually `F` is a polynomial in `x` and in names that
+do not change along the integral. Every other name is held fixed. The value is `F(b) - F(a)`.
 
-The language does not search for an antiderivative. You exhibit one. It checks that `F` changes at the
-integrand along `rates`, and gives the integral the value `F(b) - F(a)`.
+A separate, narrow wave-aware path also admits polynomials in `t`, `sin(t)`, and `cos(t)`, with
+fixed ordinary unknown coefficients. Its complete rate map is exactly `t' = 1`. Its ends are only
+zero, one fixed ordinary angle, or `whole_turn(k)`. The language does not search for an
+antiderivative. You exhibit one. It checks that `F` changes at the integrand along `rates`, and gives
+the integral the value `F(b) - F(a)`.
 
 ```python
 from chemlean import *
