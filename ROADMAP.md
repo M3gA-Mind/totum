@@ -74,6 +74,8 @@
   read and written, and InChI read
 - heats of a few reactions worked out from electrons, 4 to 14 kJ/mol off in five of them
 - molecular shapes and bond energies; states of matter; rates and equilibria
+- genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
+  one base does, amino acids and the mass of a protein, and when two strands of DNA melt
 
 ## Next
 

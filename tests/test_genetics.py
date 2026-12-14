@@ -91,4 +91,6 @@ def test_two_different_strands_count_a_quarter_of_the_concentration() -> None:
     assert not melting.pairs_with_itself(strand)
     total = quantity("0.0001 mol/L")
     # Strands that pair with themselves gain the symmetry term instead; these do not.
-    assert melting.melting_temperature(strand, total) < melting.melting_temperature(strand, 4 * total)
+    assert melting.melting_temperature(strand, total) < melting.melting_temperature(
+        strand, 4 * total
+    )
