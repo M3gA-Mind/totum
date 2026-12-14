@@ -35,7 +35,7 @@ that meet, and McGehee's on the same. Here it is shown from the start, and no so
 The distance d of the least approach is not used in this file.
 """
 
-from chemlean import *
+from totum import *
 
 _m1, _m2, _m3 = (unknown(n, "kg", above=0) for n in ("m1", "m2", "m3"))
 _all = _m1 + _m2 + _m3

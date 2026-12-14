@@ -7,7 +7,7 @@ Quantum mechanics goes beyond them, and so do experiments. Yet no message can be
 
 from itertools import product as _product
 
-from chemlean import *
+from totum import *
 
 _entanglement = use("entanglement")
 _m = use("matrices")

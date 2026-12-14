@@ -7,7 +7,7 @@ The tail is of `sum a_k x^k` with `|x| <= s` and `|a_k| <= C q^k`, where `q = 1 
 number of terms of the series, from term 0, what is added is at most `C / (1 - q s)`, if `q s < 1`.
 """
 
-from chemlean import *
+from totum import *
 
 ratio, first = unknown("ratio"), unknown("first")
 x, s, q, c, a = unknown("x"), unknown("s"), unknown("q"), unknown("C"), unknown("a")

@@ -17,7 +17,7 @@ air does not.
 from decimal import Decimal as _Decimal
 from itertools import pairwise as _pairwise
 
-from chemlean import *
+from totum import *
 
 _blast_waves = use("blast_waves")
 _mechanics = use("mechanics")

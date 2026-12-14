@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, agrees, amplitude, exact, phase, pi, sample, turn, use
-from chemlean.checker import check
-from chemlean.library import LIBRARY
+from totum import ChemError, agrees, amplitude, exact, phase, pi, sample, turn, use
+from totum.checker import check
+from totum.library import LIBRARY
 
 HALF = exact("1/2")
 

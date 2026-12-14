@@ -1,7 +1,7 @@
 # Catalogue: programs that calculate
 
 Part of [the competitor analysis](README.md). This page lists programs that work out an answer:
-electrons, moving atoms, quantum computers, rates, fields, units, and proofs. Chemlean does not compete
+electrons, moving atoms, quantum computers, rates, fields, units, and proofs. Totum does not compete
 with them on speed. It can learn from how they check themselves, which [calculators](calculators.md)
 describes. [The other page](catalogue.md) lists programs that search.
 
@@ -189,7 +189,7 @@ See [molecules](../molecules/README.md).
 
 ## Small chemistry libraries
 
-The closest in size to Chemlean, and in what they first do. None of them checks a claim.
+The closest in size to Totum, and in what they first do. None of them checks a claim.
 
 | Program | What it is for | Written in | Licence | Stars | Last change |
 | --- | --- | --- | --- | --- | --- |
@@ -259,7 +259,7 @@ See [units](../physics/units-and-dimensions.md) and [exact arithmetic](../compil
 
 | Program | What it is for | Written in | Licence | Stars | Last change |
 | --- | --- | --- | --- | --- | --- |
-| [numbat](https://github.com/sharkdp/numbat) | a language with units in its types. The closest to Chemlean's quantities | Rust | Apache-2.0 | 2,869 | 2026-10 |
+| [numbat](https://github.com/sharkdp/numbat) | a language with units in its types. The closest to Totum's quantities | Rust | Apache-2.0 | 2,869 | 2026-10 |
 | [pint](https://github.com/hgrecco/pint) | units in Python | Python | BSD | 2,834 | 2026-11 |
 | [astropy](https://github.com/astropy/astropy) | units, constants, and tools for astronomers | Python | BSD-3-Clause | 5,455 | 2026-12 |
 | [unyt](https://github.com/yt-project/unyt) | units on arrays | Python | BSD-3-Clause | 383 | 2026-12 |

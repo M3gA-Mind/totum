@@ -7,8 +7,8 @@ link.
 
 from itertools import product as _product
 
-from chemlean import *
-from chemlean.units import as_quantity, middle
+from totum import *
+from totum.units import as_quantity, middle
 
 _angular = use("angular_momentum")
 _ladder = use("ladder_states")

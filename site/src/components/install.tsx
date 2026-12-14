@@ -3,7 +3,7 @@ import { CheckIcon, CopyIcon } from "lucide-react"
 import { useCopy } from "@/lib/copy"
 import { cn } from "@/lib/utils"
 
-/** One way to install Chemlean, ready to copy. */
+/** One way to install Totum, ready to copy. */
 function Command({
   tool,
   className,
@@ -52,15 +52,15 @@ function Command({
   )
 }
 
-/** The commands that install Chemlean, as one block to choose from. */
+/** The commands that install Totum, as one block to choose from. */
 export function Install() {
   return (
     <div className="max-w-[26rem] overflow-hidden rounded-lg">
       <Command tool="uv" className="hero-filled">
-        uv tool install chemlean
+        uv tool install totum
       </Command>
       <Command tool="pip" className="hero-opposite">
-        pip install chemlean
+        pip install totum
       </Command>
     </div>
   )

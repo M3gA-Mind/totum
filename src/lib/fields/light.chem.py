@@ -1,6 +1,6 @@
 """Light and the energy it carries."""
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _electromagnetism = use("electromagnetism")

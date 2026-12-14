@@ -1,6 +1,6 @@
 """What a chemical reaction cannot change."""
 
-from chemlean import *
+from totum import *
 
 _interactions = use("interactions")
 _particles = use("particles")

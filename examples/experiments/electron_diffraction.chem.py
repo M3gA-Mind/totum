@@ -10,7 +10,7 @@ of them at once. The gun and the detector are then turned through the same volta
 electrons are fired one by one.
 """
 
-from chemlean import *
+from totum import *
 
 calculus = use("calculus")
 constants = use("constants")

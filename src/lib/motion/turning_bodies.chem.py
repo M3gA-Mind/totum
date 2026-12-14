@@ -7,7 +7,7 @@ slow precession of a fast top, the centrifugal and Coriolis forces, and the turn
 pendulum. The Earth supplies the measurements: its flattening, and the precession of its axis.
 """
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _mechanics = use("mechanics")

@@ -183,7 +183,7 @@ function useReaction(): Play {
     ),
     solve: "Balance it for me",
     settle: (holds) => set(holds ? BALANCED : UNBALANCED),
-    program: `from chemlean import *\n\n${line}\n`,
+    program: `from totum import *\n\n${line}\n`,
     line,
     says: balanced
       ? "burn.chem.py: ok (0 theorems)"

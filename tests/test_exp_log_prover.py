@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     certificates,
     change,
@@ -29,13 +29,13 @@ from chemlean import (
     show,
     unknown,
 )
-from chemlean.checker import check
-from chemlean.evidence import gather
-from chemlean.prover import nothing_given
-from chemlean.witness import Book
+from totum.checker import check
+from totum.evidence import gather
+from totum.prover import nothing_given
+from totum.witness import Book
 
 HEAD = """
-from chemlean import *
+from totum import *
 x, y = unknown("x"), unknown("y")
 p, a = unknown("p"), unknown("a", above=0)
 m = unknown("m", "m")

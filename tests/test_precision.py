@@ -8,7 +8,7 @@ from fractions import Fraction
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     Quantity,
     agrees,
@@ -23,9 +23,9 @@ from chemlean import (
     turn,
     use,
 )
-from chemlean.amplitudes import Amplitude
-from chemlean.balls import PRECISION, precision
-from chemlean.checker import check
+from totum.amplitudes import Amplitude
+from totum.balls import PRECISION, precision
+from totum.checker import check
 
 NONE = (0,) * 7
 
@@ -153,7 +153,7 @@ def test_pi_is_one_number_however_often_it_is_copied() -> None:
 def test_a_program_is_checked_the_same_way_whoever_asks() -> None:
     """Results of `use` are kept, so they cannot depend on who was first to ask."""
     with digits(200):
-        result = check("from chemlean import *\nroot = sqrt(2)\n")
+        result = check("from totum import *\nroot = sqrt(2)\n")
         assert precision() == 665
     assert result.names["root"].error == sqrt(2).error
 

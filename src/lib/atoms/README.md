@@ -15,7 +15,7 @@ Atoms: hydrogen and one-electron ions, how electrons fill shells, the periodic t
 ## How to check
 
 ```sh
-uv run chemlean src/lib/atoms
+uv run totum src/lib/atoms
 ```
 
 Library programs print nothing and have no `@main`. They are used by other programs with

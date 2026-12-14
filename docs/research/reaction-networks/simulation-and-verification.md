@@ -2,7 +2,7 @@
 
 This file backs the summary in [the README](README.md). It covers how simulators get their
 speed, what that costs in accuracy, and which statements about a network can be proved for
-every initial state. It ends with a catalogue of theorems Chemlean could check.
+every initial state. It ends with a catalogue of theorems Totum could check.
 
 ## How simulators get fast
 
@@ -39,7 +39,7 @@ crn = [(a + b | 2 * c).k(0.5).r(4), (c >> d).k(5)]
 sim = Simulation({a: 2000, b: 1000}, crn)
 ```
 
-This is the strongest result here for Chemlean: speed from a better algorithm, not from giving
+This is the strongest result here for Totum: speed from a better algorithm, not from giving
 up exactness. Its limit is the reaction shape. Reactions such as `A → ∅` or `A + B → C` change
 the number of molecules and must be padded with inert species.
 
@@ -81,7 +81,7 @@ Taylor models return a set guaranteed to contain the true solution. CAPD::DynSys
 enclosures and has handled systems of up to about 80 variables over short times
 ([Kapela et al. 2021](https://doi.org/10.1016/j.cnsns.2020.105578)); Flow* does the same with
 Taylor models ([Chen, Ábrahám and Sankaranarayanan 2013](https://link.springer.com/chapter/10.1007/978-3-642-39799-8_18), abstract).
-Both use floating-point intervals with outward rounding. Chemlean could use exact dyadic
+Both use floating-point intervals with outward rounding. Totum could use exact dyadic
 rationals instead, as its `functions.py` already does, at a cost in speed. I found no study of
 validated integration on stiff biochemical networks.
 
@@ -114,7 +114,7 @@ The number of independent laws is the number of species minus the rank of `S`.
 
 Atom balance is a special case. For a network of real molecules, the vector "number of carbon
 atoms in each species" is in the left null space exactly when every reaction is balanced in
-carbon. Chemlean's `reaction()` already checks this per reaction; a network adds laws that atoms
+carbon. Totum's `reaction()` already checks this per reaction; a network adds laws that atoms
 do not give. Michaelis–Menten (`E + S ⇌ ES`, `ES → E + P`), worked out by hand and checked by
 computing the null space:
 
@@ -155,7 +155,7 @@ if the null space also holds a strictly positive vector. That is a feasibility p
 a linear program in general, and for a dimension of 1 a check that every entry is nonzero and all
 have the same sign. Methods:
 
-- exact elimination over the rationals, then clearing denominators (Chemlean's `solve`);
+- exact elimination over the rationals, then clearing denominators (Totum's `solve`);
 - Hermite or Smith normal forms, which work over the integers and give a lattice basis of all
   integer solutions ([Bradley 1971](https://doi.org/10.1090/s0025-5718-1971-0301909-x), abstract);
 - integer linear programming, minimising the sum of coefficients, which picks one answer when
@@ -165,7 +165,7 @@ have the same sign. Methods:
   ([Zhang et al. 2025](https://doi.org/10.46793/match.95-3.24225), abstract and introduction).
 
 Pseudoinverse methods (Moore–Penrose, Drazin; Risteski 2008, 2009) appear often in the
-literature but work in floating point; they add nothing Chemlean needs. The Hilbert basis is the
+literature but work in floating point; they add nothing Totum needs. The Hilbert basis is the
 natural answer to `solve`'s current error "the coefficients are not unique": instead of
 refusing, return the elementary reactions and let the program choose.
 
@@ -244,7 +244,7 @@ simulation, model checking, or approximation by differential equations"
 proofs for semilinear-function CRNs instead
 ([Lathrop et al. 2023](https://doi.org/10.1109/allerton58177.2023.10313474), abstract).
 
-## A catalogue of theorems Chemlean could check
+## A catalogue of theorems Totum could check
 
 Each row is a statement over **all** initial states (and, where stated, all rates), with the
 finite check that establishes it. Every check is exact integer or rational arithmetic. Names
@@ -280,7 +280,7 @@ def substrate_is_never_at_rest():
     return deficiency(binding) == 0 and not weakly_reversible(binding)
 ```
 
-The meta-theorems in the last column are where trust lives. Chemlean has no proof kernel, so it
+The meta-theorems in the last column are where trust lives. Totum has no proof kernel, so it
 would trust them as it trusts `imbalances`: by keeping the checking code small and its
 statement precise. crnt-lean shows the route to more trust later: export the certificate, and
 let a kernel check both the certificate and the meta-theorem.

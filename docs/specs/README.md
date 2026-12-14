@@ -18,7 +18,7 @@ should contain:
 
 See [`language.md`](language.md) for the specification of the language, and
 [`values.md`](values.md) for the kinds of value that its words give back. [`command.md`](command.md) says what the
-`chemlean` command does, with its options, and how the Python in a program differs from Python elsewhere. See
+`totum` command does, with its options, and how the Python in a program differs from Python elsewhere. See
 [`world.md`](world.md) for the map of what its library covers. [`ranges.md`](ranges.md) lists the ranges that
 its laws check, and the shortcuts that were compared with raw physics.
 [`records.md`](records.md) says how a search keeps its guesses, and [`sorry.md`](sorry.md) how to leave a

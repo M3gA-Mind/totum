@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from chemlean import (
+from totum import (
     Br,
     C,
     ChemError,
@@ -42,8 +42,8 @@ from chemlean import (
     triple,
     water,
 )
-from chemlean.chemistry import Structure
-from chemlean.mechanisms import _check_moved, _check_placed, _graph, _together
+from totum.chemistry import Structure
+from totum.mechanisms import _check_moved, _check_placed, _graph, _together
 
 METHYL, ETHYL = C(H * 3), C(H * 2) - C(H * 3)
 HYDROXIDE, BROMIDE, PROTON = ion(O(H, charge=-1)), ion(Br, -1), ion(H, 1)

@@ -1,6 +1,6 @@
 """Energy and momentum at any speed, without gravity (Einstein)."""
 
-from chemlean import *
+from totum import *
 
 _c = use("constants").speed_of_light
 _mechanics = use("mechanics")

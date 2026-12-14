@@ -15,7 +15,7 @@ from itertools import combinations as _combinations
 from itertools import compress as _compress
 from math import isqrt as _isqrt
 
-from chemlean import *
+from totum import *
 
 _columns = use("columns")
 _gaussians = use("gaussian_orbitals")

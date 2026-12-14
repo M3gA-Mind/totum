@@ -18,7 +18,7 @@ from itertools import product as _product
 from math import isqrt as _isqrt
 from operator import itemgetter as _itemgetter
 
-from chemlean import *
+from totum import *
 
 _variation = use("variation")
 _BITS, _ONE = _variation.BITS, _variation.ONE

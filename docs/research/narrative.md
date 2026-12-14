@@ -3,8 +3,8 @@
 - **Status:** Accepted as the project's framing
 - **Date:** 2026-12-10
 
-This page states what Chemlean is for, in the words of the person who put the idea
-most sharply, and then says which parts of it Chemlean can actually carry.
+This page states what Totum is for, in the words of the person who put the idea
+most sharply, and then says which parts of it Totum can actually carry.
 
 ## The data cemetery
 
@@ -58,7 +58,7 @@ Four operations. He then took it to the chemists:
 Both sides of that exchange are right, and the tension is the whole design problem. The
 abstraction is real and it is what makes a language possible. It is also not the chemistry,
 and anyone who forgets the difference ships something that only works on the examples in
-the paper. Chemlean's version of the chemists' objection is written into
+the paper. Totum's version of the chemists' objection is written into
 [`docs/specs/world.md`](../specs/world.md): every theory gets a range, and using it outside
 that range is an error rather than a wrong answer.
 
@@ -75,7 +75,7 @@ compiler that fails honestly when the machine cannot do the job:
 
 Which he and Fridman immediately renamed "chempiles". The serious content is that the
 compiler checks the program against the resources of a specific target before anything
-physical happens. That is the same shape as Chemlean rejecting an unbalanced reaction before
+physical happens. That is the same shape as Totum rejecting an unbalanced reaction before
 it is used, and it is the shape every future backend should have.
 
 He also claims the language is Turing complete and therefore "formally verifiable". The
@@ -85,14 +85,14 @@ property checkable is a restricted fragment with a clear semantics. [`synthesis/
 treats the claim properly, and [`formal-science/`](formal-science/README.md) covers what can
 actually be proved and with what tools.
 
-## What Chemlean takes, and what it does not
+## What Totum takes, and what it does not
 
-Chemlean is not a chemputer. It has no hardware, it makes nothing, and it will not run a
+Totum is not a chemputer. It has no hardware, it makes nothing, and it will not run a
 synthesis. It takes four things from this framing:
 
 1. **Executable rather than prose.** A claim about the world is a program that a checker
    either accepts or rejects, with a `file:line: error:` to point at. This already works.
-2. **One abstraction, found before the syntax.** For Chemlean the abstraction is not
+2. **One abstraction, found before the syntax.** For Totum the abstraction is not
    reaction-workup-separate-purify, which is about making matter. It is: *things that exist,
    quantities with units, laws with ranges, and claims that are checked.* That is what
    [`docs/specs/language.md`](../specs/language.md) describes, and it is why the library can
@@ -106,7 +106,7 @@ synthesis. It takes four things from this framing:
    `examples/experiments/` are the results, as programs.
 
 And it declines two things. It does not claim that a checked program is a fact about nature:
-Chemlean takes laws as given and tests cases against them, which is why
+Totum takes laws as given and tests cases against them, which is why
 [`docs/adr/0003`](../adr/0003-describe-the-physical-world.md) says so plainly. And it does
 not claim completeness. There is no proof kernel, so a theorem covers the concrete cases it
 computes, as [`docs/adr/0002`](../adr/0002-embed-the-language-in-python.md) records.

@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     Unknown,
     certificates,
@@ -30,13 +30,13 @@ from chemlean import (
     show,
     unknown,
 )
-from chemlean.checker import check
-from chemlean.evidence import gather
-from chemlean.prover import nothing_given
-from chemlean.witness import Book
+from totum.checker import check
+from totum.evidence import gather
+from totum.prover import nothing_given
+from totum.witness import Book
 
 HEAD = """
-from chemlean import *
+from totum import *
 from fractions import Fraction
 x, y = unknown("x"), unknown("y")
 k, n = unknown("k"), unknown("n")

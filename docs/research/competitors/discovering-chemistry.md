@@ -59,7 +59,7 @@ the others had found. All of it was computed. So one search never shows that a l
 4. The error of the energy is larger than the margin that decides.
 5. Success is measured by something that ignores chemistry.
 
-Most of these are failures of bookkeeping, and not of physics. Bookkeeping is what Chemlean is good at.
+Most of these are failures of bookkeeping, and not of physics. Bookkeeping is what Totum is good at.
 
 ## Reasons get lost
 
@@ -88,10 +88,10 @@ Two results of 2026 came from a language model that worked with a robot laborato
 additive that raised yields, and a [short route to a bond between carbons](https://www.molecule.one/posts/near-autonomous-chemical-reaction-discovery-with-gemini-and-maria).
 Chemists picked which proposals to run. We know of no repeat by others.
 
-## What Chemlean should take
+## What Totum should take
 
 1. **A fate for every candidate**, with the reason kept.
-2. **An audit of other programs' routes.** Chemlean reports missing atoms exactly. It could read routes from
+2. **An audit of other programs' routes.** Totum reports missing atoms exactly. It could read routes from
    AiZynthFinder or a language model and name the atoms without a source. Patents often leave out what
    everyone knows to add, so the report must say "unaccounted for", and not "false".
 3. **Proof that nothing on a list is better.** [`strange_mixtures`](../../../examples/strange_mixtures.chem.py)

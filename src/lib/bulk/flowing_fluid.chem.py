@@ -17,7 +17,7 @@ from decimal import Decimal as _Decimal
 from functools import cache as _cache
 from operator import mul as _mul
 
-from chemlean import *
+from totum import *
 
 _fluids = use("fluids")
 _viscous = use("viscous_flow")

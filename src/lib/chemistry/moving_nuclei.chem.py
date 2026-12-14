@@ -21,7 +21,7 @@ has a unit.
 
 from functools import cache as _cache
 
-from chemlean import *
+from totum import *
 
 _bodies = use("interacting_bodies")
 _constants = use("constants")

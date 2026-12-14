@@ -20,7 +20,7 @@ value.
 ## Decision
 
 - Keep three standard uncertainties, but call it an assumption.
-- A quantity remembers whether a measurement went into it. `chemlean` counts the claims that
+- A quantity remembers whether a measurement went into it. `totum` counts the claims that
   looked at one, and those that passed only through `agrees`. `--evidence` lists them.
 - If the bounds overlap but the errors add up to more than a tenth of the larger value,
   `agrees` raises an error. `within=` states a different limit.

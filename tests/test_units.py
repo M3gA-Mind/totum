@@ -3,7 +3,7 @@ from fractions import Fraction
 
 import pytest
 
-from chemlean import ChemError, Quantity, quantity
+from totum import ChemError, Quantity, quantity
 
 
 def test_units_are_exact() -> None:

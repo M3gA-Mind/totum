@@ -7,7 +7,7 @@
 
 To show that a named start stays for ever, such as a periodic orbit of three bodies, one has to bound how far a
 motion can go from another that is near it. That is Gronwall's inequality: if `g' <= K g + c` along a motion, with `K`
-and `c` fixed, then `g(t) <= g(0) e^(K t) + (c / K) (e^(K t) - 1)`. Lean has it as `gronwallBound`. Chemlean had
+and `c` fixed, then `g(t) <= g(0) e^(K t) + (c / K) (e^(K t) - 1)`. Lean has it as `gronwallBound`. Totum had
 nothing for it. The research on three bodies, in `fact_a_motion_exists.chem.py`, did a special case by hand: with
 `repeats`, and with `h (1 + L) <= 1/2` in place of an exponential, it shows that two polygons stay close.
 

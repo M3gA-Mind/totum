@@ -96,7 +96,7 @@
 - what the map lists as still missing, such as atoms heavier than oxygen in computed
   molecules. An [audit of coverage](docs/research/coverage/README.md) lists the largest gaps
 
-Further out, and only proposed: let Chemlean search for things that nobody has found, with creativity first and
+Further out, and only proposed: let Totum search for things that nobody has found, with creativity first and
 scale second. [The study of competitors](docs/research/competitors/README.md) says why a strict judge is what
 such searches lack, and [ranks seven ideas](docs/research/competitors/directions.md). The first is done: a
 [record](docs/specs/records.md) of every guess and its fate. The second was tried once: a

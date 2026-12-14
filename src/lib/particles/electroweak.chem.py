@@ -5,7 +5,7 @@ Higgs field, stops three of them and lets one mixture through, which is light. T
 gives mass to every quark and charged lepton. (Glashow, Weinberg, and Salam.)
 """
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _constants = use("constants")

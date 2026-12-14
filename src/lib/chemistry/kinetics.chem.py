@@ -2,7 +2,7 @@
 
 from random import Random as _Random
 
-from chemlean import *
+from totum import *
 
 _R = use("constants").gas_constant
 _equilibrium = use("equilibrium")

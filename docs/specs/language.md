@@ -4,7 +4,7 @@
 
 ## Programs
 
-A program is a Python file named `*.chem.py` that starts with `from chemlean import *`. `chemlean FILE...` runs
+A program is a Python file named `*.chem.py` that starts with `from totum import *`. `totum FILE...` runs
 each one and reports problems as `file:line: error: message`. It exits with 1 if there were any. Given a folder,
 it checks every program inside.
 
@@ -23,7 +23,7 @@ float made any other way, such as by `math.sqrt(2)`, is an error. Printing one i
 Mark the function that a program starts from with `@main`:
 
 ```python
-from chemlean import *
+from totum import *
 
 burn = balance(methane + oxygen >> carbon_dioxide + water)
 
@@ -38,7 +38,7 @@ def burn_methane():
     print(burn)
 ```
 
-`chemlean FILE` first runs the file from top to bottom, checking each claim. Then, if there were
+`totum FILE` first runs the file from top to bottom, checking each claim. Then, if there were
 no problems, it calls the `@main` function, wherever in the file that is. So what a program shows
 never rests on a claim that turned out false.
 
@@ -240,7 +240,7 @@ A reaction also has `.reactants`, `.products`, and `.reverse()`.
 Write a plain `assert` for each thing that should be true. There is nothing to import or set up:
 
 ```python
-from chemlean import *
+from totum import *
 
 phases = use("phases")
 
@@ -250,7 +250,7 @@ assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.liquid, "oxygen is a gas in a room"
 ```
 
-Run the file with `chemlean`. Every false line is reported, not only the first, with the reason
+Run the file with `totum`. Every false line is reported, not only the first, with the reason
 after the comma if you gave one:
 
 ```text
@@ -260,8 +260,8 @@ water.chem.py:8: error: this is false: phases.state(oxygen) == phases.liquid (ox
 Use `@theorem` instead when a claim needs a name or takes several steps.
 
 An `assert` outside a function must be `True` or `False`, like a theorem. Python alone would
-also accept `assert mass(water)`, because a number counts as true, but Chemlean does not.
-[`examples/common_molecules.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/common_molecules.chem.py)
+also accept `assert mass(water)`, because a number counts as true, but Totum does not.
+[`examples/common_molecules.chem.py`](https://github.com/tinyhumansai/totum/blob/main/examples/common_molecules.chem.py)
 is a longer example.
 
 ## Quantities
@@ -331,12 +331,12 @@ assert left * left + right * right == 0
 - A wave of a sum, of the opposite angle, or of a whole multiple is written with the waves of the
   angle itself: `sin(-u)` is `-sin(u)`, and `sin(2 * u)` is `2 * sin(u) * cos(u)`. A multiple
   past ten stays one wave, and a half angle is not related to the angle. See
-  [waves of a multiple](../adr/0053-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md).
+  [waves of a multiple](../adr/0057-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md).
 - A printed one ends in `...`, to show that digits were left out: `1.414213562...`.
 
 ## What a result rests on
 
-Not every claim that passes is equally strong, so `chemlean` counts those that rest on more than the numbers in the program:
+Not every claim that passes is equally strong, so `totum` counts those that rest on more than the numbers in the program:
 
 ```text
 decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreement)
@@ -352,7 +352,7 @@ decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreeme
 - **On sorry:** a step of it, or of a theorem that it uses, is [still missing](sorry.md).
 - **On assumptions:** a proof [for every case](every-case.md) took something as given.
 
-A claim can rest on several. `chemlean --evidence FILE...` says which rest on what, and lists the paths of a claim that
+A claim can rest on several. `totum --evidence FILE...` says which rest on what, and lists the paths of a claim that
 [took cases](cases.md). It cannot know where a number came from if the program writes it with `exact` or `quantity`, or
 takes the `.value` of a measured quantity outside a theorem, so use `measured` for what was measured.
 
@@ -387,7 +387,7 @@ def newton_kinetic(energy, mass, speed):
 
 `use("gases")` looks for `gases.chem.py` beside your program first, then in every folder of
 the library. Names that start with `_` stay private. The
-[map of the world](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/world.md)
+[map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
 lists every program in the library, what it claims, and where it holds.
 
 ## Reductions
@@ -422,7 +422,7 @@ If a case is further off than `within`, the program stops with an error. Afterwa
 formula alone, and is an error outside its range. `fall_time.gap(height)` compares the two for another case,
 even outside the range, and `fall_time.raw(height)` runs the raw physics.
 
-`chemlean --reductions FILE...` says how far off each formula was, and how much time it saves:
+`totum --reductions FILE...` says how far off each formula was, and how much time it saves:
 
 ```text
   reduction 'two_body_period': 5 cases tried, off by at most 3.2e-05, about 5,000 times faster
@@ -443,7 +443,7 @@ tried.try_claim("hydrogen <= 2 * carbon + 2")
 
 A guess is text that compares two sums of products, and can never run code. It is `rejected` with the
 case that breaks it, `undecided` if bounds overlap, or `holds` in the cases listed.
-Checking such a program writes to its record, unless you use `chemlean --frozen`.
+Checking such a program writes to its record, unless you use `totum --frozen`.
 [Records of a search](records.md) specifies all of this.
 
 ## Worlds
@@ -458,7 +458,7 @@ rules, and how good a world is are in [worlds](worlds.md).
 
 - `kept`, `rising`, and `reasons` give data, not proofs. An empty list does not show that nothing is kept
   or rises, and `rising` looks at only some sums; see [discovery](discovery.md).
-- Chemlean takes laws as given. Testing a case against a law does not show that nature
+- Totum takes laws as given. Testing a case against a law does not show that nature
   obeys it, and several laws are approximations, as their docstrings say.
 - The raw physics behind a reduction is itself a model, such as molecules as hard balls. It may cut
   time or space into steps, and its bounds then do not cover the size of the steps.

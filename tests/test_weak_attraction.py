@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, H, He, N, exact, quantity, use
+from totum import ChemError, H, He, N, exact, quantity, use
 
 
 def test_the_constant_of_hydrogen_stays_between_its_bounds_with_more_terms() -> None:

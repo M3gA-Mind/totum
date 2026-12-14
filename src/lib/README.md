@@ -1,6 +1,6 @@
 # The library
 
-These programs state the laws of nature in the chemlean language. Each one has
+These programs state the laws of nature in the totum language. Each one has
 `@theorem` functions that prove its claims against known values, and most also have `@law`
 functions that say what they claim. The map of what the library covers, with each program's
 range and the deeper theory it should agree with, is [`docs/specs/world.md`](../../docs/specs/world.md).
@@ -42,7 +42,7 @@ Because the folder is not part of the name, every file name in the library is un
 ## How to check
 
 ```sh
-uv run chemlean src/lib
+uv run totum src/lib
 ```
 
 Library programs print nothing and have no `@main`. They are used, not run.

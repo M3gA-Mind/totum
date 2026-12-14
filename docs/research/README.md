@@ -1,7 +1,7 @@
 # Research
 
 Every serious attempt to turn chemistry, physics, or biology into something a machine can
-execute, and what Chemlean should learn from each. This is a literature review, written to
+execute, and what Totum should learn from each. This is a literature review, written to
 be read before the next design decision, not a survey for its own sake.
 
 The thesis the project is built on is in [`narrative.md`](narrative.md): a result that
@@ -13,7 +13,7 @@ evidence behind it.
 
 ## Why this exists
 
-Chemlean is young and the questions ahead are large: molecules as real structures rather
+Totum is young and the questions ahead are large: molecules as real structures rather
 than ordered atom lists, organisms described from their DNA, disease followed as a
 mechanism, and all of it checked quickly. Each of those has been attempted before, often
 several times, usually by people who hit a wall worth knowing about in advance. These pages
@@ -23,7 +23,7 @@ record what was tried, what worked, where it stopped, and why.
 
 | Topic | What it covers |
 | --- | --- |
-| [`narrative.md`](narrative.md) | The thesis: executable science, and what Chemlean takes from it |
+| [`narrative.md`](narrative.md) | The thesis: executable science, and what Totum takes from it |
 | [`conclusions.md`](conclusions.md) | What the reviews agree on, and a staged plan with the decisions it needs |
 | [`molecules/`](molecules/README.md) | Describing molecules and reactions: SMILES, InChI, SELFIES, graphs, stereochemistry |
 | [`synthesis/`](synthesis/README.md) | Making matter: XDL and the chemputer, lab protocol languages, retrosynthesis |
@@ -37,17 +37,17 @@ record what was tried, what worked, where it stopped, and why.
 | [`biology/`](biology/README.md) | Sequence to cell to phenotype: SBOL, SBML, whole-cell models, disease maps |
 | [`coverage/`](coverage/README.md) | What the library says against what is known: an audit, with the gaps in order |
 | [`formal-science/`](formal-science/README.md) | Proving it: PhysLean, Lean and Isabelle physics, verified numerics |
-| [`competitors/`](competitors/README.md) | Programs that discover things, how often they are right, and where Chemlean could: with a catalogue of 348 programs |
+| [`competitors/`](competitors/README.md) | Programs that discover things, how often they are right, and where Totum could: with a catalogue of 348 programs |
 | [`compilation/`](compilation/README.md) | Staying fast while staying exact: caching, exact arithmetic, embedded-DSL design |
 
 Each folder has a `README.md` that opens with its conclusions, compares the systems in a
-table, treats the important ones in depth, and ends with `## What Chemlean should take`,
+table, treats the important ones in depth, and ends with `## What Totum should take`,
 `## Open questions`, and `## Sources`. Longer material is split into sibling files and
 linked from there.
 
 ## How to read it
 
-- **The recommendations are proposals.** Syntax in a `What Chemlean should take` section is
+- **The recommendations are proposals.** Syntax in a `What Totum should take` section is
   a sketch for discussion, not a feature. What the language actually accepts today is only
   in [`docs/specs/language.md`](../specs/language.md); what its library covers is only in
   [`docs/specs/world.md`](../specs/world.md).

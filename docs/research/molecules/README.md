@@ -4,7 +4,7 @@ This review covers notations, file formats and formalisms that describe molecule
 as structures. That means line notations (WLN, SMILES, InChI, SELFIES and their relatives),
 macromolecule notations, file formats, graph-rewriting models of reactions, typed functional
 representations, and the toolkits whose behaviour has become the real standard. It ends with
-what Chemlean should take from them. Companion files:
+what Totum should take from them. Companion files:
 [where-graphs-break.md](where-graphs-break.md) covers each place where "a molecule is a graph"
 stops being true, and what that costs. [design-proposal.md](design-proposal.md) is a concrete
 path from today's ordered atom list to molecules as graphs, with the algorithms and their cost.
@@ -40,7 +40,7 @@ path from today's ordered atom list to molecules as graphs, with the algorithms 
   Dugundji-Ugi BE-matrix equation `B + R = E`, condensed graphs of reaction and MØD's
   double-pushout rules are one idea at different levels of formality. MØD's rules come from
   category theory and can be composed ([Andersen 2016][mod]).
-- **For Chemlean:** make a species a labelled graph whose equality is isomorphism. Hydrogens,
+- **For Totum:** make a species a labelled graph whose equality is isomorphism. Hydrogens,
   charge and stereo are on the atoms. Bond orders are exact integers, with an optional
   multicentre layer. Geometry is optional and exact. Decide equality by search that returns a
   checkable witness, rather than by trusting a canonical string. Read and write SMILES in pure
@@ -199,7 +199,7 @@ standard_derived_smi = sf.decoder(hypervalent_sf)
 
 **Right:** a representation that sampling cannot make invalid suits generative models.
 **Stopped:** robustness comes from truncating whatever breaks a valence table. That is the
-opposite of Chemlean's "reject, do not guess". There is also contrary evidence on whether
+opposite of Totum's "reject, do not guess". There is also contrary evidence on whether
 validity helps at all: Skinnider argues invalid SMILES are *beneficial* to chemical language
 models ([Skinnider 2024][skinnider], title and abstract only). None of these strings changes
 the underlying graph model.
@@ -294,7 +294,7 @@ base (43 stars on GitHub).
 
 ### Macromolecules, names, older notations and files
 
-These matter less for Chemlean's core, so they are covered in
+These matter less for Totum's core, so they are covered in
 [other-notations.md](other-notations.md). In short:
 
 - HELM and BigSMILES show that above about 100 atoms, practice moves from atoms to monomers
@@ -318,7 +318,7 @@ these. TUCAN is the opposite design choice: it serialises only element, connecti
 explicit hydrogens, with no bond orders, so that it works for any element ([TUCAN][tucangh];
 [Brammer 2022][tucan]).
 
-## What Chemlean should take
+## What Totum should take
 
 Syntax sketches in [design-proposal.md](design-proposal.md) are proposals, not features.
 
@@ -384,7 +384,7 @@ identity, as molfile stereo does ([#135][in135]).
 - **What identity do polymers, mixtures and crystals have?** For polymers it is ensembles. For
   crystals it is isometry classes, which Widdowson and Kurlin show cannot be decided from unit
   cells ([2024][pdd2]). Neither is a graph question.
-- **Should Chemlean emit identifiers others trust** (canonical SMILES, InChI), or only check?
+- **Should Totum emit identifiers others trust** (canonical SMILES, InChI), or only check?
 
 ## Sources
 

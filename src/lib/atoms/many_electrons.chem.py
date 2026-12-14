@@ -17,7 +17,7 @@ are slow, which is wrong by more than 1% from about 30 protons on.
 from math import factorial as _factorial
 from math import isqrt as _isqrt
 
-from chemlean import *
+from totum import *
 
 _angular = use("angular_momentum")
 _isotopes = use("isotopes")

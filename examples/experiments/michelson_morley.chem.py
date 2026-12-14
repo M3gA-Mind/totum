@@ -11,7 +11,7 @@ marks of a turn. That is done in a world with an ether and in one where relativi
 readings that each would give then go through the same analysis as the real ones.
 """
 
-from chemlean import *
+from totum import *
 
 constants = use("constants")
 orbits = use("orbits")

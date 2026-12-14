@@ -23,7 +23,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 ## How to check
 
 ```sh
-uv run chemlean src/lib/fields
+uv run totum src/lib/fields
 ```
 
 Library programs print nothing and have no `@main`. They are used by other programs with

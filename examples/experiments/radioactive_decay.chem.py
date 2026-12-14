@@ -1,6 +1,6 @@
 """Radioactive decay: every nucleus decides alone, and together they keep time."""
 
-from chemlean import *
+from totum import *
 
 decay = use("decay")
 isotope = use("isotopes").isotope

@@ -4,7 +4,7 @@
 `x`. `log(x)` is the natural log, and it is made only where the proof shows that `x` is above zero.
 
 ```python
-from chemlean import *
+from totum import *
 
 x, y = unknown("x"), unknown("y")
 
@@ -61,7 +61,7 @@ section says.
 ## Names that the claim does not have
 
 ```python
-from chemlean import *
+from totum import *
 
 x, y, k, t = unknown("x"), unknown("y"), unknown("k"), unknown("t")
 
@@ -118,7 +118,7 @@ logs, `log(k) == log(x) + log(a) - log(y)` from `k * y == x * a`.
 number. `exact_log(2)` is the log itself, with no digits, as a name that a proof can use.
 
 ```python
-from chemlean import *
+from totum import *
 
 k, n, x = unknown("k"), unknown("n"), unknown("x")
 
@@ -172,12 +172,12 @@ All four pass.
 The second checker has nothing new for it. The file has the atom `{"log": [["2", []]]}`, the log of the
 polynomial 2, and the step `exists` with the step that 2 is above zero. It is the name that `log` already
 made of a formula that comes to a number, such as `log(x - x + 2)`. See
-[ADR 56](../adr/0056-a-word-for-the-exact-log-of-a-number.md).
+[ADR 58](../adr/0058-a-word-for-the-exact-log-of-a-number.md).
 
 ## Opposite powers
 
 ```python
-from chemlean import *
+from totum import *
 
 x = unknown("x")
 
@@ -203,7 +203,7 @@ In a motion, `change(exp(u), rates)` is `exp(u)` times the change of `u`, and `c
 change of `u` divided by `u`. The second needs `u > 0`, as the division does.
 
 ```python
-from chemlean import *
+from totum import *
 
 p = unknown("p")
 

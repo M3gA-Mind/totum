@@ -6,7 +6,7 @@
 ## Context
 
 The three-body research needs whole numbers: separation of Diophantine terms, floored updates, and
-questions about rational starts. Chemlean had none. Every unknown is a real number, so `n > 0` gave
+questions about rational starts. Totum had none. Every unknown is a real number, so `n > 0` gave
 nothing more, and `floor` had no meaning. `math.gcd` and `%` work in a Python program, but nothing of
 them reaches a proof.
 

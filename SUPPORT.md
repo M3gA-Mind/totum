@@ -4,7 +4,7 @@
 
 | Need | Where |
 | --- | --- |
-| Usage question or design discussion | [GitHub Discussions](https://github.com/tinyhumansai/chemlean/discussions), or [Discord](https://discord.tinyhumans.ai/) for a quick chat |
+| Usage question or design discussion | [GitHub Discussions](https://github.com/tinyhumansai/totum/discussions), or [Discord](https://discord.tinyhumans.ai/) for a quick chat |
 | Reproducible bug | GitHub Issues — use the Bug Report template |
 | Feature or API proposal | GitHub Issues — use the Feature Request template |
 | Suspected vulnerability | [SECURITY.md](SECURITY.md) — never a public issue |

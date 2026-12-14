@@ -15,7 +15,7 @@ A changing wave cannot be treated as a changing ordinary name with a value suppl
 angle be left behind when the parameter is replaced. The value `F(end) - F(start)` must use `sin(end)`
 and `cos(end)` semantically.
 
-The design read for this change was the local `CHEMLEAN-WAVE-INTEGRAL-DESIGN.md`, together with the
+The design read for this change was the local `TOTUM-WAVE-INTEGRAL-DESIGN.md`, together with the
 A06/A15 implementation, its certificate checker, and ADRs 33 and 34. No outside paper was read, and no
 floating-point computation is used.
 

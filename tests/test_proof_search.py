@@ -10,12 +10,12 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, certificates, given, prover, quantity, show, unknown
-from chemlean.checker import check
-from chemlean.evidence import gather
-from chemlean.polynomials import Polynomial, solve_nonnegative
-from chemlean.prover import nothing_given
-from chemlean.witness import Book
+from totum import ChemError, certificates, given, prover, quantity, show, unknown
+from totum.checker import check
+from totum.evidence import gather
+from totum.polynomials import Polynomial, solve_nonnegative
+from totum.prover import nothing_given
+from totum.witness import Book
 
 
 @pytest.fixture(autouse=True)
@@ -26,7 +26,7 @@ def _inside_a_claim(request: pytest.FixtureRequest) -> Iterator[None]:
 
 
 HEAD = """
-from chemlean import *
+from totum import *
 x, y, z = unknown("x"), unknown("y"), unknown("z")
 a, b, c, d = unknown("a"), unknown("b"), unknown("c"), unknown("d")
 v, w = unknown("v", "m/s"), unknown("w", "m/s")

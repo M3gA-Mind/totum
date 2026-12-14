@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-import chemlean
-from chemlean.checker import check, run
-from chemlean.cli import main
+import totum
+from totum.checker import check, run
+from totum.cli import main
 
 DOCS = Path(__file__).parent.parent / "docs"
 README = (DOCS.parent / "README.md").read_text(encoding="utf-8")
@@ -25,7 +25,7 @@ def test_every_word_of_the_language_is_in_the_reference() -> None:
     reference = (DOCS / "specs/language.md").read_text(encoding="utf-8")
     code = " ".join(re.findall(r"`[^`\n]+`", reference))
     # The elements are named by their symbols. Names of classes are what the words give back.
-    words = [word for word in chemlean.__all__ if word[0].islower()]
+    words = [word for word in totum.__all__ if word[0].islower()]
     assert not [word for word in words if not re.search(rf"\b{word}\b", code)]
 
 
@@ -35,8 +35,8 @@ def test_every_kind_of_value_is_in_its_reference() -> None:
     # A word such as `given` is a class too, and the reference of the language has the words.
     kinds = [
         name
-        for name in chemlean.__all__
-        if name[0].isupper() and isinstance(getattr(chemlean, name), type)
+        for name in totum.__all__
+        if name[0].isupper() and isinstance(getattr(totum, name), type)
     ]
     assert len(kinds) > 20
     assert not [kind for kind in kinds if not re.search(rf"\b{kind}\b", code)]
@@ -168,7 +168,7 @@ def test_the_programs_that_specify_values_and_the_command_pass(page: str, progra
 
 
 # The programs behind what `docs/specs/command.md` shows the command printing.
-BURN = """from chemlean import *
+BURN = """from totum import *
 
 burn = balance(methane + oxygen >> carbon_dioxide + water)
 
@@ -184,14 +184,14 @@ def nothing_is_lost():
 def burn_methane():
     print(burn)
 """
-WRONG = """from chemlean import *
+WRONG = """from totum import *
 
 assert mass(water) == 18
 assert charge(water) == 1, "water has no charge"
 heavy = mass(watr)
 assert mass(methane) > mass(water)
 """
-RESTS = """from chemlean import *
+RESTS = """from totum import *
 
 electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
 x = unknown("x")
@@ -204,7 +204,7 @@ def a_number_above_one_is_below_its_square():
     with given(x > 1):
         return show(x**2 > x)
 """
-PLAN = """from chemlean import *
+PLAN = """from totum import *
 
 known = [methane, ethane, propane, butane]
 
@@ -215,7 +215,7 @@ def carbon_holds_few_hydrogens():
     seen = all(count(H, m) <= 2 * count(C, m) + 2 for m in known)
     return seen and sorry("one more carbon makes room for at most two more hydrogens")
 """
-FALL = """from chemlean import *
+FALL = """from totum import *
 
 
 def let_it_fall(height):
@@ -234,7 +234,7 @@ def fall_time(height):
     \"\"\"Without air, the time to fall grows as the square root of the height.\"\"\"
     return sqrt(2 * height / quantity("9.8 m s^-2"))
 """
-SEARCH = """from chemlean import *
+SEARCH = """from totum import *
 
 
 @question(holds=["hydrogen <= 4 * carbon"], fails=["hydrogen >= 2 * carbon"])

@@ -202,7 +202,7 @@ In SMILES a `.` means "not bonded here", not "separate molecules". Ring-closure 
 across a dot, as in `C1.C1` for ethane ([§3.7.1][osmi]). `[Na+].[Cl-]` is a common way to write
 a salt as one "structure". InChI writes disconnected components as one identifier ([Heller
 2015][heller]). The IUPAC Mixture InChI project is listed as a separate effort ([IUPAC digital
-standards][iupacds]; not reviewed here). Chemlean already separates a species from a mixture
+standards][iupacds]; not reviewed here). Totum already separates a species from a mixture
 (`molecule(...)` against `+`), and that is stricter than SMILES. **Lesson.** Keep that
 distinction. A salt is a mixture of ions with a stated ratio, or a lattice. It is not a
 disconnected molecule.
@@ -216,7 +216,7 @@ MolADT keeps coordinates as an optional layer over constitution ([MolADT][moladt
 separation has been the consensus since Dietz split constitution, configuration and
 conformation.
 
-Coordinates in every format surveyed are floating-point decimals. Chemlean can read them as
+Coordinates in every format surveyed are floating-point decimals. Totum can read them as
 exact decimals, and then the chirality of four positions is the sign of a 3x3 determinant of
 rationals. That sign is computed exactly, with no tolerance (our own observation, not from a
 source). Distances and angles need square roots and so carry error bounds under
@@ -233,7 +233,7 @@ entries in 17 minutes and matched over 400,000. They found thousands of unlisted
 over 1,000 duplicates in the GNoME set of AI-predicted crystals ([Widdowson 2024][pdd]). By
 their count, about a third of the ICSD consists of near-duplicates ([Widdowson, SIAM][pdds]).
 **Lesson.** A crystal is not a molecule with more atoms. It needs its own type, and its
-equality is geometric (isometry) with tolerances, so under Chemlean's rules the answer may be
+equality is geometric (isometry) with tolerances, so under Totum's rules the answer may be
 "undecided".
 
 ## Polymers and other ensembles

@@ -1,6 +1,6 @@
 """Electric charges at rest. Places are written as (x, y, z)."""
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _k, _eps = _constants.coulomb, _constants.vacuum_permittivity

@@ -3,7 +3,7 @@
 Languages for describing how to make something, and for running that description on a
 machine. Lee Cronin's Chemputer and χDL (XDL) are the centre of the story, so they get their
 own page, [`xdl-and-chemputation.md`](xdl-and-chemputation.md). What a compiler can check
-before a synthesis runs, and how Chemlean could print procedures for other systems, is in
+before a synthesis runs, and how Totum could print procedures for other systems, is in
 [`static-checks.md`](static-checks.md).
 
 ## Summary
@@ -40,10 +40,10 @@ before a synthesis runs, and how Chemlean could print procedures for other syste
   ASKCOS, Synthia) propose routes; reading tools (SynthReader, paragraph2actions) and LLM
   agents (CLAIRify, Coscientist, ChemCrow, ACRA) write procedures. All of them depend on a
   verifier downstream, and the best published verifiers still miss steps.
-- **For Chemlean:** keep the procedure that gets checked finite and bounded, and use
+- **For Totum:** keep the procedure that gets checked finite and bounded, and use
   Python only to generate it; check amounts, mass balance, capacity and paths exactly or
   with bounds; and treat XDL, Opentrons, PyLabRobot, ORD and plain prose as printers, not
-  dependencies. Details in [What Chemlean should take](#what-chemlean-should-take).
+  dependencies. Details in [What Totum should take](#what-totum-should-take).
 
 ## The systems compared
 
@@ -115,7 +115,7 @@ The full account, with code, the theory papers, reproduction, Chemify and critic
 
 ## Protocol languages from biology and cloud labs
 
-These came first and solved the same problem for plates and pipettes. Chemlean should learn
+These came first and solved the same problem for plates and pipettes. Totum should learn
 from them even though biology is outside its library
 ([ADR 3](../../adr/0003-describe-the-physical-world.md)).
 
@@ -127,7 +127,7 @@ written; an intern who had never done plant work ran the most complex, a week-lo
 protocol, from the BioCoder output "as her only reference", with a result judged comparable
 to earlier interns ([Ananthanarayanan and Thies](https://doi.org/10.1186/1754-1611-4-13)).
 Automation was not demonstrated. **Lesson:** embed, borrow the host language's control flow,
-and print the result for people. Chemlean already embeds in Python for the same reasons
+and print the result for people. Totum already embeds in Python for the same reasons
 ([ADR 2](../../adr/0002-embed-the-language-in-python.md)).
 
 ### Autoprotocol (Transcriptic, then Strateos)
@@ -204,7 +204,7 @@ plan; the ontology machinery is a heavy price for it.
   properties, described in an XML Feature Definition Language, over gRPC
   ([SiLA](https://sila-standard.com/standards/)). ChemOS 2.0 uses it for every device
   ([Sim et al. 2024](https://doi.org/10.1016/j.matt.2024.04.022)). It is below the level
-  Chemlean works at; a backend would target a protocol language, which targets SiLA.
+  Totum works at; a backend would target a protocol language, which targets SiLA.
 - **AnIML** is an XML format for analytical data developed under ASTM E13.15; SiLA
   recommends it for results ([SiLA FAQ](https://sila-standard.com/faq/)). Its formal
   standard status was not verified.
@@ -214,7 +214,7 @@ plan; the ontology machinery is a heavy price for it.
   for example, an amount for every input and warn on percentages written as fractions
   ([Kearnes et al. 2021](https://doi.org/10.1021/jacs.1c09820);
   [schema docs](https://docs.open-reaction-database.org/en/latest/schema.html)). It is the
-  natural archive for a Chemlean procedure's results.
+  natural archive for a Totum procedure's results.
 - **UDM** (Pistoia Alliance), version 6.0 of 2020, MIT since 2021: a reaction-data exchange
   format with QUDT units and Allotrope vocabularies
   ([Pistoia](https://pistoiaalliance.org/project/unified-data-model/)). Industry exchange,
@@ -247,7 +247,7 @@ writes plans as Python generators run by a `RunEngine` that emits schema-describ
 the format PRISM targets ([Hsu et al. 2026](https://doi.org/10.1039/d6dd00004e)). These
 solve scheduling, device control and data capture. None checks the chemistry. **Lesson:**
 Bluesky's split between a plan (a generator of messages) and the engine that runs it is a
-clean model for a Chemlean procedure: a value that can be inspected and checked before any
+clean model for a Totum procedure: a value that can be inspected and checked before any
 engine sees it.
 
 ## Retrosynthesis planners as compilers
@@ -278,7 +278,7 @@ scheduled precursors; of the routes tried in the lab, some worked and others fai
 a lack of reproducibility, low technical standards, or incorrect AI suggestions"
 ([SAB-40/WP.4](https://www.opcw.org/sites/default/files/documents/2025/12/sab-40-wp04%28e%29.pdf)).
 That is a fair summary of planner reliability in general. Predicting which reactions happen
-is out of scope for Chemlean ([ROADMAP](../../../ROADMAP.md)), so planners are inputs to
+is out of scope for Totum ([ROADMAP](../../../ROADMAP.md)), so planners are inputs to
 check, not features to build.
 
 ## LLM agents that write lab procedures
@@ -296,9 +296,9 @@ CLAIRify's own description of its verifier is the key line: it "works as a synta
 and static analyzer", and "semantic understanding is beyond the ability of a rule-based
 system". The trend from 2023 to 2026 is more checking stages, each catching what the last
 missed. **Lesson:** the agent is only as safe as the checker behind it, so the checker is
-the product. That is exactly Chemlean's position.
+the product. That is exactly Totum's position.
 
-## What Chemlean should take
+## What Totum should take
 
 Each item points to its evidence. Syntax is a proposal, not a feature; see
 [`static-checks.md`](static-checks.md) for a fuller sketch.
@@ -315,23 +315,23 @@ Each item points to its evidence. Syntax is a proposal, not a feature; see
 3. **Check what is decidable, exactly or with bounds.** Units, element balance, amounts from
    equivalents, mass balance across the whole procedure, liquid available, vessel capacity,
    device ranges, transfer paths. Evidence: every surveyed system does a subset, as floats,
-   often as warnings. Chemlean's exact numbers and error bounds
+   often as warnings. Totum's exact numbers and error bounds
    ([ADR 4](../../adr/0004-bound-the-error-of-inexact-numbers.md)) are a real advantage
    here, because a capacity check near the limit should refuse to answer rather than round.
 4. **State the volume rule.** Mixing volumes are not additive. A capacity check must either
    assume a conservative bound or use a stated `@law` with its range. No surveyed system says
    which it does.
 5. **Make mass balance a checked theorem, not an axiom.** The PNAS 2026 machine takes
-   conservation of matter as an axiom. Chemlean already checks it for reactions
+   conservation of matter as an axiom. Totum already checks it for reactions
    (`conserved`); extending it to inputs, products and waste of a procedure is the natural
    next step.
-6. **Print to other systems; depend on none.** XDL (values are unit strings, which Chemlean
+6. **Print to other systems; depend on none.** XDL (values are unit strings, which Totum
    can write exactly), Opentrons and PyLabRobot (Python source), ORD (Protocol Buffers text
    format), and plain readable prose. Evidence: BioCoder's printed English was usable by a novice;
    Autoprotocol died with its lab. The XDL library is AGPL-3.0 and could not be a
    dependency anyway.
 7. **Record what happened.** Bluesky's documents and LabOP's execution records show the
-   value of keeping a trace next to the plan. A Chemlean procedure that ran should produce an
+   value of keeping a trace next to the plan. A Totum procedure that ran should produce an
    ORD record.
 8. **Put screening at the boundary.** Screening a target against controlled-substance lists
    belongs where a procedure is emitted for a machine, as a replaceable component, not in the
@@ -341,11 +341,11 @@ Each item points to its evidence. Syntax is a proposal, not a feature; see
 What not to copy:
 
 - **XML as the source language.** XDL needed ChemIDE so chemists did not have to write it.
-  Chemlean's variables-not-strings design ([ADR 5](../../adr/0005-build-chemistry-from-variables.md))
+  Totum's variables-not-strings design ([ADR 5](../../adr/0005-build-chemistry-from-variables.md))
   is the better starting point.
 - **Floats for amounts.** XDL, Opentrons and PyLabRobot all use them.
 - **Warnings for physical violations.** An overfilled flask is an error.
-- **Universality claims.** Chemlean's library already says where each law holds; a
+- **Universality claims.** Totum's library already says where each law holds; a
   procedure layer should say what it has checked and nothing more.
 
 Conflicts with current rules: a procedure and hardware layer is not a law, so it fits
@@ -360,7 +360,7 @@ would.
   program with a row on the map? Neither fits the current rules cleanly.
 - **How should mixing volumes be bounded?** A conservative rule is easy but may reject real
   procedures; a law of mixing needs data most solvents lack.
-- **Can a procedure be checked against a reaction?** Chemlean can check that a reaction
+- **Can a procedure be checked against a reaction?** Totum can check that a reaction
   balances, and could check that a procedure's inputs and outputs balance. Linking the two,
   showing that the procedure carries out that reaction, needs a model of what happens in the
   flask, which nobody has.

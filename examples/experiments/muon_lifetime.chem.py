@@ -6,7 +6,7 @@ up, and about 412 at sea level. The numbers are as given in Wikipedia, "Experime
 of time dilation".
 """
 
-from chemlean import *
+from totum import *
 
 decay = use("decay")
 muon = use("particles").muon

@@ -6,7 +6,7 @@ Swapping two fermions (spin 1/2, 3/2, ...) flips the sign of their state. Swappi
 
 from math import comb as _comb
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _k = _constants.boltzmann

@@ -46,7 +46,7 @@ function Bar({ path }: { path: string }) {
           className="flex items-center gap-2 text-xl font-bold tracking-tight"
         >
           <Logo className="h-[1.6rem] text-violet" />
-          Chemlean
+          Totum
         </a>
         <nav
           aria-label="Main"
@@ -144,7 +144,7 @@ export function Layout({
             <SiteLinks path={path} />
           </nav>
           <p className="mx-auto max-w-6xl px-5 pb-10 text-sm text-muted-foreground sm:px-8">
-            Chemlean is made by{" "}
+            Totum is made by{" "}
             <a className="link" href="https://github.com/tinyhumansai">
               TinyHumans
             </a>{" "}
