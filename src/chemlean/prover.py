@@ -62,6 +62,8 @@ class _Name:
     """For one over a polynomial that is above zero. Only a search uses these, and no formula."""
     squared: Polynomial | None = None
     """What that polynomial is the square of, if it is only above zero for being one."""
+    integral: "_Integral | None" = None
+    """For a definite integral: its integrand, antiderivative, rates, parameter, and ends."""
 
 
 _names: list[_Name] = []
@@ -416,6 +418,9 @@ class Unknown(OwnArithmetic):
                 root = Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension)
                 rate = square.change(rates)
                 rate = rate / (2 * root) if rate.top else None
+            elif name.integral is not None:
+                value = Unknown(name.integral.value, {}, name.dimension)
+                rate = value.change(rates)
             if rate is not None:
                 total = total + self._partly(name) * rate
         return total
@@ -476,16 +481,38 @@ class Unknown(OwnArithmetic):
 # --- Small helpers for polynomials of names. ---
 
 
+@dataclass(eq=False)
+class _Integral:
+    """A definite integral formed from an exhibited antiderivative, on its own rates.
+
+    `of` is the integrand, which is how fast `antiderivative` changes along `rates`. The parameter
+    `by` changes at the rate 1. `at_from` and `at_to` hold only the value of `by` at the two ends;
+    every other name in the antiderivative is fixed along the integral. `value` is the
+    antiderivative at the end, less it at the start.
+    """
+
+    of: Polynomial
+    antiderivative: Polynomial
+    rates: dict[int, Unknown]
+    by: _Name
+    at_from: dict[int, Unknown]
+    at_to: dict[int, Unknown]
+    value: Polynomial
+
+
 def _named(
     text: str,
     dimension: Dimension,
     above: Fraction | None = None,
     square: Polynomial | None = None,
     inverse: Polynomial | None = None,
+    integral: _Integral | None = None,
 ) -> _Name:
     """A name with a number that no other has, whichever thread asks."""
     with _new_names:
-        name = _Name(len(_names), text, dimension, above, square, inverse=inverse)
+        name = _Name(
+            len(_names), text, dimension, above, square, inverse=inverse, integral=integral
+        )
         _names.append(name)
         return name
 
@@ -518,14 +545,18 @@ def _names_in(*polynomials: Polynomial) -> list[_Name]:
 
 
 def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
-    """Every name in them, with those that a root hides."""
+    """Every name in them, with those that a root hides, and those in an integral's value."""
     found: dict[int, _Name] = {}
     waiting = list(polynomials)
     while waiting:
         for name in _names_in(waiting.pop()):
             if name.number not in found:
                 found[name.number] = name
-                waiting += [a for a in (name.square, name.inverse) if a is not None]
+                if name.integral is not None:
+                    # Only the value is a formula in the state; the rest is how it was checked.
+                    waiting.append(name.integral.value)
+                else:
+                    waiting += [a for a in (name.square, name.inverse) if a is not None]
     return list(found.values())
 
 
@@ -782,6 +813,11 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             same = add(_multiply(alone, name.inverse), constant(1), -1)
             facts.append(_Fact(same, False, FromName(name, "one")))
             facts.append(_Fact(add({}, same, -1), False, FromName(name, "one turned")))
+        elif name.integral is not None:
+            # The fundamental theorem makes the integral its antiderivative at the ends.
+            gap = add(alone, name.integral.value, -1)
+            facts.append(_Fact(gap, False, FromName(name, "integral")))
+            facts.append(_Fact(add({}, gap, -1), False, FromName(name, "integral turned")))
         elif name.above is not None and name.number not in _now.moving:
             over_bound = add(alone, constant(name.above), -1)
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))
@@ -1486,7 +1522,10 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
             for x, n in monomial:
                 square = _names[x].square
                 inverse = _names[x].inverse
-                if inverse is not None:
+                integral = _names[x].integral
+                if integral is not None:
+                    one = of(integral.value)
+                elif inverse is not None:
                     one = 1 / of(inverse)
                 else:
                     one = Quantity(case[x]) if square is None else sqrt(of(square))
@@ -1530,7 +1569,7 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
         for name in _all_names_in(
             *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below)))
         )
-        if name.square is None and name.inverse is None
+        if name.square is None and name.inverse is None and name.integral is None
     ]
     chance = random.Random(0)
 
@@ -1932,7 +1971,11 @@ def _said_of_fixed(names: Iterable[_Name]) -> list[str]:
 def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
     """Every unknown in some formulas, also inside a root or below a line."""
     parts = (part for one in formulas for part in (one.top, *(key.base for key in one.below)))
-    return [one for one in _all_names_in(*parts) if one.square is None and one.inverse is None]
+    return [
+        one
+        for one in _all_names_in(*parts)
+        if one.square is None and one.inverse is None and one.integral is None
+    ]
 
 
 def change(formula: object, rates: object) -> Unknown:
@@ -1945,6 +1988,133 @@ def change(formula: object, rates: object) -> Unknown:
     if value is None:
         raise ChemError(f"change takes a formula, not {formula!r}")
     return value.change(_rates(rates))
+
+
+def _is_plain(formula: Unknown) -> bool:
+    """Whether it is a polynomial in unknowns, with no root, inverse, or integral in it."""
+    if formula.below:
+        return False
+    return all(
+        name.square is None and name.inverse is None and name.integral is None
+        for name in _all_names_in(formula.top)
+    )
+
+
+def _is_rate_one(rate: Unknown) -> bool:
+    """Whether a formula is exactly the number 1."""
+    return not rate.below and rate.top == {ONE: Fraction(1)}
+
+
+_integrals: dict[tuple[object, ...], _Name] = {}
+
+
+def integral(
+    antiderivative: object,
+    rates: object,
+    by: object,
+    start: object,
+    end: object,
+) -> Unknown:
+    """A definite integral: how fast `antiderivative` changes as `by` runs from `start` to `end`.
+
+    This is the fundamental theorem of calculus, part 2:
+
+        integral_a^b F' du = F(b) - F(a).
+
+    `by` is the parameter and changes at the rate 1. The antiderivative may depend only on `by` and
+    on names that do not change along the integral. Every other name is held fixed, so there is no
+    path to choose. The value is `F(end) - F(start)`, with those fixed names left as they are.
+
+    An integral is only accepted for polynomials in unknowns, on rates that are polynomials, and at
+    ends that are polynomials. Roots and fractions would need a proof that they are continuous on
+    the whole interval, which the language cannot state. A name that changes along the integral may
+    not be in the antiderivative: its path would change the value. A name fixed along the integral
+    may move in the surrounding motion, and then the integral moves with it, at the rate of the
+    value. An integral can be compared with other formulas, and the fundamental theorem gives its
+    value wherever it is used. It cannot yet be put in for another name, or used by another theorem.
+    """
+    formula = _formula(antiderivative)
+    parameter = _formula(by)
+    first = _formula(start)
+    last = _formula(end)
+    if formula is None or parameter is None or first is None or last is None:
+        raise ChemError("integral takes formulas for the antiderivative, parameter, and ends")
+    name = _alone(parameter)
+    if (
+        name is None
+        or name.square is not None
+        or name.inverse is not None
+        or name.integral is not None
+    ):
+        raise ChemError(f"the integral is over one unknown, such as u, and not {parameter}")
+    if not _is_plain(formula):
+        raise ChemError(
+            "the antiderivative has to be a polynomial in unknowns, with no root, fraction, "
+            "or integral"
+        )
+    if not _is_plain(first) or not _is_plain(last):
+        raise ChemError("the start and end of an integral have to be polynomials in unknowns")
+    changing = _rates(rates)
+    for atom in changing:
+        one = _names[atom]
+        if one.square is not None or one.inverse is not None or one.integral is not None:
+            raise ChemError(
+                "a rate in an integral is for an unknown, not a root, fraction, or integral"
+            )
+    if name.number not in changing or not _is_rate_one(changing[name.number]):
+        raise ChemError(f"the parameter {name.text} has to change at the rate 1")
+    for rate in changing.values():
+        if not _is_plain(rate):
+            raise ChemError("a rate in an integral has to be a polynomial in unknowns")
+    if first.dimension != name.dimension or last.dimension != name.dimension:
+        raise ChemError(f"the ends of the integral have another unit than {name.text}")
+    # A name that changes along the integral would make the value depend on its path.
+    for inner in _all_names_in(formula.top):
+        if inner.number != name.number and inner.number in changing and changing[inner.number].top:
+            raise ChemError(
+                f"the antiderivative may depend only on {name.text} and names fixed along the "
+                f"integral, not {inner.text}"
+            )
+    # The ends of the parameter are fixed along the integral, and may not be the parameter itself.
+    for value, word in ((first, "start"), (last, "end")):
+        for inner in _all_names_in(value.top):
+            if inner.number in changing and changing[inner.number].top:
+                raise ChemError(
+                    f"the {word} of an integral has to be a value that does not change, "
+                    f"not {inner.text}"
+                )
+    from_end = {name.number: first}
+    to_end = {name.number: last}
+    integrand = formula.change(changing)
+    if not _is_plain(integrand):
+        raise ChemError("the integrand is not a polynomial in unknowns")
+    value = _replaced(formula, to_end) - _replaced(formula, from_end)
+    if not _is_plain(value):
+        raise ChemError("the value of the integral is not a polynomial in unknowns")
+    key = (
+        _key(formula.top),
+        _key(integrand.top),
+        tuple(sorted((atom, _key(rate.top)) for atom, rate in changing.items())),
+        name.number,
+        _key(first.top),
+        _key(last.top),
+    )
+    if key not in _integrals:
+        _integrals[key] = _named(
+            f"integral of {_text(integrand.top)} by {name.text}",
+            formula.dimension,
+            integral=_Integral(
+                of=integrand.top,
+                antiderivative=formula.top,
+                rates=changing,
+                by=name,
+                at_from=from_end,
+                at_to=to_end,
+                value=value.top,
+            ),
+        )
+    found = _integrals[key]
+    return Unknown({((found.number, 1),): Fraction(1)}, {}, formula.dimension)
 
 
 @dataclass(frozen=True, eq=False)
@@ -3548,6 +3718,11 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
     """
     if not _mentions(formula, by):
         return formula
+    if any(
+        name.integral is not None
+        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
+    ):
+        raise ChemError("an integral cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
     for under, top in formula.pieces.items():

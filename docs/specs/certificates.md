@@ -50,6 +50,7 @@ builds only on those before it.
 | `{"name": "x"}`, `{"name": "w", "above": "0"}` | an unknown number, perhaps above a bound |
 | `{"root": P}` | the square root of the polynomial P |
 | `{"inverse": P}` | one over P |
+| `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
 
 A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2", [[0, 2], [1, 1]]]]` is
 `-(1/2) x^2 y`. A claim is `[">", P]`, which says that P is above zero. The others are `>=`, `==`, and `!=`.
@@ -71,6 +72,19 @@ number.
 | `square`, fact | that the square of what is not zero is above it |
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
+| `integral`, atom | that the integral is its antiderivative at the end, less at the start |
+
+**A definite integral.** An integral atom is not an axiom. Its declaration carries the exhibited
+antiderivative, the parameter, and the rate of every name that changes. The integral is over the parameter
+alone. The checker asks that the parameter changes at the rate 1, that the rates and ends are polynomials in
+unknowns, that the rate of the antiderivative along the rates is the integrand `of`, and that every name in
+the antiderivative is the parameter or a name that does not change along the integral. The only ends in the
+atom are the parameter's, and they are values of names that do not change. The checker computes the
+antiderivative at the end, less at the start, and the `integral` step puts that value in for the atom. The
+value is a formula in the state; it moves with any name in that formula that moves in the surrounding
+motion. There is no unverified path: every name in the antiderivative except the parameter is held fixed.
+See [definite integrals](integrals.md). An integral cannot be put in for another atom or used by another
+theorem yet.
 
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
