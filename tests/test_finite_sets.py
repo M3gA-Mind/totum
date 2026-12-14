@@ -606,3 +606,30 @@ def test_the_programs_that_specify_finite_sets_pass() -> None:
         for one in result.theorems:
             assert book.add(one)
         assert not certificates.check(json.loads(json.dumps(book.data()))).problems
+
+
+def test_the_product_of_gaps_is_not_built_for_a_least_of_many_members(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Above the member limit the product is skipped before it is built, not only left out."""
+    from chemlean import prover
+
+    names = [f"v{n}" for n in range(prover._ATTAINED + 6)]
+    sizes: list[int] = []
+    original = prover._multiply
+
+    def counting(left: Any, right: Any) -> Any:
+        made = original(left, right)
+        sizes.append(len(made))
+        return made
+
+    monkeypatch.setattr(prover, "_multiply", counting)
+    result = program(f"""
+        @theorem
+        def it():
+            {", ".join(names)} = (unknown(n) for n in {names!r})
+            return show(least({", ".join(names)}) <= {names[0]})
+        """)
+    assert result.ok
+    # The product of all the gaps would have 2 ** len(names) terms.
+    assert max(sizes, default=0) < 2 ** len(names)
