@@ -33,6 +33,16 @@ def _mine(word: str, value: object) -> Unknown:
     return found
 
 
+def _given(claim: object, word: str, why: str) -> None:
+    """Ask that the claim follows from what the theorem is given, or refuse, and say why."""
+    try:
+        shown = bool(claim)
+    except ChemError:
+        shown = False
+    if not shown:
+        raise ChemError(f"{word} has to be given, as {why}")
+
+
 def _example(example: Sequence[object], starts: Sequence[tuple[Unknown, Unknown]]) -> list[object]:
     """The example of the caller, and the numbers of the state at the start, for what this made.
 
@@ -93,6 +103,7 @@ def geometric_sum(
     meets the claims is looked for, which is found for most facts that are given.
     """
     r, a = _mine("ratio", ratio), _mine("first", first)
+    _given(r < 1, f"'{r} < 1'", "without it the bound `first / (1 - ratio)` has no meaning")
     total, term = unknown("geometric_sum_so_far"), unknown("geometric_next_term")
     return _repeats(
         sys._getframe(1).f_code,
@@ -162,6 +173,7 @@ def power_series_tail(
     d, w, t = unknown("series_tail"), unknown("series_tail_bound"), unknown("series_term_bound")
     g, p, z = unknown("series_majorant"), unknown("series_power_size"), unknown("series_power")
     zero = _mine("zero", 0)
+    _given(q * s < 1, f"'{q * s} < 1'", "the sum of the sizes of the terms needs it to be below 1")
     for word, value in (
         ("point", x),
         ("size", s),
