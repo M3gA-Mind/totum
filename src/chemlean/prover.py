@@ -733,6 +733,24 @@ class FromName:
 
 
 @dataclass(frozen=True, eq=False)
+class FromLaw:
+    """A fact from a law of e and log, for which the checker has a step of its own.
+
+    `says` is "exp add" for `e^(a + b) = e^a e^b`, with the names `(e^(a + b), e^a, e^b)`;
+    "exp log" for `e^(log x) = x`, with `(e^(log x), log x)`; "log exp" for `log(e^x) = x`, with
+    `(log(e^x), e^x)`; and "exp mono" or "log mono" for a power or number above (or not below)
+    another, with `(high, low)`. The first three are written as two facts, and the second is
+    "turned", for minus the first. `fact` is, for the last two, the given fact that the power or
+    the number of the first is above that of the second.
+    """
+
+    says: str
+    names: tuple[_Name, ...]
+    turned: bool = False
+    fact: "_Fact | None" = None
+
+
+@dataclass(frozen=True, eq=False)
 class Sum:
     """The goal is the sum of these parts. With `against`, they add up to 0 > 0 instead.
 
@@ -759,7 +777,7 @@ class ByRoot:
 
 
 PolynomialProof = Sum | ByRoot
-_Why = FromClaim | FromName | Sum | None
+_Why = FromClaim | FromName | FromLaw | Sum | None
 
 
 @dataclass(frozen=True, eq=False)
@@ -885,7 +903,9 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
     facts = []
     for claim in _now.given:
         facts += claim.facts(split)
-    for name in _all_names_in(*about, *(fact.of for fact in facts)):
+    given_facts = facts[:]
+    names = _all_names_in(*about, *(fact.of for fact in facts))
+    for name in names:
         alone: Polynomial = {((name.number, 1),): Fraction(1)}
         if name.square is not None:
             facts.append(_Fact(alone, False, FromName(name, "sign")))
@@ -913,7 +933,52 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))
             if name.above > 0:
                 facts.append(_Fact(alone, True, FromName(name, "sign")))
-    return facts
+    return facts + _laws_of_e_and_log(names, given_facts)
+
+
+def _one(name: _Name) -> Polynomial:
+    return {((name.number, 1),): Fraction(1)}
+
+
+def _laws_of_e_and_log(names: Sequence[_Name], given: Sequence[_Fact]) -> list[_Fact]:
+    """What the laws of e and log say of the names that are here, and of what is given.
+
+    Each names the step of the checker that shows it, and the checker does not take it from here.
+    """
+    exps = [name for name in names if name.exp is not None]
+    logs = [name for name in names if name.log is not None]
+    found: list[_Fact] = []
+
+    def equal(gap: Polynomial, says: str, *of: _Name) -> None:
+        found.append(_Fact(gap, False, FromLaw(says, of)))
+        found.append(_Fact(add({}, gap, -1), False, FromLaw(says, of, True)))
+
+    for first, second in itertools.combinations_with_replacement(exps, 2):
+        both = add(first.exp or {}, second.exp or {})
+        for whole in exps:
+            if whole.exp == both:
+                gap = add(_one(whole), _multiply(_one(first), _one(second)), -1)
+                found += [_Fact(gap, False, FromLaw("exp add", (whole, first, second)))]
+                found += [
+                    _Fact(add({}, gap, -1), False, FromLaw("exp add", (whole, first, second), True))
+                ]
+    for power in exps:
+        for number in logs:
+            if power.exp == _one(number):  # e^(log x) is x.
+                equal(add(_one(power), number.log or {}, -1), "exp log", power, number)
+            if number.log == _one(power):  # log(e^x) is x.
+                equal(add(_one(number), power.exp or {}, -1), "log exp", number, power)
+    for kind, named in (("exp", exps), ("log", logs)):
+        for high, low in itertools.permutations(named, 2):
+            gap = add(getattr(high, kind), getattr(low, kind), -1)
+            for fact in given:
+                if fact.of == gap:
+                    # The power (or number) of one is above that of the other, so it is above it.
+                    one = add(_one(high), _one(low), -1)
+                    found.append(
+                        _Fact(one, fact.strict, FromLaw(f"{kind} mono", (high, low), False, fact))
+                    )
+    return found
 
 
 def _shown(

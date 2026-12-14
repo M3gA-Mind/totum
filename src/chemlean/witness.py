@@ -30,6 +30,7 @@ from chemlean.prover import (
     ByRoot,
     Claim,
     FromClaim,
+    FromLaw,
     FromName,
     InProportion,
     Kept,
@@ -451,6 +452,8 @@ class _Writer:
             found = self._from_claim(fact, why, given)
         elif isinstance(why, FromName):
             found = self._from_name(fact, why, given)
+        elif isinstance(why, FromLaw):
+            found = self._from_law(fact, why, given)
         else:
             raise NotWritten("a fact does not say where it is from")
         self.proofs[id(fact)] = found
@@ -470,6 +473,18 @@ class _Writer:
         self.let_exist(_atoms_in(formula), given)
         kind = ">" if fact.strict else ">="
         return self.add("sum", kind, _data(formula), [["-1" if why.turned else "1", facts, []]])
+
+    def _from_law(self, fact: _Fact, why: FromLaw, given: Sequence[Claim]) -> int:
+        """A law of e and log. Each has a step in the checker, which works out what it says."""
+        atoms = [self.table.name(one) for one in why.names]
+        formula = self.table.polynomial(fact.of)
+        self.let_exist(_atoms_in(formula), given)
+        steps = {"exp add": "exp_add", "exp log": "exp_log", "log exp": "log_exp"}
+        if why.says in ("exp mono", "log mono"):
+            assert why.fact is not None
+            return self.add(why.says.replace(" ", "_"), *atoms, self.fact(why.fact, given))
+        same = self.add(steps[why.says], *atoms)
+        return self.add("sum", ">=", _data(formula), [["-1" if why.turned else "1", [same], []]])
 
     def _from_name(self, fact: _Fact, why: FromName, given: Sequence[Claim]) -> int:
         atom = self.table.name(why.name)
