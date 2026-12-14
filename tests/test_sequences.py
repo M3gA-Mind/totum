@@ -305,6 +305,7 @@ def test_the_programs_that_specify_sequences_pass(tmp_path: Path) -> None:
 
 
 def test_the_words_for_sequences_and_genomes_are_words_of_the_language() -> None:
+    import chemlean
     from chemlean import language
 
     for word in ("dna", "rna", "protein", "read_fasta", "read_genotypes"):
