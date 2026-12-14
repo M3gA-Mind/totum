@@ -884,7 +884,7 @@ def test_a_joined_theorem_refuses_a_wave_only_in_a_link_proof(
 def test_every_proof_field_of_a_link_is_read_for_wave_angles(field: str) -> None:
     """A future field of `Link` is read through its dataclass fields, not a list of names."""
     u, v = angle("u"), angle("v")
-    wave = sin(u)
+    wave = cast(Unknown, sin(u))
     number = next(iter(u.top))[0][0]
     proof = Proof(Claim(wave, ">="), ())
     fields: dict[str, object] = {
