@@ -623,7 +623,7 @@ def _wave_angles_of(claims: Iterable["Claim"]) -> set[int]:
 
 
 def _refuse_wave_placement(
-    by: Mapping[int, Unknown], claims: Iterable[Claim], word: str
+    by: Mapping[int, Unknown], claims: Iterable["Claim"], word: str
 ) -> None:
     """Refuse to replace an angle whose wave these claims use.
 
