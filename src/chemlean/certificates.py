@@ -489,7 +489,13 @@ def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
         atom = waiting.pop()
         if atom not in found:
             found.add(atom)
-            if atoms[atom].kind == "integral":
+            if atoms[atom].kind == "open" or (
+                atoms[atom].kind == "integral" and atoms[atom].against is not None
+            ):
+                # Its value is not known, so it depends on all it is made of: the integrand, the
+                # antiderivative and the ends, except what it binds. A moving end moves it.
+                waiting += _open_free_all(atoms, atoms[atom])
+            elif atoms[atom].kind == "integral":
                 # Only the value is a formula in the state; the rest is how it was checked.
                 waiting += _atoms_in(atoms[atom].value)
             else:
@@ -646,6 +652,16 @@ def _wave_partner(atoms: Sequence[Atom], atom: int) -> int | None:
         (n for n, b in enumerate(atoms) if b.kind == other and b.of == one.of),
         None,
     )
+
+
+def _open_free_all(atoms: Sequence[Atom], one: Atom) -> set[int]:
+    """What an integral by parts depends on, waves and all: those that it does not bind."""
+    assert one.by is not None
+    bound = {one.by, *one.rates, *(atom for rate in one.rates.values() for atom in _atoms_in(rate))}
+    found = _atoms_in(one.of) | _atoms_in(one.antiderivative)
+    for ends in (one.at_from, one.at_to):
+        found |= {atom for end in ends.values() for atom in _atoms_in(end)}
+    return found - bound
 
 
 def _open_free(atoms: Sequence[Atom], one: Atom) -> set[int]:
