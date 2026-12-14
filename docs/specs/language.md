@@ -186,6 +186,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `sorry(why)` | stands in for a step of a proof that is [still missing](sorry.md) |
 | `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)` | proofs [for every case](every-case.md), and after any number of steps; an `if` on unknowns [takes cases](cases.md) |
 | `integral(F, rates, by=x, start=a, end=b)` | the definite integral of how fast the exhibited `F` changes along `rates`, from `a` to `b`, by [FTC part 2](integrals.md); `F` is a polynomial in `x` and fixed names, or in the narrow fragment `x`, `sin(x)`, `cos(x)` and fixed ordinary coefficients |
+| `abs_wave_integral(F, rates, by=t, wave=sin(t), start=a, end=b, factor=P)` | the integral of `P * \|sin t\|` or `P * \|cos t\|`, split where the wave changes sign, with `F` changing at `P * wave`; `F=None` gives a window with no value, bounded by another by [the window rule](integrals.md#the-size-of-a-wave-abs_wave_integral) |
 | `kept(rates)`, `rising(rates, during)`, `reasons(rates, always, start)` | [searches](discovery.md) for what a motion never changes, and for why something lasts |
 | `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](orbits.md) every motion from a box to a goal, with a bound on each error; `reaches` shows it, while `arrival` only gives the bounds, which show nothing until they are passed to `reaches` |
 | `assert x == y` | checks one line, without a name |
@@ -489,7 +490,7 @@ time, unless they kept only a number from it outside the claim.
 - A world knows no events, such as a collision, other than what its rules do at each tick.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
   or a 101st plus a 103rd. They would be too slow.
-- An `integral` is for polynomials, with a separate path only for polynomials in `t`, `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and whole-turn ends. It does no generic substitution, and an integral cannot be put in for another name.
+- An `integral` is for polynomials, with a separate path only for polynomials in `t`, `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and whole-turn ends. It does no generic substitution, and an integral cannot be put in for another name. `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic end a value only for an antiderivative that is zero where the wave is.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
   diborane, or handedness other than at an atom with four neighbours or three and a lone pair.
 - Two molecules that differ only in where their double bonds are count as one.
