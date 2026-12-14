@@ -66,19 +66,25 @@ site/               # the documentation site, deployed to GitHub Pages
 
 ## Build And Test
 
-Run these from the repository root. CI runs them too, and measures coverage on Python 3.14 only.
+Run these from the repository root. CI runs them too, on Python 3.14, the oldest that Totum
+supports.
 
 ```sh
 uv run ruff format --check .
 uv run ruff check .
 uv run mypy
-uv run pytest --cov=totum
-uv run totum --no-sorry --proofs proofs.json src/lib examples
+uv run pytest -n 4 --dist loadgroup --cov=totum
 ```
 
-The tests take several minutes on one core. `uv run pytest -n 4 --dist loadgroup` runs the same ones
-on four, as CI does. Each process checks the library programs that its own tests need, so mark a test
-that needs all of them with `@pytest.mark.xdist_group("library")`, which keeps those in one process.
+The tests take over an hour on one core, so run them on several, as CI does. Each process checks the
+library programs that its own tests need, so mark a test that needs all of them with
+`@pytest.mark.xdist_group("library")`, which keeps those in one process. That needs pytest-xdist 3.9
+or later: older ones ignore the mark under pytest 9.2, and each process checks the whole library.
+
+The tests also do what `uv run totum --no-sorry --proofs proofs.json src/lib examples` does. They check
+the library that way, and run each example once, with nothing unfinished and its proofs checked again.
+So CI does not run the command, and neither need you. Do not add a job that checks every example a
+second time.
 
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
 rather than copying them. Pages for laws and theorems are made from their names and docstrings.

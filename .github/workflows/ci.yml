@@ -18,19 +18,10 @@ permissions:
 
 jobs:
   check:
-    name: Python ${{ matrix.python }}
+    name: Python 3.14
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # Measuring coverage doubles the time on 3.11, which has no fast way to do it. Both run
-          # every test, and the measure is the same on either.
-          - python: "3.11"
-          - python: "3.14"
-            coverage: --cov=totum
     env:
-      UV_PYTHON: ${{ matrix.python }}
+      UV_PYTHON: "3.14"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,28 +39,7 @@ jobs:
 
       - run: uv run mypy
 
-      # One process for each core. Each checks the library programs that its own tests need.
-      - run: uv run pytest -n auto --dist loadgroup ${{ matrix.coverage }}
-
-  # Every program, as a user would check it. This takes minutes and needs nothing from the tests, so
-  # it runs beside them.
-  programs:
-    name: Programs on ${{ matrix.python }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.11", "3.14"]
-    env:
-      UV_PYTHON: ${{ matrix.python }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Install uv
-        run: pipx install uv
-
-      - run: uv sync --locked
-
-      - run: uv run totum --no-sorry --proofs proofs.json src/lib examples
+      # One process for each core. Each checks the library programs that its own tests need. The
+      # tests also do what `totum --no-sorry --proofs proofs.json src/lib examples` would: they check
+      # the whole library that way, and run each example once, with its proofs checked again.
+      - run: uv run pytest -n auto --dist loadgroup --cov=totum

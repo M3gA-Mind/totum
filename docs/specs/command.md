@@ -89,7 +89,8 @@ Every option goes with any other, and before or after the paths.
 | `--proofs FILE` | writes each proof about every case to `FILE`, and checks them all again from that file |
 
 The first three and `--sorries` only say more. `--frozen`, `--no-sorry`, and `--proofs` can make the command
-exit with 1. CI runs `totum --no-sorry --proofs proofs.json src/lib examples`.
+exit with 1. CI holds the library and the examples to all three, in its tests: they check `src/lib` with
+`--no-sorry --proofs`, and each example once, with the same checks.
 
 `--evidence` lists every claim, with those that rest on nothing more:
 

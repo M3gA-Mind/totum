@@ -17,8 +17,7 @@ Commands actually run, with their outcome:
 - [ ] `uv run ruff format --check .`
 - [ ] `uv run ruff check .`
 - [ ] `uv run mypy`
-- [ ] `uv run pytest --cov=totum`
-- [ ] `uv run totum --no-sorry --proofs proofs.json src/lib examples`
+- [ ] `uv run pytest -n 4 --dist loadgroup --cov=totum`
 
 ## Tests
 

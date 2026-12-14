@@ -1,4 +1,5 @@
 import ast
+import json
 import os
 import subprocess
 import sys
@@ -7,10 +8,12 @@ from textwrap import dedent
 
 import pytest
 
+from totum import certificates
 from totum.checker import check, check_file, run
 from totum.cli import main
 from totum.exactness import without_floats
 from totum.records import frozen
+from totum.witness import Book
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 HEADER = "from totum import *\n"
@@ -324,11 +327,13 @@ def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     """Nothing is shown before it starts, so its `@main` is the one place to look.
 
     The `# Prints:` comment above `@main` is the real output, so a reader need not run it. Some
-    examples take seconds, so each runs only once for all of this.
+    examples take seconds, so each runs only once for all of this: what `totum --no-sorry --proofs`
+    would refuse is checked here too, so that CI need not run them again.
     """
     with frozen():
         result = check_file(path)
     assert result.problems == []
+    assert result.unproved == []  # an example has no step of a proof still missing
     assert result.main is not None
     assert capsys.readouterr().out == ""
     with frozen():  # A record beside an example must already say all that the example finds.
@@ -339,3 +344,8 @@ def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     assert [line.rstrip() for line in printed.splitlines()] == _printed_in_comment(
         path
     ).splitlines()
+    # Each proof about every case is written down, and checked again from what was written.
+    book = Book()
+    for theorem in result.theorems:
+        book.add(theorem, str(path))
+    assert certificates.check(json.loads(json.dumps(book.data()))).problems == []
