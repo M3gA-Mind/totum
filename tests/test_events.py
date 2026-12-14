@@ -7,10 +7,10 @@ from textwrap import dedent
 
 import pytest
 
-from chemlean import ChemError, Unknown, event, given, lasts, show, sqrt, unknown
-from chemlean.checker import check
-from chemlean.evidence import gather
-from chemlean.prover import Event, nothing_given
+from totum import ChemError, Unknown, event, given, lasts, show, sqrt, unknown
+from totum.checker import check
+from totum.evidence import gather
+from totum.prover import Event, nothing_given
 
 
 @pytest.fixture(autouse=True)
@@ -71,7 +71,7 @@ def test_one_ball_followed_exactly_obeys_what_was_shown() -> None:
 
 def test_what_follows_is_not_what_has_to_be_true_at_the_start() -> None:
     result = check(
-        "from chemlean import *\nx, p = unknown('x'), unknown('p', above=0)\n"
+        "from totum import *\nx, p = unknown('x'), unknown('p', above=0)\n"
         "@theorem\ndef it():\n"
         "    return lasts([(x, 1)], [], never_falls=[x >= p], so=[x > 0, 2 * x >= p])\n"
     )
@@ -83,7 +83,7 @@ def test_what_follows_is_not_what_has_to_be_true_at_the_start() -> None:
 def test_what_only_an_event_uses_is_not_taken_as_fixed() -> None:
     """Each event is checked at its own moment, so what it uses may be another number each time."""
     result = check(
-        "from chemlean import *\nx, v, k = unknown('x'), unknown('v'), unknown('k')\n"
+        "from totum import *\nx, v, k = unknown('x'), unknown('v'), unknown('k')\n"
         "@theorem\ndef it():\n"
         "    return lasts([(x, 0), (v, 0)], [], never_falls=[x >= 1], events=[event([(v, k)])])\n"
     )
@@ -265,7 +265,7 @@ def test_nothing_stays_given_after_events() -> None:
 def test_the_evidence_names_when_each_event_is_assumed_to_happen() -> None:
     program = dedent(
         """
-        from chemlean import *
+        from totum import *
         x, v = unknown("x"), unknown("v")
         turn = event([(v, -v)], when=[x == 0])
 

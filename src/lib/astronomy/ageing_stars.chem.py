@@ -32,8 +32,8 @@ from dataclasses import dataclass
 from itertools import pairwise
 from math import ceil
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _c, _gravity = _constants.speed_of_light, _constants.gravitational

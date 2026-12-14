@@ -14,7 +14,7 @@ systems have had parts of this idea, and
 - **Ranges get switched off.** CoolProp and Cantera can skip their range checks or turn them into
   warnings.
 
-Chemlean had started to drift as well. One law said its orbits took "over a thousand times as
+Totum had started to drift as well. One law said its orbits took "over a thousand times as
 long as light would need", but its code asked for about 73 times. Of the 32 laws with a range,
 14 had never been shown to refuse a case, so a range that always said yes would have passed.
 

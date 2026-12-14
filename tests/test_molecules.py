@@ -2,8 +2,8 @@
 
 import pytest
 
-import chemlean
-from chemlean import (
+import totum
+from totum import (
     C,
     H,
     O,
@@ -70,20 +70,20 @@ FORMULAS = {
 
 def hill(name: str) -> str:
     """The formula with carbon, then hydrogen, then the rest by symbol, as PubChem writes it."""
-    counts = {element.symbol: n for element, n in getattr(chemlean, name).atoms.items()}
+    counts = {element.symbol: n for element, n in getattr(totum, name).atoms.items()}
     first = ["C", "H"] if "C" in counts else []
     order = [s for s in first if s in counts] + sorted(set(counts) - set(first))
     return "".join(f"{s}{counts[s] if counts[s] > 1 else ''}" for s in order)
 
 
 def test_every_molecule_is_exported_and_listed_here() -> None:
-    assert set(FORMULAS) == set(molecules.__all__) <= set(chemlean.__all__)
+    assert set(FORMULAS) == set(molecules.__all__) <= set(totum.__all__)
 
 
 @pytest.mark.parametrize(("name", "formula"), FORMULAS.items())
 def test_molecules_have_the_published_formula(name: str, formula: str) -> None:
     assert hill(name) == formula
-    assert getattr(chemlean, name).charge == 0
+    assert getattr(totum, name).charge == 0
 
 
 # SMILES from PubChem, which were written by others and so check how each molecule is drawn.
@@ -136,13 +136,13 @@ SMILES = {
 
 @pytest.mark.parametrize("name", sorted(molecules.__all__))
 def test_molecules_are_drawn_as_published(name: str) -> None:
-    drawn = getattr(chemlean, name)
+    drawn = getattr(totum, name)
     assert drawn == read_smiles(SMILES[name])
     assert read_smiles(write_smiles(drawn)) == drawn
 
 
 def test_no_two_names_mean_the_same_molecule() -> None:
-    assert len({getattr(chemlean, name) for name in molecules.__all__}) == len(molecules.__all__)
+    assert len({getattr(totum, name) for name in molecules.__all__}) == len(molecules.__all__)
 
 
 def test_they_equal_the_molecules_a_program_would_draw() -> None:
@@ -156,4 +156,4 @@ def test_isomers_stay_apart() -> None:
     assert ethanol != ether
     assert conserved(ethanol, ether) and mass(ethanol) == mass(ether)
     assert formula(ethanol) == formula(ether) == C * 2 + H * 6 + O
-    assert len({ethanol, ether, chemlean.butane, chemlean.isobutane}) == 4
+    assert len({ethanol, ether, totum.butane, totum.isobutane}) == 4

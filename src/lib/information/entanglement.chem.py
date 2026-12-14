@@ -7,7 +7,7 @@ mixture. If the whole is itself a mixture, it takes more to tell.
 States of qubits are dictionaries, as in `qubits`, and mixtures are matrices, as in `mixed_states`.
 """
 
-from chemlean import *
+from totum import *
 
 _m = use("matrices")
 _mixed = use("mixed_states")

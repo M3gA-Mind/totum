@@ -161,7 +161,7 @@ def say(line: str) -> None:
 
 def tag_it(tag: str, version: str) -> None:
     """Make the tag on the last commit and push it."""
-    run("git", "tag", "-a", tag, "-m", f"Chemlean {version}")
+    run("git", "tag", "-a", tag, "-m", f"Totum {version}")
     run("git", "push", "origin", f"refs/tags/{tag}")
 
 
@@ -192,7 +192,7 @@ def main() -> int:
         run("git", "config", "user.name", "github-actions[bot]")
         run("git", "config", "user.email", BOT_EMAIL)
         run("git", "commit", "-m", f"Set the version to {done}", "--", *sorted(VERSION_FILES))
-        run("git", "tag", "-a", tag, "-m", f"Chemlean {done}")
+        run("git", "tag", "-a", tag, "-m", f"Totum {done}")
         # Both or neither. It fails if main has moved on since the checks above.
         run("git", "push", "--atomic", "origin", "HEAD:refs/heads/main", f"refs/tags/{tag}")
     elif "tag" in todo.steps:

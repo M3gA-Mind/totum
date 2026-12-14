@@ -33,7 +33,7 @@ from itertools import permutations as _permutations
 from itertools import product as _product
 from math import isqrt as _isqrt
 
-from chemlean import *
+from totum import *
 
 _columns = use("columns")
 _constants = use("constants")

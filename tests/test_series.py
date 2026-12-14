@@ -14,12 +14,12 @@ from typing import Any
 
 import pytest
 
-from chemlean import certificates
-from chemlean.checker import check
-from chemlean.witness import Book
+from totum import certificates
+from totum.checker import check
+from totum.witness import Book
 
 HEAD = """
-from chemlean import *
+from totum import *
 r, first = unknown("r"), unknown("first")
 x, s, q, m, a = unknown("x"), unknown("s"), unknown("q"), unknown("m"), unknown("a")
 z0, p0 = unknown("z0"), unknown("p0")

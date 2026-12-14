@@ -12,12 +12,12 @@ from typing import Any, cast
 
 import pytest
 
-from chemlean import certificates
-from chemlean.checker import check
-from chemlean.witness import Book
+from totum import certificates
+from totum.checker import check
+from totum.witness import Book
 
 HEAD = """
-from chemlean import *
+from totum import *
 X, Z, p, q, dp, dq = (unknown(n) for n in ("X", "Z", "p", "q", "dp", "dq"))
 c, theta = unknown("c"), angle("theta")
 motion = [(X, p), (Z, q), (p, dp), (q, dq)]

@@ -10,8 +10,8 @@ of millions of lines, which this library cannot make. So it is read from the tab
 project, which computed them, between points a tenth apart in the logarithm of the temperature.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _photons = use("photon_scattering")

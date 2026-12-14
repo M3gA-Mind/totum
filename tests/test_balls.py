@@ -7,8 +7,8 @@ from fractions import Fraction
 
 import pytest
 
-from chemlean import ChemError, Quantity
-from chemlean.balls import PRECISION, Ball, rounded, scale
+from totum import ChemError, Quantity
+from totum.balls import PRECISION, Ball, rounded, scale
 
 NONE = (0,) * 7
 Case = tuple[Quantity, list[Fraction]]

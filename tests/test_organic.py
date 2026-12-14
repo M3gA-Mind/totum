@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import pytest
 
-from chemlean import (
+from totum import (
     Br,
     C,
     ChemError,

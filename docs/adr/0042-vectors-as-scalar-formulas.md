@@ -25,7 +25,7 @@ claim in unknowns.
 
 ## Decision
 
-The second. `src/chemlean/vectors.py` adds `Vector` and `Matrix`, with `vector`, `matrix`, `dot`, `cross`,
+The second. `src/totum/vectors.py` adds `Vector` and `Matrix`, with `vector`, `matrix`, `dot`, `cross`,
 `norm_squared`, `det`, `transpose`, and the operators `+`, `-`, `*` by a number, `/` by a number, `==`,
 and `@`. The size is fixed when the object is made. Each operation checks sizes and units, and refuses what
 does not fit.
@@ -80,7 +80,7 @@ spec. The tests narrow it:
   it is not made.
 - `det` past size 6 is refused rather than slow. A claim that needs the determinant of a larger matrix
   has to be broken up by hand.
-- The names `dot`, `cross`, `Matrix`, and `det` now come with `from chemlean import *`. A library file
+- The names `dot`, `cross`, `Matrix`, and `det` now come with `from totum import *`. A library file
   that defines its own keeps its own, since its definition comes after the import.
 
 ## What was decided against

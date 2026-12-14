@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, quantity, unknown
-from chemlean.library import use
+from totum import ChemError, quantity, unknown
+from totum.library import use
 
 pytestmark = pytest.mark.xdist_group("invented forces")
 

@@ -23,7 +23,7 @@ const programs = [
 export const routes: Route[] = [
   {
     path: "/",
-    title: "Chemlean: a programming language to understand our world",
+    title: "Totum: a programming language to understand our world",
     about:
       "A simple, agent-friendly programming language to understand our world. Specialized for chemistry, physics, and quantum mechanics.",
     load: async () => {
@@ -34,7 +34,7 @@ export const routes: Route[] = [
   {
     path: "/play/",
     title: "Playground",
-    about: "Write a Chemlean program and check it in your browser.",
+    about: "Write a Totum program and check it in your browser.",
     bare: true,
     load: async () => {
       const { default: Play } = await import("@/pages/play")
@@ -63,7 +63,7 @@ export const routes: Route[] = [
   {
     path: "/decisions/",
     title: "Decisions",
-    about: "Why Chemlean is the way it is, one decision at a time.",
+    about: "Why Totum is the way it is, one decision at a time.",
     load: async (address) => {
       const { default: Decisions } = await import("@/pages/decisions")
       return <Decisions path={address} />
@@ -140,7 +140,7 @@ export const missing: Route = {
   },
 }
 
-/** The route for an address such as `/litmas/library/gases/`. */
+/** The route for an address such as `/totum/library/gases/`. */
 export function routeFor(address: string): Route {
   const path = `/${address.slice(import.meta.env.BASE_URL.length)}`
   const whole = path.endsWith("/") ? path : `${path}/`
@@ -148,5 +148,5 @@ export function routeFor(address: string): Route {
 }
 
 export function pageTitle(route: Route): string {
-  return route.path === "/" ? route.title : `${route.title} | Chemlean`
+  return route.path === "/" ? route.title : `${route.title} | Totum`
 }

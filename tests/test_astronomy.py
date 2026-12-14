@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, H, Quantity, exact, exp, quantity, use
-from chemlean.checker import check
-from chemlean.units import middle
+from totum import ChemError, H, Quantity, exact, exp, quantity, use
+from totum.checker import check
+from totum.units import middle
 
 
 # Programs are looked up inside the tests, so that `conftest.py` sees them being checked.
@@ -124,7 +124,7 @@ def test_a_disc_is_four_times_hotter_for_256_times_the_power() -> None:
 def test_stars_are_found_by_name_wherever_they_are_kept() -> None:
     """`stars` moved from one folder to another, and programs must not notice."""
     result = check(
-        "from chemlean import *\nstars = use('stars')\n"
+        "from totum import *\nstars = use('stars')\n"
         "@theorem\ndef it_shines():\n    return stars.sun.brightness > quantity('1 W')\n"
     )
     assert result.ok, result.problems

@@ -12,8 +12,8 @@ reaction instead of that rule, and gets what is seen.
 
 from itertools import pairwise
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _beta = use("beta_spectrum")
 _binding = use("binding")

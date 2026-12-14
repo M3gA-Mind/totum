@@ -164,7 +164,7 @@ const MODULES: Record<string, () => unknown> = {
 
 /** The checker and the library, as the browser's Python will find them. */
 function checker(): string {
-  const sources = [...files("src/chemlean", ".py"), ...files("src/lib", SUFFIX)]
+  const sources = [...files("src/totum", ".py"), ...files("src/lib", SUFFIX)]
   return JSON.stringify(
     Object.fromEntries(sources.map((file) => [file, read(file)]))
   )
@@ -179,11 +179,11 @@ function llms(): string {
   const map = world.indexOf("## How to read it")
   if (map < 0) throw new Error("world.md has no '## How to read it' heading")
   return [
-    "# Chemlean\n",
+    "# Totum\n",
     "> A simple, agent-friendly programming language to understand our world. Specialized for chemistry, physics, and quantum mechanics.\n",
     "Programs are Python files.\n",
     "Check a program with this command:\n",
-    "```sh\nuvx chemlean file.chem.py\n```\n",
+    "```sh\nuvx totum file.chem.py\n```\n",
     reference.slice(start),
     "# The library\n",
     world.slice(map),
@@ -208,7 +208,7 @@ function llms(): string {
 /** Files that the site serves as they are, besides its own pages. */
 const GENERATED: Record<string, () => string> = {
   "llms.txt": llms,
-  "chemlean.json": checker,
+  "totum.json": checker,
 }
 
 export function repositoryPlugin(): Plugin {

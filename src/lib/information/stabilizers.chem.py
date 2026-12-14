@@ -12,7 +12,7 @@ qubit.
 
 from itertools import combinations as _combinations
 
-from chemlean import *
+from totum import *
 
 _entanglement = use("entanglement")
 _m = use("matrices")

@@ -5,13 +5,13 @@ from textwrap import dedent, indent
 
 import pytest
 
-from chemlean import joins
-from chemlean.checker import Result, check
-from chemlean.errors import ChemError
-from chemlean.prover import Claim, Placed
+from totum import joins
+from totum.checker import Result, check
+from totum.errors import ChemError
+from totum.prover import Claim, Placed
 
 HEAD = """
-from chemlean import *
+from totum import *
 x, v, a = unknown("x", "m"), unknown("v", "m/s"), unknown("a", "m s^-2")
 k = unknown("k", "m/s", above=0)
 far = unknown("far", "m")

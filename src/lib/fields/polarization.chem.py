@@ -5,7 +5,7 @@ filter or a crystal is a matrix of two by two (Jones). The same numbers describe
 and a single photon: for a photon, the squared sizes are chances.
 """
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _m = use("matrices")

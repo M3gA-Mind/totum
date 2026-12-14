@@ -8,7 +8,7 @@ from typing import Any, cast
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     abs_wave_integral,
     angle,
@@ -24,8 +24,8 @@ from chemlean import (
     unknown,
     whole_turn,
 )
-from chemlean.checker import check
-from chemlean.witness import Book
+from totum.checker import check
+from totum.witness import Book
 
 Poly = dict[tuple[tuple[int, int], ...], Fraction]
 T = angle("t")
@@ -217,7 +217,7 @@ def window(start: Any, end: Any, factor: Any = 1) -> Any:
 
 def _subinterval_program(body: str) -> str:
     return (
-        "from chemlean import *\n"
+        "from totum import *\n"
         'T, tau, a, b = angle("t"), angle("tau"), angle("a"), angle("b")\n'
         "turn = 2 * pi_angle\n"
         "rates = [(T, 1)]\n" + body
@@ -322,7 +322,7 @@ T = angle("t")
 w = abs_wave_integral(None, [(T, 1)], by=T, wave=sin(T), start=0, end=pi_angle, factor=x)
 show(change(w, [(x, 1)]) == 0)
 """
-    assert not check("from chemlean import *\n" + body, "moving.chem.py").ok
+    assert not check("from totum import *\n" + body, "moving.chem.py").ok
 
 
 def test_an_antiderivative_not_zero_where_the_sine_is_is_refused_at_every_degree() -> None:
@@ -343,7 +343,7 @@ def test_an_antiderivative_not_zero_where_the_sine_is_is_refused_at_every_degree
 
 
 def _written(body: str) -> dict[str, Any]:
-    result = check("from chemlean import *\n" + body, "abs_waves.chem.py")
+    result = check("from totum import *\n" + body, "abs_waves.chem.py")
     assert result.ok, result.problems
     book = Book()
     for theorem in result.theorems:

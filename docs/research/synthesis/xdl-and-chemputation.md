@@ -112,7 +112,7 @@ A step is a name and properties. `Add` takes `vessel`, `reagent`, and one of `vo
 `"dissolve"`
 ([spec](https://croningroup.gitlab.io/chemputer/xdl/standard/full_steps_specification.html)).
 
-Three ideas in the 2020 paper matter most for Chemlean:
+Three ideas in the 2020 paper matter most for Totum:
 
 1. **A stateful model, not a list of actions.** The paper says XDL "is notable for also
    providing the necessary experimental context, a stateful model of hardware and
@@ -285,7 +285,7 @@ The useful parts:
 - **Mass balance as an axiom.** "The implementation of the CSTM is designed such that it
   preserves mass balance ... When matter is subtracted, the contents are removed to another
   vessel and if waste, to the waste vessel." That is a checkable invariant, and the one
-  Chemlean already enforces for reactions.
+  Totum already enforces for reactions.
 - **An error budget.** With a per-step error rate ε, the fraction of perfect copies after
   *a* steps is (1 − ε)^a, so the copies needed for detection grow exponentially with the
   assembly index. At ε = 5% that is 0.95^20, about 36%, after 20 steps (this page's arithmetic).

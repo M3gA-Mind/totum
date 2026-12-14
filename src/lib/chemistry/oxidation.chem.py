@@ -9,7 +9,7 @@ Gibbs energies (not volts) add along a chain of steps.
 
 from math import lcm as _lcm
 
-from chemlean import *
+from totum import *
 
 _trends = use("periodic_trends")
 _isotopes = use("isotopes")

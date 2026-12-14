@@ -24,7 +24,7 @@ with an index. Each needs its own argument. We did not add one.
 
 ## Decision
 
-Two words in `chemlean.series`, with no rule of their own:
+Two words in `totum.series`, with no rule of their own:
 
 - `geometric_sum(ratio, first=1)` shows, after any number of steps, `T >= 0`, `S >= 0`,
   `(1 - ratio) S + T == first`, and `(1 - ratio) S <= first`, for the sum `S` of `first * ratio^k` and the

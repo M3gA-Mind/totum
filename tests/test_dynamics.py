@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, amplitude, cos, exact, measured, phase, quantity, sin, turn, use
+from totum import ChemError, amplitude, cos, exact, measured, phase, quantity, sin, turn, use
 
 HALF = exact("1/2")
 

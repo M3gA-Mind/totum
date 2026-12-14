@@ -1,7 +1,7 @@
 # Other systems: tensor languages, input decks, workflows and dynamics
 
 Part of the [quantum chemistry review](README.md). Shorter accounts of systems that matter
-less to Chemlean's design than those in the main file, or that repeat a lesson already drawn
+less to Totum's design than those in the main file, or that repeat a lesson already drawn
 there. Repository facts were read with `gh api` on 2026-12-10.
 
 ## SIAL and ACES III
@@ -100,7 +100,7 @@ to any input, including basis parameters and functionals
 ([Kasim, Lehtola, Vinko 2022](https://doi.org/10.1063/5.0076202), title only). It has not been
 pushed since March 2022. PySCFAD instead makes PySCF itself differentiable with JAX, at the
 mean-field level and beyond ([Zhang, Chan 2022](https://doi.org/10.1063/5.0118200), title
-only), and is still released (v0.3.4, 2026-09-18). The lesson for Chemlean is that
+only), and is still released (v0.3.4, 2026-09-18). The lesson for Totum is that
 differentiability belongs to the number type and the operations, which is how DFTK also gets
 interval arithmetic: write the method generically and swap what a number is.
 
@@ -210,7 +210,7 @@ its unit in the text, as in
 ```
 
 The force field is a versioned data file, separate from every engine that reads it. It needs
-bonds and bond orders, which Chemlean does not have yet.
+bonds and bond orders, which Totum does not have yet.
 
 
 **Foyer** does the same job for the OpenMM XML format: atom types are defined by SMARTS
@@ -232,7 +232,7 @@ strings, so a force field is a portable data file
 
 PLUMED is the instructive case: a small declarative language for one concern (what to
 measure and bias) that every major engine accepts. Anton is the opposite extreme: the
-"compiler" is a chip designed for one force-field form. Both suggest that Chemlean should
+"compiler" is a chip designed for one force-field form. Both suggest that Totum should
 describe the physics and let specialised back ends run it.
 
 ## The de facto languages
@@ -257,7 +257,7 @@ Language shares by GitHub's byte count, read 2026-12-10:
 The pattern: Fortran for the codes started before about 2000, C++ for the newer engines,
 CUDA for GPU kernels, and Python as the layer people write in. Julia (DFTK) is the main
 exception and is where the error-bound work happens, because generic number types are easy
-there. For Chemlean this is an argument for staying embedded in Python and treating the engines
+there. For Totum this is an argument for staying embedded in Python and treating the engines
 as external programs, which is what ADR 2 already chose.
 
 ## Sources

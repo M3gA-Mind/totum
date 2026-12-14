@@ -1,24 +1,24 @@
 # Compilation: staying fast while staying exact
 
-What it costs to check a Chemlean program, what other languages did about the same problem,
+What it costs to check a Totum program, what other languages did about the same problem,
 and what to do here. The companion pages carry the detail:
 [`measurements.md`](measurements.md) is the measured baseline, the profile, the
 microbenchmarks and a benchmark harness for CI; [`exact-arithmetic.md`](exact-arithmetic.md)
 covers exact and bounded arithmetic — `Fraction`, denominator growth, GMP, Arb and ball
-arithmetic, and the three representations Chemlean could use;
+arithmetic, and the three representations Totum could use;
 [`caching-plan.md`](caching-plan.md) covers content-addressed caching, query memoisation,
 separate compilation, the staged plan, and what an ADR would have to say.
 
 ## Conclusions
 
-**Chemlean is not slow because it is embedded in Python, and not slow because it is exact.
+**Totum is not slow because it is embedded in Python, and not slow because it is exact.
 It is slow because it is exact using the wrong representation.** Checking all 58 programs
-takes 4.75 s, of which `import chemlean` is 40 ms — under 1%, so none of the Python-startup
+takes 4.75 s, of which `import totum` is 40 ms — under 1%, so none of the Python-startup
 literature applies. Roughly 57% of profiled self time is inside `fractions.Fraction` and
 `units._round`, and `math.gcd` alone is called 6.75 million times. Half of all inexact
 values are already dyadic after rounding, so for those every gcd is pure waste.
 
-**The representation to move to is the one Arb chose.** Chemlean's
+**The representation to move to is the one Arb chose.** Totum's
 `Quantity(value, dimension, error)` is midpoint-radius interval arithmetic, independently
 reinvented, and ADR 0004 got the design right. Arb's difference is that its midpoint is a
 binary floating-point number rather than a rational, which is why Johansson can report ball
@@ -32,7 +32,7 @@ and why any plan reporting one number for "compile time" will mislead. Separatel
 of a cold run is waste: the CLI calls `check_file` directly while `use` keeps its own memo,
 so 58 files cause 89 executions. One shared cache fixes that.
 
-**Caching a verdict is sound only to the extent programs are pure, and Chemlean cannot
+**Caching a verdict is sound only to the extent programs are pure, and Totum cannot
 enforce purity.** Unison's never-invalidated cache works because its type system forbids
 I/O in a cached expression; ADR 0002 chose Python precisely so programs need no new syntax,
 which is the same decision inverted. So: key on a content hash of the source plus the
@@ -42,7 +42,7 @@ cached results, and say in the documentation that a cached "ok" is a claim about
 **Do the algorithm before the compiler.** Lean's 2026 import work and mypy's cache rewrites
 each bought single digits to 2x, while one `DiscrTree` fix bought 10% of `import Mathlib` by
 removing a non-linearity. Rewriting the tool in a fast language is what bought Ruff and `tsc`
-their order of magnitude, and neither case transfers: Chemlean's hot loop is a `for` statement
+their order of magnitude, and neither case transfers: Totum's hot loop is a `for` statement
 in a user's `.chem.py` file, not in the checker. And the float ban costs almost nothing, so it
 should stay — everything expensive here is the *representation* of exactness, not exactness.
 
@@ -75,10 +75,10 @@ GitHub API, read on 2026-12-10.
 
 ## The systems that matter most
 
-### Arb and FLINT — the representation Chemlean should have
+### Arb and FLINT — the representation Totum should have
 
 Johansson's design statement ([DOI
-10.1109/TC.2017.2690633](https://doi.org/10.1109/TC.2017.2690633)) describes Chemlean's
+10.1109/TC.2017.2690633](https://doi.org/10.1109/TC.2017.2690633)) describes Totum's
 `Quantity` almost exactly: a real number as an enclosure `[m ± r]`, with only `m` tracked to
 full precision because "a few digits suffice for `r`". The example in the paper:
 
@@ -86,14 +86,14 @@ full precision because "a few digits suffice for `r`". The example in the paper:
 π ∈ [3.14159265358979323846264338328 ± 1.07·10⁻³⁰]
 ```
 
-FLINT's radius is a 30-bit mantissa; Chemlean rounds its error to 32 bits.
+FLINT's radius is a 30-bit mantissa; Totum rounds its error to 32 bits.
 
 **Right:** the inclusion principle as the documented contract of every operation — "every
 operation returns a ball that contains all possible exact results for inputs in the input
 balls" — so error reasoning lives in the library, not in each caller. And cost parity: the
 paper's Table II puts Arb's ball multiply at 0.99–1.23x an MPFR float multiply from 64 to
 32,768 bits, half MPFI's endpoint intervals, because only the midpoint needs precision.
-**Where it stopped, for Chemlean:** the midpoint is a binary float, so `1/3` is not exact —
+**Where it stopped, for Totum:** the midpoint is a binary float, so `1/3` is not exact —
 a real loss for a language whose molar masses are rationals. And the paper's own warning is
 the counterweight: cross-testing against MPFR 3.1.3 "revealed cases where MPFR 3.1.3 gave
 incorrect results for square roots, Bessel functions, and the Riemann zeta function".
@@ -118,24 +118,24 @@ typechecked a definition and added it to the codebase, no one has to do that eve
 and the test cache falls out free: "There's no need to rerun a deterministic test if none of
 its dependencies have changed." **Where it stopped:** the guarantee rests on the type
 system, which "won't let you do I/O inside one of these watch expressions or anything else
-that would make the result change from one evaluation to the next". Chemlean has no such
+that would make the result change from one evaluation to the next". Totum has no such
 lever by construction: it can borrow the key and must not borrow the confidence.
 
 ### rustc, Salsa and rust-analyzer — invalidation done carefully
 
 rustc saves query results and the query DAG and colours nodes red or green on the next run.
-Two refinements matter at Chemlean's scale. **Early cutoff**: "even if some inputs to a query
+Two refinements matter at Totum's scale. **Early cutoff**: "even if some inputs to a query
 changes, it may be that it still produces the same result … we can still mark the query as
 green" — so edit a comment in a library program and nothing that `use`s it needs rechecking,
 *if* the key is over the exported names rather than the source text. **Durability**: group
 inputs by how often they change. Before durabilities, "any change to `src/lib.rs`
 necessitates checking all queries related to standard library (which adds up to about
-300ms)"; ty marks vendored files HIGH durability for the same reason. Chemlean's split is
+300ms)"; ty marks vendored files HIGH durability for the same reason. Totum's split is
 free — `src/lib/` is durable, the user's program is not.
 
 **Where it stopped:** the same post warns that the real work is "introducing effective early
 cutoff shields and preventing volatile details like positions from accidentally sneaking in".
-Any Chemlean cache key containing a line number invalidates on every keystroke.
+Any Totum cache key containing a line number invalidates on every keystroke.
 
 ### Lean 4 — separate compilation for a checker
 
@@ -155,7 +155,7 @@ to ~0.8 s". And the lesson that outranks all of them: one `DiscrTree` insertion 
 
 **Where it stopped:** after years of work, both the snapshot flags and the module system
 they rely on are still experimental — the hardest part of the problem, for the best-resourced
-team in the field. Chemlean should take the cheap half (hash-keyed verdicts). The
+team in the field. Totum should take the cheap half (hash-keyed verdicts). The
 non-linearity lesson applies today: `use` calls `LIBRARY.rglob("*.chem.py")` and sorts it on
 every import to resolve one name — 212 calls over 46 files, invisible in the profile so far.
 
@@ -172,10 +172,10 @@ files, "at the cost of maybe consuming 20 to 25% more memory".
 
 **Right:** what made the concurrency possible was a decade-old decision — immutable ASTs
 after parse and bind. Hejlsberg: "it was like a compiler that was actually very well suited
-for concurrency but was sort of locked in a box". Chemlean's values are frozen dataclasses,
+for concurrency but was sort of locked in a box". Totum's values are frozen dataclasses,
 so that decision is already made. **Where it stopped, as evidence:** these are vendor
 measurements, consistently reported with the method described, and I found no independent
-reproduction. Rewriting Chemlean's checker in Rust or Go would speed up the checker, which
+reproduction. Rewriting Totum's checker in Rust or Go would speed up the checker, which
 is not where the time is.
 
 ### Ruff, ty and mypy — what fast Python tooling actually did
@@ -192,13 +192,13 @@ ty, built on Salsa, claims "between 10x and 60x faster than mypy and Pyright" wi
 and, after editing a load-bearing PyTorch file, "recomputes diagnostics in 4.7ms: 80x faster
 than Pyright (386ms)" ([astral.sh/blog/ty](https://astral.sh/blog/ty)). Vendor claims.
 
-mypy is the closer relative and gives both of Chemlean's options. Caching: a binary
+mypy is the closer relative and gives both of Totum's options. Caching: a binary
 fixed-format cache "makes incremental builds up to twice as fast", and `--sqlite-cache` is on
 by default because "slow file system operations used to be a bottleneck". Compilation: mypyc
 compiles mypy itself and "makes mypy 3-5x faster than when interpreted with pure Python",
 with annotated code "often 1.5x to 5x faster when compiled"
 ([mypyc](https://mypyc.readthedocs.io/en/stable/introduction.html)); its precondition —
-annotated, strictly typed code — `src/chemlean/` already meets.
+annotated, strictly typed code — `src/totum/` already meets.
 
 **Where they stopped:** Ruff and ty are static analysers; nothing in either addresses the
 cost of *running* a user's program. And mypyc's own docs call it "alpha software … only
@@ -215,7 +215,7 @@ notes](https://ziglang.org/download/0.14.0/release-notes.html)); separately the 
 x86_64 backend gave "around a 5x decrease compared to LLVM in most cases" ([0.15.1 release
 notes](https://ziglang.org/download/0.15.1/release-notes.html)). **Right:** the combination,
 not any piece — check-only removes the back end, incrementality removes unchanged work, the
-watcher removes process startup; Chemlean is already check-only by nature. **Where it
+watcher removes process startup; Totum is already check-only by nature. **Where it
 stopped, and it is a warning:** after years of work incremental compilation is "still
 experimental … has known bugs and can lead to miscompilations or incorrect compile errors".
 
@@ -224,13 +224,13 @@ September 2025](https://jmmv.dev/2025/09/bazel-remote-caching.html)): "if the ca
 to capture some detail of the execution environment … we can end up with object files that
 are incompatible across machines because the glibc version is not part of the cache key."
 Plus the trust conclusion: write access to the Action Cache must be restricted to trusted CI,
-because "the content of the AC is precious". By analogy, Chemlean's key must carry the
-Chemlean version, the CPython minor version, and `units.PRECISION`; omit one and the cache is
+because "the content of the AC is precious". By analogy, Totum's key must carry the
+Totum version, the CPython minor version, and `units.PRECISION`; omit one and the cache is
 correct right up until an upgrade.
 
 ### Embedded-DSL technique — staging, and what Python can and cannot check
 
-Chemlean is an embedded DSL built on operator overloading; the literature's alternative is
+Totum is an embedded DSL built on operator overloading; the literature's alternative is
 *staging* — build a representation first, then evaluate or compile it. Taha and Sheard's
 MetaML ([DOI
 10.1016/S0304-3975%2800%2900053-0](https://doi.org/10.1016/S0304-3975%2800%2900053-0))
@@ -259,7 +259,7 @@ type system, so they "disappear at runtime … the unit checking does not create
 ([impunity](https://journals.open.tudelft.nl/joas/article/download/7071/5626?inline=1)) — not
 available while the host language is Python. The runtime cost is real: pint's page shows
 `q1 - q2` at 8.24 µs against `q1.magnitude - q2.magnitude` at 214 ns ([Optimizing
-Performance](https://pint.readthedocs.io/en/develop/advanced/performance.html)). Chemlean's
+Performance](https://pint.readthedocs.io/en/develop/advanced/performance.html)). Totum's
 dimension is a 7-tuple of small ints compared with `!=`, far cheaper than pint's registry
 lookup, and the profile says the cost is in the *numbers*, not the dimensions.
 
@@ -277,7 +277,7 @@ Assistants"](https://elm-lang.org/news/compilers-as-assistants) (2016): "A compi
 not just detect bugs, it should then help you understand why there is a bug." Rust's [RFC
 1644](https://rust-lang.github.io/rfcs/1644-default-and-expanded-rustc-errors.html) adopted
 the approach, named its source ("Draw inspiration from Elm as well as Dybuk"), and settled on
-a structure Chemlean's `Problem(line, message)` cannot express: a header with a code, a
+a structure Totum's `Problem(line, message)` cannot express: a header with a code, a
 line-number column, primary labels for the *what* and secondary labels for the *why*. The
 rustc dev guide's style rules are usable as-is — lowercase, no trailing punctuation, "the
 word 'illegal' is illegal", backticks around identifiers, "reduce the span to the smallest
@@ -288,14 +288,14 @@ SARIF 2.1.0 is the OASIS standard for tool output as JSON (2.2 in committee draf
 October 2026); `llms.txt` (Jeremy Howard, 3 September 2024) is a Markdown convention for
 pointing an agent at a site's documentation.
 
-Chemlean has an advantage worth protecting here: because it is embedded in Python, source
+Totum has an advantage worth protecting here: because it is embedded in Python, source
 positions come free. `ast` nodes carry `lineno`, `col_offset`, `end_lineno` and
 `end_col_offset`, and `checker._line_of` already walks a traceback for the innermost line in
 the program. The hard part for an embedded DSL — knowing where in the user's text an
 overloaded operator was written — is solved by executing statement by statement, which
 `check` already does.
 
-## What Chemlean should take
+## What Totum should take
 
 Each item is tied to the evidence above. Code sketches are **proposals**, not features.
 
@@ -315,7 +315,7 @@ Each item is tied to the evidence above. Code sketches are **proposals**, not fe
 4. **Adopt the inclusion principle as a stated contract, not a docstring convention** —
    stated once in `docs/specs/`, with `tests/test_error_bounds.py` named as its enforcement.
 5. **Key a verdict cache on content, transitively, including the toolchain.** Hash the
-   source, plus the keys of everything it `use`s, plus the Chemlean version, the CPython
+   source, plus the keys of everything it `use`s, plus the Totum version, the CPython
    minor version, and `PRECISION` — 0.6 ms for the whole corpus. Bazel's glibc lesson is why
    the toolchain belongs in the key; Unison's is why the dependency keys do.
    ([caching-plan.md](caching-plan.md))
@@ -327,10 +327,10 @@ Each item is tied to the evidence above. Code sketches are **proposals**, not fe
    output should say so. `--no-cache` must exist and be documented beside the cache. Needs an
    ADR, because it qualifies ADR 0002's "Checking a program executes it".
 8. **Add watch mode before a language server.** Zig's 14 s → 63 ms is the prize, and the
-   median Chemlean program is 6 ms. A long-lived process also keeps the library loaded.
+   median Totum program is 6 ms. A long-lived process also keeps the library loaded.
 9. **Widen `Problem` to a range, a code, and related locations.** Today it is
    `(line, message)`; LSP needs a range, and RFC 1644 shows why a secondary label — the
-   *why* — belongs beside the primary one. Chemlean's "their bounds overlap" error is a
+   *why* — belongs beside the primary one. Totum's "their bounds overlap" error is a
    two-location message. Proposal:
 
    ```python
@@ -359,7 +359,7 @@ Each item is tied to the evidence above. Code sketches are **proposals**, not fe
 
 - **Do not rewrite the checker in Rust or Go.** `tsc`'s 10x is half native code and half
   concurrency over an immutable AST; Ruff's is a Rust single-pass linter. Neither touches the
-  cost of running a user's `for` loop, which is where Chemlean's time is.
+  cost of running a user's `for` loop, which is where Totum's time is.
 - **Do not reach for mypyc or PyO3 yet.** The honest ceiling is mypy's own 3–5x on the ~57%
   of time inside `units`/`fractions`, bought with a per-Python-version wheel matrix and the
   end of "all in this repository". Items 1–3 offer more for less.
@@ -369,7 +369,7 @@ Each item is tied to the evidence above. Code sketches are **proposals**, not fe
 - **Do not hash-cons `Quantity` for speed** — 91.5 s → 195 s in the original paper's own
   benchmark, before memoisation. Interning dimension tuples is safe, and separate.
 - **Do not trace or stage programs, and do not chase CPython versions.** Tracing cannot
-  express data-dependent control flow, which Chemlean's experiments use; and 3.14 measured
+  express data-dependent control flow, which Totum's experiments use; and 3.14 measured
   4.98 s here against 3.12's 4.75 s.
 - **Do not try to check units with mypy, and do not relax the float ban.** pint and astropy
   both concluded static units need a plugin and variadic generics, and astropy's maintainers
@@ -383,7 +383,7 @@ Each item is tied to the evidence above. Code sketches are **proposals**, not fe
   programs are simulations; Ruff's "~300-500ms is real-time feedback" is about linting.
   4.75 s for 58 programs may be fine; for 580 it will not be. Only the harness answers it.
 - **Can early cutoff work at all here?** rustc and Salsa get their biggest wins by keying on
-  a derived value rather than the source. Chemlean's derived value is a namespace of live
+  a derived value rather than the source. Totum's derived value is a namespace of live
   Python objects, with no stable hash. Is there a hashable summary of a library program's
   exports that is cheap to compute and captures what a dependant can observe? Unresolved.
 - **How much of the slow programs is irreducible?** Both are O(steps) by construction, and

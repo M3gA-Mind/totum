@@ -9,12 +9,12 @@ from typing import Any
 
 import pytest
 
-from chemlean import certificates
-from chemlean.checker import check
-from chemlean.witness import Book
+from totum import certificates
+from totum.checker import check
+from totum.witness import Book
 
 HEAD = """
-from chemlean import *
+from totum import *
 h, hp, a = unknown("h"), unknown("h'"), unknown("a")
 K, c, E, W = unknown("K"), unknown("c"), unknown("E"), unknown("W")
 x, y, d, t = unknown("x"), unknown("y"), unknown("d"), unknown("t")

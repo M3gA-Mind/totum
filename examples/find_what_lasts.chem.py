@@ -5,7 +5,7 @@ be found. Each is a sum of products of a few parts, whose rate is zero. That is 
 linear equations, so a program can answer it. What it finds is then proved like anything else.
 """
 
-from chemlean import *
+from totum import *
 
 _pull = unknown("G M", "m^3 s^-2", above=0)
 

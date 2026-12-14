@@ -11,7 +11,7 @@ into which. It says nothing about how fast, whether a cell has the enzymes for i
 other routes join it in a real cell.
 """
 
-from chemlean import *
+from totum import *
 
 _m = use("metabolites")
 _conservation = use("conservation")

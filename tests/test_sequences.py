@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     Genotypes,
     Sequence,
@@ -18,10 +18,10 @@ from chemlean import (
     read_genotypes,
     rna,
 )
-from chemlean.checker import check_file, run
+from totum.checker import check_file, run
 
 TWENTY_THREE = """\
-# Made up for a test of Chemlean: no person has this genome.
+# Made up for a test of Totum: no person has this genome.
 # We are using reference human assembly build 37 (also known as Annotation Release 104).
 # rsid\tchromosome\tposition\tgenotype
 rs671\t12\t112241766\tGA
@@ -33,7 +33,7 @@ i700\t1\t300\tDI
 
 ANCESTRY = """\
 #AncestryDNA raw data download
-#Made up for a test of Chemlean: no person has this genome.
+#Made up for a test of Totum: no person has this genome.
 #positions use human reference build 37.1 coordinates
 rsid\tchromosome\tposition\tallele1\tallele2
 rs671\t12\t112241766\tG\tA
@@ -175,7 +175,7 @@ def test_a_relative_path_is_read_beside_the_program(tmp_path: Path) -> None:
     program = write(
         tmp_path,
         "reads.chem.py",
-        "from chemlean import *\n"
+        "from totum import *\n"
         'assert read_fasta("gene.fa", dna)["g"] == dna("ATG")\n'
         'assert len(read_genotypes("genome.txt")) == 5\n',
     )
@@ -305,11 +305,11 @@ def test_the_programs_that_specify_sequences_pass(tmp_path: Path) -> None:
 
 
 def test_the_words_for_sequences_and_genomes_are_words_of_the_language() -> None:
-    import chemlean
-    from chemlean import language
+    import totum
+    from totum import language
 
     for word in ("dna", "rna", "protein", "read_fasta", "read_genotypes"):
-        assert getattr(language, word) is getattr(chemlean, word)
+        assert getattr(language, word) is getattr(totum, word)
 
 
 def test_a_reference_genome_named_below_the_header_counts_too(tmp_path: Path) -> None:

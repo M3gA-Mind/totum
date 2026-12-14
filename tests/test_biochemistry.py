@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, exact, quantity, use
+from totum import ChemError, exact, quantity, use
 
 metabolites = use("metabolites")
 pathways = use("pathways")

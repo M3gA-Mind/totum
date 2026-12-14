@@ -4,7 +4,7 @@ import operator
 
 import pytest
 
-from chemlean import ChemError, H, He, Li, N, O, exact, log, quantity, use
+from totum import ChemError, H, He, Li, N, O, exact, log, quantity, use
 
 
 def test_functionals_agree_with_an_independent_program() -> None:

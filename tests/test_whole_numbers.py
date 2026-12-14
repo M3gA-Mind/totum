@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from chemlean import certificates
-from chemlean.certificates import Checked
+from totum import certificates
+from totum.certificates import Checked
 
 
 def by_hand(rule: str = "numbers", **parts: Any) -> dict[str, Any]:

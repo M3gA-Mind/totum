@@ -4,7 +4,7 @@ A bond shares one, two, or three pairs of electrons, which is its order. `around
 atom of a molecule drawn with bonds, and `compound` at a small one with a single centre.
 """
 
-from chemlean import *
+from totum import *
 
 _shells = use("shells")
 _isotopes = use("isotopes")

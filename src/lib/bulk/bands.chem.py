@@ -13,8 +13,8 @@ at 300 K; with his number the carriers come out within 2% of his own value. A ga
 off would change them by a fifth, so the gap is not the cause: the fit has it right to 5 meV.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _k, _h, _hbar = _constants.boltzmann, _constants.planck, _constants.reduced_planck

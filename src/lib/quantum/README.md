@@ -32,7 +32,7 @@ Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equation
 ## How to check
 
 ```sh
-uv run chemlean src/lib/quantum
+uv run totum src/lib/quantum
 ```
 
 Library programs print nothing and have no `@main`. They are used by other programs with

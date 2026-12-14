@@ -1,11 +1,11 @@
 """Why formulas are worth having: they give what nature does without following every step.
 
 Each question below is answered twice. The raw way lets things interact: stars pull on each
-other, molecules collide, and light bounces. The short way is one formula. `chemlean` compares
+other, molecules collide, and light bounces. The short way is one formula. `totum` compares
 the two whenever it checks the library, so here the formula can be used on its own.
 """
 
-from chemlean import *
+from totum import *
 
 orbits, gases, relativity = use("orbits"), use("gases"), use("relativity")
 wells, electron = use("wells"), use("particles").electron

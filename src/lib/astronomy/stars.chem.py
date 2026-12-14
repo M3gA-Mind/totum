@@ -1,6 +1,6 @@
 """Stars: how bright, how hot, how long they last, and what they leave behind."""
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _c, _gravitational = _constants.speed_of_light, _constants.gravitational

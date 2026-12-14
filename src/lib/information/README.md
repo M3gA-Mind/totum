@@ -21,7 +21,7 @@ algorithms, and the correction of errors. It builds on `foundations` (`constants
 ## Writing a circuit
 
 ```python
-from chemlean import *
+from totum import *
 
 q = use("qubits")
 pair = q.run(q.start(2), q.hadamard(0), q.controlled_not(0, 1))
@@ -37,7 +37,7 @@ takes a share of a whole turn. A state may have at most 4096 outcomes, which 12 
 ## How to check
 
 ```sh
-uv run chemlean src/lib/information
+uv run totum src/lib/information
 ```
 
 Library programs print nothing and have no `@main`. They are used by other programs with

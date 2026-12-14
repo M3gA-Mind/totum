@@ -40,7 +40,7 @@ which grows as claims are tried.
 ```python
 from fractions import Fraction
 
-from chemlean import *
+from totum import *
 
 gas_constant = quantity("8.314 J/mol/K")
 electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
@@ -90,7 +90,7 @@ be written: `x**2 + 1` prints as `1 + x^2`.
 ## Chemistry
 
 ```python
-from chemlean import *
+from totum import *
 
 burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 short = methane + oxygen >> carbon_dioxide + water
@@ -144,7 +144,7 @@ and `m @ v` multiplies. [Vectors](vectors.md) has the words that take them.
 ## Claims
 
 ```python
-from chemlean import *
+from totum import *
 
 
 def slow(energy, mass, speed):
@@ -199,7 +199,7 @@ A `World` and its `Rule`s are in [Worlds](worlds.md), with all that a world can 
 
 ## Errors
 
-A `ChemError` is anything wrong with a program that Chemlean found: a reaction that is not balanced, units that
+A `ChemError` is anything wrong with a program that Totum found: a reaction that is not balanced, units that
 do not add, a law outside its range, a comparison that the bounds do not settle. A `TheoremError` is a
 `ChemError` for a theorem or an `assert` that is false. [The command](command.md#what-it-prints) prints each
 with its line.
@@ -207,7 +207,7 @@ with its line.
 A program may catch one, as any Python error. Then the claim that caught it says nothing about why:
 
 ```python
-from chemlean import *
+from totum import *
 
 try:
     reaction(methane + oxygen >> carbon_dioxide + water)
@@ -225,5 +225,5 @@ assert refused
 - `isinstance` is the only use for most of these names. `Quantity(...)`, `Species(...)`, and the others are not
   meant to be called: use the words, which check what they are given.
 - A drawing and a claim have no name to import, so `isinstance` cannot ask for them.
-- `Fraction` is Python's. It is the one name here that `from chemlean import *` does not give, so a program
+- `Fraction` is Python's. It is the one name here that `from totum import *` does not give, so a program
   that needs it writes `from fractions import Fraction`.
