@@ -154,7 +154,9 @@ def _why_not_read(genome, variant):
         return "the file has no genotype for it"
     found = genome[variant.name]
     if found.chromosome != variant.chromosome or found.position != variant.places[genome.build]:
-        return f"the file puts it elsewhere than {genome.build} does; is it another reference genome?"
+        return (
+            f"the file puts it elsewhere than {genome.build} does; is it another reference genome?"
+        )
     if not set(found.alleles) <= {variant.reference, variant.alternative}:
         return f"the file reads a base other than {variant.reference} or {variant.alternative}"
     if len(found.alleles) != 2:
@@ -256,5 +258,9 @@ def a_made_up_genome_carries_what_it_says():
 @theorem
 def a_genome_on_the_other_reference_is_not_read_by_the_old_places():
     """The same rows called GRCh38 put rs671 where GRCh38 has nothing, so it is refused."""
-    moved = Genotypes("23andMe", "GRCh38", "made up for a theorem", {"rs671": ("12", 112241766, ("G", "A"))})
-    return carries.applies(_made_up, _by_rsid["rs671"]) and not carries.applies(moved, _by_rsid["rs671"])
+    moved = Genotypes(
+        "23andMe", "GRCh38", "made up for a theorem", {"rs671": ("12", 112241766, ("G", "A"))}
+    )
+    return carries.applies(_made_up, _by_rsid["rs671"]) and not carries.applies(
+        moved, _by_rsid["rs671"]
+    )
