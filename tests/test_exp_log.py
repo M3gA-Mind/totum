@@ -403,7 +403,7 @@ def forged_repeats(entry: Any) -> dict[str, Any]:
 
 @pytest.mark.parametrize("entry", [None, ONE, poly(("1", atom(1)))])
 def test_refuses_a_step_that_changes_what_e_to_a_power_is_of(entry: Any) -> None:
-    """The step makes x one larger, and e^x is left as it was. That is not a state of this motion."""
+    """x grows by 1 and e^x is kept as it was, which is not a state that this step can make."""
     problems = certificates.check(forged_repeats(entry)).problems
     assert problems
     assert "not put in for another value yet" in problems[0] or "needed" in problems[0]
