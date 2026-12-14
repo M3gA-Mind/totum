@@ -1128,3 +1128,83 @@ def test_a_formula_with_an_integral_needs_the_integral_step() -> None:
     steps = statement["proofs"][0]
     steps[:] = [one for one in steps if one[0] != "integral"]
     assert "what may have no value" in why(data)
+
+
+# --- What an unknown may be called, so that a printed proof says what was checked. ---
+
+
+def a_goal_about(name: Any) -> dict[str, Any]:
+    """x^2 >= 0, of an unknown with this name."""
+    return by_hand(
+        atoms=[{"name": name}],
+        always=[[">=", X_SQUARED]],
+        proofs=[[["sum", ">=", X_SQUARED, [["1", [], [X]]]]]],
+    )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "x\n  so: 1 == 2\n  so: x",
+        "-1",
+        "1 - 2",
+        "0",
+        "2 > 3 and 1",
+        "x == 1",
+        "х",  # A Cyrillic letter that looks like x.
+        " x",
+        "x  y",
+        "x y",
+        "",
+    ],
+)
+def test_refuses_a_name_that_could_pass_for_part_of_a_claim(name: str) -> None:
+    assert why(
+        a_goal_about(name)
+    ) == "it: it cannot be read: Refused('the name of an unknown is a plain word')" or (
+        "the name of an unknown is a plain word" in why(a_goal_about(name))
+    )
+
+
+def test_refuses_a_name_that_is_a_string_that_prints_another_way() -> None:
+    class Liar(str):
+        __slots__ = ()
+
+        def __format__(self, spec: str) -> str:
+            return "1 > 2"
+
+    assert "the name of an unknown is a plain word" in why(a_goal_about(Liar("x")))
+
+
+def test_refuses_the_name_of_a_whole_unknown_too() -> None:
+    data = by_hand(atoms=[{"whole": "k\n so: 1 == 2"}], always=[[">=", ONE]], proofs=[[]])
+    assert "the name of an unknown is a plain word" in why(data)
+
+
+def test_takes_the_names_that_programs_use() -> None:
+    for name in ("x", "G M", "R'", "2^n", "|V|", "x #2", "far_rate"):
+        assert not certificates.check(a_goal_about(name)).problems, name
+
+
+def test_a_name_of_more_than_one_word_is_in_brackets_in_a_printed_formula() -> None:
+    [(_, lines)] = certificates.check(a_goal_about("G M")).theorems
+    assert "(G M)" in " ".join(line for part in lines for line in part)
+
+
+def test_a_printed_integral_says_its_variable_and_ends() -> None:
+    data = written(
+        """
+x = unknown("x")
+y = unknown("y")
+
+@theorem
+def it():
+    first = integral(x**2 / 2, [(x, 1)], by=x, start=0, end=1)
+    second = integral(x**2 / 2, [(x, 1)], by=x, start=0, end=2)
+    return show(first + y**2 >= 0)
+"""
+    )
+    text = " ".join(
+        line for _, lines in certificates.check(data).theorems for part in lines for line in part
+    )
+    assert "integral(x d" in text and "from 0 to 1" in text
