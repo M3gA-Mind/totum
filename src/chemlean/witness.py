@@ -533,8 +533,50 @@ class _Writer:
         roots = [self.table.polynomial(one) for one in squares]
         for one in roots:
             self.let_exist(_atoms_in(one), given)
-        known = [-1 if one is against else self.fact(one, given) for one in facts]
+        known = [
+            -1 if one is against else self.fact(one, given)
+            for one in self._unpacked(facts, against)
+        ]
         return [str(number), known, [_data(one) for one in roots]]
+
+    def _unpacked(self, facts: Sequence[_Fact], against: _Fact | None) -> list[_Fact]:
+        """The facts of a part, where a product that has `against` in it is put as its factors.
+
+        `against` is only a fact in the proof that it is not so. A product of it with others is
+        a part in that proof, and its factors are what the checker takes, so a product that has
+        it is not a fact of its own.
+        """
+        found: list[_Fact] = []
+        for one in facts:
+            why = one.why
+            if (
+                against is not None
+                and isinstance(why, Sum)
+                and why.against is None
+                and len(why.parts) == 1
+                and why.parts[0][0] == 1
+                and not why.parts[0][2]
+                and self._has(why.parts[0][1], against)
+            ):
+                found += self._unpacked(why.parts[0][1], against)
+            else:
+                found.append(one)
+        return found
+
+    def _has(self, facts: Sequence[_Fact], against: _Fact) -> bool:
+        """Whether `against` is one of these facts, or a factor of a product among them."""
+        for one in facts:
+            why = one.why
+            if one is against:
+                return True
+            if (
+                isinstance(why, Sum)
+                and len(why.parts) == 1
+                and not why.parts[0][2]
+                and self._has(why.parts[0][1], against)
+            ):
+                return True
+        return False
 
     def not_zero(self, why: NotZero, given: Sequence[Claim]) -> int:
         """That a polynomial is not zero."""
