@@ -338,11 +338,12 @@ def test_forged_step_without_the_apartness_fact_is_refused() -> None:
 def test_forged_step_with_a_wrong_apartness_fact_is_refused() -> None:
     data = _k7()
     [step] = _walk(data)
-    # Fact 1 is e(th) = e0, which says nothing of the ends.
-    assert step[2] != 1
-    forged = copy.deepcopy(data)
-    [bad] = _walk(forged)
-    bad[2] = 1
+    # The fact that is named has to be about the gap between the ends, and not one near it.
+    gap = _poly(("-1", [[_name(data, "th"), 1]]), ("1", [[_name(data, "k") + 1, 1]]))
+    near = [*gap, ["1", []]]
+    text = json.dumps(data).replace(json.dumps(gap), json.dumps(near))
+    forged = json.loads(text)
+    assert forged != data
     assert "not shown to differ" in _why(forged)
     forged = copy.deepcopy(data)
     [bad] = _walk(forged)
