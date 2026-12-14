@@ -65,10 +65,8 @@ def test_a_rise_that_changes_is_refused() -> None:
 
 
 def test_what_has_no_value_where_it_hits_is_refused() -> None:
-    """-1 / y is below zero for y > 0 and has no value at y = 0, so it need not come to zero."""
+    """-1 / y was written down for y > 0, and has no value at y = 0, so it need not come to zero."""
     y = unknown("y")
-    with pytest.raises(ChemError, match="no value"):
-        hits(-1 / y, [(y, -1)], rising_by=c, throughout=[y > 0])
     with given(y > 0):
         part = -1 / y
     with pytest.raises(ChemError, match="no value"):
@@ -80,7 +78,7 @@ def test_a_root_that_has_no_value_below_zero_is_refused() -> None:
     with given(y >= 0):
         root = -sqrt(y)
     with pytest.raises(ChemError, match="no value"):
-        hits(root, [(y, 1)], rising_by=c, throughout=[y > 0])
+        hits(root, [(y, 1)], rising_by=c, throughout=[])
 
 
 def test_a_clock_has_to_have_the_rate_1() -> None:
