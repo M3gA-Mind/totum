@@ -137,8 +137,17 @@ from chemlean import *
 t, e, edot, e0, e_a, e_b, a = (unknown(n) for n in ("t", "e", "edot", "e0", "e_a", "e_b", "a"))
 k = integer("k")
 sin(a)
-M1, M2 = by_parts(e - e0, sin(t), [(t, 1), (e, edot)], by=t, start=a, end=whole_turn(k),
-                  at_start=[(e, e_a)], at_end=[(e, e_b)])
+M1, M2 = by_parts(
+    e - e0,
+    sin(t),
+    [(t, 1), (e, edot)],
+    by=t,
+    start=a,
+    end=whole_turn(k),
+    at_start=[(e, e_a)],
+    at_end=[(e, e_b)],
+)
+
 
 @theorem
 def by_parts_for_M1():

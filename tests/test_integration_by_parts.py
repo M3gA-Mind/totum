@@ -474,14 +474,12 @@ def test_an_open_integral_may_not_be_in_a_motion_that_moves_what_it_depends_on()
     o, _ = _open(data)
     n, _ = _closing(data)
     th, ea = _name(data, "th"), _name(data, "ea")
-    one = {((o, 1),): Fraction(1)}
     for atom in (o, n):
-        rest = {((atom, 1),): Fraction(1)}
+        rest: certificates.Polynomial = {((atom, 1),): Fraction(1)}
         assert certificates._change(atoms, rest, {_name(data, "t"): {(): Fraction(1)}}, set()) == {}
         for free in (th, ea):
             with pytest.raises(certificates.Refused, match="changes in this motion"):
                 certificates._change(atoms, rest, {free: {(): Fraction(1)}}, set())
-    assert one
 
 
 @pytest.mark.parametrize("which", ["open", "closing"])
