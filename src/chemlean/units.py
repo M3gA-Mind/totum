@@ -126,6 +126,14 @@ class OwnArithmetic:
         """The root as a number of the same kind, or `None` if that of `as_quantity` will do."""
         return None
 
+    def exponential(self) -> "OwnArithmetic | None":
+        """e to this power as a number of the same kind, or `None` if `as_quantity` will do."""
+        return None
+
+    def logarithm(self) -> "OwnArithmetic | None":
+        """The natural log as a number of the same kind, or `None` if `as_quantity` will do."""
+        return None
+
 
 class Quantity:
     """A number of SI base units. `dimension` holds the power of each base unit.
