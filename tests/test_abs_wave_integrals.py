@@ -25,6 +25,7 @@ from chemlean import (
 from chemlean.checker import check
 from chemlean.witness import Book
 
+Poly = dict[tuple[tuple[int, int], ...], Fraction]
 T = angle("t")
 RATES = [(T, 1)]
 TURN = 2 * pi_angle
