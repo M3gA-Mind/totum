@@ -2684,6 +2684,7 @@ def _is_ordinary_name(name: _Name) -> bool:
         name.square is None
         and name.inverse is None
         and name.integral is None
+        and name.least is None
         and name.trig is None
         and not name.pi_symbol
         and not name.whole
@@ -3079,7 +3080,7 @@ def _lasts(
         *_now.given,
         *(claim for one in jumps for claim in one.when),
     ]
-    event_angles = _wave_angles_in(*event_claims, *(one.steps for one in jumps))
+    event_angles = _wave_angles_in(*event_claims, *changing.values(), *(one.steps for one in jumps))
     for one in jumps:
         _refuse_wave_placement(one.steps, event_angles, "events")
     starts += [f"just before the event '{one}': '{claim}'" for one in jumps for claim in one.when]
@@ -4509,7 +4510,7 @@ def _repeats(
     kept, true = _as_claims(keeps, "keeps"), _as_claims(each, "each")
     if not kept:
         raise ChemError("say what each step keeps, as in keeps=[x >= 0]")
-    wave_angles = _wave_angles_in(*kept, *true, *_now.given)
+    wave_angles = _wave_angles_in(*kept, *true, *_now.given, *after.values(), *first.values())
     _refuse_wave_placement(after, wave_angles, "steps")
     _refuse_wave_placement(first, wave_angles, "start")
     if any(name.number in wave_angles for name in fresh):

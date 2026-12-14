@@ -17,6 +17,7 @@ from chemlean.prover import (
     Claim,
     Unknown,
     _alone,
+    _is_ordinary_name,
     _formula,
     _mentions,
     _names_in,
@@ -171,8 +172,9 @@ def power_series_tail(
     x, s = _mine("point", point), _mine("size", size)
     q, m = _mine("shrink", shrink), _mine("majorant", majorant)
     z0, p0 = _mine("power", power), _mine("power_size", power_size)
-    if not isinstance(coefficient, Unknown) or _alone(coefficient) is None:
-        raise ChemError("`coefficient` is one unknown, such as unknown('a')")
+    own = _alone(coefficient) if isinstance(coefficient, Unknown) else None
+    if not isinstance(coefficient, Unknown) or own is None or not _is_ordinary_name(own):
+        raise ChemError("`coefficient` is one ordinary unknown, such as unknown('a')")
     # Each generated unknown has the unit of what it stands for, so that unitful inputs compare.
     d = unknown_like("series_tail", coefficient * z0)
     w = unknown_like("series_tail_bound", coefficient * z0)
@@ -192,7 +194,7 @@ def power_series_tail(
         ("power", z0),
         ("power_size", p0),
     ):
-        if _mentions(value, {_alone(coefficient).number}):  # type: ignore[union-attr]
+        if _mentions(value, {own.number}):
             raise ChemError(f"`{word}` is fixed, so it cannot be about the coefficient")
     return _repeats(
         sys._getframe(1).f_code,
