@@ -1687,13 +1687,15 @@ def _is_defined(formula: Unknown) -> bool:
     """
     names = _all_names_in(formula.top, *(key.base for key in formula.below))
     # What a wave divides by is in its angle, so it is asked for as it is for the formula itself.
-    divisors = [*formula.below, *(key for name in names if name.wave_angle for key in name.wave_angle.below)]
+    divisors = [
+        *formula.below,
+        *(key for name in names if name.wave_angle for key in name.wave_angle.below),
+    ]
     for key in divisors:
         if not (_sign(key.base) > 0 if key.signed else _is_not_zero(key.base)):
             return False
     return all(
-        name.sure or name.square is None or _shown(name.square, False) is not None
-        for name in names
+        name.sure or name.square is None or _shown(name.square, False) is not None for name in names
     )
 
 
