@@ -71,6 +71,7 @@ from chemlean.prover import (
 from chemlean.questions import Question, Verdict, question
 from chemlean.records import Record, record
 from chemlean.reductions import Reduction, reduction
+from chemlean.series import geometric_sum, power_series_tail
 from chemlean.smiles import read_smiles, write_smiles
 from chemlean.turns import Algebraic, turn
 from chemlean.units import Quantity, agrees, digits, measured, quantity
@@ -122,6 +123,7 @@ __all__ = [
     "exp",
     "for_each_n",
     "formula",
+    "geometric_sum",
     "given",
     "gronwall",
     "happens",

@@ -1,0 +1,179 @@
+"""Sums of any number of terms with an explicit bound: geometric sums and power series tails.
+
+Both words are `repeats` with the steps and the invariants written out, and have no rule of their
+own. What they show is what `repeats` shows, and the second checker takes them as that. So a mistake
+in this file can make a word refuse what is true, or say something other than its docstring says,
+and it cannot make a false claim pass: each claim it makes is shown by `repeats` from the facts that
+the theorem is given.
+"""
+
+from collections.abc import Sequence
+
+from chemlean.errors import ChemError
+from chemlean.prover import Unknown, _alone, _formula, _mentions, _repeats, unknown
+import sys
+
+
+def _mine(word: str, value: object) -> Unknown:
+    found = _formula(value)
+    if found is None:
+        raise ChemError(f"`{word}` takes a formula or a number, not {value!r}")
+    return found
+
+
+def _apart(made: Sequence[Unknown], given: dict[str, Unknown]) -> None:
+    """Ask that nothing the caller gave is one of the unknowns that these words make."""
+    numbers = set()
+    for one in made:
+        name = _alone(one)
+        assert name is not None
+        numbers.add(name.number)
+    for word, value in given.items():
+        if _mentions(value, numbers):
+            raise ChemError(
+                f"`{word}` is '{value}', which has an unknown in it that this word makes for its "
+                "own steps. Give it another name"
+            )
+
+
+def geometric_sum(
+    ratio: object,
+    first: object = 1,
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show that the sum of `first * ratio^k`, for k below any n, is at most `first / (1 - ratio)`.
+
+    The sum so far `S` starts at 0, and the next term `T` at `first`. A step adds `T` to `S`, and
+    makes `T` the term times `ratio`. So after n steps `S` is the sum of the n terms
+    `first * ratio^k`, and `T` is `first * ratio^n`. Four claims hold after any number of steps:
+
+        T >= 0,   S >= 0,   (1 - ratio) S + T == first,   (1 - ratio) S <= first.
+
+    The last is the bound `S <= first / (1 - ratio)`, written without a division. For it to hold,
+    the theorem has to be given `ratio >= 0`, `ratio < 1`, and `first >= 0`; each is asked for
+    by `repeats` and refused if it is not there. With `ratio = 1` the sum has no bound, and the
+    claim is refused as `S = n * first`. The unknowns that this makes are `geometric_sum_so_far`
+    and `geometric_next_term`. Nothing that is given may use those names.
+
+    The sum is not for a given n: this has no whole numbers. It is for every n at once, as the
+    claim of `repeats` is, and it cannot be used by `show`. `using` and `example` are as in
+    `repeats`. If `example` is empty, the state at the start is the one that is named.
+    """
+    r, a = _mine("ratio", ratio), _mine("first", first)
+    total, term = unknown("geometric_sum_so_far"), unknown("geometric_next_term")
+    _apart([total, term], {"ratio": r, "first": a})
+    return _repeats(
+        sys._getframe(1).f_code,
+        [(total, total + term), (term, r * term)],
+        [(total, 0), (term, a)],
+        [term >= 0, total >= 0, (1 - r) * total + term == a, (1 - r) * total <= a],
+        (),
+        (),
+        using,
+        list(example) or [total == 0, term == a],
+    )
+
+
+def power_series_tail(
+    point: object,
+    size: object,
+    shrink: object,
+    majorant: object,
+    coefficient: Unknown,
+    power: object = 1,
+    power_size: object = 1,
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show a bound on a tail of a power series, from a bound on its coefficients.
+
+    The series is `sum a_k x^k`, with `x = point`. Take the tail that begins at term `n`, with
+    these as what is given about it:
+
+    - `-size <= point <= size`: so `|x| <= s`.
+    - `power`, `power_size`: `x^n`, and a number `p` with `-p <= x^n <= p`. For the tail from term
+      0, they are 1 and 1, which is the default.
+    - `shrink`, `majorant`: `q = 1 / rho` and `m = C q^n`, for a bound `|a_k| <= C q^k`, which is
+      `C rho^(-k)`. `m` bounds `|a_n|`, the first coefficient of the tail. For n = 0, `m = C`.
+    - `coefficient`: an unknown, which stands for `a_k`, a different number at each step. It is
+      assumed that `-m q^j <= a <= m q^j` at the j-th step, which is the bound on the row. That is
+      the one thing that is not shown: it is the hypothesis `|a_k| <= C rho^(-k)`.
+
+    Then, after any number of terms `D` of the tail, which is `sum a_(n+j) x^(n+j)` for j below
+    that number, and `W`, which is its bound, these hold:
+
+        -W <= D <= W,    (1 - q s) W + T == m p,    so    (1 - q s) W <= m p.
+
+    That is `|D| <= C (q s)^n / (1 - q s)`: the sum of the sizes of the terms, which are at most
+    `C (q s)^k`. So the tail of the series, after `n` terms and any number of terms more, is at
+    most that. The theorem has to be given `size >= 0`, `shrink >= 0`, `shrink * size < 1`,
+    `-size <= point <= size`, `majorant >= 0`, `power_size >= 0`, and `-power_size <= power <=
+    power_size`. Each is asked for, and `shrink * size < 1` is what the sum of the sizes needs.
+
+    **What it does not show.** That `power` is `x^n`, that `majorant` is `C q^n`, that
+    `power_size` is `s^n`, and that `D` is the sum of a series that exists, are joins that this
+    does not check: n is not a number here. It shows what holds of any tail, from the numbers
+    named. It shows no limit. A partial sum that has a bound on its tail is `sum` up to a term,
+    with a bound on what is after, which is what a certified truncation has to say.
+
+    The unknowns that this makes are `series_tail`, `series_tail_bound`, `series_term_bound`,
+    `series_majorant`, `series_power`, and `series_power_size`.
+    """
+    x, s = _mine("point", point), _mine("size", size)
+    q, m = _mine("shrink", shrink), _mine("majorant", majorant)
+    z0, p0 = _mine("power", power), _mine("power_size", power_size)
+    if not isinstance(coefficient, Unknown) or _alone(coefficient) is None:
+        raise ChemError("`coefficient` is one unknown, such as unknown('a')")
+    d, w, t = unknown("series_tail"), unknown("series_tail_bound"), unknown("series_term_bound")
+    g, p, z = unknown("series_majorant"), unknown("series_power_size"), unknown("series_power")
+    made = [d, w, t, g, p, z]
+    _apart(
+        made,
+        {
+            "point": x,
+            "size": s,
+            "shrink": q,
+            "majorant": m,
+            "power": z0,
+            "power_size": p0,
+            "coefficient": coefficient,
+        },
+    )
+    for word, value in (
+        ("point", x),
+        ("size", s),
+        ("shrink", q),
+        ("majorant", m),
+        ("power", z0),
+        ("power_size", p0),
+    ):
+        if _mentions(value, {_alone(coefficient).number}):  # type: ignore[union-attr]
+            raise ChemError(f"`{word}` is fixed, so it cannot be about the coefficient")
+    return _repeats(
+        sys._getframe(1).f_code,
+        [
+            (d, d + coefficient * z),
+            (w, w + t),
+            (z, x * z),
+            (p, s * p),
+            (g, q * g),
+            (t, q * s * t),
+        ],
+        [(d, 0), (w, 0), (z, z0), (p, p0), (g, m), (t, m * p0)],
+        [
+            g >= 0,
+            p >= 0,
+            t >= 0,
+            -p <= z,
+            z <= p,
+            t == g * p,
+            (1 - q * s) * w + t == m * p0,
+            -w <= d,
+            d <= w,
+        ],
+        [coefficient],
+        [-g <= coefficient, coefficient <= g],
+        using,
+        list(example) or [d == 0, w == 0, z == z0, p == p0, g == m, t == m * p0, coefficient == 0],
+    )
