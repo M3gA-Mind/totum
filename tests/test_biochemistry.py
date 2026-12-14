@@ -46,3 +46,16 @@ def test_a_reaction_that_climbs_does_not_run() -> None:
 
 def test_more_product_makes_a_reaction_fall_less() -> None:
     assert energy.at_concentrations(energy.atp_split, 10) > energy.atp_split
+
+
+@pytest.mark.parametrize("times", [exact("1/2"), 0, -1, True, "2"])
+def test_a_step_runs_a_whole_number_of_times(times: object) -> None:
+    with pytest.raises(ChemError, match="a step runs a whole number of times, 1 or more"):
+        pathways.net([(pathways.enolase, times)])
+    with pytest.raises(ChemError, match="a step runs a whole number of times, 1 or more"):
+        pathways.made(metabolites.pyruvate, [(pathways.enolase, times)])
+
+
+def test_a_step_is_a_reaction() -> None:
+    with pytest.raises(ChemError, match="each step of a pathway is a reaction with how many times"):
+        pathways.net([pathways.enolase])
