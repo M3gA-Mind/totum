@@ -434,8 +434,8 @@ def a_sine_is_at_most_one():
 
 def test_waves_of_different_fractions_stay_apart() -> None:
     x, y, z = unknown("x"), unknown("y"), unknown("z")
-    one = cast(Unknown, sin(x / (y**2 + 1)))
-    other = cast(Unknown, sin(x / (z**2 + 1)))
+    one = sin(x / (y**2 + 1))
+    other = sin(x / (z**2 + 1))
     assert one.top != other.top
     with pytest.raises(ChemError):
         show(one == other)
@@ -911,7 +911,7 @@ def test_a_joined_theorem_refuses_a_wave_only_in_a_link_proof(
 def test_every_proof_field_of_a_link_is_read_for_wave_angles(field: str) -> None:
     """A future field of `Link` is read through its dataclass fields, not a list of names."""
     u, v = angle("u"), angle("v")
-    wave = cast(Unknown, sin(u))
+    wave = sin(u)
     number = next(iter(u.top))[0][0]
     proof = Proof(Claim(wave, ">="), ())
     fields: dict[str, object] = {
@@ -936,7 +936,7 @@ def test_every_proof_field_of_a_link_is_read_for_wave_angles(field: str) -> None
 def test_a_raw_monomial_reads_a_wave_hidden_by_two_roots_and_an_inverse() -> None:
     """A root can hide a wave two deep, and a raw polynomial key still has to find it."""
     u = angle("u")
-    wave = cast(Unknown, sin(u))
+    wave = sin(u)
     number = next(iter(u.top))[0][0]
     first = cast(Unknown, sqrt(wave**2 + 1))
     second = cast(Unknown, sqrt(first))
