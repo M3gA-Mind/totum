@@ -1068,8 +1068,9 @@ def test_refuses_an_auxiliary_value_at_the_end_of_an_integral() -> None:
     assert "only the parameter's value at the end" in why(data)
 
 
-def test_refuses_an_integral_with_a_fraction_in_it() -> None:
-    """The checker refuses an antiderivative that is one over something."""
+def test_refuses_an_integral_with_a_fraction_that_does_not_change_at_the_integrand() -> None:
+    """One over something is taken only as an antiderivative of its own rate, and then only with
+    a proof between the ends (`tests/test_exp_log_integrals.py`)."""
     data = written("""
         @theorem
         def it():
@@ -1082,7 +1083,7 @@ def test_refuses_an_integral_with_a_fraction_in_it() -> None:
     atoms.insert(1, {"inverse": [["1", [[0, 1]]]]})
     [atom] = [one for one in atoms if "integral" in one]
     atom["integral"]["antiderivative"] = [["1", [[1, 1]]]]
-    assert "only of polynomials in unknowns" in why(data)
+    assert "the antiderivative does not change at the integrand" in why(data)
 
 
 def test_refuses_an_integral_step_for_something_that_is_not_an_integral() -> None:

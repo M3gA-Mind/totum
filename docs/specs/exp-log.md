@@ -250,6 +250,45 @@ claim for `-f` from `x` to 1.
 Each law in the table under [What it knows](#what-it-knows) follows from the rate in the same way, and so does the tangent of a log at any
 point. [The page on intervals](intervals.md#e-to-a-power-and-logs) lists them, and says what the step does not do.
 
+## Integrals
+
+`exp` and `log` have a rate, so [`integral`](integrals.md) takes an antiderivative with them. You show the
+antiderivative, and the integral of its rate is what it comes to at the end, less what it comes to at the start:
+
+```python
+from totum import *
+
+x, a, b, k = unknown("x"), unknown("a"), unknown("b"), unknown("k")
+
+
+@theorem
+def what_has_decayed_by_a_time():
+    return show(integral(-exp(-k * x), [(x, 1)], by=x, start=0, end=b) == 1 - exp(-k * b))
+
+
+@theorem
+def the_integral_of_a_log():
+    with given(b >= 1):
+        with given(x >= 1, x <= b):
+            F = x * log(x) - x
+        return show(integral(F, [(x, 1)], by=x, start=1, end=b) == b * log(b) - b + 1)
+
+
+@theorem
+def the_integral_of_one_over_a_square():
+    with given(a > 0, b >= a):
+        with given(x >= a, x <= b):
+            F = -1 / x
+        return show(integral(F, [(x, 1)], by=x, start=a, end=b) == 1 / a - 1 / b)
+```
+
+All three pass, and the second checker accepts each. The first asks for nothing: e to a power has a value and a
+rate at every number, so the integral is its value between any two ends. The other two have a log or a division,
+which have no value everywhere. So the order of the ends is given, and each part is shown to have a value at
+every point between them. `log(x)` is made where `x` is between the ends, as for
+[`increases`](#bounds-from-the-rate). [The page on integrals](integrals.md#a-log-a-division-or-a-root) says what
+is asked, and what is refused: ends on both sides of zero, an integral from 0, a parameter with a bound.
+
 ## What is refused
 
 - `log(x)` where `x > 0` is not shown. `x >= 0` and `x != 0` are not enough, and the refusal says so. There is
@@ -294,4 +333,5 @@ The reason that each step is sound, and what was decided against, is [ADR 36](..
 The names that a proof may have beside those of its claim are in
 [ADR 54](../adr/0054-a-name-for-e-to-the-power-zero.md) and
 [ADR 55](../adr/0055-names-that-the-laws-of-e-and-log-need.md). That the mean value step takes both is
-[ADR 58](../adr/0058-one-step-for-every-function-with-a-rate.md).
+[ADR 58](../adr/0058-one-step-for-every-function-with-a-rate.md). That an integral takes them is
+[ADR 60](../adr/0060-integrals-of-e-logs-division-and-roots.md).

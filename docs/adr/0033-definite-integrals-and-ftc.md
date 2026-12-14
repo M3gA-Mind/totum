@@ -118,6 +118,7 @@ include the exact `st' = u`, `st(3) = 100` witness, which is now refused.
 
 - A15: the sine and cosine at a symbolic angle, including their values at a full turn, and a sound way to
   compose them into an integral.
-- Integrals of rational functions and roots, with a proved interval where they are continuous.
+- Integrals of rational functions and roots, with a proved interval where they are continuous. Done in
+  [ADR 60](0060-integrals-of-e-logs-division-and-roots.md), with e to a power and logs.
 - Additivity over adjacent intervals, and change of variables.
 - Putting an integral in for another name, and using it in another theorem.

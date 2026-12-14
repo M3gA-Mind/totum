@@ -22,6 +22,7 @@ from totum.certificates import (
     _add,
     _atoms_in,
     _change,
+    _made_of,
     _power,
     _times,
     _vanishes,
@@ -50,6 +51,7 @@ from totum.prover import (
     Usable,
     Use,
     _all_names_in,
+    _between_given,
     _ends_gap,
     _Fact,
     _itself,
@@ -61,6 +63,7 @@ from totum.prover import (
     _not_zero,
     _now,
     _one_put_in,
+    _ordered_ends,
     _Part,
     _put_in,
     _replaced,
@@ -205,10 +208,23 @@ class _Table:
         }
         # The checker rebuilds each wave of the antiderivative at both ends from atoms that are
         # there already. They are written even where they cancel in the value, as at `start == end`.
-        if any(name.trig is not None for name in _names_in(one.antiderivative)):
+        # So it does each e to a power, which may be inside another.
+        with_e = any(name.exp is not None for name in _all_names_in(one.antiderivative))
+        if with_e or any(name.trig is not None for name in _names_in(one.antiderivative)):
             wide = Unknown(one.antiderivative, {}, _PLAIN)
             for ends in (one.at_from, one.at_to):
-                self.polynomial(_replaced(wide, ends).top)
+                self.polynomial(_replaced(wide, ends, with_e).top)
+        for at_end in one.at_ends:
+            # Each log, root, and division at an end, also where they cancel in the value.
+            self.polynomial(at_end)
+        if one.between:
+            # The second checker's rate of a log is over what it is the log of, and its rate of a
+            # root is over the root. It looks for those atoms, however the integrand was written.
+            for part in _all_names_in(one.antiderivative, one.of):
+                if part.log is not None:
+                    self.inverse(part.log)
+                elif part.square is not None:
+                    self.inverse({((part.number, 1),): Fraction(1)})
         value = self.polynomial(one.value)
         for wave in _names_in_waves(one.antiderivative, one.of):
             # The rate of a wave needs the other wave of its angle, and it has to come before.
@@ -229,6 +245,7 @@ class _Table:
                 wave=one.wave,
                 factor=factor,
                 opaque=one.opaque,
+                between=one.between,
             ),
             name,
         )
@@ -524,7 +541,10 @@ class _Writer:
         """The fundamental theorem for one integral: it is its antiderivative at the ends."""
         if (atom, "integral") not in self.signs:
             one = self.table.atoms[atom]
-            needed = _atoms_in(one.value) | _atoms_in(one.of) | _atoms_in(one.antiderivative)
+            needed = _atoms_in(one.value)
+            if not one.between:
+                # With a log, a root, or a division, these have a value only between the ends.
+                needed |= _atoms_in(one.of) | _atoms_in(one.antiderivative)
             for poly in (*one.rates.values(), *one.at_from.values(), *one.at_to.values()):
                 needed |= _atoms_in(poly)
             self.let_exist(needed, given)
@@ -538,10 +558,40 @@ class _Writer:
                     raise NotWritten("no proof was found that the ends of an integral differ")
                 apart = self.polynomial_proof(found, given)
                 self.signs[atom, "integral"] = self.add("integral", atom, apart)
+            elif one.between:
+                self.signs[atom, "integral"] = self.add(
+                    "integral", atom, *self.between_ends(atom, given)
+                )
             else:
                 self.signs[atom, "integral"] = self.add("integral", atom)
             self.exist.add(atom)
         return self.signs[atom, "integral"]
+
+    def between_ends(self, atom: int, given: Sequence[Claim]) -> tuple[int, list[Step]]:
+        """For an integral with a log, a root, or a division: that its ends are in order, and a
+        proof that all of it has a value for any one number of its parameter between them.
+
+        That proof is written apart, as the one inside `increases` is. It begins with where the
+        parameter is, and takes from the facts around it only what says nothing of the parameter.
+        """
+        one, made = self.table.atoms[atom], self.table.made_of[atom].integral
+        with self.within(given):
+            ends = _ordered_ends(made)
+            if ends is None:
+                raise NotWritten("no proof was found that the ends of an integral are in order")
+            low, high = ends
+            way = 1 if low is made.at_from[made.by.number] else -1
+            gap = {m: way * c for m, c in _ends_gap(made).items()}
+            found = _shown(gap, False, quick=True)
+            assert found is not None
+            between = _between_given(made, low, high)
+        ordered = self.polynomial_proof(found, given)
+        inside = _Inside(self, made.by.number, (between[0], between[1]), between[2:], given)
+        needed: set[int] = set()
+        _change(self.table.atoms, one.antiderivative, one.rates, needed)
+        needed |= _made_of(self.table.atoms, one.of, one.antiderivative)
+        inside.let_exist(needed, between)
+        return ordered, inside.steps
 
     def least_step(self, atom: int, which: int, given: Sequence[Claim]) -> int:
         """What a least is, as one fact: not above one member, or the product of the gaps is 0."""
@@ -827,7 +877,9 @@ class _Writer:
         assert proof.of is not None and proof.ordered is not None and proof.inner is not None
         assert proof.seeds is not None
         ordered = self.proof(proof.ordered)
-        inside = _Inside(self, proof)
+        assert proof.seeds is not None
+        runner_name = _runner_number(proof.variable)
+        inside = _Inside(self, runner_name, proof.seeds, proof.outside, proof.given)
         steps = inside.end(proof.inner, self._valued_inside(proof))
         runner = self.table.name(_names[_runner_number(proof.variable)])
         # A wave at an end may be made from the two waves of another angle, and the circle can
@@ -995,14 +1047,25 @@ class _Writer:
 
 
 class _Inside(_Writer):
-    """The proof of the rate in `increases`: a run of its own, with two facts to begin with."""
+    """A proof for any point between two ends: a run of its own, with two facts to begin with.
 
-    def __init__(self, outer: _Writer, proof: Increase) -> None:
+    It is the proof of the rate in `increases`, and the proof that an integral with a log, a
+    root, or a division has a value between its ends. `seeds` are the two facts of where the
+    runner is, `outside` is what is given around it, and `given` is what the proof around it has.
+    """
+
+    def __init__(
+        self,
+        outer: _Writer,
+        runner: int,
+        seeds: Sequence[Claim],
+        outside: Sequence[Claim],
+        given: Sequence[Claim],
+    ) -> None:
         super().__init__(outer.book, outer.table, lambda claim: False, outer.moving, outer.moves)
-        assert proof.seeds is not None
-        self.outer, self.proof_of = outer, proof
-        self.runner = _runner_number(proof.variable)
-        for claim in proof.seeds:
+        self.outer, self.runner = outer, runner
+        self.outside, self.given_outside = tuple(outside), given
+        for claim in seeds:
             self.claims[id(claim)] = self.count
             self.count += 1
             self.keep.append(claim)
@@ -1011,12 +1074,12 @@ class _Inside(_Writer):
         """A seed, or a fact from outside that says nothing of the runner, or what was shown."""
         if id(claim) in self.claims:
             return self.claims[id(claim)]
-        if any(claim is one for one in self.proof_of.outside):
+        if any(claim is one for one in self.outside):
             if _mentions(claim.of, {self.runner}):
                 raise NotWritten(
                     f"'{claim}' is about what runs, so it cannot be taken from outside"
                 )
-            fact = self.outer.claim(claim, self.proof_of.given)
+            fact = self.outer.claim(claim, self.given_outside)
             found = self.add("import", fact)
             self.claims[id(claim)] = found
             self.keep.append(claim)
