@@ -330,18 +330,18 @@ def test_the_checker_knows_a_whole_turn() -> None:
 def test_a_wave_atom_cannot_stand_for_another_formula() -> None:
     """A theorem about sin(u) <= 1 must not become a theorem about any y <= 1."""
     result = check(
-        'from chemlean import *\n'
+        "from chemlean import *\n"
         'u = angle("u")\n'
-        's = sin(u)\n'
+        "s = sin(u)\n"
         'y = unknown("y")\n'
-        '\n'
-        '@theorem\n'
-        'def a_sine_is_at_most_one():\n'
-        '    return show(s <= 1)\n'
-        '\n'
-        '@theorem\n'
-        'def a_false_bound():\n'
-        '    return show(y <= 1, using=[a_sine_is_at_most_one.where([(s, y)])])\n',
+        "\n"
+        "@theorem\n"
+        "def a_sine_is_at_most_one():\n"
+        "    return show(s <= 1)\n"
+        "\n"
+        "@theorem\n"
+        "def a_false_bound():\n"
+        "    return show(y <= 1, using=[a_sine_is_at_most_one.where([(s, y)])])\n",
         "waves.chem.py",
     )
     assert not result.ok
@@ -351,16 +351,16 @@ def test_a_wave_atom_cannot_stand_for_another_formula() -> None:
 def test_an_angle_of_a_used_wave_cannot_be_replaced() -> None:
     """Substituting an angle would change the wave, which the theorem was not shown of."""
     result = check(
-        'from chemlean import *\n'
+        "from chemlean import *\n"
         'u, v = angle("u"), angle("v")\n'
-        '\n'
-        '@theorem\n'
-        'def a_sine_is_at_most_one():\n'
-        '    return show(sin(u) <= 1)\n'
-        '\n'
-        '@theorem\n'
-        'def another_angle():\n'
-        '    return show(sin(v) <= 1, using=[a_sine_is_at_most_one.where([(u, v)])])\n',
+        "\n"
+        "@theorem\n"
+        "def a_sine_is_at_most_one():\n"
+        "    return show(sin(u) <= 1)\n"
+        "\n"
+        "@theorem\n"
+        "def another_angle():\n"
+        "    return show(sin(v) <= 1, using=[a_sine_is_at_most_one.where([(u, v)])])\n",
         "waves.chem.py",
     )
     assert not result.ok

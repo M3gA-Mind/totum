@@ -3666,9 +3666,7 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
     for number in placed.by:
         name = _names[number]
         if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
-            raise ChemError(
-                f"cannot put a formula in for {name.text}: it is not a free number"
-            )
+            raise ChemError(f"cannot put a formula in for {name.text}: it is not a free number")
         if number in angles:
             raise ChemError(
                 f"cannot put a formula in for {name.text}: it is the angle of a wave that is used"
