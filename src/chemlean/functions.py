@@ -184,6 +184,9 @@ def _exp(top: int, bottom: int) -> tuple[int, int, int]:
 
 def exp(x: object) -> Quantity:
     """The number e raised to the power `x`."""
+    own = x.exponential() if isinstance(x, OwnArithmetic) else None
+    if own is not None:
+        return own  # type: ignore[return-value]  # It stands in for one everywhere.
     power = _plain(x, "exp")
     top, bottom = _ratio(power)
     if power.most > _LARGEST_POWER:
@@ -211,6 +214,9 @@ def exp(x: object) -> Quantity:
 
 def log(x: object) -> Quantity:
     """The natural logarithm of a positive number. `log(x) / log(10)` is base ten."""
+    own = x.logarithm() if isinstance(x, OwnArithmetic) else None
+    if own is not None:
+        return own  # type: ignore[return-value]  # It stands in for one everywhere.
     number = _plain(x, "log")
     top, bottom = _ratio(number)
     if number.least <= 0:

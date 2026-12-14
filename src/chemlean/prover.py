@@ -405,6 +405,47 @@ class Unknown(OwnArithmetic):
         rooted.shape = ("sqrt", self)
         return rooted
 
+    def exponential(self) -> "Unknown":
+        """e to this power, which is a new number above zero. It is 1 for the power 0."""
+        if any(self.dimension):
+            raise ChemError(f"cannot take exp of {self}: its unit is not 1, so divide by a unit")
+        power = _in_parts(self)
+        if not power:
+            return Unknown(constant(1), {}, _PLAIN, True, None, True)
+        one = _exps.get(_key(power))
+        if one is None:
+            one = _named(f"exp({_text(power)})", _PLAIN, exp=power, arg=self)
+            _exps[_key(power)] = one
+        # It is so for every value of what it is made of: nothing is divided by or rooted here.
+        return Unknown({((one.number, 1),): Fraction(1)}, {}, _PLAIN, True, None, self.everywhere)
+
+    def logarithm(self) -> "Unknown":
+        """The natural log, which has a value where this is above zero, and is refused otherwise.
+
+        It is 0 for 1. It is only made where it is shown that this is above zero, so a log of what
+        may be zero or below is not in the language. Where this is shown is not kept: the proof of
+        each claim has to show it again, from what is given there.
+        """
+        if any(self.dimension):
+            raise ChemError(f"cannot take log of {self}: its unit is not 1, so divide by a unit")
+        try:
+            above = bool(self > 0)
+        except ChemError:
+            above = False
+        if not above:
+            raise ChemError(
+                f"cannot take log of {self}: it is not shown to be above zero; "
+                "say when it is, as in `with given(x > 0):`"
+            )
+        number = _in_parts(self)
+        if number == constant(1):
+            return Unknown({}, {}, _PLAIN, True, None, True)
+        one = _logs.get(_key(number))
+        if one is None:
+            one = _named(f"log({_text(number)})", _PLAIN, log=number, arg=self)
+            _logs[_key(number)] = one
+        return Unknown({((one.number, 1),): Fraction(1)}, {}, _PLAIN)
+
     def _has_sure_roots(self) -> bool:
         """Whether each root in this formula has a value in every case."""
         names = _all_names_in(self.top, *(key.base for key in self.below))
