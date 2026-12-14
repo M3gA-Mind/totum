@@ -24,6 +24,7 @@ from chemlean.certificates import (
     _power,
     _times,
     _vanishes,
+    _window_parts,
 )
 from chemlean.errors import ChemError
 from chemlean.prover import (
@@ -351,9 +352,7 @@ class _Writer:
                 found.add(atom)
                 one = self.table.atoms[atom]
                 if one.kind == "integral":
-                    waiting += _atoms_in(one.value) + (
-                        _window_parts(one) if one.opaque else []
-                    )
+                    waiting += _atoms_in(one.value) + (_window_parts(one) if one.opaque else [])
                 else:
                     waiting += _atoms_in(one.of)
         return found
