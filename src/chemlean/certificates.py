@@ -655,9 +655,12 @@ def _wave_partner(atoms: Sequence[Atom], atom: int) -> int | None:
 
 
 def _open_free_all(atoms: Sequence[Atom], one: Atom) -> set[int]:
-    """What an integral by parts depends on, waves and all: those that it does not bind."""
+    """What an integral by parts is made of, waves and all, but not the names it runs over.
+
+    A name that drives a rate stays in: it may be a free name that moves.
+    """
     assert one.by is not None
-    bound = {one.by, *one.rates, *(atom for rate in one.rates.values() for atom in _atoms_in(rate))}
+    bound = {one.by, *one.rates}
     found = _atoms_in(one.of) | _atoms_in(one.antiderivative)
     for ends in (one.at_from, one.at_to):
         found |= {atom for end in ends.values() for atom in _atoms_in(end)}
