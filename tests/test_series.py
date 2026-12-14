@@ -141,17 +141,16 @@ def test_a_ratio_of_one_or_more_is_refused_for_a_number_too() -> None:
 @pytest.mark.parametrize(
     "given",
     [
-        TAIL.replace("s >= 0, ", ""),
         TAIL.replace("q >= 0, ", ""),
         TAIL.replace("-s <= x, ", ""),
         TAIL.replace("x <= s, ", ""),
         TAIL.replace("m >= 0, ", ""),
-        TAIL.replace("p0 >= 0, ", ""),
         TAIL.replace("-p0 <= z0, ", ""),
         TAIL.replace("z0 <= p0", "z0 <= 2 * p0"),
     ],
 )
 def test_a_tail_is_refused_without_what_it_needs(given: str) -> None:
+    """`s >= 0` and `p0 >= 0` follow from the two bounds on `x` and on `z0`, so they are not needed."""
     refused(given, SERIES)
 
 
