@@ -12,29 +12,10 @@ permissions:
   contents: read
 
 jobs:
-  # The tests check the whole library and run every example, as CI does. The build runs beside them.
+  # The same checks as on every pull request, from the workflow that runs them there.
   check:
     name: Check
-    runs-on: ubuntu-latest
-    env:
-      UV_PYTHON: "3.14"
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Install uv
-        run: pipx install uv
-
-      - run: uv sync --locked
-
-      - run: uv run ruff format --check .
-
-      - run: uv run ruff check .
-
-      - run: uv run mypy
-
-      - run: uv run pytest -n auto --dist loadgroup --cov=totum
+    uses: ./.github/workflows/ci.yml
 
   build:
     name: Build
