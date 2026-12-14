@@ -177,3 +177,29 @@ def isoleucine_and_leucine_weigh_the_same():
     """They have one formula, so a mass alone cannot tell them apart, but not one drawing."""
     leucine, isoleucine = amino_acids["L"][1], amino_acids["I"][1]
     return formula(leucine) == formula(isoleucine) and leucine != isoleucine
+
+
+ubiquitin = protein("MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG")
+"""Ubiquitin, residues 1 to 76 of UniProt P0CG48, the same in people and in cattle."""
+
+ubiquitin_weighed = measured(
+    "8565.4(16) g/mol",
+    "Enzo Life Sciences, data sheet of BML-UW8555, bovine ubiquitin by electrospray mass spectrometry",
+)
+"""Ubiquitin as a mass spectrometer weighed it: 8565.4 +- 1.6 Da.
+
+This is a maker's data sheet, not a paper that others reviewed; no such paper that gives the whole
+mass with its error was found. Its +- is taken as the standard uncertainty.
+"""
+
+
+@theorem
+def ubiquitin_weighs_what_its_sequence_says():
+    """The mass from its 76 amino acids, 8564.7 Da, is what was weighed.
+
+    Ubiquitin has no cysteine, so no bonds between cysteines change its mass, and nothing is cut
+    from it once it is made.
+    """
+    return "C" not in str(ubiquitin) and agrees(
+        protein_mass(ubiquitin) * quantity("1 g/mol"), ubiquitin_weighed
+    )

@@ -131,7 +131,7 @@ _older = {
 
 @theorem
 def within_a_kelvin_of_both_duplexes_measured_after_the_fit():
-    """TTAGCTAA and ACAGCTGT, first measured in 2000, melt within 1 K of the model: 0.6 and 0.1 K."""
+    """TTAGCTAA and ACAGCTGT, first measured in 2000, melt within 1 K of it: 0.6 and 0.1 K off."""
     return all(
         melts_within(dna(text), _tenth_millimolar, one_molar, tm, _kelvin)
         for text, tm in _new.items()
