@@ -2298,6 +2298,7 @@ def _has_a_case(example: list[Claim]) -> bool:
     ):
         if (
             name.square is None
+            and name.integral is None
             and name.trig is None
             and not name.pi_symbol
             and not name.whole_turn
