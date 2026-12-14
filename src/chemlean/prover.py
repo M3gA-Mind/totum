@@ -2650,8 +2650,6 @@ def _lasts(
         *_now.given,
         *(claim for one in jumps for claim in one.when),
     ]
-    event_formulas = [claim.of for claim in event_claims]
-    event_formulas += [part for one in jumps for part in one.steps.values()]
     event_angles = _wave_angles_in(*event_claims, *(one.steps for one in jumps))
     for one in jumps:
         _refuse_wave_placement(one.steps, event_angles, "events")
