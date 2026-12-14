@@ -3171,7 +3171,13 @@ def _large_from_some_n(
             raise ChemError(f"`large` takes claims with >= or >, and not '{claim}'")
         value = claim.of
         names = _all_names_in(value.top)
-        if value.below or any(not _is_unknown(name) for name in names):
+        if value.below or any(
+            name.square is not None
+            or name.inverse is not None
+            or name.exp is not None
+            or name.log is not None
+            for name in names
+        ):
             raise ChemError(f"'{claim}' has to be sums and products of unknowns, with no division")
         slope: dict[Monomial, Fraction] = {}
         rest: dict[Monomial, Fraction] = {}
