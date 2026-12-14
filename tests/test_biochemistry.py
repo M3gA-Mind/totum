@@ -11,7 +11,7 @@ energy = use("bioenergetics")
 
 def test_a_drawing_with_another_charge_than_the_textbook_is_refused() -> None:
     with pytest.raises(ChemError, match="pyruvate is drawn with charge 0, not -1"):
-        metabolites._drawn("CC(=O)C(=O)O", -1, "pyruvate")
+        metabolites.drawn("CC(=O)C(=O)O", -1, "pyruvate")
 
 
 def test_a_pathway_that_cancels_out_has_no_net_reaction() -> None:

@@ -26,8 +26,8 @@ from chemlean import *
 _PHOSPHATE = "P(=O)([O-])[O-]"
 
 
-def _drawn(smiles, charge_, name):
-    """Read a drawing, and check that it has the charge that the textbook gives it."""
+def drawn(smiles, charge_, name):
+    """Read a SMILES, and check that it has the charge that the textbook gives the molecule."""
     species = read_smiles(smiles)
     if charge(species) != charge_:
         raise ChemError(f"{name} is drawn with charge {charge(species)}, not {charge_}")
@@ -36,41 +36,41 @@ def _drawn(smiles, charge_, name):
 
 proton = ion(H, 1)
 water = molecule(H - O - H)
-phosphate = _drawn("O" + _PHOSPHATE, -2, "phosphate")
+phosphate = drawn("O" + _PHOSPHATE, -2, "phosphate")
 
-glucose = _drawn("C([C@@H]1[C@H]([C@@H]([C@H](C(O1)O)O)O)O)O", 0, "glucose")
-glucose_6_phosphate = _drawn(
+glucose = drawn("C([C@@H]1[C@H]([C@@H]([C@H](C(O1)O)O)O)O)O", 0, "glucose")
+glucose_6_phosphate = drawn(
     "C([C@@H]1[C@H]([C@@H]([C@H](C(O1)O)O)O)O)O" + _PHOSPHATE, -2, "glucose 6-phosphate"
 )
-fructose_6_phosphate = _drawn(
+fructose_6_phosphate = drawn(
     "C([C@H]([C@H]([C@@H](C(=O)CO)O)O)O)O" + _PHOSPHATE, -2, "fructose 6-phosphate"
 )
-fructose_bisphosphate = _drawn(
+fructose_bisphosphate = drawn(
     f"C([C@@H]1[C@H]([C@@H]([C@](O1)(CO{_PHOSPHATE})O)O)O)O{_PHOSPHATE}",
     -4,
     "fructose 1,6-bisphosphate",
 )
-dihydroxyacetone_phosphate = _drawn(f"C(C(=O)CO{_PHOSPHATE})O", -2, "dihydroxyacetone phosphate")
-glyceraldehyde_3_phosphate = _drawn(f"C(C(C=O)O)O{_PHOSPHATE}", -2, "glyceraldehyde 3-phosphate")
-bisphosphoglycerate = _drawn(
+dihydroxyacetone_phosphate = drawn(f"C(C(=O)CO{_PHOSPHATE})O", -2, "dihydroxyacetone phosphate")
+glyceraldehyde_3_phosphate = drawn(f"C(C(C=O)O)O{_PHOSPHATE}", -2, "glyceraldehyde 3-phosphate")
+bisphosphoglycerate = drawn(
     f"C(C(C(=O)O{_PHOSPHATE})O)O{_PHOSPHATE}", -4, "1,3-bisphosphoglycerate"
 )
-phosphoglycerate_3 = _drawn(f"C(C(C(=O)[O-])O)O{_PHOSPHATE}", -3, "3-phosphoglycerate")
-phosphoglycerate_2 = _drawn(f"C(C(C(=O)[O-])O{_PHOSPHATE})O", -3, "2-phosphoglycerate")
-phosphoenolpyruvate = _drawn(f"C=C(C(=O)[O-])O{_PHOSPHATE}", -3, "phosphoenolpyruvate")
-pyruvate = _drawn("CC(=O)C(=O)[O-]", -1, "pyruvate")
-lactate = _drawn("CC(C(=O)[O-])O", -1, "lactate")
+phosphoglycerate_3 = drawn(f"C(C(C(=O)[O-])O)O{_PHOSPHATE}", -3, "3-phosphoglycerate")
+phosphoglycerate_2 = drawn(f"C(C(C(=O)[O-])O{_PHOSPHATE})O", -3, "2-phosphoglycerate")
+phosphoenolpyruvate = drawn(f"C=C(C(=O)[O-])O{_PHOSPHATE}", -3, "phosphoenolpyruvate")
+pyruvate = drawn("CC(=O)C(=O)[O-]", -1, "pyruvate")
+lactate = drawn("CC(C(=O)[O-])O", -1, "lactate")
 
 _ADENOSINE = "C1=NC(=C2C(=N1)N(C=N2)[C@H]3[C@@H]([C@@H]([C@H](O3)CO{})O)O)N"
-atp = _drawn(_ADENOSINE.format("P(=O)([O-])OP(=O)([O-])O" + _PHOSPHATE), -4, "ATP")
-adp = _drawn(_ADENOSINE.format("P(=O)([O-])O" + _PHOSPHATE), -3, "ADP")
+atp = drawn(_ADENOSINE.format("P(=O)([O-])OP(=O)([O-])O" + _PHOSPHATE), -4, "ATP")
+adp = drawn(_ADENOSINE.format("P(=O)([O-])O" + _PHOSPHATE), -3, "ADP")
 
 _DINUCLEOTIDE = (
     "[C@H]2[C@@H]([C@@H]([C@H](O2)COP(=O)([O-])OP(=O)([O-])OC[C@@H]3[C@H]([C@H]"
     "([C@@H](O3)N4C=NC5=C(N=CN=C54)N)O)O)O)O"
 )
-nad = _drawn("C1=CC(=C[N+](=C1)" + _DINUCLEOTIDE + ")C(=O)N", -1, "NAD+")
-nadh = _drawn("C1C=CN(C=C1C(=O)N)" + _DINUCLEOTIDE, -2, "NADH")
+nad = drawn("C1=CC(=C[N+](=C1)" + _DINUCLEOTIDE + ")C(=O)N", -1, "NAD+")
+nadh = drawn("C1C=CN(C=C1C(=O)N)" + _DINUCLEOTIDE, -2, "NADH")
 
 # The formula that PubChem gives for each molecule as it is stored there, and the protons that the
 # drawing here gave up from it. PubChem stores NAD+ with one phosphate proton already off.
