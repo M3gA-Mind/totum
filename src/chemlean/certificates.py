@@ -374,6 +374,12 @@ class Run:
         """For "repeats": "start" for a proof about the start, or "step" for one about a step."""
         self.first_kept: int | None = None
         """The first fact that an earlier induction keeps. What that one needs comes before it."""
+        self.outer: list[Claim] | None = None
+        """For the proof inside `increases`: the facts of the proof around it, as they were."""
+        self.outer_exist: set[int] = set()
+        """For the proof inside `increases`: the atoms that had a value around it."""
+        self.free: int | None = None
+        """For the proof inside `increases`: the unknown that runs over the interval."""
 
     def go(self, steps: Json) -> "Run":
         """Take every step, or refuse."""
@@ -547,6 +553,82 @@ class Run:
         self.exist.add(atom)
         self.facts.append(("==", _add(_atom(atom), one.value, -1)))
 
+    def _import(self, number: Json) -> None:
+        """A fact of the proof around this one, if it says nothing of the unknown that runs.
+
+        This is only in the proof inside `increases`. What it takes was so for the numbers around
+        it. Where only the unknown that runs is another number, it is still so, as it is not
+        about that unknown, not even inside a root, below a line, or in the value of an integral.
+        """
+        outer, free = self.outer, self.free
+        _ask(outer is not None and free is not None, "only the proof of an increase takes this")
+        assert outer is not None and free is not None
+        _ask(type(number) is int and 0 <= number < len(outer), "there is no such fact outside")
+        kind, shown = outer[number]
+        _ask(_atoms_in(shown) <= self.outer_exist, "a fact outside is about what has no value")
+        _ask(free not in _unknowns(self.atoms, shown), "a fact outside is about the runner")
+        self._let_exist(_atoms_in(shown))
+        self.facts.append((kind, shown))
+
+    def _increases(
+        self, by: Json, start: Json, end: Json, of: Json, ordered: Json, steps: Json
+    ) -> None:
+        """A polynomial does not fall as its unknown `by` runs from `start` to `end`, if its rate
+        is not below zero at each point between.
+
+        `of` is a polynomial in unknowns. The rate is worked out here: the change of `of` by `by`
+        at the rate 1. The proof `steps` is for any one number between the two ends. It begins
+        with two facts, that `by` is not below `start` and that it is not above `end`, and it may
+        `import` facts of the proof around it that say nothing of `by`. It has to end with that
+        the rate is not below zero. Then this adds that `of` at `end`, less `of` at `start`, is not
+        below zero, if `ordered` is the fact that `start` is not above `end`.
+
+        Why that is enough: fix every number but `by`. Then `of` is a polynomial in one number,
+        and its derivative is the rate. For each number from `start` to `end`, the proof shows
+        that the rate is not below zero there, from what is said of that number and from facts
+        that do not change with `by`. A polynomial whose derivative is not below zero on an
+        interval is not lower at its end than at its start (the mean value theorem). The ends do
+        not change with `by`, so the interval is the same for each number, and what is added is
+        not about `by`.
+
+        Inside there is no `given`, as it could take for true what is about `by`. And `by` has no
+        bound, as it has to be any number from `start` to `end`.
+        """
+        n = len(self.atoms)
+        _ask(type(by) is int and 0 <= by < n, "an increase is over no such atom")
+        _ask(self.atoms[by].kind == "unknown", "an increase is only over an unknown")
+        _ask(self.atoms[by].above is None, "an unknown with a bound may not run")
+        low, high, poly = self.read(start), self.read(end), _polynomial(of, n)
+        _ask(
+            by not in _unknowns(self.atoms, low, high),
+            "the ends of an increase may not be about the unknown that runs",
+        )
+        _ask(
+            all(self.atoms[atom].kind == "unknown" for atom in _atoms_in(poly)),
+            "an increase is only of a polynomial in unknowns",
+        )
+        kind, shown = self.fact(ordered)
+        _ask(kind in (">", ">=", "=="), "that the start is not above the end is not shown")
+        _ask(self.same(shown, _add(high, low, -1)), "what is shown of the ends is another thing")
+        rate = _change(self.atoms, poly, {by: _number(1)}, set())
+        inside = Run(self.atoms, self.statements)
+        inside.outer, inside.outer_exist, inside.free = list(self.facts), set(self.exist), by
+        inside._let_exist(_atoms_in(low) | _atoms_in(high))
+        inside.facts = [
+            (">=", _add(_atom(by), low, -1)),
+            (">=", _add(high, _atom(by), -1)),
+        ]
+        inside.go(steps)
+        _ask(not inside.whole and not inside.taken, "an increase takes nothing for true inside")
+        found, last = inside.last()
+        _ask(found == ">=" and inside.same(last, rate), "the proof inside shows another rate")
+        _ask(_atoms_in(rate) <= inside.exist, "the rate may have no value")
+        self.bounds |= inside.bounds
+        gap = _add(
+            _put_atoms(poly, {by: high}, keep=True), _put_atoms(poly, {by: low}, keep=True), -1
+        )
+        self.facts.append((">=", gap))
+
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
         """What another statement about numbers says, for other formulas."""
         _ask(type(number) is int and 0 <= number < len(self.statements), "no such statement yet")
@@ -645,7 +727,7 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
 
 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
-_STEPS |= {"square", "integral", "use", "kept"}
+_STEPS |= {"square", "integral", "use", "kept", "import", "increases"}
 
 
 class Placed:
