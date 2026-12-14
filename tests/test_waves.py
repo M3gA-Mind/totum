@@ -399,8 +399,8 @@ def a_sine_is_at_most_one():
 
 def test_waves_of_different_fractions_stay_apart() -> None:
     x, y, z = unknown("x"), unknown("y"), unknown("z")
-    one = sin(x / (y**2 + 1))
-    other = sin(x / (z**2 + 1))
+    one = cast(Unknown, sin(x / (y**2 + 1)))
+    other = cast(Unknown, sin(x / (z**2 + 1)))
     assert one.top != other.top
     with pytest.raises(ChemError):
         show(one == other)
