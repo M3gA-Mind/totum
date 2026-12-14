@@ -146,6 +146,26 @@ def sine_cubed_value():
     assert not certificates.check(data).problems
 
 
+def test_checker_differentiates_an_integral_through_its_semantic_wave_value() -> None:
+    data = _written(
+        """
+t, a = angle("t"), angle("a")
+area = integral(sin(t), [(t, 1)], by=t, start=0, end=a)
+
+@theorem
+def it():
+    return lasts(
+        [(a, 1)],
+        always=[],
+        never_falls=[area >= 0],
+        throughout=[cos(a) >= 0],
+        example=[a == 0],
+    )
+"""
+    )
+    assert not certificates.check(data).problems
+
+
 def test_symbolic_endpoint_waves_are_genuine_atoms_before_the_integral() -> None:
     data = _written(
         """
