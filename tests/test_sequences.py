@@ -1,0 +1,261 @@
+"""DNA, RNA, and proteins as letters; FASTA files; and the raw genotype files of 23andMe and AncestryDNA.
+
+Every genome file here is made up for the test, a few rows long, and says so in its header.
+"""
+
+from pathlib import Path
+
+import pytest
+
+from chemlean import (
+    ChemError,
+    Genotypes,
+    Sequence,
+    dna,
+    protein,
+    read_fasta,
+    read_genotypes,
+    rna,
+)
+from chemlean.checker import check_file
+
+TWENTY_THREE = """\
+# Made up for a test of Chemlean: no person has this genome.
+# We are using reference human assembly build 37 (also known as Annotation Release 104).
+# rsid\tchromosome\tposition\tgenotype
+rs671\t12\t112241766\tGA
+rs4988235\t2\t136608646\tGG
+rs1\tX\t100\tA
+rs2\tMT\t200\t--
+i700\t1\t300\tDI
+"""
+
+ANCESTRY = """\
+#AncestryDNA raw data download
+#Made up for a test of Chemlean: no person has this genome.
+#positions use human reference build 37.1 coordinates
+rsid\tchromosome\tposition\tallele1\tallele2
+rs671\t12\t112241766\tG\tA
+rs3\t23\t400\tC\tC
+rs4\t26\t500\t0\t0
+"""
+
+
+def write(folder: Path, name: str, text: str) -> Path:
+    path = folder / name
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_a_strand_pairs_with_its_complement_read_backwards() -> None:
+    strand = dna("ATGGCC")
+    assert strand.complement() == dna("TACCGG")
+    assert strand.reverse_complement() == dna("GGCCAT")
+    assert strand.reverse_complement().reverse_complement() == strand
+    assert rna("AUGC").reverse_complement() == rna("GCAU")
+
+
+def test_transcription_writes_u_for_t() -> None:
+    assert dna("ATGTTT").transcribed() == rna("AUGUUU")
+
+
+def test_a_sequence_is_cut_and_joined_like_text_but_keeps_its_kind() -> None:
+    strand = dna("ATGGCC")
+    assert len(strand) == 6
+    assert strand[0] == dna("A")
+    assert strand[1:4] == dna("TGG")
+    assert dna("ATG") + dna("GCC") == strand
+    assert [str(base) for base in dna("AC")] == ["A", "C"]
+    assert str(strand) == "ATGGCC"
+    assert repr(strand) == 'dna("ATGGCC")'
+    assert dna("ACG") != rna("ACG")
+
+
+def test_a_protein_may_end_with_a_stop() -> None:
+    assert len(protein("MAL*")) == 4
+    assert protein("MAL*")[:3] == protein("MAL")
+
+
+@pytest.mark.parametrize(
+    ("make", "letters", "message"),
+    [
+        (dna, "ATGN", "letter 4 of dna.*more than one base"),
+        (dna, "ATG CC", "letter 4 of dna.*space"),
+        (dna, "atg", "letter 1 of dna.*lowercase 'a'"),
+        (dna, "AUG", "U, which is a base of RNA"),
+        (rna, "ATG", "T, which is a base of DNA"),
+        (dna, "ATGQ", "written only with A, C, G, T"),
+        (dna, "", "at least one letter"),
+        (protein, "M*AL", r"stop, '\*', which may only end"),
+        (protein, "*", r"stop, '\*'"),
+        (protein, "MXL", "not one of the 20 amino acids"),
+    ],
+)
+def test_refuses_letters_it_cannot_read_exactly(make: object, letters: str, message: str) -> None:
+    with pytest.raises(ChemError, match=message):
+        make(letters)  # type: ignore[operator]
+
+
+def test_refuses_what_a_kind_cannot_do() -> None:
+    with pytest.raises(ChemError, match="a protein has no bases to pair"):
+        protein("MAL").complement()
+    with pytest.raises(ChemError, match="only DNA is transcribed"):
+        rna("AUG").transcribed()
+    with pytest.raises(ChemError, match="can only be joined to another of its kind"):
+        dna("A") + rna("A")
+    with pytest.raises(ChemError, match="outside a sequence of 3"):
+        dna("ATG")[3]
+    with pytest.raises(ChemError, match="the stretch 2:2 of a sequence of 3 is empty"):
+        dna("ATG")[2:2]
+    with pytest.raises(ChemError, match="without a step"):
+        dna("ATG")[::2]
+    with pytest.raises(ChemError, match="whole number or a slice"):
+        dna("ATG")[True]
+    with pytest.raises(ChemError, match="takes its letters as text"):
+        dna(5)  # type: ignore[arg-type]
+    with pytest.raises(ChemError, match="DNA, RNA, or protein"):
+        Sequence("sugar", "A")
+
+
+def test_reads_fasta_by_the_first_word_of_each_name(tmp_path: Path) -> None:
+    file = write(tmp_path, "two.fa", ">first a gene\nATG\nGCC\n\n;a comment\n>second\r\nTTT\r\n")
+    assert read_fasta(file, dna) == {"first": dna("ATGGCC"), "second": dna("TTT")}
+    assert read_fasta(file, rna.__call__ if False else dna)["second"] == dna("TTT")
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("ATG\n", "no '>' line"),
+        ("ATG\n>a\nTTT\n", "letters before the first '>' line"),
+        (">a\nATG\n>a\nTTT\n", "a is named twice"),
+        (">\nATG\n", "must name its sequence"),
+        (">a\n>b\nTTT\n", "a has no letters"),
+        (">a\nATGN\n", "a: letter 4 of dna"),
+    ],
+)
+def test_refuses_fasta_that_is_not_clear(tmp_path: Path, text: str, message: str) -> None:
+    file = write(tmp_path, "bad.fa", text)
+    with pytest.raises(ChemError, match=message):
+        read_fasta(file, dna)
+
+
+def test_fasta_must_be_told_what_it_holds(tmp_path: Path) -> None:
+    file = write(tmp_path, "one.fa", ">a\nATG\n")
+    with pytest.raises(ChemError, match="say what the file holds"):
+        read_fasta(file, str)  # type: ignore[arg-type]
+
+
+def test_refuses_files_it_cannot_open_or_that_are_not_text(tmp_path: Path) -> None:
+    with pytest.raises(ChemError, match="cannot read"):
+        read_fasta(tmp_path / "missing.fa", dna)
+    (tmp_path / "genome.zip").write_bytes(b"PK\x03\x04rest")
+    with pytest.raises(ChemError, match="genome.zip is compressed; unzip it first"):
+        read_genotypes(tmp_path / "genome.zip")
+    (tmp_path / "latin.fa").write_bytes(b">a\xe9\nATG\n")
+    with pytest.raises(ChemError, match="not text in UTF-8"):
+        read_fasta(tmp_path / "latin.fa", dna)
+    with pytest.raises(ChemError, match="named by its path as text"):
+        read_fasta(5, dna)  # type: ignore[arg-type]
+
+
+def test_a_relative_path_is_read_beside_the_program(tmp_path: Path) -> None:
+    write(tmp_path, "gene.fa", ">g\nATG\n")
+    write(tmp_path, "genome.txt", TWENTY_THREE)
+    program = write(
+        tmp_path,
+        "reads.chem.py",
+        "from chemlean import *\n"
+        'assert read_fasta("gene.fa", dna)["g"] == dna("ATG")\n'
+        'assert len(read_genotypes("genome.txt")) == 5\n',
+    )
+    result = check_file(program)
+    assert result.ok, result.problems
+
+
+def test_reads_23andme(tmp_path: Path) -> None:
+    genome = read_genotypes(write(tmp_path, "genome.txt", TWENTY_THREE))
+    assert isinstance(genome, Genotypes)
+    assert (genome.source, genome.build, len(genome)) == ("23andMe", "GRCh37", 5)
+    assert genome["rs671"].alleles == ("G", "A")
+    assert genome["rs671"].chromosome == "12"
+    assert genome["rs671"].position == 112241766
+    assert genome["rs1"].alleles == ("A",)
+    assert genome["i700"].alleles == ("D", "I")
+    assert list(genome) == ["rs671", "rs4988235", "rs1", "rs2", "i700"]
+    assert "rs2" in genome and not genome.called("rs2") and genome.called("rs671")
+
+
+def test_reads_ancestry_and_names_its_chromosomes(tmp_path: Path) -> None:
+    genome = read_genotypes(write(tmp_path, "AncestryDNA.txt", ANCESTRY))
+    assert (genome.source, genome.build) == ("AncestryDNA", "GRCh37")
+    assert genome["rs671"].alleles == ("G", "A")
+    assert genome["rs3"].chromosome == "X"
+    assert not genome.called("rs4")
+
+
+def test_never_shows_a_genotype_when_printed(tmp_path: Path) -> None:
+    genome = read_genotypes(write(tmp_path, "genome.txt", TWENTY_THREE))
+    assert repr(genome) == "Genotypes(23andMe, GRCh37, 5 rows from genome.txt)"
+    assert repr(genome["rs671"]) == "Genotype(rs671, chromosome 12, GRCh37:112241766)"
+    assert "GA" not in repr(genome) + repr(genome["rs671"])
+
+
+def test_a_missing_or_uncalled_variant_is_an_error(tmp_path: Path) -> None:
+    genome = read_genotypes(write(tmp_path, "genome.txt", TWENTY_THREE))
+    with pytest.raises(ChemError, match="genome.txt has no row for rs334"):
+        genome["rs334"]
+    with pytest.raises(ChemError, match="a row for rs2, but no genotype was called"):
+        genome["rs2"]
+    with pytest.raises(ChemError, match="by its rsid as text"):
+        genome[671]  # type: ignore[index]
+
+
+def test_the_reference_genome_is_never_guessed(tmp_path: Path) -> None:
+    unnamed = TWENTY_THREE.replace("build 37", "an assembly")
+    file = write(tmp_path, "genome.txt", unnamed)
+    with pytest.raises(ChemError, match="does not say which reference genome"):
+        read_genotypes(file)
+    assert read_genotypes(file, build="GRCh38").build == "GRCh38"
+    named = write(tmp_path, "named.txt", TWENTY_THREE)
+    assert read_genotypes(named, build="GRCh37").build == "GRCh37"
+    with pytest.raises(ChemError, match="says its positions are on GRCh37, not GRCh38"):
+        read_genotypes(named, build="GRCh38")
+    with pytest.raises(ChemError, match="one of NCBI36, GRCh37, GRCh38, not 'hg19'"):
+        read_genotypes(file, build="hg19")
+    both = write(tmp_path, "both.txt", "# GRCh38\n" + TWENTY_THREE)
+    with pytest.raises(ChemError, match="several reference genomes: GRCh37, GRCh38"):
+        read_genotypes(both)
+
+
+@pytest.mark.parametrize(
+    ("row", "message"),
+    [
+        ("rs9\t12\t5\tGZ", "genome.txt:9: the genotype of rs9 is not one or two of A, C, G, T"),
+        ("rs9\t12\t5\tGAT", "the genotype of rs9 is not one or two"),
+        ("rs9\t30\t5\tGA", "rs9 is on no chromosome that is known"),
+        ("rs9\t12\tfive\tGA", "the position of rs9 is not a whole number"),
+        ("rs9\t12\t5", "expected 4 columns"),
+        ("rs671\t12\t5\tGA", "rs671 has two rows"),
+    ],
+)
+def test_refuses_rows_it_cannot_read_and_never_shows_their_genotype(
+    tmp_path: Path, row: str, message: str
+) -> None:
+    file = write(tmp_path, "genome.txt", TWENTY_THREE + row + "\n")
+    with pytest.raises(ChemError, match=message) as refused:
+        read_genotypes(file)
+    assert "GZ" not in str(refused.value) and "GAT" not in str(refused.value)
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("rsid,chromosome,position,genotype\nrs1,1,5,AA\n", "expected the header of a raw file"),
+        ("# build 37\n", "no header naming its columns"),
+        ("# build 37\n# rsid\tchromosome\tposition\tgenotype\n", "a header but no genotypes"),
+    ],
+)
+def test_refuses_files_from_anywhere_else(tmp_path: Path, text: str, message: str) -> None:
+    with pytest.raises(ChemError, match=message):
+        read_genotypes(write(tmp_path, "genome.txt", text))
