@@ -89,6 +89,10 @@ in the file.
   the exact angle `pi` has the values of its waves and nothing else. That `pi` is in that range is a fact of numbers, not
   of this rule, and it is the only thing that the theorem rests on that is not shown.
 - A root is refused at a point where it is zero, though a root does not fall there. The rate has no value.
+- The search does not find a bound on a quotient of roots by itself. For `g(t) = 1 / sqrt(a + 2 b t + c t^2)`, the
+  Lipschitz bound `|g'| <= r / (R - s r)^2` was shown only after the steps (`Q >= R - t r`, `r Q -+ (b + c t) >= 0`,
+  `r (1 / D^2 - 1 / Q^2) >= 0`) were written as claims in `using`; the search then took about three minutes. Each such step
+  is shown inside, so a wrong step is refused, and a step left out makes the search fail, not the claim false.
 
 ## What we decided against
 
