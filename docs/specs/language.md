@@ -489,7 +489,7 @@ time, unless they kept only a number from it outside the claim.
 - A world knows no events, such as a collision, other than what its rules do at each tick.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
   or a 101st plus a 103rd. They would be too slow.
-- An `integral` is only for polynomials, its antiderivative uses only the parameter and names fixed along it, and it cannot be put in for another name.
+- An `integral` is for polynomials, with a separate path only for polynomials in `t`, `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and whole-turn ends. It does no generic substitution, and an integral cannot be put in for another name.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
   diborane, or handedness other than at an atom with four neighbours or three and a lone pair.
 - Two molecules that differ only in where their double bonds are count as one.
