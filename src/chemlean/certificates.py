@@ -1038,12 +1038,12 @@ class Run:
     def _window(self, inner: Json, outer: Json, *orders: Json) -> None:
         """An integral of what is not below zero over a window inside another is not the larger.
 
-        The two are integrals of the same integrand, which is a factor that is not below zero for any
-        angle, times the sign-split wave. With the ends c, a, b, d of the outer start, inner start,
-        inner end, and outer end, each order c <= a, a <= b, and b <= d is a fact shown before, and
-        the difference of the integrals is then the integral over [c, a] and over [b, d], each of
-        which is not below zero. An integral that is turned round has the other sign, so the orders
-        are needed. Both integrals have a value, as the integrand has one everywhere and the ends do.
+        The two are integrals of the same integrand: a factor that is not below zero for any angle,
+        times the sign-split wave. With the ends c, a, b, d of the outer start, inner start, inner
+        end, and outer end, each order c <= a, a <= b, and b <= d is a fact shown before. The
+        difference of the integrals is then the integral over [c, a] and over [b, d], and the
+        integrand is not below zero. Turned the other way round, an integral has the other sign, so
+        the orders are needed. Both integrals have a value, as the integrand does and the ends do.
         """
         _ask(len(orders) == 3, "the window rule needs three orders")
         for atom in (inner, outer):
