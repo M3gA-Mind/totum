@@ -208,7 +208,9 @@ def test_refuses_the_log_of_what_is_not_shown_above_zero(kind: str, what: str) -
 
 def test_refuses_a_log_that_was_not_given_a_value() -> None:
     atoms = [*UNKNOWNS[:1], {"log": X}]
-    data = numbers(atoms, claim_of(">=", ("1", atom(0)), ("-1", ()), ("-1", atom(1))), [["log_bound", 1]])
+    data = numbers(
+        atoms, claim_of(">=", ("1", atom(0)), ("-1", ()), ("-1", atom(1))), [["log_bound", 1]]
+    )
     assert why(data) == "it: an atom may have no value"
 
 

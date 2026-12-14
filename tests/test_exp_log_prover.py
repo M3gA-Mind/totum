@@ -15,6 +15,7 @@ import pytest
 
 from chemlean import (
     ChemError,
+    certificates,
     change,
     exact,
     exp,
@@ -26,7 +27,6 @@ from chemlean import (
     show,
     unknown,
 )
-from chemlean import certificates
 from chemlean.checker import check
 from chemlean.evidence import gather
 from chemlean.prover import nothing_given
@@ -69,12 +69,12 @@ def accepted(body: str) -> dict[str, Any]:
 @pytest.mark.parametrize(
     "claim",
     [
-        "show(exp(x) > 0)",
-        "show(exp(x) >= 1 + x)",
-        "show(exp(x) * exp(y) > 0)",
-        "show(exp(x) + exp(-x) > 0)",
-        "show(exp(2 * x) > 0)",
-        "show(exp(x - x) == 1)",
+        "return show(exp(x) > 0)",
+        "return show(exp(x) >= 1 + x)",
+        "return show(exp(x) * exp(y) > 0)",
+        "return show(exp(x) + exp(-x) > 0)",
+        "return show(exp(2 * x) > 0)",
+        "return show(exp(x - x) == 1)",
         "with given(p > 0):\n        return show(exp(-a / p**3) > 0)",
         "with given(p > 0):\n        return show(exp(-1 / p) >= 1 - 1 / p)",
         "with given(x > 0):\n        return show(log(x) <= x - 1)",
@@ -84,11 +84,7 @@ def accepted(body: str) -> dict[str, Any]:
     ],
 )
 def test_proves_what_follows_from_what_is_known_of_e_and_log(claim: str) -> None:
-    accepted(
-        f"@theorem\ndef it():\n    {claim}\n".replace("show(", "return show(", 1)
-        if "with given" not in claim
-        else f"@theorem\ndef it():\n    {claim}\n"
-    )
+    accepted(f"@theorem\ndef it():\n    {claim}\n")
 
 
 @pytest.mark.parametrize(
@@ -146,7 +142,7 @@ def test_numbers_are_taken_as_before() -> None:
 def test_refuses_what_is_false_of_e_to_a_power(claim: str) -> None:
     x = unknown("x")
     with pytest.raises(ChemError, match="does not hold in every case"):
-        show(eval(claim, {"exp": exp, "x": x}))  # noqa: S307
+        show(eval(claim, {"exp": exp, "x": x}))
 
 
 def test_refuses_a_log_of_what_is_not_shown_above_zero() -> None:
@@ -222,16 +218,36 @@ def test_the_checker_refuses_a_changed_power() -> None:
     assert certificates.check(data).problems
 
 
-def test_the_checker_refuses_a_log_of_a_number_that_is_not_shown_above_zero() -> None:
-    """The step that gives a log its value needs a fact that what is under it is above zero."""
-    data = accepted(
-        "@theorem\ndef it():\n    with given(x > 0):\n        return show(log(x) <= x - 1)\n"
-    )
-    [statement] = data["statements"]
-    proofs = statement["proofs"][0]
-    assert any(step[0] == "exists" for step in proofs)
-    for step in proofs:
+LOG_BOUND = "@theorem\ndef it():\n    with given(x > 0):\n        return show(log(x) <= x - 1)\n"
+
+
+def the_log_statement(data: dict[str, Any]) -> dict[str, Any]:
+    [statement] = [one for one in data["statements"] if any("log" in a for a in one["atoms"])]
+    return statement
+
+
+def test_the_checker_refuses_a_log_of_another_number_than_the_one_shown_above_zero() -> None:
+    """x > 0 is shown, and the log is moved to x - 1, which may be below zero."""
+    data = accepted(LOG_BOUND)
+    statement = the_log_statement(data)
+    [atom] = [one for one in statement["atoms"] if "log" in one]
+    atom["log"] = [["1", [[0, 1]]], ["-1", []]]
+    assert certificates.check(data).problems
+
+
+def test_the_checker_refuses_a_log_when_only_not_below_zero_is_given() -> None:
+    """With x >= 0 in place of x > 0 the proof of the log's value does not stand."""
+    data = accepted(LOG_BOUND)
+    statement = the_log_statement(data)
+    statement["given"] = [[">=", of] for _, of in statement["given"]]
+    for step in statement["proofs"][0]:
         if step[0] == "given":
             step[1] = ">="
-    statement["given"] = [[">=", of] for _, of in statement["given"]]
+    assert certificates.check(data).problems
+
+
+def test_the_checker_refuses_a_log_that_is_given_no_value() -> None:
+    data = accepted(LOG_BOUND)
+    statement = the_log_statement(data)
+    statement["proofs"][0] = [step for step in statement["proofs"][0] if step[0] != "exists"]
     assert certificates.check(data).problems
