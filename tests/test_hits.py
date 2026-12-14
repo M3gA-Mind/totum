@@ -297,14 +297,18 @@ def test_refuses_another_hit_with_the_same_proofs(
     assert message in why(data)
 
 
-def test_refuses_a_hit_that_leans_on_the_level_being_below_zero_to_have_a_value() -> None:
-    """The last proof may not take `-g > 0`, as it has to hold where `g` first is not below zero."""
+def test_refuses_a_value_that_leans_on_the_level_being_below_zero() -> None:
+    """The last proof may not take `-g > 0`: it has to hold where `g` first is not below zero."""
     data = written()
     one = the_hit(data)
-    proofs = one["proofs"]
-    # Take the proof of the rise, which does take it, in place of the proof of the value.
-    proofs[2] = proofs[1]
+    minus_g, g_squared = [["-1", [[0, 1]]]], [["1", [[0, 2]]]]
+    # g * g >= 0, from (-g) * (-g) with -g > 0. The same proof is fine as the proof of the rise.
+    lean = [["given", ">", minus_g, False], ["sum", ">=", g_squared, [["1", [0, 0], []]]]]
+    one["proofs"][2] = lean
     assert "assumes what it may not" in why(data)
+    free = [["sum", ">=", g_squared, [["1", [], [[["1", [[0, 1]]]]]]]]]
+    one["proofs"][2] = free
+    assert "assumes what it may not" not in certificates.check(data).problems[:1].__str__()
 
 
 def test_refuses_a_hit_in_the_file_of_another_rule() -> None:
