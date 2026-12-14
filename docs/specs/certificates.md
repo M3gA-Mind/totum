@@ -86,6 +86,13 @@ motion. There is no unverified path: every name in the antiderivative except the
 See [definite integrals](integrals.md). An integral cannot be put in for another atom or used by another
 theorem yet.
 
+**Boxes.** An `encloses` statement has `rates`, `fixed`, `start` (one `==` for each unknown), `goal`, `always`, a `time`,
+and `steps`. Each step has a `time`, a `box`, and an `end`, as lists of `[low, high]` for the unknowns that have a
+rate, in the order of their atoms. All numbers are strings that hold a whole number or a fraction. The checker works
+out the interval of every rate over the box, and asks that the box holds the start and is mapped into itself, that
+`time` times the size of the slopes is below 1, and that the `end` holds what a step of the first and of the second
+order gives. Then it shows each claim from intervals. See [boxes](flows.md).
+
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
 `(-e) (m - 1)^2 / 4`, which add up to `e m`. So neither needs a step of its own.

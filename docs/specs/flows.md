@@ -48,13 +48,13 @@ The checker prints, for the theorem above:
 x changes at the rate v
 v changes at the rate -x
 there is one motion from the start, and it goes on for the time 1
-at first: -1 + x == 0 and v == 0
-so, at the moment 1: ...
-so, at every moment up to 1: ...
+at first: x - 1 == 0 and v == 0
+so, at the moment 1: x - 2701/5000 > 0 and -x + 1351/2500 > 0 and -v - 4207/5000 > 0 and v + 526/625 > 0
+so, at every moment up to 1: x > 0 and -x + 2 > 0
 ```
 
-**Read the first of the last lines.** It says three things, and all three are shown: a solution exists for the whole
-time, no other solution starts at the same place, and the claims are true of it.
+**Read the line "there is one motion".** It says two things, and both are shown: a solution exists for the whole
+time, and no other solution starts at the same place. The last two lines are true of that one.
 
 ## How it works
 
