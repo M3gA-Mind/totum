@@ -2,16 +2,20 @@
 
 import json
 import random
+import re
 from fractions import Fraction
 from itertools import product
+from pathlib import Path
 from textwrap import dedent
 from typing import Any
 
 import pytest
 
 from chemlean import certificates
-from chemlean.checker import check
+from chemlean.checker import check, run
 from chemlean.witness import Book
+
+DOCS = Path(__file__).parent.parent / "docs"
 
 HEAD = """
 from chemlean import *
@@ -567,3 +571,37 @@ def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> 
         assert not certificates.check(data).problems, source
     assert shown >= 5
     assert refused >= 5
+
+
+# --- What is around it. ---
+
+
+def test_writes_down_a_proof_that_multiplies_the_negated_goal_by_three_given_facts() -> None:
+    """A proof that is a product of the negated goal and given facts was found, and not written.
+
+    The negated goal is a fact only in a proof that it is not so, and a product that has it in
+    it is written as its factors. Before that, this was refused with "a fact does not say where
+    it is from", though the prover had found it.
+    """
+    data = written("""
+        @theorem
+        def it():
+            m = unknown("m")
+            with given(m <= a, m <= b, m <= c, (a - m) * (b - m) * (c - m) == 0, d <= a, d <= b, d <= c):
+                return show(d <= m)
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_the_programs_that_specify_finite_sets_pass() -> None:
+    page = (DOCS / "specs/finite-sets.md").read_text(encoding="utf-8")
+    sources = re.findall(r"^```python\n(.*?)^```", page, re.M | re.S)
+    assert sources
+    for source in sources:
+        result = check(source)
+        assert not result.problems, result.problems
+        assert not run(result)
+        book = Book()
+        for one in result.theorems:
+            assert book.add(one)
+        assert not certificates.check(json.loads(json.dumps(book.data()))).problems
