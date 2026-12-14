@@ -77,7 +77,8 @@ class Sequence:
             raise ChemError(f"{word}(...) needs at least one letter")
         alphabet = _ALPHABETS[self.kind]
         body = self.letters
-        if self.kind == "protein" and body.endswith(_STOP) and len(body) > 1:
+        # A stop may be the last letter, even the only one: the end of a protein, or a piece of it.
+        if self.kind == "protein" and body.endswith(_STOP):
             body = body[:-1]
         for at, letter in enumerate(body):
             if letter not in alphabet:
