@@ -961,8 +961,9 @@ class Run:
             "the ends of an increase may not be about the unknown that runs",
         )
         _ask(
-            all(self.atoms[atom].kind == "unknown" for atom in _atoms_in(poly)),
-            "an increase is only of a polynomial in unknowns",
+            _is_smooth(self.atoms, poly),
+            "an increase is only of a polynomial in unknowns, waves, roots, and one over a "
+            "polynomial of these",
         )
         kind, shown = self.fact(ordered)
         _ask(kind in (">", ">=", "=="), "that the start is not above the end is not shown")
