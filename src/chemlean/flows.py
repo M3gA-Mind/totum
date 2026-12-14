@@ -33,13 +33,13 @@ from chemlean.evidence import assume, keep_shown
 from chemlean.orbits import _how_long
 from chemlean.prover import (
     Claim,
-    Shown,
     Unknown,
     _about_motion,
     _as_claims,
     _formula,
     _itself,
     _listed,
+    _Name,
     _names,
     _rates,
     _said_of_fixed,
@@ -93,7 +93,7 @@ def encloses(
         always=claims["always"],
         goal=claims["goal"],
     )
-    shown = replace(shown, path=_follow(motion, still))
+    shown = replace(shown, path=_follow(motion)[0])
     book = Book()
     number = book.number(shown)
     book.theorems.append({"name": "it", "file": "", "shows": [number]})
@@ -124,9 +124,8 @@ def enclosure(
     if any(one is None or one.below for one in asked):
         raise ChemError("`of` takes polynomials, with no division")
     formulas = [one for one in asked if one is not None] or motion.moving()
-    still = motion.still([], [Claim(one, ">=") for one in formulas])
-    end = _follow(motion, still).steps[-1][1]
-    place: _Box = {**motion.value, **end}
+    motion.still([], [Claim(one, ">=") for one in formulas])
+    _, place = _follow(motion)
     found = []
     grid = Fraction(1, 10**digits)
     for one in formulas:
@@ -156,7 +155,7 @@ class _Motion:
         """Each unknown that has a rate."""
         return [_itself(_names[number]) for number in self.rates]
 
-    def still(self, goal: Sequence[Claim], always: Sequence[Claim]) -> list:  # type: ignore[type-arg]
+    def still(self, goal: Sequence[Claim], always: Sequence[Claim]) -> list[_Name]:
         """The unknowns without a rate. Each of them has to begin at a number."""
         formulas = [*self.rates.values(), *(c.of for c in (*self.begins, *goal, *always))]
         found = [one for one in _unknowns_in(formulas) if one.number not in self.rates]
@@ -201,15 +200,17 @@ def _read(rates: object, start: object, time: object, digits: int) -> _Motion:
         value[names[0].number] = -top.get((), Fraction(0)) / top[alone]
     for number in changing:
         if number not in value:
-            raise ChemError(f"say where {_names[number].text} starts, as in {_names[number].text} == 1")
+            raise ChemError(
+                f"say where {_names[number].text} starts, as in {_names[number].text} == 1"
+            )
     return _Motion(changing, begins, value, _how_long(time, changing), digits)
 
 
 # --- Guessing the steps. ---
 
 
-def _follow(motion: _Motion, still: Sequence[object]) -> Enclosure:
-    """Steps of time with a box each, and the exact place at the end of the last."""
+def _follow(motion: _Motion) -> tuple[Enclosure, _Box]:
+    """Steps of time with a box each, and the place that the last one ends in."""
     rates: dict[int, Polynomial] = {n: dict(r.top) for n, r in motion.rates.items()}
     bits = 4 * motion.digits
     place: _Box = {n: (v, v) for n, v in motion.value.items()}
@@ -232,7 +233,7 @@ def _follow(motion: _Motion, still: Sequence[object]) -> Enclosure:
         longest = left
         if len(steps) > _MOST_STEPS:
             raise ChemError("the motion took too many steps to follow")
-    return Enclosure(motion.time, tuple(steps))
+    return Enclosure(motion.time, tuple(steps)), place
 
 
 def _step(

@@ -16,6 +16,7 @@ from chemlean.atoms import *
 from chemlean.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, electron
 from chemlean.errors import ChemError, TheoremError
+from chemlean.flows import encloses, enclosure
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
 from chemlean.inchi import read_inchi
 from chemlean.joins import joined
@@ -49,7 +50,6 @@ from chemlean.language import (
     theorem,
     thing,
 )
-from chemlean.flows import enclosure, encloses
 from chemlean.library import use
 from chemlean.mechanisms import Mechanism, arrow, mechanism, site
 from chemlean.molecules import *
@@ -118,6 +118,8 @@ __all__ = [
     "digits",
     "double",
     "electron",
+    "encloses",
+    "enclosure",
     "event",
     "exact",
     "exp",
@@ -143,8 +145,6 @@ __all__ = [
     "quantity",
     "question",
     "reaches",
-    "enclosure",
-    "encloses",
     "reaction",
     "read_inchi",
     "read_smiles",

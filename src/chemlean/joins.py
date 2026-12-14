@@ -336,7 +336,9 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
         for one in placed.of.shown
         if isinstance(one, Shown) and one.rule not in ("repeats", "each_n", "encloses")
     ]
-    if not about and any(isinstance(one, Shown) and one.rule == "encloses" for one in placed.of.shown):
+    if not about and any(
+        isinstance(one, Shown) and one.rule == "encloses" for one in placed.of.shown
+    ):
         raise ChemError(
             f"theorem '{placed.of.name}' is an enclosure of one motion from one start, which "
             "`joined` does not take: it says nothing of other starts"
