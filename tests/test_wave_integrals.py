@@ -35,7 +35,7 @@ def _sine_and_cosine_cases() -> list[
 def test_prover_composes_sine_and_cosine_at_the_ends(which: int) -> None:
     t, a, k = angle("t"), angle("a"), integer("k")
     antiderivative, _, end, expected = _sine_and_cosine_cases()[which]
-    last = whole_turn(k) if end == "whole_turn(k)" else 0
+    last = whole_turn(k) if end == "whole_turn(k)" else a
     area = integral(antiderivative(t), [(t, 1)], by=t, start=0, end=last)
     assert show(area == expected(a))
 
