@@ -10,6 +10,7 @@ from chemlean import (
     ChemError,
     angle,
     certificates,
+    change,
     cos,
     integer,
     integral,
