@@ -113,7 +113,12 @@ class _Table:
         if name.whole:
             key = ("whole", name.number)
             if key not in self._names:
-                atom = self._new(Atom("whole", name=name.text), name)
+                taken = {one.name for one in self.atoms}
+                text, again = name.text, 1
+                while text in taken:
+                    again += 1
+                    text = f"{name.text} #{again}"
+                atom = self._new(Atom("whole", name=text), name)
                 self._names[key] = atom
             return self._names[key]
         if name.whole_turn:
