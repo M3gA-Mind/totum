@@ -371,6 +371,7 @@ def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     assert capsys.readouterr().out == ""
     with frozen():  # A record beside an example must already say all that the example finds.
         assert run(result) == []
+    assert result.unproved == []  # nor does its @main leave one, as `--no-sorry` checks after it
     printed = capsys.readouterr().out
     assert printed
     # The comment cannot keep spaces at the end of a line, so neither side compares them.
