@@ -409,9 +409,17 @@ def test_refuses_a_step_that_changes_what_e_to_a_power_is_of(entry: Any) -> None
     assert "not put in for another value yet" in problems[0] or "needed" in problems[0]
 
 
-def test_refuses_an_event_that_changes_what_e_to_a_power_is_of() -> None:
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        (None, "nothing is said of an atom that is needed"),
+        (ONE, "not put in for another value yet"),
+    ],
+)
+def test_refuses_an_event_that_changes_what_e_to_a_power_is_of(entry: Any, message: str) -> None:
     """The same for an event: x jumps, and a claim about e^x would be taken for what it was."""
     e = poly(("1", atom(1)))
+    jump = poly(("1", atom(0)), ("5", ()))
     data = by_hand(
         "lasts",
         atoms=[*UNKNOWNS[:1], {"exp": X}],
@@ -421,10 +429,10 @@ def test_refuses_an_event_that_changes_what_e_to_a_power_is_of() -> None:
         proofs=[[["exp", 1], ["sum", ">=", e, [["1", [0], []]]]]],
         events=[
             {
-                "steps": [[0, poly(("1", atom(0)), ("5", ()))]],
+                "steps": [[0, jump]],
                 "when": [],
-                "proofs": [{"into": [X, None], "steps": [["exp", 1]]}],
+                "proofs": [{"into": [jump, entry], "steps": [["exp", 1]]}],
             }
         ],
     )
-    assert certificates.check(data).problems
+    assert message in why(data)
