@@ -15,14 +15,14 @@ The programs are sorted into fourteen folders, in the order of the map, from the
 | [`particles`](particles/README.md) | The Standard Model, what particles may turn into, and the three forces. |
 | [`quantum`](quantum/README.md) | Amplitudes, matter waves, the Schroedinger and Dirac equations, spin, and identical particles. |
 | [`information`](information/README.md) | Qubits, gates and circuits, entanglement, and what no plan made in advance can explain. |
-| [`nuclei`](nuclei/README.md) | Isotopes, binding, decay, fission, and fusion. |
+| [`nuclei`](nuclei/README.md) | Isotopes, binding, the force between nucleons, decay, fission, and fusion. |
 | [`atoms`](atoms/README.md) | Hydrogen, electron shells, periodic trends, and atoms with several electrons. |
-| [`chemistry`](chemistry/README.md) | Bonds, molecules, equilibrium, acids, kinetics, and electrochemistry. |
+| [`chemistry`](chemistry/README.md) | Bonds, molecules, equilibrium, acids, titration curves, kinetics, and electrochemistry. |
 | [`biochemistry`](biochemistry/README.md) | The molecules of metabolism, pathways such as glycolysis, and their energy in ATP. |
 | [`genetics`](genetics/README.md) | DNA and proteins as molecules and as letters, how strands melt, the genetic code, and what a change of one base does. |
-| [`bulk`](bulk/README.md) | Gases, fluids, solids, phases, thermodynamics, and statistical mechanics. |
+| [`bulk`](bulk/README.md) | Gases, fluids, solids, phases, thermodynamics, statistical mechanics, convection, magnets, and polymers. |
 | [`fields`](fields/README.md) | Electric and magnetic fields, circuits, light, optics, and lasers. |
-| [`motion`](motion/README.md) | Newton's laws, orbits, oscillations, least action, and relativistic energy. |
+| [`motion`](motion/README.md) | Newton's laws, orbits, oscillations, friction, least action, and relativistic energy. |
 | [`astronomy`](astronomy/README.md) | The solar system, tides, planets of other stars, stars and their insides, how they burn, their light, how far away they are, white dwarfs, neutron stars, and gas that falls onto black holes. |
 | [`cosmos`](cosmos/README.md) | Curved spacetime, expansion, gravitational waves, and black holes. |
 

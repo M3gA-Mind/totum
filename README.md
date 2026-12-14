@@ -16,6 +16,10 @@ names end in `.totum.py`.
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
 - [Read the documentation](https://tinyhumansai.github.io/totum/)
+- [Use it with an agent](https://tinyhumansai.github.io/totum/agents/): give a coding agent
+  [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt), or the whole guide in one file,
+  [`llms-full.txt`](https://tinyhumansai.github.io/totum/llms-full.txt). After `pip install totum`,
+  `totum --llms` prints that guide.
 - [Ask and share in the forum](https://github.com/tinyhumansai/totum/discussions), or
   [talk to us on Discord](https://discord.tinyhumans.ai/)
 
@@ -348,6 +352,9 @@ assert abs(heavy[0] / light[0] - exact("0.739")) < exact("0.01")
 ```
 
 For molecules of two atoms, `moving_nuclei` finds the length of the bond and how fast it swings.
+For molecules of any other shape, such as acetylene or ethylene, `normal_modes` finds every swing with
+a bound on its eigenvalue, proves that there are 3N - 6 of them (3N - 5 if the molecule is straight), and
+says which symmetry each has. With few orbitals they come out 10 to 55% too fast.
 
 ### Laws that a search found
 

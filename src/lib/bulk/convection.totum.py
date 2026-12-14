@@ -10,9 +10,11 @@ of `phases`, passes through the regimes of Nukiyama's curve, and has a largest h
 Zuber's hydrodynamic argument gives.
 
 What this program does not do: the correlations for the Nusselt number (Pohlhausen) and the
-critical heat flux (Zuber) are not derived here, and neither is compared with a measured value,
-because no measured number could be checked at its source when this was written. Both are called
-approximate, and the program says so.
+critical heat flux (Zuber) are not derived here. Zuber's is compared with one measurement, of a
+heater too small for its range. Pohlhausen's is compared with none: no table of measured laminar
+flat-plate heat transfer could be read at its source (the paper that reviews the data was refused
+to the tool that fetched it, and the 1931 report of Elias is a scan whose numbers do not read).
+Both are called approximate, and the program says so.
 """
 
 from totum.units import middle
@@ -224,8 +226,9 @@ def laminar_plate(nusselt, reynolds, prandtl):
 
     The Nusselt number is the heat-transfer coefficient times the length over the conductivity.
     Approximate: this is the result of a boundary-layer calculation, not worked out here, and it
-    was not compared with a measured value in this program. It needs a smooth, laminar boundary
-    layer, which ends near a Reynolds number of 500,000 for a plate with a sharp front.
+    was not compared with a measured value in this program, as no table of measurements could be
+    read at its source. It needs a smooth, laminar boundary layer, which ends near a Reynolds
+    number of 500,000 for a plate with a sharp front.
     """
     predicted = exact("0.664") * sqrt(reynolds) * exp(log(prandtl) / 3)
     return agrees(nusselt, predicted)
@@ -284,11 +287,22 @@ def _a_slab_in_a_flow(amplitude, half, conductivity, heat_per_volume, coefficien
     The middle is shut off. A cell passes heat to its neighbours, in proportion to the
     conductivity. The face loses `coefficient` times how much warmer it is than the flow, which
     is at 0. The mean over the cells is read after the time.
+
+    The last cell's middle is half a cell from the face, so the heat has that much of the slab to
+    cross before it meets the flow: the two resistances, 1 / h and half a cell over k, are in
+    series. Without the second, the face would be taken at the middle of the cell, and the slab
+    would cool too fast, by 1.5% at Biot 0.1 and 2 time constants.
+    `six_cells_are_as_good_as_twelve_at_the_edge` holds the cells to a finer cut.
     """
-    cells = 6
+    return _slab_in_cells(amplitude, half, conductivity, heat_per_volume, coefficient, time, 6)
+
+
+def _slab_in_cells(amplitude, half, conductivity, heat_per_volume, coefficient, time, cells):
+    """`_a_slab_in_a_flow` with any number of cells."""
     width = half / cells
     pass_on = conductivity / (heat_per_volume * width**2)
-    lose = coefficient / (heat_per_volume * width)
+    through = 1 / (1 / coefficient + width / (2 * conductivity))
+    lose = through / (heat_per_volume * width)
 
     def rule(state):
         """How fast each cell cools: by what its neighbours have more than it, and
@@ -351,7 +365,9 @@ def _thin_enough(amplitude, half, conductivity, heat_per_volume, coefficient, ti
             quantity("60 s"),
         ),
     ],
-    within=exact("0.05"),
+    # The limit is the estimate below at the edge of the range: a third of the Biot number, 1/30,
+    # times 2 time constants, which is 1/15. It does not come from the gaps that were seen.
+    within=exact("1/15"),
 )
 def lumped_cooling(amplitude, half, conductivity, heat_per_volume, coefficient, time):
     """A body in a flow, if it is thin or conducts well, fades at the pace h / (rho c L), as
@@ -359,11 +375,38 @@ def lumped_cooling(amplitude, half, conductivity, heat_per_volume, coefficient, 
 
     Approximate: the middle stays a little warmer than the face, which slows the true cooling.
     The slowest wave of the slab fades at a rate that is lower than this one by about a third of
-    the Biot number, so the exponent is off by a thirtieth at the edge of the range, and the
-    mean excess is off by that share of the exponent (the gap was 7.2% at three time constants,
-    so the range stops at two).
+    the Biot number Bi (it is Bi (1 - Bi / 3) for small Bi: the root of x tan(x) = Bi). So the
+    exponent t / tau is off by Bi / 3 of itself, and the mean excess by a share Bi t / (3 tau) of
+    itself, which is 1/15 at the edge of the range, Bi = 1/10 and t = 2 tau. The limit is that
+    estimate, and a gap above it would show the estimate wrong. The range ends there because the
+    same estimate gives 1/10 at 3 time constants, and the formula is not claimed beyond what the
+    estimate bounds; the cells show 9.4% there, so the estimate holds.
     """
     return amplitude * exp(-coefficient * time / (heat_per_volume * half))
+
+
+@theorem
+def six_cells_are_as_good_as_twelve_at_the_edge():
+    """At Biot 0.1 and 2 time constants, 6 cells and 12 cells differ by far less than the margin.
+
+    The limit of `lumped_cooling` is 1/15, and the gap against 6 cells is 6.35%, so the margin
+    is 0.3%. A cut that moved by more than that between 6 and 12 cells would say that the cells,
+    and not the formula, were being judged. They differ by 0.07%, and the gap falls a little
+    with the finer cut, from 6.35% to 6.29%, as a cut converging to the slab does.
+    """
+    amplitude, half = quantity("10 K"), quantity("5 mm")
+    h, c = quantity("400 W m^-2 K^-1"), quantity("2.4e6 J m^-3 K^-1")
+    conductivity = 10 * h * half
+    time = 2 * c * half / h
+    six = _slab_in_cells(amplitude, half, conductivity, c, h, time, 6)
+    twelve = _slab_in_cells(amplitude, half, conductivity, c, h, time, 12)
+    lump = lumped_cooling(amplitude, half, conductivity, c, h, time)
+    margin = exact("1/15") - abs(lump - six) / six
+    return (
+        _thin_enough(amplitude, half, conductivity, c, h, time)
+        and abs(six - twelve) / six < margin
+        and abs(lump - twelve) / twelve < abs(lump - six) / six
+    )
 
 
 @theorem
@@ -492,9 +535,10 @@ def zuber(flux, latent, vapour, liquid, tension, size):
     come back.
 
     Approximate: the constant 0.131 is Zuber's theoretical one, for a surface that is large;
-    Lienhard and Dhir (1973) found 0.149 for a large flat plate, 14% more. This law was not
-    compared with a measured value here, so it is a prediction that nobody has tested in this
-    library. Small heaters, and ones with a rough or a coated face, can pass more.
+    Lienhard and Dhir (1973) found 0.149 for a large flat plate, 14% more (1.14 times, in their
+    paper; both constants are listed in table 1 of Liang and Mudawar, 2018). The one measurement
+    here is of a heater below its range, and lies above this law and near the other constant.
+    Small heaters, and ones with a rough or a coated face, can pass more.
     It is written with the fourth power on both sides, which keeps it exact.
     """
     return agrees(flux**4, zuber_flux_to_the_fourth(latent, vapour, liquid, tension))
@@ -543,6 +587,47 @@ def water_boiling_at_one_atmosphere_cannot_pass_much_more_than_1_1_megawatts_per
         # less dense by the extra vapour): the flux doubles.
         and abs(zuber_flux_to_the_fourth(latent, 4 * args[1], *args[2:]) - 16 * fourth)
         < fourth / 20
+    )
+
+
+# Measured: Sakashita, Int. J. Heat Mass Transfer 55, 7312 (2012), read in full (the author's copy,
+# Hokkaido University repository). The uncoated surface is the Ni-plated top of a 12 mm copper
+# block in a flange, in de-ionized water at atmospheric pressure, boiled 30 min to drive off gas.
+# Two runs both gave a critical heat flux of 1.31 MW/m^2 (fig. 6). The paper states no error for
+# it, so the bound is one unit of the last printed digit as a standard uncertainty, which does not
+# include the thermocouples or the heat lost from the block: it is a floor for the true error.
+_SAKASHITA = "Sakashita 2012, Int. J. Heat Mass Transfer 55, 7312, fig. 6, uncoated surface"
+measured_flux_of_a_small_heater = measured("1.31(1) MW/m^2", _SAKASHITA)
+heater_width = quantity("12 mm")
+
+
+@theorem
+def a_measured_heater_of_water_passes_more_than_zuber_says_and_is_closer_to_lienhard_and_dhir():
+    """A 12 mm heater in boiling water passed 1.31 MW/m^2, 19% above Zuber's 1.10 and 4% above 1.25.
+
+    The measurement is Sakashita (2012): the copper face of a block 12 mm across, in saturated
+    water at 1 atm, two runs of 1.31 MW/m^2. The two constants are 0.131 (Zuber, 1959) and 0.149
+    (Lienhard and Dhir, 1973); the review of Liang and Mudawar (Int. J. Heat Mass Transfer 117,
+    1352, 2018, table 1), read in full, lists both as the constants for an upward-facing surface,
+    and Lienhard and Dhir (J. Heat Transfer 95, 152, 1973) give their law as 1.14 times Zuber's.
+    The heater is 4.8 capillary lengths across, and `zuber` is for ten or more, so it is outside
+    the range of the law, which the theorem checks. Nature does not agree with Zuber's number
+    here, and the program says so: the measured flux is above it by more than its bounds, and
+    nearer to Lienhard and Dhir's. That is the direction that the docstring of `zuber` gives for
+    other reasons (a heater that is small or of another face passes more), so this is not a test
+    of the law in its range. No measurement of a large, clean plate in water could be read here.
+    The 12 mm heater is one source, with a printed error that is only its last digit.
+    """
+    latent = latent_heat_per_mass(water)
+    args = (latent, vapour_density_at_boiling, liquid_density_at_boiling, tension_at_boiling)
+    flux = sqrt(sqrt(zuber_flux_to_the_fourth(*args)))
+    lienhard_dhir = flux * exact("0.149") / exact("0.131")
+    flux_measured = measured_flux_of_a_small_heater
+    return (
+        not zuber.applies(flux, *args, heater_width)
+        and heater_width < 10 * _surfaces.capillary_length(args[3], args[2] - args[1])
+        and flux_measured > flux
+        and abs(flux_measured - lienhard_dhir) < abs(flux_measured - flux)
     )
 
 
