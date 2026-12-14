@@ -49,11 +49,50 @@ function OnThisPage({ headings }: { headings: Heading[] }) {
   )
 }
 
+type Link = { title: string; href: string }
+
+/** The page that this one is a part of, and the parts before and after it. */
+export type Within = { parent: Link; previous?: Link; next?: Link }
+
+/** Links to the previous and next parts of a page that was split. */
+function Turns({ within: { parent, previous, next } }: { within: Within }) {
+  const card =
+    "flex flex-col gap-1 rounded-lg border px-4 py-3 hover:border-violet"
+  return (
+    <nav
+      aria-label={`Parts of ${parent.title}`}
+      className="mt-16 grid gap-3 sm:grid-cols-2"
+    >
+      {previous ? (
+        <a href={previous.href} className={card}>
+          <span className="text-sm text-muted-foreground">Previous</span>
+          <span className="font-medium">{previous.title}</span>
+        </a>
+      ) : (
+        <a href={parent.href} className={card}>
+          <span className="text-sm text-muted-foreground">Back to</span>
+          <span className="font-medium">{parent.title}</span>
+        </a>
+      )}
+      {next && (
+        <a
+          href={next.href}
+          className={cn(card, "sm:col-start-2 sm:text-right")}
+        >
+          <span className="text-sm text-muted-foreground">Next</span>
+          <span className="font-medium">{next.title}</span>
+        </a>
+      )}
+    </nav>
+  )
+}
+
 /** A page of documentation, with the whole site on its left and its own parts on its right. */
 export function Docs({
   path,
   title,
   description,
+  within,
   headings = [],
   aside,
   source,
@@ -63,6 +102,8 @@ export function Docs({
   title: string
   /** What the page is for, in a sentence, shown under its title. */
   description?: string
+  /** For a part of a page that was split: that page, and the parts beside this one. */
+  within?: Within
   headings?: Heading[]
   /** Navigation that replaces the list of all pages. */
   aside?: ReactNode
@@ -80,6 +121,14 @@ export function Docs({
         )}
       </aside>
       <article className="max-w-[46rem] min-w-0 py-10 [overflow-wrap:anywhere] lg:py-12">
+        {within && (
+          <a
+            href={within.parent.href}
+            className="mb-3 inline-block text-sm font-medium text-violet hover:underline"
+          >
+            {within.parent.title}
+          </a>
+        )}
         <h1 className="mb-7 text-4xl leading-tight font-bold tracking-tight text-balance [overflow-wrap:anywhere]">
           {title}
         </h1>
@@ -89,6 +138,7 @@ export function Docs({
           </p>
         )}
         {children}
+        {within && <Turns within={within} />}
         {source && (
           <p className="mt-16 text-sm text-muted-foreground">
             Something wrong or unclear?{" "}
