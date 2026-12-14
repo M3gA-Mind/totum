@@ -94,81 +94,76 @@ def test_k7_integration_by_parts_for_m1_is_shown_and_certified() -> None:
     assert "value" not in closing
 
 
-def test_the_boundary_term_is_worked_out_exactly_with_sin_of_a_whole_turn() -> None:
-    t, e, edot, e0, ea, eb = (unknown(n) for n in ("t", "e", "edot", "e0", "ea", "eb"))
-    k = integer("k")
-    first, second = by_parts(
-        e - e0,
-        sin(t),
-        [(t, 1), (e, edot)],
-        by=t,
-        start=0,
-        end=whole_turn(k),
-        at_start=[(e, ea)],
-        at_end=[(e, eb)],
+PARTS = """
+t, e, edot, e0, ea, eb, a, b, th = (
+    unknown(n) for n in ("t", "e", "edot", "e0", "ea", "eb", "a", "b", "th")
+)
+k = integer("k")
+sin(th)
+ends = dict(at_start=[(e, ea)], at_end=[(e, eb)])
+"""
+
+
+def _proves(body: str, setup: str = PARTS) -> bool:
+    """Whether a program checks: `body` is the rest of the program, which has theorems."""
+    return bool(check("from chemlean import *\n" + setup + body, "parts.chem.py").ok)
+
+
+def _theorem(claim: str, *given_: str, name: str = "it") -> str:
+    inside = f"with given({', '.join(given_)}):\n        return show({claim})" if given_ else (
+        f"return show({claim})"
     )
-    # sin(0) = 0 and sin(2 pi k) = 0, so the whole boundary term is zero, for any ea, eb, e0.
-    with pytest.raises(ChemError):
-        show(first + second == 0)  # the ends are not known to differ yet
-    with given(whole_turn(k) > 0):
-        assert show(first + second == 0)
+    return f"\n@theorem\ndef {name}():\n    {inside}\n"
+
+
+WINDOW = (
+    "M1, M2 = by_parts(e - e0, sin(t), [(t, 1), (e, edot)], by=t, start={start}, "
+    "end={end}, **ends)\n"
+)
+
+
+def test_the_boundary_term_is_worked_out_exactly_with_sin_of_a_whole_turn() -> None:
+    window = WINDOW.format(start=0, end="whole_turn(k)")
+    # sin(0) = 0 and sin(2 pi k) = 0, so the boundary term is zero for any ea, eb, e0.
+    assert _proves(window + _theorem("M1 + M2 == 0", "whole_turn(k) > 0"))
+    # The ends are not known to differ, so the rule of parts says nothing yet.
+    assert not _proves(window + _theorem("M1 + M2 == 0"))
+    assert not _proves(window + _theorem("M1 + M2 == 0", "whole_turn(k) >= 0"))
 
 
 def test_the_boundary_term_is_not_assumed_to_vanish() -> None:
-    t, e, edot, e0, ea, eb, th = (unknown(n) for n in ("t", "e", "edot", "e0", "ea", "eb", "th"))
-    k = integer("k")
-    sin(th)
-    first, second = by_parts(
-        e - e0,
-        sin(t),
-        [(t, 1), (e, edot)],
-        by=t,
-        start=th,
-        end=whole_turn(k),
-        at_start=[(e, ea)],
-        at_end=[(e, eb)],
-    )
-    with given(whole_turn(k) > th), pytest.raises(ChemError):
-        show(first + second == 0)  # (ea - e0) sin(th) is not zero until e(th) = e0 is given
-    with given(whole_turn(k) > th, ea == e0):
-        assert show(first + second == 0)
-        with pytest.raises(ChemError):
-            show(first == second)
-        with pytest.raises(ChemError):
-            show(first + second == 1)
+    window = WINDOW.format(start="th", end="whole_turn(k)")
+    apart = "whole_turn(k) > th"
+    # (ea - e0) sin(th) is not zero until e(th) = e0 is given.
+    assert not _proves(window + _theorem("M1 + M2 == 0", apart))
+    assert _proves(window + _theorem("M1 + M2 == 0", apart, "ea == e0"))
+    assert _proves(window + _theorem("M1 == -M2", apart, "ea == e0"))
+    assert not _proves(window + _theorem("M1 == M2", apart, "ea == e0"))
+    assert not _proves(window + _theorem("M1 + M2 == 1", apart, "ea == e0"))
+    assert not _proves(window + _theorem("M1 == -M2", "ea == e0"))
 
 
 def test_the_ends_must_be_known_to_differ_when_an_unknown_changes() -> None:
-    t, e, edot, ea, eb, a, b = (unknown(n) for n in ("t", "e", "edot", "ea", "eb", "a", "b"))
-    first, second = by_parts(
-        e, t, [(t, 1), (e, edot)], by=t, start=a, end=b, at_start=[(e, ea)], at_end=[(e, eb)]
-    )
-    with pytest.raises(ChemError):
-        show(second == eb * b - ea * a - first)
-    with given(a == b), pytest.raises(ChemError):
-        show(second == eb * b - ea * a - first)
-    with given(b > a):
-        assert show(second == eb * b - ea * a - first)
-    with given(a > b):
-        assert show(second == eb * b - ea * a - first)
+    parts = "M1, M2 = by_parts(e, t, [(t, 1), (e, edot)], by=t, start=a, end=b, **ends)\n"
+    claim = "M2 == eb * b - ea * a - M1"
+    assert not _proves(parts + _theorem(claim))
+    assert not _proves(parts + _theorem(claim, "a == b"))
+    assert not _proves(parts + _theorem(claim, "a >= b"))
+    assert _proves(parts + _theorem(claim, "b > a"))
+    assert _proves(parts + _theorem(claim, "a > b"))
 
 
 def test_a_degenerate_interval_does_not_make_two_values_at_one_point() -> None:
-    # If ends could be equal, e(a) = 1 and e(a) = 2 would follow from a = b. The step needs a != b.
-    t, e, edot, ea, eb, a = (unknown(n) for n in ("t", "e", "edot", "ea", "eb", "a"))
-    first, second = by_parts(
-        e, 1 + 0 * t, [(t, 1), (e, edot)], by=t, start=a, end=a, at_start=[(e, ea)],
-        at_end=[(e, eb)],
-    )
-    with pytest.raises(ChemError):
-        show(second == eb - ea - first)
+    # With equal ends, e(a) = ea and e(a) = eb would both hold. The rule needs the ends to differ.
+    parts = "M1, M2 = by_parts(e, 1 + 0 * t, [(t, 1), (e, edot)], by=t, start=a, end=a, **ends)\n"
+    assert not _proves(parts + _theorem("M2 == eb - ea - M1"))
+    assert not _proves(parts + _theorem("M2 == eb - ea - M1", "a == a"))
 
 
 def test_nothing_moves_so_no_apartness_is_needed() -> None:
-    t, a, b = unknown("t"), unknown("a"), unknown("b")
-    first, second = by_parts(t, t, [(t, 1)], by=t, start=a, end=b)
-    assert show(first + second == b**2 - a**2)
-    assert show(first + second != 0) is False or True  # the claim above is the point
+    parts = "M1, M2 = by_parts(t, t, [(t, 1)], by=t, start=a, end=b)\n"
+    assert _proves(parts + _theorem("M1 + M2 == b**2 - a**2"))
+    assert not _proves(parts + _theorem("M1 + M2 == b**2 - a**2 + 1"))
 
 
 def test_polynomial_parts_with_a_numeric_gap() -> None:
