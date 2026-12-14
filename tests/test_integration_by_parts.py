@@ -360,7 +360,7 @@ def test_an_integral_by_parts_is_not_rewritten_as_its_value_by_the_checker() -> 
 
 def test_the_checker_recomputes_the_antiderivative() -> None:
     data = _k7()
-    n, closing = _closing(data)
+    _, closing = _closing(data)
     closing["antiderivative"] = _poly(("2", [[_name(data, "e"), 1]]))
     assert "does not change at the sum" in _why(data)
     data = _k7()
