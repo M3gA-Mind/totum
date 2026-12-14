@@ -435,6 +435,19 @@ assert pathways.made(use("metabolites").atp, pathways.glycolysis) == 2  # two AT
 assert energy.atp_split_at_millimolar < energy.atp_split  # more in a cell than at 1 M
 ```
 
+### Genes and genomes
+
+DNA, RNA, and proteins are written as letters, and anything else is refused. `read_fasta` reads
+sequence files, and `read_genotypes` reads the raw file of 23andMe or AncestryDNA on your computer:
+
+```python
+from chemlean import *
+
+gene = dna("ATGGTGCAT")
+assert gene.reverse_complement() == dna("ATGCACCAT")
+assert gene.transcribed() == rna("AUGGUGCAU")
+```
+
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments)
