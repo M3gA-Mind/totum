@@ -128,9 +128,10 @@ class Atom:
     """An unknown, the root of `of`, one over `of`, or a definite integral.
 
     An integral is `of` integrated by the parameter `by` from the value `at_from[by]` to
-    `at_to[by]`, with each other name that changes given by its rate and its value at each end.
-    `value` is what the fundamental theorem makes it: its antiderivative at the end less its
-    antiderivative at the start. The rest is kept so that a reader can check that.
+    `at_to[by]`. Every other name in the antiderivative is held fixed along the integral, so the
+    only end values kept are the parameter's. `value` is what the fundamental theorem makes it:
+    its antiderivative at the end less its antiderivative at the start. The rest is kept so that a
+    reader can check that.
     """
 
     kind: str
