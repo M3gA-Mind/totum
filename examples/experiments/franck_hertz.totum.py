@@ -12,12 +12,16 @@ draws more electrons from the wire, which makes the real curve climb between its
 
 from itertools import pairwise
 
+# The library's constants, the hydrogen atom, light, repeatable chance, and the
+# isotopes.
 constants = use("constants")
 hydrogen = use("hydrogen")
 light = use("light")
 simulation = use("simulation")
 isotope = use("isotopes").isotope
 
+# The charge of one electron. Through one volt, an electron gains e times a volt
+# of energy.
 e = constants.elementary_charge
 
 # Both numbers are from their papers (Verh. Dtsch. Phys. Ges. 16, 457 and 512). They said that the
@@ -25,6 +29,8 @@ e = constants.elementary_charge
 low, high = quantity("4.8 V"), quantity("5.0 V")
 line = quantity("253.6 nm")
 
+# The energy of one photon of that line: what an atom takes from an electron in
+# one lump.
 step = light.photon_energy(line)
 
 
@@ -43,18 +49,30 @@ def send(volts, dice, waits):
     """Send one electron through the tube. Give its energy at the end, and how many atoms lit."""
     way, energy, taken = exact(0), dice.share() / 4, 0  # The hot wire gives it a little at first.
     while True:
+        # The way on to the next atom is drawn by chance.
         further = waits[dice.below(len(waits))]
+
+        # If it is past the plate, the field gives it the volts of the rest of
+        # the way.
         if way + further >= 1:
             return energy + volts * (1 - way), taken
+
+        # Otherwise the field gives it energy for the way it went, and the atom
+        # may take a step.
         way += further
         energy += volts * further
         if energy >= need and dice.happens(takes_it):
             energy, taken = energy - need, taken + 1
 
 
+# Chance that can be repeated: one seed gives the same electrons every time.
 dice = simulation.Dice(1914)
+
 # Flights of random length, as a share of the tube.
 waits = [simulation.middle(-log(dice.share()) / hops).value for _ in range(512)]
+
+# The voltages tried, from 0.5 V to 15.8 V in steps of 0.3 V, and the electrons
+# sent at each.
 settings = [exact(tenth) / 10 for tenth in range(5, 160, 3)]
 electrons = 250
 
@@ -65,6 +83,8 @@ def current(volts):
     return exact(sum(1 for energy in ends if energy > exact("1/2"))) / electrons
 
 
+# The current at each voltage, and how many atoms 50 electrons light at 4, 6,
+# and 11 V.
 curve = {volts: current(volts) for volts in settings}
 lit = {volts: sum(send(volts, dice, waits)[1] for _ in range(50)) for volts in (4, 6, 11)}
 
@@ -75,7 +95,10 @@ def dips(curve):
     A dip counts if luck cannot make it: it is 5 times as deep as the share of this many
     electrons can scatter.
     """
+    # By chance, a share of n electrons strays by up to about 1 / (2 sqrt(n)).
     volts, luck = list(curve), 1 / (2 * sqrt(electrons)).value
+
+    # A dip is deep, and the lowest of the 6 settings on each side.
     return [
         here
         for k, here in enumerate(volts)
@@ -93,6 +116,8 @@ def the_lost_energy_is_the_energy_of_the_light():
 @theorem
 def this_measures_the_planck_constant():
     """Energy times wavelength over the speed of light. They got within 2%, as here."""
+    # The Planck constant must lie between what the two ends of their voltage
+    # give.
     least, most = (volts * e * line / constants.speed_of_light for volts in (low, high))
     return least < constants.planck < most and most / least < exact("1.05")
 
@@ -178,6 +203,7 @@ def hydrogen_would_need_more_than_twice_as_much():
 #
 @main
 def raise_the_voltage():
+    """Print the energy of one step, then the current at each voltage."""
     print(f"one step: {step.show('eV')}")
     for volts, share in curve.items():
         print(f"{float(volts):5.1f} V  {'#' * round(share * 50)}")

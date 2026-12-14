@@ -18,10 +18,14 @@ the stars.
 
 from totum.units import middle
 
+# The library's constants, its rules for errors, the growth of space, and the
+# oldest light.
 constants = use("constants")
 errors = use("errors")
 expansion = use("expansion")
 oldest = use("oldest_light")
+
+# The speed of light, Planck's constant, and Boltzmann's constant.
 c, h, k = constants.speed_of_light, constants.planck, constants.boltzmann
 
 # The frequency as waves per centimetre, what the sky gave more than the black body, and the
@@ -38,6 +42,8 @@ table = (
     "20.87 -116 155; 21.33 -432 282"
 )
 unit = quantity("1e-20 J m^-2")  # A megajansky per steradian.
+
+# The temperature of the black body; the comment above `sky` says why.
 warm = quantity("2.725 K")
 
 
@@ -57,11 +63,13 @@ def as_wien_had_it(waves, temperature=warm):
     return middle(2 * h * often**3 / c**2 * exp(-h * often / (k * temperature)) / unit)
 
 
+# Measured: each frequency, the sky's excess, and its error, in megajanskys.
 leftovers = []
 for row in table.split("; "):
     waves, more, error = row.split()
     more = middle(measured(f"{more}({error})", firas)) / 1000
     leftovers.append((exact(waves) / quantity("1 cm"), more, exact(error) / 1000))
+
 # The brightness of the sky, put together again: the black body, and what the sky gave more. The
 # team did the same with 2.728 K. Their later work on the thermometers made that 2.725 K.
 sky = [(waves, with_quanta(waves) + more, error) for waves, more, error in leftovers]
@@ -72,15 +80,21 @@ left = sum((more / error) ** 2 for _, more, error in leftovers)
 
 def left_by(law, temperature=warm):
     """The same for another law, after stretching its curve up or down until it fits best."""
+    # Least squares: the best factor is the curve against the sky, over the
+    # curve against itself.
     curve = [law(waves, temperature) for waves, _, _ in sky]
     sure = sum((x / error) ** 2 for x, (_, _, error) in zip(curve, sky, strict=True))
     factor = sum(x * y / error**2 for x, (_, y, error) in zip(curve, sky, strict=True)) / sure
+
+    # What is left with that factor, in errors.
     return middle(
         sum(((y - factor * x) / error) ** 2 for x, (_, y, error) in zip(curve, sky, strict=True))
     )
 
 
+# What the law without quanta leaves, for comparison.
 left_without = left_by(without_quanta)
+
 # Wien's law may choose its temperature as well, from 2 K to 4 K.
 left_wien = min(left_by(as_wien_had_it, quantity("0.05 K") * n) for n in range(40, 81))
 
@@ -91,19 +105,25 @@ def strength():
     The temperature may shift as well, as a small shift looks much like a change in strength. So two
     curves are fitted to the leftovers at once: the black body, and how it grows with temperature.
     """
+    # How the black body changes with temperature, from a small step each way.
     small = quantity("0.0001 K")
     body = [with_quanta(waves) for waves, _, _ in leftovers]
     warmer = [
         (with_quanta(waves, warm + small) - with_quanta(waves, warm - small)) / 2
         for waves, _, _ in leftovers
     ]
+
+    # What is left at each frequency, for the two curves to explain.
     more = [y for _, y, _ in leftovers]
 
     def together(one, other):
+        """Sum the products of two lists, weighted by 1 / error^2."""
         return sum(
             a * b / error**2 for a, b, (_, _, error) in zip(one, other, leftovers, strict=True)
         )
 
+    # Least squares for two curves at once, by Cramer's rule: the share for the
+    # black body, and its standard error.
     both = together(body, warmer)
     whole = together(body, body) * together(warmer, warmer) - both**2
     share = (
@@ -112,6 +132,7 @@ def strength():
     return middle(share), middle(sqrt(together(warmer, warmer) / whole))
 
 
+# How much stronger the sky is than a black body, and its standard error.
 stronger, unsure = strength()
 
 # Others who measured the temperature of the glow, with errors of 50 mK or less, and not with FIRAS.
@@ -144,6 +165,8 @@ def the_sky_has_the_colours_of_a_black_body():
     count it so themselves, and give 46 (section 6.1). The small links between the errors of
     neighbouring frequencies are left out here.
     """
+    # By chance alone, 40 squares in errors add up to 40, give or take the root
+    # of 80. Allow two of those.
     return left < 40 + 2 * sqrt(exact(2 * 40))
 
 
@@ -158,6 +181,8 @@ def nothing_thinned_the_light_out():
     The scale of the thermometers is known to a thousandth of a kelvin, so against an ideal black
     body at a given temperature the strength would be sure only to 1.4 parts in a thousand.
     """
+    # Even three standard errors from what was found, it is within two parts in
+    # ten thousand.
     return abs(stronger) + 3 * unsure < exact("0.0002")
 
 
@@ -177,8 +202,13 @@ def others_found_the_same_temperature():
 
     That one comes from the thermometers on its own black body.
     """
+    # The best mean of the thirteen, and FIRAS's own temperature, measured with
+    # its thermometers.
     mean, spread = errors.best_mean(others)
     thermometer = middle(measured("2.7249(10)", elsewhere))
+
+    # The two may differ by up to twice their errors together, and the thirteen
+    # must agree.
     apart = errors.together(spread, exact("0.001"))
     return abs(middle(mean) - thermometer) < 2 * apart and errors.readings_are_consistent(others)
 
@@ -191,8 +221,14 @@ def it_was_hotter_when_the_universe_was_smaller():
     it (Srianand and others, A&A 482, L39, 2008). The glow should have been at 9.3 K then, so it is
     not something near us. They worked out that bumps between the molecules add hardly anything.
     """
+    # The measurement, from the gas, and the prediction for the glow when
+    # distances were 1 + 2.41837 times smaller: today's temperature, that many
+    # times higher.
     gas = measured("9.15(72) K", "Srianand and others, A&A 482, L39 (2008)")
     then = middle(expansion.temperature_at(1 / (1 + exact("2.41837"))))
+
+    # They agree within two errors, and the gas is far warmer than the glow is
+    # today.
     one = quantity("0.72 K")
     return abs(middle(gas) - then) < 2 * one and middle(gas) - warm > 5 * one
 
@@ -202,6 +238,8 @@ def drawing(rows=14):
 
     Each ~ is light without quanta at 2.725 K, which soon leaves the picture at the top.
     """
+    # One row for each 30 megajanskys, from the top down, and one column for
+    # each frequency.
     lines = []
     for level in range(rows, -1, -1):
         cells = ""
@@ -237,6 +275,7 @@ def drawing(rows=14):
 #        0 |                                    *******
 @main
 def look_at_the_sky():
+    """Print what each law leaves, what others found, and a picture."""
     kelvin = middle(errors.best_mean(others)[0]).value
     print(f"left over, for 43 frequencies: {float(left.value):.0f} with Planck's law,", end=" ")
     print(f"{float(left_wien.value) / 1_000_000:.0f} million with Wien's,")

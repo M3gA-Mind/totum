@@ -14,6 +14,7 @@ there, and only shows that Kepler's law was at work. The two tests are different
 the strength of each effect vary, and asked the star how strong it is.
 """
 
+# The laws it builds on, the speed of light, and a degree in radians.
 constants = use("constants")
 curved = use("curved_spacetime")
 expansion = use("expansion")
@@ -24,6 +25,9 @@ c = constants.speed_of_light
 middle = simulation.middle
 degree = pi / 180
 
+# The measured orbit of S2, from the fit: how far away it is, half the length of
+# the orbit as an angle in the sky, its shape, its period, the year when it came
+# closest, and three angles that set the orbit in space.
 fit = "GRAVITY Collaboration, A&A 636, L5 (2020), table E.1"
 away = measured("8246.7(93)", fit) * expansion.parsec
 half_length = measured("0.125058(44)", fit) * curved.arcsecond * away
@@ -36,6 +40,8 @@ tilt, node, pericentre = (exact(x) * degree for x in ("134.567", "228.171", "66.
 pull = (2 * pi / period) ** 2 * half_length**3
 suns = pull / orbits.sun.pull
 
+# How close it comes, and how fast it goes there:
+# `v^2 = G M (1 + e) / (a (1 - e))`.
 closest = half_length * (1 - eccentricity)
 fastest = sqrt(pull / half_length * (1 + eccentricity) / (1 - eccentricity))
 
@@ -49,6 +55,7 @@ turn = curved.turn_from_geodesic(middle(pull), path) / degree * 60 * (grows / mi
 # Clocks run slow deep in the gravity of the hole, and slow if they move fast. Light is a clock.
 deep = 1 - middle(curved.clock_rate(pull, closest))
 moving = 1 - middle(sqrt(1 - (fastest / c) ** 2))
+
 # Both grow with the square of the speed at the closest point, and so does their error. Written with
 # the size and the period, so that no error counts twice.
 squared = half_length**2 / period**2 * (1 + eccentricity) / (1 - eccentricity)
@@ -63,6 +70,8 @@ def plain(x):
 
 def place(year):
     """Where the star is in the sky, to the north and east of the hole, in arcseconds."""
+    # The share of an orbit since it came closest, and the angle it would have
+    # at an even pace.
     share = (year - closest_in) / exact("16.0455") % 1
     e = middle(eccentricity)
     around = middle(2 * pi * share)
@@ -70,6 +79,9 @@ def place(year):
     for _ in range(12):  # Kepler's equation, with Newton's way to find a root.
         off = angle - e * middle(sin(angle)) - around
         angle = middle(angle - off / (1 - e * middle(cos(angle))))
+
+    # Where it is along the orbit and across it, in arcseconds, then turned as
+    # the three angles say.
     long = exact("0.125058")
     along = long * (cos(angle) - e)
     aside = long * sqrt(1 - e**2) * sin(angle)
@@ -80,9 +92,13 @@ def place(year):
 
 def drawing(width=40, height=15):
     """The sky around the hole, north up and east left. Digits are the years from 2009 to 2018."""
+    # A dot every two months from 2003, a digit at the start of each year, and
+    # the hole in the middle.
     marks = [(place(exact(2003) + exact(n) / 6), ".") for n in range(96)]
     marks += [(place(exact(year)), str(year % 10)) for year in range(2009, 2019)]
     marks.append(((exact(0), exact(0)), "#"))
+
+    # Rows of 0.015 arcseconds, columns of 0.0045, and each mark in its place.
     rows = [[" "] * width for _ in range(height)]
     for (north, east), mark in marks:
         row = round(plain((exact("0.2") - north) / exact("0.015")))
@@ -115,6 +131,8 @@ def its_light_is_redder_than_its_speed_explains():
     are 0.09 by chance and 0.15 by method, and are combined here (GRAVITY Collaboration, A&A 615,
     L15, 2018). Newton says 0, which is five errors away.
     """
+    # How strong the effect is next to Einstein's, as the light of the star
+    # measured it.
     strength = measured("0.90(17)", "GRAVITY Collaboration, A&A 615, L15 (2018)")
     return (
         abs(redder - quantity("200 km/s")) < quantity("20 km/s")
@@ -130,6 +148,8 @@ def its_orbit_turns_by_a_fifth_of_a_degree_each_time():
     The same paper works out 12.10 for Einstein. The strength that they found is 1.10(21) of that,
     and Newton says 0.
     """
+    # How strong the turn is next to Einstein's, as measured, and the short
+    # formula for weak gravity.
     strength = measured("1.10(21)", fit)
     weak = curved.turn_per_orbit(middle(pull), path) / degree * 60
     return (
@@ -165,6 +185,7 @@ def its_orbit_turns_by_a_fifth_of_a_degree_each_time():
 #                    .   .
 @main
 def follow_the_star():
+    """Print what the orbit says of the hole, and draw the star in the sky."""
     print(f"mass in the middle: {float(middle(suns / 1_000_000).value):.2f} million suns")
     print(f"closest: {float(middle(closest / quantity('1 au')).value):.0f} au,", end=" ")
     print(f"at {float(middle(fastest / quantity('1 km/s')).value):.0f} km/s")

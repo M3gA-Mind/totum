@@ -11,14 +11,19 @@ marks of a turn. That is done in a world with an ether and in one where relativi
 readings that each would give then go through the same analysis as the real ones.
 """
 
+# The laws this experiment builds on.
 constants = use("constants")
 orbits = use("orbits")
 simulation = use("simulation")
 spacetime = use("spacetime")
 
+# The speed of light, and the instrument.
 c = constants.speed_of_light
 arm = quantity("11 m")  # The way there, after many mirrors.
 wavelength = arm / 20_000_000  # The paper counts 2e7 waves of yellow light on it: 550 nm.
+
+# The wind the ether should blow: the Earth's speed around the Sun, at its
+# average distance.
 year_orbit = orbits.earth_orbit.half_length
 earth_speed = orbits.orbit_speed(year_orbit, year_orbit, orbits.sun.pull)
 
@@ -38,6 +43,8 @@ def shift(wind):
 
     The two arms change places, so the difference counts twice.
     """
+    # A delay, times c over the wavelength, is how many waves one half falls
+    # behind the other.
     return 2 * (along(arm, wind) - across(arm, wind)) * c / wavelength
 
 
@@ -65,15 +72,24 @@ def movement(numbers):
     They also drifted steadily, as the instrument warmed or cooled. After a whole turn it stands
     as before, so the change from the first reading to the last is that drift alone.
     """
+    # Take the drift out, a little more at each mark.
     drift = (numbers[16] - numbers[0]) / 16
     steady = [numbers[k] - drift * k for k in range(16)]
+
+    # Fit the wave that goes to and fro twice in each turn, at the 16 marks.
     turns = [pi * k / 4 for k in range(16)]
     waves = [
         sum(y * wave(a) for y, a in zip(steady, turns, strict=True)) / 8 for wave in (cos, sin)
     ]
+
+    # From its lowest to its highest, in widths of a stripe, which were 50
+    # divisions.
     return 2 * sqrt(waves[0] ** 2 + waves[1] ** 2) / 50
 
 
+# Each day's readings as exact numbers, and how far the stripes moved on each.
+# Then the three noons together, and the three evenings, averaged mark by mark
+# before they are analysed.
 days = {day: [exact(x) for x in row.split()] for day, row in readings.items()}
 seen = {day: movement(numbers) for day, numbers in days.items()}
 together = {
@@ -95,10 +111,12 @@ def there_and_back(arm_, wind):
     `arm_` is where the mirror is, as seen from the splitter. Light that leaves now meets it after
     a time t in which the mirror has moved too: |arm_ + wind t| = c t.
     """
+    # Squaring |arm_ + wind t| = c t gives a quadratic in t, with these parts.
     x, y = arm_
     size, left = x**2 + y**2, c**2 - wind**2
 
     def meets(towards):
+        """The time one way: out to the mirror if `towards` is 1, back if -1."""
         along_ = towards * x * wind
         return (along_ + sqrt(along_**2 + size * left)) / left
 
@@ -107,7 +125,11 @@ def there_and_back(arm_, wind):
 
 def stripes(wind, shrinks):
     """Where the stripes are at each mark, in widths of a stripe, while the instrument turns."""
+    # With relativity, an arm is shorter along the motion, by the factor gamma.
     squeeze = spacetime.gamma(wind) if shrinks else exact(1)
+
+    # At each mark both arms, at right angles, have turned. One half of the
+    # light comes back later than the other, by this many waves.
     found = []
     for mark in range(16):
         turn = pi * mark / 8
@@ -120,6 +142,9 @@ def stripes(wind, shrinks):
 
 def read(places, seed):
     """Six turns, read as they did: to a tenth of a division, with a drift and an unsteady eye."""
+    # Each reading: where the stripes are, at 50 divisions to a stripe, with a
+    # steady drift of -0.8 division a mark, and an eye that wobbles by about 3.
+    # Then the mean of six turns.
     dice, drift = simulation.Dice(seed), exact("-0.8")
     turns = [
         [50 * places[k % 16] + drift * k + 3 * dice.scatter() for k in range(17)] for _ in range(6)
@@ -127,6 +152,8 @@ def read(places, seed):
     return [round(sum(column) / 6 * 10) / 10 for column in zip(*turns, strict=True)]
 
 
+# Where the stripes would be in each world, and six runs of each, read and
+# analysed like the real ones.
 with_ether = stripes(earth_speed, shrinks=False)
 with_relativity = stripes(earth_speed, shrinks=True)
 made = {
@@ -172,6 +199,7 @@ def the_ether_predicts_a_shift_of_0_4():
 
 @theorem
 def the_stripes_moved_by_less_than_a_seventh_of_that_on_any_day():
+    """On each day, the stripes moved under a seventh of what the ether says."""
     return all(7 * moved < shift(earth_speed) for moved in seen.values())
 
 
@@ -196,6 +224,10 @@ def relativity_predicts_nothing_at_any_speed():
     """Someone in the ether would see the arm along the motion shortened, by just enough."""
 
     def same(wind):
+        """Whether the shortened arm takes as long as the one across.
+
+        The time across is also that of an arm at rest, slowed as clocks are.
+        """
         shorter = arm / spacetime.gamma(wind)
         return (
             spacetime.length_contraction(shorter, arm, wind)
@@ -222,6 +254,7 @@ def relativity_predicts_nothing_at_any_speed():
 #
 @main
 def turn_the_instrument():
+    """Print what the ether predicts, what each day showed, and made runs."""
     print(f"expected: {float(shift(earth_speed).value):.2f} of the distance between stripes")
     for day, moved in (seen | together).items():
         print(f"{day + ':':18} {float(moved.value):.3f}")

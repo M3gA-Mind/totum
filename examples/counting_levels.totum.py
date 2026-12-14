@@ -9,11 +9,15 @@ checked. They are the six laws of `flat_molecules`. Others held through a long h
 proof. The story is told in `docs/research/flat-molecules`.
 """
 
+# The library's laws of flat molecules, in the model of Huckel: it counts their
+# levels, and lists every small molecule to try a guess on.
 _flat = use("flat_molecules")
 
 
 def _numbers(count, links):
     """What the guesses may speak of."""
+    # A level is the energy of a place that shared electrons can be. In steps
+    # from atom to atom, a double bond has its levels at -1 and +1.
     return {
         "atoms": count,
         "links": len(links),
@@ -27,6 +31,8 @@ def _numbers(count, links):
 
 def _molecule(text):
     """Atoms and links from text such as "0-1 1-2"."""
+    # The atoms are numbered from 0, so there is one more of them than the
+    # largest number.
     links = [tuple(int(atom) for atom in link.split("-")) for link in text.split()]
     return max(max(link) for link in links) + 1, links
 
@@ -60,6 +66,8 @@ _hunted = {
 )
 def counted_levels():
     """How do the links and double bonds of a flat molecule limit where its levels lie?"""
+    # Every way to link up to 6 atoms, each named by its links, and then the
+    # hunted molecules.
     cases = {}
     for count, links in _flat.skeletons(6):
         if links:  # an atom on its own is no molecule, and it breaks one law that is open
@@ -69,6 +77,7 @@ def counted_levels():
 
 def guesses():
     """Every guess of a few simple shapes. They are written down before any is tried."""
+    # 4 kinds of level, 4 constants, and 12 shapes: 4 * 4 * 12 = 192 guesses.
     for levels in ("high", "low", "weak", "zero"):
         for b in range(4):
             yield f"{levels} <= bonds + {b}"
@@ -79,10 +88,13 @@ def guesses():
                     yield f"{a} * {levels} + {c} * bonds <= links + {b}"
 
 
+# Each guess, and what became of it, is kept in a file beside this program.
+# Opening it judges every guess in it again.
 tried = record(counted_levels, "counting_levels.jsonl")
 
 # These two were known for trees, which are molecules without rings.
 _KNOWN_FOR_TREES = ("3 * zero <= links + 3", "2 * zero + bonds <= links + 2")
+
 # Each of these follows from a law of `flat_molecules`, with its proof in `docs/research`.
 _PROVED = (
     "3 * high <= links + 1",
@@ -91,8 +103,12 @@ _PROVED = (
     "3 * zero <= links + 3",
     "2 * zero + bonds <= links + 2",
 )
+
 # These follow too, but only if a theorem of 2025 is right: https://arxiv.org/abs/2502.13139
 _PROVED_FROM_A_THEOREM = ("high <= bonds", "low <= bonds")
+
+# These held in every case and through the long hunt below, and nobody has a
+# proof of them.
 _OPEN = (
     "zero <= bonds + 1",
     "3 * weak <= atoms + 2 * bonds",
@@ -100,6 +116,8 @@ _OPEN = (
     "links <= 3 * bonds + low",
     "links <= 3 * bonds + weak",
 )
+
+# What the open ones survived.
 _HUNT = (
     "every way to link 2 to 17 atoms, all molecules of 18, 20, and 22 atoms with three links each, "
     "all trees to 22 atoms, and 150 climbs toward a counterexample"
@@ -109,6 +127,7 @@ _HUNT = (
 @theorem
 def the_hunt_was_needed():
     """Each of these is true for every molecule with up to 6 atoms, and false for a larger one."""
+    # Each guess, and the larger molecule that the question finds breaking it.
     broken_by = {
         "3 * low <= links + 1": "a ring of seven",
         "weak <= bonds + 1": "nine atoms",
@@ -152,8 +171,14 @@ def the_hunt_was_needed():
 #
 @main
 def search_and_say_what_is_left():
+    """Tries every guess, notes what is known of those that hold, and prints
+    what became of them.
+    """
     for guess in guesses():
         tried.try_claim(guess)
+
+    # Each proved law was searched for with two web search engines, and not
+    # found there. Two of them were known already, but only for trees.
     for claim in _PROVED + _PROVED_FROM_A_THEOREM:
         where = "two web search engines"
         if claim in _KNOWN_FOR_TREES:
@@ -161,6 +186,8 @@ def search_and_say_what_is_left():
         tried.note(claim, "not found", where=where, on="2026-12-10")
     for claim in _OPEN:
         tried.note(claim, "survived", attempt=_HUNT)
+
+    # The tally, then the guesses that only a hunted molecule could break.
     print(tried)
     print()
     print("Broken only by a larger molecule:")
@@ -168,6 +195,8 @@ def search_and_say_what_is_left():
         if entry.verdict.case in _hunted:
             print(f"  {entry.verdict.claim}: {entry.verdict.case}")
     print()
+
+    # What became of those that held.
     print("Proved by an AI, and not checked by a mathematician:")
     for claim in _PROVED:
         print(f"  {claim}")

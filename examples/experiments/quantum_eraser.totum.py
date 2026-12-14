@@ -10,6 +10,7 @@ The paper shows its results as graphs, and gives no sizes of the stripes. So wha
 is what it says in words: stripes, or none, or stripes in the opposite places.
 """
 
+# Library programs: how clear stripes are, and square roots of fractions.
 decoherence = use("decoherence")
 m = use("matrices")
 
@@ -28,6 +29,10 @@ def waves(place, plates, filter_):
     `place` is counted in stripes. The partner shakes along the filter, at a share of a whole turn
     from a. The two directions that the first is measured in are a quarter turn apart.
     """
+    # For each way the pair shakes: the partner passes the filter with its share
+    # along `other`, and the first goes through either slit, the second `place`
+    # turns behind, with its plate's delay. Amplitudes for the same direction of
+    # the first photon add up; the two directions do not mix.
     found = {}
     for (one, other), size in pair.items():
         through = turn(filter_).re if other == "a" else turn(filter_).im
@@ -43,6 +48,7 @@ def clicks(place, plates, *filters):
     return sum(x.probability for f in filters for x in waves(place, plates, f).values())
 
 
+# Eight places, evenly spread over one stripe.
 everywhere = [exact(k) / 8 for k in range(8)]
 both = (0, 1 / 4)  # Two filters at a right angle: a partner surely passes one of them.
 
@@ -107,8 +113,13 @@ def a_filter_halfway_leaves_the_mark():
 def partner_first(place, filter_):
     """The same chance in two steps: the partner is found, and only then does the first pass."""
     left = {"a": half * turn(filter_).im, "b": half * turn(filter_).re}  # What that leaves of it.
+
+    # The chance that the partner passes, and the state that the first is left
+    # in, made whole.
     chance = sum(x.probability for x in left.values())
     one = {kind: x / m.best_root(chance) for kind, x in left.items()}
+
+    # That state then meets both slits and their plates.
     after = [
         (x * half * delays[1][kind] + x * half * turn(place) * delays[2][kind]).probability
         for kind, x in one.items()
@@ -139,12 +150,16 @@ def it_does_not_matter_which_photon_is_found_first():
 #
 @main
 def mark_and_erase():
+    """Draw the stripes without plates, with them, and sorted by filter."""
     cases = (
         ("no plates", False, both),
         ("plates mark the slit", True, both),
         ("partner behind one filter", True, both[:1]),
         ("partner behind the other", True, both[1:]),
     )
+
+    # Marks from dark to bright. Each line is scaled to its brightest place and
+    # repeats 5 stripes.
     marks = " .:*#"
     for name, plates, filters in cases:
         line = pattern(plates, *filters)

@@ -21,11 +21,13 @@ after = simulate([burn], vessel, steps=100)
 
 @theorem
 def two_methane_left():
+    """Of five methane, six oxygen burn three: two are left, and no oxygen."""
     return amount(methane, after) == 2 and amount(oxygen, after) == 0
 
 
 @theorem
 def nothing_lost():
+    """The vessel holds the same atoms and charge after burning as before."""
     return conserved(vessel, after)
 
 
@@ -39,6 +41,8 @@ def nothing_lost():
 #
 @main
 def burn_methane():
+    """Describe water, and balance the burning of propane."""
+    # Propane has three carbon atoms. `balance` finds the coefficients itself.
     propane = molecule(C * 3 + H * 8)
 
     print(describe(water))

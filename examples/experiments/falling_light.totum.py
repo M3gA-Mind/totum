@@ -11,6 +11,7 @@ what gets through is counted, with the luck that counting has, and the change of
 from the difference. Nothing but the counts goes into the answer.
 """
 
+# The laws it builds on, and the Earth.
 constants = use("constants")
 curved = use("curved_spacetime")
 light = use("light")
@@ -20,14 +21,18 @@ relativity = use("relativity")
 simulation = use("simulation")
 earth = use("orbits").earth
 
+# The height of the tower, and the energy of the gamma ray of iron-57.
 c = constants.speed_of_light
 tower = quantity("22.5 m")
 gamma_ray = quantity("14.4 keV")
 
+# The bottom and the top of the tower, from the middle of the Earth.
 ground, top = earth.radius, earth.radius + tower
+
 # Light keeps the number of waves it was sent with. It is the clocks beside it that differ.
 gain = curved.clock_rate(earth.pull, top) / curved.clock_rate(earth.pull, ground) - 1
 
+# The measurement, against which twice `gain` is the prediction.
 # Up and down were compared, which doubles the effect. The result was 0.9990 times 4.905e-15, with
 # an error of 0.0076 from counting and up to 0.010 from everything else: 0.0126 together.
 both_ways = measured("0.9990(126)", "Pound and Snider 1965") * exact("4.905e-15")
@@ -54,14 +59,20 @@ def count_rays(off_pitch, sent, dice):
 def measure(true_change, dice, sent=10**9):
     """Find a change of pitch by moving the source to either side of the line in turn."""
     side = unsharp / 4  # Here the count changes fastest, and the source moves at 0.05 mm/s.
+
+    # Count with the source moved to either side of the line. A change of pitch
+    # makes one side pass more rays than the other.
     towards, away = (count_rays(sign * side + true_change, sent, dice) for sign in (1, -1))
     lopsided = (towards - away) / (towards + away)
+
     # How lopsided the counts are for a small known change is found by trying one.
     trial = unsharp / 1000
     known = gets_through(side + trial) - gets_through(side - trial)
     return lopsided * trial * (gets_through(side + trial) + gets_through(side - trial)) / known
 
 
+# Forty runs down the tower against up it, and forty on level ground, where
+# nothing changes.
 dice = simulation.Dice(1960)
 change = simulation.middle(gain).value
 runs = [measure(change, dice) - measure(-change, dice) for _ in range(40)]  # Down, less up.
@@ -83,6 +94,7 @@ def counting_rays_finds_the_change():
 
 @theorem
 def on_level_ground_the_counts_show_nothing():
+    """With no change of pitch, the counts find no more than luck can make."""
     return abs(level) < 4 * level_chance
 
 
@@ -94,6 +106,7 @@ def the_measured_change_is_the_one_from_curved_spacetime():
 
 @theorem
 def no_change_at_all_is_ruled_out():
+    """The measurement is over 70 of its errors away from zero."""
     return not agrees(both_ways, 0) and both_ways > 70 * exact("0.0126") * exact("4.905e-15")
 
 
@@ -104,6 +117,8 @@ def it_also_follows_from_energy_and_mass():
     If light gained nothing, one could turn it into matter at the bottom, lift that, and get energy
     out of nowhere.
     """
+    # The mass of the ray, its weight at the ground, and the work that gravity
+    # does on it down the tower.
     mass_ = gamma_ray / c**2
     weight = mass_ * earth.pull / ground**2
     return abs(mechanics.work(weight, tower) / (gamma_ray * gain) - 1) < exact("1e-5")
@@ -112,6 +127,7 @@ def it_also_follows_from_energy_and_mass():
 @theorem
 def moving_the_source_at_under_a_micrometre_a_second_undoes_it():
     """This is how it was measured: the Doppler shift cancels what gravity adds."""
+    # The speed whose Doppler shift equals the gain, and the pitch of the ray.
     speed = gain * c
     pitch = gamma_ray / constants.planck
     heard = relativity.doppler(pitch * (1 + gain), speed)
@@ -130,6 +146,7 @@ def moving_the_source_at_under_a_micrometre_a_second_undoes_it():
 #
 @main
 def count_the_rays():
+    """Print the change of pitch: computed, measured, and counted here."""
     print(f"change over the tower: {float(gain.value):.3e}")
     print(f"measured, both ways:   {both_ways}")
     print(f"computed, both ways:   {float(2 * gain.value):.3e}")

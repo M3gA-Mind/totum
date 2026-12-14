@@ -18,9 +18,12 @@ If a molecule on the shelf has a bond whose energy is not listed, `mix` names it
 from functools import cache
 from math import ceil
 
+# Library programs: average bond energies, and heats of reaction from heats of
+# formation.
 bonds = use("molecules")
 heats = use("thermodynamics")
 
+# Molecules that are not ready to use, drawn here from their atoms and bonds.
 helium = molecule(He)
 noble_gases = {molecule(atom) for atom in (He, Ne, Ar, Kr, Xe)}
 hydrazine = molecule(N(H * 2) - N(H * 2))
@@ -29,6 +32,8 @@ hypochlorous_acid = molecule(H - O - Cl)
 nitrogen_trifluoride, nitrogen_trichloride = molecule(N(F * 3)), molecule(N(Cl * 3))
 cubane = read_smiles("C12C3C4C1C5C2C3C45")  # eight carbons at the corners of a cube
 
+# Every molecule that `mix` may choose from. Nothing else can come out of a
+# mixture.
 shelf = [
     *(hydrogen, nitrogen, oxygen, ozone, fluorine, chlorine, helium),
     *(water, hydrogen_peroxide, ammonia, hydrazine, hydrogen_fluoride, hydrogen_chloride),
@@ -45,6 +50,8 @@ def strength(species):
     Noble gases are single atoms already. Metals are not, so they are refused: what holds a lump of
     sodium together is not listed.
     """
+    # A molecule is as strong as all its bonds together, each at its average
+    # energy.
     if species in noble_gases:
         return 0
     parts = bonds.bonds_in(1 * species)
@@ -56,15 +63,23 @@ def mix(start):
 
     `heat` is negative if it is given off, and `unknown` lists what could not be weighed.
     """
+    # Bond energies say nothing about ions. The atoms that go in are counted
+    # element by element.
     if any(charge(species) for species in start.amounts):
         raise ChemError(f"{start} has ions, and bond energies are for neutral molecules")
     elements = list(start.atoms)
 
     def atoms(species):
+        """How many of each element it has, or None if it has others too."""
         found = (1 * species).atoms
         return tuple(found.get(e, 0) for e in elements) if set(found) <= set(elements) else None
 
+    # How strong the bonds are at the start.
     before = sum(n * strength(species) for species, n in start.amounts.items())
+
+    # Keep each molecule that could be made from the atoms there are, with how
+    # strong it is. One whose bonds have no listed energy cannot be weighed, and
+    # is named instead.
     choices, unknown = [], []
     everything = tuple(start.atoms.values())
     for species in dict.fromkeys([*start.amounts, *shelf]):
@@ -83,6 +98,9 @@ def mix(start):
             return 0, ()
         if i == len(choices):
             return None
+
+        # Either skip choice i, or use one of it and look again from i, as it
+        # may be used again.
         _, needs, worth = choices[i]
         options = [strongest(left, i + 1)]
         if all(have >= n for have, n in zip(left, needs, strict=True)):
@@ -90,12 +108,16 @@ def mix(start):
             options.append(rest and (rest[0] + worth, (i, *rest[1])))
         return max((found for found in options if found), key=lambda x: x[0], default=None)
 
+    # Use up every atom in the strongest way. If that is only as strong as the
+    # start, nothing happens.
     after, made = strongest(everything, 0)
     if after == before:
         end = start
     else:
         first, *others = (1 * choices[i][0] for i in made)
         end = sum(others, first)
+
+    # Stronger bonds at the end mean heat given off, which is negative.
     heat = (before - after) * quantity("1 kJ/mol")
     return thing(f"{start} -> {end}", start=start, end=end, heat=heat, unknown=unknown)
 
@@ -133,6 +155,8 @@ def measured_heat(start, end):
     return heats.reaction_enthalpy(reaction(start >> end), formation)
 
 
+# The mixtures tried below. Hydrazine is a rocket fuel. Ammonia and chlorine are
+# in cleaners.
 fuel_and_fluorine = hydrazine + 2 * fluorine
 fuel_and_ozone = 3 * hydrazine + 2 * ozone
 fuel_and_both = hydrazine + ozone + fluorine
@@ -143,6 +167,7 @@ two_gases = methane + carbon_dioxide
 
 @theorem
 def atoms_are_never_lost():
+    """Whatever `mix` predicts has the same atoms as what went in."""
     tried = [fuel_and_fluorine, fuel_and_both, cleaners, burning_cube, two_gases]
     return all(conserved(start, mix(start).end) for start in tried)
 
@@ -150,6 +175,7 @@ def atoms_are_never_lost():
 @theorem
 def strange_mixtures_are_predicted_within_12_percent():
     """The products, and the heat whatever the errors of measurement. At face value it is 5%."""
+    # Each mixture, and what it is known to become.
     expected = [
         (fuel_and_fluorine, nitrogen + 4 * hydrogen_fluoride),
         (fuel_and_ozone, 3 * nitrogen + 6 * water),
@@ -247,6 +273,9 @@ def show(start):
         print(f"{start}: nothing better on the shelf")
     else:
         print(f"{found}\n    heat: {found.heat.to('kJ/mol')} kJ", end="")
+
+        # The heat can be checked only if every molecule on both sides has a
+        # measured heat.
         known = all(s in formation for side in (start, found.end) for s in side.amounts)
         if known:
             seen = measured_heat(start, found.end) / _kj
@@ -281,6 +310,7 @@ def show(start):
 #
 @main
 def try_strange_mixtures():
+    """Show what `mix` predicts for each mixture, the right and the wrong."""
     show(fuel_and_fluorine)
     show(fuel_and_both)
     show(cleaners)

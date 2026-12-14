@@ -9,15 +9,19 @@ that photons are bosons. The numbers are from Bouwmeester and others, Nature 390
 arXiv 1901.11004, which has the same text.
 """
 
+# The laws this experiment rests on, each a program in the library.
 constants = use("constants")
 light = use("quantum_light")
 m = use("matrices")
 
+# The root of 1/2, exact, so that the claims below can say `==`.
 half = m.root(1 / 2)
+
 # Ways to shake, as amplitudes along two directions, and the way that is opposite to each.
 kinds = {
     "+45": ((half, half), (half, -half)),
     "-45": ((half, -half), (half, half)),
+    # `turn(0)` is the amplitude 1, and times 0 it is an exact 0.
     "0": ((turn(0), turn(0) * 0), (turn(0) * 0, turn(0))),
     "90": ((turn(0) * 0, turn(0)), (turn(0), turn(0) * 0)),
     "circular": ((half, half * turn(1 / 4)), (half, half * turn(-1 / 4))),
@@ -31,8 +35,14 @@ def clicks(sent, sought, together):
     1). `together` says whether photons 1 and 2 arrive in the same moment. Photon 3 is kept apart,
     as the direction that photon 2 does not have. That is the pair: 01 less 10.
     """
+    # Photon 2 arrives in moment 0, with photon 1, or in moment 1, too late to
+    # meet it.
     moment = 0 if together else 1
     state = {}
+
+    # Every way that photons 1 and 2 can shake. Photon 1 enters on side 0 and
+    # photon 2 on side 1. Its amplitude: photon 1's for this way, times the
+    # pair's, times photon 3's for `sought`.
     for first in (0, 1):
         for second in (0, 1):
             beams = [0] * 8
@@ -42,8 +52,12 @@ def clicks(sent, sought, together):
             size = sent[first] * half * (-1) ** second * sought[third].conjugate
             key = tuple(beams)
             state[key] = state.get(key, turn(0) * 0) + size
+
+    # The mirror joins each beam on side 0 with the same beam on side 1.
     for kind in range(4):
         state = light.mirror(state, 1 / 2, kind, 4 + kind)
+
+    # Both detectors click when one photon leaves on each side.
     return sum(x.probability for beams, x in state.items() if sum(beams[:4]) == 1 == sum(beams[4:]))
 
 
@@ -53,6 +67,7 @@ def clicks(sent, sought, together):
 # the right direction stay as they are, as figure 3 of the paper has it, since far from the dip both
 # directions click equally often. From the table, 68(1)% of the clicks had been subtracted, which
 # came from other pairs.
+# These are the measurements. What the photons do in `clicks` is the prediction.
 source = "Bouwmeester and others, Nature 390, 575 (1997)"
 table = {
     "+45": measured("0.63(2)", source),
@@ -61,6 +76,7 @@ table = {
     "90": measured("0.61(2)", source),
     "circular": measured("0.57(2)", source),
 }
+
 # The same for +45 and 90 degrees, when a fourth photon had to click too. Nothing was subtracted.
 clean = measured("0.70(3)", source)
 
@@ -72,6 +88,8 @@ def the_third_photon_shakes_as_the_first_did():
     Both detectors at the mirror click in a quarter of cases, whatever was sent. In the others
     photon 3 is left in another state, and this experiment does not use them.
     """
+    # Photon 3 sought as it was sent, and as the opposite, with photons 1 and 2
+    # together.
     return all(
         clicks(sent, sent, True) == 1 / 4 and clicks(sent, opposite, True) == 0
         for sent, opposite in kinds.values()
@@ -99,6 +117,7 @@ def the_moment_is_set_by_the_filters():
     So the clicks cannot tell which photon came from where. The rule is the square of the wavelength
     over the band and the speed of light. The exact number depends on the shape of the filter.
     """
+    # The wavelength, the band, and the length of the pulse are from the paper.
     length = quantity("788 nm") ** 2 / quantity("4 nm") / constants.speed_of_light
     return abs(length / quantity("520 fs") - 1) < exact("0.01") and length > 2 * quantity("200 fs")
 
@@ -110,6 +129,8 @@ def the_real_dips_were_not_complete():
     The pulse is not far shorter than the photons, so some could be. Where the rest was lost, the
     paper does not say.
     """
+    # Each measured dip, against the 1 that photons which cannot be told apart
+    # would give.
     return all(dip < 1 for dip in (*table.values(), clean))
 
 
@@ -126,14 +147,19 @@ def right_share(dip):
 @theorem
 def a_dip_is_a_degree_of_polarization():
     """With this meaning of visibility, the share that is right is halfway from it to 1."""
+    # Tried on dips from none to a full one, among them two of those measured.
     return all(right_share(v) == (1 + v) / 2 for v in (0, 1 / 4, exact("0.63"), exact("0.70"), 1))
 
 
 def look_and_tell(axis):
     """How often the best one can do without a pair is right: look along an axis, and tell."""
     chances = []
+
+    # Each of six ways to shake is sent, as often as any other.
     for name in ("+45", "-45", "0", "90", "circular", "other circular"):
         sent = kinds["circular"][1] if name == "other circular" else kinds[name][0]
+
+        # The chance that the photon passes each of the two ways along the axis.
         seen = [
             sum((a.conjugate * b for a, b in zip(way, sent, strict=True)), turn(0) * 0).probability
             for way in kinds[axis]
@@ -153,6 +179,9 @@ def it_beats_looking_and_telling():
     the axes tried here. That nothing at all does better is quoted (Massar and Popescu, Phys. Rev.
     Lett. 74, 1259, 1995). The opposite circular light was not tried, and is taken to be as good.
     """
+    # The best that looking can do, along three axes. Then the measured share
+    # that is right, from the five dips, with the circular one counted twice for
+    # the opposite circular light.
     looks = [look_and_tell(axis) for axis in ("+45", "0", "circular")]
     found = right_share((sum(table.values()) + table["circular"]) / 6)
     return (
@@ -176,9 +205,13 @@ def it_beats_looking_and_telling():
 #
 @main
 def move_a_photon():
+    """Print the wrong clicks, predicted and measured, and the shares right."""
     print("clicks for the wrong way, next to those when the photons miss each other")
     for name, dip in table.items():
         sent, opposite = kinds[name]
+
+        # The prediction: the clicks for the wrong way, over those when the
+        # photons miss each other.
         ideal = clicks(sent, opposite, True) / clicks(sent, opposite, False)
         print(
             f"  {name:9} ideal {float(ideal):.2f}   measured {float(wrong_clicks(dip).value):.2f}"

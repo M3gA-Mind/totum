@@ -16,9 +16,14 @@ also says nothing about speed: without a catalyst, the gases hardly react.
 bonds = use("molecules")
 heats = use("reaction_heats")
 
+# The reaction, balanced, and zero heat: below zero, heat is given off.
 shift = balance(carbon_monoxide + water >> carbon_dioxide + hydrogen)
 none = quantity("0 kJ/mol")
 
+# The same heat four ways: from average bond energies, from electrons that feel
+# each other only on average, from electrons that dodge each other, and from
+# heats of formation measured at absolute zero (NIST CCCBDB, as listed in
+# `reaction_heats`).
 from_bonds = bonds.energy_from_bonds(*bonds.bonds_changed(shift))
 on_average = heats.heat(shift, dodging=False)
 from_electrons = heats.heat(shift)
@@ -47,6 +52,7 @@ def electrons_get_it_right():
 #
 @main
 def compare():
+    """Print the reaction, then its heat found each way, in whole kJ/mol."""
     print(shift)
     for name, found in (
         ("average bonds", from_bonds),

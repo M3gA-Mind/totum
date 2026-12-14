@@ -11,6 +11,7 @@ and all. They gave a slope of 465(50) km/s for each million parsecs, after they 
 of the Sun. That motion is left in here, so the slopes below are a little different.
 """
 
+# The laws this experiment builds on.
 constants = use("constants")
 distances = use("distances")
 expansion = use("expansion")
@@ -51,12 +52,17 @@ galaxies = [
     (name, middle(measured(f"{far}(1)", paper)), middle(measured(f"{speed}(1)", paper)))
     for name, far, speed in (row.split() for row in table.split("\n") if row.strip())
 ]
+
+# Each galaxy's distance by name, and the unit of the slope: km/s for each
+# million parsecs. A parsec is about 3.26 light years.
 far = {name: away for name, away, _ in galaxies}
 per_megaparsec = quantity("1 km/s") / expansion.megaparsec
 
 
 def line(points):
     """The straight line closest to the points: its slope, and its height at zero."""
+    # The line passes through the average point, with the slope that makes the
+    # squared misses smallest (least squares).
     count = len(points)
     x, y = (sum(values) / count for values in zip(*points, strict=True))
     slope = sum((a - x) * (b - y) for a, b in points) / sum((a - x) ** 2 for a, _ in points)
@@ -68,9 +74,13 @@ def line_from_us(points):
     return sum(a * b for a, b in points) / sum(a * a for a, _ in points)
 
 
+# Hubble's points, the line closest to them, and the closest line that starts at
+# us: no speed at no distance, as space that grows everywhere would give.
 points = [(away, speed) for _, away, speed in galaxies]
 slope, start = line(points)
 through_us = line_from_us(points)
+
+# Dice with a fixed seed, so that every run deals the same.
 dice = simulation.Dice(1929)
 
 
@@ -80,6 +90,8 @@ def mixed():
     return [(away, pool.pop(dice.below(len(pool)))) for away, _ in points]
 
 
+# Deal the speeds out a thousand times. If distance did not matter, lines as
+# steep as the real one would turn up among these.
 by_chance = [line(mixed())[0] for _ in range(1000)]
 
 # If nothing ever sped up or slowed down, everything was in one place this long ago.
@@ -96,6 +108,7 @@ def far_galaxies_flee_faster():
 @theorem
 def the_slope_is_the_one_that_hubble_found():
     """They gave 465(50) for single galaxies, and said that 500 would do."""
+    # Both lines fitted here, against the slope printed in the paper.
     hubble = middle(measured("465(50)", paper))
     return all(abs(found - hubble) < 50 for found in (slope, through_us))
 
@@ -103,6 +116,8 @@ def the_slope_is_the_one_that_hubble_found():
 @theorem
 def it_was_more_than_six_times_too_steep():
     """The oldest light gives 67.4(5) today (Planck, 2018)."""
+    # The line through us, against the slope measured today, as `expansion`
+    # gives it.
     ratio = through_us * per_megaparsec / expansion.hubble_constant
     return 6 < ratio < 7
 
@@ -116,6 +131,8 @@ def the_distances_were_wrong_and_not_the_speeds():
     that hide each other (Pietrzynski and others, Nature 567, 200, 2019), and from the paper with
     the picture of the black hole in Messier 87 (Event Horizon Telescope, ApJL 875, L1, 2019).
     """
+    # Today's distances in millions of parsecs, each divided by the one in
+    # Hubble's table.
     cloud = measured("0.04959(55)", "Pietrzynski and others (2019)") / far["large_cloud"]
     messier_87 = measured("16.8(8)", "Event Horizon Telescope, ApJL 875, L1 (2019)") / far["4486"]
     return exact("1.4") < cloud < exact("1.55") and 7 < messier_87 < 10
@@ -133,12 +150,19 @@ def the_universe_came_out_younger_than_the_earth():
 
 def drawing(width=56, rows=12):
     """Speed against distance. Each * is a galaxy, and each . the line through us."""
+    # One row for each 100 km/s, from the top down to -300, and 40 thousand
+    # parsecs to a column.
     lines = []
     for level in range(rows - 1, -4, -1):
         cells = [" "] * width
+
+        # A . where the line through us crosses the row, at the middle of each
+        # column.
         for i in range(width):
             if round((through_us * exact(2 * i + 1) / 50 / 100).value) == level:
                 cells[i] = "."
+
+        # A * for each galaxy whose speed rounds to this row.
         for away, speed in points:
             if round((speed / 100).value) == level:
                 # The table gives whole thousands of parsecs, and 40 of them fit into one column.
@@ -170,6 +194,7 @@ def drawing(width=56, rows=12):
 #      -300 |
 @main
 def find_the_line():
+    """Print both slopes, the steepest by chance, the age, and a chart."""
     unit = "km/s per million parsecs"
     print(f"the line goes up by {float(slope.value):.0f} {unit},", end=" ")
     print(f"or {float(through_us.value):.0f} through us")

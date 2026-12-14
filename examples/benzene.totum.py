@@ -16,6 +16,9 @@ CCCBDB), and the measured energies are from the Active Thermochemical Tables, ve
 nuclei, which is not computed here.
 """
 
+# The laws this builds on: coupled clusters solve the electrons, molecular
+# orbitals place the nuclei, and identical particles count the ways to arrange
+# electrons.
 clusters, orbitals = use("coupled_clusters"), use("molecular_orbitals")
 correlation, identical = use("electron_correlation"), use("identical_particles")
 
@@ -34,6 +37,8 @@ def around(radius, degrees, height=0):
 def benzene():
     """A flat ring: C-C 1.397 and C-H 1.084 angstroms."""
     ring = exact("1.397")
+    # Six carbons 60 degrees apart, and a hydrogen further out along the same
+    # line from each.
     return [
         (atom, around(ring + more, 60 * k))
         for atom, more in ((C, 0), (H, exact("1.084")))
@@ -43,6 +48,9 @@ def benzene():
 
 def methane():
     """A tetrahedron: C-H 1.087 angstroms."""
+    # Alternate corners of a cube make a tetrahedron. A corner (1, 1, 1) is
+    # sqrt(3) from the centre, so scaling by 1.087 / sqrt(3) puts each hydrogen
+    # 1.087 angstroms from the carbon.
     side = exact("1.087") / sqrt(3)
     corners = [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)]
     return [(C, at(0, 0, 0))] + [(H, at(*(side * x for x in corner))) for corner in corners]
@@ -51,8 +59,13 @@ def methane():
 def ethane():
     """Two tripods: C-C 1.535 and C-H 1.094 angstroms, at 111.2 degrees."""
     half, length = exact("1.535") / 2, exact("1.094")
+
+    # Each C-H leans 180 - 111.2 = 68.8 degrees away from the C-C axis.
     tilt = exact("68.8") * pi / 180
     out, up = length * sin(tilt), half + length * cos(tilt)
+
+    # Three hydrogens on each carbon, those of the lower one turned to sit
+    # between the upper ones.
     hydrogens = [(H, around(out, 120 * k, up)) for k in range(3)]
     hydrogens += [(H, around(out, 120 * k + 180, -up)) for k in range(3)]
     return [(C, at(0, 0, half)), (C, at(0, 0, -half)), *hydrogens]
@@ -61,12 +74,18 @@ def ethane():
 def ethylene():
     """Flat: C=C 1.339 and C-H 1.086 angstroms, at 121.2 degrees."""
     half, length = exact("1.339") / 2, exact("1.086")
+
+    # Each C-H leans 180 - 121.2 = 58.8 degrees away from the C=C axis, all in
+    # one plane.
     tilt = exact("58.8") * pi / 180
     out, up = length * sin(tilt), half + length * cos(tilt)
     hydrogens = [(H, at(x * out, 0, z * up)) for x in (1, -1) for z in (1, -1)]
     return [(C, at(0, 0, half)), (C, at(0, 0, -half)), *hydrogens]
 
 
+# Solve the electrons of each molecule, until no equation is off by more than
+# 1e-5 hartrees (the unit of energy of atoms). Then add the guess for three
+# electrons that dodge each other at once.
 solved = {
     shape.__name__: clusters.Clusters(orbitals.Molecule(shape()), close=exact("1e-5"))
     for shape in (benzene, methane, ethane, ethylene)
@@ -89,6 +108,8 @@ def cost(table):
     return 3 * table["ethane"] + 3 * table["ethylene"] - table["benzene"] - 6 * table["methane"]
 
 
+# The cost of the reaction in hartrees for one of each molecule, turned into kJ
+# for a mole of them.
 extra = cost(energies) * correlation.kilojoules
 
 
@@ -101,6 +122,8 @@ def benzene_is_stronger_than_its_bonds():
 @theorem
 def listing_every_arrangement_is_hopeless():
     """With 15 of 30 orbitals full for each spin."""
+    # 15 electrons of each spin to share among 30 orbitals; the two spins are
+    # arranged apart.
     found = solved["benzene"]
     places = found.full + found.empty
     return identical.arrangements(found.full, places, fermions=True) ** 2 > 2 * 10**16
@@ -122,6 +145,7 @@ def in_kilojoules(energy):
 #
 @main
 def take_benzene_apart():
+    """Print each energy, then the cost of the reaction, found and measured."""
     for name, energy in energies.items():
         three = in_kilojoules(at_once[name] * correlation.kilojoules)
         print(f"{name}: {float(energy.value):.5f} hartrees, with {three} from three at once")
