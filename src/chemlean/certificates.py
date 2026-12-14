@@ -201,6 +201,47 @@ def _read_ends(data: Json, atoms: Sequence[Atom]) -> dict[int, Polynomial]:
     return found
 
 
+def _is_wave_integral_atom(atoms: Sequence[Atom], atom: int, by: int) -> bool:
+    """Whether an atom is t, sin(t), cos(t), or a fixed ordinary unknown coefficient."""
+    one = atoms[atom]
+    if one.kind == "unknown":
+        return True
+    return one.kind in ("sin", "cos") and one.of == _atom(by)
+
+
+def _is_wave_integral_end(atoms: Sequence[Atom], end: Polynomial, by: int) -> bool:
+    """Whether an end is zero, one fixed ordinary angle, or a direct whole_turn(k)."""
+    if not end:
+        return True
+    if len(end) != 1:
+        return False
+    [(monomial, number)] = end.items()
+    if number != 1 or len(monomial) != 1:
+        return False
+    ((atom, power),) = monomial
+    if power != 1 or atom == by:
+        return False
+    one = atoms[atom]
+    if one.kind == "unknown":
+        return True
+    if one.kind != "whole_turn":
+        return False
+    count = one.of
+    if not count:
+        return True
+    if set(count) == {()}:
+        return next(iter(count.values())).denominator == 1
+    if len(count) != 1:
+        return False
+    [(count_monomial, count_number)] = count.items()
+    return (
+        count_number == 1
+        and len(count_monomial) == 1
+        and count_monomial[0][1] == 1
+        and atoms[count_monomial[0][0]].kind == "whole"
+    )
+
+
 def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     """Read a definite integral, and check that it is one by the fundamental theorem.
 
