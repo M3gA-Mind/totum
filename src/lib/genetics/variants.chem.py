@@ -199,8 +199,9 @@ def report(genome):
             continue
         found, source, measured_in = variant.effect
         lines.append(f"{named}: {copies(genome, variant)} of 2 copies.")
-        lines += _indented(f"Measured: {found}")
-        lines += _indented(f"In {measured_in}, by {source}.")
+        lines += _indented(found)
+        lines += _indented(f"Measured in {measured_in}.")
+        lines += _indented(f"Source: {source}.")
     return lines
 
 
