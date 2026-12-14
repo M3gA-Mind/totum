@@ -23,6 +23,7 @@ from chemlean import (
 )
 from chemlean.checker import check
 from chemlean.evidence import gather
+from chemlean.prover import Unknown
 from chemlean.witness import Book
 
 
