@@ -273,9 +273,7 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     changing = {atom for atom, rate in rates.items() if rate}
     _ask(set(at_from) == {by}, "an integral has only the parameter's value at the start")
     _ask(set(at_to) == {by}, "an integral has only the parameter's value at the end")
-    wave_aware = any(
-        atoms[atom].kind in ("sin", "cos") for atom in _atoms_in(antiderivative)
-    )
+    wave_aware = any(atoms[atom].kind in ("sin", "cos") for atom in _atoms_in(antiderivative))
     if wave_aware:
         _ask(set(rates) == {by}, "a wave integral has exactly the rate of its parameter")
         for one in (of, antiderivative):
@@ -390,9 +388,7 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
 _OPAQUE = frozenset(("unknown", "pi", "whole", "whole_turn", "sin", "cos"))
 
 
-def _exact_angle_wave(
-    atoms: Sequence[Atom], kind: str, angle: Polynomial
-) -> Fraction | None:
+def _exact_angle_wave(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Fraction | None:
     """The exact value of a sine or cosine at an angle, when it is a known one."""
     if not angle:
         return Fraction(0 if kind == "sin" else 1)
@@ -865,11 +861,7 @@ def _put_wave_end(
             replacements[atom] = _number(exact)
             continue
         found = next(
-            (
-                n
-                for n, other in enumerate(atoms)
-                if other.kind == one.kind and other.of == angle
-            ),
+            (n for n, other in enumerate(atoms) if other.kind == one.kind and other.of == angle),
             None,
         )
         _ask(found is not None, "a symbolic end of a wave integral has no genuine wave atom")
