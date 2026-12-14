@@ -273,6 +273,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `star_fusion` | nuclei in the hot gas of a star | how often they fuse; the chain of protons and the cycle of carbon; the power of a star; its neutrinos | gas that has burned for a while, and is not so dense that electrons change much | `nuclear_reactions`, `star_interiors` | defined |
 | `star_opacity` | light on its way through the hot gas of a star | none of its own: how much area the gas puts in the way, read from published tables, and held against free electrons | 0.63 to 63 million kelvin; 2% of the mass heavier than helium, in the proportions of the Sun, which has a little less | `quantum_electrodynamics` | defined |
 | `ageing_stars` | a star in layers that gives off light and burns its hydrogen, from its birth on | none of its own: weight, heat, and power fit in every layer at once; the Sun at any age, and which stars boil inside | 0.9 to 1.2 and 1.5 to 6 suns, while the middle has hydrogen; all atoms have lost their electrons; one number is set by the size of the Sun, so sizes up to 1.2 suns are no prediction | `star_fusion`, `star_opacity`, `star_interiors` | defined |
+| `giants` | helium in the middle of a star that has left the main sequence, and what stars leave behind | three heliums make carbon through beryllium-8 and the Hoyle state, and the rate grows as T^41; a core of electrons that pushes whatever the heat, so helium runs away; the hottest that squeezing alone can make a core, which grows as mass^(4/3), and so the lightest that lights helium; the tip of the giants and the horizontal branch, read from models; the white dwarf that each star leaves | helium alone in the middle; the width of the Hoyle state is 3.7(4) meV, and measurements of it disagree; the tip, the horizontal branch, and the white dwarfs are read, not worked out | `nuclear_reactions`, `star_interiors`, `compact_stars`, `neutron_stars`, `expansion` | defined |
 | `starlight` | light from a star, and the atoms it passed | magnitudes; colour and heat; how many atoms lose an electron (Saha), and which lines show | stars as black surfaces; thin gas in balance | `statistical_mechanics`, `hydrogen` | defined |
 | `distances` | stars and galaxies, and how far away they are | parallax; stars that pulse; light in a universe that grows; exploding stars | flat space with matter and dark energy, and no dust left in the light | `expansion`, `starlight` | defined |
 | `exoplanets` | a star and a planet that is not seen | how fast the star comes and goes; how much light the planet hides; its mass, size, and warmth | orbits that close, seen from their edge; stars as bright at the edge as in the middle | `stars`, `orbits` | defined |
@@ -405,10 +406,18 @@ and proposes an order for filling the gaps:
 - **The early universe.** Inflation and the heights of the peaks in the oldest light are missing. Light
   nuclei are followed up to beryllium-7, and atoms with two levels. The small corrections
   to the decay of neutrons, which add 1.84% to helium, are quoted and not worked out.
-- **Giants, and how stars die.** Stars age until the hydrogen in their middle runs out. What comes
-  after, a giant that burns helium, is missing. So are stars lighter than 0.9 suns, how fast gas
-  boils near a surface, and helium that sinks. The opacity of gas is read from tables. Dust between
-  the stars and the shape of the dark matter around a galaxy are missing too.
+- **Giants, and how stars die.** Stars age until the hydrogen in their middle runs out. `giants`
+  now burns the helium in the middle: the rate of three heliums making carbon is worked out from
+  the masses of nuclei, and agrees to 11% with a fit; the core that cannot cool, so a flash must
+  run away; and the lightest helium star that heats itself enough, 0.52 suns where models flash at
+  0.48 to 0.50. The tip of the giants (the mass of the core, its light, and its magnitude in the
+  I band, which agrees with the measured -4.05) and the horizontal branch are read from models, not
+  worked out, and the white dwarf that each star leaves is read from clusters. Still missing: the
+  flash itself, the shells that flash later and the loss of mass, burning of carbon and oxygen,
+  which stars end as neutron stars and which as black holes, and stars lighter than 0.9 suns. How
+  fast gas boils near a surface and helium that sinks are missing too. The opacity of gas is read
+  from tables. Dust between the stars and the shape of the dark matter around a galaxy are missing
+  too.
 - **How planets form and change.** They are given as they are today. Friction in moons, rings, and
   seas is missing, so tides say where things end and not how long it takes. So are air and weather.
 - **Matter of neutron stars.** The force between neutrons is taken from nuclei and carried on to matter
