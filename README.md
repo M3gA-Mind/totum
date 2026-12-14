@@ -450,7 +450,9 @@ code, amino_acids = use("genetic_code"), use("amino_acids")
 gene = dna("ATGGTGCATTAA")
 assert gene.transcribed() == rna("AUGGUGCAUUAA")
 assert code.translate(gene, code.standard) == protein("MVH*")
-assert amino_acids.formula_of(protein("GG")) == C * 4 + H * 8 + N * 2 + O * 3  # two glycines, less a water
+assert (
+    amino_acids.formula_of(protein("GG")) == C * 4 + H * 8 + N * 2 + O * 3
+)  # two glycines, less a water
 ```
 
 ## Famous experiments
