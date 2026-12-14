@@ -36,6 +36,7 @@ from chemlean.prover import (
     _one_over,
     _refuse_wave_placement,
     _wave_angles_in,
+    nothing_given,
 )
 from chemlean.witness import Book
 
@@ -1115,7 +1116,7 @@ def test_a_long_sum_of_angles_is_one_angle_and_a_short_one_is_taken_apart() -> N
     assert len(sin(total).top) < 100  # With the laws it would have 2 ** 24 terms.
     assert show(sin(total) ** 2 + cos(total) ** 2 == 1)
     u, v, w = angle("a"), angle("b"), angle("c")
-    assert len(sin(u + v + w).top) > 4
+    assert len(sin(u + v + w).top) == 4
     assert show(sin(u + v + w) ** 2 + cos(u + v + w) ** 2 == 1)
 
 
@@ -1128,25 +1129,25 @@ def test_what_the_checker_compares_of_nested_waves_grows_by_one_step_for_each_wa
 
 
 def test_a_given_that_cannot_open_leaves_nothing_given() -> None:
+    this = test_a_given_that_cannot_open_leaves_nothing_given
     k = integer("k")
-    with (
-        pytest.raises(ChemError, match="not a whole number"),
-        given(k > 0, example=[k == Fraction(1, 2)]),
-    ):
-        pass  # pragma: no cover
-    assert not _now.given
+    with gather("a test", this.__code__), nothing_given():
+        with pytest.raises(ChemError, match="not a whole number"):
+            with given(k > 0, example=[k == Fraction(1, 2)]):
+                pass  # pragma: no cover
+        assert not _now.given
 
 
 def test_an_example_cannot_name_what_is_worked_out_from_other_numbers() -> None:
+    this = test_an_example_cannot_name_what_is_worked_out_from_other_numbers
     u = angle("u")
     s = sin(u)
-    with (
-        pytest.raises(ChemError, match="worked out from other numbers"),
-        given(s > 0, example=[u == 1, s == -1]),
-    ):
-        pass  # pragma: no cover
-    with given(s > 0, example=[u == 1]):
-        assert show(s > 0)
+    with gather("a test", this.__code__), nothing_given():
+        with pytest.raises(ChemError, match="worked out from other numbers"):
+            with given(s > 0, example=[u == 1, s == -1]):
+                pass  # pragma: no cover
+        with given(s > 0, example=[u == 1]):
+            assert show(s > 0)
 
 
 _MOTION_WITH_A_WAVE = """
