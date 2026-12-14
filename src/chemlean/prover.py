@@ -1079,13 +1079,16 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             facts.append(_Fact(add({}, gap, -1), False, FromName(name, "integral turned")))
         elif name.least is not None:
             # The least is not above any member, and it is one of them: the product is zero.
+            attained = len(name.least) <= _ATTAINED
             product = constant(1)
             for index, member in enumerate(name.least):
                 gap = add(member, alone, -1)
                 facts.append(_Fact(gap, False, FromName(name, "least", index)))
-                product = _multiply(product, gap)
-            if len(name.least) <= _ATTAINED:
-                # The product of many gaps has too many terms for a search to be of use.
+                if attained:
+                    product = _multiply(product, gap)
+            if attained:
+                # The product of many gaps has too many terms for a search to be of use, so it is
+                # not even worked out for them.
                 facts.append(_Fact(product, False, FromName(name, "least", len(name.least))))
                 facts.append(
                     _Fact(
