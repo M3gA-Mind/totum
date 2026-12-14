@@ -3322,7 +3322,7 @@ class Shown:
     proofs: "tuple[Proof | InProportion, ...]" = ()
     """Of all that the rule asks for, in its order."""
     counts: tuple[Unknown, Unknown] | None = None
-    """What counts down to the goal, and by how much at least. For "hits": the level and its rise."""
+    """What counts down to the goal, and by how much at least. For "hits": level and rise."""
     clocked: tuple[Unknown, Unknown] | None = None
     """For "hits", if it says when: the clock, and the deadline that it is not past at the hit."""
     steps: "Steps | None" = None

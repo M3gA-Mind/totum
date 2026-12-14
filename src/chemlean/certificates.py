@@ -43,7 +43,7 @@ FORMAT = 1
 _KINDS = (">", ">=", "==", "!=")
 _NUMBERS = ("numbers", "cases")
 _OPPOSITE = {">": ">=", ">=": ">"}
-_MOTIONS = ("lasts", "happens", "settles", "joined", "reaches")
+_MOTIONS = ("lasts", "happens", "hits", "settles", "joined", "reaches")
 
 
 class Refused(Exception):
@@ -843,6 +843,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "each_n": _check_each_n,
         "lasts": _check_lasts,
         "happens": _check_happens,
+        "hits": _check_hits,
         "settles": _check_settles,
         "repeats": _check_repeats,
         "joined": _check_joined,
@@ -1105,6 +1106,70 @@ def _check_happens(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         _allow(run, [*s.given, *s.throughout], [opposite])
         _shows(run, wanted, of, needed if of is falls else _atoms_in(count))
     _check_fixed(s, count, rate)
+
+
+def _check_hits(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """A first hit: what starts below zero, and rises at a fixed rate, comes to zero.
+
+    Three things are shown. While `level` is below zero, the rise is above zero, and `level`
+    rises at least so fast. And `level` has a value at every moment, without taking it that it is
+    below zero, so that it has no jump where it first is not. Then, if the motion goes on for
+    `-level / rise` from the start, `level` is not below zero by then. The first moment at which it
+    is not has `level` at zero, as it was below zero just before, and has no jump.
+
+    With a clock, whose rate is exactly 1, and a deadline that never changes, `start` also has
+    `level + rise * (deadline - clock) >= 0`. That makes `-level / rise` at most the time to the
+    deadline, so `deadline - clock >= 0` is true at that moment too. The statement is made here
+    from `counts` and `clocked`, and has to be the one that the file has.
+    """
+    n = len(s.atoms)
+    _ask(
+        bool(s.rates) and not s.always,
+        "a first hit is about a motion, and it says nothing from then on",
+    )
+    level, rise = (_polynomial(one, n) for one in data["counts"])
+    _ask(not _unknowns(s.atoms, rise) & s.rates.keys(), "the rate has to be fixed")
+    unmet: Claim = (">", _add({}, level, -1))
+    starts: list[Claim] = [unmet]
+    goals: list[Claim] = [("==", level)]
+    deadline: Polynomial = {}
+    clocked = data["clocked"]
+    if clocked is not None:
+        _ask(type(clocked) is list and len(clocked) == 2, "a clock has a deadline")
+        clock, deadline = (_polynomial(one, n) for one in clocked)
+        ticks = _atoms_in(clock)
+        _ask(len(ticks) == 1 and clock == _atom(next(iter(ticks))), "a clock is one unknown")
+        (tick,) = ticks
+        _ask(tick in s.rates, "a clock has a rate")
+        _ask(_vanishes(s.atoms, _add(s.rates[tick], _number(1), -1)), "a clock has the rate 1")
+        _ask(not _unknowns(s.atoms, deadline) & s.rates.keys(), "the deadline has to be fixed")
+        left = _add(deadline, clock, -1)
+        starts.append((">=", _add(level, _times(rise, left))))
+        goals.append((">=", left))
+    for said, shown in ((s.start, starts), (s.goal, goals)):
+        _ask(
+            len(said) == len(shown)
+            and all(
+                a[0] == b[0] and _vanishes(s.atoms, _add(a[1], b[1], -1))
+                for a, b in zip(said, shown, strict=True)
+            ),
+            "a first hit says something else than it shows",
+        )
+    _ask(len(data["proofs"]) == 3, "three things have to be shown")
+    needed: set[int] = set()
+    rises = _add(_change(s.atoms, level, s.rates, needed), rise, -1)
+    # The last proof may not take it for true that `level` is below zero: it has to hold at the hit.
+    for steps, (wanted, of), taken, more in zip(
+        data["proofs"],
+        ((">", rise), (">=", rises), (">=", _times(level, level))),
+        ([unmet], [unmet], []),
+        (set(), needed, _atoms_in(level) | _atoms_in(deadline)),
+        strict=True,
+    ):
+        run = _run(s, steps, before)
+        _allow(run, [*s.given, *s.throughout], taken)
+        _shows(run, wanted, of, more)
+    _check_fixed(s, level, rise, deadline)
 
 
 def _check_settles(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -1715,6 +1780,7 @@ def in_words(s: Statement) -> list[str]:
         "repeats": "so, after any number of steps",
         "lasts": "so, from then on",
         "happens": "so, at some later moment",
+        "hits": "so",
         "settles": "so, from some moment on",
         "reaches": "so",
         "joined": "so, from some moment on" if s.goal and not s.at_once else "so, from then on",

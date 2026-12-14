@@ -861,7 +861,7 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
 
 def _write_hits(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
-    """That the rise is above zero, that the level rises at least so fast, and that it has a value."""
+    """That the rise is above zero, that the level rises that fast, and that it has a value."""
     rates, data = _motion(table, shown)
     assert shown.counts is not None
     level, rise = (table.formula(one) for one in shown.counts)
