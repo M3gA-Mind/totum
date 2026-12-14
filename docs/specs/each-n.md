@@ -5,7 +5,7 @@ Some proofs have a step that reads: "this holds for each n, so take one n that i
 was left to the reader. `for_each_n` says it, and `certificates.py` checks it again.
 
 ```python
-from chemlean import *
+from totum import *
 
 gap, cap = unknown("G"), unknown("c")
 count = unknown("2^n", above=0)
@@ -65,5 +65,5 @@ other side of the `if` is its own claim. A claim of `large` with a constant `a` 
   is not a word here. [ADR 29](../adr/0029-show-a-claim-for-each-n.md) says why.
 - It needs no `n` as a whole number. Only that `count` passes every number.
 
-The rule is checked by `_check_each_n` in [`certificates.py`](../../src/chemlean/certificates.py), and
+The rule is checked by `_check_each_n` in [`certificates.py`](../../src/totum/certificates.py), and
 [the checker's page](certificates.md) says what the file holds.

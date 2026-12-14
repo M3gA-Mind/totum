@@ -9,8 +9,8 @@ planets into a `world`, where everything pulls on everything, and lets time run.
 noon on 1 January 2000.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _bodies = use("interacting_bodies")

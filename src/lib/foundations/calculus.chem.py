@@ -15,7 +15,7 @@ derivatives, and see whether the two sides are equal.
 
 from math import factorial as _factorial
 
-from chemlean import *
+from totum import *
 
 _fraction = type(exact(1))
 

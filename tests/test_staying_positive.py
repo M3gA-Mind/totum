@@ -4,10 +4,10 @@ from collections.abc import Iterator
 
 import pytest
 
-from chemlean import ChemError, given, lasts, sqrt, unknown
-from chemlean.checker import check
-from chemlean.evidence import gather
-from chemlean.prover import nothing_given
+from totum import ChemError, given, lasts, sqrt, unknown
+from totum.checker import check
+from totum.evidence import gather
+from totum.prover import nothing_given
 
 
 @pytest.fixture(autouse=True)
@@ -116,7 +116,7 @@ def test_what_only_adds_to_a_quantity_may_be_any_number_at_each_moment() -> None
 
 def _assumed(*claims: str) -> list[list[str]]:
     """What each of these rests on, as `--evidence` lists it."""
-    source = 'from chemlean import *\nv, d, r = unknown("v"), unknown("d"), unknown("r")\n'
+    source = 'from totum import *\nv, d, r = unknown("v"), unknown("d"), unknown("r")\n'
     for number, claim in enumerate(claims):
         source += f"@theorem\ndef it_{number}():\n    return {claim}\n"
     result = check(source)
@@ -180,7 +180,7 @@ def test_a_gap_that_a_division_closes_is_refused() -> None:
 
 def test_staying_above_zero_assumes_nothing_new() -> None:
     result = check(
-        "from chemlean import *\nx = unknown('x')\n"
+        "from totum import *\nx = unknown('x')\n"
         "@theorem\ndef it():\n"
         "    return lasts([(x, -x)], always=[x > 0])\n"
     )

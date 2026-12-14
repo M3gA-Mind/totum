@@ -1,14 +1,14 @@
 # Exact amplitudes, efficient simulation, and Bell checks
 
-A companion to the [quantum computing review](README.md). Chemlean keeps every number exact
+A companion to the [quantum computing review](README.md). Totum keeps every number exact
 or gives it a guaranteed error bound ([ADR 0004](../../adr/0004-bound-the-error-of-inexact-numbers.md)).
 This page asks how far exactness can go for quantum amplitudes, and when a quantum system
 can be simulated on an ordinary computer at all.
 
-## What Chemlean does today
+## What Totum does today
 
 `Amplitude` holds a real and an imaginary `Quantity`
-([`amplitudes.py`](../../../src/chemlean/amplitudes.py)). `phase(angle)` computes
+([`amplitudes.py`](../../../src/totum/amplitudes.py)). `phase(angle)` computes
 `cos` and `sin`, which are bounded, and `1 / sqrt(2)` is bounded too. So in the
 [superposition program](../../../src/lib/quantum/superposition.chem.py) the dark port of an
 interferometer is checked with `agrees(0, ...)`, and in the
@@ -45,14 +45,14 @@ Write ω = e^(iπ/4). The ring Z[1/√2, i], also written D[ω], consists of the
   finds the shortest Clifford+T approximation of a z-rotation to within ε, typically with
   T-count 3 log2(1/ε) + O(log log(1/ε))
   ([Ross and Selinger 2016](https://www.mathstat.dal.ca/~selinger/papers/papers/gridsynth.pdf)).
-  That is the same contract as a Chemlean bounded quantity: an exact object plus a
+  That is the same contract as a Totum bounded quantity: an exact object plus a
   guaranteed distance from the intended one.
 - The diagrammatic view agrees: the π/4 fragment of the ZX-calculus is complete for
   Clifford+T, and "represents exactly all the matrices over some finite dimensional
   extension of the ring of dyadic rationals"
   ([Jeandel, Perdrix and Vilmart 2018](https://doi.org/10.1145/3209108.3209131)).
 
-### Why this suits Chemlean
+### Why this suits Totum
 
 - **Equality is decidable.** Two elements are equal when their reduced coefficients are
   equal. No bound is needed, so `assert x == y` is a fact rather than an agreement.
@@ -80,7 +80,7 @@ Costs to expect, from first principles rather than from any benchmark: coefficie
 under repeated multiplication, so long circuits need reduction; deciding the sign of a real
 element of Q(ζ_n) for large n needs more than the √2 trick above; and a state on n qubits
 still has 2^n entries. No source reviewed here measures exact cyclotomic simulation against
-floating point, so its speed for Chemlean is an open question.
+floating point, so its speed for Totum is an open question.
 
 ### A sketch (proposal, not a feature)
 
@@ -181,7 +181,7 @@ representation of a "quantum object" with dimensions and type (ket, operator,
 superoperator) is the closest model in this review to a first-class state and operator, but
 it is floating point throughout.
 
-### What a Chemlean checker can do with this
+### What a Totum checker can do with this
 
 Before running a quantum computation, count qubits and non-Clifford operations, and pick:
 
@@ -197,7 +197,7 @@ dependency or a lot of code.
 
 ## Bell and contextuality checks
 
-Chemlean's `spin` program already proves that no fixed answers exceed 2 in the CHSH sum, by
+Totum's `spin` program already proves that no fixed answers exceed 2 in the CHSH sum, by
 trying all 16 assignments, and that the singlet reaches 2√2, within bounds. Two exact
 additions follow from this review.
 

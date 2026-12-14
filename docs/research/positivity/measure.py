@@ -14,10 +14,10 @@ import sys
 import time
 from pathlib import Path
 
-import chemlean
-import chemlean.prover as prover
-from chemlean.checker import check_file
-from chemlean.errors import ChemError
+import totum
+import totum.prover as prover
+from totum.checker import check_file
+from totum.errors import ChemError
 
 original = prover.show
 sites: dict[tuple[str, int], dict[str, object]] = {}
@@ -67,7 +67,7 @@ def measured(claim: object, using: object = ()) -> bool:
 def main() -> None:
     """Run each file with the measuring `show`, and print the numbers."""
     prover.show = measured  # type: ignore[assignment]
-    chemlean.show = measured  # type: ignore[assignment]
+    totum.show = measured  # type: ignore[assignment]
     for name in sys.argv[1:]:
         result = check_file(Path(name))
         print(name, "checked", file=sys.stderr, flush=True)

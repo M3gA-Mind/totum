@@ -5,7 +5,7 @@ electron away and leaves with less energy. Above twice the energy of an electron
 turn into an electron and a positron.
 """
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _constants = use("constants")

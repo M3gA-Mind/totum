@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "chemlean"
+name = "totum"
 version = "0.2.0"
 description = "A simple, agent-friendly programming language to understand our world, specialized for chemistry, physics, and quantum mechanics"
 readme = "README.md"
@@ -18,14 +18,14 @@ keywords = ["chemistry", "physics", "quantum mechanics", "agents", "language"]
 include = ["/src", "/examples", "/tests", "/docs", "/uv.lock"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"src/lib" = "chemlean/lib"
+"src/lib" = "totum/lib"
 
 [project.scripts]
-chemlean = "chemlean.cli:main"
+totum = "totum.cli:main"
 
 [project.urls]
-Documentation = "https://tinyhumansai.github.io/litmas/"
-Repository = "https://github.com/tinyhumansai/chemlean"
+Documentation = "https://tinyhumansai.github.io/totum/"
+Repository = "https://github.com/tinyhumansai/totum"
 
 [dependency-groups]
 dev = [
@@ -46,17 +46,17 @@ ignore = ["D105"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D1"]
 # The elements oxygen and iodine are really called O and I.
-"src/chemlean/atoms.py" = ["E741"]
-"src/chemlean/__init__.py" = ["F403"]
-# Programs are written with `from chemlean import *`.
+"src/totum/atoms.py" = ["E741"]
+"src/totum/__init__.py" = ["F403"]
+# Programs are written with `from totum import *`.
 "*.chem.py" = ["D1", "F403", "F405"]
 
 [tool.mypy]
 strict = true
-files = ["src/chemlean", "tests"]
+files = ["src/totum", "tests"]
 
 [tool.pytest.ini_options]
-testpaths = ["src/chemlean", "tests"]
+testpaths = ["src/totum", "tests"]
 addopts = "--doctest-modules"
 
 [tool.coverage.run]

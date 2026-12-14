@@ -23,7 +23,7 @@ Gravity itself, black holes, and the universe as a whole are in [`cosmos`](../co
 ## How to check
 
 ```sh
-uv run chemlean src/lib/astronomy
+uv run totum src/lib/astronomy
 ```
 
 Library programs print nothing and have no `@main`. They are used by other programs with

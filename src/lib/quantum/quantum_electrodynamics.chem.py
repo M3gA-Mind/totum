@@ -8,7 +8,7 @@ The scattering formulas are worked out here from the matrices of `dirac`, with h
 equal to 1, and the formulas are then used in ordinary units.
 """
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _constants = use("constants")

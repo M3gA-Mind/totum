@@ -23,5 +23,5 @@ export function headings(source: string): Heading[] {
 
 /** A program that can be checked as it stands, rather than a fragment of one. */
 export function isProgram(source: string): boolean {
-  return /^(?:"""[\s\S]*?"""\s*)?from chemlean import \*/.test(source)
+  return /^(?:"""[\s\S]*?"""\s*)?from totum import \*/.test(source)
 }

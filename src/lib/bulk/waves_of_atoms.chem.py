@@ -7,8 +7,8 @@ where the speed of sound, the gap between two kinds of atoms, the heat capacity 
 springs; sums over their waves and a bond that is not symmetric are held against the formulas.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _R, _k, _hbar = _constants.gas_constant, _constants.boltzmann, _constants.reduced_planck

@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, exact, quantity, turn, use
+from totum import ChemError, exact, quantity, turn, use
 
 HALF = exact("1/2")
 

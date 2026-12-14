@@ -74,6 +74,10 @@
   read and written, and InChI read
 - heats of a few reactions worked out from electrons, 4 to 14 kJ/mol off in five of them
 - molecular shapes and bond energies; states of matter; rates and equilibria
+- the chemistry of life: the molecules of glycolysis drawn as the ions they are in a cell, its ten steps
+  adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
+- DNA, RNA, and proteins written as letters, read from FASTA files, and a person's genotypes read
+  from the raw file of 23andMe or AncestryDNA, never showing a genotype
 
 ## Next
 
@@ -85,12 +89,14 @@
 - the rest of astronomy: how galaxies turn, and the first minutes of the universe
 - proofs for every case that need three or more given things multiplied, and exponentials and logarithms of
   an unknown, which rates, equilibria, and decay are written with
+- genetics ([ADR 51](docs/adr/0051-describe-the-chemistry-of-life.md)): the genetic code, and a
+  person's genome read for a short list of variants with a measured effect on a molecule
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as atoms heavier than oxygen in computed
   molecules. An [audit of coverage](docs/research/coverage/README.md) lists the largest gaps
 
-Further out, and only proposed: let Chemlean search for things that nobody has found, with creativity first and
+Further out, and only proposed: let Totum search for things that nobody has found, with creativity first and
 scale second. [The study of competitors](docs/research/competitors/README.md) says why a strict judge is what
 such searches lack, and [ranks seven ideas](docs/research/competitors/directions.md). The first is done: a
 [record](docs/specs/records.md) of every guess and its fate. The second was tried once: a

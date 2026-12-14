@@ -10,7 +10,7 @@ systems, from a DNA sequence up to a whole cell, a patient and a population: wha
 say, how it runs, and where it stops. Two companion pages go deeper —
 [`disease-mechanism.md`](disease-mechanism.md) on how disease mechanism is formalised, the
 ontologies behind it, causal inference as a formal method and the reproducibility record;
-[`biochemistry-layer.md`](biochemistry-layer.md) on a small first step for Chemlean, with
+[`biochemistry-layer.md`](biochemistry-layer.md) on a small first step for Totum, with
 the rows it would add to the world map and the numbers each would be tested against.
 
 **What this review is not about.** Everything here is about modelling and understanding
@@ -26,7 +26,7 @@ formal ideas are, not as a route to building organisms.
    concentrations and rates, SBML-FBC for a stoichiometric linear program, SBML-qual for
    Boolean networks, BioPAX for assertions with no dynamics, SBOL for designs with no
    dynamics, SED-ML for the experiment and OMEX for the bundle. Thirty years of attempts to
-   unify them produced a *family* with converters, not one language. Chemlean reaching
+   unify them produced a *family* with converters, not one language. Totum reaching
    "molecules to organisms" means several layers with declared ranges — exactly the shape of
    [`docs/specs/world.md`](../../specs/world.md) — not one notation.
 2. **Stoichiometry and thermodynamics are formalisable today with sound semantics. Rates
@@ -58,7 +58,7 @@ formal ideas are, not as a route to building organisms.
    ODE models, 51% reproduced their paper's figures directly; 12% more needed corrections or
    author help; 37% could not be rescued, and 70% of contacted authors never replied
    ([Tiwari et al. 2021](https://doi.org/10.15252/msb.20209982)). The authors call 49% an
-   underestimate. This is the strongest argument in the whole literature for Chemlean's
+   underestimate. This is the strongest argument in the whole literature for Totum's
    design: a model whose checks run is worth more than a model with a nicer notation.
 6. **The gap from sequence to phenotype is not a software problem.** 53.4% of the roughly
    4 million ClinVar variants are of uncertain significance, 90.2% of those missense
@@ -136,7 +136,7 @@ than *malformed*. FASTA has no specification document at all, only conventions i
 the 1988 FASTP/FASTA programs
 ([Pearson & Lipman 1988](https://doi.org/10.1073/pnas.85.8.2444)). These formats won on
 ubiquity because they promise nothing, and promising nothing is why none can tell you a model
-is inconsistent. Chemlean's bet is the opposite, and only worth making if the checks are
+is inconsistent. Totum's bet is the opposite, and only worth making if the checks are
 real.
 
 ## SBML, and why readable text beat XML
@@ -179,7 +179,7 @@ approximation. Its semantics are "whatever libRoadRunner integrates".
 The combinatorial explosion in signalling — a protein with five phosphorylation sites has 32
 states, a complex of three such proteins thousands — killed species-by-species modelling.
 BNGL and PySB answer it with rules over *patterns*, generating the network or avoiding
-generating it. PySB puts this in Python, close in spirit to a Chemlean program:
+generating it. PySB puts this in Python, close in spirit to a Totum program:
 
 ```python
 from pysb import *
@@ -193,7 +193,7 @@ Monomer("MEK", ["s218", "s222", "k"], {"s218": ["u", "p"], "s222": ["u", "p"]})
 got right: a model is a Python file, components self-register under their own names so the
 file reads as a declaration rather than a script, and the same model exports to BNGL, Kappa,
 SBML and an ODE system. One source, many back ends, no hand-written XML. What it got wrong,
-by Chemlean's standards: self-export assigns names the user never wrote, the trick Chemlean
+by Totum's standards: self-export assigns names the user never wrote, the trick Totum
 avoids by making every element a variable; and a `Monomer` has *sites*, not atoms, so PySB
 abandons mass balance. You cannot ask a PySB model whether its rules conserve atoms, because
 its species are not made of anything.
@@ -255,7 +255,7 @@ and that single-gene knockout accuracy has never been extended to multi-gene kno
 ([Gherman et al. 2025](https://www.cell.com/cell-systems/fulltext/S2405-4712(25)00225-X)).
 vEcoli also publishes every known reason its results differ from wcEcoli's, down to NumPy
 float layout ([diffs](https://covertlab.github.io/vEcoli/diffs.html)) — the kind of honesty
-Chemlean should imitate.
+Totum should imitate.
 
 Vivarium is the interesting formalism here rather than any one model: not a modelling
 language but a composition semantics. Processes expose update functions, stores hold state,
@@ -356,10 +356,10 @@ Both are discussed further in [`disease-mechanism.md`](disease-mechanism.md).
   not been trained or validated for predicting the effect of mutations"
   ([Agarwal & McShan 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11956457/);
   [Riccabona et al. 2024](https://www.cell.com/structure/fulltext/S0969-2126(24)00370-8)).
-  Chemlean should treat a predicted structure as a quantity whose error it cannot bound,
+  Totum should treat a predicted structure as a quantity whose error it cannot bound,
   which under ADR 0004 means not treating it as a quantity at all.
 
-## What Chemlean should take
+## What Totum should take
 
 Each item is a proposal, not an existing feature.
 
@@ -381,7 +381,7 @@ Each item is a proposal, not an existing feature.
    detects a package it does not support, it may refuse the model", made into a compile-time
    error instead of a suggestion.
 3. **Make every biological number carry its source, and refuse the ones that do not.**
-   `measured(text, source)` is the most important feature Chemlean already has for this
+   `measured(text, source)` is the most important feature Totum already has for this
    domain, given that 49% of published models cannot be reproduced, most often for missing
    parameters or initial conditions
    ([Tiwari et al. 2021](https://doi.org/10.15252/msb.20209982)). Extend it: a biochemical
@@ -390,7 +390,7 @@ Each item is a proposal, not an existing feature.
    `measured("79 /s", "Bar-Even 2011", organism="median", temperature=quantity("298.15 K"))`.
 4. **Keep the ban on floats, and extend the error bounds to parameter provenance.** The
    field's real error is not rounding, it is a `kcat` borrowed from a different organism.
-   Chemlean's bounds machinery can express that honestly — a borrowed constant gets an
+   Totum's bounds machinery can express that honestly — a borrowed constant gets an
    order-of-magnitude bound, which will make most derived comparisons *error out* rather than
    return a confident wrong answer. That is the correct behaviour, and the literature's
    tenfold-average-error finding is the justification
@@ -399,21 +399,21 @@ Each item is a proposal, not an existing feature.
    computing a phenotype from a sequence. Both the "what nobody knows" and "what cannot be
    computed" sections of the world map should say so explicitly; draft wording is in
    [`biochemistry-layer.md`](biochemistry-layer.md).
-6. **Take Antimony's round-trip test as the standard for any exporter.** If Chemlean ever
+6. **Take Antimony's round-trip test as the standard for any exporter.** If Totum ever
    exports to SBML, the test is not schema validity: it is that simulating the exported model
-   reproduces the Chemlean result. Antimony proved that is achievable across an entire test
+   reproduces the Totum result. Antimony proved that is achievable across an entire test
    suite.
 7. **Take Cello's insulation lesson as a language rule.** Composition is sound only when the
-   pieces are context-independent. Chemlean's equivalent is that a law's `when=` range must
+   pieces are context-independent. Totum's equivalent is that a law's `when=` range must
    be computable, and `use` must refuse a program used outside its range. That rule already
    exists for laws; it should extend to whole programs.
 8. **Do not copy PySB's self-export, SBOL's URI identity model, or BioPAX's OWL.** Self-export
    assigns names the programmer never wrote. Globally unique IRIs solve a federation problem
-   Chemlean does not have. And BioPAX is a cautionary tale: a formalism that cannot be run
+   Totum does not have. And BioPAX is a cautionary tale: a formalism that cannot be run
    stopped changing in 2010.
 9. **Do not build a Disease Map, but take its translation idea.** The valuable part is CaSQ:
    one documented, checkable translation from an annotated description to an executable
-   model. Chemlean's analogue already exists — the `@theorem` linking a layer to its deeper
+   model. Totum's analogue already exists — the `@theorem` linking a layer to its deeper
    theory, which the world map requires of every approximate theory.
 
 ## Open questions
@@ -432,7 +432,7 @@ Each item is a proposal, not an existing feature.
   scale ([Beber et al. 2022](https://doi.org/10.1093/nar/gkab1106)) — but nobody has made
   "this pathway is thermodynamically infeasible" a type error.
 - **How should a language hold an assertion it does not believe?** INDRA attaches a belief
-  score; Chemlean has no notion of a claim that is probably true, and whether that belongs in
+  score; Totum has no notion of a claim that is probably true, and whether that belongs in
   a language built on exact computation is a real design question.
 
 ## Sources

@@ -4,7 +4,7 @@ The numbers below are unknown, so each theorem is a proof and not a test of some
 is that of the library, which knows nothing about energy or about escape.
 """
 
-from chemlean import *
+from totum import *
 
 _raw = use("interacting_bodies")
 

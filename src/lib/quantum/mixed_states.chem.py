@@ -5,7 +5,7 @@ how it was made, or if it shares a state with something else, no column will do.
 (the density matrix), and everything that a measurement can tell about the system follows from it.
 """
 
-from chemlean import *
+from totum import *
 
 _m = use("matrices")
 _superposition = use("superposition")

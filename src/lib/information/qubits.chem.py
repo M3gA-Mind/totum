@@ -14,7 +14,7 @@ Qubits are counted from 0, and the first one comes first in an outcome and in `t
 
 from itertools import product as _product
 
-from chemlean import *
+from totum import *
 
 _m = use("matrices")
 _spin = use("spin")

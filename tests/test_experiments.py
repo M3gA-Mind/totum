@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import exact, quantity
-from chemlean.checker import check_file
+from totum import exact, quantity
+from totum.checker import check_file
 
 EXPERIMENTS = Path(__file__).resolve().parents[1] / "examples" / "experiments"
 

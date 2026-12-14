@@ -3,7 +3,7 @@
 This file is the single source of truth for how humans and coding agents work in
 this repository. `CLAUDE.md` is a symlink to it.
 
-Chemlean is a simple, agent-friendly programming language to understand our world,
+Totum is a simple, agent-friendly programming language to understand our world,
 specialized for chemistry, physics, and quantum mechanics. It is embedded in Python, and
 programs are `*.chem.py` files. Read
 [`docs/specs/language.md`](docs/specs/language.md) before changing what they can say, and
@@ -12,8 +12,8 @@ programs are `*.chem.py` files. Read
 ## Project Structure
 
 ```text
-src/chemlean/
-├── __init__.py     # everything `from chemlean import *` gives a program
+src/totum/
+├── __init__.py     # everything `from totum import *` gives a program
 ├── language.py     # that vocabulary: molecule, reaction, theorem, mass, ...
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
@@ -23,6 +23,8 @@ src/chemlean/
 ├── matching.py     # pairs up atoms, to place double bonds
 ├── smiles.py       # reading and writing SMILES
 ├── inchi.py        # reading InChI
+├── sequences.py    # DNA, RNA, and proteins as letters, and FASTA files
+├── genotypes.py    # a person's genotypes, from the raw files of 23andMe and AncestryDNA
 ├── atoms.py        # one variable for each element: H, He, Li, ...
 ├── molecules.py    # common molecules, ready to use: water, methane, glucose, ...
 ├── solver.py       # finds balancing coefficients
@@ -51,7 +53,7 @@ src/chemlean/
 ├── records.py      # keeps every guess and its fate in a file, and judges it again
 ├── worlds.py       # things with state, rules for how it changes, and a clock
 ├── library.py      # `use`: one program building on another
-├── cli.py          # the `chemlean` command
+├── cli.py          # the `totum` command
 └── errors.py       # ChemError and TheoremError
 src/lib/            # the laws of nature, written in the language, one folder per layer
 tests/              # one file per area
@@ -70,8 +72,8 @@ Run these from the repository root. CI runs them too, and measures coverage on P
 uv run ruff format --check .
 uv run ruff check .
 uv run mypy
-uv run pytest --cov=chemlean
-uv run chemlean --no-sorry --proofs proofs.json src/lib examples
+uv run pytest --cov=totum
+uv run totum --no-sorry --proofs proofs.json src/lib examples
 ```
 
 The tests take several minutes on one core. `uv run pytest -n 4 --dist loadgroup` runs the same ones
@@ -80,7 +82,7 @@ that needs all of them with `@pytest.mark.xdist_group("library")`, which keeps t
 
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
 rather than copying them. Pages for laws and theorems are made from their names and docstrings.
-Programs on the site are checked in the browser by Chemlean itself, on Pyodide. The build writes
+Programs on the site are checked in the browser by Totum itself, on Pyodide. The build writes
 each page as HTML, with its Open Graph tags and the picture that a shared link shows, which
 `site/scripts/card.mjs` draws. The front page shows answers of the checker that
 `uv run python site/scripts/scenes.py` wrote down, and a test keeps them up to date. The
@@ -128,7 +130,7 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   for nothing. A new rule for proofs comes with its part there. Never make that file laxer so that a proof passes.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a
   message that says what to change.
-- **Laws belong in `src/lib/`,** not in `src/chemlean/`. Each has a docstring that says what it claims
+- **Laws belong in `src/lib/`,** not in `src/totum/`. Each has a docstring that says what it claims
   and, if it is an approximation, when it holds. Each program proves a theorem or two
   against known values, and says where measured numbers come from.
 - **Map first.** A library program has a row in `docs/specs/world.md` before it is written.
@@ -204,8 +206,8 @@ someone who has never seen the code can read what it does, how to use it, and wh
 | When you change | Update |
 | --- | --- |
 | a word of the language, or what one does | `docs/specs/language.md`: its row under Vocabulary, its section, and Limits |
-| a kind of value, or what can be read from one | `docs/specs/values.md`; a test holds it to every class that `chemlean` gives |
-| an option of the command, what it prints, or the Python that a program may use | `docs/specs/command.md`; a test holds it to `chemlean --help` |
+| a kind of value, or what can be read from one | `docs/specs/values.md`; a test holds it to every class that `totum` gives |
+| an option of the command, what it prints, or the Python that a program may use | `docs/specs/command.md`; a test holds it to `totum --help` |
 | a program in `src/lib/` | its docstrings, which are its page on the site, its row in `docs/specs/world.md`, and its ranges and reductions in `docs/specs/ranges.md` |
 | something a newcomer should meet early | a section with a program in `docs/learn.md` |
 | what the project can do | `README.md`, with a short example, and `ROADMAP.md` |

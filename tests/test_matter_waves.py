@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, agrees, cos, exact, pi, quantity, sqrt, use
+from totum import ChemError, agrees, cos, exact, pi, quantity, sqrt, use
 
 NM = quantity("1 nm")
 PER_NM = quantity("1 nm^-1")

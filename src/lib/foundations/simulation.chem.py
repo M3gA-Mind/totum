@@ -11,8 +11,8 @@ that were measured go in without their errors, as in `sample`.
 
 from random import Random as _Random
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _oscillations = use("oscillations")
 _FINE = 2**32

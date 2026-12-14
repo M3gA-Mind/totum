@@ -8,7 +8,7 @@
 [ADR 7](0007-hold-inexact-numbers-as-balls.md) gives each inexact number 160 bits, about 48 digits. That is far
 more than measurements need. It is too little where rounding errors grow: following three bodies
 through close encounters loses digits with every one of them, and one such path needed 800 bits. A program
-like that had to leave Chemlean's numbers and do its own arithmetic in whole numbers, with its own proof
+like that had to leave Totum's numbers and do its own arithmetic in whole numbers, with its own proof
 that the bounds hold. [The audit of error bounds](../research/formal-science/error-bounds-audit.md) also found
 comparisons that only rounding leaves open.
 
@@ -38,6 +38,6 @@ calculation, hides how much that costs, and never ends if the two are equal.
   earlier call, or defines as a constant.
 - `digits(100)` without `with` does nothing.
 - The digits belong to the whole process. A second thread that changes them can leave the wrong number behind for
-  the first. The bounds still hold, and nothing in Chemlean starts threads.
+  the first. The bounds still hold, and nothing in Totum starts threads.
 - A generator that pauses inside such a block leaves the digits changed for whoever asked it. The
   bounds still hold.

@@ -15,7 +15,7 @@ Nuclear Technology 207, 321, 2021).
 
 from itertools import accumulate
 
-from chemlean import *
+from totum import *
 
 blast_waves = use("blast_waves")
 constants = use("constants")

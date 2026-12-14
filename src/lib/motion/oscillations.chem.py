@@ -1,6 +1,6 @@
 """Things that swing back and forth: springs and pendulums, without friction."""
 
-from chemlean import *
+from totum import *
 
 _g = use("constants").standard_gravity
 _mechanics = use("mechanics")

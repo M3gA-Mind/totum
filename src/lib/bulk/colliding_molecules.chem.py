@@ -15,7 +15,7 @@ are taken not to depend on the nudges, which is an assumption.
 from itertools import product as _product
 from random import Random as _Random
 
-from chemlean import *
+from totum import *
 
 _mechanics = use("mechanics")
 

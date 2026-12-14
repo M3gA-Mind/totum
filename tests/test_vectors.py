@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     Matrix,
     Vector,
@@ -24,9 +24,9 @@ from chemlean import (
     unknown,
     vector,
 )
-from chemlean.checker import check
-from chemlean.units import Quantity
-from chemlean.witness import Book
+from totum.checker import check
+from totum.units import Quantity
+from totum.witness import Book
 
 U = [unknown(n) for n in "abc"]
 V = [unknown(n) for n in "def"]
@@ -36,7 +36,7 @@ u, v, w = vector(*U), vector(*V), vector(*W)
 
 def certified(body: str) -> dict[str, Any]:
     """The certificate of the one theorem in a program, which the other checker reads on its own."""
-    head = "from chemlean import *\n" + "\n".join(f'{n} = unknown("{n}")' for n in "abcdefghixyz")
+    head = "from totum import *\n" + "\n".join(f'{n} = unknown("{n}")' for n in "abcdefghixyz")
     result = check(head + "\n" + body, "vectors.chem.py")
     assert result.ok, result.problems
     book = Book()
@@ -247,7 +247,7 @@ def test_refuses_what_is_not_true_of_every_vector(claim: Any) -> None:
 
 def test_a_false_claim_has_no_certificate() -> None:
     result = check(
-        'from chemlean import *\nu = vector(*[unknown(n) for n in "abc"])\n'
+        'from totum import *\nu = vector(*[unknown(n) for n in "abc"])\n'
         'v = vector(*[unknown(n) for n in "def"])\n'
         "@theorem\ndef backwards():\n"
         "    return dot(u, v)**2 >= norm_squared(u) * norm_squared(v)\n",
@@ -315,7 +315,7 @@ def test_a_complex_entry_is_refused_so_no_squared_length_is_negative() -> None:
     body = (
         "i = turn(Fraction(1, 4))\n@theorem\ndef t():\n    return norm_squared(vector(i, 0)) < 0\n"
     )
-    result = check("from fractions import Fraction\nfrom chemlean import *\n" + body, "c.chem.py")
+    result = check("from fractions import Fraction\nfrom totum import *\n" + body, "c.chem.py")
     assert not result.ok
 
 
@@ -334,7 +334,7 @@ def test_a_complex_number_wrapped_in_a_quantity_is_not_a_real_entry() -> None:
         "u = matrix([Quantity(turn(1/4)), 0], [0, Quantity(turn(1/4))])\n"
         "    return show(det(u).value == -1)\n",
     ):
-        program = "from chemlean import *\n@theorem\ndef t():\n    " + body
+        program = "from totum import *\n@theorem\ndef t():\n    " + body
         assert not check(program, "w.chem.py").ok
 
 

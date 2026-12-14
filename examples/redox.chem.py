@@ -1,6 +1,6 @@
 """Ions, half-reactions, and isomers."""
 
-from chemlean import *
+from totum import *
 
 permanganate = ion(Mn + O * 4, -1)
 manganese = ion(Mn, +2)

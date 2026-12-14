@@ -16,7 +16,7 @@ CCCBDB), and the measured energies are from the Active Thermochemical Tables, ve
 nuclei, which is not computed here.
 """
 
-from chemlean import *
+from totum import *
 
 clusters, orbitals = use("coupled_clusters"), use("molecular_orbitals")
 correlation, identical = use("electron_correlation"), use("identical_particles")

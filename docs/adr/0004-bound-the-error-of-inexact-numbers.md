@@ -7,7 +7,7 @@
 
 ## Context
 
-Every number in Chemlean has been an exact fraction, so a theorem that passes is true of
+Every number in Totum has been an exact fraction, so a theorem that passes is true of
 the numbers in it. Waves, decay, and equilibria need roots, exponentials, and pi, which are
 not fractions. Constants of nature are measured, so they are not exact either.
 

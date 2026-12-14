@@ -8,7 +8,7 @@ to show, and the checker lists them all. The name and the idea come from
 [Lean](https://lean-lang.org/). [ADR 17](../adr/0017-let-a-proof-be-unfinished.md) says why it works this way.
 
 ```python
-from chemlean import *
+from totum import *
 
 known = [methane, ethane, propane, butane, isobutane, ethylene, acetylene, benzene]
 
@@ -29,7 +29,7 @@ def methane_burns_the_most_oxygen():
     return carbon_holds_few_hydrogens() and all(1 + (2 + 2 / n) / 4 <= 2 for n in range(1, 100))
 ```
 
-`chemlean --sorries plan.chem.py` prints:
+`totum --sorries plan.chem.py` prints:
 
 ```text
 plan.chem.py: not finished (2 theorems; resting 2 on sorry)
@@ -71,9 +71,9 @@ plan.chem.py: not finished (2 theorems; resting 2 on sorry)
 
 | Run | What it does |
 | --- | --- |
-| `chemlean FILE` | says `not finished` instead of `ok` if a step is missing, and exits with 0 |
-| `chemlean --sorries FILE` | lists each gap, what it has to show, and which claims wait for it |
-| `chemlean --no-sorry FILE` | makes each gap an error, does not start the program, and exits with 1 |
+| `totum FILE` | says `not finished` instead of `ok` if a step is missing, and exits with 0 |
+| `totum --sorries FILE` | lists each gap, what it has to show, and which claims wait for it |
+| `totum --no-sorry FILE` | makes each gap an error, does not start the program, and exits with 1 |
 
 CI checks the library and the examples with `--no-sorry`, so neither can hold an unfinished proof.
 
@@ -82,13 +82,13 @@ CI checks the library and the examples with `--no-sorry`, so neither can hold an
 1. State the goal as a theorem, with the whole claim in its docstring.
 2. Split it into theorems that would together show it, each ending in a `sorry`, and let the goal use them.
 3. Try each on cases. One that fails shows that the plan is wrong.
-4. Take a gap from `chemlean --sorries`. Fill it, or split it again. Different people and agents can take
+4. Take a gap from `totum --sorries`. Fill it, or split it again. Different people and agents can take
    different ones.
 
 ## What it does not do
 
 - **It cannot tell whether a gap was filled well.** A theorem is checked by computing it, so replacing
-  `sorry("true for every n")` with a test of ten cases passes, and the file says `ok`. Chemlean has no way to
+  `sorry("true for every n")` with a test of ten cases passes, and the file says `ok`. Totum has no way to
   check an argument about every case. Read what replaced a `sorry` as carefully as any proof, or prove
   that piece in Lean and say where.
 - It does not know whether the pieces together imply the goal. `a() and b()` says that the author thinks so.

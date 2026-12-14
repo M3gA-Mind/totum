@@ -1,6 +1,6 @@
 """Liquids and gases at rest, and in steady flow. Densities are taken as fixed."""
 
-from chemlean import *
+from totum import *
 
 _g = use("constants").standard_gravity
 _mechanics = use("mechanics")

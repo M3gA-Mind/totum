@@ -10,7 +10,7 @@ The paper shows its results as graphs, and gives no sizes of the stripes. So wha
 is what it says in words: stripes, or none, or stripes in the opposite places.
 """
 
-from chemlean import *
+from totum import *
 
 decoherence = use("decoherence")
 m = use("matrices")

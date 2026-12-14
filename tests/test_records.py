@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import ChemError, Question, Record, exact, measured, quantity, question, sqrt
-from chemlean.checker import check, check_file, run
-from chemlean.claims import read_claim
-from chemlean.cli import main
-from chemlean.library import forget
-from chemlean.records import record
+from totum import ChemError, Question, Record, exact, measured, quantity, question, sqrt
+from totum.checker import check, check_file, run
+from totum.claims import read_claim
+from totum.cli import main
+from totum.library import forget
+from totum.records import record
 
-PROGRAM = """from chemlean import *
+PROGRAM = """from totum import *
 
 @question(holds=["total <= count**2"], fails=["total >= count**2"])
 def sums():
@@ -424,7 +424,7 @@ def test_a_wrong_record_is_found_wherever_it_is_opened(
 def test_a_claim_about_a_question_rests_on_its_numbers(tmp_path: Path) -> None:
     path = tmp_path / "search.chem.py"
     path.write_text(
-        "from chemlean import *\n"
+        "from totum import *\n"
         "heavy = measured('2.0(1) g', 'a scale')\n"
         "@question(holds=['a <= b'], fails=['a >= b'])\n"
         "def weights():\n    'Which is heavier?'\n"

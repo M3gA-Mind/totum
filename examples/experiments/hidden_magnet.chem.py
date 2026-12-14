@@ -10,7 +10,7 @@ shift by nothing or by half of their spacing, and by nothing in between. That is
 The numbers are from Phys. Rev. Lett. 56, 792 and Phys. Rev. A 34, 815 (1986).
 """
 
-from chemlean import *
+from totum import *
 
 constants = use("constants")
 geometric_phase = use("geometric_phase")

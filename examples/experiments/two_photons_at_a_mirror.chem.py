@@ -11,7 +11,7 @@ All measured numbers are from Phys. Rev. Lett. 59, 2044 (1987). It gives no erro
 in the last digit is assumed here.
 """
 
-from chemlean import *
+from totum import *
 
 constants = use("constants")
 light = use("quantum_light")

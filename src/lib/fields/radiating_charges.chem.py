@@ -6,8 +6,8 @@ the power, the pattern on the sky, antennas, the collapse that a classical atom 
 the loss in a synchrotron, and the scattering of light by a free electron (Thomson).
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _c, _e = _constants.speed_of_light, _constants.elementary_charge

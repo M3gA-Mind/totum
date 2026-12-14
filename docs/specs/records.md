@@ -3,12 +3,12 @@
 - **Status:** Implemented
 
 A program that looks for something makes many guesses. Most are wrong, some cannot be decided, and the
-few that are left may be known for a century. This page specifies how Chemlean keeps all of them:
+few that are left may be known for a century. This page specifies how Totum keeps all of them:
 `@question` says what the guesses are about and judges them, and `record` writes down what became of
 each. [ADR 14](../adr/0014-keep-every-guess-and-believe-none.md) says why it works this way.
 
 ```python
-from chemlean import *
+from totum import *
 
 
 @question(holds=["hydrogen <= 4 * carbon"], fails=["hydrogen >= 2 * carbon"])
@@ -83,7 +83,7 @@ program is not in a file itself, as in the playground, the record is only in mem
   3 entries written to hydrocarbons.jsonl
 ```
 
-`chemlean --frozen FILE...` never writes. It fails if a record would change, whether it lacks a claim or has a
+`totum --frozen FILE...` never writes. It fails if a record would change, whether it lacks a claim or has a
 wrong one. Use it in CI for a record that is kept in a repository, as a plain run would mend the file there, pass,
 and tell nobody.
 
@@ -129,7 +129,7 @@ machines can search at once. The last line about the fate of a claim counts.
 {"question": "sums", "claim": "2 * total == count + count**2", "note": "known", "where": "school"}
 ```
 
-`chemlean --records FILE...` prints the claims that were not rejected, and those that were missed.
+`totum --records FILE...` prints the claims that were not rejected, and those that were missed.
 
 A theorem that asks a question or looks at a record rests on whatever the numbers in its cases rest on,
 such as measurements.

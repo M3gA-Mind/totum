@@ -18,7 +18,7 @@ from functools import lru_cache as _remembered
 from itertools import compress as _compress
 from operator import itemgetter as _itemgetter
 
-from chemlean import *
+from totum import *
 
 _atoms = use("many_electrons")
 _constants = use("constants")

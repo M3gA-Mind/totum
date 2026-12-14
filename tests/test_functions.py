@@ -6,7 +6,7 @@ from fractions import Fraction
 
 import pytest
 
-from chemlean import ChemError, Quantity, agrees, cos, exp, log, pi, quantity, sin, sqrt
+from totum import ChemError, Quantity, agrees, cos, exp, log, pi, quantity, sin, sqrt
 
 # From published tables, to 50 decimal places.
 PI = Fraction("3.14159265358979323846264338327950288419716939937510")

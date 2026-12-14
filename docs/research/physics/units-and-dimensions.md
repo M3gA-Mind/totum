@@ -12,7 +12,7 @@ units, what they check statically, and why so few people use them.
   ([thesis, 1996](https://doi.org/10.48456/tr-391)).
 - Every serious system since then picks one of three places to check: the compiler (F#,
   GNAT Ada, Boost.Units, mp-units, uom), the run time (Pint, Unitful in dynamic code,
-  OpenFOAM, Chemlean today), or a separate tool over existing code (CamFort for Fortran,
+  OpenFOAM, Totum today), or a separate tool over existing code (CamFort for Fortran,
   `validate` in ModelingToolkit).
 - Units are still rarely used. A survey of 38 libraries, chosen from about 3,700 search
   results, found unawareness, effort of learning, run-time cost, and friction with
@@ -21,7 +21,7 @@ units, what they check statically, and why so few people use them.
 - The units in use differ from the dimensions checked. Mature designs now separate
   *quantity kinds* that share a dimension, such as frequency and radioactive activity, or
   energy and torque ([P3045R10](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/p3045r10.html)).
-  Chemlean does not yet.
+  Totum does not yet.
 - The famous failure, the Mars Climate Orbiter, crossed a file boundary between two
   programs. A type system inside either program would not have caught it on its own.
 
@@ -57,13 +57,13 @@ dimensions form an Abelian group, so `m s^-1 * s` must unify with `m`
 behaviour does not depend on the units chosen
 ([UCAM-CL-TR-391](https://www.cl.cam.ac.uk/techreports/UCAM-CL-TR-391.pdf)).
 
-The POPL 1997 paper draws consequences that matter to Chemlean
+The POPL 1997 paper draws consequences that matter to Totum
 ([Kennedy 1997](https://doi.org/10.1145/263699.263761), abstract read):
 
 - The type of a function yields its scaling law for free, much as Wadler's theorems for free.
 - Some types are inhabited only by trivial terms. A fully polymorphic square root cannot be
   written from the usual arithmetic, so `sqrt` must be a primitive that knows units.
-  Chemlean's `sqrt`, which accepts "a quantity whose unit is a square", is that primitive.
+  Totum's `sqrt`, which accepts "a quantity whose unit is a square", is that primitive.
 - Dimensional invariance relates types to the Buckingham Pi theorem of dimensional analysis.
 
 ## F#, the one that shipped in a mainstream language
@@ -131,12 +131,12 @@ arithmetic runs, so a branch that never runs is never checked.
 Frink is a calculator language that tracks units through every calculation and keeps exact
 rationals and intervals: `10 feet 12 feet 8 feet -> gallons` answers `552960/77 (approx.
 7181.298701298701)` ([frinklang.org](https://frinklang.org/)). It is the closest existing
-tool to Chemlean's numbers: exact by default, units always on, intervals available.
+tool to Totum's numbers: exact by default, units always on, intervals available.
 
 OpenFOAM gives every field a `dimensionSet` of seven exponents and checks every tensor
 operation at run time: `dimensionSet pressureDims(1, -1, -2, 0, 0, 0, 0);`
 ([Programmer's Guide](https://blogs.cuit.columbia.edu/zp2130/files/2018/05/ProgrammersGuide.pdf)).
-This is the same representation Chemlean uses in `units.py`.
+This is the same representation Totum uses in `units.py`.
 
 ## Checking a model rather than a program
 
@@ -184,9 +184,9 @@ on-board software used metric units and was correct. A unit type system inside e
 program would only have helped if the file itself carried units that the reader checked.
 Units must travel with the data, not only with the variables.
 
-## What Chemlean already does, and what to add
+## What Totum already does, and what to add
 
-Chemlean checks dimensions at run time with seven integer exponents, rejects mixed kinds in
+Totum checks dimensions at run time with seven integer exponents, rejects mixed kinds in
 `+` and comparisons, and writes units as text because `N`, `C`, `K`, and `F` are also element
 names ([ADR 0005](../../adr/0005-build-chemistry-from-variables.md)). That puts it with Pint
 and OpenFOAM, plus exact numbers and error bounds, which only Frink also has.
@@ -198,17 +198,17 @@ Proposals, each tied to the evidence above:
    exactly these as distinct kinds. A kind tag on a quantity, checked like the dimension,
    would stop a decay rate being compared with a frequency. This is a change to the
    language and needs tests and a spec update.
-2. **No Celsius until there is an affine design.** Chemlean has no `°C` today, which avoids
+2. **No Celsius until there is an affine design.** Totum has no `°C` today, which avoids
    the point-versus-difference trap. If it is added, follow P3045's split of points and
    deltas rather than treating `°C` as a scaled kelvin.
-3. **Units in every exported result.** If Chemlean writes results for other tools, write the
+3. **Units in every exported result.** If Totum writes results for other tools, write the
    unit beside every number, preferably as a UCUM code. That is the Orbiter's lesson.
 4. **Check the dimensions of a law once, when it is defined.** Kennedy's and F#'s strength is
    that dimensions are checked without running every branch. Python cannot infer them, but a
    checker could evaluate each law and its range with probe quantities of the declared
    dimensions and report a mismatch before any theorem runs. Label: proposal; the probe
    values must avoid branches that depend on magnitude.
-5. **Do not copy erasure.** F# erases units for speed. Chemlean's error messages and
+5. **Do not copy erasure.** F# erases units for speed. Totum's error messages and
    printed results depend on units at run time, and its speed problem is elsewhere.
 
 ## Sources

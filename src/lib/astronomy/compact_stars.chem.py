@@ -13,7 +13,7 @@ dwarf is good to a part in 100,000. A neutron star is good to one in 10,000 for 
 one in 200 up to 10, and to one in 70 at 20, all compared with 256 shells.
 """
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _c, _gravity = _constants.speed_of_light, _constants.gravitational

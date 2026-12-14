@@ -6,7 +6,7 @@ whoever listens to a key leaves traces. All of it follows from sums of amplitude
 
 from itertools import product as _product
 
-from chemlean import *
+from totum import *
 
 _entanglement = use("entanglement")
 _m = use("matrices")

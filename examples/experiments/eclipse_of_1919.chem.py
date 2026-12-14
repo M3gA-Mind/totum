@@ -12,7 +12,7 @@ are put where they stood that day, their light is sent past the Sun, and the pla
 measured again a thousand times, with the errors of the real ones.
 """
 
-from chemlean import *
+from totum import *
 
 curved = use("curved_spacetime")
 einstein = use("einstein_equations")

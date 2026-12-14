@@ -13,7 +13,7 @@ smallest charge.
 
 from itertools import pairwise
 
-from chemlean import *
+from totum import *
 
 constants = use("constants")
 diffusion = use("diffusion")

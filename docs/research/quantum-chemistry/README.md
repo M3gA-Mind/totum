@@ -5,7 +5,7 @@ electronic structure (solving for the electrons) and molecular dynamics (moving 
 Conclusions feed [`conclusions.md`](../conclusions.md). Companion files:
 [methods and accuracy](methods-and-accuracy.md) (which method answers which question, at what
 cost and accuracy, including learned potentials); [error bounds](error-bounds.md) (what
-rigorous bounds exist, and how Chemlean could keep an honest account of error);
+rigorous bounds exist, and how Totum could keep an honest account of error);
 [other systems](other-systems.md) (the rest, in brief).
 
 ## Summary
@@ -14,7 +14,7 @@ rigorous bounds exist, and how Chemlean could keep an honest account of error);
   problem as a Hamiltonian, a basis and a wave function and leaves the work to plugins.
   DFTK separates the model from its discretisation. QCSchema reduces a calculation to a
   molecule, a method, a basis and a driver, and QCEngine runs that record on any of several
-  programs. This is the shape Chemlean should copy.
+  programs. This is the shape Totum should copy.
 - **The most successful compilers in the field generate code from algebra.** The Tensor
   Contraction Engine (2003) turned second-quantised equations into parallel Fortran for
   NWChem. SeQuant (2026 paper) does the same with exact rational coefficients and can
@@ -32,14 +32,14 @@ rigorous bounds exist, and how Chemlean could keep an honest account of error);
   is known only statistically from benchmarks: about 0.1 kcal/mol for W4 theory, under 1
   kcal/mol for CCSD(T)/CBS on well-behaved molecules, about 1 to 5 kcal/mol for good
   functionals (Wiggle150 MAE), 15 kcal/mol for tight binding and 27 kcal/mol for a
-  classical force field on strained conformers. Chemlean's bound type (ADR 4) fits the
+  classical force field on strained conformers. Totum's bound type (ADR 4) fits the
   first kind and not the second.
 - **Learned potentials are now as accurate as the DFT they were trained on, and no more.**
   The best 2025 to 2026 models (UMA, Orb-v3) stay under 1 kcal/mol against their
   training functional on independent tests, but their error against coupled cluster has a
   floor set by that functional, and overlap between training and test sets inflates published
   scores.
-- **Recommendation in one line:** let a Chemlean program state the Hamiltonian, basis and
+- **Recommendation in one line:** let a Totum program state the Hamiltonian, basis and
   method exactly, delegate the numbers to an engine through a QCSchema-like record, and bring
   the answer back with three separate error terms: a guaranteed numerical bound when one
   exists, a benchmarked method error with its source, and the physical model's stated range.
@@ -358,14 +358,14 @@ OpenMM turns an energy expression into analytic forces and JIT-compiled code, an
 keeps force-field parameters in a versioned file keyed by SMARTS patterns. Both are covered,
 with code, in [other systems](other-systems.md#openmm-custom-forces-and-smirnoff).
 
-## What Chemlean should take
+## What Totum should take
 
 Each item cites the evidence above or in the companion files. Syntax is a proposal, not an
 existing feature.
 
 1. **Separate the problem, its discretisation, the method and the engine.** DFTK (`model`
    then `basis`), Chemist (operators, then modules) and QCSchema (`model`, `driver`, then
-   `compute(inp, "psi4")`) agree on this split. A Chemlean program should be able to state
+   `compute(inp, "psi4")`) agree on this split. A Totum program should be able to state
    the Hamiltonian without naming an engine.
 
    ```python
@@ -380,19 +380,19 @@ existing feature.
    answer = computed(problem, method=ccsd_t, record=load("water-ccsdt.json"))
    ```
 
-   The Hamiltonian line is Chemist's composition, written with Chemlean's variables. It
+   The Hamiltonian line is Chemist's composition, written with Totum's variables. It
    conflicts with nothing in ADR 5, because operators and particles are variables. It does
    depend on geometry, which the [roadmap](../../../ROADMAP.md) and ADR 5 leave out.
 
 2. **Keep the symbolic layer exact.** SeQuant uses `rational(1, 2)`; TCE's comments show 1/2
    and 1/4; Libxc writes the functional as a formula. Chemist's coefficients are doubles. A
-   Chemlean Hamiltonian, Wick contraction or functional should hold `Fraction` coefficients
+   Totum Hamiltonian, Wick contraction or functional should hold `Fraction` coefficients
    and exact constants, as the rest of the language does. Do not copy Chemist here.
 
 3. **Delegate through a record, outside the core package.** QCEngine shows the shape. The
-   adapter that runs Psi4, PySCF or DFTK must live outside `src/chemlean/`, because the
+   adapter that runs Psi4, PySCF or DFTK must live outside `src/totum/`, because the
    project has no runtime dependencies (ADR 4, `AGENTS.md`); it can be a separate program
-   that writes a record Chemlean reads. A binary64 result is an exact dyadic rational, so
+   that writes a record Totum reads. A binary64 result is an exact dyadic rational, so
    importing it as a `Fraction` does not break the float ban. Its meaning still needs an
    error term (item 4). A new ADR should record this.
 
@@ -403,20 +403,20 @@ existing feature.
    error: Born-Oppenheimer, non-relativistic, pseudopotentials, which are statements of range
    like the ones `world.md` already asks of each law. Only (a), when guaranteed, fits ADR 4's
    bound. (b) is not a standard uncertainty and should not be treated as one with three
-   sigma. See [error-bounds.md](error-bounds.md#a-proposal-for-chemlean).
+   sigma. See [error-bounds.md](error-bounds.md#a-proposal-for-totum).
 
 5. **Make the engine's answer checkable, as the solver's is.** The project rule "do not
    trust the solver" already says `solve` must check its answer. The DFTK pattern is the same
    idea for electrons: compute in floats, then re-evaluate a residual in interval arithmetic
    and turn it into a bound with Bauer-Fike or Kato-Temple
-   ([Herbst et al. 2020](https://doi.org/10.1039/d0fd00048e)). For small systems Chemlean
+   ([Herbst et al. 2020](https://doi.org/10.1039/d0fd00048e)). For small systems Totum
    could do the check itself with exact numbers; for large ones it can at least record which
    check was done.
 
 6. **State what can be proved exactly as theorems.** The variational principle gives
    upper bounds that need no engine. For hydrogen with one Gaussian, the best energy is
    exactly −4/(3π) hartree, above the exact −1/2 (worked in
-   [error-bounds.md](error-bounds.md#what-chemlean-can-prove-today)). Chemlean already has
+   [error-bounds.md](error-bounds.md#what-totum-can-prove-today)). Totum already has
    `pi`, `sqrt` and bounded comparisons, so this fits today's language.
 
 7. **Treat methods and learned potentials as data with a domain.** A `method` object could
@@ -427,7 +427,7 @@ existing feature.
    ([Nayal, Cho, Isayev 2026](https://cloudflare.iopscience.iop.org/article/10.1088/2632-2153/aea39f)).
 
 8. **For dynamics, compile expressions, not strings.** OpenMM proves that symbolic
-   differentiation plus JIT gives hand-written speed. Chemlean expression trees built from
+   differentiation plus JIT gives hand-written speed. Totum expression trees built from
    variables could be printed to an OpenMM expression or to JAX. That keeps ADR 5's rule while
    reaching the engines.
 
@@ -458,7 +458,7 @@ Method error does not fit ADR 4's "three standard uncertainties" and needs its o
   ([Dupuy, Dusson, Lygatsika](https://doi.org/10.1137/24m1700697)).
 - How should benchmark statistics combine with guaranteed bounds in one comparison? No source
   found settles this.
-- Which exchange format should Chemlean read: QCSchema v1, v2, or its own? QCSchema has no
+- Which exchange format should Totum read: QCSchema v1, v2, or its own? QCSchema has no
   tagged release.
 - How exact can a geometry be? Coordinates are measured or optimised, so they are bounded
   numbers, and energies depend on them non-linearly.

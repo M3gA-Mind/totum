@@ -13,7 +13,7 @@ weather is the same sum with no numbers: a doubt that keeps doubling is spent af
 better start buys only a little more time.
 """
 
-from chemlean import *
+from totum import *
 
 _oscillations = use("oscillations")
 _constants = use("constants")

@@ -7,7 +7,7 @@ went where, or in which hand comes out. That can be measured, with heavy atoms a
 molecules turn, and it decides between them.
 """
 
-from chemlean import *
+from totum import *
 
 _kinetics = use("kinetics")
 

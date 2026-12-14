@@ -7,7 +7,7 @@ from typing import Any, cast
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     angle,
     certificates,
@@ -21,8 +21,8 @@ from chemlean import (
     sqrt,
     whole_turn,
 )
-from chemlean.checker import check
-from chemlean.witness import Book
+from totum.checker import check
+from totum.witness import Book
 
 
 def _sine_and_cosine_cases() -> list[tuple[Callable[[Any], Any], str, str, Callable[[Any], Any]]]:
@@ -81,7 +81,7 @@ def test_prover_differentiates_the_semantic_wave_value_of_an_integral() -> None:
 
 def _written(body: str) -> dict[str, Any]:
     """Serialize one proved wave integral, then read the certificate back as JSON."""
-    result = check("from chemlean import *\n" + body, "wave_integrals.chem.py")
+    result = check("from totum import *\n" + body, "wave_integrals.chem.py")
     assert result.ok, result.problems
     book = Book()
     for theorem in result.theorems:

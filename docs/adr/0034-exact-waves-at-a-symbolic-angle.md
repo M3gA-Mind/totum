@@ -10,7 +10,7 @@ The three-body work has an obligation (A15) about one full turn of a motion. Its
 the circle `s^2 + c^2 = 1`, the addition law, and the values at a whole turn:
 `sin (2 pi k) = 0` and `cos (2 pi k) = 1` for a whole number `k`.
 
-Chemlean already had two kinds of waves:
+Totum already had two kinds of waves:
 
 - `sin` and `cos` of a quantity, which use an error ball and are inexact. `pi` is of this kind.
 - `turn(share)` and `phase(angle)`, which are exact amplitudes at a rational share of a turn.
@@ -107,7 +107,7 @@ exact wave with an inexact number is an error, as any other exact and inexact co
 
 - **Clause (U).** Nothing shows that every point of the unit circle is a wave of some angle.
 - **A double angle or a multiple.** `sin(2 * u)` was a new atom, and so was `sin(-u)`. Since
-  [ADR 53](0053-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md) a wave of the opposite
+  [ADR 57](0057-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md) a wave of the opposite
   angle or of a whole multiple is made of the waves of the angle itself. A half angle is still
   not related to the angle.
 - **Other exact shares of `pi`.** `sin(pi_angle / 6)` is an atom, not `1 / 2`. Only whole and

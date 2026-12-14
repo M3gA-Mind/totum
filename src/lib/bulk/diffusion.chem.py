@@ -7,7 +7,7 @@ Einstein showed that this spread tells how many molecules there are.
 
 from math import comb as _choose
 
-from chemlean import *
+from totum import *
 
 _boltzmann = use("constants").boltzmann
 _calculus = use("calculus")

@@ -12,7 +12,7 @@ It is read as Cavendish read his, by the points where the arm turns back.
 They also hold a slip: Cavendish gives 5.48 as the mean, but his own numbers give 5.448.
 """
 
-from chemlean import *
+from totum import *
 
 constants = use("constants")
 mechanics = use("mechanics")

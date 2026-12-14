@@ -12,7 +12,7 @@ export default function Community({ path }: { path: string }) {
     <Docs path={path} title="Get involved">
       <div className="prose">
         <p>
-          Chemlean is young and its library has gaps. Chemists, physicists,
+          Totum is young and its library has gaps. Chemists, physicists,
           teachers, and programmers are all needed, and you do not have to be
           all four.
         </p>
