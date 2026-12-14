@@ -42,15 +42,26 @@ share keeps one pair of atoms of its own, as all of them did. Its sign is still 
 `sin(-40 * u)` is `-sin(40 * u)`.
 
 **A plain number stays one wave.** `sin(2)` and `sin(-2)` are each one atom, as before, and a number
-counts as one angle of a sum however large it is. A number is no share of a name, and the second checker
-makes the wave at the end of an interval as one atom of that end
-([ADR 50](0050-rational-and-wave-taylor-bounds.md)), where an end is often a number.
+counts as one angle of a sum however large it is. A number is no share of a name.
 
-**An interval refuses an end whose wave is taken apart.** For the same reason, `increases`,
-`mean_value`, and `taylor_bound` refuse an end such as `-a` or `2 * a` for a formula with waves, as they
-already refused a sum: the prover would write `sin(2 a)` with the waves of `a`, and the checker would look
-for the atom `sin(2 a)`. What counts is the angle of each wave at the end (`is_one_wave`), so `sin(u / 2)`
-may end at `2 * a`.
+**The second checker has the laws of waves at the end of an interval.** This is the one place where it
+makes a wave itself ([ADR 50](0050-rational-and-wave-taylor-bounds.md)): for `increases`, `mean_value`,
+and `taylor_bound` it puts the end into the angle of each wave, and looked for the atom of that angle in
+the list. For the end `2 a` that is the atom `sin(2 a)`, which the prover no longer writes. So
+`_wave_by_laws` in `certificates.py` now makes a wave that has no atom of its own from waves that are in
+the list: the opposite angle turns the sine and keeps the cosine, the sum of two angles has the sine
+`sin a cos b + cos a sin b` and the cosine `cos a cos b - sin a sin b`, and a whole multiple of an angle
+is that angle added up. For a term such as `3 a / 2` it takes the waves of a part that the term is a whole
+number of times, here `a / 2`, and of several the one that takes the fewest steps.
+
+It is sound whatever the prover does. Each law holds for every angle, so what is made is the wave of the
+end, and it differs from what the prover wrote only by the circle, which the checker settles as before. It
+searches for nothing: a wave that a law needs is in the list or the step is refused. `witness.py` lists
+both waves of each angle in what an interval claims, as the circle can leave only one of them there:
+`cos(2 a)` is `2 cos(a)^2 - 1`, and the checker needs `sin(a)` to make it.
+
+The user asked for this rule on 2026-12-14. Before it, the prover had to refuse the ends `-a` and `2 * a`
+for a formula with waves, which `main` took.
 
 **The bound of a multiple is given back to the search.** Taken apart, `sin(5 u)` is a polynomial of
 degree 5 in the waves of `u`, and has no circle of its own. The search found `sin(5 * u) <= 1` at once
@@ -74,15 +85,17 @@ quickly, then held against 400. That order rests on the quick search being quick
 of degree 6 it took 38 seconds, and the case that refutes it is found in 0.004. So a goal of degree 4 or
 more is held against all 400 first, which took 0.001 to 0.1 seconds for the claims that were timed.
 
-`certificates.py` is not changed. It never saw the addition law, and still does not: every wave in a
-written proof about `sin(5 * u)` is a wave of `u`. A sum of two squares was already a step.
+But for the end of an interval, `certificates.py` is not changed. A proof never carries the addition
+law as a step: every wave in a written proof about `sin(5 * u)` is a wave of `u`, and a sum of two squares
+was already a step.
 
 ## Decided against
 
 - **A step of proof for the addition law.** The multiple would stay an atom with a circle of its own, and
   a proof would say `sin(2 u) = 2 sin(u) cos(u)` where it needs it. Nothing that an atom shows today would
-  be lost. It is a new rule in the checker for what is arithmetic, and ADR 34 decided that it is
-  arithmetic. It stays open, and would mend the one loss below.
+  be lost. It is a new kind of step for what is arithmetic, and ADR 34 decided that it is arithmetic. It
+  stays open, and would mend the two losses below. The laws at the end of an interval are not such a
+  step: there the checker makes the wave itself, and no proof says how.
 - **Remembering which multiples were made,** and offering their bounds. This was tried first. It gave
   `sin(5 * u) <= 1` back, and lost 7 of 60 random claims that the atoms showed, each a product such as
   `cos(2 u)^4 <= 1`: a product of two multiples is the wave of neither. The waves that a goal is a sum of
@@ -95,7 +108,10 @@ written proof about `sin(5 * u)` is a wave of `u`. A sum of two squares was alre
   half-angle law is still out of reach. A name would need to know every share that will ever be taken.
 - **Taking a number apart,** so that `sin(2)` is `2 sin(1) cos(1)`. It was written so at first, and
   `increases(u + sin(u), by=u, start=0, end=2)` then wrote a proof that the second checker refused: "an
-  atom at an end is not in the list of atoms". A test of ADR 50 caught it.
+  atom at an end is not in the list of atoms". A test of ADR 50 caught it, and that is how the mismatch at
+  the ends was found. Nothing asked for it, so a number stays as it was.
+- **Refusing the ends in the prover.** This was written first: an interval refused an end whose wave is
+  taken apart, as it refused a sum. It was sound, and it took away ends that `main` took.
 - **Whole turns of a share.** `pi_angle * k` is half of a whole turn and stays an atom, as ADR 34 says.
   Only its sign is taken out.
 
@@ -118,10 +134,10 @@ Measured on one core of an Apple M-series laptop, against `main` at `e7eb8693`.
   seconds, with the circle that `sin(3 u)` and `cos(3 u)` shared as atoms. The bounds of its waves add
   up to 5 and no lower, and the search does not find the squares. Naming them brings it back, in 1.0
   seconds: `using=[cos(5 * u) - sin(3 * u), sin(5 * u), 2 * cos(3 * u) + 3]`.
-- **An interval loses ends that it took.** With a wave in the formula, `start=-a` and `end=2 * a` were
-  taken on `main`, where `sin(-a)` and `sin(2 a)` were atoms that the checker found in the list. They are
-  refused now, with a message that says to give the end a name of its own. The addition law in the checker
-  would take them, and a sum at an end too.
+- **An interval takes more ends.** With a wave in the formula, `start=-a` and `end=2 * a` are taken as
+  on `main`, and a sum such as `end=a + b` is taken where `main` refused it:
+  `mean_value(sin(u), by=u, start=a, end=a + b, lower=-1, upper=1)`. For a formula that divides, a sum at
+  an end is still refused.
 - **A claim that is not shown takes longer to give up.** Where the bounds do not add up, the search is
   left with a polynomial of high degree. 11 of the 240 were still being searched after 150 seconds: the
   one above, 4 false claims that no tried case refutes, and 6 that may be true. `main` gives each of
@@ -139,3 +155,9 @@ shows that the multiple is taken.
 The tests are in `tests/test_waves.py`. They hold 400 random shares of angles against floats, check that
 no random false claim about a multiple is shown, write proofs about multiples and their bounds and check
 them with `certificates.py` alone, and change one square in a written bound to see it refused.
+
+The laws at an end are tested in `tests/test_intervals.py`: each law by itself on a list of atoms made by
+hand, 300 random ends held against floats, a wave that is missing from the list, a root where a wave is
+needed, a wave of another angle, a term with zero in front, and a written end that was changed. Two tests
+of ADR 50 pinned the refusal of a sum at an end. One now shows that the sum is taken, and the other that a
+sum is still refused for a formula that divides.

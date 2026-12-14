@@ -35,7 +35,6 @@ from chemlean.prover import (
     _not_shown,
     _now,
     _replaced,
-    is_one_wave,
 )
 
 
@@ -129,28 +128,14 @@ class Increasing(Claim):
         """Say what is shown: `poly` at `end`, less `poly` at `start`, is not below zero."""
         name = _alone(runner)
         assert name is not None
-        if (poly.below or any(n.trig is not None for n in _all_names_in(poly.top))) and any(
-            len(e.top) > 1 for e in (start, end)
-        ):
-            # The second checker rebuilds a wave, root or inverse at an end from the table of atoms
-            # only. It has no addition law, so a sum at an end is refused here, as there (ADR 50).
+        if poly.below and any(len(e.top) > 1 for e in (start, end)):
+            # The second checker rebuilds one over something at an end as the atom of the same
+            # formula there, from the table of atoms only, so a sum at an end is refused here, as
+            # there (ADR 50). A wave it makes by the laws of waves (ADR 51).
             raise ChemError(
-                "an end of an interval, for a formula with waves, roots or division, has to be "
-                "one term, as the second checker has no addition law for the angle there"
+                "an end of an interval, for a formula that divides, has to be one term, as the "
+                "second checker finds what is rebuilt there only as it is written"
             )
-        for wave in _all_names_in(poly.top):
-            if wave.wave_angle is None:
-                continue
-            for at in (start, end):
-                if not is_one_wave(_replaced(wave.wave_angle, {name.number: at})):
-                    # The prover writes `sin(2 a)` with the waves of `a`. The second checker
-                    # makes the wave of an end as one atom of that end, and has no law for more.
-                    raise ChemError(
-                        "an end of an interval, for a formula with waves, cannot be the opposite "
-                        "of an angle or a multiple of one, such as -a or 2 * a: the wave there "
-                        "is made of the waves of a, and the second checker has no law for that "
-                        "at an end. Give the end a name of its own"
-                    )
         gap = _replaced(poly, {name.number: end}) - _replaced(poly, {name.number: start})
         super().__init__(gap, ">=")
         self.poly, self.runner, self.start, self.end = poly, runner, start, end

@@ -1,6 +1,8 @@
 """A polynomial that does not fall on an interval: the mean value theorem and Taylor bounds."""
 
 import json
+import math
+import random
 from copy import deepcopy
 from fractions import Fraction
 from textwrap import dedent
@@ -894,25 +896,29 @@ def test_refuses_the_sine_chord_without_the_bounds_on_pi() -> None:
         """)
 
 
-def test_a_wave_at_an_end_that_is_a_sum_of_angles_is_refused_by_the_prover_too() -> None:
-    """The checker has no addition law, so the prover must not claim what the file cannot show."""
-    refused_by_prover("""
-        @theorem
-        def it():
-            with given(p > 0, q > 0):
-                return show(increases(sin(u) + 2 * u, by=u, start=0, end=p + q))
-        """)
-
-
-def test_an_end_that_is_a_sum_of_angles_is_refused_by_the_prover_for_a_wave() -> None:
-    """The prover shows it by an addition law that the second checker does not have."""
-    refused_by_prover("""
+def test_a_wave_at_an_end_that_is_a_sum_of_angles_is_taken() -> None:
+    """The second checker has the addition law at an end now, so the prover claims what the file
+    shows. This test pinned the refusal while the checker had no such law."""
+    accepted("""
         @theorem
         def it():
             p, q = angle("p"), angle("q")
             with given(p >= 1, q >= 1):
                 return show(increases(sin(u) + 2 * u, by=u, start=0, end=p + q))
         """)
+
+
+def test_an_end_that_is_a_sum_is_still_refused_by_the_prover_for_a_division() -> None:
+    """One over something at an end is still one atom of that end, so a sum there is refused."""
+    result = results("""
+        @theorem
+        def it():
+            p, q = unknown("p"), unknown("q")
+            with given(p >= 1, q >= 1):
+                return show(increases(u - 1 / (u**2 + 1), by=u, start=0, end=p + q))
+        """)
+    assert not result.ok
+    assert "for a formula that divides, has to be one term" in str(result.problems[0])
 
 
 def test_one_over_a_zero_constant_at_an_end_is_refused_not_a_crash() -> None:
@@ -925,20 +931,50 @@ def test_one_over_a_zero_constant_at_an_end_is_refused_not_a_crash() -> None:
         certificates._at(atoms, {((1, 1),): Fraction(1)}, 0, {(): Fraction(0)})
 
 
-@pytest.mark.parametrize(("start", "end"), [("0", "2 * a"), ("0", "3 * a / 2"), ("-a", "a")])
-def test_an_end_that_is_the_opposite_or_a_multiple_of_an_angle_is_refused_for_a_wave(
-    start: str, end: str
+@pytest.mark.parametrize(
+    ("formula", "start", "end"),
+    [
+        ("sin(u) + 2 * u", "0", "2 * a"),
+        ("sin(u) + 2 * u", "0", "3 * a / 2"),
+        ("sin(u) + 2 * u", "-a", "a"),
+        ("2 * u - cos(u)", "-a", "2 * a"),
+        ("2 * u - cos(u)", "0", "3 * a"),
+        ("sin(u) + 2 * u", "0", "a + b"),
+        ("sin(u) + 2 * u", "-b", "2 * a + b / 3"),
+        ("sin(u) + 2 * u", "0", "a + 2"),
+        ("sin(u) + 2 * u", "0", "a + pi_angle / 2"),
+        ("sin(2 * u) + 4 * u", "-a", "a + b"),
+    ],
+)
+def test_an_end_that_is_the_opposite_a_multiple_or_a_sum_is_taken_for_a_wave(
+    formula: str, start: str, end: str
 ) -> None:
-    """The prover writes `sin(2 a)` with the waves of `a`, and the second checker makes the wave
-    of an end as one atom of that end. So the prover must not claim what the file cannot show."""
-    result = results(f"""
+    """The prover writes `sin(2 a)` with the waves of `a`. The second checker makes the wave of
+    an end by the same laws from the waves in the list, so the file shows what the prover claims."""
+    accepted(f"""
         @theorem
         def it():
-            with given(a >= 0):
-                return show(increases(sin(u) + 2 * u, by=u, start={start}, end={end}))
+            with given(a >= 0, b >= 0, pi_angle > 0):
+                return show(increases({formula}, by=u, start={start}, end={end}))
         """)
-    assert not result.ok
-    assert "cannot be the opposite of an angle or a multiple of one" in str(result.problems[0])
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "mean_value(sin(u), by=u, start=-a, end=a, lower=-1, upper=1)",
+        "mean_value(sin(u), by=u, start=a, end=a + b, lower=-1, upper=1)",
+        "taylor_bound(sin(u), by=u, at=0, end=2 * a, order=3, bound=1)",
+        "taylor_bound(cos(u), by=u, at=-a, end=a, order=2, bound=1)",
+    ],
+)
+def test_a_chord_and_a_taylor_bound_take_such_ends_too(claim: str) -> None:
+    accepted(f"""
+        @theorem
+        def it():
+            with given(a >= 0, b >= 0):
+                return show(all({claim}))
+        """)
 
 
 def test_an_end_whose_wave_is_one_wave_is_taken() -> None:
@@ -957,3 +993,156 @@ def test_an_end_whose_wave_is_one_wave_is_taken() -> None:
                 with given(a >= 0):
                     return show(increases({formula}, by=u, start=0, end={end}))
             """)
+
+
+def _waves_of(*angles: dict[Any, Fraction]) -> list[certificates.Atom]:
+    """Three unknowns, `u`, `a` and `b`, the two waves of `u`, and the two waves of each angle."""
+    atoms = [certificates.Atom("unknown", name) for name in ("u", "a", "b")]
+    for of in ({((0, 1),): Fraction(1)}, *angles):
+        atoms += [certificates.Atom("sin", of=of), certificates.Atom("cos", of=of)]
+    return atoms
+
+
+_U, _A, _B = ((n, 1) for n in range(3))
+_SIN_U: dict[Any, Fraction] = {((3, 1),): Fraction(1)}
+_COS_U: dict[Any, Fraction] = {((4, 1),): Fraction(1)}
+
+
+def test_the_checker_makes_a_wave_at_an_end_by_the_laws_of_waves() -> None:
+    """With s, c for the waves of `a` (atoms 5, 6) and t, d for those of `b` (atoms 7, 8)."""
+    atoms = _waves_of({(_A,): Fraction(1)}, {(_B,): Fraction(1)})
+    s, c, t, d = (((n, 1),) for n in (5, 6, 7, 8))
+    at = certificates._at
+    # The opposite angle turns the sine and keeps the cosine.
+    assert at(atoms, _SIN_U, 0, {(_A,): Fraction(-1)}) == {s: -1}
+    assert at(atoms, _COS_U, 0, {(_A,): Fraction(-1)}) == {c: 1}
+    # A double angle, with each sine squared written as one less the cosine squared.
+    assert at(atoms, _SIN_U, 0, {(_A,): Fraction(2)}) == {(*s, *c): 2}
+    assert at(atoms, _COS_U, 0, {(_A,): Fraction(2)}) == {((6, 2),): 2, (): -1}
+    assert at(atoms, _COS_U, 0, {(_A,): Fraction(-3)}) == {((6, 3),): 4, c: -3}
+    # A sum, and a difference.
+    assert at(atoms, _SIN_U, 0, {(_A,): Fraction(1), (_B,): Fraction(1)}) == {
+        (*s, *d): 1,
+        (*c, *t): 1,
+    }
+    assert at(atoms, _COS_U, 0, {(_A,): Fraction(1), (_B,): Fraction(-1)}) == {
+        (*c, *d): 1,
+        (*s, *t): 1,
+    }
+
+
+def test_the_checker_takes_the_atom_of_a_part_of_an_angle() -> None:
+    """`3 a / 2` is three times `a / 2`, and not a multiple of `a`."""
+    half = _waves_of({(_A,): Fraction(1, 2)})
+    assert certificates._at(half, _SIN_U, 0, {(_A,): Fraction(3, 2)}) == {
+        ((5, 1), (6, 2)): 4,
+        ((5, 1),): -1,
+    }
+    whole = _waves_of({(_A,): Fraction(1)})
+    with pytest.raises(certificates.Refused, match="an atom at an end is not in the list"):
+        certificates._at(whole, _SIN_U, 0, {(_A,): Fraction(3, 2)})
+    # With both in the list, the one that takes the fewest steps is used, as the prover does.
+    both = _waves_of({(_A,): Fraction(1, 2)}, {(_A,): Fraction(1)})
+    assert certificates._at(both, _SIN_U, 0, {(_A,): Fraction(2)}) == {((7, 1), (8, 1)): 2}
+    # An atom of the angle itself comes before any law, as it always did.
+    own = _waves_of({(_A,): Fraction(1)}, {(_A,): Fraction(2)})
+    assert certificates._at(own, _SIN_U, 0, {(_A,): Fraction(2)}) == {((7, 1),): 1}
+
+
+def test_the_checker_asks_for_each_wave_that_a_law_needs() -> None:
+    atoms = _waves_of({(_A,): Fraction(1)})
+    refused = pytest.raises(certificates.Refused, match="an atom at an end is not in the list")
+    without_cosine = [one for n, one in enumerate(atoms) if n != 6]
+    # The sine of the opposite angle needs the sine alone. A double angle needs both.
+    assert certificates._at(without_cosine, _SIN_U, 0, {(_A,): Fraction(-1)}) == {((5, 1),): -1}
+    with refused:
+        certificates._at(without_cosine, _SIN_U, 0, {(_A,): Fraction(2)})
+    # So does a sum, of every angle in it: `b` has no waves here.
+    with refused:
+        certificates._at(atoms, _SIN_U, 0, {(_A,): Fraction(1), (_B,): Fraction(1)})
+    # A root of the angle is no wave of it, and neither is a wave of another angle.
+    rooted = [*atoms[:5], certificates.Atom("root", of={(_A,): Fraction(1)}), atoms[6]]
+    with refused:
+        certificates._at(rooted, _SIN_U, 0, {(_A,): Fraction(2)})
+    with refused:
+        certificates._at(atoms, _SIN_U, 0, {(_B,): Fraction(2)})
+    with refused:
+        certificates._at(atoms, _SIN_U, 0, {(_A, _B): Fraction(2)})
+
+
+def test_a_term_of_an_end_with_zero_in_front_adds_nothing() -> None:
+    """A file may write `0 a`. The sine of that is 0, and not the sine of `a`."""
+    atoms = _waves_of({(_A,): Fraction(1)}, {(_B,): Fraction(1)})
+    zero_a: dict[Any, Fraction] = {(_A,): Fraction(0), (_B,): Fraction(2)}
+    assert certificates._at(atoms, _SIN_U, 0, zero_a) == {((7, 1), (8, 1)): 2}
+    only_zero: dict[Any, Fraction] = {(_A,): Fraction(0)}
+    assert certificates._at(atoms, _SIN_U, 0, only_zero) == {}
+    assert certificates._at(atoms, _COS_U, 0, only_zero) == {(): 1}
+    # The law itself does not rely on whoever calls it to have left such a term out.
+    assert certificates._wave_by_laws(atoms, "sin", zero_a) == {((7, 1), (8, 1)): 2}
+    assert certificates._wave_by_laws(atoms, "cos", only_zero) == {(): 1}
+
+
+def test_random_ends_give_the_waves_that_floats_give() -> None:
+    """Whatever the checker makes of a wave at an end has the value of that wave, for 300 ends."""
+    draw = random.Random(51)
+    parts: list[dict[Any, Fraction]] = [
+        {(_A,): Fraction(1, 2)},
+        {(_B,): Fraction(1, 3)},
+        {(_A, _B): Fraction(1)},
+        {(): Fraction(2)},
+        {(): Fraction(-1, 2)},
+    ]
+    atoms = _waves_of(*parts)
+    for _ in range(300):
+        a, b = draw.uniform(-3, 3), draw.uniform(-3, 3)
+        end: dict[Any, Fraction] = {}
+        angle = 0.0
+        for monomial, size in (((_A,), a), ((_B,), b), ((_A, _B), a * b)):
+            unit = next(of[monomial] for of in parts if monomial in of)
+            count = draw.randint(-4, 4)
+            if count and draw.random() < 0.7:
+                end[monomial] = count * unit
+                angle += float(count * unit) * size
+        number = draw.choice([None, Fraction(2), Fraction(-1, 2)])
+        if number is not None:
+            end[()] = number
+            angle += float(number)
+        if not end or end in parts:
+            continue
+        values = {0: 0.0, 1: a, 2: b}
+        for n, one in enumerate(atoms):
+            if one.kind in ("sin", "cos"):
+                at = sum(
+                    float(share) * math.prod(values[x] ** power for x, power in monomial)
+                    for monomial, share in one.of.items()
+                )
+                values[n] = math.sin(at) if one.kind == "sin" else math.cos(at)
+        for wave, real in ((_SIN_U, math.sin), (_COS_U, math.cos)):
+            made = certificates._at(atoms, wave, 0, end)
+            total = sum(
+                float(share) * math.prod(values[x] ** power for x, power in monomial)
+                for monomial, share in made.items()
+            )
+            assert abs(total - real(angle)) < 1e-9, (end, made)
+
+
+def test_a_written_end_that_was_changed_is_refused() -> None:
+    data = written("""
+        @theorem
+        def it():
+            with given(a >= 0):
+                return show(increases(sin(u) + 2 * u, by=u, start=-a, end=2 * a))
+        """)
+    assert not certificates.check(data).problems
+    text = json.dumps(data)
+    step = next(
+        step
+        for proofs in data["statements"][0]["proofs"]
+        for step in proofs
+        if step[0] == "increases"
+    )
+    assert step[3] == [["2", [[0, 1]]]], text[:400]
+    # At three times the angle the wave is another one, and the goal is no longer what is shown.
+    step[3] = [["3", [[0, 1]]]]
+    assert certificates.check(data).problems

@@ -2779,28 +2779,6 @@ def wave(value: object, kind: str) -> Unknown | None:
     return _wave_terms(kind, terms, parts <= _MAX_WAVE_TERMS)
 
 
-def is_one_wave(angle: Unknown) -> bool:
-    """Whether the sine of this angle is a number, or one wave of this very angle.
-
-    It is not if the wave is made of others: of the parts of a sum, of the angle that this is
-    the opposite of, or of the one that it is a multiple of. The second checker makes a wave at
-    the end of an interval as one atom of the angle there, so the two agree only where this is so.
-    """
-    sine = wave(angle, "sin")
-    assert sine is not None
-    if not _has_waves(sine.top):
-        return True
-    if len(sine.top) != 1:
-        return False
-    ((monomial, number),) = sine.top.items()
-    if number != 1 or len(monomial) != 1 or monomial[0][1] != 1:
-        return False
-    of = _names[monomial[0][0]].wave_angle
-    assert of is not None
-    gap = of - angle
-    return not gap.top and not gap.below
-
-
 def _wave_change(name: _Name, rates: Mapping[int, Unknown]) -> Unknown | None:
     """How fast a sine or cosine changes, by the chain rule at its angle."""
     if name.wave_angle is None:
