@@ -175,7 +175,17 @@ Everything on the first list is built, the sky and quantum information included.
 in `decoherence` and `open_systems`, and the layers of a star are in `star_interiors` and
 `compact_stars`. These are the largest gaps that remain and need no decision first.
 
-Nothing is proposed now: the programs of the first list are all built.
+Everything on the first list is built, and so is `alloys`. What follows is taken from the gaps in
+[the map](../../specs/world.md) that nobody is building, and each would be held against what is named under "Check against".
+
+| Program | What it would say | Check against |
+| --- | --- | --- |
+| `neutron_star_crust` | the crust of a neutron star: nuclei in a sea of electrons and then of neutrons, and where the nuclei dissolve | the measured mass-radius of pulsars, held against the stars of `neutron_stars` that have no crust |
+| `identical_scattering` | two identical particles that scatter: the Mott cross section and its interference term, for fermions and for bosons | `scattering` for particles that differ, and a count of the cases on one side |
+| `nuclear_rotation_and_vibration` | nuclei that turn and ring: rotational bands with levels J(J+1), and the vibrations of a surface | measured 2+ and 4+ levels of even-even nuclei |
+| `radiation_in_matter` | the stopping of a charged particle (Bethe) and the dose that a beam leaves in matter | tabulated stopping powers and ranges of protons in water |
+| `driven_oscillators` | a driven pendulum, the Lorenz system, and oscillators that fall into step | `oscillations` and `chaos` for the small-swing limit and the period doubling |
+| `hamiltonian_motion` | Hamilton's equations: phase space, what a canonical change keeps, and why area is kept | `least_action` and `mechanics`, for the same motions |
 
 ## What needs a decision first
 
