@@ -247,6 +247,24 @@ def test_refuses_a_runner_with_a_bound() -> None:
         """)
 
 
+def test_refuses_a_runner_that_is_a_wave() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            u = unknown("u")
+            return increases(u**2, by=sin(u), start=0, end=1)
+        """)
+
+
+def test_refuses_a_runner_that_is_a_whole_number() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            k = integer("k")
+            return increases(k**2, by=k, start=0, end=1)
+        """)
+
+
 def test_refuses_a_function_that_is_not_a_polynomial() -> None:
     refused_by_prover("""
         @theorem
