@@ -157,6 +157,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `kinetics` | reactions with a rate | rate laws; half-life; the Arrhenius equation | the mechanism does not change with temperature | `statistical_mechanics` | defined |
 | `equilibrium` | reversible reactions and concentrations | the reaction quotient; mass action | dilute mixtures | `thermodynamics` | defined |
 | `electrochemistry` | electrodes, cells, and charge passed | Faraday's law of electrolysis; cell energy; the Nernst equation | no side reactions | `thermodynamics` | defined |
+| `swaying_together` | any number of atoms, each one charge on a spring, that pull on each other as dipoles do | the energy of all swings at once from the eigenvalues of a 3N by 3N matrix (Tkatchenko and others), each with a bound that is certain; to second order London's pairs, to third Axilrod and Teller's triples, held against the series of Willby and others; the many-body part of argon in a line, a triangle, a needle and a plane | the atoms do not touch: pairs and triples hold to 4% where no atom is coupled by more than 1/4, and the matrix has no spring left below 2.8 Bohr radii for argon; one frequency for each atom, no overlap or exchange, no light delay; argon only, from a calculation of its pair (Lang and others), and no published number of the many-body energy was read, only the signs of Gatica and others | `weak_attractions`, `far_atoms`, `matrices` | defined |
 | `weak_attractions` | two dipoles, a dipole and an atom, two or three atoms, and a pair of argon atoms | Keesom, Debye, and London pulls (1/r^6); the energy of three atoms that no two have (Axilrod and Teller); Lennard-Jones; boiling points of H2O, H2S, H2Se, H2Te | dipoles more than 20 lengths apart with a leading term u1.u2 - 3 u1z u2z of at least a half; pull small against heat, at a distance and temperature above zero; atoms far enough that the 1/r^6 series holds, and for three atoms, a next term at most 1/25 of the first | `electrostatics`, `far_atoms` | defined |
 | `solutions` | solutes and solvents; concentrations, pressures, ionic strength | Raoult; Henry; solubility product; common ion; Debye-Hueckel; freezing and boiling constants; osmotic pressure | dilute: under 2% of molecules; ions of charge product 2 or less, charge product times ionic strength at most 0.006 mol/kg; solubility product: concentrations within a fifth of activities by Debye-Hueckel (silver chloride: ionic strength under 0.006 mol/L, less for charges above one); common ion: within a tenth (silver chloride: under 0.0017 mol/L) | `equilibrium` | defined |
 | `oxidation` | oxidation numbers of drawn molecules, half-reactions, and a table of standard potentials | oxidation numbers from electronegativity, summing to the charge; electrons lost equal electrons gained; half-reactions add up; a metal dissolves in an acid if the cell energy falls; Gibbs energies add along a chain (Latimer); disproportionation | the molecule is drawn and no bond is a close call in electronegativity; a metal dissolves: the first couple is a metal and its ion, the second takes up hydrogen ions; steps make the whole couple; acid at standard concentrations, energy only | `periodic_trends`, `electrochemistry` | defined |
@@ -360,8 +361,14 @@ and proposes an order for filling the gaps:
   (multipoles). So are coupled clusters with unpaired electrons, coupled clusters past benzene
   (what is left out grows their bound by a factor of about 10^4, so only far molecules gain), and
   molecules with atoms heavier than oxygen. Heavy atoms would also need relativity.
-- **Many atoms that sway together.** The weak attraction is added up over pairs of atoms, and over
-  three. In a large molecule or a crystal all sway at once, and that is not worked out here.
+- **Many atoms that sway together.** `swaying_together` now keeps every swing at once for any number of
+  atoms that are one charge on a spring each, with a certain bound on the energy. Pairs and triples
+  are its first two orders, and are checked against it. Three argon atoms in a line pull 1.33 times what
+  the triple formula says, and in a triangle push 0.90 times as much. An atom before a needle of four
+  is pulled more than the pairs say, and before a square less, as Gatica and others find. Missing: a
+  published number to hold the many-body energy against (only signs were read); atoms of molecules, with the
+  sizes of `cloud_attraction`; crystals, which need a sum over a lattice and not a matrix; atoms that
+  touch, where the model has no overlap or exchange; a different frequency for each direction; light taking time to cross.
 - **Nuclear forces.** A flat well and the reach of the pion bind the deuteron and leave the singlet pair
   unbound, but the well was fitted, and its effective ranges are 2% and 15% off. Missing: the tensor force,
   so the quadrupole moment of the deuteron; the repulsion at short range; forces between three nucleons;
