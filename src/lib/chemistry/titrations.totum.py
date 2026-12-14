@@ -356,6 +356,36 @@ def _gap(a, b):
     return abs(a - b)
 
 
+def _printed(text):
+    """A number as it is printed in a docstring here: half a unit of its last digit either way."""
+    half = exact("0.5") / 10 ** len(text.partition(".")[2])
+    return Quantity(exact(text), error=half, measured=True)
+
+
+def _reads(value, text):
+    """The value is the number printed in `text`, to the error of its sources and the rounding.
+
+    The two together are what `agrees` is told to allow, so that a value with a wide error is held
+    to the digits, and is not turned away for being wide. Nothing else is allowed. It checks that
+    the numbers in the docstrings are those that the program works out: it is not a claim about
+    nature, and the claims are stated beside it.
+    """
+    printed = _printed(text)
+    return agrees(value, printed, within=value.error + printed.error)
+
+
+def _amphiprotic_ph(lower, upper, concentration):
+    """The pH of a salt whose ion can give and take a proton, from the two constants around it.
+
+    For H2PO4- they are K1 and K2, and for HPO4-- K2 and K3. The balance of the proton, with the
+    acid left as it is, gives [H+]^2 = K_lower (K_upper c + Kw) / (K_lower + c). The textbook rule,
+    the mean of the two pKa, leaves out the c in the sum below it (for K_lower / c) and the Kw
+    above it. `concentration` is in mol/L, as the constants are.
+    """
+    water = _acids.water_constant()
+    return -log(sqrt(lower * (upper * concentration + water) / (lower + concentration))) / log(10)
+
+
 @theorem
 def water_alone_is_neutral_by_every_balance_at_once():
     """With no acid at all, the charge balance gives the neutral pH of `acids`, 7.002.
@@ -454,10 +484,15 @@ def the_pH_leaps_by_over_three_units_at_the_equivalence_point_of_a_weak_acid():
 def phosphoric_acid_has_two_leaps_and_the_third_proton_is_never_seen():
     """Phosphoric acid steps at 25 and 50 mL, at pH 4.70 and 9.67, and has no step at 75 mL.
 
-    The pH at the first one is within 0.05 of the mean of pKa1 and pKa2, 4.673, as is the
-    textbook rule. At the second it is 9.67 and not the mean of pKa2 and pKa3, 9.787, as the
-    third proton's own constant is so small that water competes with it. A step of 0.5 mL either
-    side moves the pH by 1.6 and 1.8 units at the first two and by 0.02 at the third.
+    The pH at the first one is 4.70: the mean of pKa1 and pKa2 is 4.673, the textbook rule, which
+    leaves out the term K1 / c of the exact balance of the proton (c is 1/20 mol/L there), worth
+    half of log10(1 + K1 / c) = 0.029. At the second it is 9.67 and not the mean of pKa2 and pKa3,
+    9.787, as the third proton's own constant is so small that water competes with it: the rule
+    leaves out Kw / (K3 c), 0.7 of c there, which is worth minus 0.116. Both are held to the
+    exact balance, `_amphiprotic_ph`, to the errors of the constants (three standard
+    uncertainties each), and the rule is refused at the second by that. A step of 0.5 mL either
+    side moves the pH by 1.6 and 1.8 units at the first two and by 0.02 at the third; what counts
+    as a step is a choice, with no budget (see the checks).
     """
 
     def mean(a, b):
@@ -465,6 +500,13 @@ def phosphoric_acid_has_two_leaps_and_the_third_proton_is_never_seen():
 
     k1, k2, k3 = phosphoric_constants
     first = _curve(phosphoric_constants, "25")
+    second = _curve(phosphoric_constants, "50")
+
+    # 25 mL of 0.1 mol/L acid, with 25 and then 50 mL of 0.1 mol/L base in 50 and 75 mL.
+    at_first, at_second = (
+        _amphiprotic_ph(k1, k2, exact("1/20")),
+        _amphiprotic_ph(k2, k3, exact("1/30")),
+    )
 
     def leap(v):
         return _curve(phosphoric_constants, str(v + exact("0.5"))) - _curve(
@@ -472,8 +514,11 @@ def phosphoric_acid_has_two_leaps_and_the_third_proton_is_never_seen():
         )
 
     return (
-        _gap(first, mean(k1, k2)) < exact("0.05")
-        and _gap(_curve(phosphoric_constants, "50"), mean(k2, k3)) > exact("0.1")
+        agrees(first, at_first)
+        and agrees(second, at_second)
+        and not agrees(second, mean(k2, k3))
+        and first > mean(k1, k2)
+        and second < mean(k2, k3)
         and leap(25) > exact("1.5")
         and leap(50) > exact("1.5")
         and leap(75) < exact("0.05")
@@ -562,6 +607,21 @@ _CARBONATE_STANDARD = measured(
 )
 
 
+def _davies_error(charge):
+    """The factor that Davies' formula may be off by for an ion of this charge, as a bound.
+
+    The law `davies` holds sodium chloride, with ions of charge 1, to 3%. log10(gamma) goes as
+    the charge squared, so the same share of the exponent is off for an ion of charge z, which
+    makes the factor 1.03 to the power z^2, either way. For a charge of 2 that is 12.6%.
+    """
+    return Quantity.bounded(exact(1), pi.dimension, exact("103/100") ** (charge * charge) - 1)
+
+
+def _model_bound(ph):
+    """How far the pH may be off because of the activity coefficients, as a bound."""
+    return ph.error
+
+
 def _buffer_ph(constants, ions, activities):
     """The pH of two salts of an acid, 0.025 mol/kg each, with or without activity coefficients.
 
@@ -572,6 +632,8 @@ def _buffer_ph(constants, ions, activities):
     """
     strength = ionic_strength(ions)
     gammas = davies_ions(strength, len(constants)) if activities else None
+    if activities == "with its error":
+        gammas = {z: g * _davies_error(z) for z, g in gammas.items()}
     return ph_of(exact("0.05"), constants, exact("0.075"), 0, gammas), strength
 
 
@@ -585,8 +647,15 @@ def phosphate_and_carbonate_buffers_need_activity_coefficients_to_reach_their_ph
     each ion's activity coefficient by Davies, the pH is 6.876 and 10.003. The whole charge
     balance is solved, and water and the next proton enter it, though they matter by under 0.003.
     The two standards are table 2 of Buck et al. (IUPAC 2002), read in the paper, each with a
-    standard uncertainty of 0.003. The activity-free pH is more than 0.2 off, which is more than six
-    times the 0.03 that the Davies result is held to (it is 0.011 and 0.009 off).
+    standard uncertainty of 0.003, and so a bound of 0.009 (three times it, as the library bounds).
+
+    The budget is the standard's bound and the bound of Davies' formula: 3% on each activity
+    coefficient of a single charge (the range of the law `davies`), and the same share of the
+    exponent for a charge of 2, 12.6%. It was fixed from those, and not from the gaps. The
+    solver carries it, which makes the pH good to 0.11 either way, a wide budget. Davies' pH agrees
+    with the standard inside it. The activity-free pH is off by more than the two bounds added,
+    0.12, on both standards (by 0.33 and 0.31). In the first version the line was "more than 0.3"
+    and after that "more than 0.2", both moved after the gap was seen: the line is now the budget.
 
     This is not an independent test. Bates measured the pKa2 of phosphoric acid with cells that
     used these very buffers, and the conventional pH(S) differs from -log a(H+) by about
@@ -601,12 +670,19 @@ def phosphate_and_carbonate_buffers_need_activity_coefficients_to_reach_their_ph
     ions_c = [(z, quantity(m + " mol/kg")) for z, m in carbonate]
     free_c, _ = _buffer_ph(carbonic_constants, ions_c, False)
     held_c, _ = _buffer_ph(carbonic_constants, ions_c, True)
+    held_wide, _ = _buffer_ph(phosphoric_constants, ions, "with its error")
+    held_c_wide, _ = _buffer_ph(carbonic_constants, ions_c, "with its error")
     return (
         strength == quantity("0.1 mol/kg")
-        and _gap(held, _PHOSPHATE_STANDARD) < exact("0.03")
-        and _gap(free, _PHOSPHATE_STANDARD) > exact("0.2")
-        and _gap(held_c, _CARBONATE_STANDARD) < exact("0.03")
-        and _gap(free_c, _CARBONATE_STANDARD) > exact("0.2")
+        and agrees(held_wide, _PHOSPHATE_STANDARD)
+        and agrees(held_c_wide, _CARBONATE_STANDARD)
+        # Without activity coefficients the gap is over the whole budget: the standard's
+        # own bound, and the bound of Davies' formula, added.
+        and _gap(free, _PHOSPHATE_STANDARD) > _PHOSPHATE_STANDARD.error + _model_bound(held_wide)
+        and _gap(free_c, _CARBONATE_STANDARD)
+        > _CARBONATE_STANDARD.error + _model_bound(held_c_wide)
+        and _reads(_gap(held, _PHOSPHATE_STANDARD), "0.011")
+        and _reads(_gap(held_c, _CARBONATE_STANDARD), "0.009")
     )
 
 
@@ -631,10 +707,17 @@ def the_slope_of_the_laws_is_the_one_of_debye_and_hueckel():
     """The slope A, from the permittivity of water, is 0.5097 and not typed in.
 
     The books give 0.509, 0.5108 at 25 C for the older value of the permittivity. The bound
-    here, 0.0012, is the one that the measured permittivity of 78.41(3) leaves, and holds both.
+    here, 0.0012, is the one that the measured permittivity of 78.41(3) leaves, as the library
+    works it out (not as a number typed in here), and the two books' values are within it. The
+    slope goes as the permittivity to the power -3/2, so 0.09 on 78.41 (three standard
+    uncertainties) is 0.17%, and 0.00088 on 0.5097; the rest is the other constants in it.
     """
     slope = -log(_solutions.activity_coefficient(_MOLAL, 1, 1)) / log(10)
-    return abs(slope - exact("0.5097")) < exact("0.0013") and agrees(slope, exact("0.5091"))
+    return (
+        _reads(slope, "0.5097")
+        and agrees(slope, _printed("0.509"))
+        and agrees(slope, _printed("0.5108"))
+    )
 
 
 @theorem
@@ -675,9 +758,15 @@ def each_formula_holds_for_sodium_chloride_to_its_range_and_the_next_one_is_off(
         holds
         and not extended_debye_hueckel.applies(_NACL["0.2"], two_tenths, 1, 1)
         and not davies.applies(_NACL["0.5"], half, 1, 1)
-        and extended_gap > exact("0.04")
-        and davies_gaps[0] > exact("0.05")
-        and davies_gaps[1] > exact("0.15")
+        # Each gap is over what the law itself claims: 4% for the extended law and 3% for Davies'
+        # (the limits in the laws above, fixed from the range they claim and not from these gaps).
+        and extended_gap > exact("4/100")
+        and davies_gaps[0] > exact("3/100")
+        and davies_gaps[1] > exact("3/100")
+        # The gaps of the docstring, to its digits and the errors of the table.
+        and _reads(extended_gap, "0.052")
+        and _reads(davies_gaps[0], "0.077")
+        and _reads(davies_gaps[1], "0.20")
     )
 
 
