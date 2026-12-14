@@ -36,6 +36,8 @@ code.
 | `two_body_period` | `orbits` | Let two bodies pull on each other, step by step, and time them from closest to furthest. | 0.0001 | The eccentricity is at most 0.9, and the orbit is over 1000 times larger than pull / c^2. |
 | `vibration_period` | `oscillations` | Join two bodies by a spring, stretch it by a tenth, let go, and time a quarter swing. | 1e-05 | Always. |
 | `pendulum_period` | `oscillations` | Let go of the bob and follow it along its arc, step by step, until it hangs straight down. | 1e-05 | The pendulum swings to each side, by less than half a turn. |
+| `spring_energy_at_turn` | `rubbing` | Let go of a mass on a spring, pulled out by `reach` and held back by drag, and follow it step by step until its speed has changed sign `turns` times, and give the energy of the spring. | 1e-06 | The damping is above zero and below the critical value, and the mass turns back between one and ten times. |
+| `steady_amplitude` | `rubbing` | Push a mass on a spring from rest, step by step, and read how far it swings once the start has faded. | 1e-05 | The damping is from a tenth of sqrt(m k) up to the critical value, so that Q is from 1/2 to 10, and the push is from half to twice the natural frequency. |
 | `mass_of_trapped_energy` | `relativity` | Push a box with a pulse of light bouncing in it, and see how hard it resists. | 1e-06 | The box picks up less than a millionth of light speed while light crosses it. |
 | `level_around_nucleus` | `schrodinger` | Find the energy at which a wave around a nucleus fades away instead of growing. | 0.002 | The numbers are whole, with protons from 1 up and n > l >= 0. |
 | `chance_to_stay` | `time_evolution` | Follow one level that is linked to each of 81 others, by Schroedinger's equation. | 0.03 | At most two lifetimes, below pi / spacing, and over 20 / width; the width is 20 rates. |
@@ -188,6 +190,9 @@ checks that the library tries every law here both inside its range and outside i
 | `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
 | `energy_of_motion` | `mechanics` | The speed is below a tenth of the speed of light. |
 | `small_pendulum` | `oscillations` | The pendulum swings less than 0.1 radians, about 6 degrees, to each side. |
+| `static_friction` | `rubbing` | The surfaces do not slide on each other. |
+| `kinetic_friction` | `rubbing` | The surfaces slide on each other, at any speed above zero. |
+| `resonance_peak` | `rubbing` | The damping is above zero and below sqrt(2 m k), so that the swing is widest at a frequency above zero. |
 | `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
 | `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
