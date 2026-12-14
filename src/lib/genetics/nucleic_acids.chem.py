@@ -49,7 +49,7 @@ def _bases(strand):
 
 
 def formula_of(strand):
-    """The formula of a single strand of DNA, neutral: its nucleotides less a water for each bond."""
+    """The neutral formula of one strand of DNA: its nucleotides less a water for each bond."""
     letters = _bases(strand)
     counts = {}
     for element in _elements:
