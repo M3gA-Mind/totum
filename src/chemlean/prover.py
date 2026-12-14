@@ -639,11 +639,11 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
     return list(found.values())
 
 
-def _wave_angles_of(claims: Iterable["Claim"]) -> set[int]:
-    """Every name that makes up the angle of a wave in these claims."""
+def _wave_angles_of(formulas: Iterable[Unknown]) -> set[int]:
+    """Every name that makes up the angle of a wave in these formulas."""
     found: set[int] = set()
-    for claim in claims:
-        for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
+    for formula in formulas:
+        for name in _all_names_in(formula.top, *(key.base for key in formula.below)):
             angle = name.wave_angle
             if name.trig is not None and angle is not None:
                 found |= {
@@ -653,14 +653,16 @@ def _wave_angles_of(claims: Iterable["Claim"]) -> set[int]:
     return found
 
 
-def _refuse_wave_placement(by: Mapping[int, Unknown], claims: Iterable["Claim"], word: str) -> None:
-    """Refuse to replace an angle whose wave these claims use.
+def _refuse_wave_placement(
+    by: Mapping[int, Unknown], formulas: Iterable[Unknown], word: str
+) -> None:
+    """Refuse to replace an angle whose wave these formulas use.
 
     The checker reads a wave from the angle that it was written with, so a proof that changed the
     angle of a wave could not be written down and checked. Refusing it here keeps the prover and
     the checker about the same theorems.
     """
-    angles = _wave_angles_of(claims)
+    angles = _wave_angles_of(formulas)
     for number, value in by.items():
         name = _names[number]
         if number in angles and (value.below or value.top != {((number, 1),): Fraction(1)}):
@@ -2750,8 +2752,10 @@ def _lasts(
         *_now.given,
         *(claim for one in jumps for claim in one.when),
     ]
+    event_formulas = [claim.of for claim in event_claims]
+    event_formulas += [part for one in jumps for part in one.steps.values()]
     for one in jumps:
-        _refuse_wave_placement(one.steps, event_claims, "events")
+        _refuse_wave_placement(one.steps, event_formulas, "events")
     starts += [f"just before the event '{one}': '{claim}'" for one in jumps for claim in one.when]
     followed = [claim.of for claim in [*strict, *weak]]
     # What an event makes, and what holds just before it, is about one moment, as `throughout` is.
@@ -3864,6 +3868,34 @@ def _all_that_fit(
     return found
 
 
+def _formulas_in_shown(shown: Shown) -> list[Unknown]:
+    """Every formula that a shown statement says: claims, rates, counts, steps, and events."""
+    formulas = [
+        claim.of
+        for claim in (
+            *shown.given,
+            *shown.always,
+            *shown.start,
+            *shown.throughout,
+            *shown.goal,
+            *shown.each,
+            *shown.large,
+        )
+    ]
+    if shown.on is not None:
+        formulas.append(shown.on.of)
+    formulas += [*(shown.rates or {}).values(), *shown.limits.values()]
+    if shown.counts is not None:
+        formulas += shown.counts
+    if shown.steps is not None:
+        formulas += [*shown.steps.first.values(), *shown.steps.after.values()]
+    if shown.settling is not None:
+        formulas.append(shown.settling.bound)
+    for jump in shown.events:
+        formulas += [*jump.steps.values(), *(claim.of for claim in jump.when)]
+    return formulas
+
+
 def _check_placement(placed: Placed, shown: Shown) -> None:
     """Refuse to put a formula in for what is not a free number.
 
@@ -3871,40 +3903,18 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
     Neither is an angle whose wave the statement uses, as putting a number in for it would make a
     wave stand for one that it was not shown of.
     """
-    claims = [
-        *shown.given,
-        *shown.always,
-        *shown.start,
-        *shown.throughout,
-        *shown.goal,
-        *shown.each,
-        *shown.large,
-    ]
-    if shown.on is not None:
-        claims.append(shown.on)
+    formulas = _formulas_in_shown(shown)
     pending = list(shown.links)
     while pending:
         link = pending.pop()
-        other = link.shown
-        claims += [
-            *other.given,
-            *other.always,
-            *other.start,
-            *other.throughout,
-            *other.goal,
-            *other.each,
-            *other.large,
-            *link.always,
-            *link.goal,
-        ]
-        if other.on is not None:
-            claims.append(other.on)
-        pending += other.links
+        formulas += _formulas_in_shown(link.shown)
+        formulas += [*(claim.of for claim in (*link.always, *link.goal, *link.known))]
+        pending += link.shown.links
     for number in placed.by:
         name = _names[number]
         if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
             raise ChemError(f"cannot put a formula in for {name.text}: it is not a free number")
-    _refuse_wave_placement(placed.by, claims, "where")
+    _refuse_wave_placement(placed.by, formulas, "where")
 
 
 def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
@@ -4049,10 +4059,10 @@ def repeats(
     kept, true = _as_claims(keeps, "keeps"), _as_claims(each, "each")
     if not kept:
         raise ChemError("say what each step keeps, as in keeps=[x >= 0]")
-    wave_claims = [*kept, *true, *_now.given]
-    _refuse_wave_placement(after, wave_claims, "steps")
-    _refuse_wave_placement(first, wave_claims, "start")
-    if any(name.number in _wave_angles_of(wave_claims) for name in fresh):
+    wave_formulas = [claim.of for claim in (*kept, *true, *_now.given)]
+    _refuse_wave_placement(after, wave_formulas, "steps")
+    _refuse_wave_placement(first, wave_formulas, "start")
+    if any(name.number in _wave_angles_of(wave_formulas) for name in fresh):
         raise ChemError("a wave's angle cannot be another number at each step")
     for formula in (*first.values(), *(claim.of for claim in kept)):
         for name in fresh:
