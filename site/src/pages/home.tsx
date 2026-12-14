@@ -58,7 +58,7 @@ function DoExperiments() {
   const [shown, choose] = useState(names[0])
   return (
     <Part
-      title="Do the experiment again"
+      title="Famous experiments, done again"
       text={
         <div className="space-y-6">
           <ExperimentAbout name={shown} />
