@@ -608,30 +608,101 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
     return list(found.values())
 
 
+def _wave_angles_in_names(names: Iterable[_Name]) -> set[int]:
+    """Every name that makes up the angle of a wave among these names."""
+    found: set[int] = set()
+    for name in names:
+        angle = name.wave_angle
+        if name.trig is not None and angle is not None:
+            found |= {
+                one.number for one in _all_names_in(angle.top, *(key.base for key in angle.below))
+            }
+    return found
+
+
 def _wave_angles_of(formulas: Iterable[Unknown]) -> set[int]:
     """Every name that makes up the angle of a wave in these formulas."""
     found: set[int] = set()
     for formula in formulas:
-        for name in _all_names_in(formula.top, *(key.base for key in formula.below)):
-            angle = name.wave_angle
-            if name.trig is not None and angle is not None:
-                found |= {
-                    one.number
-                    for one in _all_names_in(angle.top, *(key.base for key in angle.below))
-                }
+        found |= _wave_angles_in_names(
+            _all_names_in(formula.top, *(key.base for key in formula.below))
+        )
+    return found
+
+
+def _wave_angles_in_terms(key: object) -> set[int]:
+    """Every name that makes up the angle of a wave in a polynomial's monomial."""
+    if not isinstance(key, tuple):
+        return set()
+    names = [
+        _names[one[0]]
+        for one in key
+        if isinstance(one, tuple) and len(one) == 2 and isinstance(one[0], int)
+    ]
+    return _wave_angles_in_names(names)
+
+
+def _wave_angles_in(*roots: object) -> set[int]:
+    """Every angle of a wave in these statements and proofs.
+
+    It follows the fields of each statement and proof, so a field added later is read without
+    another list to keep in step. A formula is read where it is made, and a proof through its
+    claim, what it is given, and the parts and facts of its polynomial proof.
+    """
+    found: set[int] = set()
+    seen: set[int] = set()
+    pending = list(roots)
+    while pending:
+        value = pending.pop()
+        if isinstance(value, Unknown):
+            found |= _wave_angles_of((value,))
+        elif isinstance(value, _Name):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            found |= _wave_angles_in_names((value,))
+            pending += [value.wave_angle, value.square, value.inverse, value.whole_turn_of]
+        elif isinstance(value, Claim):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            pending += [value.of, value.sides, value.shown_by, value.same_as]
+        elif isinstance(value, Use):
+            # The theorem it uses is checked where it is placed. What is written here is what
+            # this theorem puts in, and the proofs that it fits.
+            if id(value) not in seen:
+                seen.add(id(value))
+                pending += [value.by, value.needs, value.bounds]
+        elif isinstance(value, Kept):
+            if id(value) not in seen:
+                seen.add(id(value))
+                pending += list(value.needs)
+        elif is_dataclass(value) and not isinstance(value, type):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            pending += [getattr(value, one.name) for one in fields(value)]
+        elif isinstance(value, Mapping):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            for key, item in value.items():
+                found |= _wave_angles_in_terms(key)
+                pending.append(item)
+        elif isinstance(value, tuple | list | set | frozenset):
+            pending += list(value)
     return found
 
 
 def _refuse_wave_placement(
-    by: Mapping[int, Unknown], formulas: Iterable[Unknown], word: str
+    by: Mapping[int, Unknown], angles: Container[int], word: str
 ) -> None:
-    """Refuse to replace an angle whose wave these formulas use.
+    """Refuse to replace an angle whose wave these statements and proofs use.
 
     The checker reads a wave from the angle that it was written with, so a proof that changed the
     angle of a wave could not be written down and checked. Refusing it here keeps the prover and
     the checker about the same theorems.
     """
-    angles = _wave_angles_of(formulas)
     for number, value in by.items():
         name = _names[number]
         if number in angles and (value.below or value.top != {((number, 1),): Fraction(1)}):
