@@ -84,7 +84,7 @@ whichever drawing is used, as the same atoms stay around it.
 
 ## Hands
 
-An atom with a [hand](language.md#bonds) that has one neighbour replaced loses it, since the
+An atom with a [hand](language/chemistry.md#bonds) that has one neighbour replaced loses it, since the
 new one may come from either side. Name the atom in `flips` if the new neighbour comes from the side
 opposite to the old one, or in `keeps` if it takes the same place.
 

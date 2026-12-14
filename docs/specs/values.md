@@ -5,8 +5,8 @@ description: What kind of value each word of the language gives back, what it ho
 # Values
 
 Every word of [the language](language.md) gives back a value. This page says what kind each value is, what it
-holds, and what can be done with it. A program rarely writes the name of a kind. An error message does, and so
-does a test such as `isinstance(x, Quantity)`.
+holds, and what can be done with it. A program rarely writes the name of a kind. An error message does, and
+so does a test such as `isinstance(x, Quantity)`.
 
 ## The kinds
 
@@ -65,10 +65,10 @@ assert isinstance(turn(1 / 4), Algebraic) and turn(1 / 4).im == 1
 assert isinstance(phase(1), Amplitude) and isinstance(phase(1).re, Quantity)
 ```
 
-**Exact numbers** are Python's whole numbers and fractions. [A program divides exactly](command.md#python-in-a-program),
+Exact numbers are Python's whole numbers and fractions. [A program divides exactly](command.md#python-in-a-program),
 so `1 / 3` is a `Fraction`. All of Python's arithmetic works on them.
 
-**A `Quantity`** is a number of SI base units. What it holds is exact, even when the number is not: the bounds
+A `Quantity` is a number of SI base units. What it holds is exact, even when the number is not: the bounds
 are fractions.
 
 | Read | Gives |
@@ -82,20 +82,20 @@ are fractions.
 | `q.re`, `q.im`, `q.conjugate`, `q.probability` | itself, zero, itself, and its square, so that it can stand where an amplitude does |
 
 `+`, `-`, `*`, `/`, `**`, `abs`, and the comparisons work on quantities, and with exact numbers. [Error
-bounds](language.md#error-bounds) says when a comparison of inexact ones is an error.
+bounds](language/numbers.md#error-bounds) says when a comparison of inexact ones is an error.
 
-**An `Algebraic`** is what `turn` gives, and arithmetic on it stays exact. It has `.re`, `.im`, `.conjugate`,
+An `Algebraic` is what `turn` gives, and arithmetic on it stays exact. It has `.re`, `.im`, `.conjugate`,
 and `.probability`, which are exact too. `.is_real` says whether it has no imaginary part. `.fraction` is the
 number as a fraction, or `None` if it is not one. `.rounded()` is a `Quantity` or an `Amplitude` with a bound.
-[Exact amplitudes](language.md#exact-amplitudes) says what they are for.
+[Exact amplitudes](language/numbers.md#exact-amplitudes) says what they are for.
 
-**An `Amplitude`** has `.re` and `.im`, which are quantities, and `.conjugate` and `.probability`. It adds,
+An `Amplitude` has `.re` and `.im`, which are quantities, and `.conjugate` and `.probability`. It adds,
 subtracts, multiplies, and divides. It has no order, so `<` is an error.
 
-**An `Unknown`** is a formula. Arithmetic on it gives another formula, and nothing is worked out until a claim
+An `Unknown` is a formula. Arithmetic on it gives another formula, and nothing is worked out until a claim
 is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, and `change` take one and give one. It prints as it would
 be written: `x**2 + 1` prints as `1 + x^2`. `**` takes a whole number, another exact number, or a formula as
-the power, and [a power that is not whole](exp-log.md#a-power-that-is-not-a-whole-number) is a root, or e to a
+the power, and [a power that is not whole](exp-log/powers.md) is a root, or e to a
 log: `p ** y` prints as `exp(y log(p))`.
 
 ## Chemistry
@@ -194,9 +194,9 @@ A marked function is no longer a function. Each kind has `.name` and `.statement
 
 | Kind | Calling it | It also has |
 | --- | --- | --- |
-| `Theorem` | gives `True`, and only inside another theorem or an `assert`, which then rests on what it rests on | `.evidence`, which says [what it rests on](language.md#what-a-result-rests-on) |
+| `Theorem` | gives `True`, and only inside another theorem or an `assert`, which then rests on what it rests on | `.evidence`, which says [what it rests on](language/claims.md#what-a-result-rests-on) |
 | `Law` | tests a case, and gives `True` or `False`; outside its range it is an error | `.applies(case)`, which says whether a case is in its range |
-| `Reduction` | uses the formula; outside its range it is an error | `.raw(case)`, `.gap(case)`, `.within`, `.trials`, `.speedup`, as [Reductions](language.md#reductions) says |
+| `Reduction` | uses the formula; outside its range it is an error | `.raw(case)`, `.gap(case)`, `.within`, `.trials`, `.speedup`, as [Reductions](language/laws.md#reductions) says |
 | `Main` | is not called by a program: [the command](command.md) starts it | nothing more |
 
 `newton_kinetic(*fast)` is this error, and not `False`:
