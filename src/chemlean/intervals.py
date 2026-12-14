@@ -327,8 +327,19 @@ def taylor_bound(
     slopes = [poly]
     one = _formula(1)
     assert one is not None
-    for _ in range(order + 1):
-        slopes.append(slopes[-1].change({name.number: one}))
+    held = _now.given[:]
+    # The derivatives divide by what the formula does, at a runner between the ends: that is taken
+    # for true for the writing, as for each order below, and shown by the proof of each claim.
+    _now.given.append(Claim(runner - low, ">="))
+    _now.given.append(Claim(last - runner, ">="))
+    _now.given.extend(
+        made for one_ in using if callable(one_) and isinstance(made := one_(runner), Claim)
+    )
+    try:
+        for _ in range(order + 1):
+            slopes.append(slopes[-1].change({name.number: one}))
+    finally:
+        _now.given[:] = held
 
     def at_point(formula: Unknown, place: Unknown) -> Unknown:
         return _replaced(formula, {name.number: place})
