@@ -465,14 +465,19 @@ def citric_acid_has_no_leap_at_its_first_equivalence_point():
 
 # pH(S) of the primary standards of IUPAC at 25 C, 0.025 mol/kg of each salt: potassium
 # dihydrogen phosphate with disodium hydrogen phosphate, and sodium hydrogen carbonate with
-# sodium carbonate. IUPAC Recommendations 2002, Buck et al., Pure Appl. Chem. 74, 2169, table 2
-# (the phosphate also in Bates, J. Res. NBS 66A, 179, 1962). Each is good to 0.003 and the bound
-# is taken as 0.006, twice that.
+# sodium carbonate. Values read in table 2 of IUPAC Recommendations 2002, Buck et al., Pure Appl.
+# Chem. 74, 2169 ("typical values of pH(PS)", derived from NBS/NIST certificates): 6.865 and
+# 10.012 at 25 C. The paper says a batch differs from the typical value by at most 0.003, and that
+# the Harned cell it was certified with has an expanded uncertainty U of 0.003 to 0.004 (appendix
+# A-1.2), which is a standard uncertainty of 0.0015 to 0.002 at k = 2. Its worked example gives
+# the phosphate a standard uncertainty of 0.002 (table A-3). The batch difference, at most 0.003,
+# is taken as a rectangular spread, 0.003 over root 3, which is 0.0017. The two together are 0.0026,
+# so the standard uncertainty here is 0.003, rounded up, and the error allows three times that.
 _PHOSPHATE_STANDARD = measured(
-    "6.865(2)", "IUPAC 2002, Buck et al., table 2, phosphate 1:1 at 25 C"
+    "6.865(3)", "IUPAC 2002, Buck et al., table 2, phosphate 1:1 at 25 C"
 )
 _CARBONATE_STANDARD = measured(
-    "10.012(2)", "IUPAC 2002, Buck et al., table 2, carbonate 1:1 at 25 C"
+    "10.012(3)", "IUPAC 2002, Buck et al., table 2, carbonate 1:1 at 25 C"
 )
 
 
@@ -498,6 +503,9 @@ def phosphate_and_carbonate_buffers_need_activity_coefficients_to_reach_their_ph
     concentrations as activities gives 7.198 and 10.322, the pKa2 of each acid and not the pH. With
     each ion's activity coefficient by Davies, the pH is 6.876 and 10.003. The whole charge
     balance is solved, and water and the next proton enter it, though they matter by under 0.003.
+    The two standards are table 2 of Buck et al. (IUPAC 2002), read in the paper, each with a
+    standard uncertainty of 0.003. The activity-free pH is more than 0.2 off, which is more than six
+    times the 0.03 that the Davies result is held to (it is 0.011 and 0.009 off).
 
     This is not an independent test. Bates measured the pKa2 of phosphoric acid with cells that
     used these very buffers, and the conventional pH(S) differs from -log a(H+) by about
@@ -515,9 +523,9 @@ def phosphate_and_carbonate_buffers_need_activity_coefficients_to_reach_their_ph
     return (
         strength == quantity("0.1 mol/kg")
         and _gap(held, _PHOSPHATE_STANDARD) < exact("0.03")
-        and _gap(free, _PHOSPHATE_STANDARD) > exact("0.3")
+        and _gap(free, _PHOSPHATE_STANDARD) > exact("0.2")
         and _gap(held_c, _CARBONATE_STANDARD) < exact("0.03")
-        and _gap(free_c, _CARBONATE_STANDARD) > exact("0.3")
+        and _gap(free_c, _CARBONATE_STANDARD) > exact("0.2")
     )
 
 

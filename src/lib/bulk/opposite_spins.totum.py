@@ -39,11 +39,11 @@ _NEEL_MNO = (
     "Magnetic properties and spin structure of MnO single crystal and powder, arXiv:1702.03879"
 )
 _NEEL_MNF2 = (
-    "Pavizhakumari and Olsen, arXiv:2503.01283, table II (experimental column; "
-    "MnO 120 K there, 118 K in the paper above)"
+    "Tseng, Keller, Walters, Birgeneau and Keimer, arXiv:1607.07677 (neutron Bragg peak of MnF2: "
+    "T_N 67.3 K, the maximum slope, which varies by 0.07 K between runs)"
 )
 _BARRETT = "Barrett, Acta Crystallogr. 9, 671 (1956), cubic cell at 5 K"
-_SCHUMACHER = "Schumacher and Slichter, Phys. Rev. 101, 58 (1956), sodium at 79 K"
+_SCHUMACHER = "Schumacher and Vehse, J. Phys. Soc. Japan 17, suppl. B-I, 460 (1962), sodium at 77 K"
 
 # What a law leaves out, as a bound on its answer. For the Curie-Weiss law: the filled shells add a
 # diamagnetic part of about 1% (as in `magnetic_materials`).
@@ -417,13 +417,13 @@ def manganese_oxide_and_fluoride_have_a_larger_theta_than_their_neel_point():
     (0.07) times that measured for MnO and 1.14 (0.07) times for MnF2. The needed theta comes from
     one temperature, and 292 K is under 5 theta, out of the
     range of `curie_weiss_antiferromagnet`: it is the Weiss temperature of this point, which a fit
-    to warmer samples would put elsewhere. The Neel points are 118 K (arXiv:1702.03879) and 67 K
-    (arXiv:2503.01283, table II), measured by neutrons and magnetization.
+    to warmer samples would put elsewhere. The Neel points are 118 K (arXiv:1702.03879) and 67.3 K
+    (arXiv:1607.07677, read in full; MnF2 by neutron Bragg scattering), measured by neutrons.
     """
     mno = _table("4850(10)e-6", _CRC)
     mnf2 = _table("10700(100)e-6", _CRC)
     t_mno = measured("118(1) K", _NEEL_MNO)
-    t_mnf2 = measured("67(1) K", _NEEL_MNF2)
+    t_mnf2 = measured("67.3(1) K", _NEEL_MNF2)
     curie = _materials.curie_constant(_avogadro, 2, _MN_SPIN)
 
     # theta that fits one temperature, and what mean field would have given for
@@ -509,25 +509,25 @@ def free_electrons_in_sodium_and_potassium_fall_short_of_what_is_measured():
 
 
 @theorem
-def the_spin_of_the_electrons_of_sodium_is_near_one_and_a_half_times_the_free_value():
-    """Resonance of the electrons gives 0.95 (10) millionths for sodium, and Pauli 0.66: 1.4 times.
+def the_spin_of_the_electrons_of_sodium_is_over_one_and_a_half_times_the_free_value():
+    """Resonance of the electrons gives 1.12 (5) millionths for sodium, and Pauli 0.66: 1.7 times.
 
-    Schumacher and Slichter (1956), at 79 K, per volume in cgs, so times 4 pi in SI. The crystal is
-    that of 5 K (Barrett, 1956); at 79 K it is a few tenths of a percent larger, under the error of
-    the measurement. Their error, as the library bounds it (three times the printed one), is 30%,
-    so the number alone does not exclude the free value at its lower end: the claim is the size
-    of the ratio, and that the free gas is not above it. The 1956 paper itself says that its values
-    disagree substantially with the simple Pauli model. The electrons help each other to line up
-    (exchange), and the gas of `electron_gas` has that in its exchange term but not here.
+    Schumacher and Vehse (1961 conference, printed in J. Phys. Soc. Japan 17, suppl. B-I, 460,
+    1962), read in full: 1.12 (5) at 77 K and 1.13 (5) at 20 K, in cgs per volume, so times 4 pi in
+    SI. They remeasured the sodium of Schumacher and Slichter (Phys. Rev. 101, 58, 1956), whose
+    paper could not be read here (its abstract is behind a paywall), so its value is not used. The
+    crystal is that of 5 K (Barrett, 1956); at 77 K it is a few tenths of a percent larger, under
+    the error. The error, as the library bounds it (three times the printed one), is 13%, and the
+    ratio is 1.7 (0.24), so it is more than 1.2 and less than 2.2, and the free value is excluded.
+    The electrons help each other to line up (exchange), which the gas of `electron_gas` has in
+    its exchange term but not here.
     """
-    spin = measured("0.95(10)e-6", _SCHUMACHER) * _CGS
+    spin = measured("1.12(5)e-6", _SCHUMACHER) * _CGS
     cell = measured("4.225(1)e-10 m", _BARRETT)
     n = _solids.body_centred / cell**3
     free = pauli_susceptibility(n)
-    return (
-        pauli_paramagnetism(free, n, quantity("79 K"))
-        and exact("0.9") < spin / free < exact("2.0")
-        and spin.value > free.value
+    return pauli_paramagnetism(free, n, quantity("77 K")) and exact("1.2") < spin / free < exact(
+        "2.2"
     )
 
 
