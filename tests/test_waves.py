@@ -23,7 +23,7 @@ from chemlean import (
     whole_turn,
 )
 from chemlean.checker import check
-from chemlean.evidence import gather
+from chemlean.evidence import gather, rest_on
 from chemlean.prover import (
     Claim,
     Link,
@@ -130,6 +130,19 @@ def test_a_wave_is_recorded_as_resting_on_the_trig_circle() -> None:
     with gather("numeric") as evidence:
         assert agrees(sin(0), 0)
     assert not evidence.trig
+
+
+def test_a_reused_proof_keeps_resting_on_the_trig_circle() -> None:
+    u = angle("u")
+    with gather("proof") as first:
+        assert show(sin(u) ** 2 + cos(u) ** 2 == 1)
+    assert first.trig
+    with gather("reuse") as second:
+        rest_on(first)
+    assert second.trig
+    with gather("plain") as third:
+        rest_on(first.__class__())
+    assert not third.trig
 
 
 def test_an_integer_and_a_whole_turn_refuse_what_is_not_one() -> None:
