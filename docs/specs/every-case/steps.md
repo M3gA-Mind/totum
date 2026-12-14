@@ -4,6 +4,9 @@ description: Show a claim for any number of steps by induction with repeats, als
 
 # Any number of steps
 
+This page is part of [proofs for every case](../every-case.md). Read it when you want to show that something holds after one step, two steps, or any number of steps, by
+induction.
+
 A sum can have any number of terms. `repeats` says what one more step does, and what stays true:
 
 ```python totum
@@ -27,6 +30,8 @@ def a_sum_is_at_most_the_sum_of_the_sizes():
 It shows each claim in `keeps` at the start. Then it takes all of them as given, for numbers that nobody has
 chosen, and shows each for what one step makes of those numbers. So they hold after one step, after two, and so
 on. This is proof by induction. All the steps in the list happen at once.
+
+## What the words mean
 
 - `new` names what is another number at each step, such as the next term. Anything else is the same all along.
 - `each` holds what is true of those at every step. It is assumed, and not shown. It may speak of what
@@ -87,6 +92,8 @@ def the_way_never_goes_past_the_sum():
 Without `using`, the last is refused: `way <= sum` alone does not say that `h` is not below zero, and a step from
 `h = 5`, `way = 1/1000` would break it. [`bounces_add_up.totum.py`](../../../examples/bounces_add_up.totum.py) is this
 program. What an earlier induction keeps is given at the start, before each step, and after it.
+
+## What an earlier induction has to be
 
 - Each unknown that changes there has to change here, from the same start by the same step. What is fixed there
   has to be fixed here. Its `new` may be anything here. Each mismatch is refused with the unknown that does not fit.

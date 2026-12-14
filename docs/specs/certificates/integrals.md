@@ -4,7 +4,8 @@ description: How the checker reads definite integrals in a proof file, including
 
 # Integrals in a proof file
 
-This is part of [the proof file](../certificates.md). The words that make integrals are in
+This page is part of [the proof file](../certificates.md). Read it if you check proofs that use an integral.
+The words that make integrals are in
 [definite integrals](../integrals.md) and [ADR 60](../../adr/0060-integrals-of-e-logs-division-and-roots.md).
 
 ## A definite integral

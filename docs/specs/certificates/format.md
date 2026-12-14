@@ -4,8 +4,10 @@ description: What a proof file holds, from the atoms that make formulas to the s
 
 # The formulas and steps of a proof file
 
-This page lists what a proof file can hold. [Integrals](integrals.md), [functions, increases, and boxes](functions.md),
-and [the rules](rules.md) have pages of their own.
+This page is part of [the proof file](../certificates.md). Read it if you write a program that checks a proof file,
+or if you want to know what one holds. It lists the atoms that make formulas, the steps of a proof, and how whole
+numbers are treated. [Integrals](integrals.md), [functions, increases, and boxes](functions.md), and
+[the rules](rules.md) have pages of their own.
 
 ## Formulas
 

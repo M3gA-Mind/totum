@@ -86,25 +86,25 @@ larger e" uses two. Where a claim does not have all of them, the prover makes th
 
 ## What it does not do
 
-- **It does not put `exp(u)` or `log(u)` in for another name.** These are refused: a theorem with an `exp` in
+- It does not put `exp(u)` or `log(u)` in for another name. These are refused: a theorem with an `exp` in
   it used with other formulas for its unknowns, an event whose step has one, and `repeats` or `for_each_n`
   with one in them. The checker refuses an `exp` or `log` atom that `use` would put in.
-- **It does not follow them in tubes.** `reaches` has tubes for roots and one over something. An `exp` or a
+- It does not follow them in tubes. `reaches` has tubes for roots and one over something. An `exp` or a
   `log` in it is refused.
-- **It makes e to the opposite power only for a sum of logs.** `exp(x) * (1 - x) <= 1` for `x < 1` needs
+- It makes e to the opposite power only for a sum of logs. `exp(x) * (1 - x) <= 1` for `x < 1` needs
   `exp(-x) >= 1 - x`, and `show` finds it only with `exp(-x)` in the claim. It does not find
   `log(x) >= 1 - 1 / x` either.
-- **`show` knows no more of e than the facts above.** `exp(x) >= 1 + x + x ** 2 / 2` for `x >= 0` is true, and so
+- `show` knows no more of e than the facts above. `exp(x) >= 1 + x + x ** 2 / 2` for `x >= 0` is true, and so
   is `(exp(x) + exp(y)) / 2 >= exp((x + y) / 2)`. `show` finds neither alone. Each is shown by
   [the mean value step](exp-log/rates.md#bounds-from-the-rate), where you write the formula whose rate gives it.
-- **The names are few.** At most 12 are made for one search, and a goal with more than 6 logs on its two sides,
+- The names are few. At most 12 are made for one search, and a goal with more than 6 logs on its two sides,
   counted with their numbers, gets no sides. An order of two powers is found only if a sum of known facts,
   each times a product of names, shows it, and only if a case that meets what is given is found in 400 tries.
-- **A claim that is not shown takes a little longer to give up.** The four claims above took 0.9, 3.2, 30.3
+- A claim that is not shown takes a little longer to give up. The four claims above took 0.9, 3.2, 30.3
   and over 40 seconds before the names were made, and take 0.9, 4.0, 33.4 and over 40 with them.
-- **It is not a bound on the error of the number.** `exp(1)` as a number keeps its [guaranteed bound](language/numbers.md#error-bounds).
+- It is not a bound on the error of the number. `exp(1)` as a number keeps its [guaranteed bound](language/numbers.md#error-bounds).
   An `exp` of an unknown has no number until the unknown has one.
-- **`log` of a number is still for a positive number,** and still has digits and a bound. `log(0)` is an
+- `log` of a number is still for a positive number, and still has digits and a bound. `log(0)` is an
   error, as before. The log of a number with no digits is [`exact_log`](exp-log/exact-log.md).
 
 ## How it is checked

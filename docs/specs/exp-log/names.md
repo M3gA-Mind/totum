@@ -4,6 +4,9 @@ description: How the prover makes the names that the laws of e and log need, so 
 
 # Names that the claim does not have
 
+This page is part of [e to a power and the log of an unknown](../exp-log.md). Read it when a fact about e or a log is true but the
+prover does not find it, or when you want to know why a proof has atoms that the claim does not.
+
 A law of e and log relates several names, and a claim may mention only one of them. The prover makes the
 others. This page says which, and gives the laws that need none by hand. The facts themselves are in the
 [table on the parent page](../exp-log.md#what-it-knows).
@@ -34,6 +37,8 @@ def the_log_of_a_product_is_the_sum_of_the_logs():
 ```
 
 All three pass. None was shown before [ADR 55](../../adr/0055-names-that-the-laws-of-e-and-log-need.md).
+
+## Which names are made
 
 `exp(-k * t) <= 1` has one name, and the law that a larger power gives a larger e needs two. So when a search
 finds nothing for a goal with e or a log in it, the prover makes a few names and looks once more:
