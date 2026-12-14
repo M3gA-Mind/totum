@@ -22,7 +22,7 @@ from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import comb, isqrt
 from types import CodeType, FrameType
-from typing import Protocol
+from typing import Protocol, cast
 
 from chemlean.errors import ChemError
 from chemlean.evidence import Evidence, Limit, assume, keep_shown, note, settle, use_theorem
