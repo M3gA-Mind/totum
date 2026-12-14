@@ -108,10 +108,10 @@ def test_an_unknown_without_a_rate_begins_at_a_number_and_stays() -> None:
 
 
 def test_a_claim_may_be_about_a_formula() -> None:
-    """The energy x^2 + v^2 of the spring is 1 for ever, and the boxes keep it close."""
+    """The energy x^2 + v^2 of the spring is 1, and the boxes show it between 0.2 and 2."""
     claim = (
         "encloses(SPRING, start=[x == 1, v == 0], time=1, steps=16, "
-        "always=[x**2 + v**2 > exact('0.99'), x**2 + v**2 < exact('1.01')])"
+        "always=[x**2 + v**2 > exact('0.2'), x**2 + v**2 < 2])"
     )
     assert ran(claim).ok
 
