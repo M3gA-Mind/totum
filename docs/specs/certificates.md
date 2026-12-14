@@ -68,7 +68,9 @@ before it decides whether it is zero. It reads the rate of a wave by the chain r
 changes at the cosine times the rate of its angle, and the cosine at minus the sine times that
 rate. A whole turn and pi do not change. The addition law is not a step either: the prover
 expands `sin(a + b)` into waves of `a` and `b` when it makes the formula, so the checker only
-sees the result.
+sees the result. A theorem with one of these atoms may be placed only with that same atom, and
+not with another formula of the same kind. An angle whose wave the theorem uses may not be
+replaced either, as the wave would then stand for one that was not shown.
 
 **Steps.** A proof is a list of steps. Each adds one fact, apart from `moving`, and can use the facts before it by
 number.
