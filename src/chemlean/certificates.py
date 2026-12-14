@@ -148,7 +148,7 @@ class Atom:
     """For an integral of `factor * |wave|`: "sin" or "cos". Empty for an ordinary integral."""
     factor: Polynomial = field(default_factory=dict)
     opaque: bool = False
-    """A window: an integral with no antiderivative, and so no value. Only `window` gives it facts."""
+    """A window: an integral with no antiderivative, so no value. Only `window` gives it facts."""
 
 
 def _read_atoms(data: Json) -> list[Atom]:
@@ -361,7 +361,7 @@ def _pi_units(atoms: Sequence[Atom], end: Polynomial) -> Fraction | None:
 
 
 def _quarter_wave(kind: str, quarter: int) -> int:
-    """The sine or cosine at `quarter` quarter turns of pi: a quarter of pi is 0, 1, 0, -1 around."""
+    """The sine or cosine at `quarter` halves of pi: 0, 1, 0, -1 around for the sine."""
     return (0, 1, 0, -1)[quarter % 4] if kind == "sin" else (1, 0, -1, 0)[quarter % 4]
 
 
@@ -585,6 +585,14 @@ def _read_abs_integral(
     )
 
 
+def _window_parts(one: Atom) -> list[int]:
+    """What a window is made of: its ends and its fixed coefficients, as it has no value."""
+    found = [
+        atom for end in (*one.at_from.values(), *one.at_to.values()) for atom in _atoms_in(end)
+    ]
+    return found + [atom for atom in _atoms_in(one.factor) if atom != one.by]
+
+
 def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
     """Every unknown in some formulas, also in a root, below a line, or in an integral's value."""
     found, waiting = set(), [atom for one in formulas for atom in _atoms_in(one)]
@@ -595,6 +603,8 @@ def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
             if atoms[atom].kind == "integral":
                 # Only the value is a formula in the state; the rest is how it was checked.
                 waiting += _atoms_in(atoms[atom].value)
+                if atoms[atom].opaque:
+                    waiting += _window_parts(atoms[atom])
             else:
                 waiting += _atoms_in(atoms[atom].of)
     return {atom for atom in found if atoms[atom].kind == "unknown"}
@@ -613,9 +623,13 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     a = _settle_waves(atoms, a)
     while a:
         last = max(_atoms_in(a), default=None)
-        if last is None or atoms[last].kind in _OPAQUE:
+        if last is None or atoms[last].kind in _OPAQUE or atoms[last].opaque:
             # All that are left are unknowns, as each other atom comes after one that it is made of.
-            others = [atom for atom in _atoms_in(a) if atoms[atom].kind not in _OPAQUE]
+            others = [
+                atom
+                for atom in _atoms_in(a)
+                if atoms[atom].kind not in _OPAQUE and not atoms[atom].opaque
+            ]
             if not others:
                 return False
             last = max(others)
@@ -770,6 +784,11 @@ def _change(
                 needed.add(partner)
         elif one.kind == "unknown":
             rate = rates.get(atom, {})
+        elif one.kind == "integral" and one.opaque:
+            # A window has no value to differentiate, so none of its ends may move.
+            for end in (*one.at_from.values(), *one.at_to.values()):
+                _ask(not _change(atoms, end, rates, needed), "a window cannot move with its ends")
+            rate = {}
         elif one.kind == "integral":
             # Its value may still depend on names that move in this motion.
             rate = _change(atoms, one.value, rates, needed)
@@ -887,7 +906,9 @@ class Run:
         for atom in atoms - self.exist:
             self.exist.add(atom)
             one = self.atoms[atom]
-            if one.kind == "integral":
+            if one.kind == "integral" and one.opaque:
+                self._let_exist(set(_window_parts(one)))
+            elif one.kind == "integral":
                 # What it is in the state is its value, not how that value was checked.
                 self._let_exist(_atoms_in(one.value))
             else:
@@ -1009,10 +1030,50 @@ class Run:
         """
         _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
         one = self.atoms[atom]
-        _ask(one.kind == "integral", "only a definite integral has this step")
+        _ask(one.kind == "integral" and not one.opaque, "only a definite integral has this step")
         _ask(_atoms_in(one.value) <= self.exist, "the value of an integral may have no value")
         self.exist.add(atom)
         self.facts.append(("==", _add(_atom(atom), one.value, -1)))
+
+    def _window(self, inner: Json, outer: Json, *orders: Json) -> None:
+        """An integral of what is not below zero over a window inside another is not the larger.
+
+        The two are integrals of the same integrand, which is a factor that is not below zero for any
+        angle, times the sign-split wave. With the ends c, a, b, d of the outer start, inner start,
+        inner end, and outer end, each order c <= a, a <= b, and b <= d is a fact shown before, and
+        the difference of the integrals is then the integral over [c, a] and over [b, d], each of
+        which is not below zero. An integral that is turned round has the other sign, so the orders
+        are needed. Both integrals have a value, as the integrand has one everywhere and the ends do.
+        """
+        _ask(len(orders) == 3, "the window rule needs three orders")
+        for atom in (inner, outer):
+            _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        small, big = self.atoms[inner], self.atoms[outer]
+        _ask(small.kind == "integral" and big.kind == "integral", "a window is an integral")
+        _ask(small.wave != "" and small.wave == big.wave, "the integrals are of different waves")
+        _ask(small.by == big.by and small.of == big.of, "the integrals are of different integrands")
+        _ask(small.factor == big.factor, "the integrals have different factors")
+        _ask(
+            _nonnegative_factor(self.atoms, small.factor),
+            "the integrand of a window may be below zero",
+        )
+        assert small.by is not None
+        (a,), (b,) = small.at_from.values(), small.at_to.values()
+        (c,), (d,) = big.at_from.values(), big.at_to.values()
+        for order, (high, low) in zip(orders, ((a, c), (b, a), (d, b)), strict=True):
+            kind, shown = self.fact(order)
+            _ask(kind in (">", ">=", "=="), "an order has to be at least zero")
+            _ask(self.same(shown, _add(high, low, -1)), "that is not the order of these ends")
+        for atom in (inner, outer):
+            _ask(
+                _atoms_in(self.atoms[atom].value) <= self.exist
+                and set(_window_parts(self.atoms[atom])) <= self.exist
+                if self.atoms[atom].opaque
+                else _atoms_in(self.atoms[atom].value) <= self.exist,
+                "an integral here has an end that may have no value",
+            )
+        self.exist |= {inner, outer}
+        self.facts.append((">=", _add(_atom(outer), _atom(inner), -1)))
 
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
         """What another statement about numbers says, for other formulas."""
@@ -1140,7 +1201,7 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
 
 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
-_STEPS |= {"square", "integral", "use", "kept"}
+_STEPS |= {"square", "integral", "use", "kept", "window"}
 
 _FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
 _KIND_WORDS = {
@@ -1175,6 +1236,7 @@ def _atom_key(atoms: Sequence[Atom], atom: int) -> str:
             parts.append(
                 repr(sorted((_atom_key(atoms, n), _formula_key(atoms, f)) for n, f in ends.items()))
             )
+        parts += [one.wave, _formula_key(atoms, one.factor), repr(one.opaque)]
         return repr((one.kind, *parts))
     return repr((one.kind, _formula_key(atoms, one.of)))
 
