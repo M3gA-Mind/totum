@@ -311,12 +311,12 @@ class _Pair:
         and b and a of a shell with itself do. So `unique` lists each charge once, with where it
         stands among the charges that are used, or None. In each sum of slopes, the weights of
         such charges add up, and one that adds up to 0 is dropped. A charge whose weights all
-        drop, which happens when its Gaussians are far apart, is used by none of them. The sums
-        are of whole numbers, which no order and no grouping changes.
+        drop is used by none of them: its two Gaussians are so far apart, or so sharp, that every
+        weight rounds to 0. The sums are of whole numbers, which no order and no grouping changes.
 
         Two functions whose sums are then the same, such as x y and y x of a shell with itself,
         give the same integrals: `distinct` holds each sum once, and `which` the one of each
-        function. Each sum is a list of (charge among those used, slope, weight).
+        function. Each sum is a tuple of (charge among those used, slope, weight).
         """
         known, numbers = {}, []
         for p, middle in self.charges:
