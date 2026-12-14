@@ -92,7 +92,7 @@ area = integral({source}, [(t, 1)], by=t, start=0, end={end})
 
 @theorem
 def it():
-    return show(area == area)
+    return show(area == {expected})
 """
     )
     assert not certificates.check(data).problems
