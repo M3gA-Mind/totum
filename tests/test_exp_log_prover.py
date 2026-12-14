@@ -7,6 +7,8 @@ what is not shown above zero is not made, and a proof that is changed is refused
 """
 
 import json
+import math
+import random
 from collections.abc import Iterator
 from textwrap import dedent
 from typing import Any
@@ -93,6 +95,44 @@ def accepted(body: str) -> dict[str, Any]:
 )
 def test_proves_what_follows_from_what_is_known_of_e_and_log(claim: str) -> None:
     accepted(f"@theorem\ndef it():\n    {claim}\n")
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "return show(exp(x) * exp(-x) == 1)",
+        "return show(exp(x - y) * exp(y - x) == 1)",
+        "return show(exp(x) * exp(-x) >= 1)",
+        "return show(exp(-x) == 1 / exp(x))",
+        "return show(2 * exp(x) * exp(-x) + x**2 >= 2)",
+        "with given(p > 0):\n        return show(exp(1 / p) * exp(-1 / p) == 1)",
+        "with given(x >= 0):\n        return show(exp(-x) * (1 + x) <= exp(x) * exp(-x))",
+        "with given(x >= 0):\n        return show(exp(-x) <= exp(x) * exp(-x))",
+        "with given(exp(x) > 2):\n        return show(exp(-x) < 1 / 2)",
+        "return show(exp(x) ** 2 * exp(-x) ** 2 == 1)",
+        "return show(((exp(x) + exp(-x)) / 2) ** 2 - ((exp(x) - exp(-x)) / 2) ** 2 == 1)",
+    ],
+)
+def test_e_to_a_power_times_e_to_the_opposite_power_is_one(claim: str) -> None:
+    """The two powers add up to 0, and e to that is 1. Neither claim names e to the power 0, so
+    the prover names it, and the second checker takes the two steps with it."""
+    accepted(f"@theorem\ndef it():\n    {claim}\n")
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "exp(x) * exp(-x) == 2",
+        "exp(x) * exp(-x) > 1",
+        "exp(x) * exp(-y) == 1",
+        "exp(x) * exp(x) == 1",
+        "exp(x) + exp(-x) == 1",
+    ],
+)
+def test_refuses_what_is_false_of_e_to_opposite_powers(claim: str) -> None:
+    x, y = unknown("x"), unknown("y")
+    with pytest.raises(ChemError, match="does not hold in every case"):
+        show(eval(claim, {"exp": exp, "x": x, "y": y}))
 
 
 @pytest.mark.parametrize(
@@ -285,3 +325,78 @@ def test_the_checker_refuses_a_log_that_is_given_no_value() -> None:
     statement = the_log_statement(data)
     statement["proofs"][0] = [step for step in statement["proofs"][0] if step[0] != "exists"]
     assert certificates.check(data).problems
+
+
+OPPOSITE = "@theorem\ndef it():\n    return show(exp(x) * exp(-x) == 1)\n"
+
+
+def test_the_written_proof_of_opposite_powers_names_e_to_the_power_zero() -> None:
+    """The file has an atom for e to the power 0, which the claim does not have, and the two steps
+    of the checker that use it: that it is the product, and that it is 1."""
+    data = accepted(OPPOSITE)
+    [statement] = data["statements"]
+    assert {"exp": []} in statement["atoms"]
+    zero = statement["atoms"].index({"exp": []})
+    steps = [step for proof in statement["proofs"] for step in proof]
+    assert ["exp_zero", zero] in steps
+    # The law of sums is used once for each side of the equality, and both times for e^0.
+    assert {step[1] for step in steps if step[0] == "exp_add"} == {zero}
+
+
+def test_the_checker_refuses_opposite_powers_that_do_not_add_up_to_zero() -> None:
+    """With e^(-x) changed to e^(-2 x), the two powers add up to -x, and not to 0."""
+    data = accepted(OPPOSITE)
+    [statement] = data["statements"]
+    [atom] = [one for one in statement["atoms"] if one.get("exp") == [["-1", [[0, 1]]]]]
+    atom["exp"] = [["-2", [[0, 1]]]]
+    problems = certificates.check(data).problems
+    assert problems
+    assert "the powers do not add up" in problems[0]
+
+
+def test_the_checker_refuses_e_to_another_power_in_place_of_e_to_zero() -> None:
+    """With the helper changed to e^x, it is not 1."""
+    data = accepted(OPPOSITE)
+    [statement] = data["statements"]
+    zero = statement["atoms"].index({"exp": []})
+    statement["atoms"][zero] = {"exp": [["1", [[0, 1]]]]}
+    assert certificates.check(data).problems
+
+
+def test_random_opposite_powers_are_shown_and_random_others_are_refused() -> None:
+    """Forty powers, each a random formula in `x` and `y`. e to it times e to its opposite is 1,
+    and the checker agrees. With something more in the second power, it is not 1."""
+    draw = random.Random(36)
+    shown = refused = 0
+    for _ in range(40):
+        a, b, c = (draw.randint(-3, 3) for _ in range(3))
+        if not (a or b or c):
+            continue  # e to the power 0 is the number 1, and there is nothing to show.
+        power = f"({a} * x + {b} * y + {c} * x * y) / 2"
+        more = draw.choice(["0", "0", "1", "-1 / 2", "x", "y * y"])
+        program = (
+            f"@theorem\ndef it():\n    return show(exp({power}) * exp(-{power} + {more}) == 1)\n"
+        )
+        if more == "0":
+            accepted(program)
+            shown += 1
+        else:
+            # The product is e to what was added, which is not 1 where `x` and `y` are 1.
+            assert not math.isclose(math.exp(eval(more, {"x": 1.0, "y": 1.0})), 1.0)
+            result = check(dedent(HEAD) + program, "proofs.chem.py")
+            assert not result.ok
+            assert "does not hold in every case: it fails for" in str(result.problems)
+            refused += 1
+    assert shown > 10
+    assert refused > 10
+
+
+def test_a_bound_that_needs_e_to_the_opposite_power_is_still_left_open() -> None:
+    """The prover makes e to the power 0, e to a sum, and e to a log, but not e to the opposite
+    power. So `exp(x) * (1 - x) <= 1` for `x < 1` is left open, as it needs `exp(-x) >= 1 - x`.
+    With `exp(-x)` in the claim, it is shown."""
+    x = unknown("x")
+    with given(x < 1):
+        with pytest.raises(ChemError, match="It may still be true"):
+            show(exp(x) * (1 - x) <= 1)
+        assert show(exp(x) * (1 - x) <= exp(x) * exp(-x))

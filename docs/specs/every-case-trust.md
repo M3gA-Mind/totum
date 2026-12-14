@@ -73,8 +73,8 @@ the number is, and is not listed, but for a number that is new at each step.
 ## Limits
 
 - It knows sums, products, quotients, whole powers, roots, and sizes. It has the exact waves of a symbolic angle (see
-  [ADR 34](../adr/0034-exact-waves-at-a-symbolic-angle.md)), but no exponentials or
-  logarithms of an unknown, but for the growth `E' = K E` that [`gronwall`](growth.md) makes. Its only limits are those of `settles`, of what goes one way. It cannot show that a
+  [ADR 34](../adr/0034-exact-waves-at-a-symbolic-angle.md)), and [e to a power and the log](exp-log.md) of an
+  unknown, with the laws that the page lists and no others. Its only limits are those of `settles`, of what goes one way. It cannot show that a
   swing which dies down settles, nor which number something settles at, nor that a row of paths has a path as its
   limit. [ADR 25](../adr/0025-prove-that-something-settles.md) says what each of these would take.
   Sums of any length have a bound, but no value: [`geometric_sum` and `power_series_tail`](series.md) show
@@ -91,7 +91,8 @@ the number is, and is not listed, but for a number that is new at each step.
 - An [`abs_wave_integral`](integrals.md#the-size-of-a-wave-abs_wave_integral) has a value only between half
   multiples of `pi_angle`, or for an antiderivative zero where the wave is. A window has no value, and is
   bounded only through the three orders of its ends, given as facts.
-- The mean value theorem and Taylor bounds are for polynomials, as an inequality, with no strict form. See [intervals](intervals.md).
+- The mean value theorem and Taylor bounds are for polynomials, waves, roots, and quotients, as an inequality, with
+  no strict form. See [intervals](intervals.md).
 - Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
 - The search stops at products of two given things, and at squares that completing the square finds.
 - `joined` takes theorems about one motion, or about numbers. It does not take what `repeats` showed, so joining a

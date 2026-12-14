@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "totum"
 version = "0.3.0"
-description = "A simple, agent-friendly programming language to understand our world, specialized for chemistry, physics, and quantum mechanics"
+description = "A simple programming language to understand our entire world, with the laws of nature built in"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "GPL-3.0-only"

@@ -260,7 +260,7 @@ def test_the_prover_refuses_missing_wrong_or_moving_ends() -> None:
 
 def test_the_prover_refuses_waves_of_another_angle_and_odd_wave_ends() -> None:
     t, a = angle("t"), angle("a")
-    for wave in (sin(2 * t), sin(a), sin(sin(t)), sin(t + a)):
+    for wave in (sin(t / 2), sin(a), sin(sin(t)), sin(t + a)):
         with pytest.raises(ChemError, match="polynomials in unknowns, sin"):
             by_parts(t, wave, [(t, 1)], by=t, start=0, end=1)
     with pytest.raises(ChemError, match="fixed angle"):

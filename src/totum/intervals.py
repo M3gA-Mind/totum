@@ -58,16 +58,20 @@ class Increase(Proof):
 
 
 def _is_smooth(formula: Unknown) -> bool:
-    """Whether a formula is made of unknowns, the exact pi, waves, roots, and division, only.
+    """Whether a formula is made of unknowns, the exact pi, waves, roots, division, e to a power,
+    and logs, only.
 
-    These are the atoms that `increases` in the second checker has a rate for. Where a root or a
-    denominator is, the proof of the rate has to show that it has a value inside the interval.
+    These are the atoms that `increases` in the second checker has a rate for. Where a root, a
+    denominator or a log is, the proof of the rate has to show that it has a value inside the
+    interval. What e to a power and a log are of is looked into, as `_all_names_in` does.
     """
     return all(
         _is_ordinary_name(name)
         or name.pi_symbol
         or name.trig is not None
         or name.square is not None
+        or name.exp is not None
+        or name.log is not None
         for name in _all_names_in(formula.top, *(key.base for key in formula.below))
     )
 
@@ -112,6 +116,20 @@ def _end(value: object, runner: Unknown, word: str) -> Unknown:
     return formula
 
 
+_NOT_SMOOTH = (
+    "the {} has to be made of unknowns, pi, waves, roots, division, e to a power, and logs"
+)
+
+
+def _at_end(formula: Unknown, runner: int, end: Unknown) -> Unknown:
+    """A formula where the unknown that runs is at an end of the interval, or at another point.
+
+    e to a power and a log are made again there, as the second checker makes them. A log needs
+    what it is the log of to be shown above zero at that point, from what is given here.
+    """
+    return _replaced(formula, {runner: end}, True)
+
+
 class Increasing(Claim):
     """The claim `F(end) - F(start) >= 0`, whose proof is that `F` does not fall between."""
 
@@ -128,16 +146,15 @@ class Increasing(Claim):
         """Say what is shown: `poly` at `end`, less `poly` at `start`, is not below zero."""
         name = _alone(runner)
         assert name is not None
-        if (poly.below or any(n.trig is not None for n in _all_names_in(poly.top))) and any(
-            len(e.top) > 1 for e in (start, end)
-        ):
-            # The second checker rebuilds a wave, root or inverse at an end from the table of atoms
-            # only. It has no addition law, so a sum at an end is refused here, as there (ADR 50).
+        if poly.below and any(len(e.top) > 1 for e in (start, end)):
+            # The second checker rebuilds one over something at an end as the atom of the same
+            # formula there, from the table of atoms only, so a sum at an end is refused here, as
+            # there (ADR 50). A wave it makes by the laws of waves (ADR 57).
             raise ChemError(
-                "an end of an interval, for a formula with waves, roots or division, has to be "
-                "one term, as the second checker has no addition law for the angle there"
+                "an end of an interval, for a formula that divides, has to be one term, as the "
+                "second checker finds what is rebuilt there only as it is written"
             )
-        gap = _replaced(poly, {name.number: end}) - _replaced(poly, {name.number: start})
+        gap = _at_end(poly, name.number, end) - _at_end(poly, name.number, start)
         super().__init__(gap, ">=")
         self.poly, self.runner, self.start, self.end = poly, runner, start, end
         self.using = tuple(using)
@@ -226,9 +243,7 @@ def increases(
     runner = _runner(by)
     poly = _formula(antiderivative)
     if poly is None or not _is_smooth(poly):
-        raise ChemError(
-            "the antiderivative has to be made of unknowns, pi, waves, roots, and division"
-        )
+        raise ChemError(_NOT_SMOOTH.format("antiderivative"))
     name = _alone(runner)
     assert name is not None
     return Increasing(poly, runner, _end(start, runner, "start"), _end(end, runner, "end"), using)
@@ -283,7 +298,7 @@ def mean_value(
     runner = _runner(by)
     poly = _formula(f)
     if poly is None or not _is_smooth(poly):
-        raise ChemError("the function has to be made of unknowns, pi, waves, roots, and division")
+        raise ChemError(_NOT_SMOOTH.format("function"))
     if lower is None and upper is None:
         raise ChemError("give a `lower` or an `upper` bound for the derivative")
     first, last = _end(start, runner, "start"), _end(end, runner, "end")
@@ -332,7 +347,7 @@ def taylor_bound(
     runner = _runner(by)
     poly = _formula(f)
     if poly is None or not _is_smooth(poly):
-        raise ChemError("the function has to be made of unknowns, pi, waves, roots, and division")
+        raise ChemError(_NOT_SMOOTH.format("function"))
     low, last = _end(at, runner, "point"), _end(end, runner, "end")
     big = _bound(bound, runner, "bound")
     name = _alone(runner)
@@ -355,7 +370,7 @@ def taylor_bound(
         _now.given[:] = held
 
     def at_point(formula: Unknown, place: Unknown) -> Unknown:
-        return _replaced(formula, {name.number: place})
+        return _at_end(formula, name.number, place)
 
     def remainder(level: int, place: Unknown) -> Unknown:
         """What is left of the derivative of this level, after its Taylor polynomial."""
@@ -427,7 +442,7 @@ def along_segment(
     runner = _runner(by)
     formula = _formula(f)
     if formula is None or not _is_smooth(formula):
-        raise ChemError("the function has to be made of unknowns, pi, waves, roots, and division")
+        raise ChemError(_NOT_SMOOTH.format("function"))
     if not len(over) == len(start) == len(end):
         raise ChemError("give a start and an end for each unknown that is put in")
     name = _alone(runner)
@@ -449,7 +464,7 @@ def along_segment(
     _now.given.append(Claim(runner, ">="))
     _now.given.append(Claim(1 - runner, ">="))
     try:
-        return _replaced(formula, put)
+        return _replaced(formula, put, True)
     finally:
         _now.given[:] = held
 

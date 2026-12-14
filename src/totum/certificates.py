@@ -1107,16 +1107,17 @@ def _change(
     return total
 
 
-_SMOOTH = ("unknown", "pi", "sin", "cos", "root", "inverse")
+_SMOOTH = ("unknown", "pi", "sin", "cos", "root", "inverse", "exp", "log")
 
 
 def _is_smooth(atoms: Sequence[Atom], a: Polynomial) -> bool:
     """Whether every atom in a formula, and in what it is made of, is of a kind with a rate.
 
-    An unknown, the exact angle pi, a sine, a cosine, a root, and one over something are. In
-    where each has a value, and where the root and one over something are not zero, they are
-    differentiable, and `_change` gives the derivative by the chain rule. A floor, a whole number,
-    a whole turn, a least, and an integral are not taken here.
+    An unknown, the exact angle pi, a sine, a cosine, a root, one over something, e to a power,
+    and a log are. Where each has a value, and where the root and one over something are not zero,
+    they are differentiable, and `_change` gives the derivative by the chain rule. A log has a
+    value only where what it is the log of is above zero, and it is differentiable there. A floor,
+    a whole number, a whole turn, a least, and an integral are not taken here.
     """
     seen: set[int] = set()
     waiting = list(_atoms_in(a))
@@ -1143,14 +1144,22 @@ def _exact_square_root(a: Polynomial) -> Fraction | None:
     )
 
 
+_AT_AN_END = ("sin", "cos", "root", "inverse", "exp", "log")
+"""The kinds of atom that `_at` makes again where the unknown that runs is at an end."""
+
+
 def _at(atoms: Sequence[Atom], a: Polynomial, by: int, end: Polynomial) -> Polynomial:
     """A formula where the unknown `by` is the formula `end`, and each atom is rebuilt with it.
 
     An atom that is about `by` is another atom there: the sine of its angle there, one over what is
-    under the line there, the root of what is under the root there. It has to be an atom that is
-    already in the list, of the same kind and of the same formula, so that nothing is taken on
-    trust: for a wave at a known angle there is the exact value, and one over a number is that
-    number's inverse. A formula that is not about `by` is as it was.
+    under the line there, the root of what is under the root there, e to its power there, the log
+    of what it is the log of there. It has to be an atom that is already in the list, of the same
+    kind and of the same formula, so that nothing is taken on trust: for a wave at a known angle
+    there is the exact value, and one over a number is that number's inverse. e to the power 0 is
+    1, and the log of 1 is 0. No other e to a number or log of a number is worked out: it is the
+    atom of that number, if the list has one. A wave of an angle that has no atom of its own is
+    made from the waves that are in the list, by the laws of `_wave_by_laws`. A formula that is not
+    about `by` is as it was.
     """
     put: dict[int, Polynomial] = {by: end}
 
@@ -1160,7 +1169,7 @@ def _at(atoms: Sequence[Atom], a: Polynomial, by: int, end: Polynomial) -> Polyn
         if by not in _unknowns(atoms, _atom(atom)):
             return _atom(atom)
         one = atoms[atom]
-        _ask(one.kind in ("sin", "cos", "root", "inverse"), "an atom of this kind has no end")
+        _ask(one.kind in _AT_AN_END, "an atom of this kind has no end")
         of = _put_atoms(one.of, {x: rebuilt(x) for x in _atoms_in(one.of)}, keep=True)
         found: Polynomial
         exact = _exact_angle_wave(atoms, one.kind, of) if one.kind in ("sin", "cos") else None
@@ -1173,17 +1182,103 @@ def _at(atoms: Sequence[Atom], a: Polynomial, by: int, end: Polynomial) -> Polyn
             found = _number(_square)
         elif one.kind == "root" and not of:
             found = _number(0)
+        elif one.kind == "exp" and not of:
+            found = _number(1)
+        elif one.kind == "log" and of == _number(1):
+            found = _number(0)
         else:
             same = next((n for n, b in enumerate(atoms) if b.kind == one.kind and b.of == of), None)
-            _ask(same is not None, "an atom at an end is not in the list of atoms")
-            assert same is not None
-            found = _atom(same)
+            if same is None and one.kind in ("sin", "cos"):
+                found = _settle_waves(atoms, _wave_by_laws(atoms, one.kind, of))
+            else:
+                _ask(same is not None, "an atom at an end is not in the list of atoms")
+                assert same is not None
+                found = _atom(same)
         put[atom] = found
         return found
 
     for atom in _atoms_in(a):
         rebuilt(atom)
     return _put_atoms(a, put, keep=True)
+
+
+_Waves = tuple[Polynomial | None, Polynomial | None]
+"""The sine and the cosine of one angle. One that is `None` is not in the list of atoms."""
+
+
+def _wave_by_laws(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Polynomial:
+    """The sine or cosine of an angle that has no atom of its own, from waves that are in the list.
+
+    The angle is a sum of terms, each a number times a product of atoms, and three laws are used.
+    The opposite angle turns the sine and keeps the cosine. The sum of two angles has the sine
+    `sin a cos b + cos a sin b` and the cosine `cos a cos b - sin a sin b`. A whole multiple of an
+    angle is that angle added up. Each holds for every angle, so the wave that is made is the wave
+    of this angle, whichever way the prover wrote it. If the prover wrote it another way, the two
+    differ as formulas only by the circle, which `same` settles.
+
+    Every wave that a law needs has to be an atom in the list, or to have an exact value.
+    """
+    missing = "an atom at an end is not in the list of atoms"
+    # A term with zero in front adds nothing, and is no multiple of any angle.
+    angle = {monomial: share for monomial, share in angle.items() if share}
+    terms = [_waves_of_term(atoms, monomial, share) for monomial, share in sorted(angle.items())]
+    if len(terms) == 1:
+        alone = terms[0][0 if kind == "sin" else 1]
+        _ask(alone is not None, missing)
+        assert alone is not None
+        return alone
+    sine, cosine = _number(0), _number(1)
+    for term in terms:
+        _ask(term[0] is not None and term[1] is not None, missing)
+        assert term[0] is not None and term[1] is not None
+        sine, cosine = _waves_added((sine, cosine), (term[0], term[1]))
+    return sine if kind == "sin" else cosine
+
+
+def _waves_added(
+    one: tuple[Polynomial, Polynomial], other: tuple[Polynomial, Polynomial]
+) -> tuple[Polynomial, Polynomial]:
+    """The sine and cosine of the sum of two angles, from those of each: the addition law."""
+    return (
+        _add(_times(one[0], other[1]), _times(one[1], other[0])),
+        _add(_times(one[1], other[1]), _times(one[0], other[0]), -1),
+    )
+
+
+def _waves_of_term(atoms: Sequence[Atom], monomial: Monomial, share: Fraction) -> _Waves:
+    """The sine and cosine of one term of an angle: `share` times a product of atoms.
+
+    It is exact where the term is a known angle. Otherwise it is made from the two waves of a part
+    of the term: an angle in the list that the term is a whole number of times, with either sign.
+    Of several such parts, the one that takes the fewest steps is used, and the term itself first.
+    """
+    term = {monomial: share}
+    exact = _exact_angle_wave(atoms, "sin", term), _exact_angle_wave(atoms, "cos", term)
+    if exact[0] is not None and exact[1] is not None:
+        return _number(exact[0]), _number(exact[1])
+    parts: dict[Fraction, dict[str, int]] = {}
+    for number, one in enumerate(atoms):
+        if one.kind in ("sin", "cos") and set(one.of) == {monomial} and one.of[monomial]:
+            times = share / one.of[monomial]
+            if times.denominator == 1 and times:
+                parts.setdefault(times, {}).setdefault(one.kind, number)
+    if not parts:
+        return None, None
+    times = min(parts, key=lambda times: (abs(times), times < 0))
+    found = parts[times]
+    sine = _atom(found["sin"]) if "sin" in found else None
+    cosine = _atom(found["cos"]) if "cos" in found else None
+    if abs(times) > 1:
+        if sine is None or cosine is None:
+            return None, None
+        part = (sine, cosine)
+        whole = part
+        for _ in range(abs(int(times)) - 1):
+            whole = _waves_added(whole, part)
+        sine, cosine = whole
+    if times < 0 and sine is not None:
+        sine = _add({}, sine, -1)
+    return sine, cosine
 
 
 # --- Steps of a proof. ---
@@ -1713,8 +1808,8 @@ class Run:
         )
         _ask(
             _is_smooth(self.atoms, poly),
-            "an increase is only of a polynomial in unknowns, waves, roots, and one over a "
-            "polynomial of these",
+            "an increase is only of a polynomial in unknowns, waves, roots, one over a "
+            "polynomial of these, e to a power, and logs",
         )
         kind, shown = self.fact(ordered)
         _ask(kind in (">", ">=", "=="), "that the start is not above the end is not shown")
@@ -1734,7 +1829,9 @@ class Run:
         _ask(found == ">=" and inside.same(last, rate), "the proof inside shows another rate")
         # Every atom of the polynomial, and of the rate, has a value at each point between the
         # ends, and is differentiable there: a root and one over something only where the proof
-        # inside showed that it is not zero, and so that what is under a root is above zero.
+        # inside showed that it is not zero, and so that what is under a root is above zero. A log
+        # has a value only by `exists` with a fact `>`, so what it is the log of is above zero at
+        # each point, and e to a power has one wherever its power has.
         _ask(needed <= inside.exist, "the polynomial or its rate may have no value inside")
         self.bounds |= inside.bounds
         gap = _add(_at(self.atoms, poly, by, high), _at(self.atoms, poly, by, low), -1)
