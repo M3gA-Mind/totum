@@ -172,6 +172,10 @@ class Atom:
     `at_to[by]`. Only the parameter's end values are kept. `value` is what the fundamental theorem
     makes it: its antiderivative at the end less its antiderivative at the start, with any sin(by)
     and cos(by) rebuilt at those ends. The rest is kept so that a reader can check that.
+
+    An integral with a log, a root, or one over something in it is `between`. It has that value
+    only where each of those has a value at every point between its ends, which its `integral`
+    step asks a proof of. Until then it is a number of which nothing is known.
     """
 
     kind: str
@@ -191,6 +195,8 @@ class Atom:
     factor: Polynomial = field(default_factory=dict)
     opaque: bool = False
     """A window: an integral with no antiderivative, so no value. Only `window` gives it facts."""
+    between: bool = False
+    """An integral that has its value only by a proof for each point between its ends."""
     members: tuple[Polynomial, ...] = ()
 
 
@@ -365,6 +371,8 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
                 "the ends of an integral are polynomials in unknowns",
             )
         made_of = _made_of(atoms, of, antiderivative)
+        if any(atoms[atom].kind in ("log", "inverse", "root") for atom in made_of):
+            return _read_integral_between(atoms, of, antiderivative, by, rates, at_from, at_to)
         _ask(
             all(atoms[atom].kind in ("unknown", "exp") for atom in made_of),
             "an integral is only of polynomials in unknowns and in e to a power of these",
@@ -412,6 +420,71 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         rates=rates,
         at_from=at_from,
         at_to=at_to,
+    )
+
+
+_BETWEEN = ("unknown", "exp", "log", "inverse", "root")
+"""The kinds of atom in an integral that has its value by a proof between its ends."""
+
+
+def _read_integral_between(
+    atoms: Sequence[Atom],
+    of: Polynomial,
+    antiderivative: Polynomial,
+    by: int,
+    rates: dict[int, Polynomial],
+    at_from: dict[int, Polynomial],
+    at_to: dict[int, Polynomial],
+) -> Atom:
+    """Read an integral with a log, a root, or one over something in it.
+
+    These have no value at some numbers, and a root has no rate where it is zero. So the
+    fundamental theorem holds only on an interval that stays away from those, and that cannot be
+    asked here, where no fact is known yet. This reads what can be: the kinds of atom, that only
+    the parameter changes and that it has no bound, that the ends are polynomials in other
+    unknowns, and that the antiderivative changes at the integrand wherever both have a value. The
+    value is the antiderivative at the end less it at the start, with each atom made again there,
+    from an atom that is in the list before this one.
+
+    The atom is marked `between`. Nothing is known of it until its `integral` step, which asks
+    for the order of the ends and for a proof that all of this has a value between them.
+    """
+    made_of = _made_of(atoms, of, antiderivative)
+    _ask(
+        all(atoms[atom].kind in _BETWEEN for atom in made_of),
+        "an integral with a log, a root, or one over something is only of unknowns, e to a power, "
+        "logs, roots, and one over these",
+    )
+    _ask(
+        set(rates) == {by},
+        "an integral with a log, a root, or one over something has exactly the rate of its "
+        "parameter",
+    )
+    _ask(
+        atoms[by].above is None,
+        "the parameter of an integral with a log, a root, or one over something has no bound",
+    )
+    for one in (*at_from.values(), *at_to.values()):
+        _ask(by not in _atoms_in(one), "the ends of an integral are values that do not change")
+    needed: set[int] = set()
+    change = _change(atoms, antiderivative, rates, needed)
+    _ask(
+        _vanishes(atoms, _add(change, of, -1)),
+        "the antiderivative does not change at the integrand",
+    )
+    value = _add(
+        _at(atoms, antiderivative, by, at_to[by]), _at(atoms, antiderivative, by, at_from[by]), -1
+    )
+    return Atom(
+        "integral",
+        of=of,
+        value=value,
+        by=by,
+        antiderivative=antiderivative,
+        rates=rates,
+        at_from=at_from,
+        at_to=at_to,
+        between=True,
     )
 
 
@@ -866,6 +939,10 @@ def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
                 # Its value is not known, so it depends on all it is made of: the integrand, the
                 # antiderivative and the ends, except what it binds. A moving end moves it.
                 waiting += _open_free_all(atoms, atoms[atom])
+            elif atoms[atom].kind == "integral" and atoms[atom].between:
+                # Its value may not hold, so it depends on all that it is made of. Its parameter
+                # is counted too, which only refuses more.
+                waiting += _between_parts(atoms[atom])
             elif atoms[atom].kind == "integral":
                 # Only the value is a formula in the state; the rest is how it was checked.
                 waiting += _atoms_in(atoms[atom].value)
@@ -936,11 +1013,20 @@ def _is_opaque(one: Atom) -> bool:
 
     An integral by parts is, as its value holds only once its ends are shown to differ. That is a
     fact that a step adds, and not a rewrite that every formula may use. A window is too, as it has
-    no value to rewrite it as.
+    no value to rewrite it as. So is an integral with a log, a root, or one over something: its
+    value holds only once all of it is shown to have a value between its ends.
     """
     return one.kind in _OPAQUE or (
-        one.kind == "integral" and (one.against is not None or one.opaque)
+        one.kind == "integral" and (one.against is not None or one.opaque or one.between)
     )
+
+
+def _between_parts(one: Atom) -> list[int]:
+    """The atoms that an integral with a proof between its ends is written with."""
+    found = _atoms_in(one.of) | _atoms_in(one.antiderivative)
+    for ends in (one.at_from, one.at_to):
+        found |= {atom for end in ends.values() for atom in _atoms_in(end)}
+    return sorted(found)
 
 
 def _exact_angle_wave(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Fraction | None:
@@ -1103,6 +1189,16 @@ def _change(
             rate = {}
         elif one.kind == "least":
             raise Refused("the least of some numbers has no rate")
+        elif one.kind == "integral" and one.between:
+            # Its value was shown for the ends as they are, so nothing that it is made of may move.
+            assert one.by is not None
+            free = _unknowns(atoms, *(_atom(part) for part in _between_parts(one))) - {one.by}
+            _ask(
+                all(not rates.get(part) for part in free),
+                "an integral with a log, a root, or one over something depends on a name that "
+                "changes in this motion",
+            )
+            rate = {}
         elif one.kind == "integral" and one.against is None:
             # Its value may still depend on names that move in this motion.
             rate = _change(atoms, one.value, rates, needed)
@@ -1432,6 +1528,10 @@ class Run:
             one = self.atoms[atom]
             if one.kind == "integral" and one.opaque:
                 self._let_exist(set(_window_parts(one)))
+            elif one.kind == "integral" and one.between:
+                # It can have a value where its antiderivative at an end has none: the integral of
+                # 1 / x from -2 to -1 is a number, and the log of -1 is not. So this gives no more.
+                pass
             elif one.kind == "integral":
                 # What it is in the state is its value, not how that value was checked.
                 self._let_exist_with_parts(_atoms_in(one.value))
@@ -1670,7 +1770,7 @@ class Run:
         _ask(kind in (">", "!="), "that may be zero")
         self.facts.append((">", _times(shown, shown)))
 
-    def _integral(self, atom: Json, apart: Json = None) -> None:
+    def _integral(self, atom: Json, apart: Json = None, steps: Json = None) -> None:
         """A definite integral is its antiderivative at the end, less it at the start.
 
         The atom itself was checked when it was read: the rate of the antiderivative along the
@@ -1680,10 +1780,17 @@ class Run:
         An integral that closes an open one, with unknowns that change along it, also needs a fact
         that its two ends differ. Otherwise the values of those unknowns at the ends could not be
         any two numbers, as the same point has one value.
+
+        An integral with a log, a root, or one over something needs the order of its ends and a
+        proof for each point between them, which `_integral_between` asks for.
         """
         _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
         one = self.atoms[atom]
         _ask(one.kind == "integral" and not one.opaque, "only a definite integral has this step")
+        if one.between:
+            self._integral_between(atom, apart, steps)
+            return
+        _ask(steps is None, "only an integral with a log, a root, or one over has a proof inside")
         if one.against is not None and set(one.rates) != {one.by}:
             assert one.by is not None
             _ask(
@@ -1706,6 +1813,76 @@ class Run:
         self.exist.add(atom)
         self._waves_follow()
         self.facts.append(("==", _add(_atom(atom), one.value, -1)))
+
+    def _integral_between(self, atom: int, ordered: Json, steps: Json) -> None:
+        """An integral with a log, a root, or one over something, between ends that are in order.
+
+        `ordered` is a fact that the end is not below the start, or that the start is not below
+        the end. `steps` is a proof for any one number of the parameter between the two. It begins
+        with the two facts that say so, takes nothing for true, and may `import` what says nothing
+        of the parameter, as the proof inside `increases` does. It has to give a value to every
+        atom of the antiderivative, of the integrand, and of the rate that is worked out here.
+
+        Why that is enough: fix every number but the parameter. At each point from the lower end
+        to the upper one, each atom has a value, and what `_change` needs for a rate has one: one
+        over a root, so the root is not zero, and one over what a log is of. So the antiderivative
+        is differentiable at each point of the closed interval, and its derivative is the
+        integrand, as was compared when the atom was read. The integrand is made of functions that
+        are continuous where they have a value, so it is continuous on the interval, and its
+        integral is a number. The fundamental theorem then gives the antiderivative at the upper
+        end less it at the lower one. With the ends turned, both sides have the other sign.
+        """
+        one = self.atoms[atom]
+        assert one.by is not None
+        _ask(
+            type(ordered) is int and isinstance(steps, list),
+            "an integral with a log, a root, or one over something needs the order of its ends "
+            "and a proof between them",
+        )
+        start, end = one.at_from[one.by], one.at_to[one.by]
+        kind, shown = self.fact(ordered)
+        _ask(kind in (">", ">=", "=="), "the order of the ends of an integral is not shown")
+        gap = _add(end, start, -1)
+        if self.same(shown, gap):
+            low, high = start, end
+        else:
+            _ask(self.same(shown, _add({}, gap, -1)), "what is shown of the ends is another thing")
+            low, high = end, start
+        needed: set[int] = set()
+        _change(self.atoms, one.antiderivative, one.rates, needed)
+        needed |= _made_of(self.atoms, one.of, one.antiderivative)
+        inside = self._between(one.by, low, high, steps)
+        _ask(
+            not inside.whole and not inside.taken,
+            "nothing is taken for true between the ends of an integral",
+        )
+        _ask(
+            needed <= inside.exist,
+            "the integrand or the antiderivative may have no value between the ends",
+        )
+        self.bounds |= inside.bounds
+        # The same atoms at the two ends, which the proof outside has to give a value.
+        _ask(_atoms_in(one.value) <= self.exist, "the value of an integral may have no value")
+        self.exist.add(atom)
+        self._waves_follow()
+        self.facts.append(("==", _add(_atom(atom), one.value, -1)))
+
+    def _between(self, by: int, low: Polynomial, high: Polynomial, steps: Json) -> "Run":
+        """A proof for any one number of `by` from `low` to `high`, gone through.
+
+        It is a run of its own. It begins with two facts, that `by` is not below `low` and not
+        above `high`. It knows the facts of this run only through `import`, which refuses one that
+        is about `by`. Whoever calls this asks that it took nothing for true.
+        """
+        inside = Run(self.atoms, self.statements)
+        inside.outer, inside.outer_exist, inside.free = list(self.facts), set(self.exist), by
+        inside._let_exist(_atoms_in(low) | _atoms_in(high))
+        inside.facts = [
+            (">=", _add(_atom(by), low, -1)),
+            (">=", _add(high, _atom(by), -1)),
+        ]
+        inside.go(steps)
+        return inside
 
     def _window(self, inner: Json, outer: Json, *orders: Json) -> None:
         """An integral of what is not below zero over a window inside another is not the larger.
@@ -1795,9 +1972,11 @@ class Run:
     def _import(self, number: Json) -> None:
         """A fact of the proof around this one, if it says nothing of the unknown that runs.
 
-        This is only in the proof inside `increases`. What it takes was so for the numbers around
-        it. Where only the unknown that runs is another number, it is still so, as it is not
-        about that unknown, not even inside a root, below a line, or in the value of an integral.
+        This is only in a proof for any point between two ends: the one inside `increases`, and
+        the one inside the step of an integral with a log, a root, or one over something. What it
+        takes was so for the numbers around it. Where only the unknown that runs is another number,
+        it is still so, as it is not about that unknown, not even inside a root, below a line, or
+        in the value of an integral.
         """
         outer, free = self.outer, self.free
         _ask(outer is not None and free is not None, "only the proof of an increase takes this")
@@ -1852,14 +2031,7 @@ class Run:
         _ask(self.same(shown, _add(high, low, -1)), "what is shown of the ends is another thing")
         needed: set[int] = set()
         rate = _change(self.atoms, poly, {by: _number(1)}, needed)
-        inside = Run(self.atoms, self.statements)
-        inside.outer, inside.outer_exist, inside.free = list(self.facts), set(self.exist), by
-        inside._let_exist(_atoms_in(low) | _atoms_in(high))
-        inside.facts = [
-            (">=", _add(_atom(by), low, -1)),
-            (">=", _add(high, _atom(by), -1)),
-        ]
-        inside.go(steps)
+        inside = self._between(by, low, high, steps)
         _ask(not inside.whole and not inside.taken, "an increase takes nothing for true inside")
         found, last = inside.last()
         _ask(found == ">=" and inside.same(last, rate), "the proof inside shows another rate")

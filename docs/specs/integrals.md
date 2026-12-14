@@ -41,6 +41,78 @@ assert area == t
 `t` is fixed along the integral, so the integrand is `t` and the value is `t * 1 - t * 0`, which is
 `t`.
 
+## e to a power
+
+`F` may have e to a power in it: of a polynomial in the parameter and fixed names, or of another e. Such
+a formula has a value and a rate at every number, as a polynomial has. So nothing more is asked:
+
+```python
+from totum import *
+
+x, b, k = unknown("x"), unknown("b"), unknown("k")
+
+
+@theorem
+def what_has_decayed_by_a_time():
+    return show(integral(-exp(-k * x), [(x, 1)], by=x, start=0, end=b) == 1 - exp(-k * b))
+```
+
+The integrand is `k * exp(-k * x)`. No order of 0 and `b` is given, as the value holds either way. With e
+to a power the rate map is exactly `x' = 1`, and the ends are polynomials in unknowns, as before. The
+checker makes each `exp` again at each end, from an atom that is in the list before the integral, or as 1
+for the power 0. In a motion such an integral moves as its value does.
+
+## A log, a division, or a root
+
+A log has no value at zero or below. One over something has none where that is zero. A root has no rate
+where it is zero. So with any of these in `F` or in its rate, the fundamental theorem holds only between
+ends that stay away from such points. The integral is taken where that is shown:
+
+```python
+from totum import *
+
+x, b = unknown("x"), unknown("b")
+
+
+@theorem
+def the_integral_of_one_over_x():
+    with given(b >= 1):
+        with given(x >= 1, x <= b):
+            F = log(x)
+        return show(integral(F, [(x, 1)], by=x, start=1, end=b) == log(b))
+```
+
+`log(x)` is made where `x` is between the ends, as a log is only made where it has a value. Then:
+
+- **The order of the ends has to be shown** where `integral` is called: `start <= end`, or `end <= start`.
+  Here it is `b >= 1`. With the ends turned, the value has the other sign.
+- **Every root, log, and division has to have a value at each point between the ends,** and a root that
+  changes has to be above zero there. This is shown for any one number `x` between the ends, from the two
+  facts that say where `x` is, and from what is given that says nothing of `x`. What is given of `x`
+  itself does not count: it is about one number, and not about every point.
+- **The parameter has no bound,** for the same reason. `unknown("x", above=0)` cannot be the parameter.
+- **The rate map is exactly `x' = 1`,** and the ends are polynomials in other unknowns. If `F` or its rate
+  divides, each end is one term, as for [`increases`](intervals.md).
+- **A claim about the integral asks for all this again,** from what is given where the claim is made. Made
+  where `b >= 1` and used where only `b > 0` is given, the integral is a number of which nothing is known.
+
+The proof is the one that [`increases`](intervals.md) has inside, with nothing to show but that each part
+has a value. In the file it is a part of the `integral` step. Until that step the second checker knows
+nothing of the atom. It is not rewritten as its value, it has no rate, and a claim about it that is taken
+for true gives a value to none of its parts: the integral of `1 / x` from -2 to -1 is a number, and
+`log(-1)` is not. See [ADR 60](../adr/0060-integrals-of-e-logs-division-and-roots.md).
+
+Each of these was run, and is refused:
+
+| Claim | Why |
+| --- | --- |
+| `-1 / x` from -1 to 1 is -2 | it is false: `1 / x**2` has no integral across zero, where `1 / x` has no value |
+| `x * log(x) - x` from 0 to 1 is -1 | it is true, but `log(x)` has no value at 0 |
+| `2 * sqrt(x)` from 0 to `b` | it is true, but the root has no rate at 0 |
+| `log(x)` from `a` to `b`, with only `a > 0` and `b > 0` given | the order of the ends is not known |
+| how fast the integral of `1 / x` from 1 to `b` changes as `b` moves | its value is shown for ends that stay |
+| the same integral in an example with numbers | it has its value only by a proof |
+
 ## What it checks
 
 The atom is a certificate, not an axiom. The checker reads all of these:
@@ -58,8 +130,8 @@ The atom is a certificate, not an axiom. The checker reads all of these:
 - The only end values in the atom are the parameter's. There is no arbitrary value for another name.
 - Polynomial ends do not change along the integral. Wave-aware ends are only zero, one fixed
   ordinary unknown angle, or a direct `whole_turn(k)` for a whole `k`.
-- Neither path takes a root, inverse, nested integral, or nested wave. The wave path is not generic
-  substitution.
+- Neither of these two paths takes a root, inverse, nested integral, or nested wave. The wave path is
+  not generic substitution. e to a power, logs, division, and roots have the two paths above.
 - The rate of the antiderivative along `rates` is the integrand, including the chain rule for the
   sine and cosine pair.
 - The value is `F(end) - F(start)`, with fixed names left as they are. Substitution replaces the
@@ -197,8 +269,10 @@ negative on part of a turn. Nor does a window have a value or move with its ends
   program, and use it in the orders of a window too.
 - **The value is not kept.** A constant added to `F` gives the same integrand, but not the closed form,
   as it makes `|wave| * R` jump at a zero. The checker refuses it.
-- **It does not take a rational function or a root as an integrand.** Those would need a proof that they
-  are continuous on the whole interval, which the language cannot state.
+- **It does not mix waves with e to a power, logs, division, or roots.** `exp(-t) * sin(t)` has no path
+  yet. Nor does `abs_wave_integral` or `by_parts` take any of them.
+- **An end is a polynomial in unknowns.** `end=exp(k)` and `end=log(2) / k` are refused, so a half-life
+  is not yet an end. No end is at infinity.
 - **It does not put an integral in for another name, or use it in another theorem.** A formula may compare
   an integral with other formulas, and the fundamental theorem gives its value wherever it is used.
 
@@ -273,4 +347,5 @@ integrate `B` by parts again, since a rate is never differentiated. A second der
 
 The atom and the `integral` step are in [the certificate file](certificates.md#what-is-in-the-file).
 The original polynomial rule is [ADR 33](../adr/0033-definite-integrals-and-ftc.md). The conservative
-wave composition is [ADR 35](../adr/0035-wave-aware-ftc-composition.md).
+wave composition is [ADR 35](../adr/0035-wave-aware-ftc-composition.md). e to a power, logs, division, and
+roots are [ADR 60](../adr/0060-integrals-of-e-logs-division-and-roots.md).

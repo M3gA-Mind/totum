@@ -120,6 +120,8 @@ class _Now(threading.local):
         self.given: list[Claim] = []
         self.moving: frozenset[int] = frozenset()
         """Names that change with time, so that a bound on their start says nothing of later."""
+        self.asking: list[object] = []
+        """Integrals whose value is being asked for, so that the search does not ask again."""
         self.cases: _Cases | None = None
         """What follows each way through the claim that is being checked, if it may take cases."""
         self.path: list[Claim] = []
@@ -549,6 +551,18 @@ class Unknown(OwnArithmetic):
                 rate = rate / (2 * root) if rate.top else None
             elif name.integral is not None and name.integral.opaque:
                 _refuse_moving_window(name, rates)
+            elif name.integral is not None and name.integral.between:
+                # Its value is shown for the ends as they are, so what it is made of may not move.
+                one = name.integral
+                parts = (one.of, one.antiderivative, one.at_from[one.by.number].top)
+                for free in _all_names_in(*parts, one.at_to[one.by.number].top):
+                    moved = rates.get(free.number)
+                    if free.number != one.by.number and moved is not None and moved.top:
+                        raise ChemError(
+                            f"an integral with a log, a root, or a division depends on "
+                            f"{free.text}, which changes here, and its value was shown only for "
+                            "ends and names that stay as they are"
+                        )
             elif name.integral is not None and name.integral.against is None:
                 value = Unknown(name.integral.value, {}, name.dimension)
                 rate = value.change(rates)
@@ -665,6 +679,14 @@ class _Integral:
     factor: Polynomial | None = None
     opaque: bool = False
     """For a window with no antiderivative: it has no value, and only the window rule meets it."""
+    between: bool = False
+    """For an integral with a log, a root, or a division: its value holds only where all of it is
+    shown to have a value at each point between its ends. Then `of`, `antiderivative`, and `value`
+    are written with a name for one over each thing that they divide by."""
+    at_ends: tuple[Polynomial, ...] = ()
+    """For such an integral: the antiderivative at the end, and at the start, for the writer."""
+    shown_for: "tuple[list[Claim], bool] | None" = None
+    """For such an integral: what was given when its value was last asked for, and the answer."""
 
 
 def _free_names(
@@ -1246,6 +1268,75 @@ def _apart(one: _Integral, facts: Sequence[_Fact]) -> bool:
     return any(fact.strict and fact.of in (gap, add({}, gap, -1)) for fact in facts)
 
 
+def _ordered_ends(one: _Integral) -> tuple[Unknown, Unknown] | None:
+    """The lower and the upper end of an integral, if their order is shown from what is given."""
+    start, end = one.at_from[one.by.number], one.at_to[one.by.number]
+    gap = _ends_gap(one)
+    if _shown(gap, False, quick=True) is not None:
+        return start, end
+    if _shown(add({}, gap, -1), False, quick=True) is not None:
+        return end, start
+    return None
+
+
+def _between_given(one: _Integral, low: Unknown, high: Unknown) -> "list[Claim]":
+    """What is given of a point between the ends of an integral: where it is, and what says
+    nothing of the parameter."""
+    runner = Unknown({((one.by.number, 1),): Fraction(1)}, {}, one.by.dimension)
+    outside = [claim for claim in _now.given if not _mentions(claim.of, {one.by.number})]
+    return [Claim(runner - low, ">="), Claim(high - runner, ">="), *outside]
+
+
+def _valued_between(one: _Integral) -> bool:
+    """Whether each root, log, and division of an integral has a value, from what is given now.
+
+    A root that changes with the parameter also has to be shown not to be zero, as it has no rate
+    where it is.
+    """
+    for name in _all_names_in(one.of, one.antiderivative):
+        if name.square is not None:
+            if not name.sure and _shown(name.square, False) is None:
+                return False
+            alone: Polynomial = {((name.number, 1),): Fraction(1)}
+            moves = any(x.number == one.by.number for x in _all_names_in(name.square))
+            if moves and not _is_not_zero(alone):
+                return False
+        if name.log is not None and _shown(name.log, True) is None:
+            return False
+        if name.inverse is not None and not _is_not_zero(name.inverse):
+            return False
+    return True
+
+
+def _between_shown(one: _Integral) -> bool:
+    """Whether an integral with a log, a root, or a division has its value, from what is given.
+
+    It has if the order of its ends is shown, and each part of it is shown to have a value for
+    any one number of its parameter between them. Any other integral has its value as it is.
+    """
+    if not one.between:
+        return True
+    if any(one is other for other in _now.asking):
+        return False
+    given = _now.given[:]
+    last = one.shown_for
+    same = last is not None and len(last[0]) == len(given)
+    if last is not None and same and all(a is b for a, b in zip(last[0], given, strict=True)):
+        return last[1]
+    _now.asking.append(one)
+    try:
+        ends = _ordered_ends(one)
+        found = False
+        if ends is not None:
+            _now.given[:] = _between_given(one, *ends)
+            found = _valued_between(one)
+    finally:
+        _now.given[:] = given
+        _now.asking.pop()
+    one.shown_for = (given, found)
+    return found
+
+
 def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> list[_Fact]:
     """All that is given, and what the names in it and in `about` say of themselves.
 
@@ -1298,6 +1389,8 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
             continue  # A window has no value of its own, and the window rule is below.
         elif name.integral is not None and not _apart(name.integral, facts):
             continue  # The ends are not known to differ, so the rule of parts says nothing yet.
+        elif name.integral is not None and not _between_shown(name.integral):
+            continue  # Not all of it is shown to have a value between its ends, as given here.
         elif name.exp is not None:
             # e to any power is above zero, and not below one more than the power.
             facts.append(_Fact(alone, True, FromName(name, "sign")))
@@ -2629,6 +2722,11 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
                 elif one_name.integral is not None:
                     if one_name.integral.opaque:
                         raise ChemError("a window integral has no number of its own to draw")
+                    if one_name.integral.between:
+                        raise ChemError(
+                            "an integral with a log, a root, or a division has its value only "
+                            "by a proof, so an example has no number for it"
+                        )
                     one = of(one_name.integral.value)
                 elif one_name.exp is not None:
                     one = exp(of(one_name.exp))
@@ -3646,11 +3744,12 @@ def integral(
                 "a wave integral antiderivative has to be a polynomial in unknowns and "
                 "sin(t), cos(t) of its parameter t"
             )
-    elif not _is_entire(formula):
+    elif not _is_entire(formula) and not _is_between(formula):
         raise ChemError(
-            "the antiderivative has to be a polynomial in unknowns and in e to a power, with "
-            "no root, fraction, log, or integral"
+            "the antiderivative has to be made of unknowns, e to a power, logs, roots, and "
+            "division, with no integral, least, whole number, or exact angle in it"
         )
+    between = not wave_aware and not _is_entire(formula)
     with_e = not wave_aware and _has_e(formula)
     if not wave_aware and (not _is_plain(first) or not _is_plain(last)):
         raise ChemError("the start and end of an integral have to be polynomials in unknowns")
@@ -3675,6 +3774,8 @@ def integral(
             raise ChemError("a rate in an integral has to be a polynomial in unknowns")
     if first.dimension != name.dimension or last.dimension != name.dimension:
         raise ChemError(f"the ends of the integral have another unit than {name.text}")
+    if between:
+        return _integral_between(formula, name, first, last, changing)
     if wave_aware:
         for value, word in ((first, "start"), (last, "end")):
             if not _is_wave_end(value, name):
@@ -3738,6 +3839,100 @@ def integral(
                 at_to=to_end,
                 value=value.top,
             ),
+        )
+    found = _integrals[key]
+    return Unknown({((found.number, 1),): Fraction(1)}, {}, formula.dimension)
+
+
+_BETWEEN = "an integral with a log, a root, or a division"
+
+
+def _is_between(formula: Unknown) -> bool:
+    """Whether a formula is made of unknowns, e to a power, logs, roots, and division only."""
+    return all(
+        (_is_unknown(name) and not name.whole)
+        or name.exp is not None
+        or name.log is not None
+        or name.square is not None
+        or name.inverse is not None
+        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
+    )
+
+
+def _integral_between(
+    formula: Unknown, name: _Name, first: Unknown, last: Unknown, changing: dict[int, Unknown]
+) -> Unknown:
+    """An integral whose antiderivative has a log, a root, or a division.
+
+    These have no value at some numbers, so the fundamental theorem holds only between ends that
+    stay away from those. The order of the ends has to be shown where this is called, and from
+    it, and from what is given that says nothing of the parameter, each part has to have a value
+    for any one number of the parameter between the ends. A claim about the integral asks for
+    that again, from what is given there.
+    """
+    if set(changing) != {name.number}:
+        raise ChemError(f"{_BETWEEN} has exactly one rate: its parameter changes at the rate 1")
+    if name.above is not None:
+        raise ChemError(
+            f"{name.text} is above a bound, so it cannot run between the ends of {_BETWEEN}; "
+            "a bound says nothing of the points between the ends"
+        )
+    for value, word in ((first, "start"), (last, "end")):
+        if _mentions(value, {name.number}):
+            raise ChemError(
+                f"the {word} of an integral has to be a value that does not change, not {name.text}"
+            )
+    from_end, to_end = {name.number: first}, {name.number: last}
+    record = _Integral({}, {}, changing, name, from_end, to_end, {}, between=True)
+    ends = _ordered_ends(record)
+    if ends is None:
+        raise ChemError(
+            f"{_BETWEEN} needs the order of its ends; say it where the integral is made, "
+            "as in `with given(b >= a):`"
+        )
+    unvalued = (
+        f"{_BETWEEN} needs each of them to have a value at every point between its ends, and "
+        "that is not shown from the order of the ends and what is given"
+    )
+    saved = _now.given[:]
+    try:
+        # Only where the parameter is, and what says nothing of it, is given between the ends.
+        _now.given[:] = _between_given(record, *ends)
+        try:
+            integrand = formula.change(changing)
+        except ChemError as error:
+            # What is given of the parameter itself does not count, so that advice is left out.
+            raise ChemError(f"{unvalued}: {str(error).split(';')[0]}") from None
+        if not _is_between(integrand):
+            raise ChemError("the integrand is not made of unknowns, e, logs, roots, and division")
+        if (formula.below or integrand.below) and any(len(e.top) > 1 for e in (first, last)):
+            # The second checker makes one over something again at an end as the atom of the
+            # same formula there, so a sum at an end is refused here, as for `increases`.
+            raise ChemError(
+                "an end of an integral that divides has to be one term, as the second checker "
+                "finds what is made again there only as it is written"
+            )
+        record.of, record.antiderivative = _in_parts(integrand), _in_parts(formula)
+        if not _valued_between(record):
+            raise ChemError(unvalued)
+    finally:
+        _now.given[:] = saved
+    # At an end, each part is made again, and has to have a value from what is given here.
+    at_end = _replaced(formula, to_end, True)
+    at_start = _replaced(formula, from_end, True)
+    record.at_ends = (_in_parts(at_end), _in_parts(at_start))
+    record.value = _in_parts(at_end - at_start)
+    key = (
+        "between",
+        _key(record.antiderivative),
+        _key(record.of),
+        name.number,
+        _key(first.top),
+        _key(last.top),
+    )
+    if key not in _integrals:
+        _integrals[key] = _named(
+            f"integral of {integrand} by {name.text}", formula.dimension, integral=record
         )
     found = _integrals[key]
     return Unknown({((found.number, 1),): Fraction(1)}, {}, formula.dimension)
