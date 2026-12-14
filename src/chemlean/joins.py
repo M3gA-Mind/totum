@@ -30,6 +30,7 @@ from chemlean.prover import (
     _as_claims,
     _as_limits,
     _check_formulas,
+    _check_placement,
     _fitted,
     _has_a_case,
     _is_defined,
