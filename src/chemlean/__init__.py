@@ -113,6 +113,7 @@ __all__ = [
     "balance",
     "balanced",
     "bond",
+    "by_parts",
     "change",
     "charge",
     "clockwise",
