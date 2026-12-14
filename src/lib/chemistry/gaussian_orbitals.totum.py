@@ -957,18 +957,25 @@ def _pushes(bra, ket, /):
     count, wide = _COUNTS[top], _COUNTS[bra.order]
     gathered = ket.gather(count, wide)
     table, furthest = [], 0
-    for p, (x, y, z), used in bra.unique:
+
+    # When a pair pushes itself, charges a and b give the same T and factors as b and a, as
+    # only the sign of their offset differs. Those of the first are kept for the second.
+    swapped = {} if bra is ket else None
+    for one, (p, (x, y, z), used) in enumerate(bra.unique):
         values = []
 
         # Two round charges, p and q, push like one charge of exponent
         # p q / (p + q) on a point, at the offset between their middles.
-        for (q, (u, v, w), also), (apart, area, factors) in zip(
-            ket.unique, ket.scales(p), strict=True
+        for other, ((q, (u, v, w), also), (apart, area, factors)) in enumerate(
+            zip(ket.unique, ket.scales(p), strict=True)
         ):
             offset = x * q - u * p, y * q - v * p, z * q - w * p
             steps = [d * _ONE // apart for d in offset]
             furthest = max(furthest, *map(abs, steps))
             if used is None or also is None:
+                continue
+            if swapped is not None and other < one:
+                values += _push(swapped.pop((other, one)), steps)
                 continue
             t = _sumprod(offset, offset) * _ONE // area
 
@@ -977,6 +984,8 @@ def _pushes(bra, ket, /):
                 value * factor >> _BITS
                 for value, factor in zip(_boys(t, top), factors, strict=False)
             ]
+            if swapped is not None and other > one:
+                swapped[one, other] = scaled
             values += _push(scaled, steps)
 
         # The second pair's functions, for each slope of the first charge.
