@@ -522,3 +522,61 @@ def holds():
     [step] = _walk(data)
     del step[2:]
     assert "needs the fact that its ends differ" in _why(data)
+
+
+_P = Any
+
+
+def _forged_moving_end() -> dict[str, Any]:
+    """x' = v, and an open integral of edot whose e runs from x (which moves) to 0, "kept"."""
+
+    def mono(*atoms: int) -> list[Any]:
+        return ["1", [[a, 1] for a in atoms]]
+
+    def pos(atom: int) -> list[Any]:
+        return [">", [mono(atom)]]
+
+    def steps(atom: int) -> list[Any]:
+        return [
+            ["given", ">", [mono(atom)], False],
+            *(["sum", ">", [mono(atom)], [["1", [n], []]]] for n in range(3)),
+        ]
+
+    names = [{"name": n} for n in ("x", "v", "G", "t", "e", "edot", "a", "b")]
+    opened = {
+        "open_integral": {
+            "of": [mono(5)],
+            "by": 3,
+            "rates": [[3, [["1", []]]], [4, [mono(5)]]],
+            "at_from": [[3, [mono(6)]], [4, [mono(0)]]],
+            "at_to": [[3, [mono(7)]], [4, []]],
+        }
+    }
+    statement = {
+        "rule": "lasts",
+        "rates": [[0, [mono(1)]]],
+        "fixed": [1, 5],
+        "proofs": [steps(1), steps(8)],
+        "events": [],
+        "given": [pos(8), pos(1)],
+        "always": [pos(1), pos(8)],
+        "start": [pos(1)],
+        "throughout": [],
+        "goal": [],
+        "atoms": [*names, opened],
+    }
+    return {
+        "format": 1,
+        "theorems": [{"name": "good", "file": "", "shows": [0]}],
+        "statements": [statement],
+    }
+
+
+def test_a_given_about_an_open_integral_depends_on_the_names_in_its_ends() -> None:
+    """A is minus x(t) here, so A > 0 cannot stay true while x grows at the rate v > 0."""
+    data = _forged_moving_end()
+    atoms = certificates._read_atoms(data["statements"][0]["atoms"])
+    open_atom = len(atoms) - 1
+    formula: certificates.Polynomial = {((open_atom, 1),): Fraction(1)}
+    assert {0, 5, 6, 7} <= certificates._unknowns(atoms, formula)
+    assert certificates.check(data).problems, "the forged certificate was accepted"
