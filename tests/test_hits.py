@@ -308,7 +308,7 @@ def test_refuses_a_value_that_leans_on_the_level_being_below_zero() -> None:
     assert "assumes what it may not" in why(data)
     free = [["sum", ">=", g_squared, [["1", [], [[["1", [[0, 1]]]]]]]]]
     one["proofs"][2] = free
-    assert "assumes what it may not" not in certificates.check(data).problems[:1].__str__()
+    assert not certificates.check(data).problems
 
 
 def test_refuses_a_hit_in_the_file_of_another_rule() -> None:
