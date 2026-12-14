@@ -932,3 +932,77 @@ def test_a_raw_monomial_reads_a_wave_hidden_by_two_roots_and_an_inverse() -> Non
     assert number in _wave_angles_in({((deeper, 1),): Fraction(1)})
     inverse = _one_over({((deeper, 1),): Fraction(1)}, None)
     assert number in _wave_angles_in({((inverse, 1),): Fraction(1)})
+
+
+def test_the_checker_keeps_waves_of_integrals_with_other_ends_apart() -> None:
+    """sin(integral_0^1 u du) is not sin(integral_0^2 u du), though the integrand is the same."""
+    atoms = certificates._read_atoms(
+        [
+            {"name": "u"},
+            _integral_atom([["1", []]]),
+            _integral_atom([["2", []]]),
+            {"sin": [["1", [[1, 1]]]]},
+            {"sin": [["1", [[2, 1]]]]},
+        ]
+    )
+    assert certificates._atom_key(atoms, 1) != certificates._atom_key(atoms, 2)
+    assert certificates._atom_key(atoms, 3) != certificates._atom_key(atoms, 4)
+
+
+def test_an_angle_made_of_an_integral_holds_the_names_at_its_ends() -> None:
+    """The angle integral_0^t u du is t^2 / 2, so t may not be replaced under its wave."""
+    atoms = certificates._read_atoms(
+        [
+            {"name": "u"},
+            {"name": "t"},
+            _integral_atom([["1", [[1, 1]]]]),
+            {"sin": [["1", [[2, 1]]]]},
+        ]
+    )
+    assert 1 in certificates._wave_angle_atoms(atoms)
+
+
+@pytest.mark.parametrize("parameter", ["pi_angle", "k", "whole_turn(k)", "sin(v)"])
+def test_an_integral_is_not_over_a_fixed_number_or_a_wave(parameter: str) -> None:
+    u, v, k = unknown("u"), angle("v"), integer("k")
+    choices: dict[str, Any] = {
+        "pi_angle": pi_angle,
+        "k": k,
+        "whole_turn(k)": whole_turn(k),
+        "sin(v)": sin(v),
+    }
+    fixed = choices[parameter]
+    with pytest.raises(ChemError, match="over one unknown"):
+        integral(fixed * u, [(u, 1), (fixed, 1)], by=fixed, start=0, end=1)
+
+
+def test_an_integral_is_not_of_a_wave() -> None:
+    u, v = unknown("u"), angle("v")
+    with pytest.raises(ChemError, match="no root, fraction"):
+        integral(sin(v) * u, [(u, 1)], by=u, start=0, end=1)
+    with pytest.raises(ChemError, match="no root, fraction"):
+        integral(u * pi_angle, [(u, 1)], by=u, start=0, end=1)
+
+
+@pytest.mark.parametrize("wave", ["sin", "cos"])
+def test_the_checker_refuses_an_exists_step_for_a_wave(wave: str) -> None:
+    """An exists step for a wave would turn u > 0 into the false sin(u) != 0."""
+    data = {
+        "format": 1,
+        "theorems": [{"name": "false", "file": "", "shows": [0]}],
+        "statements": [
+            {
+                "rule": "numbers",
+                "atoms": [{"name": "u"}, {wave: [["1", [[0, 1]]]]}],
+                "given": [[">", [["1", [[0, 1]]]]]],
+                "always": [["!=", [["1", [[1, 1]]]]]],
+                "proofs": [[["given", ">", [["1", [[0, 1]]]], False], ["exists", 1, 0]]],
+                "start": [],
+                "throughout": [],
+                "goal": [],
+            }
+        ],
+    }
+    problems = certificates.check(data).problems
+    assert problems
+    assert "does not give it a value" in problems[0]
