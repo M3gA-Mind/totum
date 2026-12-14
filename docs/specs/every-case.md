@@ -563,3 +563,6 @@ the number is, and is not listed, but for a number that is new at each step.
 - `joined` takes theorems about one motion, or about numbers. It does not take what `repeats` showed, so joining a
   sum within a sum is still up to the reader. Nor does it know that a program computes the formulas in a theorem.
 - It shows what follows from a law, and not that nature obeys it.
+- **Whole numbers are in the checker, and not yet in the prover.** [ADR 39](../adr/0039-whole-numbers-floors-and-divisors.md)
+  adds `whole` unknowns, floors, and `multiple` to the file. The prover does not write them, and the
+  language has no `integer(...)` yet. A greatest common divisor of numbers is whatever Python computes, and is not in the file.
