@@ -66,6 +66,12 @@ class _Name:
     """What that polynomial is the square of, if it is only above zero for being one."""
     integral: "_Integral | None" = None
     """For a definite integral: its integrand, antiderivative, rates, parameter, and ends."""
+    exp: Polynomial | None = None
+    """For e to a power: the power, written in names, with one over what it is divided by."""
+    log: Polynomial | None = None
+    """For a natural log: what it is the log of, in the same way. It was shown above zero."""
+    arg: "Unknown | None" = None
+    """For e to a power, or a log: the formula that is its power, or that it is the log of."""
     least: tuple[Polynomial, ...] | None = None
     """For the least of some polynomials in unknowns: those polynomials, without repeats."""
 
@@ -86,6 +92,8 @@ class _Name:
 
 _names: list[_Name] = []
 _roots: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+_exps: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+_logs: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _inverses: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _waves: dict[tuple[object, ...], tuple[_Name, _Name]] = {}
 """The sine and cosine names for a base angle and a share of it."""
@@ -472,6 +480,47 @@ class Unknown(OwnArithmetic):
         rooted.shape = ("sqrt", self)
         return rooted
 
+    def exponential(self) -> "Unknown":
+        """e to this power, which is a new number above zero. It is 1 for the power 0."""
+        if any(self.dimension):
+            raise ChemError(f"cannot take exp of {self}: its unit is not 1, so divide by a unit")
+        power = _in_parts(self)
+        if not power:
+            return Unknown(constant(1), {}, _PLAIN, True, None, True)
+        one = _exps.get(_key(power))
+        if one is None:
+            one = _named(f"exp({_text(power)})", _PLAIN, exp=power, arg=self)
+            _exps[_key(power)] = one
+        # It is so for every value of what it is made of: nothing is divided by or rooted here.
+        return Unknown({((one.number, 1),): Fraction(1)}, {}, _PLAIN, True, None, self.everywhere)
+
+    def logarithm(self) -> "Unknown":
+        """The natural log, which has a value where this is above zero, and is refused otherwise.
+
+        It is 0 for 1. It is only made where it is shown that this is above zero, so a log of what
+        may be zero or below is not in the language. Where this is shown is not kept: the proof of
+        each claim has to show it again, from what is given there.
+        """
+        if any(self.dimension):
+            raise ChemError(f"cannot take log of {self}: its unit is not 1, so divide by a unit")
+        try:
+            above = bool(self > 0)
+        except ChemError:
+            above = False
+        if not above:
+            raise ChemError(
+                f"cannot take log of {self}: it is not shown to be above zero; "
+                "say when it is, as in `with given(x > 0):`"
+            )
+        number = _in_parts(self)
+        if number == constant(1):
+            return Unknown({}, {}, _PLAIN, True, None, True)
+        one = _logs.get(_key(number))
+        if one is None:
+            one = _named(f"log({_text(number)})", _PLAIN, log=number, arg=self)
+            _logs[_key(number)] = one
+        return Unknown({((one.number, 1),): Fraction(1)}, {}, _PLAIN)
+
     def _has_sure_roots(self) -> bool:
         """Whether each root in this formula has a value in every case."""
         names = _all_names_in(self.top, *(key.base for key in self.below))
@@ -498,6 +547,14 @@ class Unknown(OwnArithmetic):
             elif name.integral is not None:
                 value = Unknown(name.integral.value, {}, name.dimension)
                 rate = value.change(rates)
+            elif name.arg is not None:
+                # (e^p)' is e^p p', and (log p)' is p' / p, as p is above zero.
+                inner = name.arg.change(rates)
+                alone = Unknown({((name.number, 1),): Fraction(1)}, {}, _PLAIN)
+                if not inner.top:
+                    rate = None
+                else:
+                    rate = alone * inner if name.exp is not None else inner / name.arg
             elif name.least is not None:
                 raise ChemError(
                     f"{name.text} has no rate: the least of some numbers is for claims about "
@@ -589,6 +646,9 @@ def _named(
     square: Polynomial | None = None,
     inverse: Polynomial | None = None,
     integral: _Integral | None = None,
+    exp: Polynomial | None = None,
+    log: Polynomial | None = None,
+    arg: "Unknown | None" = None,
     least: tuple[Polynomial, ...] | None = None,
 ) -> _Name:
     """A name with a number that no other has, whichever thread asks."""
@@ -601,6 +661,9 @@ def _named(
             square,
             inverse=inverse,
             integral=integral,
+            exp=exp,
+            log=log,
+            arg=arg,
             least=least,
         )
         _names.append(name)
@@ -609,6 +672,22 @@ def _named(
 
 def _key(a: Polynomial) -> _Key:
     return frozenset(a.items())
+
+
+def _is_unknown(name: _Name) -> bool:
+    """Whether nobody made this from other names: not a root, one over, an integral, e^, a log,
+    a wave, pi, or a whole turn."""
+    return (
+        name.square is None
+        and name.least is None
+        and name.inverse is None
+        and name.integral is None
+        and name.exp is None
+        and name.log is None
+        and name.trig is None
+        and not name.pi_symbol
+        and not name.whole_turn
+    )
 
 
 def _dimension(a: Polynomial) -> Dimension:
@@ -648,7 +727,8 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                 elif name.least is not None:
                     waiting += list(name.least)
                 else:
-                    waiting += [a for a in (name.square, name.inverse) if a is not None]
+                    inside = (name.square, name.inverse, name.exp, name.log)
+                    waiting += [a for a in inside if a is not None]
                 if name.whole_turn_of is not None:
                     waiting.append(name.whole_turn_of)
                 if name.wave_angle is not None:
@@ -861,6 +941,24 @@ class FromName:
 
 
 @dataclass(frozen=True, eq=False)
+class FromLaw:
+    """A fact from a law of e and log, for which the checker has a step of its own.
+
+    `says` is "exp add" for `e^(a + b) = e^a e^b`, with the names `(e^(a + b), e^a, e^b)`;
+    "exp log" for `e^(log x) = x`, with `(e^(log x), log x)`; "log exp" for `log(e^x) = x`, with
+    `(log(e^x), e^x)`; and "exp mono" or "log mono" for a power or number above (or not below)
+    another, with `(high, low)`. The first three are written as two facts, and the second is
+    "turned", for minus the first. `fact` is, for the last two, the given fact that the power or
+    the number of the first is above that of the second.
+    """
+
+    says: str
+    names: tuple[_Name, ...]
+    turned: bool = False
+    fact: "_Fact | None" = None
+
+
+@dataclass(frozen=True, eq=False)
 class FromCircle:
     """The circle at a symbolic angle: the squares of its sine and cosine are one, or on the other
     side, one less them is zero."""
@@ -911,7 +1009,7 @@ class ByLeast:
 
 
 PolynomialProof = Sum | ByRoot | ByLeast
-_Why = FromClaim | FromName | FromCircle | Sum | None
+_Why = FromClaim | FromName | FromLaw | FromCircle | Sum | None
 
 
 @dataclass(frozen=True, eq=False)
@@ -1037,6 +1135,7 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
     facts = []
     for claim in _now.given:
         facts += claim.facts(split)
+    given_facts = facts[:]
     names = _all_names_in(*about, *(fact.of for fact in facts))
     circled: set[frozenset[int]] = set()
     for name in names:
@@ -1072,6 +1171,15 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             same = add(_multiply(alone, name.inverse), constant(1), -1)
             facts.append(_Fact(same, False, FromName(name, "one")))
             facts.append(_Fact(add({}, same, -1), False, FromName(name, "one turned")))
+        elif name.exp is not None:
+            # e to any power is above zero, and not below one more than the power.
+            facts.append(_Fact(alone, True, FromName(name, "sign")))
+            gap = add(add(alone, constant(-1)), name.exp, -1)
+            facts.append(_Fact(gap, False, FromName(name, "exp bound")))
+        elif name.log is not None:
+            # The log of x is not above x - 1. It has a value only where x is above zero.
+            gap = add(add(name.log, constant(-1)), alone, -1)
+            facts.append(_Fact(gap, False, FromName(name, "log bound")))
         elif name.integral is not None:
             # The fundamental theorem makes the integral its antiderivative at the ends.
             gap = add(alone, name.integral.value, -1)
@@ -1097,7 +1205,52 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))
             if name.above > 0:
                 facts.append(_Fact(alone, True, FromName(name, "sign")))
-    return facts
+    return facts + _laws_of_e_and_log(names, given_facts)
+
+
+def _one(name: _Name) -> Polynomial:
+    return {((name.number, 1),): Fraction(1)}
+
+
+def _laws_of_e_and_log(names: Sequence[_Name], given: Sequence[_Fact]) -> list[_Fact]:
+    """What the laws of e and log say of the names that are here, and of what is given.
+
+    Each names the step of the checker that shows it, and the checker does not take it from here.
+    """
+    exps = [name for name in names if name.exp is not None]
+    logs = [name for name in names if name.log is not None]
+    found: list[_Fact] = []
+
+    def equal(gap: Polynomial, says: str, *of: _Name) -> None:
+        found.append(_Fact(gap, False, FromLaw(says, of)))
+        found.append(_Fact(add({}, gap, -1), False, FromLaw(says, of, True)))
+
+    for first, second in itertools.combinations_with_replacement(exps, 2):
+        both = add(first.exp or {}, second.exp or {})
+        for whole in exps:
+            if whole.exp == both:
+                gap = add(_one(whole), _multiply(_one(first), _one(second)), -1)
+                found += [_Fact(gap, False, FromLaw("exp add", (whole, first, second)))]
+                found += [
+                    _Fact(add({}, gap, -1), False, FromLaw("exp add", (whole, first, second), True))
+                ]
+    for power in exps:
+        for number in logs:
+            if power.exp == _one(number):  # e^(log x) is x.
+                equal(add(_one(power), number.log or {}, -1), "exp log", power, number)
+            if number.log == _one(power):  # log(e^x) is x.
+                equal(add(_one(number), power.exp or {}, -1), "log exp", number, power)
+    for kind, named in (("exp", exps), ("log", logs)):
+        for high, low in itertools.permutations(named, 2):
+            gap = add(getattr(high, kind), getattr(low, kind), -1)
+            for fact in given:
+                if fact.of == gap:
+                    # The power (or number) of one is above that of the other, so it is above it.
+                    one = add(_one(high), _one(low), -1)
+                    found.append(
+                        _Fact(one, fact.strict, FromLaw(f"{kind} mono", (high, low), False, fact))
+                    )
+    return found
 
 
 def _shown(
@@ -1689,7 +1842,8 @@ def _is_defined(formula: Unknown) -> bool:
         if not (_sign(key.base) > 0 if key.signed else _is_not_zero(key.base)):
             return False
     return all(
-        name.sure or name.square is None or _shown(name.square, False) is not None
+        (name.sure or name.square is None or _shown(name.square, False) is not None)
+        and (name.log is None or _shown(name.log, True) is not None)
         for name in _all_names_in(formula.top, *(key.base for key in formula.below))
     )
 
@@ -1831,9 +1985,13 @@ _SIZES += [1 / n for n in _SIZES[1:]]
 def _value(formula: Unknown, case: _Case) -> Quantity:
     """The formula in one case, in base units and without a name for its unit."""
     from chemlean.functions import cos as wave_cos
+    from chemlean.functions import (
+        exp,
+        log,
+        sqrt,  # It builds on this module.
+    )
     from chemlean.functions import pi as wave_pi
     from chemlean.functions import sin as wave_sin
-    from chemlean.functions import sqrt  # It builds on this module.
 
     def of(a: Polynomial) -> Quantity:
         total = Quantity(Fraction(0))
@@ -1846,6 +2004,10 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
                     one = min((of(member) for member in members), key=lambda q: q.value)
                 elif one_name.integral is not None:
                     one = of(one_name.integral.value)
+                elif one_name.exp is not None:
+                    one = exp(of(one_name.exp))
+                elif one_name.log is not None:
+                    one = log(of(one_name.log))
                 elif one_name.trig is not None:
                     wave_angle = one_name.wave_angle
                     assert wave_angle is not None
@@ -1920,11 +2082,13 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
         )
         if name.square is None
         and name.least is None
-        and name.inverse is None
         and name.integral is None
+        and name.exp is None
+        and name.log is None
         and name.trig is None
         and not name.pi_symbol
         and not name.whole_turn
+        and name.inverse is None
     ]
     chance = random.Random(0)
 
@@ -2475,6 +2639,8 @@ def _has_a_case(example: list[Claim]) -> bool:
         if (
             name.square is None
             and name.integral is None
+            and name.exp is None
+            and name.log is None
             and name.trig is None
             and not name.pi_symbol
             and not name.whole_turn
@@ -2615,18 +2781,7 @@ def _said_of_fixed(names: Iterable[_Name]) -> list[str]:
 def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
     """Every unknown in some formulas, also inside a root or below a line."""
     parts = (part for one in formulas for part in (one.top, *(key.base for key in one.below)))
-    return [
-        one
-        for one in _all_names_in(*parts)
-        if one.square is None
-        and one.least is None
-        and one.inverse is None
-        and one.integral is None
-        and one.trig is None
-        and not one.pi_symbol
-        and not one.whole
-        and not one.whole_turn
-    ]
+    return [one for one in _all_names_in(*parts) if _is_unknown(one) and not one.whole]
 
 
 def change(formula: object, rates: object) -> Unknown:
@@ -2645,17 +2800,7 @@ def _is_plain(formula: Unknown) -> bool:
     """Whether it is a polynomial in unknowns, with no other kind of atom in it."""
     if formula.below:
         return False
-    return all(
-        name.square is None
-        and name.least is None
-        and name.inverse is None
-        and name.integral is None
-        and name.trig is None
-        and not name.pi_symbol
-        and not name.whole
-        and not name.whole_turn
-        for name in _all_names_in(formula.top)
-    )
+    return all(_is_unknown(name) and not name.whole for name in _all_names_in(formula.top))
 
 
 def _is_rate_one(rate: Unknown) -> bool:
@@ -2746,6 +2891,8 @@ def integral(
         or name.square is not None
         or name.inverse is not None
         or name.integral is not None
+        or name.exp is not None
+        or name.log is not None
     ):
         raise ChemError(f"the integral is over one unknown, such as u, and not {parameter}")
     wave_aware = _has_wave(formula)
@@ -2765,7 +2912,7 @@ def integral(
     changing = _rates(rates)
     for atom in changing:
         one = _names[atom]
-        if one.square is not None or one.inverse is not None or one.integral is not None:
+        if not _is_unknown(one):
             raise ChemError(
                 "a rate in an integral is for an unknown, not a root, fraction, or integral"
             )
@@ -3314,7 +3461,12 @@ def _in_proportion(
     if number <= 0 or len(monomial) != 1 or monomial[0][1] != 1:
         return _in_proportion_of_many(claim, changing, while_true, helpers)
     name = _names[monomial[0][0]]
-    if name.square is not None or name.inverse is not None:
+    if (
+        name.square is not None
+        or name.inverse is not None
+        or name.exp is not None
+        or name.log is not None
+    ):
         return _in_proportion_of_many(claim, changing, while_true, helpers)
     change = claim.of.change(changing)
     share: dict[frozenset[tuple[_Below, int]], Polynomial] = {}
@@ -4060,7 +4212,11 @@ def _large_from_some_n(
         value = claim.of
         names = _all_names_in(value.top)
         if value.below or any(
-            name.square is not None or name.inverse is not None or name.least is not None
+            name.square is not None
+            or name.inverse is not None
+            or name.least is not None
+            or name.exp is not None
+            or name.log is not None
             for name in names
         ):
             raise ChemError(f"'{claim}' has to be sums and products of unknowns, with no division")
@@ -4618,7 +4774,11 @@ def _misfit(
     formulas += [claim.of for claim in (*shown.given, *shown.always, *shown.throughout)]
     for formula in formulas:
         if formula.below or any(
-            name.square is not None or name.least is not None for name in _all_names_in(formula.top)
+            name.square is not None
+            or name.least is not None
+            or name.exp is not None
+            or name.log is not None
+            for name in _all_names_in(formula.top)
         ):
             return f"'{formula}' has a root or divides by an unknown, which is not yet allowed"
     for number, value in steps.after.items():
@@ -4701,11 +4861,11 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
     """
     if not _mentions(formula, by):
         return formula
-    if any(
-        name.integral is not None or name.least is not None
-        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
-    ):
+    names = _all_names_in(formula.top, *(key.base for key in formula.below))
+    if any(name.integral is not None or name.least is not None for name in names):
         raise ChemError("an integral or a least cannot be put in for another name yet")
+    if any(name.exp is not None or name.log is not None for name in names):
+        raise ChemError("e to a power, or a log, cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
     for under, top in formula.pieces.items():

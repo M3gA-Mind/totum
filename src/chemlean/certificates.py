@@ -7,9 +7,12 @@ nothing. It can run by itself:
     python -m chemlean.certificates proofs.json
 
 **What a formula is here.** A polynomial with exact fractions, in *atoms*. An atom is an unknown, or
-the root of a polynomial in earlier atoms, or one over such a polynomial, or a definite integral,
-which is its antiderivative at the end less at the start, by the fundamental theorem, or the least
-of finitely many polynomials in unknowns, which is one of them and not above any. So
+the root of a polynomial in earlier atoms, or one over such a polynomial, or e to the power of such
+a polynomial, or its natural logarithm, or a definite integral, which is its antiderivative at the
+end less at the start, by the fundamental theorem, or the least of finitely many polynomials in
+unknowns, which is one of them and not above any. An `exp` or `log` atom is opaque to
+`_vanishes`: only the steps `exp`, `exp_zero`, `exp_add`, `exp_log`, `log_exp`, `exp_mono`,
+`log_mono`, `exp_bound`, and `log_bound` say anything of it. So
 `1 / x + sqrt(y)` is the sum of two atoms. A polynomial is `[[number, [[atom, power], ...]], ...]`,
 and a claim is `[kind, polynomial]`, which says that the polynomial is `>`, `>=`, `==`, or `!=`
 zero.
@@ -139,10 +142,14 @@ def _whole_valued(atoms: Sequence["Atom"], a: Polynomial) -> bool:
 
 @dataclass(frozen=True)
 class Atom:
-    """An unknown, a whole unknown, a floor, a root, one over `of`, an integral, or a least.
+    """An unknown, a whole unknown, a floor, a root, one over, e to a power, a log, an integral, or
+    a least.
 
-    A whole unknown (`whole`) is one of ..., -1, 0, 1, ...; it has no bound and never moves. A
-    floor is the greatest whole number not above `of`, and has a value where `of` does.
+    `of` is what it is of. A whole unknown (`whole`) is one of ..., -1, 0, 1, ...; it has no bound
+    and never moves. A floor is the greatest whole number not above `of`, and has a value where
+    `of` does. A `log` atom has a value only where `of` is above zero. Like a root, it is only used
+    where that was shown, or where a theorem takes it for true with a value.
+
 
     A least is the least of `members`, finitely many polynomials in unknowns, at least one. In each
     state it is one of them and not above any. Nothing else is known of it, so for a proof it is a
@@ -193,7 +200,7 @@ def _read_atoms(data: Json) -> list[Atom]:
         else:
             [(kind, of)] = one.items()
             _ask(
-                kind in ("root", "inverse", "pi", "whole_turn", "sin", "cos"),
+                kind in ("root", "inverse", "exp", "log", "pi", "whole_turn", "sin", "cos"),
                 f"nothing is known of atoms of the kind {kind}",
             )
             if kind == "pi":
@@ -399,14 +406,17 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     - Let i be one over D. Times a power of D, which is not zero, each power of i is one of D.
     - Let r be the root of p. Then r^2 is p, so what is left is A + B r. It is zero if A and B are.
     - A sine squared and its cosine squared are one, and a wave of a whole turn is known.
-    - What is left is a polynomial in unknowns, which is zero if it has no terms. A least is taken
-      for an unknown here: a formula that is zero for any number in its place is zero for it.
+    - What is left is a polynomial in unknowns, and in e's and logs, which are only names here.
+      It is zero if it has no terms. That e^x e^y and e^(x + y) are one is not seen: a "no" is safe.
+      A least is taken for an unknown here: a formula that is zero for any number in its place is
+      zero for it.
     """
     a = _settle_waves(atoms, a)
     while a:
         last = max(_atoms_in(a), default=None)
         if last is None or atoms[last].kind in _OPAQUE:
-            # All that are left are unknowns, as each other atom comes after one that it is made of.
+            # All that are left are unknowns, e, and logs, which are only themselves. Another atom
+            # may be below them in the order, as each is after what it is made of.
             others = [atom for atom in _atoms_in(a) if atoms[atom].kind not in _OPAQUE]
             if not others:
                 return False
@@ -423,6 +433,7 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
             for power, part in parts.items():
                 a = _add(a, _times(part, _power(of, highest - power)))
         else:
+            _ask(atoms[last].kind == "root", "an atom of an unknown kind")
             even: Polynomial = {}
             odd: Polynomial = {}
             for power, part in parts.items():
@@ -434,7 +445,10 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     return True
 
 
-_OPAQUE = frozenset(("unknown", "least", "pi", "whole", "whole_turn", "sin", "cos", "floor"))
+_OPAQUE = frozenset(
+    ("unknown", "least", "exp", "log", "pi", "whole", "whole_turn", "sin", "cos", "floor")
+)
+"""Atoms that `_vanishes` leaves alone: what they are made of does not make two formulas equal."""
 
 
 def _exact_angle_wave(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Fraction | None:
@@ -542,8 +556,9 @@ def _change(
     This is only so where every atom in `needed` has a value, which this adds to. Some of them may
     cancel, and are then not in the result.
 
-    Below, r' is p' / (2 r) for the root r of p, i' is -i^2 D' for i = 1 / D, and an integral
-    changes as the formula of its value does.
+    Below, r' is p' / (2 r) for the root r of p, i' is -i^2 D' for i = 1 / D, (e^p)' is e^p p', and
+    (log p)' is p' / p, where p is above zero and one over p is an atom. An integral changes as the
+    formula of its value does.
     """
     total: Polynomial = {}
     for atom in _atoms_in(a):
@@ -572,7 +587,15 @@ def _change(
             rate = _change(atoms, one.of, rates, needed)
             if rate and one.kind == "inverse":
                 rate = _times(_number(-1), _times(_power(_atom(atom), 2), rate))
+            elif rate and one.kind == "exp":
+                rate = _times(_atom(atom), rate)
+            elif rate and one.kind == "log":
+                over = [n for n, b in enumerate(atoms) if b.kind == "inverse" and b.of == one.of]
+                _ask(bool(over), "the change of a log needs one over what it is the log of")
+                rate = _times(_atom(over[0]), rate)
+                needed.add(over[0])
             elif rate:
+                _ask(one.kind == "root", "an atom of an unknown kind")
                 over = [
                     n for n, b in enumerate(atoms) if b.kind == "inverse" and b.of == _atom(atom)
                 ]
@@ -710,18 +733,92 @@ class Run:
         self.facts.append((">", _add(_atom(atom), _number(bound), -1)))
 
     def _exists(self, atom: Json, why: Json) -> None:
-        """The root of what is not below zero, or one over what is not zero. A root is not below it.
+        """The root of what is not below zero, one over what is not zero, or a log of what is above.
 
-        For one over something, this adds that it is not zero.
+        A root is not below zero. For one over something, this adds that it is not zero. A log
+        is only given a value by `>`, so there is no log of zero or of a number below it. It adds
+        that what it is the log of is above zero.
         """
         _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
         one, (kind, shown) = self.atoms[atom], self.fact(why)
         _ask(_atoms_in(one.of) <= self.exist, "an atom is made of what may have no value")
         _ask(self.same(shown, one.of), "that is shown of another formula")
-        allowed = (">", ">=", "==") if one.kind == "root" else (">", "!=")
-        _ask(one.kind in ("root", "inverse") and kind in allowed, "that does not give it a value")
+        allowed = {"root": (">", ">=", "=="), "inverse": (">", "!="), "log": (">",)}
+        _ask(kind in allowed.get(one.kind, ()), "that does not give it a value")
         self.exist.add(atom)
-        self.facts.append((">=" if one.kind == "root" else "!=", _atom(atom)))
+        if one.kind == "log":
+            self.facts.append((">", one.of))
+        else:
+            self.facts.append((">=" if one.kind == "root" else "!=", _atom(atom)))
+
+    def _exp_atom(self, atom: Json, kind: str = "exp") -> Atom:
+        """An atom of this kind that has a value."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == kind, f"this step is only for an atom of the kind {kind}")
+        _ask(atom in self.exist, "an atom may have no value")
+        return one
+
+    def _exp(self, atom: Json) -> None:
+        """e to any power has a value, if the power has one, and is above zero."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == "exp", "only e to a power has this step")
+        _ask(_atoms_in(one.of) <= self.exist, "an atom is made of what may have no value")
+        self.exist.add(atom)
+        self.facts.append((">", _atom(atom)))
+
+    def _exp_zero(self, atom: Json) -> None:
+        """e to the power 0 is 1."""
+        one = self._exp_atom(atom)
+        _ask(not one.of, "the power is not zero")
+        self.facts.append(("==", _add(_atom(atom), _number(1), -1)))
+
+    def _exp_add(self, atom: Json, left: Json, right: Json) -> None:
+        """e^(a + b) is e^a times e^b."""
+        one = self._exp_atom(atom)
+        first, second = self._exp_atom(left), self._exp_atom(right)
+        _ask(self.same(one.of, _add(first.of, second.of)), "the powers do not add up")
+        both = _times(_atom(left), _atom(right))
+        self.facts.append(("==", _add(_atom(atom), both, -1)))
+
+    def _exp_log(self, atom: Json, log: Json) -> None:
+        """e to the power of a log is what the log is of, which is above zero as it has a value."""
+        one, other = self._exp_atom(atom), self._exp_atom(log, "log")
+        _ask(self.same(one.of, _atom(log)), "e is not to the power of that log")
+        self.facts.append(("==", _add(_atom(atom), other.of, -1)))
+
+    def _log_exp(self, atom: Json, exp: Json) -> None:
+        """The log of e to a power is that power."""
+        one, other = self._exp_atom(atom, "log"), self._exp_atom(exp)
+        _ask(self.same(one.of, _atom(exp)), "it is not the log of that e to a power")
+        self.facts.append(("==", _add(_atom(atom), other.of, -1)))
+
+    def _exp_mono(self, high: Json, low: Json, why: Json) -> None:
+        """If one power is above (not below) another, so is e to it, as e^x only climbs."""
+        first, second = self._exp_atom(high), self._exp_atom(low)
+        kind, shown = self.fact(why)
+        _ask(kind in (">", ">="), "that does not say a power is above another")
+        _ask(self.same(shown, _add(first.of, second.of, -1)), "that is shown of other powers")
+        self.facts.append((kind, _add(_atom(high), _atom(low), -1)))
+
+    def _log_mono(self, high: Json, low: Json, why: Json) -> None:
+        """If one number is above (not below) another, so is its log, as log only climbs."""
+        first, second = self._exp_atom(high, "log"), self._exp_atom(low, "log")
+        kind, shown = self.fact(why)
+        _ask(kind in (">", ">="), "that does not say a number is above another")
+        _ask(self.same(shown, _add(first.of, second.of, -1)), "that is shown of other numbers")
+        self.facts.append((kind, _add(_atom(high), _atom(low), -1)))
+
+    def _exp_bound(self, atom: Json) -> None:
+        """e^x is not below 1 + x, for any x."""
+        one = self._exp_atom(atom)
+        self.facts.append((">=", _add(_add(_atom(atom), _number(1), -1), one.of, -1)))
+
+    def _log_bound(self, atom: Json) -> None:
+        """The log of x is not above x - 1. It has a value, so x is above zero."""
+        one = self._exp_atom(atom, "log")
+        self.facts.append((">=", _add(_add(one.of, _number(1), -1), _atom(atom), -1)))
 
     def _floor(self, atom: Json, side: Json) -> None:
         """The floor `f` of P is not above P, and P is below f + 1. Both need P to have a value.
@@ -1114,6 +1211,8 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
 _STEPS |= {"square", "integral", "least", "lower", "use", "kept"}
 _STEPS |= {"import", "increases", "floor", "whole", "multiple"}
+_STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_mono"}
+_STEPS |= {"exp_bound", "log_bound"}
 
 _FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
 _KIND_WORDS = {
@@ -1223,6 +1322,10 @@ class Placed:
             _ask(
                 atom.kind not in ("integral", "least"),
                 "an integral or a least is not put in for another value yet",
+            )
+            _ask(
+                atom.kind not in ("exp", "log"),
+                "e to a power, or a log, is not put in for another value yet",
             )
             _ask(atom.kind != "floor", "a floor is not put in for another value yet")
             if atom.kind in _FIXED_ATOMS and not (
@@ -2537,7 +2640,7 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
             word = one.name
         elif one.kind == "whole_turn":
             word = f"whole_turn({inside})"
-        elif one.kind in ("sin", "cos"):
+        elif one.kind in ("sin", "cos", "exp", "log"):
             word = f"{one.kind}({inside})"
         else:
             word = {
