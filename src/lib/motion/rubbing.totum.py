@@ -586,3 +586,19 @@ def a_pushed_swing_that_has_settled_loses_what_the_push_gives():
     # F v / 2 = F (A omega) / 2.
     swing = driven_amplitude(one, stiff, drag, force, nat)
     return agrees(power_taken(one, stiff, drag, force, nat), force * swing * nat / 2)
+
+
+@theorem
+def the_shortcuts_refuse_swings_they_were_not_compared_with():
+    """A swing with the critical damping or more never turns back, and one that turns back more
+    than ten times was not followed, so `spring_energy_at_turn` refuses both. A push at ten
+    times the natural frequency, or with a Q of 40, is refused by `steady_amplitude`.
+    """
+    one, stiff, reach = quantity("1 kg"), quantity("100 N/m"), quantity("10 cm")
+    force, nat = quantity("1 N"), quantity("10 s^-1")
+    return (
+        not spring_energy_at_turn.applies(one, stiff, quantity("20 kg/s"), reach, 1)
+        and not spring_energy_at_turn.applies(one, stiff, quantity("1 kg/s"), reach, 11)
+        and not steady_amplitude.applies(one, stiff, quantity("0.25 kg/s"), force, nat)
+        and not steady_amplitude.applies(one, stiff, quantity("5 kg/s"), force, 10 * nat)
+    )
