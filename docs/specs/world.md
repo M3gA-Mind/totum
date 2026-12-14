@@ -381,7 +381,10 @@ and proposes an order for filling the gaps:
   and bounds it from above between two rigid plates, and it finds the cooling of a body in a flow
   and the largest heat flux of a boiling pool. Missing: the lower bound for rigid plates (the number
   1708 in `heat_flow` is still the published one), a Nusselt number worked out and not quoted, a
-  comparison of the Nusselt number and of Zuber's flux with measurements, heat carried by flow
+  comparison of the Nusselt number with measurements (no table of measured laminar flat-plate heat
+  transfer could be read at its source), a comparison of Zuber's flux with a heater large enough for
+  its range (one measured 12 mm heater is compared, outside the range, and passes 19% more than
+  Zuber's number), heat carried by flow
   through a pipe, the rate of heat in bubbling boiling (Rohsenow), and the edges of Nukiyama's
   regimes, which are quoted.
 - **Chemistry in water and on surfaces.** Salts whose ions pair (such as MgSO4), solutions stronger than
