@@ -309,11 +309,18 @@ def bloch_wall_width(width, exchange, anisotropy):
 
     Approximate: for one easy axis, and a wall through the bulk. A cubic crystal such as iron
     has a wall that crosses a hard direction, and it is wider; a film has Neel walls. The errors
-    of the two may add up to a quarter of the width: the tables give A to two or three digits. The
-    wall
-    has no edge, so its width is by convention, the one where the middle slope reaches the end.
+    of the two may add up to a tenth of the width given, as `agrees` has it, and in full whatever
+    the bounds of A and K make in the formula. For cobalt Coey's bounds are 3 and 6% (three times
+    1 in the last digit of 10.3 and 530), and the root of their ratio carries 9% of the width, twice
+    the true 4%, as a bound on a root is not halved. The wall has no edge, so its width is by
+    convention, the one where the middle slope reaches the end.
     """
-    return agrees(width, wall_width(exchange, anisotropy), within=width / 4)
+    predicted = wall_width(exchange, anisotropy)
+    return agrees(
+        width,
+        predicted,
+        within=width / 10 + Quantity(predicted.error, predicted.dimension),
+    )
 
 
 @law(when=_stiffness_and_anisotropy_are_positive)
@@ -321,10 +328,16 @@ def bloch_wall_energy(energy, exchange, anisotropy):
     """A Bloch wall holds 4 sqrt(A K) per area: exchange and anisotropy each give half.
 
     Approximate: for one easy axis, as for its width. The energy is exact for the model, in which
-    the
-    two energy densities are equal at every point of the wall (the Euler equation).
+    the two energy densities are equal at every point of the wall (the Euler equation). The errors
+    of the two may add up to a tenth of the energy given, and in full whatever the bounds of A and
+    K make in the formula: 9% of it for cobalt, as for the width.
     """
-    return agrees(energy, wall_energy(exchange, anisotropy), within=energy / 4)
+    predicted = wall_energy(exchange, anisotropy)
+    return agrees(
+        energy,
+        predicted,
+        within=energy / 10 + Quantity(predicted.error, predicted.dimension),
+    )
 
 
 def stray_field_energy(radius, saturation):
@@ -518,6 +531,13 @@ def a_real_magnet_switches_below_h_k():
     return not agrees(coercive, predicted) and exact("0.34") < coercive / predicted < exact("0.37")
 
 
+def _printed(text, unit):
+    """A number as printed in a table, to half a unit of its last digit either way."""
+    one = quantity(f"1 {unit}")
+    half = exact("0.5") / 10 ** len(text.partition(".")[2])
+    return Quantity(exact(text) * one.value, one.dimension, half * one.value, measured=True)
+
+
 @theorem
 def walls_in_cobalt_are_a_dozen_nanometres_and_in_iron_the_formula_is_wrong():
     """Cobalt (A = 10.3 pJ/m, K = 530 kJ/m^3): 13.9 nm and 9.3 mJ/m^2, as Skomski's table gives.
@@ -530,8 +550,10 @@ def walls_in_cobalt_are_a_dozen_nanometres_and_in_iron_the_formula_is_wrong():
     """
     a_co, k_co = _cobalt["exchange"], _cobalt["anisotropy"]
     a_fe, k_fe = _iron["exchange"], _iron["anisotropy"]
-    table_width = measured("14.0(5) nm", _SKOMSKI + ", 10.2, Co")
-    table_energy = measured("9.3(1) mJ/m^2", _SKOMSKI + ", 10.2, Co")
+    # Table 10.2 prints 14 nm and 9.3 mJ/m^2: half a unit of the last digit, either way, is the
+    # whole of its error. It states no other, and takes the same A and K.
+    table_width = _printed("14", "nm")
+    table_energy = _printed("9.3", "mJ/m^2")
     seen = measured("210(40) nm", _OEPEN)
     return (
         bloch_wall_width(table_width, a_co, k_co)

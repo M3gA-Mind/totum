@@ -16,8 +16,13 @@ _simulation = use("simulation")
 
 # Friction between surfaces: static (no sliding) and kinetic (sliding), for dry, clean pairs.
 # Serway and Jewett, Physics for Scientists and Engineers, table of coefficients of
-# friction. The table gives two digits and no error, so one standard uncertainty is taken as 0.02
-# for steel, and as 0.05 for the rest; real surfaces differ from sample to sample by more.
+# friction. The table gives two digits and no error. Rounding to two digits is only 0.005, and no
+# source that was read gives a spread of measured coefficients for these pairs. So the standard
+# uncertainty of 0.02 for steel and aluminium, and 0.5 for rubber, are ASSUMPTIONS, and not
+# measured: each is a guess at how far a clean dry sample of that pair may stray from the table. The
+# one check there is, other textbook tables for steel on steel, says that 0.02 is too small:
+# `other_tables_of_steel_on_steel_are_not_all_inside_the_bound_taken_here` sets them against it.
+# The theorems that use the numbers say which of their claims rest on the assumed bound.
 _TABLE = "Serway and Jewett, Physics for Scientists and Engineers, coefficients of friction"
 
 steel_on_steel = (measured("0.74(2)", _TABLE), measured("0.57(2)", _TABLE))
@@ -362,6 +367,68 @@ def a_steel_block_stays_at_30_degrees_and_slides_at_40():
     """
     still, slips = slides(30 * _turn, _plane[0]), slides(40 * _turn, _plane[0])
     return not still and slips and not slides(30 * _turn, exact("0.58"))
+
+
+# Other tables of the coefficients of friction for dry steel on steel, as quoted in the Physics
+# Factbook, https://hypertextbook.com/facts/2005/steel.shtml, which gives no uncertainty for any
+# of them: Sullivan, Technical Physics (1988) and Encarta (2004) 0.7 and 0.6; School for Champions
+# 0.6 and 0.4; the CRC Handbook of Physical Quantities (1997) 0.74 and 0.57, the same as Serway's;
+# and Weber, Manning, and White, College Physics (1965) 0.15 and 0.09, which may be for another
+# state of the surfaces: the page does not say, and it is not left out here for that.
+_OTHER_STEEL_TABLES = {
+    "Sullivan and Encarta": (exact("0.7"), exact("0.6")),
+    "School for Champions": (exact("0.6"), exact("0.4")),
+    "Weber, Manning, and White": (exact("0.15"), exact("0.09")),
+}
+
+
+def _inside(measured_, number):
+    """Whether a number lies inside the bound of a measured one: the bound is all it claims."""
+    gap = measured_ - number
+    return gap.least <= 0 <= gap.most
+
+
+@theorem
+def other_tables_of_steel_on_steel_are_not_all_inside_the_bound_taken_here():
+    """Of three other tables, one is inside the bound of 0.02 of this one, and two are far outside.
+
+    The bound taken for Serway's 0.74 is 0.06 (three times the assumed 0.02), so it holds 0.68 to
+    0.80. Sullivan's 0.7 is inside. School for Champions' 0.6 is not, nor Weber's 0.15, and for
+    sliding, 0.57 holds 0.51 to 0.63, and takes in 0.6 but not 0.4 or 0.09. So the assumed 0.02 is
+    smaller than the spread between tables, and nothing here says which table is closer to a
+    given pair of surfaces. The claims below that use the numbers are held to the values of the
+    other tables too, where they can be.
+    """
+    static, kinetic = steel_on_steel
+    sullivan, school, weber = (
+        _OTHER_STEEL_TABLES[n]
+        for n in ("Sullivan and Encarta", "School for Champions", "Weber, Manning, and White")
+    )
+    return (
+        _inside(static, sullivan[0])
+        and not _inside(static, school[0])
+        and not _inside(static, weber[0])
+        and _inside(kinetic, sullivan[1])
+        and not _inside(kinetic, school[1])
+        and not _inside(kinetic, weber[1])
+    )
+
+
+@theorem
+def a_steel_block_holds_at_30_degrees_and_slides_at_40_in_three_of_four_tables():
+    """With the static value of Serway, the CRC, Sullivan, or School for Champions, the same holds.
+
+    Their values are 0.74, 0.7, and 0.6, and tan 30 degrees is 0.58 and tan 40 degrees is 0.84, so
+    the block stays at 30 and slides at 40 for every one. The table of Weber, Manning, and White
+    prints 0.15, and with it the block slides at 30 degrees already: the claim fails there, and
+    the page does not say why that table differs.
+    """
+    holds = [
+        not slides(30 * _turn, mu) and slides(40 * _turn, mu)
+        for mu in (exact("0.74"), exact("0.7"), exact("0.6"))
+    ]
+    weber = _OTHER_STEEL_TABLES["Weber, Manning, and White"][0]
+    return all(holds) and slides(30 * _turn, weber)
 
 
 @theorem
