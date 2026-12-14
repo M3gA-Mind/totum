@@ -189,6 +189,9 @@ negative on part of a turn. Nor does a window have a value or move with its ends
 - **A sign-split integral has no `t` in its factor or `F`,** no other angle, and no wave of a sum. It does
   not split at a symbolic zero, so a symbolic end needs the closed form above. A symbolic end for `|sin|`
   alone, whose `F = -cos` is not zero where the sine is, has no value. Only a window may have it.
+- **`whole_turn(1)` and `2 * pi_angle` are two atoms.** The language does not show them equal, so the
+  integral from 0 to one and the integral from 0 to the other are different atoms. Pick one for a whole
+  program, and use it in the orders of a window too.
 - **The value is not kept.** A constant added to `F` gives the same integrand, but not the closed form,
   as it makes `|wave| * R` jump at a zero. The checker refuses it.
 - **It does not take a rational function or a root as an integrand.** Those would need a proof that they
