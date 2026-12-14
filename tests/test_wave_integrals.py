@@ -370,7 +370,9 @@ def test_checker_refuses_every_rate_map_except_exactly_parameter_rate_one(forger
     elif forgery == "doubled":
         one["rates"].append([by, [["1", []]]])
     elif forgery == "wave":
-        sine = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("sin") == _atom(by))
+        sine = next(
+            i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("sin") == _atom(by)
+        )
         one["rates"].append([sine, [["1", []]]])
     else:
         a = one["at_to"][0][1][0][1][0][0]
