@@ -1,0 +1,237 @@
+"""e to the power of an unknown and the log of one, in the prover, and in what it writes down.
+
+The prover knows that e to a power is above zero and not below one more than the power, that the
+log of a number above zero is not above that number less one, and how each changes in a motion.
+The second checker re-checks all of it. A claim that is false is refused by the prover, a log of
+what is not shown above zero is not made, and a proof that is changed is refused by the checker.
+"""
+
+import json
+from collections.abc import Iterator
+from textwrap import dedent
+from typing import Any
+
+import pytest
+
+from chemlean import (
+    ChemError,
+    change,
+    exact,
+    exp,
+    given,
+    lasts,
+    log,
+    prover,
+    quantity,
+    show,
+    unknown,
+)
+from chemlean import certificates
+from chemlean.checker import check
+from chemlean.evidence import gather
+from chemlean.prover import nothing_given
+from chemlean.witness import Book
+
+HEAD = """
+from chemlean import *
+x, y = unknown("x"), unknown("y")
+p, a = unknown("p"), unknown("a", above=0)
+m = unknown("m", "m")
+"""
+
+
+@pytest.fixture(autouse=True)
+def _inside_a_claim(request: pytest.FixtureRequest) -> Iterator[None]:
+    with gather("a test", request.function.__code__), nothing_given():
+        yield
+
+
+def written(body: str) -> dict[str, Any]:
+    """The proofs of a program, as another program would read them from a file."""
+    result = check(dedent(HEAD) + dedent(body), "proofs.chem.py")
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        assert book.add(one)
+    found: dict[str, Any] = json.loads(json.dumps(book.data()))
+    return found
+
+
+def accepted(body: str) -> dict[str, Any]:
+    data = written(body)
+    assert not certificates.check(data).problems
+    return data
+
+
+# --- What is proved, and checked a second time. ---
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "show(exp(x) > 0)",
+        "show(exp(x) >= 1 + x)",
+        "show(exp(x) * exp(y) > 0)",
+        "show(exp(x) + exp(-x) > 0)",
+        "show(exp(2 * x) > 0)",
+        "show(exp(x - x) == 1)",
+        "with given(p > 0):\n        return show(exp(-a / p**3) > 0)",
+        "with given(p > 0):\n        return show(exp(-1 / p) >= 1 - 1 / p)",
+        "with given(x > 0):\n        return show(log(x) <= x - 1)",
+        "with given(x > 0):\n        return show(x - 1 - log(x) >= 0)",
+        "with given(x > 0, y > 0):\n        return show(log(x * y) <= x * y - 1)",
+        "with given(x > 0):\n        return show(log(x) + 1 <= x)",
+    ],
+)
+def test_proves_what_follows_from_what_is_known_of_e_and_log(claim: str) -> None:
+    accepted(
+        f"@theorem\ndef it():\n    {claim}\n".replace("show(", "return show(", 1)
+        if "with given" not in claim
+        else f"@theorem\ndef it():\n    {claim}\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "lasts([(x, 1)], always=[], never_falls=[exp(x) >= 1])",
+        "lasts([(x, y)], always=[], never_falls=[exp(x) - 1 >= 0], throughout=[y >= 0])",
+        "lasts([(x, 1)], always=[exp(-x) > 0])",
+        "lasts([(p, 1)], always=[], never_falls=[exp(-1 / p) >= 0], throughout=[p > 0])",
+        "lasts([(p, 1)], always=[], never_falls=[log(p) >= 0], throughout=[p > 0])",
+        "lasts([(p, 1)], always=[], never_falls=[-log(1 / p) >= 0], throughout=[p > 0])",
+        "lasts([(p, 1), (y, exp(p))], always=[], never_falls=[y >= 0], throughout=[p > 0])",
+    ],
+)
+def test_proves_what_lasts_in_a_motion_with_e_or_log(claim: str) -> None:
+    accepted(f"@theorem\ndef it():\n    with given(p > 0):\n        return {claim}\n")
+
+
+def test_the_rate_of_e_to_a_power_is_itself_times_the_rate_of_the_power() -> None:
+    u, t = unknown("u"), unknown("t")
+    assert show(change(exp(u * t), [(u, 1), (t, 2)]) == exp(u * t) * (t + 2 * u))
+
+
+def test_the_rate_of_a_log_is_the_rate_over_the_number() -> None:
+    u = unknown("u")
+    with given(u > 0):
+        assert show(change(log(u), [(u, 3)]) * u == 3)
+
+
+def test_the_words_of_a_proof_with_e_say_what_was_shown() -> None:
+    data = accepted("@theorem\ndef it():\n    return show(exp(x) >= 1 + x)\n")
+    [(_, [lines])] = [(n, s) for n, s in certificates.check(data).theorems]
+    assert any("exp(x)" in line for line in lines)
+
+
+def test_numbers_are_taken_as_before() -> None:
+    assert exp(0) == quantity("1")
+    assert show(exp(exact(0)) == 1)
+    assert log(1) == quantity("0")
+
+
+# --- What is refused. ---
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "exp(x) >= 1",
+        "exp(x) > 1 + x",
+        "exp(x) <= 1 + x",
+        "exp(x) >= x + 2",
+        "exp(x) == 1 + x",
+    ],
+)
+def test_refuses_what_is_false_of_e_to_a_power(claim: str) -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError, match="does not hold in every case"):
+        show(eval(claim, {"exp": exp, "x": x}))  # noqa: S307
+
+
+def test_refuses_a_log_of_what_is_not_shown_above_zero() -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError, match="not shown to be above zero"):
+        log(x)
+    with given(x >= 0), pytest.raises(ChemError, match="not shown to be above zero"):
+        log(x)
+    with given(x != 0), pytest.raises(ChemError, match="not shown to be above zero"):
+        log(x)
+
+
+def test_refuses_the_log_of_a_difference_that_may_be_below_zero() -> None:
+    x, y = unknown("x"), unknown("y")
+    with given(x > 0, y > 0), pytest.raises(ChemError, match="not shown to be above zero"):
+        log(x - y)
+
+
+def test_a_log_made_where_it_has_a_value_is_not_used_where_it_may_not() -> None:
+    """The positive x is not given outside the `with`, so the claim there has no value."""
+    x = unknown("x")
+    with given(x > 0):
+        value = log(x)
+    with pytest.raises(ChemError):
+        show(value <= x - 1)
+
+
+def test_refuses_the_log_bound_for_the_wrong_side() -> None:
+    x = unknown("x")
+    with given(x > 0), pytest.raises(ChemError, match="does not hold in every case"):
+        show(log(x) >= x - 1)
+    with given(x > 0), pytest.raises(ChemError, match="does not hold in every case"):
+        show(log(x) >= 0)
+
+
+def test_refuses_e_or_log_of_a_number_with_a_unit() -> None:
+    m = unknown("m", "m")
+    with pytest.raises(ChemError, match="its unit is not 1"):
+        exp(m)
+    with given(m > 0), pytest.raises(ChemError, match="its unit is not 1"):
+        log(m)
+
+
+def test_refuses_a_motion_in_which_e_to_a_power_falls() -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError, match="does not fall"):
+        lasts([(x, -1)], always=[], never_falls=[exp(x) >= 1])
+
+
+def test_refuses_a_motion_in_which_a_log_falls() -> None:
+    p = unknown("p")
+    with given(p > 0), pytest.raises(ChemError, match="does not fall"):
+        lasts([(p, -1)], always=[], never_falls=[log(p) >= 0], throughout=[p > 0])
+
+
+def test_e_to_a_power_cannot_be_put_in_for_another_name_yet() -> None:
+    u, v = unknown("u"), unknown("v")
+    value = exp(u)
+    (name,) = prover._names_in(value.top)
+    with pytest.raises(ChemError, match="cannot be put in"):
+        prover._replaced(value, {name.number: v})
+
+
+# --- What the second checker does with them. ---
+
+
+def test_the_checker_refuses_a_changed_power() -> None:
+    """With e^x changed to e^(2 x), the step e^x >= 1 + x gives something else."""
+    data = accepted("@theorem\ndef it():\n    return show(exp(x) >= 1 + x)\n")
+    [statement] = data["statements"]
+    [atom] = [one for one in statement["atoms"] if "exp" in one]
+    atom["exp"] = [["2", [[0, 1]]]]
+    assert certificates.check(data).problems
+
+
+def test_the_checker_refuses_a_log_of_a_number_that_is_not_shown_above_zero() -> None:
+    """The step that gives a log its value needs a fact that what is under it is above zero."""
+    data = accepted(
+        "@theorem\ndef it():\n    with given(x > 0):\n        return show(log(x) <= x - 1)\n"
+    )
+    [statement] = data["statements"]
+    proofs = statement["proofs"][0]
+    assert any(step[0] == "exists" for step in proofs)
+    for step in proofs:
+        if step[0] == "given":
+            step[1] = ">="
+    statement["given"] = [[">=", of] for _, of in statement["given"]]
+    assert certificates.check(data).problems
