@@ -855,3 +855,41 @@ def test_refuses_a_taylor_bound_for_a_root_that_is_too_small() -> None:
                 claims = taylor_bound(f, by=u, at=0, end=b, order=1, bound=half, using=helps)
                 return show(all(claims))
         """)
+
+
+def test_the_sine_lies_above_its_chord_on_a_quarter_turn() -> None:
+    """Jordan's inequality, sin e >= 2 e / pi for e in [0, pi / 2], from Taylor bounds.
+
+    It rests on 3 < pi < 16/5, which is given: the exact pi has the values of its waves and no
+    value of its own. For e up to 13/10 the Taylor bound of the sine at 0 is enough. Above that the
+    chord minus the sine falls toward pi / 2, where it is 0, as the cosine is below 2 / pi there.
+    """
+    accepted("""
+        @theorem
+        def it():
+            e, w = unknown("e"), unknown("w")
+            pi = pi_angle
+            with given(pi > 3, pi < exact("16/5"), e >= 0, 2 * e <= pi):
+                if e <= exact("13/10"):
+                    low = taylor_bound(sin(u), by=u, at=0, end=e, order=4, bound=1)
+                    s1 = sin(e) >= e - e**3 / 6 - e**5 / 120
+                    s2 = e - e**3 / 6 - e**5 / 120 >= 2 * e / 3
+                    s3 = 2 * e / 3 >= 2 * e / pi
+                    return show(sin(e) >= 2 * e / pi, using=[*low, s1, s2, s3])
+                cosine = taylor_bound(cos(w), by=w, at=0, end=u, order=4, bound=1)
+                bound = 1 - u**2 / 2 + u**4 / 24 + u**5 / 120 <= exact("3/5")
+                return show(
+                    increases(2 * u / pi - sin(u), by=u, start=e, end=pi / 2, using=[*cosine, bound])
+                )
+        """)
+
+
+def test_refuses_the_sine_chord_without_the_bounds_on_pi() -> None:
+    """Without 3 < pi < 16/5 the exact pi may be any number with its waves, and the claim is false."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            e = unknown("e")
+            with given(e >= 0, 2 * e <= pi_angle, pi_angle > 0):
+                return show(sin(e) >= 2 * e / pi_angle)
+        """)
