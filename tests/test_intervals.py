@@ -403,38 +403,43 @@ def test_the_second_checker_accepts_the_same_claim_when_it_is_true() -> None:
 def test_the_second_checker_refuses_a_proof_of_the_rate_that_is_not_complete() -> None:
     data, steps = cube()
     step = next(one for one in steps if one[0] == "increases")
-    step[6].pop()
+    del step[6][1:]
     assert why(data)
 
 
 def test_a_file_that_was_changed_in_one_place_is_never_a_false_claim() -> None:
-    """Change each number in the cube file by one. It may be refused, and if not, it is still true."""
-    data, _ = cube()
-    seen = 0
+    """Change each number of the cube file by one, in turn. A change that is accepted is true.
 
-    def walk(node: Any, path: list[Any]) -> list[list[Any]]:
+    The claim is a number, as the cube has no unknowns outside the proof, so it can be read off.
+    """
+    data, _ = cube()
+
+    def places(node: Any, path: list[Any]) -> list[list[Any]]:
         found = []
         if isinstance(node, list):
             for n, one in enumerate(node):
-                found += walk(one, [*path, n])
+                found += places(one, [*path, n])
         elif isinstance(node, int) and not isinstance(node, bool):
+            found.append(path)
+        elif isinstance(node, str) and node.lstrip("-").isdigit():
             found.append(path)
         return found
 
-    for path in walk(data["statements"], []):
-        changed = deepcopy(data)
-        target: Any = changed["statements"]
-        for key in path[:-1]:
-            target = target[key]
-        target[path[-1]] += 1
-        problems = certificates.check(changed).problems
-        if not problems:
-            seen += 1
-            [statement] = changed["statements"]
-            [(kind, polynomial)] = statement["always"]
-            value = sum(
-                Fraction(number) * Fraction(0) ** sum(p for _, p in powers) if powers else Fraction(number)
-                for number, powers in polynomial
-            )
-            assert kind != ">=" or value >= 0
-    assert seen >= 0
+    tried = accepted_changes = 0
+    for path in places(data["statements"], []):
+        for change in (1, -1, 5):
+            changed = deepcopy(data)
+            target: Any = changed["statements"]
+            for key in path[:-1]:
+                target = target[key]
+            old = target[path[-1]]
+            target[path[-1]] = old + change if isinstance(old, int) else str(int(old) + change)
+            tried += 1
+            if certificates.check(changed).problems:
+                continue
+            accepted_changes += 1
+            [(kind, polynomial)] = changed["statements"][0]["always"]
+            if all(not powers for _, powers in polynomial):
+                value = sum(Fraction(number) for number, _ in polynomial)
+                assert (value >= 0) if kind == ">=" else (value > 0) if kind == ">" else True
+    assert tried > 100 and accepted_changes > 0
