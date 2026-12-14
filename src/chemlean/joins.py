@@ -30,6 +30,7 @@ from chemlean.prover import (
     _as_claims,
     _as_limits,
     _check_formulas,
+    _check_placement,
     _fitted,
     _has_a_case,
     _is_defined,
@@ -378,6 +379,7 @@ def _about_this_motion(
     told: _Told, placed: Placed, shown: Shown
 ) -> tuple[list[Claim], list[Claim]]:
     """What a theorem about a motion says of this one: its goal, and what is true from then on."""
+    _check_placement(placed, shown)
     rates, known = shown.rates or {}, tuple(told.known(False))
     claims = (*shown.given, *shown.start, *shown.throughout, *shown.always, *shown.goal)
     inside = _unknowns_in([*rates.values(), *(claim.of for claim in claims)])
