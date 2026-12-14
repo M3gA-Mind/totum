@@ -36,6 +36,9 @@ const LIGHT: typeof DARK = {
 
 export type Colour = keyof typeof DARK
 
+/** The dark colours in either theme, for a picture of what is dark itself, such as the sky. */
+export const NIGHT: Readonly<typeof DARK> = DARK
+
 function palette(): typeof DARK {
   // Pages are written ahead of time in the dark, as they start in it.
   if (typeof document === "undefined") return DARK

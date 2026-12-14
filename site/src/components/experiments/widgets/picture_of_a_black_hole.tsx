@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import {
   animate,
-  INK,
+  NIGHT,
   Slider,
   Stage,
   stillOnly,
@@ -157,29 +157,31 @@ export default function PictureOfABlackHole() {
 
     // The rows are drawn as they are worked out, and all again once the brightest is known.
     function draw() {
-      pen.clearRect(0, 0, width, height)
+      // The sky is dark in either theme, so this picture is drawn at night.
+      pen.fillStyle = NIGHT.background
+      pen.fillRect(0, 0, width, height)
       paint(0, rows)
       // The ring that was seen, in units of G M / c^2: its width over the one foretold, times
       // the width of the shadow. One standard error each way.
       const ratio = seen[0] / told[0]
       const spread = Math.hypot(seen[1] / seen[0], told[1] / told[0])
       const ring = SHADOW * ratio * scale
-      pen.strokeStyle = tint(INK.green, 0.35)
+      pen.strokeStyle = tint(NIGHT.green, 0.35)
       pen.lineWidth = Math.max(1.5, 2 * ring * spread)
       pen.beginPath()
       pen.arc(middle.x, middle.y, ring, 0, 2 * Math.PI)
       pen.stroke()
       pen.lineWidth = 1
       pen.setLineDash([3, 4])
-      pen.strokeStyle = INK.pale
+      pen.strokeStyle = NIGHT.pale
       pen.beginPath()
       pen.arc(middle.x, middle.y, SHADOW * scale, 0, 2 * Math.PI)
       pen.stroke()
       pen.setLineDash([])
       pen.font = "12px system-ui, sans-serif"
-      pen.fillStyle = INK.muted
+      pen.fillStyle = NIGHT.muted
       pen.fillText("- - edge of the shadow, in theory", 12, height - 34)
-      pen.fillStyle = INK.green
+      pen.fillStyle = NIGHT.green
       pen.fillText(
         `— ring measured round ${hole === "M87" ? "M87" : "ours"}`,
         12,
