@@ -359,11 +359,15 @@ def taylor_bound(
         _now.given.append(Claim(runner_here - low, ">="))
         _now.given.append(Claim(place - runner_here, ">="))
         try:
-            shape = room(level, runner_here) - sign * remainder(level, runner_here)
             # A helper that is a function is for the runner of this level: it is called with it.
-            helpers: list[object] = [
-                one(runner_here) if callable(one) else one for one in using
-            ]
+            # Its claim is shown inside, before the rest, so it too is taken for true for writing.
+            helpers: list[object] = []
+            for one in using:
+                made = one(runner_here) if callable(one) else one
+                helpers.append(made)
+                if callable(one) and isinstance(made, Claim):
+                    _now.given.append(made)
+            shape = room(level, runner_here) - sign * remainder(level, runner_here)
             if level < order:
                 helpers.append(chain(level + 1, sign, runner_here))
             return Increasing(shape, runner_here, low, place, helpers)
