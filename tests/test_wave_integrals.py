@@ -84,6 +84,7 @@ def _written(body: str) -> dict[str, Any]:
 @pytest.mark.parametrize("which", range(4))
 def test_certificates_check_sine_and_cosine_wave_integrals(which: int) -> None:
     _, source, end, _ = _sine_and_cosine_cases()[which]
+    expected = ["sin(a)", "1 - cos(a)", "0", "0"][which]
     data = _written(
         f"""
 t, a, k = angle("t"), angle("a"), integer("k")
