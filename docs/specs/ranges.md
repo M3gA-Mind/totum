@@ -130,6 +130,8 @@ code.
 | `kinetic_ratio` | `competing_products` | Follow a start A that turns to B and to C, each way able to go back, in steps of time. | 0.05 | Time is above zero, under a twenty-fifth of the life of the faster way back, at least a millionth of the start has gone to each product, and the raw run takes at most 20,000 steps. |
 | `thermodynamic_ratio` | `competing_products` | Follow a start A that turns to B and to C, each way able to go back, in steps of time. | 0.0001 | Time is above zero, over twenty lives of the slowest of the four rates, and the raw run takes at most 20,000 steps. |
 | `curtin_hammett_ratio` | `competing_products` | Follow forms F and G that swap, and each turn to its own product, until all has reacted. | 0.02 | The temperature is above zero, each form swaps out 100 times as fast as it reacts, and the raw run takes at most 20,000 steps. |
+| `ideal_chain_squared` | `polymers` | Take every walk of N steps of length b on a cubic lattice, and average its squared length. | 0 | Always. |
+| `entropic_pull` | `polymers` | Count the shapes of a chain on a line at two lengths, and read the pull from the loss. | 0.02 | The chain is stretched to less than a quarter of its full length, N b. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw
@@ -304,3 +306,7 @@ checks that the library tries every law here both inside its range and outside i
 | `product_ratio` | `competing_products` | The temperature is above zero. |
 | `a_beat_grows_as_the_sideways_push_says` | `invented_forces` | The sideways push has only parts with `w` and `uw`, and not exactly 2 of `uw`. |
 | `a_mirror_leaves_no_rhythm` | `invented_forces` | The force is the same in a mirror, and its sideways push has not exactly 2 of `uw`. |
+| `freely_rotating_chain` | `polymers` | The cosine of the angle between one bond and the next is above -1 and below 1. |
+| `flory_size` | `polymers` | The dimension is a whole number from 1 to 4, and the chain is swollen beyond N^(1/2) b. |
+| `rubber_stress` | `polymers` | The strands are not taut: 16 times the stretch squared is below their number of steps. |
+| `carothers` | `polymers` | The extent of reaction is at least 0 and below 1, so every chain is still of a size. |
