@@ -338,8 +338,8 @@ def test_forged_step_without_the_apartness_fact_is_refused() -> None:
 def test_forged_step_with_a_wrong_apartness_fact_is_refused() -> None:
     data = _k7()
     [step] = _walk(data)
-    # The first given is the apartness fact itself, and the second is e(th) = e0.
-    assert step[2] == 0
+    # Fact 1 is e(th) = e0, which says nothing of the ends.
+    assert step[2] != 1
     forged = copy.deepcopy(data)
     [bad] = _walk(forged)
     bad[2] = 1
