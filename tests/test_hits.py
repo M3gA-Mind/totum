@@ -234,20 +234,20 @@ def start_not_below_zero(one: dict[str, Any]) -> None:
 
 
 def a_clock_that_runs_fast(one: dict[str, Any]) -> None:
-    [(n, rate)] = [(n, r) for n, r in one["rates"] if n == "t"]
+    [rate] = [r for n, r in one["rates"] if n == 2]  # Atom 2 is t.
     rate[0][0] = "2"
 
 
 def a_clock_that_stops(one: dict[str, Any]) -> None:
-    one["rates"] = [pair for pair in one["rates"] if pair[0] != "t"]
+    one["rates"] = [pair for pair in one["rates"] if pair[0] != 2]
 
 
 def a_rise_that_moves(one: dict[str, Any]) -> None:
-    one["fixed"].remove("c")
+    one["fixed"].remove(3)
 
 
 def a_deadline_that_moves(one: dict[str, Any]) -> None:
-    one["fixed"].remove("T")
+    one["fixed"].remove(4)
 
 
 def forget_the_proof_of_a_value(one: dict[str, Any]) -> None:
