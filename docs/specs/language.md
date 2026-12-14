@@ -320,7 +320,7 @@ assert left * left + right * right == 0
 - A wave of a sum, of the opposite angle, or of a whole multiple is written with the waves of the
   angle itself: `sin(-u)` is `-sin(u)`, and `sin(2 * u)` is `2 * sin(u) * cos(u)`. A multiple
   past ten stays one wave, and a half angle is not related to the angle. See
-  [waves of a multiple](../adr/0051-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md).
+  [waves of a multiple](../adr/0053-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md).
 - A printed one ends in `...`, to show that digits were left out: `1.414213562...`.
 
 ## What a result rests on

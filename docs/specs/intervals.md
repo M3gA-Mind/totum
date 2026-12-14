@@ -188,7 +188,7 @@ that each atom of the result has a value outside, as the ends are not points tha
 For a wave, an end may also be the opposite of an angle, a multiple of one, or a sum: `-a`, `2 * a`, `3 * a / 2`,
 and `a + b`. The prover writes `sin(-a)` as `-sin(a)` and `sin(2 * a)` as `2 * sin(a) * cos(a)`, and the checker
 makes the wave of such an end from the waves in the list, by the laws of the opposite angle, the sum, and the
-multiple ([ADR 51](../adr/0051-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). So
+multiple ([ADR 53](../adr/0053-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). So
 `mean_value(sin(u), by=u, start=-a, end=a, lower=-1, upper=1)` is taken, and so is `end=a + b`.
 
 For a formula that divides, an end still has to be one term: one over something at a sum is refused when the

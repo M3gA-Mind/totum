@@ -111,4 +111,4 @@ in the file.
 - A strict form: `f' > 0` and `start < end` give `f(end) > f(start)`.
 - `exp` and `log`.
 - An end that is a sum of angles, with the addition law in the checker. Done for waves in
-  [ADR 51](0051-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md).
+  [ADR 53](0053-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md).

@@ -131,7 +131,7 @@ class Increasing(Claim):
         if poly.below and any(len(e.top) > 1 for e in (start, end)):
             # The second checker rebuilds one over something at an end as the atom of the same
             # formula there, from the table of atoms only, so a sum at an end is refused here, as
-            # there (ADR 50). A wave it makes by the laws of waves (ADR 51).
+            # there (ADR 50). A wave it makes by the laws of waves (ADR 53).
             raise ChemError(
                 "an end of an interval, for a formula that divides, has to be one term, as the "
                 "second checker finds what is rebuilt there only as it is written"

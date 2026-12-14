@@ -53,7 +53,7 @@ The atom is a certificate, not an axiom. The checker reads all of these:
   derivative is a sine or cosine of exactly `by`, not of a scaled, shifted, or nested angle. Every
   other atom is a fixed ordinary unknown coefficient. A wave of a whole multiple of `by`, up to
   ten, is taken, since `sin(2 * t)` is made as `2 * sin(t) * cos(t)`
-  ([ADR 51](../adr/0051-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). A share
+  ([ADR 53](../adr/0053-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). A share
   such as `sin(t / 2)` is not.
 - The only end values in the atom are the parameter's. There is no arbitrary value for another name.
 - Polynomial ends do not change along the integral. Wave-aware ends are only zero, one fixed
