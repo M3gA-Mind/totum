@@ -8,7 +8,7 @@ states last for hours.
 
 from itertools import pairwise as _pairwise
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _alpha, _c = _constants.fine_structure, _constants.speed_of_light

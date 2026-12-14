@@ -12,7 +12,7 @@ that prove things about them. Two companion files go deeper:
 - **A CRN is already a programming language, and its semantics come in layers.** The same list
   of reactions can be read as a rate-free rewriting system (which states are reachable), as a
   stochastic process (Gillespie), or as mass-action ODEs. Kurtz proved the ODE is the limit of
-  the stochastic process ([Kurtz 1972](https://doi.org/10.1063/1.1678692)). Chemlean's
+  the stochastic process ([Kurtz 1972](https://doi.org/10.1063/1.1678692)). Totum's
   `simulate` is the first layer. The tools that last keep one network and offer each layer as
   a separate semantics (Catalyst, BIOCHAM, LBS).
 - **The theory says exactly what each layer can do.** Stochastic CRNs are Turing-universal
@@ -29,7 +29,7 @@ that prove things about them. Two companion files go deeper:
   CRN bisimulation or pathway decomposition, instead of trusting the compiler.
 - **Rules beat species lists once molecules have structure.** Kappa and BioNetGen write
   patterns over molecules with binding sites; one EGF model of 71 rules would expand to
-  10^19 species ([Feret et al. 2009](https://doi.org/10.1073/pnas.0809908106)). Chemlean
+  10^19 species ([Feret et al. 2009](https://doi.org/10.1073/pnas.0809908106)). Totum
   cannot use rules yet, because its species have no bonds or sites.
 - **Fast simulation is a solved engineering problem, with floats.** Catalyst.jl compiles a
   network symbolically and beat four other tools, often by an order of magnitude, in its
@@ -44,7 +44,7 @@ that prove things about them. Two companion files go deeper:
   ([crnt-lean](https://github.com/marpaia/crnt-lean)). An audit of the same library also
   showed how a kernel-checked theorem can still state the wrong thing.
 
-The recommendation, in one line: give Chemlean a `network` value with exact structural
+The recommendation, in one line: give Totum a `network` value with exact structural
 analysis first (invariants, deficiency, reachability), rates second, and fast simulation last,
 with fast results accepted only when an exact check confirms them.
 
@@ -275,12 +275,12 @@ v.verdict  # "excluded"
   ([Agostini et al. 2025](https://doi.org/10.1145/3658617.3703315)) adds an MLIR dialect for
   abstract reactions. I did not run any of them.
 - **Balancing tools.** ChemPy balances with SymPy and can return under-determined families.
-  Chemlean's own solver already does exact elimination and rejects a null space of dimension
+  Totum's own solver already does exact elimination and rejects a null space of dimension
   above one. A 2025 paper shows the valid balancings form a monoid with a unique Hilbert basis
   of elementary reactions ([Zhang et al. 2025](https://doi.org/10.46793/match.95-3.24225)); see
   [simulation and verification](simulation-and-verification.md).
 
-## What Chemlean should take
+## What Totum should take
 
 Each item is tied to the evidence above. Code in this section is a **proposal**, not an
 existing feature.
@@ -319,7 +319,7 @@ existing feature.
    "do not trust the solver". A float backend whose numbers reach a theorem would **conflict
    with ADR 0004** and should not exist.
 5. **Formal species.** CRN theory and molecular programming use species with no formula
-   (`X`, `Clock3`, an enzyme). Chemlean's `reaction()` rejects anything unbalanced in atoms,
+   (`X`, `Clock3`, an enzyme). Totum's `reaction()` rejects anything unbalanced in atoms,
    which forbids `A → A + C`. Allowing formal species, whose conservation is checked through
    declared invariants instead of atoms, is needed for every system in this review. It
    **conflicts with the current rule** that `reaction` errors unless balanced; the rule could
@@ -339,7 +339,7 @@ What **not** to copy:
 - Gamma's and P systems' semantics (one maximal parallel step at a time), which no chemistry obeys.
 - Proof by headline. crnt-lean's own audit found definitions that did not match the papers
   behind kernel-checked theorems ([audit](https://github.com/marpaia/crnt-lean/blob/master/docs/semantic-audit.md)).
-  A Chemlean certificate is only as good as the definition it certifies.
+  A Totum certificate is only as good as the definition it certifies.
 
 ## Open questions
 

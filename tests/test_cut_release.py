@@ -95,7 +95,7 @@ def test_refuses_a_tag_that_points_elsewhere() -> None:
     "commit",
     [
         replace(CUT, email="dev@example.com"),
-        replace(CUT, files=frozenset({"pyproject.toml", "src/chemlean/solver.py"})),
+        replace(CUT, files=frozenset({"pyproject.toml", "src/totum/solver.py"})),
         replace(CUT, files=frozenset()),
         replace(CUT, version="0.3.0"),
         replace(CUT, subject="Set the version to 0.2.1 and more"),

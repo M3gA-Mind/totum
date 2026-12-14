@@ -31,8 +31,8 @@ missing. We also decided against failing by default, as a plan that counts as br
 
 ## Consequences
 
-- `chemlean --sorries` is a list of work, with what each piece holds up.
-- **This is weaker than in Lean.** Lean checks whatever replaces a `sorry`. Chemlean only computes, so ten cases
+- `totum --sorries` is a list of work, with what each piece holds up.
+- **This is weaker than in Lean.** Lean checks whatever replaces a `sorry`. Totum only computes, so ten cases
   can replace an argument about every case and pass. The page on
   [unfinished proofs](../specs/sorry.md) says so. Checking such arguments would need a proof language, which
   [ADR 2](0002-embed-the-language-in-python.md) decided against.

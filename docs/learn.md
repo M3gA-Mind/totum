@@ -1,4 +1,4 @@
-# Learn Chemlean
+# Learn Totum
 
 This tour takes about fifteen minutes. Every program in it is complete. On the website, you can
 change each one and check it in your browser. A test runs them all, so they work as written.
@@ -11,7 +11,7 @@ A reaction moves atoms around. It never makes or destroys them, so both sides mu
 atoms. This one does not balance. Check it, read what is off, and fix the numbers:
 
 ```python fails
-from chemlean import *
+from totum import *
 
 burn = reaction(methane + oxygen >> carbon_dioxide + water)
 
@@ -32,7 +32,7 @@ program starts. It runs last, and only if everything else holds.
 `balance` works out the smallest whole numbers for you:
 
 ```python
-from chemlean import *
+from totum import *
 
 
 @main
@@ -51,7 +51,7 @@ An `assert` is a claim on one line. A theorem is a claim with a name, and can ta
 The checker reports every claim that is false:
 
 ```python fails
-from chemlean import *
+from totum import *
 
 assert mass(water) == exact("18.015")
 assert mass(methane) < mass(water)
@@ -76,7 +76,7 @@ Two molecules can have the same atoms and still differ in how these are joined. 
 `-`, and hang atoms from others with brackets:
 
 ```python
-from chemlean import *
+from totum import *
 
 drinkable = molecule(C(H * 3) - C(H * 2) - O - H)
 anaesthetic = molecule(C(H * 3) - O - C(H * 3))
@@ -101,7 +101,7 @@ part, an `arrow` moves a pair of electrons, and a `mechanism` is the two togethe
 hydrogen, bromine leaves, and a double bond forms between two carbons:
 
 ```python
-from chemlean import *
+from totum import *
 
 base, hydrogen, near, far, leaving = site(O, charge=-1), site(H), site(C), site(C), site(Br)
 elimination = mechanism(
@@ -134,7 +134,7 @@ A quantity is a number with a unit. Units follow along in every step, and adding
 is an error:
 
 ```python
-from chemlean import *
+from totum import *
 
 tea = quantity("250 g")
 heat_for_water = quantity("4.184 J/g/K")
@@ -156,7 +156,7 @@ Measurements are never exact. `measured` keeps the error, and each later step ca
 Where the errors leave a question open, the checker refuses to guess:
 
 ```python
-from chemlean import *
+from totum import *
 
 speed_of_light = quantity("299792458 m/s")
 electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
@@ -184,7 +184,7 @@ another question, and `errors` answers it. Some errors differ each time and aver
 as a ruler that is too short, are the same every time:
 
 ```python
-from chemlean import *
+from totum import *
 
 errors = use("errors")
 
@@ -216,7 +216,7 @@ The library describes the physical world, from quarks to the expansion of the un
 in one part of it:
 
 ```python
-from chemlean import *
+from totum import *
 
 hydrogen_atom = use("hydrogen")
 isotopes = use("isotopes")
@@ -242,7 +242,7 @@ Squeeze anything enough, and light can no longer leave it. How small would the S
 what stops it from getting there?
 
 ```python
-from chemlean import *
+from totum import *
 
 curved = use("curved_spacetime")
 dead = use("compact_stars")
@@ -273,7 +273,7 @@ A qubit is anything with two states, called 0 and 1, such as a spin that points 
 also be in a *superposition*: both at once, each with an amplitude. A *gate* changes it. `qubits` has the gates:
 
 ```python
-from chemlean import *
+from totum import *
 
 q = use("qubits")
 
@@ -331,7 +331,7 @@ Laws say what holds. To see what happens, put things into a world and say which 
 ticks in milliseconds, and you can go to any tick, forwards or back:
 
 ```python
-from chemlean import *
+from totum import *
 
 bodies = use("moving_bodies")
 
@@ -365,7 +365,7 @@ Most laws hold only within a range. Newton's rule for the energy of motion fails
 and the checker does not let you use it there:
 
 ```python fails
-from chemlean import *
+from totum import *
 
 mechanics = use("mechanics")
 
@@ -387,7 +387,7 @@ To look for something nobody told you, let a program guess. Guesses are cheap, s
 strict judge and a list of everything that was tried:
 
 ```python
-from chemlean import *
+from totum import *
 
 
 @question(holds=["hydrogen <= 4 * carbon"], fails=["hydrogen >= 2 * carbon"])
@@ -428,7 +428,7 @@ Some claims are too hard for one sitting. Write the plan first, and let `sorry` 
 Calling a theorem inside another one uses it as a step:
 
 ```python
-from chemlean import *
+from totum import *
 
 known = [methane, ethane, propane, butane, isobutane, ethylene, acetylene, benzene]
 
@@ -445,7 +445,7 @@ def ten_carbons_hold_at_most_22():
     return carbon_holds_few_hydrogens() and 2 * 10 + 2 == 22
 ```
 
-`chemlean --sorries carbon.chem.py` does not call it `ok`, and lists each missing step and what waits for it:
+`totum --sorries carbon.chem.py` does not call it `ok`, and lists each missing step and what waits for it:
 
 ```text
 carbon.chem.py: not finished (2 theorems; resting 2 on sorry)
@@ -461,7 +461,7 @@ carbon.chem.py: not finished (2 theorems; resting 2 on sorry)
 A number from `unknown` is one that nobody has chosen. A claim about it needs a proof, and not an example:
 
 ```python
-from chemlean import *
+from totum import *
 
 m, n = unknown("m", "kg", above=0), unknown("n", "kg", above=0)
 x = unknown("x")
@@ -483,7 +483,7 @@ def a_size_is_the_number_or_its_opposite():
 
 The second theorem has to hold on both runs, and then it holds in every case.
 [Proofs for every case](specs/every-case.md) shows how to say that something lasts for ever.
-If you do not want to trust the prover, `chemlean --proofs FILE` writes each proof down, and
+If you do not want to trust the prover, `totum --proofs FILE` writes each proof down, and
 [a small program](specs/certificates.md) checks it step by step.
 
 ## Where next

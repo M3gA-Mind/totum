@@ -5,7 +5,7 @@ what the words cannot do.
 
 ## What it assumes
 
-`chemlean --evidence` lists what each claim assumes: what is given, what has to be true at the start, what is
+`totum --evidence` lists what each claim assumes: what is given, what has to be true at the start, what is
 said to hold at every moment or step or just before an event, and what is taken as fixed.
 
 ```text
@@ -30,12 +30,12 @@ the number is, and is not listed, but for a number that is new at each step.
 - **The search is not trusted.** A proof is a list of products of known facts and squares that add up to the
   claim. Another piece of code multiplies it out and compares, so a search that errs loses proofs and makes no
   false ones.
-- **A second program can check each proof.** `chemlean --proofs FILE` writes them down with every step, and
+- **A second program can check each proof.** `totum --proofs FILE` writes them down with every step, and
   [a small checker](certificates.md) that shares no code with the prover goes through them. Then you have to trust that
   one file, and the arithmetic that brings a formula to its simplest form. CI does this for the library and the
   examples. The checker knows events and `so` as well, and what lasts as it changes in proportion to itself.
 - **Without that, this is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of
-  `lasts` with its events (which `gronwall` is built on), `happens`, `settles`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`,
+  `lasts` with its events (which `gronwall` is built on), `happens`, `settles`, `joined`, and `repeats`. They are in `src/totum/prover.py` and `joins.py`,
   with the reason for each beside it.
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
   tried. After [the search was made to reach further](../adr/0026-search-further-for-proofs.md), it showed 255 of

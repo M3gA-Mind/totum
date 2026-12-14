@@ -9,7 +9,7 @@ and the speed of the chain from following every concentration step by step. It s
 reaction does with a stated alkane and halogen, and not what any flask will give.
 """
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _barriers = use("barriers")

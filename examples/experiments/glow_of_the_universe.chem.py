@@ -16,8 +16,8 @@ temperature is checked against others, who used rockets, balloons, the South Pol
 the stars.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 constants = use("constants")
 errors = use("errors")

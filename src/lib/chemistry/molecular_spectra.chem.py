@@ -14,7 +14,7 @@ table states none. Not covered here: Raman line strengths, band intensities, col
 absorption of dissolved substances (Beer-Lambert, which a formula alone cannot test).
 """
 
-from chemlean import *
+from totum import *
 
 _angular = use("angular_momentum")
 _constants = use("constants")

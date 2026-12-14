@@ -6,7 +6,7 @@ if the derivative of `F` by `u` is not below zero for any `u` from `a` to `b`. T
 and the Taylor bounds are chains of it. There is one new step in the checker, and no other rule.
 
 ```python
-from chemlean import *
+from totum import *
 
 u = unknown("u")
 
@@ -41,7 +41,7 @@ f(b) - f(a) <= M (b - a)        if f' <= M on [a, b]
 The bound on `f'` is not taken. It is shown for a `u` between the ends, from what is given.
 
 ```python
-from chemlean import *
+from totum import *
 
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 
@@ -68,7 +68,7 @@ where `T` is the Taylor polynomial of `f` at `a` of degree `n`, and `a <= b`. Th
 `-M <= f^(n+1) <= M` on `[a, b]`, which is shown for a `u` between the ends. It is not taken.
 
 ```python
-from chemlean import *
+from totum import *
 
 u, b = unknown("u"), unknown("b")
 
@@ -108,7 +108,7 @@ roots, and division. Their rate is worked out by the same chain rule as for a po
 other wave times the rate of its angle, one over `D` as `-D' / D^2`, and a root of `D` as `D' / (2 root)`.
 
 ```python
-from chemlean import *
+from totum import *
 
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 
@@ -127,7 +127,7 @@ A division has to be shown above zero where it is put in. A formula is written o
 does not let it divide by what could be zero. So write it where the `u` is taken to be between the ends:
 
 ```python
-from chemlean import *
+from totum import *
 
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 

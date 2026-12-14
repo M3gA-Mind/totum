@@ -10,7 +10,7 @@ A hum from the mains is not noise in this sense. It has one frequency, so waitin
 removes it, while noise only shrinks as the root of the time.
 """
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _constants = use("constants")

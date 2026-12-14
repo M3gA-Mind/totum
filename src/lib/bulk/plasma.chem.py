@@ -6,8 +6,8 @@ electrons pulled back from their ions. Saha's equation says how hot a gas must b
 Lawson's condition when a fusion plasma holds its own heat.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _e, _k, _h = _constants.elementary_charge, _constants.boltzmann, _constants.planck

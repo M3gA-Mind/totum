@@ -10,7 +10,7 @@ usually is, and follows from chance. So a spread is written here as a number of 
 value. `bound` turns the one into the other, at the price of an assumption.
 """
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _probability = use("probability")

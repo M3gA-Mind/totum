@@ -7,7 +7,7 @@ from typing import Any, cast
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     angle,
     by_parts,
@@ -19,8 +19,8 @@ from chemlean import (
     sqrt,
     unknown,
 )
-from chemlean.checker import check
-from chemlean.witness import Book
+from totum.checker import check
+from totum.witness import Book
 
 K7 = """
 t, e, edot, e0, ea, eb, th = (unknown(n) for n in ("t", "e", "edot", "e0", "ea", "eb", "th"))
@@ -38,7 +38,7 @@ def k7_i14():
 
 
 def _written(body: str) -> dict[str, Any]:
-    result = check("from chemlean import *\n" + body, "parts.chem.py")
+    result = check("from totum import *\n" + body, "parts.chem.py")
     assert result.ok, result.problems
     book = Book()
     for theorem in result.theorems:
@@ -107,7 +107,7 @@ ends = dict(at_start=[(e, ea)], at_end=[(e, eb)])
 
 def _proves(body: str, setup: str = PARTS) -> bool:
     """Whether a program checks: `body` is the rest of the program, which has theorems."""
-    return bool(check("from chemlean import *\n" + setup + body, "parts.chem.py").ok)
+    return bool(check("from totum import *\n" + setup + body, "parts.chem.py").ok)
 
 
 def _theorem(claim: str, *given_: str, name: str = "it") -> str:

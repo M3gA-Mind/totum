@@ -5,7 +5,7 @@ These are tendencies, not laws without exception. The program names every except
 
 from itertools import pairwise as _pairwise
 
-from chemlean import *
+from totum import *
 
 _shells = use("shells")
 

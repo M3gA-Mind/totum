@@ -3,7 +3,7 @@
 A companion to [README.md](README.md). **This is the proposal as it was written.** Much of it now
 exists, sometimes in another form: [ADR 11](../../adr/0011-draw-molecules-with-bonds.md) records
 what was decided, and [language.md](../../specs/language.md) describes the language. Molfiles,
-geometry, multicentre bonds, and rules for reactions are not built. It answers one design question: today a Chemlean species is an ordered list of atoms
+geometry, multicentre bonds, and rules for reactions are not built. It answers one design question: today a Totum species is an ordered list of atoms
 plus a charge, so `H * 2 + O` and `O + H * 2` are different species
 ([language.md](../../specs/language.md)). How do we get to molecules as graphs, with bonds,
 charge, stereo and optional geometry? The result must stay pleasant to write in Python, give
@@ -219,7 +219,7 @@ Notes on the costs:
   - Where OpenSMILES and IUPAC SMILES+ disagree, follow the stricter draft and say so. Isotope
     0 and ring number 0 are examples ([SMILES+][smilesplus]).
 - **Write.** Write Kekulé SMILES, which OpenSMILES says is always acceptable input
-  ([§3.5.2][osmi]), in Chemlean's canonical order. Do not promise to match RDKit's canonical
+  ([§3.5.2][osmi]), in Totum's canonical order. Do not promise to match RDKit's canonical
   strings, because no two toolkits match.
 - **Where it lives.** A function at the I/O boundary, such as `read_smiles(text)`. It is not a
   way to write chemistry inside programs.
@@ -269,7 +269,7 @@ bond types. For equality, turn each system into an extra vertex labelled with it
 count and joined to its member atoms. The same isomorphism search then works unchanged.
 Validation is integer bookkeeping. With `u(x)` the unshared electrons, an atom's electrons are
 `u(x)` plus its fractional share of each system, and formal charges follow ([MolADT
-§1.1.4][moladt]). Those shares are fractions, so they suit Chemlean's `Fraction`. The open
+§1.1.4][moladt]). Those shares are fractions, so they suit Totum's `Fraction`. The open
 problem is that two authors can choose different systems for one metal complex.
 
 ## Reactions, later

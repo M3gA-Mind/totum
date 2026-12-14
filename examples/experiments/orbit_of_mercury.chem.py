@@ -5,7 +5,7 @@ the other planets explains 532 of them. Einstein's curved spacetime gives the re
 program finds by following Mercury along its path.
 """
 
-from chemlean import *
+from totum import *
 
 curved = use("curved_spacetime")
 orbits = use("orbits")

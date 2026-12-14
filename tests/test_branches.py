@@ -4,12 +4,12 @@ from textwrap import dedent
 
 import pytest
 
-from chemlean import ChemError
-from chemlean.branches import PATHS, _all_ways, _Split
-from chemlean.checker import Result, check
-from chemlean.prover import Shown
+from totum import ChemError
+from totum.branches import PATHS, _all_ways, _Split
+from totum.checker import Result, check
+from totum.prover import Shown
 
-HEADER = "from chemlean import *\n\n"
+HEADER = "from totum import *\n\n"
 
 
 def checked(body: str) -> Result:
@@ -708,7 +708,7 @@ def test_paths_that_leave_a_side_out_are_not_all_ways() -> None:
 
 
 def test_taking_cases_is_not_for_code_outside_a_claim() -> None:
-    from chemlean import unknown
+    from totum import unknown
 
     x = unknown("x")
     with pytest.raises(ChemError, match="does not hold in every case"):

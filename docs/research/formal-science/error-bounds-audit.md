@@ -1,7 +1,7 @@
-# Audit of Chemlean's error bounds
+# Audit of Totum's error bounds
 
-This reads [`units.py`](../../../src/chemlean/units.py) and
-[`functions.py`](../../../src/chemlean/functions.py) against the literature on interval and
+This reads [`units.py`](../../../src/totum/units.py) and
+[`functions.py`](../../../src/totum/functions.py) against the literature on interval and
 ball arithmetic, and tests them. It answers four questions: is the design sound, how does it
 compare to Arb, does worst-case widening hurt, and is three standard uncertainties a
 defensible hard bound. It also reports one soundness hole, which is in the checker rather than
@@ -22,12 +22,12 @@ in the arithmetic. No code was changed.
 A `Quantity` is a midpoint `value` (a `Fraction`), a dimension, and a radius `error` (a
 `Fraction`). This is midpoint-radius, or ball, arithmetic: the representation Arb uses, where
 "only m needs to be tracked to full precision; a few digits suffice for r"
-([Johansson 2017](https://arxiv.org/abs/1611.02831)). Chemlean keeps 160 bits of midpoint
+([Johansson 2017](https://arxiv.org/abs/1611.02831)). Totum keeps 160 bits of midpoint
 (`PRECISION`) and rounds the radius up to 32 bits.
 
 ### The rules, checked one by one
 
-| Operation | Chemlean's radius | Standard enclosure | Verdict |
+| Operation | Totum's radius | Standard enclosure | Verdict |
 | --- | --- | --- | --- |
 | `a + b` | `ea + eb` | same | sound |
 | `a * b` | `abs(a)·eb + (abs(b) + eb)·ea` | `abs(a)·eb + abs(b)·ea + ea·eb` | sound (identical) |
@@ -44,7 +44,7 @@ A `Quantity` is a midpoint `value` (a `Fraction`), a dimension, and a radius `er
 The series code in `functions.py` uses the same expansions Mathlib proves bounds for:
 `Real.exp_bound` for the Taylor series of `exp`, `Real.sin_bound` and `Real.cos_bound`, and
 `Real.sum_range_sub_log_div_le` for the series of ½ log((1+x)/(1−x)) that `log` uses with
-`z = (m − 1)/(m + 1)` (names confirmed in the lemmagraph index of Mathlib `e47bb54`). Chemlean
+`z = (m − 1)/(m + 1)` (names confirmed in the lemmagraph index of Mathlib `e47bb54`). Totum
 does not use those lemmas; it argues the loss in its module docstring: under 128 units in the
 last place per term, fewer than 2¹² terms, so under 2¹⁹ against the 2²⁰ that `_LOST` allows.
 The argument is informal and the margin is a factor of two, so it is the first thing a Lean
@@ -64,7 +64,7 @@ off-by-one in argument reduction or a series that stopped early.
 
 Measured with python-flint (Arb in FLINT) at 160 bits on this machine, same inputs:
 
-| Measure | Chemlean | Arb |
+| Measure | Totum | Arb |
 | --- | --- | --- |
 | `exp(1/7)`, time per call | 25.4 µs | 0.75 µs |
 | `exp(1/7)`, radius | 3.1 × 10⁻⁴⁹ | 1.6 × 10⁻⁴⁸ |
@@ -72,23 +72,23 @@ Measured with python-flint (Arb in FLINT) at 160 bits on this machine, same inpu
 | `sin(10⁶)`, radius | 2.2 × 10⁻⁵⁰ | 3.5 × 10⁻⁴⁹ |
 | 200 steps of `z = z·x − x·x + 2 − x`, `x = √2`, radius | 1.2 × 10⁻¹⁶ | 1.7 × 10⁻¹⁵ |
 
-Chemlean's radii are tighter because its midpoint carries 48 guard bits beyond 160. Arb's are
+Totum's radii are tighter because its midpoint carries 48 guard bits beyond 160. Arb's are
 wider but it is 30 times faster, written in C, and covers far more functions (gamma, zeta,
-Bessel, hypergeometric, polynomials, matrices). What Arb has that Chemlean should copy:
+Bessel, hypergeometric, polynomials, matrices). What Arb has that Totum should copy:
 
 - **Precision retry.** Arb's documented pattern is to double the precision until the answer
-  is accurate enough. Chemlean raises `ChemError` when bounds overlap, even when the overlap
+  is accurate enough. Totum raises `ChemError` when bounds overlap, even when the overlap
   is only rounding at 160 bits. A retry at 320 or 640 bits would decide more comparisons; it
   cannot help when the overlap comes from a measured input.
-- **Accuracy as a number.** `arb_rel_accuracy_bits` reports how many bits are right. Chemlean
+- **Accuracy as a number.** `arb_rel_accuracy_bits` reports how many bits are right. Totum
   prints `± error` but a theorem cannot ask how much is known.
 - **Exact zero handling.** Arb tracks exponents separately from mantissas, so tiny values do
-  not inflate denominators. Chemlean's `_round` does this for inexact values, but exact
+  not inflate denominators. Totum's `_round` does this for inexact values, but exact
   `Fraction` values can grow without bound in long exact calculations; that is a speed risk,
   not a soundness one.
 
 What not to copy: Arb's radius uses its own small floating format (`mag_t`) with upward
-rounding everywhere. Chemlean's `Fraction` radius is simpler to audit, and speed does not yet
+rounding everywhere. Totum's `Fraction` radius is simpler to audit, and speed does not yet
 matter.
 
 ## Does worst-case widening hurt?
@@ -164,14 +164,14 @@ Recommendations, in order of cost:
 ## A soundness hole: floats from integer division
 
 The checker rejects float **literals** before running a program
-([checker.py](../../../src/chemlean/checker.py)), and `Quantity` refuses floats. But Python's
+([checker.py](../../../src/totum/checker.py)), and `Quantity` refuses floats. But Python's
 `/` on two `int`s returns a `float`, and so does `int ** negative int`. Neither involves a
 literal, and neither reaches `Quantity`. A plain `Fraction` (which `mass` returns) also
 silently becomes a `float` when multiplied by one. Reproduction, run with
-`uv run chemlean floats.chem.py` on commit `677b4fb`:
+`uv run totum floats.chem.py` on commit `677b4fb`:
 
 ```python
-from chemlean import *
+from totum import *
 
 assert 1 / 10 + 2 / 10 > 3 / 10  # passes: false for rationals
 assert mass(water) * (1 / 1000) > mass(water) / 1000  # fails: true for rationals

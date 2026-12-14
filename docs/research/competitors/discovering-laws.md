@@ -49,7 +49,7 @@ A small number depends on the units, so another unit can give another law (our r
 
 **AI Poincaré** looks for conserved quantities. It tests that the slope of the quantity is at a right
 angle to the flow. It [tries ten points first](https://arxiv.org/html/2203.12610v2), and more only if
-those pass. Chemlean could do this exactly, as `@rule` gives the flow.
+those pass. Totum could do this exactly, as `@rule` gives the flow.
 
 **False conservation laws are easy.** On the equations of Lorenz, PySR
 [gave expressions](https://arxiv.org/html/2603.20474) that hardly changed along a path, with a score of
@@ -144,7 +144,7 @@ These are language models that choose a question, run code, and write it up.
 - **SciLaws-Bench** found that models
   ["generate better laws than they can reliably select"](https://arxiv.org/html/2609.01552v2).
 
-## What Chemlean should take
+## What Totum should take
 
 1. **Reject for units, never charge for them.** Unlike units cannot be added, at any price.
 2. **Freeze, then test.** Fix the formula first, then draw fresh cases, with some at the edge of its range.

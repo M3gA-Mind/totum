@@ -19,7 +19,7 @@ Nuclei: which kinds exist, what binds them, and how they decay, split, and fuse.
 ## How to check
 
 ```sh
-uv run chemlean src/lib/nuclei
+uv run totum src/lib/nuclei
 ```
 
 Library programs print nothing and have no `@main`. They are used by other programs with

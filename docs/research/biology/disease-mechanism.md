@@ -43,13 +43,13 @@ directed acyclic graph of subsumption with disjointness axioms, which a reasoner
   ontology is not a fixed vocabulary, and an analysis that does not record its release
   version is not reproducible. The Consortium says so explicitly.
 - **ChEBI** supplies chemical identity, and GO's `go-plus` edition imports it. This is the
-  one ontology directly relevant to Chemlean: it is the standard answer to "which molecule
-  is this", and the thing Chemlean's `molecule(C + H * 4)` deliberately does *not* defer to.
+  one ontology directly relevant to Totum: it is the standard answer to "which molecule
+  is this", and the thing Totum's `molecule(C + H * 4)` deliberately does *not* defer to.
 - **SNOMED CT** is the clinical terminology, licensed per country, and the HPO–SNOMED
   mapping work is maintained separately
   ([SNOMED, updated 2025-12-16](https://conf.spaces.snomed.org/wiki/spaces/CC/pages/131826267/Human+Phenotype+Ontology+and+SNOMED+CT)).
 
-What this layer got right, and Chemlean should copy: a term is an identifier with a
+What this layer got right, and Totum should copy: a term is an identifier with a
 definition and a release date, and every annotation carries an evidence code saying how it
 was obtained. What it cannot do: no amount of ontology says *why* a variant causes the
 phenotype it is annotated with.
@@ -59,7 +59,7 @@ phenotype it is annotated with.
 GO has added **GO Causal Activity Models** (GO-CAMs), which link several annotations into a
 causal model of a pathway rather than a bag of independent statements
 ([GO Consortium 2026](https://doi.org/10.1093/nar/gkaf1292)). That is the field moving in
-the direction Chemlean cares about: from a labelled graph towards something with semantics.
+the direction Totum cares about: from a labelled graph towards something with semantics.
 The PAN-GO human functionome v2.0 now covers 84% of human protein-coding genes, with 47%
 annotated in all three aspects (same paper). So even the most complete causal annotation of
 human gene function leaves more than half of genes without a full functional description.
@@ -120,12 +120,12 @@ and missing data "often not completely addressed (<11%)"
 **What this means for a language.** MR's output is a number with a confidence interval whose
 validity depends on assumptions the data cannot check. A language built on exact arithmetic
 and guaranteed error bounds has no honest way to represent that: the bound is not
-computable. The correct representation of an MR estimate in Chemlean is not a `measured`
+computable. The correct representation of an MR estimate in Totum is not a `measured`
 quantity. It is a cited claim, outside the computation.
 
 ## Reproducibility and FAIR-model standards
 
-This is where the evidence is strongest and the lesson for Chemlean sharpest.
+This is where the evidence is strongest and the lesson for Totum sharpest.
 
 | Standard | Year | What it fixes | Status |
 | --- | --- | --- | --- |
@@ -223,7 +223,7 @@ Stated with numbers, because the owner's goal depends on it.
 There is no formalism, and no prospect of one, that takes a genome and returns a phenotype.
 This is not a tooling gap. It is the state of knowledge.
 
-## What Chemlean should take
+## What Totum should take
 
 Proposals, not existing features.
 
@@ -236,18 +236,18 @@ Proposals, not existing features.
    best-characterised bacterium, and a whole-cell model is a list of the processes somebody
    wrote down, not a theory with a range."*
 2. **Treat a causal estimate as a citation, never as a quantity.** MR estimates, GWAS effect
-   sizes and variant-effect predictions must not enter arithmetic. If Chemlean ever needs
+   sizes and variant-effect predictions must not enter arithmetic. If Totum ever needs
    them, the right word is something like `claim("LDL raises CHD risk", source=..., method="MR")`
    — carried, printed, never computed with. This follows directly from ADR 0004: an inexact
    quantity must carry a *guaranteed* bound, and none of these do.
 3. **Require the release version of any ontology or database a program names.** The GO
    Consortium's own instruction — always cite the release — is exactly the discipline
-   Chemlean's `measured(text, source)` already imposes on numbers. Extend it to identifiers.
+   Totum's `measured(text, source)` already imposes on numbers. Extend it to identifiers.
 4. **Make reproducibility the selling point, because the field's failure is specific and
    measured.** Of the diagnosable reproducibility failures in Tiwari's 455 models, the top
    three causes were missing parameters, missing initial conditions and inconsistent
    structure. All three are *type errors* in a language where every quantity must exist, carry
-   units, and come from somewhere. That is the one place where Chemlean's design beats SBML
+   units, and come from somewhere. That is the one place where Totum's design beats SBML
    on its own ground, and the claim is defensible with numbers.
 5. **Do not model disease.** Nothing in this literature supports a `disease` type or a
    mechanism inference engine. What is defensible is the layer below: biochemistry with

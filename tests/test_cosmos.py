@@ -5,8 +5,8 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, exact, exp, measured, quantity, use
-from chemlean.units import middle
+from totum import ChemError, exact, exp, measured, quantity, use
+from totum.units import middle
 
 SOURCE = "test"
 MEV = quantity("1 MeV")

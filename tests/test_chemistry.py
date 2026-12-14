@@ -5,8 +5,8 @@ from typing import Any
 
 import pytest
 
-import chemlean
-from chemlean import (
+import totum
+from totum import (
     Ca,
     ChemError,
     Cl,
@@ -23,8 +23,8 @@ from chemlean import (
     molecule,
     reaction,
 )
-from chemlean.atoms import C, __all__
-from chemlean.elements import ELEMENTS
+from totum.atoms import C, __all__
+from totum.elements import ELEMENTS
 
 HYDROGEN, OXYGEN, WATER = molecule(H * 2), molecule(O * 2), molecule(H * 2 + O)
 
@@ -36,7 +36,7 @@ def atoms(structure: Structure) -> dict[str, int]:
 def test_every_element_is_a_variable_named_by_its_symbol() -> None:
     assert set(ELEMENTS) == set(__all__)
     for symbol in ELEMENTS:
-        assert atoms(getattr(chemlean, symbol)) == {symbol: 1}
+        assert atoms(getattr(totum, symbol)) == {symbol: 1}
 
 
 def test_adding_atoms_builds_one_molecule() -> None:

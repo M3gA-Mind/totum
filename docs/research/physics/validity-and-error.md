@@ -1,6 +1,6 @@
 # Ranges of validity and error: who did it before
 
-Part of the [physics review](README.md). Chemlean's distinctive claim is that a law states
+Part of the [physics review](README.md). Totum's distinctive claim is that a law states
 where it holds, `@law(when=...)`, and that using it outside that range is an error, while
 every inexact number carries a guaranteed bound
 ([language spec](../../specs/language.md), [ADR 0004](../../adr/0004-bound-the-error-of-inexact-numbers.md)).
@@ -41,7 +41,7 @@ inside its range, as the "Deeper theory" column of [`world.md`](../../specs/worl
 Graphs of models comes closest to (3). The absence of a match in our search is not proof
 that none exists.
 
-So Chemlean should describe its idea as a combination of old parts, and should learn from
+So Totum should describe its idea as a combination of old parts, and should learn from
 the ways those parts failed.
 
 ## Compositional modelling (1991)
@@ -63,7 +63,7 @@ implementation had a `defModel` form; from the paper:
 Source: [Falkenhainer and Forbus 1991, p. 104](https://www.qrg.northwestern.edu/papers/Files/QRG_Dist_Files/QRG_1991/FalkenhainerForbus_1991_CompModeling.pdf)
 (transcribed from the PDF; `A` reads the amount of a quantity).
 
-They separated two things that Chemlean's `when` currently merges:
+They separated two things that Totum's `when` currently merges:
 
 - **Simplifying assumptions**: what the model ignores, such as friction or viscosity. These
   are choices, written `CONSIDER(static-friction(tower-of-cards32))`.
@@ -89,7 +89,7 @@ consistency rules that are checked periodically throughout analysis." A violated
 ([IJCAI 1989](https://ijcai.org/proceedings/1989/0229.pdf);
 [AIJ 1991](https://doi.org/10.1016/0004-3702(91)90110-6), abstract read).
 
-This is the nearest precedent for Chemlean's map, where `mechanics` holds when slow and
+This is the nearest precedent for Totum's map, where `mechanics` holds when slow and
 `relativity` takes over. The authors named their own limit: humans weigh *orders of
 magnitude* when deciding whether a change of model matters, and setting those thresholds was
 "an open problem at this time". Weld's "Reasoning about model accuracy" took up the same
@@ -184,7 +184,7 @@ will result in an 'Out of Range' error"
 ([CoolProp IF97](https://coolprop.org/fluid_properties/IF97.html)).
 
 The pattern repeats: once a range is enforced, an escape hatch appears, because users need
-answers just outside it. That is the pressure Chemlean will face.
+answers just outside it. That is the pressure Totum will face.
 
 ## Validity frames (2019 to 2024)
 
@@ -201,8 +201,8 @@ threshold. They also record an *invalidity* frame: cases where a model is known 
 libraries of model variants linked by their frames
 ([Van Acker et al. 2024](https://doi.org/10.1177/00375497231205035), abstract read).
 
-This is the clearest statement of something Chemlean leaves implicit: a range of validity
-only means something relative to a question and a tolerance. Chemlean's
+This is the clearest statement of something Totum leaves implicit: a range of validity
+only means something relative to a question and a tolerance. Totum's
 `energy_of_motion` docstring says the formula is "already 0.8% too low" at a tenth of the
 speed of light; the range `_slow_body` encodes a tolerance that the code never states.
 
@@ -221,7 +221,7 @@ vagueness that has no clean formal statement
 
 ## Error bounds: the other half
 
-Chemlean's bounded quantities ([ADR 0004](../../adr/0004-bound-the-error-of-inexact-numbers.md))
+Totum's bounded quantities ([ADR 0004](../../adr/0004-bound-the-error-of-inexact-numbers.md))
 have precedent in physics too.
 
 - **Taylor models in COSY INFINITY.** Makino and Berz represent a result as a multivariate
@@ -231,7 +231,7 @@ have precedent in physics too.
   ([Makino and Berz 2003](https://www.bmtdynamics.org/pub/papers/TMIJPAM03/TMIJPAM03.pdf);
   [COSY paper](https://www.bmtdynamics.org/pub/papers/COSYCAP04/COSYCAP04.pdf)). They also
   integrate ODEs with verified bounds, and fight the "wrapping effect" that makes naive
-  interval bounds grow over time steps. ADR 0004 predicts exactly that growth for Chemlean's
+  interval bounds grow over time steps. ADR 0004 predicts exactly that growth for Totum's
   worst-case bounds.
 - **Frink** keeps exact rationals and intervals with units ([frinklang.org](https://frinklang.org/)).
 - **Surrogates with stated error.** ModelingToolkit's authors report a learned surrogate of an
@@ -244,13 +244,13 @@ None of these ties the bound on a *number* to the range of a *law*. In every sys
 the approximation error of a law (Newton against Einstein, ideal gas against van der Waals)
 stays in prose, while only arithmetic error is tracked.
 
-## What this means for Chemlean
+## What this means for Totum
 
 1. **Credit the precedent.** The spec and site should say that laws with operating
    conditions go back to compositional modelling and graphs of models, and that Modelica,
    Geant4, Cantera and CoolProp enforce ranges today.
 2. **Keep the error, and keep it on uncertain edges.** Modelica and Cantera show that warnings
-   get ignored and checks get switched off. Chemlean's "reject, do not guess" rule is the
+   get ignored and checks get switched off. Totum's "reject, do not guess" rule is the
    stricter choice and its ADR 0004 comparisons already refuse when bounds straddle an edge.
    Do not add a global switch like `DONT_CHECK_PROPERTY_LIMITS`.
 3. **State the tolerance, then bound the approximation.** The validity-frame work shows a range
@@ -270,15 +270,15 @@ stays in prose, while only arithmetic error is tracked.
    [`world.md`](../../specs/world.md) already asks each approximate theory to build on its
    deeper one. This turns the prose "0.8% too low" into a checked bound, which fits ADR 0004.
 4. **Separate assumptions from ranges.** Falkenhainer and Forbus split what a model ignores
-   from where its parameters may lie. Chemlean's `when` predicates mix them ("no side
+   from where its parameters may lie. Totum's `when` predicates mix them ("no side
    reactions" is an assumption no number can check; "below a tenth of c" is a range). Keep
    `when` for computable ranges, and record the rest as named assumptions in the docstring
    or a separate field, so that a reader can tell checked limits from trusted ones.
 5. **Narrow ranges to functions, not programs.** Modelica's issue #1171 came from a range on a
-   package that was wrong for one function. Chemlean attaches `when` to each law, which is
+   package that was wrong for one function. Totum attaches `when` to each law, which is
    right; the map's "Holds when" column should be generated from, or tested against, the
    `when` docstrings so that the two cannot drift.
-6. **Plan for bands between theories.** Geant4 blends models across an overlap. Chemlean
+6. **Plan for bands between theories.** Geant4 blends models across an overlap. Totum
    should not blend, which would be a guess, but where two laws both apply it can check that
    they agree within their stated tolerances. That is a theorem the library can prove.
 

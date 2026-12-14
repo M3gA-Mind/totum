@@ -19,7 +19,7 @@ Classical motion for things much slower than light, plus relativistic energy and
 ## How to check
 
 ```sh
-uv run chemlean src/lib/motion
+uv run totum src/lib/motion
 ```
 
 Library programs print nothing and have no `@main`. They are used by other programs with

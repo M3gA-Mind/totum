@@ -1,6 +1,6 @@
 {
   "glow": {
-    "program": "from chemlean import *\n\nhydrogen_atom = use(\"hydrogen\")\natom = use(\"isotopes\").isotope(H, 1)\n\nlight = hydrogen_atom.wavelength({}, {}, atom)\n\nassert quantity(\"620 nm\") < light < quantity(\"750 nm\"), \"this light is not red\"\n",
+    "program": "from totum import *\n\nhydrogen_atom = use(\"hydrogen\")\natom = use(\"isotopes\").isotope(H, 1)\n\nlight = hydrogen_atom.wavelength({}, {}, atom)\n\nassert quantity(\"620 nm\") < light < quantity(\"750 nm\"), \"this light is not red\"\n",
     "says": {
       "2 1": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
       "3 1": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
@@ -37,7 +37,7 @@
     }
   },
   "orbit": {
-    "program": "from chemlean import *\n\norbits = use(\"orbits\")\nearth = orbits.earth\n\n# Thrown sideways, 1000 km above the ground.\nstart = earth.radius + quantity(\"1000 km\")\nspeed = quantity(\"{} km/s\")\n\n# At this speed, the far side of the orbit just touches the ground.\nslowest = sqrt(2 * earth.pull * earth.radius / (start * (start + earth.radius)))\n\nassert speed > slowest, \"it hits the ground\"\nassert speed < orbits.escape_speed(earth.pull, start), \"it never comes back\"\n",
+    "program": "from totum import *\n\norbits = use(\"orbits\")\nearth = orbits.earth\n\n# Thrown sideways, 1000 km above the ground.\nstart = earth.radius + quantity(\"1000 km\")\nspeed = quantity(\"{} km/s\")\n\n# At this speed, the far side of the orbit just touches the ground.\nslowest = sqrt(2 * earth.pull * earth.radius / (start * (start + earth.radius)))\n\nassert speed > slowest, \"it hits the ground\"\nassert speed < orbits.escape_speed(earth.pull, start), \"it never comes back\"\n",
     "says": {
       "4": "orbit.chem.py:13: error: this is false: speed > slowest (it hits the ground)",
       "5": "orbit.chem.py:13: error: this is false: speed > slowest (it hits the ground)",

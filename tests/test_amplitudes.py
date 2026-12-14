@@ -2,7 +2,7 @@ import operator
 
 import pytest
 
-from chemlean import Amplitude, ChemError, agrees, amplitude, angle, phase, pi, quantity, sqrt
+from totum import Amplitude, ChemError, agrees, amplitude, angle, phase, pi, quantity, sqrt
 
 I_UNIT = amplitude(0, 1)
 

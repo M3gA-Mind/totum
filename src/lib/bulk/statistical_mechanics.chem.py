@@ -2,7 +2,7 @@
 
 from random import Random as _Random
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann

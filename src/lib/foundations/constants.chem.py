@@ -5,7 +5,7 @@ Avogadro constants are exact: they define the SI units. The others are measured,
 from measured ones.
 """
 
-from chemlean import *
+from totum import *
 
 _CODATA = "CODATA 2022, https://physics.nist.gov/cuu/Constants"
 

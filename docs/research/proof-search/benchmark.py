@@ -15,7 +15,7 @@ import time
 from textwrap import dedent, indent
 
 HEAD = """
-from chemlean import *
+from totum import *
 x, y, z, w = unknown("x"), unknown("y"), unknown("z"), unknown("w")
 a, b, c, d = unknown("a"), unknown("b"), unknown("c"), unknown("d")
 p, q, r = unknown("p", above=0), unknown("q", above=0), unknown("r", above=0)
@@ -97,7 +97,7 @@ CASES: list[tuple[str, str]] = [
 
 def answer(program: str) -> str:
     """What the checker says of a program, in a few words."""
-    from chemlean.checker import check
+    from totum.checker import check
 
     result = check(dedent(HEAD) + dedent(program), "benchmark.chem.py")
     if result.ok:

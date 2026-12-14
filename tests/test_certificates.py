@@ -12,14 +12,14 @@ from typing import Any
 
 import pytest
 
-from chemlean import certificates, joins
-from chemlean.certificates import Checked, main
-from chemlean.checker import check
-from chemlean.cli import main as chemlean
-from chemlean.witness import Book, NotWritten
+from totum import certificates, joins
+from totum.certificates import Checked, main
+from totum.checker import check
+from totum.cli import main as totum
+from totum.witness import Book, NotWritten
 
 HEAD = """
-from chemlean import *
+from totum import *
 x, y, z = unknown("x"), unknown("y"), unknown("z")
 a, b = unknown("a", above=0), unknown("b", above=0)
 r, v = unknown("r", "m"), unknown("v", "m/s")
@@ -780,7 +780,7 @@ def test_shares_no_code_with_what_it_checks() -> None:
     assert names <= set(sys.stdlib_module_names)
 
 
-def test_runs_where_chemlean_is_not_installed(tmp_path: Path) -> None:
+def test_runs_where_totum_is_not_installed(tmp_path: Path) -> None:
     """One file is all that somebody who does not trust the rest has to take."""
     proofs, alone = tmp_path / "proofs.json", tmp_path / "checker.py"
     proofs.write_text(json.dumps(one("show(x**2 >= 0)")), encoding="utf-8")
@@ -795,7 +795,7 @@ def test_writes_proofs_and_checks_the_file(
 ) -> None:
     program, proofs = tmp_path / "a.chem.py", tmp_path / "proofs.json"
     program.write_text(dedent(HEAD) + JOINED, encoding="utf-8")
-    assert chemlean(["--proofs", str(proofs), str(program)]) == 0
+    assert totum(["--proofs", str(proofs), str(program)]) == 0
     assert "proofs.json: ok (3 theorems about every case, checked again)" in capsys.readouterr().out
     assert main([str(proofs)]) == 0
     printed = capsys.readouterr().out
@@ -817,7 +817,7 @@ def test_says_which_proof_could_not_be_written(
     monkeypatch.setattr(Book, "number", fail)
     program = tmp_path / "a.chem.py"
     program.write_text(dedent(HEAD) + JOINED, encoding="utf-8")
-    assert chemlean(["--proofs", str(tmp_path / "proofs.json"), str(program)]) == 1
+    assert totum(["--proofs", str(tmp_path / "proofs.json"), str(program)]) == 1
     assert "error: the proof of whole: a part is missing" in capsys.readouterr().err
 
 

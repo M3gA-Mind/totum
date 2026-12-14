@@ -14,7 +14,7 @@ there, and only shows that Kepler's law was at work. The two tests are different
 the strength of each effect vary, and asked the star how strong it is.
 """
 
-from chemlean import *
+from totum import *
 
 constants = use("constants")
 curved = use("curved_spacetime")

@@ -19,7 +19,7 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 ## How to check
 
 ```sh
-uv run chemlean src/lib/cosmos
+uv run totum src/lib/cosmos
 ```
 
 Library programs print nothing and have no `@main`. They are used by other programs with

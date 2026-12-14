@@ -6,7 +6,7 @@ you. They have **no rule of their own**: what they show is what `repeats` shows,
 [the second checker](certificates.md) takes it as that.
 
 ```python
-from chemlean import *
+from totum import *
 
 ratio, first = unknown("ratio"), unknown("first")
 

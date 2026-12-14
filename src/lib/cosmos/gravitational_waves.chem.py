@@ -5,7 +5,7 @@ so the two masses come closer and circle faster, until they merge. The formulas 
 masses that move slowly compared with light (Einstein 1918; Peters and Mathews 1963).
 """
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _constants = use("constants")

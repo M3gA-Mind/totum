@@ -10,7 +10,7 @@ electrons are slow, until a theorem says otherwise.
 
 from math import factorial as _factorial
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _c = _constants.speed_of_light

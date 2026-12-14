@@ -18,8 +18,8 @@ caught all of its electrons before.
 
 from itertools import pairwise
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _constants = use("constants")
 _c, _h = _constants.speed_of_light, _constants.planck

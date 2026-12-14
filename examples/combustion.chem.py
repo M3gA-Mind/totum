@@ -1,6 +1,6 @@
-"""Burning methane. Check this with `uv run chemlean examples/combustion.chem.py`."""
+"""Burning methane. Check this with `uv run totum examples/combustion.chem.py`."""
 
-from chemlean import *
+from totum import *
 
 # Adding atoms builds one molecule.
 methane = molecule(C + H * 4)

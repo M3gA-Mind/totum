@@ -4,7 +4,7 @@
 `x`. `log(x)` is the natural log, and it is made only where the proof shows that `x` is above zero.
 
 ```python
-from chemlean import *
+from totum import *
 
 x, y = unknown("x"), unknown("y")
 
@@ -60,7 +60,7 @@ In a motion, `change(exp(u), rates)` is `exp(u)` times the change of `u`, and `c
 change of `u` divided by `u`. The second needs `u > 0`, as the division does.
 
 ```python
-from chemlean import *
+from totum import *
 
 p = unknown("p")
 

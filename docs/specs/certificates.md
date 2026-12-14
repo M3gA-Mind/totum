@@ -1,17 +1,17 @@
 # Proofs that another program can check
 
-Chemlean finds [proofs for every case](every-case.md). It can also write them down, with every step, so that
+Totum finds [proofs for every case](every-case.md). It can also write them down, with every step, so that
 something that does not trust it can check them.
 
 ```sh
-chemlean --proofs proofs.json src/lib examples    # check programs, and write their proofs
-python -m chemlean.certificates proofs.json       # check the proofs, without the prover
+totum --proofs proofs.json src/lib examples    # check programs, and write their proofs
+python -m totum.certificates proofs.json       # check the proofs, without the prover
 ```
 
-The first does what `chemlean` always does. Then it writes each theorem about every case to the file, reads the
+The first does what `totum` always does. Then it writes each theorem about every case to the file, reads the
 file back, and checks it. It exits with 1 if a proof cannot be written down, or is refused.
 
-The second reads only the file. If you do not want to run any other part of Chemlean, copy `certificates.py` out of it
+The second reads only the file. If you do not want to run any other part of Totum, copy `certificates.py` out of it
 and run `python certificates.py proofs.json`, as it needs nothing but Python. It prints what each theorem says, made from the formulas that it checked:
 
 ```text
@@ -31,7 +31,7 @@ a_steady_climb_gets_to_any_height
 ## Why there are two
 
 The prover has to be clever, as it searches. The checker does not search. It is one file,
-`src/chemlean/certificates.py`, it uses nothing else of Chemlean, and it can be read in one sitting. A mistake in
+`src/totum/certificates.py`, it uses nothing else of Totum, and it can be read in one sitting. A mistake in
 the prover gives a file that is refused, unless the checker has a mistake that fits it.
 
 It has been of use. A review found that `joined` forgot a bound: for `p` above 0, with `p` only in what is
@@ -275,7 +275,7 @@ circle and the square of the root. See [the angle of a point](angle-lift.md).
 
 ## Using another prover
 
-Nothing in the file is special to Chemlean or to Python, so a program in another language can check it. The step
+Nothing in the file is special to Totum or to Python, so a program in another language can check it. The step
 that does nearly all the work is `sum`, and it only asks whether two polynomials are the same. For that, each
 `inverse` is cleared by multiplying, and the square of each `root` is what is under it.
 
@@ -306,7 +306,7 @@ authors.
 
 ## Limits
 
-- **What was simplified before is not seen.** Chemlean writes `x - x` as 0 when a formula is made, and
+- **What was simplified before is not seen.** Totum writes `x - x` as 0 when a formula is made, and
   `exp(x - x)` as 1 and `log` of 1 as 0. So a theorem
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.

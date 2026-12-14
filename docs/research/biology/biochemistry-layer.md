@@ -6,7 +6,7 @@
 - **Date:** 2026-12-10
 
 [`README.md`](README.md) reviews what the field's languages can and cannot do.
-This page answers the design question: if Chemlean is to reach from molecules towards
+This page answers the design question: if Totum is to reach from molecules towards
 organisms, what is the smallest first step that is honest? Everything below is about
 describing and checking biochemistry. Nothing here is about designing or enhancing
 organisms or pathogens.
@@ -26,7 +26,7 @@ literature cannot support.
 Three measured facts from [`README.md`](README.md) set the boundary.
 
 - **Stoichiometry holds.** A metabolic reaction conserves atoms and charge, exactly as a
-  combustion reaction does. Chemlean's `conserved`, `balanced` and `balance` already work on
+  combustion reaction does. Totum's `conserved`, `balanced` and `balance` already work on
   it, unchanged. Genome-scale reconstructions are mostly stoichiometric matrices for this
   reason: it is the one part of cellular chemistry that is exactly right.
 - **Thermodynamics holds, with a stated error.** eQuilibrator's component-contribution
@@ -91,7 +91,7 @@ A proposal. None of this is implemented.
 # src/lib/biochemistry/bioenergetics.chem.py  — PROPOSED, does not exist
 """The energy budget of a cell, in ATP."""
 
-from chemlean import *
+from totum import *
 
 _thermo = use("thermodynamics")
 _metabolites = use("metabolites")
@@ -118,7 +118,7 @@ And a test, in the style the language already uses:
 
 ```python
 # examples/glycolysis.chem.py  — PROPOSED
-from chemlean import *
+from totum import *
 
 pathways = use("pathways")
 energy = use("bioenergetics")
@@ -132,7 +132,7 @@ assert energy.atp_hydrolysis_physiological < energy.atp_hydrolysis_standard
 
 Two things to notice. First, `atp_yield` returns the integer `2`, not a float: the ATP yield
 of glycolysis is a stoichiometric coefficient and is exact. Second, the comparison of the
-two ATP energies works only because both carry bounds; if the bounds overlapped, Chemlean
+two ATP energies works only because both carry bounds; if the bounds overlapped, Totum
 would raise rather than guess, which is the right answer.
 
 ### One language word this layer would need
@@ -161,13 +161,13 @@ conditions is not a measurement of anything.
 - **No flux balance.** FBA needs a linear-programming solver, which means either a runtime
   dependency (forbidden without an ADR) or writing a simplex implementation, and it would
   produce an answer that depends on a chosen objective function — a guess dressed as a
-  result. The honest version of FBA in Chemlean is the *infeasibility* half: a `@theorem`
+  result. The honest version of FBA in Totum is the *infeasibility* half: a `@theorem`
   that a proposed flux pattern violates stoichiometry needs no solver.
 - **No time-course simulation.** `simulate` has no rates today, and the roadmap already
   lists rate-based simulation as "Next". A biochemistry layer should not be the reason that
   lands; it should use it once it exists.
 - **No regulation, allostery or signalling.** Those are where rule-based languages gave up
-  mass balance (see PySB in [`README.md`](README.md)), and Chemlean's whole claim rests on
+  mass balance (see PySB in [`README.md`](README.md)), and Totum's whole claim rests on
   keeping it.
 - **No proteins as structures.** A species is an ordered list of atoms. A 300-residue
   protein is formally expressible and completely useless that way, and ADR 0005's
@@ -203,7 +203,7 @@ pointer to the reason.
 3. **Whether `measured` gains conditions.** This is the only language change proposed here,
    and it is the one that makes the kinetics row honest rather than decorative.
 4. **A decision on pH.** A metabolite's charge depends on pH: ATP is ATP⁴⁻ at pH 7 and a
-   different species at pH 4. Chemlean's `ion(atoms, charge)` can express one of them, and
+   different species at pH 4. Totum's `ion(atoms, charge)` can express one of them, and
    the `metabolites` row above dodges the problem by naming the pH in the row's "holds when".
    That is a dodge, and somebody should decide whether it is good enough before the layer is
    written.

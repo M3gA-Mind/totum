@@ -8,7 +8,7 @@ leaves about a sixteenth of it, as a theorem below shows. A body that bounces or
 ticks needs a finer tick.
 """
 
-from chemlean import *
+from totum import *
 
 _g = use("constants").standard_gravity
 _mechanics = use("mechanics")

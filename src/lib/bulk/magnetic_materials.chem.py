@@ -9,7 +9,7 @@ push the other way: the diamagnetism that Langevin found. Susceptibilities are p
 
 from math import comb as _comb
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _k, _avogadro = _constants.boltzmann, _constants.avogadro
