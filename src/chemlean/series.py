@@ -89,9 +89,9 @@ def geometric_sum(
 
     The sum is not for a given n: this has no whole numbers. It is for every n at once, as the
     claim of `repeats` is, and it cannot be used by `show`. `using` and `example` are as in
-    `repeats`: it names one state of numbers that meets the claims, with a number for each unknown
-    that the theorem has, and for the two that this makes. For `ratio = 0` and `first = 0`, that is
-    `[geometric_sum_so_far == 0, geometric_next_term == 0, ...]`.
+    `repeats`, but for the unknowns that the theorem has: the state at the start is worked out from
+    those numbers, as the two unknowns that this makes cannot be named. Without it, a state that
+    meets the claims is looked for, which is found for most facts that are given.
     """
     r, a = _mine("ratio", ratio), _mine("first", first)
     total, term = unknown("geometric_sum_so_far"), unknown("geometric_next_term")
@@ -104,7 +104,7 @@ def geometric_sum(
         (),
         (),
         using,
-        _example(example, [(total, a * 0), (term, a)]),
+        _example(example, [(total, _mine("zero", 0)), (term, a)]),
     )
 
 
@@ -152,8 +152,9 @@ def power_series_tail(
 
     The unknowns that this makes are `series_tail`, `series_tail_bound`, `series_term_bound`,
     `series_majorant`, `series_power`, and `series_power_size`. The search for a state that meets
-    the claims is short, so name one with `example`, with a number for every unknown: all 0 is one,
-    when what is given allows it.
+    the claims is short, so name one with `example`: a number for each unknown that the theorem
+    has, among them `coefficient`. All 0 is one, when what is given allows it. The state at the
+    start is worked out from it, for the unknowns that this makes.
     """
     x, s = _mine("point", point), _mine("size", size)
     q, m = _mine("shrink", shrink), _mine("majorant", majorant)
@@ -163,6 +164,7 @@ def power_series_tail(
     d, w, t = unknown("series_tail"), unknown("series_tail_bound"), unknown("series_term_bound")
     g, p, z = unknown("series_majorant"), unknown("series_power_size"), unknown("series_power")
     made = [d, w, t, g, p, z]
+    zero = _mine("zero", 0)
     _apart(
         made,
         {
@@ -210,5 +212,8 @@ def power_series_tail(
         [coefficient],
         [-g <= coefficient, coefficient <= g],
         using,
-        example,
+        _example(
+            example,
+            [(d, zero), (w, zero), (z, z0), (p, p0), (g, m), (t, m * p0)],
+        ),
     )
