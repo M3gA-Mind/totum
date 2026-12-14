@@ -37,16 +37,31 @@ def _example(example: Sequence[object], starts: Sequence[tuple[Unknown, Unknown]
     """The example of the caller, and the numbers of the state at the start, for what this made.
 
     The caller cannot name the unknowns that a word makes, so `example` has numbers for the
-    caller's own, and the start state of the steps is worked out from them. It meets every claim
-    that is kept, as `repeats` shows each of them at the start. Without an example, there is none.
+    caller's own, and the start state of the steps is worked out from them. That state meets every
+    claim that is kept, as `repeats` shows each at the start. With no example, there is none.
     """
     if not example:
         return []
-    numbers: dict[int, Fraction] = {}
+    known: dict[int, Unknown] = {}
     for claim in example:
-        name = _alone(claim.of + 0) if False else None  # placeholder, replaced below
-        del name
-    return list(example)
+        one = claim.of if isinstance(claim, Claim) and claim.kind == "==" else None
+        name = _alone(one + 0) if one is not None else None
+        if one is None or name is None or set(one.top) - {ONE, ((name.number, 1),)}:
+            raise ChemError(f"an example names one number at a time, as in x == 2, not {claim!r}")
+        value = -one.top.get(ONE, Fraction(0)) / one.top[((name.number, 1),)]
+        number = _formula(value)
+        assert number is not None
+        known[name.number] = number
+    found: list[object] = list(example)
+    for one, formula in starts:
+        value = _replaced(formula, known)
+        if set(value.top) - {ONE} or value.below:
+            raise ChemError(
+                "the example has to give a number for each unknown that the start is made of, "
+                f"and '{formula}' is not a number from them"
+            )
+        found.append(one == value.top.get(ONE, Fraction(0)))
+    return found
 
 
 def geometric_sum(
