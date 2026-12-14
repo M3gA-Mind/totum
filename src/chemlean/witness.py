@@ -704,7 +704,7 @@ class _Inside(_Writer):
             self.keep.append(claim)
 
     def claim(self, claim: Claim, given: Sequence[Claim]) -> int:
-        """A seed, or what is outside and says nothing of the runner (imported), or what is shown."""
+        """A seed, or a fact from outside that says nothing of the runner, or what was shown."""
         if id(claim) in self.claims:
             return self.claims[id(claim)]
         if any(claim is one for one in self.proof_of.outside):
