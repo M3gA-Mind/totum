@@ -67,7 +67,7 @@
 - turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
   light that they set free, with the spectrum that COBE saw; and how galaxies turn
-- bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
+- bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions and titration curves, dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
