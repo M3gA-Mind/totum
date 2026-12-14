@@ -902,3 +902,14 @@ def test_a_wave_at_an_end_that_is_a_sum_of_angles_is_refused_by_the_prover_too()
             with given(p > 0, q > 0):
                 return show(increases(sin(u) + 2 * u, by=u, start=0, end=p + q))
         """)
+
+
+def test_an_end_that_is_a_sum_of_angles_is_refused_by_the_prover_for_a_wave() -> None:
+    """The prover shows it by an addition law that the second checker does not have."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            p, q = angle("p"), angle("q")
+            with given(p >= 1, q >= 1):
+                return show(increases(sin(u) + 2 * u, by=u, start=0, end=p + q))
+        """)
