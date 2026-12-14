@@ -1,9 +1,9 @@
 """Vectors and small matrices, written out as the scalar formulas that they stand for.
 
 A vector or a matrix here is a fixed list of numbers or formulas. Every operation on one is worked
-out at once, entry by entry, with the scalar arithmetic that already exists: `dot` is a sum of products,
-`cross` is three differences of products, `det` is a cofactor sum. What comes out is an ordinary
-formula, or a list of them. So a claim about vectors is a claim about formulas, and the prover and
+out at once, entry by entry, with the scalar arithmetic that already exists. `dot` is a sum of
+products, `cross` is three differences of products, and `det` is a cofactor sum. What comes out is an
+ordinary formula, or a list of them. So a claim about vectors is a claim about formulas, and the prover and
 the checker see nothing new. A mistake in this file can make a program say the wrong thing. It
 cannot make a wrong proof pass, because every proof is still of a scalar claim.
 
@@ -43,7 +43,7 @@ def _sum(terms: Iterable[Any]) -> Any:
 
 
 class Vector:
-    """A fixed number of entries. Add, subtract, negate, and scale it. `dot` and `cross` do the rest."""
+    """A fixed number of entries. Add, subtract, negate, and scale it; `dot`, `cross` do more."""
 
     __slots__ = ("entries",)
     entries: tuple[Any, ...]
