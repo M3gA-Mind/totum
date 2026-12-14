@@ -1108,9 +1108,11 @@ def test_a_given_that_cannot_open_leaves_nothing_given() -> None:
     this = test_a_given_that_cannot_open_leaves_nothing_given
     k = integer("k")
     with gather("a test", this.__code__), nothing_given():
-        with pytest.raises(ChemError, match="not a whole number"):
-            with given(k > 0, example=[k == Fraction(1, 2)]):
-                pass  # pragma: no cover
+        with (
+            pytest.raises(ChemError, match="not a whole number"),
+            given(k > 0, example=[k == Fraction(1, 2)]),
+        ):
+            pass  # pragma: no cover
         assert not _now.given
 
 
@@ -1119,9 +1121,11 @@ def test_an_example_cannot_name_what_is_worked_out_from_other_numbers() -> None:
     u = angle("u")
     s = sin(u)
     with gather("a test", this.__code__), nothing_given():
-        with pytest.raises(ChemError, match="worked out from other numbers"):
-            with given(s > 0, example=[u == 1, s == -1]):
-                pass  # pragma: no cover
+        with (
+            pytest.raises(ChemError, match="worked out from other numbers"),
+            given(s > 0, example=[u == 1, s == -1]),
+        ):
+            pass  # pragma: no cover
         with given(s > 0, example=[u == 1]):
             assert show(s > 0)
 
