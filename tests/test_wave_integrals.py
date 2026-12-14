@@ -35,9 +35,9 @@ def _sine_and_cosine_cases() -> list[
 @pytest.mark.parametrize("which", range(4))
 def test_prover_composes_sine_and_cosine_at_the_ends(which: int) -> None:
     t, a, k = angle("t"), angle("a"), integer("k")
-    antiderivative, end, expected = _sine_and_cosine_cases()[which]
+    antiderivative, _, end, expected = _sine_and_cosine_cases()[which]
     last = whole_turn(k) if end == "whole_turn(k)" else 0
-    area = integral(antiderivative(t, a), [(t, 1)], by=t, start=0, end=last)
+    area = integral(antiderivative(t), [(t, 1)], by=t, start=0, end=last)
     assert show(area == expected(a))
 
 
