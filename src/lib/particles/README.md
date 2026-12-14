@@ -1,6 +1,6 @@
 # particles
 
-The Standard Model: quarks, leptons, force carriers, and the hadrons built from quarks, then the rules for what may turn into what, and the three forces. It builds on `foundations` (`calculus`, `constants`, `matrices`) and on `quantum` (`superposition`, `angular_momentum`, `dirac`, `magnetic_moments`, `quantum_electrodynamics`). `weak_force` also uses `beta_spectrum` from `nuclei`.
+The Standard Model: quarks, leptons, force carriers, and the hadrons built from quarks, then the rules for what may turn into what, and the three forces. It builds on `foundations` (`calculus`, `constants`, `matrices`), `quantum` (`angular_momentum`, `dirac`, `magnetic_moments`, `quantum_electrodynamics`, `superposition`), and `nuclei` (`beta_spectrum`, used by `weak_force`).
 
 | Program | What it claims |
 | --- | --- |

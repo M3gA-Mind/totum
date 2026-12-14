@@ -34,6 +34,19 @@ did not know of Totum:
 - the list of scientific laws named after people on Wikipedia
 - the branches of chemistry in the outline of chemistry on Wikipedia
 
+**Count on 2026-12-14.** The library has 192 programs, with 395 laws, 120 reductions, and 1,911
+theorems, counted by the decorator at the start of a line with this command from the repository root:
+
+```sh
+find src/lib -name '*.totum.py' | wc -l
+for k in law theorem reduction; do
+  echo $k $(cat $(find src/lib -name '*.totum.py') | grep -cE "^@$k\b")
+done
+```
+
+The counts of 2026-12-10 above are kept as they were written. How they were made was not recorded, so
+the two sets are not compared.
+
 Each gap was then searched for in the text of the library, under its usual name and in plain words,
 because the library calls Brewster's angle `glare_angle_tangent`. The whole library passed its checks
 on that day.

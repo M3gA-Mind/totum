@@ -98,11 +98,15 @@
 - simulations over time that use reaction rates
 - more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
   measured
-- the rest of astronomy: how galaxies turn, and the first minutes of the universe
+- the rest of astronomy and the cosmos: giants that burn helium, stars lighter than 0.9 suns, dust between
+  the stars, inflation and the heights of the peaks in the oldest light, and the crust of a neutron star
 - proofs for every case that need three or more given things multiplied, and the library's rates,
   equilibria, and decay written with the exponentials and logarithms of an unknown
-- genetics ([ADR 51](docs/adr/0051-describe-the-chemistry-of-life.md)): the genetic code, and a
-  person's genome read for a short list of variants with a measured effect on a molecule
+- the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
+  bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands, and
+  magnets with many grains that talk to each other
+- the rest of the small scale: the tensor force between nucleons, larger molecules and atoms heavier
+  than oxygen in computed molecules, many atoms that sway together, and quantum computers whose gates fail
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as atoms heavier than oxygen in computed
