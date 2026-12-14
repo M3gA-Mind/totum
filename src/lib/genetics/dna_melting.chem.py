@@ -13,8 +13,8 @@ quarter of it when two different strands pair in equal amounts.
 The parameters are the unified ones of SantaLucia (1998), PNAS 95:1460, Table 2, for 1 M NaCl.
 They were fit to 108 double strands measured by Allawi and SantaLucia (1997). The paper puts the
 Tm of 26 duplexes shorter than 17 pairs within 2.2 C on average; the duplexes here all have 8
-pairs. They are from Bommarito, Peyret, and SantaLucia (2000), Nucleic Acids Research 28:1929, Table 1, in
-1 M NaCl at pH 7, where each Tm is worked out at 0.1 mM of strands from the H and S that were
+pairs. They are from Bommarito, Peyret, and SantaLucia (2000), Nucleic Acids Research 28:1929,
+Table 1, in 1 M NaCl at pH 7, where each Tm is worked out at 0.1 mM of strands from the H and S that were
 measured at 8 to 10 concentrations. TTAGCTAA and ACAGCTGT were first measured there, after the
 parameters were fit. The others are older, and may have been among the 108.
 
