@@ -17,6 +17,7 @@ from typing import Any
 from chemlean.certificates import (
     FORMAT,
     Atom,
+    Interval,
     Tube,
     _add,
     _atoms_in,
@@ -26,6 +27,7 @@ from chemlean.certificates import (
     _vanishes,
 )
 from chemlean.errors import ChemError
+from chemlean.intervals import Increase
 from chemlean.prover import (
     ByLeast,
     ByRoot,
@@ -662,6 +664,30 @@ class _Writer:
             known_numbers += [self.not_zero(factor, given)] * power
         return self.add("factors", _data(goal), known_numbers)
 
+    def increase(self, proof: Increase) -> int:
+        """That a polynomial does not fall between two ends, as its rate does not fall below zero.
+
+        The proof of the rate is written apart, in a run that begins with two facts: that the
+        runner is not below the start and not above the end. Of the facts around it, it takes only
+        those that say nothing of the runner, with the step `import`.
+        """
+        assert proof.variable is not None and proof.start is not None and proof.end is not None
+        assert proof.of is not None and proof.ordered is not None and proof.inner is not None
+        assert proof.seeds is not None
+        ordered = self.proof(proof.ordered)
+        inside = _Inside(self, proof)
+        steps = inside.end(proof.inner)
+        runner = self.table.name(_names[_runner_number(proof.variable)])
+        return self.add(
+            "increases",
+            runner,
+            _data(self.table.formula(proof.start)),
+            _data(self.table.formula(proof.end)),
+            _data(self.table.formula(proof.of)),
+            ordered,
+            steps,
+        )
+
     def proof(self, proof: Proof) -> int:
         """A whole proof of a claim, whose formula is its top times one over what is below."""
         if id(proof) in self.proofs:
@@ -670,7 +696,9 @@ class _Writer:
         formula = self.table.formula(claim.of)
         self.let_exist(_atoms_in(formula), given)
         below = [(self.table.inverse(key.base), power) for key, power in claim.of.below.items()]
-        if isinstance(proof.by, NotZero):
+        if isinstance(proof, Increase):
+            found = self.increase(proof)
+        elif isinstance(proof.by, NotZero):
             factors = [self.not_zero(proof.by, given)]
             for atom, power in below:
                 factors += [self.inverse_not_zero(atom)] * power
@@ -789,6 +817,38 @@ class _Writer:
         return found
 
 
+class _Inside(_Writer):
+    """The proof of the rate in `increases`: a run of its own, with two facts to begin with."""
+
+    def __init__(self, outer: _Writer, proof: Increase) -> None:
+        super().__init__(outer.book, outer.table, lambda claim: False, outer.moving, outer.moves)
+        assert proof.seeds is not None
+        self.outer, self.proof_of = outer, proof
+        self.runner = _runner_number(proof.variable)
+        for claim in proof.seeds:
+            self.claims[id(claim)] = self.count
+            self.count += 1
+            self.keep.append(claim)
+
+    def claim(self, claim: Claim, given: Sequence[Claim]) -> int:
+        """A seed, or a fact from outside that says nothing of the runner, or what was shown."""
+        if id(claim) in self.claims:
+            return self.claims[id(claim)]
+        if any(claim is one for one in self.proof_of.outside):
+            if _mentions(claim.of, {self.runner}):
+                raise NotWritten(
+                    f"'{claim}' is about what runs, so it cannot be taken from outside"
+                )
+            fact = self.outer.claim(claim, self.proof_of.given)
+            found = self.add("import", fact)
+            self.claims[id(claim)] = found
+            self.keep.append(claim)
+            return found
+        if claim.shown_by is None:
+            raise NotWritten(f"'{claim}' is taken for true inside an interval")
+        return super().claim(claim, given)
+
+
 class Book:
     """Statements with their proofs, each after those that it builds on."""
 
@@ -835,6 +895,14 @@ class Book:
             self._numbers[id(shown)] = len(self.statements) - 1
             self._keep.append(shown)
         return self._numbers[id(shown)]
+
+
+def _runner_number(variable: object) -> int:
+    """The number of the name of an unknown that runs."""
+    assert isinstance(variable, Unknown)
+    [(monomial, _)] = variable.top.items()
+    [(number, _)] = monomial
+    return int(number)
 
 
 def _one_of(claims: Sequence[Claim]) -> Callable[[Claim], bool]:
@@ -990,6 +1058,29 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         for proof, atoms in zip(_proofs(shown), (set(), _atoms_in(count), needed), strict=True)
     ]
     return {**data, "counts": [_data(count), _data(rate)], "proofs": proofs}
+
+
+def _write_hits(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """That the rise is above zero, that the level rises that fast, and that it has a value."""
+    rates, data = _motion(table, shown)
+    assert shown.counts is not None
+    level, rise = (table.formula(one) for one in shown.counts)
+    _, needed = _rate_of(table, level, rates)
+    clocked = None
+    deadline: Polynomial = {}
+    if shown.clocked is not None:
+        clock, deadline = (table.formula(one) for one in shown.clocked)
+        clocked = [_data(clock), _data(deadline)]
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, atoms)
+        for proof, atoms in zip(
+            _proofs(shown),
+            (set(), needed, _atoms_in(level) | _atoms_in(deadline)),
+            strict=True,
+        )
+    ]
+    return {**data, "counts": [_data(level), _data(rise)], "clocked": clocked, "proofs": proofs}
 
 
 def _write_settles(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -1159,14 +1250,43 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**_motion(table, shown)[1], **size, "steps": steps}
 
 
+@dataclass(frozen=True)
+class Enclosure:
+    """For "encloses": the steps of time, each with a box for every unknown that has a rate."""
+
+    time: Fraction
+    steps: tuple[tuple[Fraction, Mapping[int, Interval], Mapping[int, Interval]], ...]
+
+
+def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    path = shown.path
+    if not isinstance(path, Enclosure):
+        raise NotWritten("an enclosure does not say in which boxes the motion is")
+    data = _motion(table, shown)[1]
+    atoms = {number: table.name(_names[number]) for number in shown.rates or {}}
+    # The checker reads the box of each unknown that moves in the order of its atom.
+    order = [number for number, _ in sorted(atoms.items(), key=lambda pair: pair[1])]
+    steps = [
+        {
+            "time": str(time),
+            "box": [[str(box[number][0]), str(box[number][1])] for number in order],
+            "end": [[str(end[number][0]), str(end[number][1])] for number in order],
+        }
+        for time, box, end in path.steps
+    ]
+    return {**data, "time": str(path.time), "steps": steps}
+
+
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "numbers": _write_numbers,
     "cases": _write_cases,
     "each_n": _write_each_n,
     "lasts": _write_lasts,
     "happens": _write_happens,
+    "hits": _write_hits,
     "settles": _write_settles,
     "repeats": _write_repeats,
     "joined": _write_joined,
     "reaches": _write_reaches,
+    "encloses": _write_encloses,
 }
