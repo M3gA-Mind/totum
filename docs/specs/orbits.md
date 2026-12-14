@@ -102,11 +102,12 @@ For a long time, the stiff spring was let go at 1 with a clock, and followed to 
 | Until | Asked for | How well its place is known | Steps | Time |
 | --- | --- | --- | --- | --- |
 | 5, one turn | nothing more | to within 0.00000000005 | 29 | 0.1 s |
-| 200, 38 turns | nothing more | to within 0.0000003 | 1153 | 3 s |
-| 400, 76 turns | nothing more | to within 0.000003 | 2309 | 6 s |
-| 600 and more | nothing more | lost after 530 to 680, as the tube grows too wide | | 6 to 7 s |
-| 400 | `digits=24` | to within 0.000000000000001 | 2713 | 15 s |
-| 2000, 381 turns | `digits=24, steps=14000` | to within 0.000000000005 | 13584 | 85 s |
+| 200, 38 turns | nothing more | to within 0.00000014 | 1153 | 3 s |
+| 400, 76 turns | nothing more | to within 0.0000005 | 2309 | 6 s |
+| 1000, 191 turns | nothing more | to within 0.000013 | 5769 | 15 s |
+| 1200 and more | nothing more | lost after 1150 to 1230, as the tube grows too wide | | 13 s |
+| 400 | `digits=24` | to within 0.0000000000000001 | 2713 | 15 s |
+| 2000, 381 turns | `digits=24, steps=14000` | to within 0.00000000000000005 | 13584 | 80 s |
 
 The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
 
@@ -121,14 +122,22 @@ The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
   digits do not help it.
 - Each step is in the certificate, so a long proof is a large file. For the spring above with a clock, a step is
   3.3 kB with 12 digits and 5.6 kB with 24, and the second checker reads it in a thousandth of a second or two. The
-  2000 units in the table are 76 MB, which it reads in 25 s. The most steps that were tried are 96787: a decay beside
+  2000 units in the table are 71 MB, which it reads in 23 s. The most steps that were tried are 96787: a decay beside
   a clock, `[(x, -x), (t, 1)]`, to a time of 70000 with `digits=40, steps=100000`. That took 57 s and 0.7 GB of
   memory. The file is 65 MB, and the second checker read it in 3 s.
-- Errors grow with the number of steps too, whatever the motion. The box of the errors is made a thousandth wider at
-  each step, for what is rounded when it is turned, and after 10000 steps that is 22000 times as wide. The decay
-  beside a clock is followed for 8985 steps with 12 digits, to a time of 6500. To 30000, which is 41000 steps, the
-  clock is no longer known well enough, and it is refused: "the equality in the goal did not surely come true
-  within the time". More digits follow for longer.
+- The number of steps alone costs next to nothing. Each time the box of the errors is turned, it is made as wide as
+  the errors are along it, and a unit or two more for what is rounded. A unit is the smallest number that is kept,
+  1 over 2 to the power 73 with 12 digits. So errors grow as the motion makes them grow, and no faster. The decay
+  beside a clock is followed to a time of 70000 with 12 digits and `steps=100000`, in 96784 steps and 45 s. Its
+  clock is known to within 0.0000000000000003 at the end, as it was after 350 steps. The stiff spring in the table
+  is lost after 1150 to 1230, depending on `within`: its turns take longer the wider they are, so motions that start
+  close together drift apart.
+- A number that grows very large is followed less far. The box of the errors is turned with whole numbers, and
+  those cannot say an error of more than about 10^21, with 12 digits and a start near 1. A number with such an
+  error is kept out of that box, and from then on its error grows faster than it does. So `[(x, x)]` from 1 is
+  followed until x is above 10^37, and not to 10^38. What is refused then ends with "From 73.904 on, an error was
+  too wide for the box of the errors, and grew faster than the motions do. More digits keep it in for longer, and
+  so does a start in a smaller box." With `digits=14` it is followed to 10^38.
 - A step that is 65536 times shorter than the longest one before it is taken for one of a row that gets shorter
   without an end, and the motion is given up as lost. So a pass that is close enough to need such steps is refused
   too. How long you look does not matter for this: a longer `within` refuses no step that a shorter one takes.
@@ -137,7 +146,11 @@ The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
 - It shows that each motion comes back to a place, if you ask for that, and how near to where it began. That it is
   back exactly, and then goes round again and again, takes something that the motion keeps, and
   [`comes_back`](rounds.md).
-- All motions of a box have to pass an equality within one step. If the box is too wide for that, split it.
+- All motions of a box have to pass an equality within one step. If the box is too wide for that, split it. If the
+  errors are, ask for more digits. Both are told the same way: "the equality in the goal may have come true after
+  18.023 of the time in `rates`, but the tube of the motions was too wide to show when for all of them; ask for
+  more digits, begin in a smaller box, or raise `within`". An equality that no motion came near is refused with "the
+  equality in the goal did not surely come true within the time".
 - It stops near a collision, and where a root gets to 0.
 - Time goes up quickly with the number of unknowns that start between two numbers, and with `bends`.
 - A root or a division in `rates` has to be allowed where you write it, with something like `with
