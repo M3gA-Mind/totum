@@ -246,6 +246,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `invented_forces` | two bodies under pushes that nature does not have | how growth and turning change, whatever the force; a push that is the same in a mirror gives no rhythm; how a beat grows; one push that tells left from right is enough for three rhythms | pushes that grow with the distance, in a plane; not forces of nature | `moving_bodies` | defined |
 | `least_action` | any system with places and speeds | the rule of Euler and Lagrange; conservation from symmetry | no friction | `relativity` | defined |
 | `oscillations` | springs and pendulums | simple harmonic motion; the period of a pendulum | small swings | `mechanics` | defined |
+| `rubbing` | blocks on surfaces, and masses on springs with drag, with or without a push | Coulomb friction, static and kinetic; the angle where a block slides; damped swings, their three kinds and Q; the steady swing under a push, resonance, its lag, and its width | static: only without sliding; kinetic: only sliding; the peak: damping under sqrt(2 m k); steady swing by steps: Q from 1/2 to 10, pushes from half to twice the natural frequency | `oscillations` | defined |
 | `orbits` | two bodies bound by gravity | Kepler's laws; escape speed; the turning of an ellipse | weak gravity | `curved_spacetime` | defined |
 | `relativity` | bodies at any speed, with energy and momentum | energy and momentum; mass and energy; the Doppler shift | gravity is negligible | `spacetime` | defined |
 | `turning_bodies` | rods, discs, balls, tops, turning frames, the Earth's turn | moment of inertia; torque; kept spin; parallel axes; rolling; top precession; centrifugal and Coriolis; Foucault; Clairaut; lunisolar precession | the top spins over 100 times faster than it precesses, with small sideways inertia; swing under 0.1 radians and its own (Airy) turn under 1%; the equator's outward pull under a two-hundredth of gravity; no slipping | `mechanics` | defined |
@@ -352,7 +353,9 @@ and proposes an order for filling the gaps:
 - **Magnets.** Magnets that remember, domains, and neighbours that point in opposite ways are missing.
   Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs
   a field that carries momentum, and no field is followed in time.
-- **Everyday mechanics.** Rubbing friction, and swings that are driven or damped, are missing.
+- **Everyday mechanics.** Friction is Coulomb's, with two measured pairs of metals, and not the
+  friction of wet, lubricated, or rolling contact. Swings with drag that grows with speed are there,
+  but not drag that grows with the square of the speed, and a push that is not a single sine.
 - **Heat that flows.** Heat carried away by a moving fluid is missing, and so is boiling. When a warmed
   layer starts to churn is a published number here, and not worked out.
 - **Chemistry in water and on surfaces.** Strong solutions, several balances at once, reactions on metals,

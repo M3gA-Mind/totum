@@ -49,7 +49,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides` | rubbing friction; driven and damped swings; Hamilton's equations |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides`, `rubbing` | wet or rolling friction; drag by the square of the speed; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `radiating_charges` | insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
@@ -162,7 +162,6 @@ in `decoherence` and `open_systems`, and the layers of a star are in `star_inter
 | `polymers` | the size of a chain in a solvent, rubber, how long chains grow | random walks, step by step |
 | `titrations` | several balances at once, acids with more than one proton, titration curves | `acids`, and published curves |
 | `alloys` | phase diagrams of two metals, and why some do not mix | measured melting lines |
-| `rubbing` | friction, and swings that are driven or damped, with resonance | energy lost, step by step |
 | `heat_and_pressure` | how a balance or a heat of reaction shifts with both (Le Chatelier, Gibbs and Helmholtz) | measured equilibria at several temperatures |
 
 ## What needs a decision first
