@@ -120,7 +120,9 @@ def power_series_tail(
     with a bound on what is after, which is what a certified truncation has to say.
 
     The unknowns that this makes are `series_tail`, `series_tail_bound`, `series_term_bound`,
-    `series_majorant`, `series_power`, and `series_power_size`.
+    `series_majorant`, `series_power`, and `series_power_size`. The search for a state that meets
+    the claims is short, so name one with `example`, with a number for every unknown: all 0 is one,
+    when what is given allows it.
     """
     x, s = _mine("point", point), _mine("size", size)
     q, m = _mine("shrink", shrink), _mine("majorant", majorant)
