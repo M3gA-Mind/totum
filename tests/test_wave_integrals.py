@@ -482,4 +482,5 @@ def it():
     )
     assert not certificates.check(data).problems
     statement, _, _ = _parts(data)
-    assert [kind for atom in statement["atoms"] for kind in atom].count("cos") == 1
+    # The cosine of the angle in the antiderivative, and the cosine at the ends.
+    assert sum("cos" in atom for atom in statement["atoms"]) == 2
