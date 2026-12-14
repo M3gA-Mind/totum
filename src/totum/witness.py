@@ -49,6 +49,7 @@ from totum.prover import (
     Unknown,
     Usable,
     Use,
+    _all_names_in,
     _ends_gap,
     _Fact,
     _itself,
@@ -824,6 +825,11 @@ class _Writer:
         inside = _Inside(self, proof)
         steps = inside.end(proof.inner)
         runner = self.table.name(_names[_runner_number(proof.variable)])
+        # A wave at an end may be made from the two waves of another angle, and the circle can
+        # leave only one of them in what is claimed. The second checker needs both in the list.
+        for name in _all_names_in(proof.claim.of.top):
+            if name.trig is not None and name.partner is not None:
+                self.table.name(_names[name.partner])
         return self.add(
             "increases",
             runner,

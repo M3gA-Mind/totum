@@ -1150,7 +1150,8 @@ def _at(atoms: Sequence[Atom], a: Polynomial, by: int, end: Polynomial) -> Polyn
     under the line there, the root of what is under the root there. It has to be an atom that is
     already in the list, of the same kind and of the same formula, so that nothing is taken on
     trust: for a wave at a known angle there is the exact value, and one over a number is that
-    number's inverse. A formula that is not about `by` is as it was.
+    number's inverse. A wave of an angle that has no atom of its own is made from the waves that
+    are in the list, by the laws of `_wave_by_laws`. A formula that is not about `by` is as it was.
     """
     put: dict[int, Polynomial] = {by: end}
 
@@ -1175,15 +1176,97 @@ def _at(atoms: Sequence[Atom], a: Polynomial, by: int, end: Polynomial) -> Polyn
             found = _number(0)
         else:
             same = next((n for n, b in enumerate(atoms) if b.kind == one.kind and b.of == of), None)
-            _ask(same is not None, "an atom at an end is not in the list of atoms")
-            assert same is not None
-            found = _atom(same)
+            if same is None and one.kind in ("sin", "cos"):
+                found = _settle_waves(atoms, _wave_by_laws(atoms, one.kind, of))
+            else:
+                _ask(same is not None, "an atom at an end is not in the list of atoms")
+                assert same is not None
+                found = _atom(same)
         put[atom] = found
         return found
 
     for atom in _atoms_in(a):
         rebuilt(atom)
     return _put_atoms(a, put, keep=True)
+
+
+_Waves = tuple[Polynomial | None, Polynomial | None]
+"""The sine and the cosine of one angle. One that is `None` is not in the list of atoms."""
+
+
+def _wave_by_laws(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Polynomial:
+    """The sine or cosine of an angle that has no atom of its own, from waves that are in the list.
+
+    The angle is a sum of terms, each a number times a product of atoms, and three laws are used.
+    The opposite angle turns the sine and keeps the cosine. The sum of two angles has the sine
+    `sin a cos b + cos a sin b` and the cosine `cos a cos b - sin a sin b`. A whole multiple of an
+    angle is that angle added up. Each holds for every angle, so the wave that is made is the wave
+    of this angle, whichever way the prover wrote it. If the prover wrote it another way, the two
+    differ as formulas only by the circle, which `same` settles.
+
+    Every wave that a law needs has to be an atom in the list, or to have an exact value.
+    """
+    missing = "an atom at an end is not in the list of atoms"
+    # A term with zero in front adds nothing, and is no multiple of any angle.
+    angle = {monomial: share for monomial, share in angle.items() if share}
+    terms = [_waves_of_term(atoms, monomial, share) for monomial, share in sorted(angle.items())]
+    if len(terms) == 1:
+        alone = terms[0][0 if kind == "sin" else 1]
+        _ask(alone is not None, missing)
+        assert alone is not None
+        return alone
+    sine, cosine = _number(0), _number(1)
+    for term in terms:
+        _ask(term[0] is not None and term[1] is not None, missing)
+        assert term[0] is not None and term[1] is not None
+        sine, cosine = _waves_added((sine, cosine), (term[0], term[1]))
+    return sine if kind == "sin" else cosine
+
+
+def _waves_added(
+    one: tuple[Polynomial, Polynomial], other: tuple[Polynomial, Polynomial]
+) -> tuple[Polynomial, Polynomial]:
+    """The sine and cosine of the sum of two angles, from those of each: the addition law."""
+    return (
+        _add(_times(one[0], other[1]), _times(one[1], other[0])),
+        _add(_times(one[1], other[1]), _times(one[0], other[0]), -1),
+    )
+
+
+def _waves_of_term(atoms: Sequence[Atom], monomial: Monomial, share: Fraction) -> _Waves:
+    """The sine and cosine of one term of an angle: `share` times a product of atoms.
+
+    It is exact where the term is a known angle. Otherwise it is made from the two waves of a part
+    of the term: an angle in the list that the term is a whole number of times, with either sign.
+    Of several such parts, the one that takes the fewest steps is used, and the term itself first.
+    """
+    term = {monomial: share}
+    exact = _exact_angle_wave(atoms, "sin", term), _exact_angle_wave(atoms, "cos", term)
+    if exact[0] is not None and exact[1] is not None:
+        return _number(exact[0]), _number(exact[1])
+    parts: dict[Fraction, dict[str, int]] = {}
+    for number, one in enumerate(atoms):
+        if one.kind in ("sin", "cos") and set(one.of) == {monomial} and one.of[monomial]:
+            times = share / one.of[monomial]
+            if times.denominator == 1 and times:
+                parts.setdefault(times, {}).setdefault(one.kind, number)
+    if not parts:
+        return None, None
+    times = min(parts, key=lambda times: (abs(times), times < 0))
+    found = parts[times]
+    sine = _atom(found["sin"]) if "sin" in found else None
+    cosine = _atom(found["cos"]) if "cos" in found else None
+    if abs(times) > 1:
+        if sine is None or cosine is None:
+            return None, None
+        part = (sine, cosine)
+        whole = part
+        for _ in range(abs(int(times)) - 1):
+            whole = _waves_added(whole, part)
+        sine, cosine = whole
+    if times < 0 and sine is not None:
+        sine = _add({}, sine, -1)
+    return sine, cosine
 
 
 # --- Steps of a proof. ---

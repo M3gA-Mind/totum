@@ -327,6 +327,10 @@ assert left * left + right * right == 0
 - `sin(angle("u"))` and `cos(angle("u"))` are exact, and change by the chain rule; for an
   `integer("k")`, `2 * pi_angle * k` is a whole turn, with sine 0 and cosine 1. `pi_angle` is
   the exact pi, and the `pi` above is still inexact. See [exact waves](../adr/0034-exact-waves-at-a-symbolic-angle.md).
+- A wave of a sum, of the opposite angle, or of a whole multiple is written with the waves of the
+  angle itself: `sin(-u)` is `-sin(u)`, and `sin(2 * u)` is `2 * sin(u) * cos(u)`. A multiple
+  past ten stays one wave, and a half angle is not related to the angle. See
+  [waves of a multiple](../adr/0057-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md).
 - A printed one ends in `...`, to show that digits were left out: `1.414213562...`.
 
 ## What a result rests on

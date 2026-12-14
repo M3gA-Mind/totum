@@ -74,7 +74,11 @@ before it decides whether it is zero. It reads the rate of a wave by the chain r
 changes at the cosine times the rate of its angle, and the cosine at minus the sine times that
 rate. A whole turn and pi do not change. The addition law is not a step either: the prover
 expands `sin(a + b)` into waves of `a` and `b` when it makes the formula, so the checker only
-sees the result. A theorem with one of these atoms may be placed only with that same atom, and
+sees the result. A wave of the opposite angle or of a whole multiple is made in the same way, so
+`sin(2 u)` is in the file as `2 sin(u) cos(u)`, and its bound `sin(2 u) <= 1` as two squares that
+add up by the circle of `u`. The one place where the checker makes a wave itself is the end of an
+interval, and there it has these laws, as the step `increases` says below
+([ADR 57](../adr/0057-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). A theorem with one of these atoms may be placed only with that same atom, and
 not with another formula of the same kind. An angle whose wave the theorem uses may not be
 replaced either, as the wave would then stand for one that was not shown.
 
@@ -196,7 +200,15 @@ one over the root, so that what is under the root is above zero. Then each of th
 between the ends, and `_change` gives its rate by the chain rule. Then the checker writes P at the two ends itself:
 each atom that is about the unknown becomes the atom of the same kind and of the same formula at the end, which has
 to be in the list of atoms, or the exact value of a wave at a known angle, or the inverse of a number. It asks that
-every atom of what it adds has a value outside. A floor, a whole number, a whole turn, a least, and an integral are
+every atom of what it adds has a value outside.
+A wave whose angle at the end has no atom of its own is made from waves that are in the list, by three laws
+(`_wave_by_laws`). The opposite angle turns the sine and keeps the cosine. The sum of two angles has the sine
+`sin a cos b + cos a sin b` and the cosine `cos a cos b - sin a sin b`. A whole multiple of an angle is that
+angle added up. So at the end `2 a + b` the sine of the unknown is made from the four waves of `a` and `b`, and
+at `3 a / 2` from the two waves of `a / 2`. Each law holds for every angle, so the wave that is made is the wave
+of the end, however the prover wrote it, and the two are the same up to the circle. Every wave that a law needs
+has to be in the list, or the step is refused
+([ADR 57](../adr/0057-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). A floor, a whole number, a whole turn, a least, and an integral are
 refused.
 **Boxes.** An `encloses` statement has `rates`, `fixed`, `start` (one `==` for each unknown), `goal`, `always`, a `time`,
 and `steps`. Each step has a `time`, a `box`, and an `end`, as lists of `[low, high]` for the unknowns that have a
@@ -307,7 +319,7 @@ authors.
 ## Limits
 
 - **What was simplified before is not seen.** Totum writes `x - x` as 0 when a formula is made, and
-  `exp(x - x)` as 1 and `log` of 1 as 0. So a theorem
+  `exp(x - x)` as 1 and `log` of 1 as 0, and `sin(2 * u)` as `2 * sin(u) * cos(u)`. So a theorem
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.

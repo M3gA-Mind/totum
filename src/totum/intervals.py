@@ -128,14 +128,13 @@ class Increasing(Claim):
         """Say what is shown: `poly` at `end`, less `poly` at `start`, is not below zero."""
         name = _alone(runner)
         assert name is not None
-        if (poly.below or any(n.trig is not None for n in _all_names_in(poly.top))) and any(
-            len(e.top) > 1 for e in (start, end)
-        ):
-            # The second checker rebuilds a wave, root or inverse at an end from the table of atoms
-            # only. It has no addition law, so a sum at an end is refused here, as there (ADR 50).
+        if poly.below and any(len(e.top) > 1 for e in (start, end)):
+            # The second checker rebuilds one over something at an end as the atom of the same
+            # formula there, from the table of atoms only, so a sum at an end is refused here, as
+            # there (ADR 50). A wave it makes by the laws of waves (ADR 57).
             raise ChemError(
-                "an end of an interval, for a formula with waves, roots or division, has to be "
-                "one term, as the second checker has no addition law for the angle there"
+                "an end of an interval, for a formula that divides, has to be one term, as the "
+                "second checker finds what is rebuilt there only as it is written"
             )
         gap = _replaced(poly, {name.number: end}) - _replaced(poly, {name.number: start})
         super().__init__(gap, ">=")
