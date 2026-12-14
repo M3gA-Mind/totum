@@ -70,7 +70,7 @@
 - bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
-- solutions, dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
+- solutions and titration curves, dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation

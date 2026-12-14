@@ -83,8 +83,8 @@ leaves out on purpose, and physics education, which is not about nature.
 | Weak attractions | Strong | `weak_attractions`, `far_atoms`, `cloud_attraction` | the strength of a hydrogen bond worked out, many atoms that sway together |
 | Amounts and balance | Strong | `matter`, `conservation`, the solver | - |
 | Heat of reactions | Part | `thermodynamics`, bond energies in `molecules` | heat at other temperatures, calorimeters |
-| Balance of reactions | Part | `equilibrium`, `acids` | what heat and pressure do to a balance, several balances at once, acids with more than one proton |
-| Solutions | Part | `solutions` | strong solutions, salts of highly charged ions, mixtures that are far from ideal |
+| Balance of reactions | Part | `equilibrium`, `acids`, `titrations` | what heat and pressure do to a balance, mixtures of several acids |
+| Solutions | Part | `solutions`, `titrations` | solutions stronger than 0.2 mol/kg, salts of highly charged ions that pair, mixtures that are far from ideal |
 | Rates | Strong | `kinetics`, `barriers`, `catalysts` | chain reactions, tunnelling through a barrier, enzymes that are blocked |
 | Electrochemistry | Part | `electrochemistry`, `oxidation` | currents and what they cost, voltages in bases, corrosion |
 | Surfaces | Part | `surfaces` for liquids, and gas that sticks to a solid in `catalysts` | soaps, reactions on metals |
@@ -94,7 +94,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Organic chemistry | Part | `reaction_kinds`, `carbon_acids`, `carbon_cations`, `competing_products`, `radical_chains`, `closing_rings` | which side a group adds from, sulfur and nitrogen compounds in general, metals that join carbon atoms, planning a synthesis |
 | Polymers | Part | `polymers` | branched, ring, and copolymer chains, tangled melts, crystallising chains, viscoelasticity, measured spreads of chain length |
 | Nuclear chemistry | Strong | `decay`, `nuclides`, `isotopes` | dose |
-| Analysis | Missing | - | titration curves, separation, mass spectra |
+| Analysis | Part | `titrations` | separation, mass spectra, a titration curve measured and not worked out |
 
 Kinds of organic reactions are in scope since [ADR 15](../../adr/0015-describe-kinds-of-reactions.md).
 Saying what happens in any flask, or how much a reaction yields, is not.
@@ -159,7 +159,6 @@ in `decoherence` and `open_systems`, and the layers of a star are in `star_inter
 
 | Program | What it would say | Check against |
 | --- | --- | --- |
-| `titrations` | several balances at once, acids with more than one proton, titration curves | `acids`, and published curves |
 | `alloys` | phase diagrams of two metals, and why some do not mix | measured melting lines |
 | `heat_and_pressure` | how a balance or a heat of reaction shifts with both (Le Chatelier, Gibbs and Helmholtz) | measured equilibria at several temperatures |
 

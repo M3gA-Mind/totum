@@ -41,6 +41,7 @@ One file per area. Tests are deterministic and offline.
 | `test_sequences.py` | DNA, RNA, and proteins as letters; FASTA files; and genome files, what they refuse, and that no message shows a genotype. |
 | `test_sorry.py` | Proofs with a missing step, what rests on them, and how the command lists or refuses them. |
 | `test_things.py` | Things that exist, and drawing outcomes at random. |
+| `test_titrations.py` | What the program on titrations refuses: amounts below zero, solutions past the search, missing activity coefficients, and laws outside their range. |
 | `test_turns.py` | Exact amplitudes, against bounded arithmetic and the rules of algebra. |
 | `test_units.py` | Exact quantities with units. |
 | `test_weak_attraction.py` | The pull between atoms and molecules without a bond: against numpy and PySCF, empty orbitals, and what wrong input says. |
