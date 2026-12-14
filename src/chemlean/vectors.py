@@ -18,7 +18,7 @@ from typing import Any, overload
 
 from chemlean.errors import ChemError
 from chemlean.prover import Unknown
-from chemlean.units import OwnArithmetic, Quantity
+from chemlean.units import Quantity
 
 _LARGEST_DETERMINANT = 6
 """A cofactor sum has n! terms. Six is enough for a Jacobian of two bodies, and is still quick."""
