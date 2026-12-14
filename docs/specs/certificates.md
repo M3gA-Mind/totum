@@ -96,7 +96,7 @@ number.
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
 | `least`, atom, which | with `which` below the number of members, that the member is not below the least. With `which` equal to it, that the product of each member less the least is 0, so that the least is one of them |
 | `lower`, kind, P, atom, facts | P, which is the least and a rest without it. A fact for each member says that it plus the rest is `>` or `>=` 0, and then so is P |
-| `increases`, atom, start, end, P, fact, steps | that the polynomial P at `end`, less at `start`, is not below zero. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends. `fact` is that `start` is not above `end` |
+| `increases`, atom, start, end, P, fact, steps | that the formula P at `end`, less at `start`, is not below zero. P is a polynomial in unknowns, the exact pi, waves, roots, and one over a polynomial of these. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends, and that each root and each one over something in P, and in its change, has a value there. `fact` is that `start` is not above `end` |
 | `import`, fact | only inside `steps` of `increases`: a fact of the proof around it that says nothing of the unknown that runs |
 | `floor`, atom, `below` or `above` | that `P - f >= 0`, or that `f + 1 - P > 0`, for the floor `f` of P, where P has a value |
 | `whole`, P, fact | that `P - 1 >= 0`, from the fact that `P > 0`, where P is a whole number |
@@ -140,12 +140,21 @@ that nobody has chosen. It has a value in each state, and it is one of its membe
 members are polynomials in unknowns, at least one. It has no rate, so a statement with one is refused unless its rule
 is `numbers` or `cases`, and it cannot be put in for another atom or used by another theorem. See
 [finite sets](finite-sets.md).
-**An increase.** The step `increases` is the mean value theorem for a polynomial. The checker works out the
-change of P by the unknown, and asks the proof inside for a run of its own. It starts with two facts: the unknown is
+**An increase.** The step `increases` is the mean value theorem for a polynomial, a wave, a root, or a quotient
+(see below). The checker works out the change of P by the unknown, and asks the proof inside for a run of its own. It starts with two facts: the unknown is
 not below `start` and not above `end`. It may take, with `import`, only the facts around it that say nothing of the
 unknown, also inside a root, below a line, or in the value of an integral. It may not use `given`, and the unknown
 may have no bound. A fact about the unknown itself could be true only at its one value, and the proof is for each value
 between the ends. See [intervals](intervals.md).
+For waves, roots, and quotients the checker asks more. Every atom of P and of its change, and every atom that it is
+made of, has to have a value in the proof inside, where the unknown is any number between the ends. For one over
+something that is a step `exists` with the fact that it is not zero, and for a root of something it is the same for
+one over the root, so that what is under the root is above zero. Then each of them is differentiable at each point
+between the ends, and `_change` gives its rate by the chain rule. Then the checker writes P at the two ends itself:
+each atom that is about the unknown becomes the atom of the same kind and of the same formula at the end, which has
+to be in the list of atoms, or the exact value of a wave at a known angle, or the inverse of a number. It asks that
+every atom of what it adds has a value outside. A floor, a whole number, a whole turn, a least, and an integral are
+refused.
 **Boxes.** An `encloses` statement has `rates`, `fixed`, `start` (one `==` for each unknown), `goal`, `always`, a `time`,
 and `steps`. Each step has a `time`, a `box`, and an `end`, as lists of `[low, high]` for the unknowns that have a
 rate, in the order of their atoms. All numbers are strings that hold a whole number or a fraction. The checker works
