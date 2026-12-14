@@ -818,3 +818,39 @@ def test_a_file_for_a_quotient_that_was_changed_in_one_place_is_never_a_false_cl
                     value = sum(Fraction(number) for number, _ in polynomial)
                     assert (value >= 0) if kind == ">=" else (value > 0) if kind == ">" else True
     assert tried > 50 and accepted_changes > 0
+
+
+def test_a_taylor_bound_with_a_help_that_is_a_function_of_the_runner() -> None:
+    """f = sqrt(u^2 + 1) has f'' = (u^2 + 1)^(-3/2), at most 1: the help is shown for each runner."""
+    accepted("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                f = (u**2 + 1).square_root()
+                helps = [lambda x: (x**2 + 1).square_root() >= 1]
+                return show(all(taylor_bound(f, by=u, at=0, end=b, order=1, bound=1, using=helps)))
+        """)
+
+
+def test_refuses_a_taylor_bound_with_a_help_for_the_runner_that_is_not_so() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                f = (u**2 + 1).square_root()
+                helps = [lambda x: (x**2 + 1).square_root() >= 2]
+                return show(all(taylor_bound(f, by=u, at=0, end=b, order=1, bound=1, using=helps)))
+        """)
+
+
+def test_refuses_a_taylor_bound_for_a_root_that_is_too_small() -> None:
+    """f''(0) is 1, so the bound 1/2 is refused."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                f = (u**2 + 1).square_root()
+                helps = [lambda x: (x**2 + 1).square_root() >= 1]
+                bound = exact("1/2")
+                return show(all(taylor_bound(f, by=u, at=0, end=b, order=1, bound=bound, using=helps)))
+        """)
