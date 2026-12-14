@@ -28,7 +28,7 @@ The model holds for two strands that match base for base, with no other salt. It
 of a mismatch, a strand that folds on itself, or magnesium.
 """
 
-from chemlean import *
+from totum import *
 
 _R = use("constants").gas_constant
 _nucleic_acids = use("nucleic_acids")

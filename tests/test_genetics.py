@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, dna, protein, quantity, rna, use
+from totum import ChemError, dna, protein, quantity, rna, use
 
 code = use("genetic_code")
 amino_acids = use("amino_acids")

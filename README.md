@@ -440,7 +440,7 @@ assert energy.atp_split_at_millimolar < energy.atp_split  # more in a cell than 
 
 DNA, RNA, and proteins are written as letters, and anything else is refused. `read_fasta` reads
 sequence files, and `read_genotypes` reads the raw file of 23andMe or AncestryDNA on your computer.
-The [`genetics`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/genetics) programs read
+The [`genetics`](https://github.com/tinyhumansai/totum/blob/main/src/lib/genetics) programs read
 genes with the genetic code, and give a protein's formula and mass:
 
 ```python

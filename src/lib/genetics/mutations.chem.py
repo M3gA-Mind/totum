@@ -11,7 +11,7 @@ This is exact for what it says: the change of amino acid. It says nothing about 
 the protein or to a person. That is measured, for a few changes, in `variants`.
 """
 
-from chemlean import *
+from totum import *
 
 _code = use("genetic_code")
 _amino_acids = use("amino_acids")
