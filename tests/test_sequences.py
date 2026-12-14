@@ -3,6 +3,7 @@
 Every genome file here is made up for the test, a few rows long, and says so in its header.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,7 @@ from chemlean import (
     read_genotypes,
     rna,
 )
-from chemlean.checker import check_file
+from chemlean.checker import check_file, run
 
 TWENTY_THREE = """\
 # Made up for a test of Chemlean: no person has this genome.
@@ -260,3 +261,14 @@ def test_refuses_rows_it_cannot_read_and_never_shows_their_genotype(
 def test_refuses_files_from_anywhere_else(tmp_path: Path, text: str, message: str) -> None:
     with pytest.raises(ChemError, match=message):
         read_genotypes(write(tmp_path, "genome.txt", text))
+
+
+def test_the_programs_that_specify_sequences_pass(tmp_path: Path) -> None:
+    page = (Path(__file__).parent.parent / "docs/specs/sequences.md").read_text(encoding="utf-8")
+    sources = re.findall(r"^```python\n(.*?)^```", page, re.M | re.S)
+    assert len(sources) == 2
+    write(tmp_path, "genome.txt", TWENTY_THREE)
+    for number, source in enumerate(sources):
+        result = check_file(write(tmp_path, f"page{number}.chem.py", source))
+        assert result.ok, result.problems
+        assert not run(result)

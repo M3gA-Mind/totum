@@ -58,10 +58,13 @@ names a variant by its rsid, the place on the reference genome where it lies, an
 there.
 
 ```python
+from chemlean import *
+
 genome = read_genotypes("genome.txt")
-genome["rs671"].alleles      # ("G", "A"): one base from each parent
-genome["rs671"].position     # 112241766, on chromosome 12
-genome.build                 # "GRCh37", the reference genome that the positions are on
+assert genome["rs671"].alleles == ("G", "A")  # one base from each parent
+assert genome["rs671"].chromosome == "12"
+assert genome["rs671"].position == 112241766
+assert genome.build == "GRCh37"  # the reference genome that the positions are on
 ```
 
 | Write | Meaning |
