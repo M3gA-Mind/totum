@@ -18,6 +18,8 @@ are neither of the two listed, and is refused, except at a variant whose two bas
 other, such as rs334 (T and A), where the two strands cannot be told apart.
 """
 
+from textwrap import wrap as _wrap
+
 from chemlean import *
 
 _code = use("genetic_code")
@@ -197,8 +199,14 @@ def report(genome):
             continue
         found, source, measured_in = variant.effect
         lines.append(f"{named}: {copies(genome, variant)} of 2 copies.")
-        lines.append(f"  Measured: {found} ({source}; in {measured_in}.)")
+        lines += _indented(f"Measured: {found}")
+        lines += _indented(f"In {measured_in}, by {source}.")
     return lines
+
+
+def _indented(text):
+    """A paragraph of the report, in lines of at most 88 letters, set in by two spaces."""
+    return ["  " + line for line in _wrap(text, 86)]
 
 
 @theorem
