@@ -112,7 +112,7 @@ export default function Home() {
     <>
       <Hero>
         <h1 className="max-w-[15em] text-4xl leading-[1.08] font-bold tracking-tight text-balance sm:text-5xl">
-          A programming language to understand our entire world
+          A formal programming language to understand our entire world
         </h1>
         <p className="mt-5 max-w-[34rem] text-lg leading-relaxed">
           The laws of nature are built in, from quarks to the cosmos. Write down
