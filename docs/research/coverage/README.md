@@ -60,7 +60,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Cold atoms and quantum light | Part | `cold_atoms`, `identical_particles`, `quantum_light` | condensates whose atoms push each other |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
-| Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow` | heat carried away by a moving fluid, boiling, the free energy of Helmholtz and Maxwell's relations, the third law, entropy as information |
+| Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow`, `heat_and_pressure` | heat carried away by a moving fluid, boiling, the third law checked against measured heat capacities at low temperature (it is only stated for a Debye solid), entropy as information |
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
 | Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains` | critical points in three dimensions, most exponents, why unlike materials share them |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
@@ -82,8 +82,8 @@ leaves out on purpose, and physics education, which is not about nature.
 | Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `density_functionals`, `conjugation` | atoms beyond oxygen in computed molecules, metals |
 | Weak attractions | Strong | `weak_attractions`, `far_atoms`, `cloud_attraction` | the strength of a hydrogen bond worked out, many atoms that sway together |
 | Amounts and balance | Strong | `matter`, `conservation`, the solver | - |
-| Heat of reactions | Part | `thermodynamics`, bond energies in `molecules` | heat at other temperatures, calorimeters |
-| Balance of reactions | Part | `equilibrium`, `acids` | what heat and pressure do to a balance, several balances at once, acids with more than one proton |
+| Heat of reactions | Part | `thermodynamics`, bond energies in `molecules`, `heat_and_pressure` | heat at other temperatures for species other than N2, H2, and NH3 (the fits are typed in for those three), calorimeters |
+| Balance of reactions | Part | `equilibrium`, `acids` | what heat does to a balance for reactions other than the Haber one, what pressure does where gases are not ideal (300 atm), several balances at once, acids with more than one proton |
 | Solutions | Part | `solutions` | strong solutions, salts of highly charged ions, mixtures that are far from ideal |
 | Rates | Strong | `kinetics`, `barriers`, `catalysts` | chain reactions, tunnelling through a barrier, enzymes that are blocked |
 | Electrochemistry | Part | `electrochemistry`, `oxidation` | currents and what they cost, voltages in bases, corrosion |
@@ -163,7 +163,6 @@ in `decoherence` and `open_systems`, and the layers of a star are in `star_inter
 | `titrations` | several balances at once, acids with more than one proton, titration curves | `acids`, and published curves |
 | `alloys` | phase diagrams of two metals, and why some do not mix | measured melting lines |
 | `rubbing` | friction, and swings that are driven or damped, with resonance | energy lost, step by step |
-| `heat_and_pressure` | how a balance or a heat of reaction shifts with both (Le Chatelier, Gibbs and Helmholtz) | measured equilibria at several temperatures |
 
 ## What needs a decision first
 
