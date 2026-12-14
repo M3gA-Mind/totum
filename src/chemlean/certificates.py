@@ -1066,10 +1066,7 @@ class Run:
             _ask(self.same(shown, _add(high, low, -1)), "that is not the order of these ends")
         for atom in (inner, outer):
             _ask(
-                _atoms_in(self.atoms[atom].value) <= self.exist
-                and set(_window_parts(self.atoms[atom])) <= self.exist
-                if self.atoms[atom].opaque
-                else _atoms_in(self.atoms[atom].value) <= self.exist,
+                set(_window_parts(self.atoms[atom])) <= self.exist,
                 "an integral here has an end that may have no value",
             )
         self.exist |= {inner, outer}
