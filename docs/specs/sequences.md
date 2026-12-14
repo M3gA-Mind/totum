@@ -70,7 +70,7 @@ assert genome.build == "GRCh37"  # the reference genome that the positions are o
 | Write | Meaning |
 | --- | --- |
 | `read_genotypes(path)` | the genotypes in a raw file from 23andMe or AncestryDNA |
-| `read_genotypes(path, build="GRCh37")` | the same, for a file that does not say which reference genome it uses |
+| `read_genotypes(path, build="GRCh37")` | the same, for a file that does not say which reference genome it uses: NCBI36, GRCh37, or GRCh38. A file's comments may name it as NCBI does (`build 37`, `NCBI36`, `GRCh37.p13`) or as UCSC does (`hg18`, `hg19`, `hg38`); if they do, `build=` must agree |
 | `genome["rs671"]` | one variant: `.alleles`, `.chromosome`, `.position`, `.build`, and `.rsid` |
 | `"rs671" in genome`, `genome.called("rs671")` | whether the file has a row for it, and whether that row has a genotype |
 | `len(genome)`, `list(genome)` | the number of rows, and their rsids in order |
