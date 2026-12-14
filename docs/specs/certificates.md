@@ -204,7 +204,7 @@ between the ends, and `_change` gives its rate by the chain rule. Then the check
 each atom that is about the unknown becomes the atom of the same kind and of the same formula at the end, which has
 to be in the list of atoms, or the exact value of a wave at a known angle, or the inverse of a number, or 1 for e
 to the power 0, or 0 for the log of 1. It asks that every atom of what it adds has a value outside.
-e to a power and a log are taken in the same way ([ADR 56](../adr/0056-one-step-for-every-function-with-a-rate.md)).
+e to a power and a log are taken in the same way ([ADR 58](../adr/0058-one-step-for-every-function-with-a-rate.md)).
 e to a power has a value wherever its power has, by the step `exp`. A log has one only by `exists` with a fact `>`,
 so the proof inside shows that what it is the log of is above zero at each point between the ends. Its change is
 over that, so one over it has to be an atom of the statement.

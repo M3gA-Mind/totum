@@ -93,7 +93,7 @@ bound. This is the integral form of the remainder, without an integral.
 
 - **It takes only what has a rate.** That is a polynomial, waves, roots, quotients, `exp`, and `log`, with a proof
   that each has a value between the ends ([ADR 50](../adr/0050-rational-and-wave-taylor-bounds.md),
-  [ADR 56](../adr/0056-one-step-for-every-function-with-a-rate.md)). A floor, a whole number, a least, and an
+  [ADR 58](../adr/0058-one-step-for-every-function-with-a-rate.md)). A floor, a whole number, a least, and an
   integral are refused.
 - **It gives no point.** The mean value theorem says that there is a `c` with `f(b) - f(a) = f'(c)(b - a)`.
   Only the inequality, from bounds on `f'`, is here. For the three-body work that is what is used.
@@ -171,7 +171,7 @@ is defined and bounded is shown by the same step, for each `t`.
 of `P` over `P`. So a bound that no law of e says is shown from the rate:
 
 ```python
-from chemlean import *
+from totum import *
 
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 

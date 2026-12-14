@@ -1,4 +1,4 @@
-# 56. One step for every function with a rate
+# 58. One step for every function with a rate
 
 - **Status:** Accepted
 - **Date:** 2026-12-14

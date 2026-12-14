@@ -158,7 +158,7 @@ take them. A formula whose rate is not below zero between two ends is not lower 
 what the facts above do not say:
 
 ```python
-from chemlean import *
+from totum import *
 
 u, x, y = unknown("u"), unknown("x"), unknown("y")
 
@@ -227,4 +227,4 @@ The reason that each step is sound, and what was decided against, is [ADR 36](..
 The names that a proof may have beside those of its claim are in
 [ADR 54](../adr/0054-a-name-for-e-to-the-power-zero.md) and
 [ADR 55](../adr/0055-names-that-the-laws-of-e-and-log-need.md). That the mean value step takes both is
-[ADR 56](../adr/0056-one-step-for-every-function-with-a-rate.md).
+[ADR 58](../adr/0058-one-step-for-every-function-with-a-rate.md).
