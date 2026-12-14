@@ -1,4 +1,4 @@
-"""DNA, RNA, and proteins as letters; FASTA files; and the raw genotype files of 23andMe and AncestryDNA.
+"""DNA, RNA, and proteins as letters; FASTA files; and the raw genotype files of two companies.
 
 Every genome file here is made up for the test, a few rows long, and says so in its header.
 """
@@ -152,7 +152,7 @@ def test_refuses_files_it_cannot_open_or_that_are_not_text(tmp_path: Path) -> No
     with pytest.raises(ChemError, match="cannot read"):
         read_fasta(tmp_path / "missing.fa", dna)
     (tmp_path / "genome.zip").write_bytes(b"PK\x03\x04rest")
-    with pytest.raises(ChemError, match="genome.zip is compressed; unzip it first"):
+    with pytest.raises(ChemError, match=r"genome\.zip is compressed; unzip it first"):
         read_genotypes(tmp_path / "genome.zip")
     (tmp_path / "latin.fa").write_bytes(b">a\xe9\nATG\n")
     with pytest.raises(ChemError, match="not text in UTF-8"):
@@ -205,7 +205,7 @@ def test_never_shows_a_genotype_when_printed(tmp_path: Path) -> None:
 
 def test_a_missing_or_uncalled_variant_is_an_error(tmp_path: Path) -> None:
     genome = read_genotypes(write(tmp_path, "genome.txt", TWENTY_THREE))
-    with pytest.raises(ChemError, match="genome.txt has no row for rs334"):
+    with pytest.raises(ChemError, match=r"genome\.txt has no row for rs334"):
         genome["rs334"]
     with pytest.raises(ChemError, match="a row for rs2, but no genotype was called"):
         genome["rs2"]
