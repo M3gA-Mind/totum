@@ -709,7 +709,22 @@ class ByRoot:
     gap: "PolynomialProof"
 
 
-PolynomialProof = Sum | ByRoot
+@dataclass(frozen=True, eq=False)
+class ByLeast:
+    """The goal is `least + rest`, for the least of some members: each member plus `rest` is so.
+
+    `members` has a proof for each member of the least, in order, that it plus `rest` is above
+    zero, or not below it. The least is one of its members, so it plus `rest` is so too.
+    """
+
+    goal: Polynomial
+    strict: bool
+    name: _Name
+    rest: Polynomial
+    members: "tuple[PolynomialProof, ...]"
+
+
+PolynomialProof = Sum | ByRoot | ByLeast
 _Why = FromClaim | FromName | Sum | None
 
 
@@ -886,6 +901,10 @@ def _shown(
         return _plainly(goal, strict)
     if len(goal) > 1 and _fails_somewhere(goal):
         return None  # Nothing can show it, and a search that fails takes the longest.
+    if not (split or quick):
+        by_least = _by_least(goal, strict, hints)
+        if by_least is not None:
+            return by_least
     found: PolynomialProof | None = _found(goal, strict, hints, split, quick)
     if found or split or quick:
         return found
@@ -911,6 +930,31 @@ def _plainly(goal: Polynomial, strict: bool) -> Sum | None:
     if number > 0:
         return Sum(goal, strict, [(number, (), ())])
     return None if number or strict else Sum(goal, strict, [])
+
+
+def _by_least(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> ByLeast | None:
+    """A goal `least + rest`, with each member of the least plus `rest` shown, if that can be.
+
+    The least has to be alone in the goal, with the number 1, and `rest` has to be without it.
+    That the least is one of its members is all that this uses: a number that is one of some
+    numbers, each of which is above zero when `rest` is added, is so itself.
+    """
+    for name in _names_in(goal):
+        if name.least is None:
+            continue
+        part = {m: number for m, number in goal.items() if name.number in dict(m)}
+        if part != {((name.number, 1),): Fraction(1)}:
+            continue
+        rest = add(goal, part, -1)
+        shown = []
+        for member in name.least:
+            one = _shown(add(member, rest), strict, hints)
+            if one is None:
+                break
+            shown.append(one)
+        else:
+            return ByLeast(goal, strict, name, rest, tuple(shown))
+    return None
 
 
 def _found(

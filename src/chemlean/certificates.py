@@ -609,6 +609,29 @@ class Run:
             total = _times(total, gap)
         self.facts.append(("==", total))
 
+    def _lower(self, kind: Json, data: Json, atom: Json, whys: Json) -> None:
+        """The goal is the least plus a rest: each member plus the rest is so, so the least is.
+
+        The goal is the least, and only that atom, with the number 1, and a formula without it.
+        Each member of the least plus that formula has to be shown, in order, to be above zero for
+        `>`, and not below it for `>=`. The least is one of its members, and has a value, so the
+        least plus the formula is so too. A member that is shown only not below zero cannot give `>`.
+        """
+        goal = self.read(data)
+        _ask(kind in _OPPOSITE, "only > and >= can be shown from the members of a least")
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == "least", "only a least has members")
+        _ask(atom in self.exist, "a least may have no value")
+        rest = _add(goal, _atom(atom), -1)
+        _ask(atom not in _atoms_in(rest), "the rest of the goal is made of the least")
+        _ask(isinstance(whys, list) and len(whys) == len(one.members), "each member needs a fact")
+        for member, why in zip(one.members, whys, strict=True):
+            known, shown = self.fact(why)
+            good = known == kind or (known, kind) == (">", ">=")
+            _ask(good and self.same(shown, _add(member, rest)), "a member is not shown")
+        self.facts.append((kind, goal))
+
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
         """What another statement about numbers says, for other formulas."""
         _ask(type(number) is int and 0 <= number < len(self.statements), "no such statement yet")
@@ -707,7 +730,7 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
 
 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
-_STEPS |= {"square", "integral", "least", "use", "kept"}
+_STEPS |= {"square", "integral", "least", "lower", "use", "kept"}
 
 
 class Placed:

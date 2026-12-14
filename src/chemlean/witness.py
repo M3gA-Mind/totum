@@ -27,6 +27,7 @@ from chemlean.certificates import (
 )
 from chemlean.errors import ChemError
 from chemlean.prover import (
+    ByLeast,
     ByRoot,
     Claim,
     FromClaim,
@@ -514,7 +515,12 @@ class _Writer:
             return self.proofs[id(proof)]
         goal, kind = self.table.polynomial(proof.goal), ">" if proof.strict else ">="
         self.let_exist(_atoms_in(goal), given)
-        if isinstance(proof, ByRoot):
+        if isinstance(proof, ByLeast):
+            members = [self.polynomial_proof(one, given) for one in proof.members]
+            atom = self.table.name(proof.name)
+            self.let_exist({atom}, given)
+            found = self.add("lower", kind, _data(goal), atom, members)
+        elif isinstance(proof, ByRoot):
             larger = self.polynomial_proof(proof.larger, given)
             gap = self.polynomial_proof(proof.gap, given)
             # With goal = a + b, t = -goal, and a the larger: t^2 + 2 t a + (a^2 - b^2) is 0.
