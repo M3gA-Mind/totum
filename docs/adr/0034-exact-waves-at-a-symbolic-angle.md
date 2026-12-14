@@ -147,4 +147,5 @@ exact wave with an inexact number is an error, as any other exact and inexact co
   checker accepts. Four more put the wave only in the proof that a link fits, for a link's start,
   given, throughout, and bounds, and check the same identity certificate. Five unit tests put it
   only in a link's rates, bounds, given, throughout, or start proof and check that the structural
-  walk finds the angle.
+  walk finds the angle. One more reads a raw polynomial key whose name hides a wave two roots deep,
+  directly and through an inverse.
