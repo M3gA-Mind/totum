@@ -490,3 +490,176 @@ def test_no_fixed_atom_can_be_placed_by_a_formula(fixed: str) -> None:
     )
     assert not result.ok
     assert "cannot put a formula in for" in result.problems[0].message
+
+
+def _source_for_a_joined_exploit(rate: str) -> dict[str, Any]:
+    """A valid statement that a sine stays above zero at a fixed or a rising angle."""
+    return written(
+        f"""
+u = angle("u")
+s, c = sin(u), cos(u)
+
+@theorem
+def source():
+    return lasts([(u, {rate})], always=[], never_falls=[s >= 0], throughout=[c >= 0],
+                 example=[u == 0])
+"""
+    )
+
+
+def test_the_checker_refuses_a_joined_that_keeps_the_wave_of_a_ghost_angle() -> None:
+    """The supplied forge_joined exploit: source angle u -> v, but sin(u) -> sin(u)."""
+    data = _source_for_a_joined_exploit("1")
+    sine = [["1", [[1, 1]]]]
+    cosine = [["1", [[2, 1]]]]
+    ghost = [["1", [[3, 1]]]]
+    data["theorems"].append({"name": "forged", "file": "", "shows": [1]})
+    data["statements"].append(
+        {
+            "rule": "joined",
+            "atoms": [
+                {"name": "u"},
+                {"sin": [["1", [[0, 1]]]]},
+                {"cos": [["1", [[0, 1]]]]},
+                {"name": "v"},
+            ],
+            "rates": [[0, [["-1", cosine]]], [3, [["1", []]]]],
+            "fixed": [],
+            "links": [
+                {
+                    "statement": 0,
+                    "into": [ghost, sine, cosine],
+                    "given": [],
+                    "throughout": [],
+                    "changes": [],
+                    "bounds": [],
+                    "fits": [["given", ">=", cosine, False]],
+                    "start": [0],
+                    "begins": [["given", ">=", sine, False]],
+                    "goal": [],
+                    "always": [[">=", sine]],
+                }
+            ],
+            "proofs": [[["given", ">=", sine, False]]],
+            "given": [],
+            "always": [],
+            "start": [[">=", sine]],
+            "throughout": [[">=", cosine]],
+            "goal": [],
+            "at_once": False,
+        }
+    )
+    problems = certificates.check(data).problems
+    assert problems
+    assert "angle of a wave" in problems[0]
+
+
+def test_the_checker_refuses_a_crafted_joined_with_a_fixed_source_angle() -> None:
+    """The supplied crafted2 exploit, in the same shape: u -> w, but sin(u) -> sin(u)."""
+    data = _source_for_a_joined_exploit("0")
+    sine = [["1", [[1, 1]]]]
+    cosine = [["1", [[2, 1]]]]
+    ghost = [["1", [[3, 1]]]]
+    data["theorems"].append({"name": "crafted", "file": "", "shows": [1]})
+    data["statements"].append(
+        {
+            "rule": "joined",
+            "atoms": [
+                {"name": "u"},
+                {"sin": [["1", [[0, 1]]]]},
+                {"cos": [["1", [[0, 1]]]]},
+                {"name": "w"},
+            ],
+            "rates": [[0, []], [3, []]],
+            "fixed": [],
+            "links": [
+                {
+                    "statement": 0,
+                    "into": [ghost, sine, cosine],
+                    "given": [],
+                    "throughout": [],
+                    "changes": [],
+                    "bounds": [],
+                    "fits": [],
+                    "start": [0],
+                    "begins": [["given", ">=", sine, False]],
+                    "goal": [],
+                    "always": [[">=", sine]],
+                }
+            ],
+            "proofs": [[["given", ">=", sine, False]]],
+            "given": [],
+            "always": [],
+            "start": [[">=", sine]],
+            "throughout": [],
+            "goal": [[">=", sine]],
+            "at_once": False,
+        }
+    )
+    problems = certificates.check(data).problems
+    assert problems
+    assert "angle of a wave" in problems[0]
+
+
+def test_the_prover_recomputes_a_wave_when_an_angle_is_placed() -> None:
+    result = check(
+        "from chemlean import *\n"
+        'u, v = angle("u"), angle("v")\n'
+        "s, c = sin(u), cos(u)\n"
+        "\n"
+        "@theorem\n"
+        "def source():\n"
+        "    return lasts([(u, 1)], always=[], never_falls=[s >= 0], throughout=[c >= 0],\n"
+        "                 example=[u == 0])\n"
+        "\n"
+        "@theorem\n"
+        "def forged():\n"
+        "    return joined([source.where([(u, v)])], [(u, -c), (v, 1)],\n"
+        "                  start=[s >= 0], throughout=[c >= 0], always=[s >= 0],\n"
+        "                  example=[u == 0, v == 0])\n",
+        "waves.chem.py",
+    )
+    assert not result.ok
+    assert "cos(v)" in result.problems[0].message
+
+
+def test_repeated_integers_are_written_with_distinct_names() -> None:
+    data = written(
+        """
+k1 = integer("k")
+k2 = integer("k")
+
+@theorem
+def two_wholes():
+    with given(k1 > 0, k2 > 0):
+        return show(k1 + k2 > 0)
+"""
+    )
+    names = [atom["whole"] for atom in data["statements"][0]["atoms"] if "whole" in atom]
+    assert names == ["k", "k #2"]
+    assert not certificates.check(data).problems
+
+
+def test_a_claim_about_a_whole_turn_alone_has_a_case() -> None:
+    result = check(
+        "from chemlean import *\n"
+        'k = integer("k")\n'
+        "\n"
+        "@theorem\n"
+        "def a_whole_turn():\n"
+        "    with given(whole_turn(k) > 0):\n"
+        "        return show(whole_turn(k) > 0)\n",
+        "waves.chem.py",
+    )
+    assert result.ok, result.problems
+    data = written(
+        """
+k = integer("k")
+
+@theorem
+def a_whole_turn():
+    with given(whole_turn(k) > 0):
+        return show(whole_turn(k) > 0)
+"""
+    )
+    assert not certificates.check(data).problems
