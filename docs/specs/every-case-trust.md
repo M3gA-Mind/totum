@@ -96,6 +96,7 @@ the number is, and is not listed, but for a number that is new at each step.
 - It has no sets. The least and greatest of numbers that are written out are [words](finite-sets.md), but a family with
   a symbolic length, and an induction on the number of its members, are not.
 - It shows what follows from a law, and not that nature obeys it.
-- **Whole numbers are in the prover and in the checker.** [ADR 39](../adr/0039-whole-numbers-floors-and-divisors.md)
-  adds `whole` unknowns, floors, and `multiple` to the file, and `integer(...)` makes a whole number in the language.
-  A greatest common divisor of numbers is whatever Python computes, and is not in the file.
+- **Whole numbers are in the checker, and only partly in the prover.** [ADR 39](../adr/0039-whole-numbers-floors-and-divisors.md)
+  adds `whole` unknowns, floors, and `multiple` to the file. `integer(...)` makes a whole number in the language, and
+  the prover writes it. It does not write a floor or `multiple` yet. A greatest common divisor of numbers is whatever
+  Python computes, and is not in the file.
