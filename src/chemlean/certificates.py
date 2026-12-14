@@ -244,12 +244,12 @@ def _is_wave_integral_end(atoms: Sequence[Atom], end: Polynomial, by: int) -> bo
 def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     """Read a definite integral, and check that it is one by the fundamental theorem.
 
-    An integral is only accepted for polynomials in unknowns, with no root, inverse, or other
-    integral in it or in its rates, so that it is continuous wherever the names are. Its parameter
-    changes at the rate 1. The antiderivative may depend only on the parameter and on names fixed
-    along the integral; every other name is held fixed. The only end values in the certificate are
-    the parameter's. Then the rate of the antiderivative along the rates is the integrand, and the
-    value is `F(end) - F(start)` (FTC part 2).
+    The original path accepts polynomials in the parameter and fixed ordinary unknowns. A separate
+    path accepts only polynomials in t, sin(t), cos(t), and fixed ordinary coefficients, with exactly
+    the rate map t' = 1 and zero, fixed ordinary-angle, or direct whole-turn ends. Neither takes a
+    root, inverse, nested integral, or nested wave. The only end values in the certificate are the
+    parameter's. The rate of the antiderivative is checked against the integrand, and the value is
+    recomputed as `F(end) - F(start)`, including semantic endpoint waves (FTC part 2).
     """
     n = len(atoms)
     _ask(isinstance(data, dict), "an integral is not written as a list of its parts")
