@@ -694,9 +694,7 @@ def _wave_angles_in(*roots: object) -> set[int]:
     return found
 
 
-def _refuse_wave_placement(
-    by: Mapping[int, Unknown], angles: Container[int], word: str
-) -> None:
+def _refuse_wave_placement(by: Mapping[int, Unknown], angles: Container[int], word: str) -> None:
     """Refuse to replace an angle whose wave these statements and proofs use.
 
     The checker reads a wave from the angle that it was written with, so a proof that changed the
