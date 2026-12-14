@@ -2553,7 +2553,12 @@ def _in_proportion(
     if number <= 0 or len(monomial) != 1 or monomial[0][1] != 1:
         return _in_proportion_of_many(claim, changing, while_true, helpers)
     name = _names[monomial[0][0]]
-    if name.square is not None or name.inverse is not None:
+    if (
+        name.square is not None
+        or name.inverse is not None
+        or name.exp is not None
+        or name.log is not None
+    ):
         return _in_proportion_of_many(claim, changing, while_true, helpers)
     change = claim.of.change(changing)
     share: dict[frozenset[tuple[_Below, int]], Polynomial] = {}
@@ -3166,9 +3171,7 @@ def _large_from_some_n(
             raise ChemError(f"`large` takes claims with >= or >, and not '{claim}'")
         value = claim.of
         names = _all_names_in(value.top)
-        if value.below or any(
-            name.square is not None or name.inverse is not None for name in names
-        ):
+        if value.below or any(not _is_unknown(name) for name in names):
             raise ChemError(f"'{claim}' has to be sums and products of unknowns, with no division")
         slope: dict[Monomial, Fraction] = {}
         rest: dict[Monomial, Fraction] = {}
@@ -3680,7 +3683,10 @@ def _misfit(
     formulas = [*steps.first.values(), *steps.after.values()]
     formulas += [claim.of for claim in (*shown.given, *shown.always, *shown.throughout)]
     for formula in formulas:
-        if formula.below or any(name.square is not None for name in _all_names_in(formula.top)):
+        if formula.below or any(
+            name.square is not None or name.exp is not None or name.log is not None
+            for name in _all_names_in(formula.top)
+        ):
             return f"'{formula}' has a root or divides by an unknown, which is not yet allowed"
     for number, value in steps.after.items():
         text = _names[number].text
