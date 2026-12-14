@@ -64,14 +64,14 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides`, `rubbing` | wet or rolling friction; drag by the square of the speed; Hamilton's equations |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides`, `tidal_friction`, `rubbing` | wet or rolling friction; drag by the square of the speed; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `radiating_charges` | insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `opposite_spins`, `remembering_magnets`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer |
 | Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `scattering`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase`, `path_integrals`, `many_particles` | two identical particles that scatter (Mott), resonances of long life |
-| Quantum information | Strong | `qubits`, `physical_qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement`, `open_systems`, `quantum_information`, `quantum_algorithms`, `stabilizers`, `error_correction` | gates and checks that fail, programs for real hardware |
+| Quantum information | Strong | `qubits`, `physical_qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement`, `open_systems`, `quantum_information`, `quantum_algorithms`, `stabilizers`, `error_correction`, `faulty_mending` | the surface code under faults, thresholds, programs for real hardware |
 | Cold atoms and quantum light | Part | `cold_atoms`, `identical_particles`, `quantum_light` | condensates whose atoms push each other |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `nuclear_force`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons beyond a fitted well (tensor force, short-range repulsion, three-body forces), nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
@@ -95,7 +95,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | --- | --- | --- | --- |
 | Atoms and the periodic table | Strong | `shells`, `periodic_trends`, `many_electrons`, `two_electrons` | most atoms heavier than calcium, where electrons are fast |
 | Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `density_functionals`, `conjugation` | atoms beyond oxygen in computed molecules, metals; computed molecules past anthracene (66 outer electrons) |
-| Weak attractions | Strong | `weak_attractions`, `far_atoms`, `cloud_attraction` | the strength of a hydrogen bond worked out, many atoms that sway together |
+| Weak attractions | Strong | `weak_attractions`, `far_atoms`, `cloud_attraction`, `swaying_together` | the strength of a hydrogen bond worked out, many atoms that sway together in molecules and crystals (done for model atoms) |
 | Amounts and balance | Strong | `matter`, `conservation`, the solver | - |
 | Heat of reactions | Part | `thermodynamics`, bond energies in `molecules`, `heat_and_pressure` | heat at other temperatures for species other than N2, H2, and NH3 (the fits are typed in for those three), calorimeters |
 | Balance of reactions | Part | `equilibrium`, `acids`, `titrations` | what heat does to a balance for reactions other than the Haber one, what pressure does where gases are not ideal (300 atm), mixtures of several acids |
@@ -103,7 +103,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Rates | Strong | `kinetics`, `barriers`, `catalysts` | chain reactions, tunnelling through a barrier, enzymes that are blocked |
 | Electrochemistry | Part | `electrochemistry`, `oxidation` | currents and what they cost, voltages in bases, corrosion |
 | Surfaces | Part | `surfaces` for liquids, and gas that sticks to a solid in `catalysts` | soaps, reactions on metals |
-| Light and molecules | Part | `molecular_spectra`, and swings of two-atom molecules in `moving_nuclei` and of those around one atom in `molecule_vibrations` | swings of larger molecules, color of dissolved dyes, glow, light that starts reactions |
+| Light and molecules | Part | `molecular_spectra`, swings of two-atom molecules in `moving_nuclei`, of those around one atom in `molecule_vibrations`, and of any shape in `normal_modes` (acetylene, ethylene, formaldehyde, HCN, with few orbitals) | swings of larger molecules with more orbitals, color of dissolved dyes, glow, light that starts reactions |
 | Ionic and metal solids | Part | `ionic_crystals`, and density from the unit cell in `solids` | salts that are not built like rock salt, alloys, phase diagrams |
 | Metal complexes | Part | `metal_complexes` | the size of the splitting from the electrons, flat and stretched shapes |
 | Organic chemistry | Part | `reaction_kinds`, `carbon_acids`, `carbon_cations`, `competing_products`, `radical_chains`, `closing_rings` | which side a group adds from, sulfur and nitrogen compounds in general, metals that join carbon atoms, planning a synthesis |

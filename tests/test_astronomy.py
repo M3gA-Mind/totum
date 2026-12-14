@@ -924,3 +924,40 @@ def test_the_lightest_and_the_heaviest_star_can_be_asked_for_by_their_own_mass()
     ):
         with pytest.raises(ChemError, match=message):
             stars.star_of(nuclear.usual, end)
+
+
+def test_a_moon_inside_ten_radii_is_refused_by_the_lagging_tide() -> None:
+    friction, earth = use("tidal_friction"), use("orbits").earth
+    with pytest.raises(ChemError, match="10 radii or more"):
+        friction.recession_rate(exact("0.0255"), 5 * earth.radius)
+    with pytest.raises(ChemError, match="above zero"):
+        friction.recession_rate(exact("0"), quantity("384400 km"))
+
+
+def test_locking_takes_64_times_longer_at_twice_the_distance() -> None:
+    friction, system = use("tidal_friction"), use("solar_system")
+    earth, moon = use("orbits").earth, system.moon
+    inertia = quantity("8.7e34 kg m^2")
+    spin = quantity("1e-4 s^-1")
+    near, far = (
+        friction.locking_time(
+            exact("0.001"), earth.pull, moon.radius, inertia, spin, k * moon.half_length
+        )
+        for k in (1, 2)
+    )
+    assert close(far / near, 64, "1e-9")
+
+
+def test_going_back_and_forward_returns_the_distance_of_the_moon() -> None:
+    friction, system = use("tidal_friction"), use("solar_system")
+    now, k = system.moon.half_length, friction.earth_love_over_q
+    there = friction.moon_distance(k, now, quantity("-1e9 yr"))
+    back = friction.moon_distance(k, there, quantity("1e9 yr"))
+    assert close(back, now, "1e-6")
+    assert there < now
+
+
+def test_a_distance_that_the_moon_cannot_have_had_is_refused() -> None:
+    friction, system = use("tidal_friction"), use("solar_system")
+    k = friction.earth_love_over_q
+    assert not friction.moon_distance.applies(k, system.moon.half_length, quantity("-1.55e9 yr"))

@@ -18,6 +18,11 @@ from totum.units import printed
 from totum.witness import Book, NotWritten
 
 
+def guide() -> str:
+    """The text of `llms-full.txt`: the guide, the core documents, and an index of the library."""
+    return (Path(__file__).parent / "llms-full.txt").read_text(encoding="utf-8")
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     """Check programs, print what is wrong with them, and return 1 if anything is."""
     parser = argparse.ArgumentParser(
@@ -25,7 +30,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
         description=f"Check *{SUFFIX} programs, and start each from its @main. "
         "Checking a program runs it.",
     )
-    parser.add_argument("paths", nargs="+", type=Path, help="programs, or folders of them")
+    parser.add_argument("paths", nargs="*", type=Path, help="programs, or folders of them")
+    parser.add_argument(
+        "--llms",
+        action="store_true",
+        help="print the guide for an agent that writes programs, and check nothing",
+    )
     parser.add_argument(
         "--evidence", action="store_true", help="say what each assertion and theorem rests on"
     )
@@ -51,6 +61,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
         help="write down each proof about every case, and check them all again from that file",
     )
     options = parser.parse_args(arguments)
+    if options.llms:
+        sys.stdout.write(guide())
+        return 0
+    if not options.paths:
+        parser.error("the following arguments are required: paths")
     with frozen() if options.frozen else nullcontext():
         return _check(options)
 
