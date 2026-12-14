@@ -685,7 +685,7 @@ class _Integral:
     are written with a name for one over each thing that they divide by."""
     at_ends: tuple[Polynomial, ...] = ()
     """For such an integral: the antiderivative at the end, and at the start, for the writer."""
-    shown_for: "tuple[list[Claim], bool] | None" = None
+    shown_for: tuple[list[Claim], bool] | None = None
     """For such an integral: what was given when its value was last asked for, and the answer."""
 
 
@@ -1279,7 +1279,7 @@ def _ordered_ends(one: _Integral) -> tuple[Unknown, Unknown] | None:
     return None
 
 
-def _between_given(one: _Integral, low: Unknown, high: Unknown) -> "list[Claim]":
+def _between_given(one: _Integral, low: Unknown, high: Unknown) -> list[Claim]:
     """What is given of a point between the ends of an integral: where it is, and what says
     nothing of the parameter."""
     runner = Unknown({((one.by.number, 1),): Fraction(1)}, {}, one.by.dimension)

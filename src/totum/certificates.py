@@ -1867,7 +1867,7 @@ class Run:
         self._waves_follow()
         self.facts.append(("==", _add(_atom(atom), one.value, -1)))
 
-    def _between(self, by: int, low: Polynomial, high: Polynomial, steps: Json) -> "Run":
+    def _between(self, by: int, low: Polynomial, high: Polynomial, steps: Json) -> Run:
         """A proof for any one number of `by` from `low` to `high`, gone through.
 
         It is a run of its own. It begins with two facts, that `by` is not below `low` and not
