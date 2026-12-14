@@ -26,6 +26,7 @@ from chemlean.certificates import (
     _vanishes,
 )
 from chemlean.errors import ChemError
+from chemlean.intervals import Increase
 from chemlean.prover import (
     ByRoot,
     Claim,
@@ -536,6 +537,30 @@ class _Writer:
             known_numbers += [self.not_zero(factor, given)] * power
         return self.add("factors", _data(goal), known_numbers)
 
+    def increase(self, proof: Increase) -> int:
+        """That a polynomial does not fall between two ends, as its rate does not fall below zero.
+
+        The proof of the rate is written apart, in a run that begins with two facts: that the
+        runner is not below the start and not above the end. Of the facts around it, it takes only
+        those that say nothing of the runner, with the step `import`.
+        """
+        assert proof.variable is not None and proof.start is not None and proof.end is not None
+        assert proof.of is not None and proof.ordered is not None and proof.inner is not None
+        assert proof.seeds is not None
+        ordered = self.proof(proof.ordered)
+        inside = _Inside(self, proof)
+        steps = inside.end(proof.inner)
+        runner = self.table.name(_names[_runner_number(proof.variable)])
+        return self.add(
+            "increases",
+            runner,
+            _data(self.table.formula(proof.start)),
+            _data(self.table.formula(proof.end)),
+            _data(self.table.formula(proof.of)),
+            ordered,
+            steps,
+        )
+
     def proof(self, proof: Proof) -> int:
         """A whole proof of a claim, whose formula is its top times one over what is below."""
         if id(proof) in self.proofs:
@@ -544,7 +569,9 @@ class _Writer:
         formula = self.table.formula(claim.of)
         self.let_exist(_atoms_in(formula), given)
         below = [(self.table.inverse(key.base), power) for key, power in claim.of.below.items()]
-        if isinstance(proof.by, NotZero):
+        if isinstance(proof, Increase):
+            found = self.increase(proof)
+        elif isinstance(proof.by, NotZero):
             factors = [self.not_zero(proof.by, given)]
             for atom, power in below:
                 factors += [self.inverse_not_zero(atom)] * power
@@ -663,6 +690,37 @@ class _Writer:
         return found
 
 
+class _Inside(_Writer):
+    """The proof of the rate in `increases`: a run of its own, with two facts to begin with."""
+
+    def __init__(self, outer: _Writer, proof: Increase) -> None:
+        super().__init__(outer.book, outer.table, lambda claim: False, outer.moving, outer.moves)
+        assert proof.seeds is not None
+        self.outer, self.proof_of = outer, proof
+        self.runner = _runner_number(proof.variable)
+        for claim in proof.seeds:
+            self.claims[id(claim)] = self.count
+            self.count += 1
+            self.keep.append(claim)
+        self.steps_before = 0
+
+    def claim(self, claim: Claim, given: Sequence[Claim]) -> int:
+        """A seed, or what is outside and says nothing of the runner (imported), or what is shown."""
+        if id(claim) in self.claims:
+            return self.claims[id(claim)]
+        if any(claim is one for one in self.proof_of.outside):
+            if _mentions(claim.of, {self.runner}):
+                raise NotWritten(f"'{claim}' is about what runs, so it cannot be taken from outside")
+            fact = self.outer.claim(claim, self.proof_of.given)
+            found = self.add("import", fact)
+            self.claims[id(claim)] = found
+            self.keep.append(claim)
+            return found
+        if claim.shown_by is None:
+            raise NotWritten(f"'{claim}' is taken for true inside an interval")
+        return super().claim(claim, given)
+
+
 class Book:
     """Statements with their proofs, each after those that it builds on."""
 
@@ -709,6 +767,14 @@ class Book:
             self._numbers[id(shown)] = len(self.statements) - 1
             self._keep.append(shown)
         return self._numbers[id(shown)]
+
+
+def _runner_number(variable: object) -> int:
+    """The number of the name of an unknown that runs."""
+    assert isinstance(variable, Unknown)
+    [(monomial, _)] = variable.top.items()
+    [(number, _)] = monomial
+    return int(number)
 
 
 def _one_of(claims: Sequence[Claim]) -> Callable[[Claim], bool]:
