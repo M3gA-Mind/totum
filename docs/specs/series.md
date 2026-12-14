@@ -1,0 +1,97 @@
+# Sums of any number of terms, with a bound
+
+Two words show a bound on a sum that has any number of terms. Both are
+[`repeats`](every-case.md#any-number-of-steps), with the steps and what each step keeps written out for
+you. They have **no rule of their own**: what they show is what `repeats` shows, and
+[the second checker](certificates.md) takes it as that.
+
+```python
+from chemlean import *
+
+ratio, first = unknown("ratio"), unknown("first")
+
+
+@theorem
+def a_geometric_sum_is_at_most_the_first_term_over_one_less_the_ratio():
+    with given(ratio >= 0, ratio < 1, first >= 0):
+        return geometric_sum(ratio, first)
+```
+
+## `geometric_sum(ratio, first=1)`
+
+The sum so far `S` starts at 0 and the next term `T` at `first`. A step makes `S` into `S + T` and `T`
+into `ratio * T`. After n steps `S` is `first * (1 + ratio + ... + ratio^(n-1))` and `T` is
+`first * ratio^n`. After any number of steps:
+
+```text
+T >= 0,   S >= 0,   (1 - ratio) S + T == first,   (1 - ratio) S <= first.
+```
+
+The last is `S <= first / (1 - ratio)`, with no division in it. The proof needs `ratio >= 0` and `first >= 0`
+to be given. The word also asks for `ratio < 1`, and refuses without it. With a ratio of 1 or more the
+claim is still true, and says nothing, so it is not made.
+
+## `power_series_tail(point, size, shrink, majorant, coefficient, power=1, power_size=1)`
+
+A tail of the series `sum a_k x^k`, from a bound on the coefficients. Take `x` as `point`, with
+`-size <= point <= size`. The bound on the row is `|a_k| <= C rho^(-k)`. Write `q` for `1 / rho`, which is
+`shrink`. Start the tail at term `n`. Then:
+
+| Argument | What it is |
+| --- | --- |
+| `point`, `size` | `x`, and `s` with `-s <= x <= s` |
+| `shrink` | `q = 1 / rho` |
+| `majorant` | `m = C q^n`, the bound on `\|a_n\|`, the first coefficient of the tail. For n = 0 it is `C` |
+| `power`, `power_size` | `x^n`, and `p` with `-p <= x^n <= p`. For n = 0 these are 1 and 1, which is the default |
+| `coefficient` | an unknown that stands for `a_k`, another number at each step |
+
+It is assumed, at each step, that `-g <= a <= g`, with `g` starting at `m` and made `q g` by each step. That is
+the hypothesis `|a_k| <= C rho^(-k)`. It is the one thing that is not shown.
+
+After any number of terms of the tail, `D` is the sum of `a_(n+j) x^(n+j)` for those terms, and `W` is a
+bound that grows with them. The word shows:
+
+```text
+-W <= D <= W,    (1 - q s) W + T == m p,    so    (1 - q s) W <= m p.
+```
+
+`T` is the bound on the next term. So `|D| <= C (q s)^n / (1 - q s)`, for any number of terms of the tail:
+a certified bound on what is left of the series after n terms. The word asks for `q s < 1` to be given, and
+refuses without it.
+
+```python
+x, s, q, m, a = unknown("x"), unknown("s"), unknown("q"), unknown("m"), unknown("a")
+
+
+@theorem
+def what_is_left_after_any_number_of_terms_is_at_most_c_over_one_less_q_s():
+    with given(s >= 0, q >= 0, q * s < 1, -s <= x, x <= s, m >= 0):
+        return power_series_tail(x, s, q, m, a, example=[x == 0, s == 0, q == 0, m == 0, a == 0])
+```
+
+## What the words ask for
+
+- The theorem is given what the bound needs. `repeats` refuses it if a fact is missing: the signs of `shrink`,
+  `m`, the bounds of `point` and `power`. The two words ask for `ratio < 1` and `q s < 1` themselves.
+- `coefficient` is one unknown, and no other number is about it.
+- `using` is as in `repeats`.
+- `example` has a number for each unknown that the theorem has, `coefficient` among them. The start state of the
+  unknowns that the word makes is worked out from them. The word makes `geometric_sum_so_far`,
+  `geometric_next_term`, and for the tail `series_tail`, `series_tail_bound`, `series_term_bound`,
+  `series_majorant`, `series_power`, and `series_power_size`. They cannot be named, so they are not in `example`.
+
+## What it does not do
+
+- **n is not a number here.** `power` is `x^n`, `majorant` is `C q^n` and `power_size` is `s^n` by reading:
+  nothing checks it, and nothing can, as the language has no whole numbers and no power with an unknown
+  exponent. For n = 0 they are 1, `C` and 1, and there is nothing to join.
+- **The result is a claim about steps.** As with any `repeats`, `show` and `joined` cannot use it, so the bound
+  is not a fact about numbers that other theorems can build on. A theorem that needs it states its own
+  `repeats`, or reads it.
+- **There is no limit.** The tail is bounded for each number of terms. That `D` has a limit, that the series
+  converges, and that the remainder goes to 0 with n are not shown. [`for_each_n`](each-n.md) shows a claim
+  from what holds for each n, but it has not been joined to these words.
+- **No `|x| <= s` from `x`.** There is no absolute value of an unknown: the bounds are written `-s <= x <= s`.
+- **No series with a changing point, or a point that is a complex number.**
+
+The decision is in [ADR 44](../adr/0044-bounds-for-sums-of-any-length.md).

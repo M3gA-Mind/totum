@@ -26,3 +26,6 @@ step of a proof open. [`every-case.md`](every-case.md) says how to prove somethi
 [`growth.md`](growth.md) says how to bound how far two nearby motions drift apart.
 [`integrals.md`](integrals.md) says how a definite integral is taken from the fundamental theorem.
 [`intervals.md`](intervals.md) says how the mean value theorem and Taylor bounds are shown for a polynomial.
+[`series.md`](series.md) says how to bound a sum of any length, and the tail of a power series, with `repeats`.
+[`flows.md`](flows.md) says how one motion from an exact start is held in boxes, with its existence and uniqueness checked.
+[`first-hits.md`](first-hits.md) says how to show that something first comes to zero, and by when.

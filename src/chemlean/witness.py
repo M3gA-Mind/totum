@@ -17,6 +17,7 @@ from typing import Any
 from chemlean.certificates import (
     FORMAT,
     Atom,
+    Interval,
     Tube,
     _add,
     _atoms_in,
@@ -983,6 +984,29 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**data, "counts": [_data(count), _data(rate)], "proofs": proofs}
 
 
+def _write_hits(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """That the rise is above zero, that the level rises that fast, and that it has a value."""
+    rates, data = _motion(table, shown)
+    assert shown.counts is not None
+    level, rise = (table.formula(one) for one in shown.counts)
+    _, needed = _rate_of(table, level, rates)
+    clocked = None
+    deadline: Polynomial = {}
+    if shown.clocked is not None:
+        clock, deadline = (table.formula(one) for one in shown.clocked)
+        clocked = [_data(clock), _data(deadline)]
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, atoms)
+        for proof, atoms in zip(
+            _proofs(shown),
+            (set(), needed, _atoms_in(level) | _atoms_in(deadline)),
+            strict=True,
+        )
+    ]
+    return {**data, "counts": [_data(level), _data(rise)], "clocked": clocked, "proofs": proofs}
+
+
 def _write_settles(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     """That the formula never passes its bound, and that it never turns back."""
     rates, data = _motion(table, shown)
@@ -1150,14 +1174,43 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**_motion(table, shown)[1], **size, "steps": steps}
 
 
+@dataclass(frozen=True)
+class Enclosure:
+    """For "encloses": the steps of time, each with a box for every unknown that has a rate."""
+
+    time: Fraction
+    steps: tuple[tuple[Fraction, Mapping[int, Interval], Mapping[int, Interval]], ...]
+
+
+def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    path = shown.path
+    if not isinstance(path, Enclosure):
+        raise NotWritten("an enclosure does not say in which boxes the motion is")
+    data = _motion(table, shown)[1]
+    atoms = {number: table.name(_names[number]) for number in shown.rates or {}}
+    # The checker reads the box of each unknown that moves in the order of its atom.
+    order = [number for number, _ in sorted(atoms.items(), key=lambda pair: pair[1])]
+    steps = [
+        {
+            "time": str(time),
+            "box": [[str(box[number][0]), str(box[number][1])] for number in order],
+            "end": [[str(end[number][0]), str(end[number][1])] for number in order],
+        }
+        for time, box, end in path.steps
+    ]
+    return {**data, "time": str(path.time), "steps": steps}
+
+
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "numbers": _write_numbers,
     "cases": _write_cases,
     "each_n": _write_each_n,
     "lasts": _write_lasts,
     "happens": _write_happens,
+    "hits": _write_hits,
     "settles": _write_settles,
     "repeats": _write_repeats,
     "joined": _write_joined,
     "reaches": _write_reaches,
+    "encloses": _write_encloses,
 }
