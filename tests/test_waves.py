@@ -13,6 +13,7 @@ from chemlean import (
     certificates,
     change,
     cos,
+    given,
     integer,
     integral,
     pi,
@@ -1039,7 +1040,7 @@ def test_the_checker_refuses_an_exists_step_for_a_wave(wave: str) -> None:
 
 @pytest.mark.parametrize("angle_text", ["1 / u", "sqrt(u)"])
 def test_a_wave_of_a_root_or_an_inverse_has_a_value_once_its_angle_has_one(angle_text: str) -> None:
-    """The step that gives the root or the inverse its value gives the wave one, so the proof reads."""
+    """The step that gives the root or inverse its value gives the wave one, so the proof reads."""
     data = written(
         f"""
 u = unknown("u", above=0)
@@ -1053,7 +1054,7 @@ def a_wave_of_what_has_a_value():
 
 
 def test_the_checker_gives_no_wave_a_value_by_a_step_that_is_not_for_it() -> None:
-    """`exists` is for a root or an inverse, so a sine is not nonzero because its angle is above 0."""
+    """`exists` is for a root or an inverse, so a sine is not nonzero as its angle is above 0."""
     atoms = [{"name": "u"}, {"sin": [["1", [[0, 1]]]]}]
     forged = {
         "format": 1,
@@ -1106,7 +1107,7 @@ def inside():
 
 
 def test_a_long_sum_of_angles_is_one_angle_and_a_short_one_is_taken_apart() -> None:
-    """The addition laws double the terms of a wave for each angle, so a long sum is not expanded."""
+    """The addition laws double the terms of a wave for each angle, so a long sum stays whole."""
     many = [angle(f"w{n}") for n in range(25)]
     total = many[0]
     for one in many[1:]:
@@ -1160,7 +1161,9 @@ u, x = unknown("u"), unknown("x")
             # A wave in a rate is in the proof, so an event cannot put another number for its angle.
             """
     jump = event([(u, 0)])
-    return lasts([(u, 0), (x, sin(u))], [], never_falls=[u >= 0], throughout=[x >= 0], events=[jump])
+    return lasts(
+        [(u, 0), (x, sin(u))], [], never_falls=[u >= 0], throughout=[x >= 0], events=[jump]
+    )
 """,
             "`events` cannot put a formula in for u",
         ),

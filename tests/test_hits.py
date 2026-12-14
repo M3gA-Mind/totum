@@ -355,8 +355,8 @@ def test_motions_that_meet_the_conditions_hit_zero_by_the_deadline() -> None:
 
 
 def test_a_first_hit_lists_where_it_starts_in_its_evidence() -> None:
+    """A theorem on its own rests on the level below zero at the start, and on the deadline."""
     this = test_a_first_hit_lists_where_it_starts_in_its_evidence
-    """A theorem on its own rests on the level being below zero at the start, and on the deadline."""
     with gather("alone", this.__code__) as evidence:
         assert hits(g, MOTION, rising_by=c, throughout=[a >= c])
     assert "at the start: '- g > 0'" in evidence.assumed
