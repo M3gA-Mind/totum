@@ -1070,11 +1070,13 @@ def _apart(one: _Integral, facts: Sequence[_Fact]) -> bool:
     """Whether the ends of an integral by parts are known to differ, if that matters for it.
 
     That matters when an unknown changes along it. It is known if a fact says that the gap between
-    the ends is above zero, or that its negative is.
+    the ends is above zero, or that its negative is. A gap that is a number, not zero, is known.
     """
     if one.against is None or set(one.rates) == {one.by.number}:
         return True
     gap = _ends_gap(one)
+    if gap and set(gap) == {ONE}:
+        return True
     return any(fact.strict and fact.of in (gap, add({}, gap, -1)) for fact in facts)
 
 
