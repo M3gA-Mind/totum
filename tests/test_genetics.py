@@ -78,7 +78,7 @@ def test_refuses_a_change_that_is_not_one_base(place: object, base: str, message
 
 def test_a_change_of_the_last_stop_loses_it() -> None:
     gene = code.haemoglobin_beta_gene
-    assert mutations.protein_change(gene, 442, "C", code.standard) == ("stop lost", "p.Ter147Gln")
+    assert mutations.protein_change(gene, 442, "C", code.standard) == ("stop lost", "p.Ter148Gln")
 
 
 def test_a_double_strand_needs_two_pairs() -> None:
@@ -90,7 +90,6 @@ def test_two_different_strands_count_a_quarter_of_the_concentration() -> None:
     strand = dna("ACGTTGCAAG")
     assert not melting.pairs_with_itself(strand)
     total = quantity("0.0001 mol/L")
-    # Strands that pair with themselves gain the symmetry term instead; these do not.
     assert melting.melting_temperature(strand, total) < melting.melting_temperature(
         strand, 4 * total
     )
