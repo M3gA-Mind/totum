@@ -55,6 +55,7 @@ from chemlean.molecules import *
 from chemlean.orbits import arrival, reaches
 from chemlean.prover import (
     Unknown,
+    abs_wave_integral,
     angle,
     change,
     event,
