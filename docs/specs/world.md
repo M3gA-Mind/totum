@@ -232,6 +232,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `magnetism` | currents and magnetic fields | the field of a wire; the Lorentz force; induction | steady or slowly changing currents | `electromagnetism` | defined |
 | `circuits` | voltage, current, resistance, and capacitance | Ohm's law; Kirchhoff's laws; power | a circuit much smaller than the wavelength of its signals | `electromagnetism` | defined |
 | `noise` | a resistor at a temperature, a current of separate charges, and a steady hum | thermal noise (Johnson and Nyquist); shot noise; the spread of a count; signal against noise; a hum cancels over whole periods | noise as strong at every frequency that matters, and charges that arrive on their own | `statistical_mechanics` | defined |
+| `flicker_noise` | traps that flip at random, each with its own speed; a homogeneous sample with N carriers | the Lorentzian of one trap; traps spread evenly in log tau make 1/f between their two corners, with the error near the corners bounded; the 1/f spectrum cannot reach zero frequency (every decade has the same power); Hooge's S_V / V^2 = alpha / (N f), with alpha about 2e-3, checked against gold films | 1/f only between the corners of the traps, and for the Hooge law from 10 Hz to 30 kHz in a uniform sample with good contacts; alpha is a fit, with a spread of a factor of three, and its origin is not known in general | `noise`, `calculus`, `probability` | defined |
 | `electromagnetism` | electric and magnetic fields in space | Maxwell's equations for plane waves; the energy and pressure of light | many photons | `maxwell` | defined |
 | `maxwell` | fields from any potential, at any event | all four equations by differentiating; moving charges; flow of energy; gauge symmetry | fields far weaker than 1.3e18 V/m, and many photons | `quantum_electrodynamics` | defined |
 | `light` | waves and photons | wave speed; photon energy; matter waves; the photoelectric effect | in a vacuum | `electromagnetism` | defined |
@@ -410,9 +411,12 @@ and proposes an order for filling the gaps:
   and not in three dimensions.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
   that floats pushes back on it.
-- **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
-  world follows no random kicks. Nor can a `Quantity` know that two errors have the same cause;
-  `errors` takes that from the program.
+- **Slow noise.** `flicker_noise` has 1/f noise from traps spread in log time, and Hooge's law. It
+  does not explain why alpha_H is near 2e-3, which is not known in general, and it has no MOSFET
+  or other device measurement: no source with a corner frequency and the sizes of the device was read.
+  Its only comparison is the gold films of Hooge and Hoppenbrouwers (1969), taken from the review of
+  1981. A world still follows no random kicks. Nor can a `Quantity` know that two errors have the same
+  cause; `errors` takes that from the program.
 - **The early universe.** Inflation and the heights of the peaks in the oldest light are missing. Light
   nuclei are followed up to beryllium-7, and atoms with two levels. The small corrections
   to the decay of neutrons, which add 1.84% to helium, are quoted and not worked out.
