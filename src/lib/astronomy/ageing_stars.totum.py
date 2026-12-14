@@ -289,9 +289,11 @@ def _skin(state, star, layer):
     return rules
 
 
-# Newton's way only needs a guess, so its equations are solved in whole numbers: each number x is held
-# as the whole number nearest to x * 2^_BITS, and each product and quotient is rounded to that. The
-# rounding is never more than 2^-256, and every number in those equations is above 1e-31 or zero.
+# Newton's way only needs a guess, so its equations are solved in whole numbers: each number x is
+# held as the whole number nearest to x * 2^256, and each product and quotient is rounded to that.
+# So each is off by at most 2^-256, about 1e-77. In the stars here, the numbers in those equations
+# that are not zero are above 1e-30, so they keep more than 150 bits. Their middles, from `middle`,
+# keep 80.
 _BITS = 256
 _HALF = 1 << (_BITS - 1)
 
@@ -797,7 +799,7 @@ def _burned(star, before, core, part):
         return _stirred(left, core)
 
     def at_the_end(layers, core, guess):
-        """The star at the end of the step, with the states of `guess`, and gas from these layers."""
+        """The star at the end of the step: gas from these layers, and the states of `guess`."""
         gas, age = half(first, layers, core), middle(star.age + part)
         return _Star(star.suns, star.boiling, star.inside, gas, guess.states, age).after(guess)
 
