@@ -113,12 +113,27 @@ cubic = integral(-cos(t) + cos(t)**3 / 3, [(t, 1)], by=t, start=0, end=turn)
 sine_cubed = integral(sin(t)**3 / 3, [(t, 1)], by=t, start=0, end=turn)
 
 @theorem
-def it():
-    assert linear == alpha + a * sin(alpha) + b * (1 - cos(alpha))
-    assert full_linear == turn
-    assert full_quadratic == turn / 2
-    assert window_quadratic == turn / 2 - alpha / 2 - sin(alpha) * cos(alpha) / 2
-    assert cubic == 0
+def linear_value():
+    return show(linear == alpha + a * sin(alpha) + b * (1 - cos(alpha)))
+
+@theorem
+def full_linear_value():
+    return show(full_linear == turn)
+
+@theorem
+def full_quadratic_value():
+    return show(full_quadratic == turn / 2)
+
+@theorem
+def window_quadratic_value():
+    return show(window_quadratic == turn / 2 - alpha / 2 - sin(alpha) * cos(alpha) / 2)
+
+@theorem
+def cubic_value():
+    return show(cubic == 0)
+
+@theorem
+def sine_cubed_value():
     return show(sine_cubed == 0)
 """
     )
