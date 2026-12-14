@@ -42,6 +42,8 @@ def transition(before, after):
     """Whether a change keeps the kind of base: purine to purine, or pyrimidine to pyrimidine."""
     _base(before)
     _base(after)
+    if before == after:
+        raise ChemError(f"a change needs two different bases, not {before} and {after}")
     pair = {before, after}
     return pair <= _PURINES or pair <= _PYRIMIDINES
 
@@ -60,7 +62,8 @@ def codon_change(codon, place, base, number, table):
     if new == "*":
         return "nonsense", name
     if old == "*":
-        return "stop lost", name
+        # HGVS writes a lost stop as an extension; where the protein now ends lies past the gene.
+        return "stop lost", f"{name}extTer?"
     return "missense", name
 
 

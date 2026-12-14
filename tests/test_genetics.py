@@ -78,7 +78,10 @@ def test_refuses_a_change_that_is_not_one_base(place: object, base: str, message
 
 def test_a_change_of_the_last_stop_loses_it() -> None:
     gene = code.haemoglobin_beta_gene
-    assert mutations.protein_change(gene, 442, "C", code.standard) == ("stop lost", "p.Ter148Gln")
+    assert mutations.protein_change(gene, 442, "C", code.standard) == (
+        "stop lost",
+        "p.Ter148GlnextTer?",
+    )
 
 
 def test_a_double_strand_needs_two_pairs() -> None:
@@ -126,3 +129,12 @@ def test_only_a_gene_of_dna_is_changed(gene: object) -> None:
 def test_a_transition_is_between_bases_of_dna(before: object, after: object) -> None:
     with pytest.raises(ChemError, match="a base of DNA is A, C, G, or T"):
         mutations.transition(before, after)
+
+
+@pytest.mark.parametrize("base", ["A", "C", "G", "T"])
+def test_a_base_left_as_it_was_is_no_transition(base: str) -> None:
+    with pytest.raises(
+        ChemError, match=f"a change needs two different bases, not {base} and {base}"
+    ):
+        mutations.transition(base, base)
+    assert mutations.transition("A", "G") and mutations.transition("C", "T")
