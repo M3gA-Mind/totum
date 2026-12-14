@@ -48,8 +48,12 @@ builds only on those before it.
 | Atom | What it is |
 | --- | --- |
 | `{"name": "x"}`, `{"name": "w", "above": "0"}` | an unknown number, perhaps above a bound |
+| `{"whole": "n"}` | an unknown that is a whole number, with no bound |
+| `{"floor": P}` | the floor of the polynomial P: the greatest whole number not above it |
 | `{"root": P}` | the square root of the polynomial P |
 | `{"inverse": P}` | one over P |
+| `{"exp": P}`, `{"log": P}` | e to the power P, and the natural log of P, which has a value only where P is above 0 |
+| `{"least": [P, ...]}` | the least of one or more polynomials in unknowns: one of them, and not above any |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
 | `{"whole": "k"}` | a whole number |
 | `{"pi": []}` | the exact angle pi |
@@ -81,7 +85,7 @@ number.
 | `given`, kind, P, whole | something taken for true. The rule has to allow it. `whole` says that it also gives P a value |
 | `moving` | that the rates have a value, as the motion goes on |
 | `above`, atom | that an unknown is above its bound |
-| `exists`, atom, fact | that a root or one over something has a value, as the fact is about what it is made of |
+| `exists`, atom, fact | that a root, one over something, or a log has a value, as the fact is about what it is made of. A root takes `>`, `>=`, or `==`, one over `>` or `!=`, and a log only `>` |
 | `sum`, kind, P, parts | P, as the sum of the parts. A part is a number times facts times squares |
 | `absurd`, kind, P, parts | P, as the parts add up to `0 > 0` if it is false. The fact -1 is that it is false |
 | `equal`, P, fact, fact | that P is zero, as neither P nor -P is below it |
@@ -92,6 +96,34 @@ number.
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
 | `window`, inner, outer, orders | that an integral of a factor not below zero times the size of a wave, over the inner ends, is at most that over the outer ends, from three facts that the ends are in order |
+| `exp`, atom | that e to a power has a value, as the power has, and is above 0 |
+| `exp_zero`, atom | that e to the power 0 is 1 |
+| `exp_add`, atom, atom, atom | that e to a sum is the product of the e's of its parts |
+| `exp_log`, atom, atom | that e to the power of a log is what the log is of |
+| `log_exp`, atom, atom | that the log of e to a power is that power |
+| `exp_mono`, atom, atom, fact | that e to a power is above (or not below) another, as the fact says that the power is |
+| `log_mono`, atom, atom, fact | the same of two logs, which both have a value |
+| `exp_bound`, atom | that e to a power is not below 1 more than the power |
+| `log_bound`, atom | that a log is not above what it is the log of, less 1 |
+| `least`, atom, which | with `which` below the number of members, that the member is not below the least. With `which` equal to it, that the product of each member less the least is 0, so that the least is one of them |
+| `lower`, kind, P, atom, facts | P, which is the least and a rest without it. A fact for each member says that it plus the rest is `>` or `>=` 0, and then so is P |
+| `increases`, atom, start, end, P, fact, steps | that the polynomial P at `end`, less at `start`, is not below zero. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends. `fact` is that `start` is not above `end` |
+| `import`, fact | only inside `steps` of `increases`: a fact of the proof around it that says nothing of the unknown that runs |
+| `floor`, atom, `below` or `above` | that `P - f >= 0`, or that `f + 1 - P > 0`, for the floor `f` of P, where P has a value |
+| `whole`, P, fact | that `P - 1 >= 0`, from the fact that `P > 0`, where P is a whole number |
+| `multiple`, a, b, k, fact, fact | that `b - a >= 0`, from `a > 0` and `b > 0`, where `b` is `a * k` and all three are whole numbers |
+
+**Whole numbers.** A formula is a whole number if each number in it is whole, and each atom in it is a
+`whole` unknown or a `floor`. Sums and products of whole numbers are whole, so that is all the checker asks.
+The one thing a whole number has that a number does not is that none lies above 0 and below 1. That is the
+step `whole`, and nothing else uses it. A real unknown is never taken for a whole number: `x > 0` gives
+`x >= 1` only for a `whole` unknown, and for `x` a refusal. `multiple` carries the witness `k` of
+`a | b` in the file. The checker asks that `a * k` and `b` are the same formula, that the three are whole,
+and that `a` and `b` are above 0. Then `k` is above 0, as `a * k` is, so it is not below 1, and
+`b - a = a (k - 1)` is not below 0. A statement that has a `whole` or a `floor` is of the rule `numbers` or
+`cases` only. A statement may be used for other formulas in its whole unknowns only if they are whole
+numbers. A `floor` cannot be put in for another value yet.
+
 
 **A definite integral.** An integral atom is not an axiom. Its declaration carries the exhibited
 antiderivative, the parameter, and the rate of every name that changes. The integral is over the parameter
@@ -127,6 +159,31 @@ The value is a formula in the state; it moves with any name in that formula that
 motion, including by the wave chain rule. See [definite integrals](integrals.md). An integral cannot be put
 in for another atom or used by another theorem yet.
 
+**E and log.** An `exp` or `log` atom is a name that `_vanishes` does not look inside: two formulas that have
+them are the same only if they are the same with each as a name. What they are is said by the steps in
+the table, each of which asks what its law needs. A log has a value only by `exists` with a fact `>` of what it
+is the log of, by being taken for true with a value in a theorem, or by being in the rates of a motion, as a
+root does. The change of `exp P` is `exp P` times the change of `P`, and that of `log P` is the change of `P`
+times one over `P`, which has to be an atom of the statement. An `exp` or `log` atom is not put in for another
+value by `use`, an event, or `repeats`, and `reaches` has no tube for one. See [exp and log](exp-log.md).
+**The least of some numbers.** A `least` atom is a number like an unknown for every identity: `_vanishes` takes it for one
+that nobody has chosen. It has a value in each state, and it is one of its members and not above any of them. Its
+members are polynomials in unknowns, at least one. It has no rate, so a statement with one is refused unless its rule
+is `numbers` or `cases`, and it cannot be put in for another atom or used by another theorem. See
+[finite sets](finite-sets.md).
+**An increase.** The step `increases` is the mean value theorem for a polynomial. The checker works out the
+change of P by the unknown, and asks the proof inside for a run of its own. It starts with two facts: the unknown is
+not below `start` and not above `end`. It may take, with `import`, only the facts around it that say nothing of the
+unknown, also inside a root, below a line, or in the value of an integral. It may not use `given`, and the unknown
+may have no bound. A fact about the unknown itself could be true only at its one value, and the proof is for each value
+between the ends. See [intervals](intervals.md).
+**Boxes.** An `encloses` statement has `rates`, `fixed`, `start` (one `==` for each unknown), `goal`, `always`, a `time`,
+and `steps`. Each step has a `time`, a `box`, and an `end`, as lists of `[low, high]` for the unknowns that have a
+rate, in the order of their atoms. All numbers are strings that hold a whole number or a fraction. The checker works
+out the interval of every rate over the box, and asks that the box holds the start and is mapped into itself, that
+`time` times the size of the slopes is below 1, and that the `end` holds what a step of the first and of the second
+order gives. Then it shows each claim from intervals. See [boxes](flows.md).
+
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
 `(-e) (m - 1)^2 / 4`, which add up to `e m`. So neither needs a step of its own.
@@ -139,18 +196,20 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `cases` | one claim twice: once with `on` given too, and once with its other side. `on` is a comparison whose formula has a value where the rest is given |
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
+| `hits` | that the rise is above zero, that the level rises at least so fast while it is below zero, and that it has a value without that. The checker makes `start` and `goal` itself from the level, the rise, and the clock |
 | `settles` | that the formula is never beyond its `bound`, and that it never turns back, with `falls` for which way it goes. The `margin` has to be above 0, and it and the limit may be in nothing that is assumed |
 | `each_n` | each claim of `always` from `given`, `each`, and `large`, with no unknown of `varies` in `given` or `always`. Each claim of `large` is `grows * a + b >= 0`, with `a` and `b` of unknowns outside `varies`, and `a > 0` among `given`, or a constant above 0 |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
 | `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
+| `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. See [boxes](flows.md) |
 
 The checker works out the other side of `on` itself: of `>` it is `<=`, of `>=` it is `<`, and `==` and `!=` are
 each the other's. A number is on one side or the other, so the two are every case. The file does not say which
 paths a theorem took at an `if`. It has what each path showed, with the sides of the path given.
 
 The reason why each is enough is in [proofs for every case](every-case.md), for `cases` in [taking cases](cases.md),
-and for the last in [following motions](orbits.md).
+and for `reaches` in [following motions](orbits.md), and for `encloses` in [boxes](flows.md).
 
 `reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which powers
 are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a tube for each
@@ -182,6 +241,9 @@ All of those have to come before the first `kept` fact of the proof, so that non
 earlier statement whose steps and claims are polynomials in unknowns can be kept. See
 [one induction that rests on others](every-case.md#one-induction-that-rests-on-others).
 
+**Sums of any length.** `geometric_sum` and `power_series_tail` have no rule of their own either. They write a
+`repeats`, with the steps and the claims named, and the checker takes it as that. [How they are built](series.md).
+
 **Gronwall.** `gronwall` has no rule of its own. It writes a `lasts` with the rates `E' = K E` and `W' = c E`, so the
 checker works out their changes, and prints them: `E changes at the rate E * K`. [How it is built](growth.md).
 
@@ -211,16 +273,19 @@ authors.
   of a number below zero.
 - A review found what these changes did not: a goal that `joined` took over from another theorem was not asked to
   have a value, so one with the root of -1 in it was accepted. Now each goal needs a proof of its own.
+- For `hits`, the tests change the statement, the clock, the fixed names, and the proofs of a file, and each is refused.
+  Motions were also followed in small steps, 300 of them, as a guess and not a proof: each hit zero by its deadline.
 - For `settles`, we changed 1,948,047 files with limits in them. It took 36,250. We tried 30,323 of those against motions
   whose limits are known, in 528,108 runs, and none was false.
 
 ## Limits
 
-- **What was simplified before is not seen.** Chemlean writes `x - x` as 0 when a formula is made. So a theorem
+- **What was simplified before is not seen.** Chemlean writes `x - x` as 0 when a formula is made, and
+  `exp(x - x)` as 1 and `log` of 1 as 0. So a theorem
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.
-- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `settles`, `repeats`, `joined`, and
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `repeats`, `joined`, and
   `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the file. Nor are
   comparisons of numbers, measurements, and
   claims in an `assert`.

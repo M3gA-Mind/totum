@@ -35,9 +35,9 @@ The gap is `g = (x - y)^2`. Its change is worked out from the rates, and the pro
 
 ## What it says
 
-If `g < a` at the start, then at every later time `g < a E + W`. The prover has no exponential of an unknown, so it
-makes two unknowns: `E`, which has the rate `K E`, and `W`, which has the rate `c E`. Start them at `E = 1` and
-`W = 0`, as `joined` can ask. Then `E` is `e^(K t)` and `W` is `(c / K) (e^(K t) - 1)`, or `c t` if `K` is 0. Nothing
+If `g < a` at the start, then at every later time `g < a E + W`. It makes two unknowns, as it did before
+[`exp` of an unknown](exp-log.md) was in the language: `E`, which has the rate `K E`, and `W`, which has the
+rate `c E`. Start them at `E = 1` and `W = 0`, as `joined` can ask. Then `E` is `e^(K t)` and `W` is `(c / K) (e^(K t) - 1)`, or `c t` if `K` is 0. Nothing
 divides by `K`. So that is the bound above, with `<` and not `<=`.
 
 To use it with no exponential, keep `E` small for a while. With `K t <= 1/2`, `E (1 - K t)` never rises above 1, so

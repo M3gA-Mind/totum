@@ -25,8 +25,18 @@ from chemlean.discovery import reasons as reasons
 from chemlean.discovery import rising as rising
 from chemlean.errors import ChemError
 from chemlean.evidence import Evidence, body_of, gather, leave_out, shown_here, use_theorem
+from chemlean.flows import encloses as encloses
+from chemlean.flows import enclosure as enclosure
 from chemlean.graphs import match, without_marks
+from chemlean.intervals import increases as increases
+from chemlean.intervals import mean_value as mean_value
+from chemlean.intervals import taylor_bound as taylor_bound
 from chemlean.prover import Usable
+from chemlean.prover import greatest as greatest
+from chemlean.prover import integral as integral
+from chemlean.prover import least as least
+from chemlean.series import geometric_sum as geometric_sum
+from chemlean.series import power_series_tail as power_series_tail
 from chemlean.solver import solve
 from chemlean.units import Quantity, agrees, as_quantity
 

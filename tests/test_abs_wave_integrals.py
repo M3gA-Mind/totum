@@ -1,6 +1,7 @@
 """Integrals of |sin|, |cos| and sign-split wave products, split at certified zeros."""
 
 import json
+from collections.abc import Callable
 from copy import deepcopy
 from fractions import Fraction
 from typing import Any, cast
@@ -162,7 +163,13 @@ def test_the_wave_has_to_be_the_sine_or_cosine_of_the_parameter() -> None:
 
 def test_the_factor_and_antiderivative_hold_no_parameter_and_no_other_wave() -> None:
     a = angle("a")
-    for factor in (lambda: T, lambda: sin(2 * T), lambda: sin(a), lambda: sin(T) / T):
+    factors: list[Callable[[], Any]] = [
+        lambda: T,
+        lambda: sin(2 * T),
+        lambda: sin(a),
+        lambda: sin(T) / T,
+    ]
+    for factor in factors:
         with pytest.raises(ChemError):
             abs_wave_integral(-cos(T), RATES, by=T, wave=sin(T), start=0, end=TURN, factor=factor())
     with pytest.raises(ChemError):

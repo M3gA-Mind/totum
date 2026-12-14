@@ -112,4 +112,7 @@ def amplitude(re: int | Fraction | Quantity, im: int | Fraction | Quantity = 0) 
 
 def phase(angle: object) -> Amplitude:
     """The amplitude of size one at an angle in radians, e^(i angle)."""
-    return Amplitude(cos(angle), sin(angle))
+    real, imaginary = cos(angle), sin(angle)
+    if not isinstance(real, Quantity) or not isinstance(imaginary, Quantity):
+        raise ChemError(f"`phase` takes an angle in radians that is a number, and not {angle!r}")
+    return Amplitude(real, imaginary)
