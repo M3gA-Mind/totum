@@ -71,12 +71,15 @@ def protein_change(gene, place, base, table):
 
 
 def _changes_at(position, table):
-    """Every change of one base at one position of a codon for an amino acid, and its kind."""
+    """Every change of one base at one position of a codon for an amino acid, and its kind.
+
+    Each codon is taken as one inside a gene, here the second, and not as its start.
+    """
     kinds = []
     for codon in _code.sense_codons(table):
         for base in "ACGT":
             if base != codon[position]:
-                kinds.append(protein_change(dna(codon), position + 1, base, table)[0])
+                kinds.append(codon_change(dna(codon), position + 1, base, 2, table)[0])
     return kinds
 
 
