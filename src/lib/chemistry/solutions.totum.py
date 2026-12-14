@@ -449,6 +449,15 @@ def _bjerrum_length():
     )
 
 
+def bjerrum_length():
+    """The Bjerrum length of water at 25 C, e^2 / (4 pi eps0 eps_r k T), about 0.714 nm.
+
+    It is how near two single charges can come before their repulsion equals kT. Charges of z+
+    and z- have the same energy at z+ z- times as far: that is the distance of an ion pair.
+    """
+    return _bjerrum_length()
+
+
 def activity_coefficient(ionic_strength, z_plus, z_minus):
     """The mean activity coefficient of a salt in water at 25 C (Debye-Hueckel).
 
