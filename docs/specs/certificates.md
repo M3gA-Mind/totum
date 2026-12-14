@@ -50,6 +50,7 @@ builds only on those before it.
 | `{"name": "x"}`, `{"name": "w", "above": "0"}` | an unknown number, perhaps above a bound |
 | `{"root": P}` | the square root of the polynomial P |
 | `{"inverse": P}` | one over P |
+| `{"exp": P}`, `{"log": P}` | e to the power P, and the natural log of P, which has a value only where P is above 0 |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
 
 A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2", [[0, 2], [1, 1]]]]` is
@@ -63,7 +64,7 @@ number.
 | `given`, kind, P, whole | something taken for true. The rule has to allow it. `whole` says that it also gives P a value |
 | `moving` | that the rates have a value, as the motion goes on |
 | `above`, atom | that an unknown is above its bound |
-| `exists`, atom, fact | that a root or one over something has a value, as the fact is about what it is made of |
+| `exists`, atom, fact | that a root, one over something, or a log has a value, as the fact is about what it is made of. A root takes `>`, `>=`, or `==`, one over `>` or `!=`, and a log only `>` |
 | `sum`, kind, P, parts | P, as the sum of the parts. A part is a number times facts times squares |
 | `absurd`, kind, P, parts | P, as the parts add up to `0 > 0` if it is false. The fact -1 is that it is false |
 | `equal`, P, fact, fact | that P is zero, as neither P nor -P is below it |
@@ -73,6 +74,15 @@ number.
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
+| `exp`, atom | that e to a power has a value, as the power has, and is above 0 |
+| `exp_zero`, atom | that e to the power 0 is 1 |
+| `exp_add`, atom, atom, atom | that e to a sum is the product of the e's of its parts |
+| `exp_log`, atom, atom | that e to the power of a log is what the log is of |
+| `log_exp`, atom, atom | that the log of e to a power is that power |
+| `exp_mono`, atom, atom, fact | that e to a power is above (or not below) another, as the fact says that the power is |
+| `log_mono`, atom, atom, fact | the same of two logs, which both have a value |
+| `exp_bound`, atom | that e to a power is not below 1 more than the power |
+| `log_bound`, atom | that a log is not above what it is the log of, less 1 |
 
 **A definite integral.** An integral atom is not an axiom. Its declaration carries the exhibited
 antiderivative, the parameter, and the rate of every name that changes. The integral is over the parameter
@@ -85,6 +95,14 @@ value is a formula in the state; it moves with any name in that formula that mov
 motion. There is no unverified path: every name in the antiderivative except the parameter is held fixed.
 See [definite integrals](integrals.md). An integral cannot be put in for another atom or used by another
 theorem yet.
+
+**E and log.** An `exp` or `log` atom is a name that `_vanishes` does not look inside: two formulas that have
+them are the same only if they are the same with each as a name. What they are is said by the steps in
+the table, each of which asks what its law needs. A log has a value only by `exists` with a fact `>` of what it
+is the log of, by being taken for true with a value in a theorem, or by being in the rates of a motion, as a
+root does. The change of `exp P` is `exp P` times the change of `P`, and that of `log P` is the change of `P`
+times one over `P`, which has to be an atom of the statement. An `exp` or `log` atom is not put in for another
+value by `use`, an event, or `repeats`, and `reaches` has no tube for one. See [exp and log](exp-log.md).
 
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
@@ -175,7 +193,8 @@ authors.
 
 ## Limits
 
-- **What was simplified before is not seen.** Chemlean writes `x - x` as 0 when a formula is made. So a theorem
+- **What was simplified before is not seen.** Chemlean writes `x - x` as 0 when a formula is made, and
+  `exp(x - x)` as 1 and `log` of 1 as 0. So a theorem
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.
