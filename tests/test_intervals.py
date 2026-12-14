@@ -892,3 +892,13 @@ def test_refuses_the_sine_chord_without_the_bounds_on_pi() -> None:
             with given(e >= 0, 2 * e <= pi_angle, pi_angle > 0):
                 return show(sin(e) >= 2 * e / pi_angle)
         """)
+
+
+def test_a_wave_at_an_end_that_is_a_sum_of_angles_is_refused_by_the_prover_too() -> None:
+    """The checker has no addition law, so the prover must not claim what the file cannot show."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(p > 0, q > 0):
+                return show(increases(sin(u) + 2 * u, by=u, start=0, end=p + q))
+        """)
