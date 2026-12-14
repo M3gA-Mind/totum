@@ -620,7 +620,7 @@ def test_the_prover_refuses_a_joined_wave_angle_placement() -> None:
         "waves.chem.py",
     )
     assert not result.ok
-    assert "cos(v)" in result.problems[0].message
+    assert "angle of a wave" in result.problems[0].message
 
 
 def test_repeated_integers_are_written_with_distinct_names() -> None:
