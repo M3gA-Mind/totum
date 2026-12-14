@@ -99,3 +99,18 @@ The tests include forgeries with a changed end, wave, factor, and antiderivative
 antiderivative; a window with an antiderivative; a valued atom turned into a window; a missing or wrong
 root atom or endpoint wave; swapped atoms and orders in a window step; windows of different integrands;
 reversed ends; a factor below zero; and false values and bounds.
+
+## Repair after review
+
+Two holes were found and closed, in the prover and in the checker both.
+
+- **A window moved with the unknowns of its factor.** `change` of a window only looked at its ends, so
+  `d/dx` of `integral x |sin t|` over `[0, pi]` was shown to be 0, when it is 2. A window now refuses any
+  motion that moves an end or an unknown of its factor.
+- **The division by `1 - c^2` stopped early.** `_vanishing_part` walked the degrees that were present at
+  the start, so a remainder pushed into a degree that was not there was never divided or checked. An `F`
+  with `F0 = c^4` was taken as zero where the sine is. It now walks every degree down to two, and refuses
+  unless the whole remainder is zero.
+
+Cut: a motion that moves the parameter `t` itself also refuses a window whose factor has a wave of `t`,
+as the factor's atoms are all checked. Nothing was widened.
