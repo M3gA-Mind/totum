@@ -94,7 +94,7 @@ fact inside, and the last level has the bound. The checker does not know this ar
   `exists`. The inequality is what the three-body work uses.
 - **Elementary functions.** `exp`, `log`, `sin`, and `cos` are not polynomials. Their derivative is not
   `_change`, and the checker has no rule for them. They need a rule for each, and a proof that they are
-  differentiable on the interval. See [ADR 25](0025-prove-that-something-settles.md) for the same limit for limits.
+  differentiable on the interval.
 - **A float check of the bound.** It would be a guess, and a proof of an inequality is not one.
 
 ## Left for later
