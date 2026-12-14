@@ -77,6 +77,41 @@ def test_a_geometric_sum_with_a_number_for_a_ratio() -> None:
     assert run("", "geometric_sum(exact('1/2'), 3)").ok
 
 
+def test_a_geometric_sum_keeps_the_units_of_the_first_term() -> None:
+    head = dedent(HEAD) + (
+        "\nu = unknown('u', 'm')\n"
+        "@theorem\ndef it():\n    with given(u >= 0):\n"
+        "        return geometric_sum(exact('1/2'), u)\n"
+    )
+    result = check(head, "series.chem.py")
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        assert book.add(one)
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+
+
+def test_a_geometric_sum_with_units_is_still_refused_without_the_facts() -> None:
+    head = dedent(HEAD) + (
+        "\nu = unknown('u', 'm')\n"
+        "@theorem\ndef it():\n    return geometric_sum(exact('1/2'), u)\n"
+    )
+    assert not check(head, "series.chem.py").ok
+
+
+def test_a_power_series_tail_keeps_the_units_of_its_inputs() -> None:
+    head = dedent(HEAD) + (
+        "\nc = unknown('c', 'm')\nmm = unknown('mm', 'm')\n"
+        "@theorem\ndef it():\n"
+        "    with given(s >= 0, q >= 0, q * s < 1, -s <= x, x <= s, mm >= 0):\n"
+        "        return power_series_tail(x, s, q, mm, c, example=[x == 0, s == 0, q == 0,"
+        " mm == 0 * mm, c == 0 * c])\n"
+    )
+    result = check(head, "series.chem.py")
+    assert result.ok, result.problems
+
+
 def test_the_checker_takes_the_proof_of_a_geometric_sum() -> None:
     assert not certificates.check(written(GEOMETRIC, SUM)).problems
 
