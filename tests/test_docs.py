@@ -29,6 +29,30 @@ def test_every_word_of_the_language_is_in_the_reference() -> None:
     assert not [word for word in words if not re.search(rf"\b{word}\b", code)]
 
 
+def test_every_kind_of_value_is_in_its_reference() -> None:
+    reference = (DOCS / "specs/values.md").read_text(encoding="utf-8")
+    code = " ".join(re.findall(r"`[^`\n]+`", reference))
+    # A word such as `given` is a class too, and the reference of the language has the words.
+    kinds = [
+        name
+        for name in chemlean.__all__
+        if name[0].isupper() and isinstance(getattr(chemlean, name), type)
+    ]
+    assert len(kinds) > 20
+    assert not [kind for kind in kinds if not re.search(rf"\b{kind}\b", code)]
+
+
+def test_every_option_of_the_command_is_in_its_reference(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    reference = (DOCS / "specs/command.md").read_text(encoding="utf-8")
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    options = set(re.findall(r"--[a-z][a-z-]+", capsys.readouterr().out)) - {"--help"}
+    assert len(options) >= 7
+    assert not [option for option in options if f"| `{option}" not in reference]
+
+
 def test_every_program_is_found() -> None:
     assert len(PROGRAMS) == LEARN.count("```python")
 
@@ -129,3 +153,156 @@ def test_the_readme_shows_what_the_checker_says(
         assert main(["burn.chem.py"]) == code
         printed = capsys.readouterr()
         assert f"```text\n{(printed.out + printed.err).rstrip()}\n```" in README
+
+
+@pytest.mark.parametrize(("page", "programs"), [("values", 4), ("command", 1)])
+def test_the_programs_that_specify_values_and_the_command_pass(page: str, programs: int) -> None:
+    text = (DOCS / f"specs/{page}.md").read_text(encoding="utf-8")
+    sources = re.findall(r"^```python\n(.*?)^```", text, re.M | re.S)
+    assert len(sources) == programs
+    for source in sources:
+        result = check(source)
+        assert not result.problems, result.problems
+        assert result.assertions
+        assert not run(result)
+
+
+# The programs behind what `docs/specs/command.md` shows the command printing.
+BURN = """from chemlean import *
+
+burn = balance(methane + oxygen >> carbon_dioxide + water)
+
+assert charge(burn.reactants) == 0
+
+
+@theorem
+def nothing_is_lost():
+    return mass(burn.reactants) == mass(burn.products)
+
+
+@main
+def burn_methane():
+    print(burn)
+"""
+WRONG = """from chemlean import *
+
+assert mass(water) == 18
+assert charge(water) == 1, "water has no charge"
+heavy = mass(watr)
+assert mass(methane) > mass(water)
+"""
+RESTS = """from chemlean import *
+
+electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
+x = unknown("x")
+
+assert electron_mass < quantity("1e-30 kg")
+
+
+@theorem
+def a_number_above_one_is_below_its_square():
+    with given(x > 1):
+        return show(x**2 > x)
+"""
+PLAN = """from chemlean import *
+
+known = [methane, ethane, propane, butane]
+
+
+@theorem
+def carbon_holds_few_hydrogens():
+    \"\"\"A molecule of n carbons holds at most 2 n + 2 hydrogens.\"\"\"
+    seen = all(count(H, m) <= 2 * count(C, m) + 2 for m in known)
+    return seen and sorry("one more carbon makes room for at most two more hydrogens")
+"""
+FALL = """from chemlean import *
+
+
+def let_it_fall(height):
+    \"\"\"Drop a stone and follow it in 1000 small steps until it lands.\"\"\"
+    speed, fallen, time = quantity("0 m/s"), quantity("0 m"), quantity("0 s")
+    step = sqrt(height / quantity("9.8 m s^-2")) / 1000
+    while fallen < height:
+        speed += quantity("9.8 m s^-2") * step
+        fallen += speed * step
+        time += step
+    return time
+
+
+@reduction(of=let_it_fall, tried=[quantity("1 m"), quantity("80 m")], within=exact("0.001"))
+def fall_time(height):
+    \"\"\"Without air, the time to fall grows as the square root of the height.\"\"\"
+    return sqrt(2 * height / quantity("9.8 m s^-2"))
+"""
+SEARCH = """from chemlean import *
+
+
+@question(holds=["hydrogen <= 4 * carbon"], fails=["hydrogen >= 2 * carbon"])
+def hydrocarbons():
+    \"\"\"How many hydrogen atoms can carbon atoms hold?\"\"\"
+    known = {"methane": methane, "ethane": ethane, "ethylene": ethylene, "benzene": benzene}
+    return {name: {"carbon": count(C, m), "hydrogen": count(H, m)} for name, m in known.items()}
+
+
+tried = record(hydrocarbons, "hydrocarbons.jsonl")
+tried.try_claim("hydrogen <= 2 * carbon")
+tried.try_claim("hydrogen <= 2 * carbon + 2")
+"""
+# Each run of the command that the page shows: its program, its options, and its exit code.
+RUNS = [
+    ("burn", BURN, [], 0),
+    ("wrong", WRONG, [], 1),
+    ("rests", RESTS, [], 0),
+    ("rests", RESTS, ["--evidence"], 0),
+    ("plan", PLAN, ["--sorries"], 0),
+    ("search", SEARCH, ["--records"], 0),
+]
+
+
+@pytest.mark.parametrize(
+    ("name", "source", "options", "code"),
+    RUNS,
+    ids=[" ".join([name, *options]) for name, _, options, _ in RUNS],
+)
+def test_the_command_prints_what_its_page_shows(
+    name: str,
+    source: str,
+    options: list[str],
+    code: int,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    reference = (DOCS / "specs/command.md").read_text(encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    Path(f"{name}.chem.py").write_text(source, encoding="utf-8")
+    if name == "search":
+        # The page shows a record that was written before, as it is in a repository.
+        assert main([f"{name}.chem.py"]) == 0
+        assert "2 entries written to hydrocarbons.jsonl" in capsys.readouterr().out
+        assert "`2 entries written to\nhydrocarbons.jsonl`" in reference
+    assert main([*options, f"{name}.chem.py"]) == code
+    printed = capsys.readouterr()
+    assert f"```text\n{(printed.out + printed.err).rstrip()}\n```" in reference
+
+
+def test_the_command_page_shows_what_each_option_refuses_and_adds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reference = (DOCS / "specs/command.md").read_text(encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    for name, source in (("rests", RESTS), ("plan", PLAN), ("fall", FALL), ("search", SEARCH)):
+        Path(f"{name}.chem.py").write_text(source, encoding="utf-8")
+
+    assert main(["--proofs", "proofs.json", "rests.chem.py"]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] in reference
+    assert main(["--no-sorry", "plan.chem.py"]) == 1
+    assert "is not finished, still to show" in capsys.readouterr().err
+    assert main(["--frozen", "search.chem.py"]) == 1
+    assert "would change" in capsys.readouterr().err
+    assert not Path("hydrocarbons.jsonl").exists()
+    # How much time a formula saves depends on the machine, so only the rest of the line is held.
+    assert main(["--reductions", "fall.chem.py"]) == 0
+    first, compared = capsys.readouterr().out.splitlines()
+    assert first in reference
+    assert compared.split(", about")[0] in reference

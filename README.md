@@ -511,10 +511,10 @@ uv run chemlean examples/combustion.chem.py   # one program
 ```
 
 The [language reference](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/language.md)
-lists everything a program can say, and
-[`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) has complete programs.
-[CONTRIBUTING.md](https://github.com/tinyhumansai/chemlean/blob/main/CONTRIBUTING.md) explains how to
-send a change.
+lists everything a program can say, [values](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/values.md)
+what each word gives back, and [the command](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/command.md)
+every option. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) has complete programs.
+[CONTRIBUTING.md](https://github.com/tinyhumansai/chemlean/blob/main/CONTRIBUTING.md) explains how to send a change.
 
 ## License
 
