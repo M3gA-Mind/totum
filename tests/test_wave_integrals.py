@@ -204,6 +204,19 @@ def it():
     )
 
 
+def _coefficient_sine_certificate() -> dict[str, Any]:
+    return _written(
+        """
+t, a, b = angle("t"), angle("a"), angle("b")
+area = integral(a * sin(t), [(t, 1)], by=t, start=0, end=b)
+
+@theorem
+def it():
+    return show(area == a * sin(b))
+"""
+    )
+
+
 def _whole_turn_certificate() -> dict[str, Any]:
     return _written(
         """
