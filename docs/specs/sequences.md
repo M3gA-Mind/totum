@@ -1,6 +1,5 @@
 # Sequences and genomes
 
-- **Status:** Implemented
 - **Decided in:** [ADR 51](../adr/0051-describe-the-chemistry-of-life.md) and
   [ADR 52](../adr/0052-read-sequences-and-genomes.md)
 

@@ -1,6 +1,8 @@
-# Unfinished proofs
+---
+description: Leave a piece of a proof open with sorry, so the plan around it can be checked and shared before it is finished.
+---
 
-- **Status:** Implemented
+# Unfinished proofs
 
 A hard claim is easier to attack in pieces. `sorry` stands in for a piece that nobody has shown yet, so the
 plan around it can be written, checked, and shared before it is complete. Each open piece says what it has

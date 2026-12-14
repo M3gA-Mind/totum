@@ -52,6 +52,7 @@ function OnThisPage({ headings }: { headings: Heading[] }) {
 export function Docs({
   path,
   title,
+  description,
   headings = [],
   aside,
   source,
@@ -59,6 +60,8 @@ export function Docs({
 }: {
   path: string
   title: string
+  /** What the page is for, in a sentence, shown under its title. */
+  description?: string
   headings?: Heading[]
   /** Navigation that replaces the list of all pages. */
   aside?: ReactNode
@@ -79,6 +82,11 @@ export function Docs({
         <h1 className="mb-7 text-4xl leading-tight font-bold tracking-tight text-balance [overflow-wrap:anywhere]">
           {title}
         </h1>
+        {description && (
+          <p className="-mt-3 mb-9 text-xl leading-relaxed text-pretty text-muted-foreground">
+            {description}
+          </p>
+        )}
         {children}
         {source && (
           <p className="mt-16 text-sm text-muted-foreground">

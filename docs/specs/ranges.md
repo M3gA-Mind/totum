@@ -1,3 +1,7 @@
+---
+description: How far each formula and law in the library can be trusted, and how each was compared with the physics it replaces.
+---
+
 # Shortcuts and ranges
 
 - **Status:** Accepted. A test keeps every line here the same as the code.
