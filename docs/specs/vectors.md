@@ -57,7 +57,8 @@ a scalar `==` is. A vector has no `<`: an order on vectors is not one claim, so 
 These are errors, and never a guess:
 
 - A vector or matrix with no entries, with rows of different sizes, or with an entry that is a float, a
-  truth value, a string, or a vector.
+  truth value, a string, a vector, or a complex number such as `turn(1/4)`. Without a conjugate, `dot(u, u)`
+  of a complex vector is not a squared length. A complex entry is refused until there is one.
 - Two vectors of different sizes in `+`, `-`, `==`, or `dot`. Two matrices of other shapes in the same.
 - `cross` of any size but 3.
 - `det` of a matrix that is not square, or larger than 6 by 6. A cofactor sum has n! terms.
