@@ -695,6 +695,31 @@ def _formula_key(atoms: Sequence[Atom], a: Polynomial) -> str:
     return repr(tuple(terms))
 
 
+def _same_atom(run: "Run", other: "Statement", there: int, value: Polynomial) -> bool:
+    """Whether a formula here is exactly the atom that another statement has there."""
+    if len(value) != 1:
+        return False
+    [(monomial, number)] = value.items()
+    if number != 1 or len(monomial) != 1 or monomial[0][1] != 1:
+        return False
+    here = monomial[0][0]
+    return run.atoms[here].kind == other.atoms[there].kind and _atom_key(
+        run.atoms, here
+    ) == _atom_key(other.atoms, there)
+
+
+def _wave_angle_atoms(atoms: Sequence[Atom]) -> set[int]:
+    """Every atom that a wave's angle is made of, also inside a root or below a line."""
+    found: set[int] = set()
+    waiting = [atom for one in atoms if one.kind in ("sin", "cos") for atom in _atoms_in(one.of)]
+    while waiting:
+        atom = waiting.pop()
+        if atom not in found:
+            found.add(atom)
+            waiting += _atoms_in(atoms[atom].of)
+    return found
+
+
 class Placed:
     """Another statement, with formulas in for its unknowns.
 
@@ -704,7 +729,8 @@ class Placed:
     that gives 1 times that. It is null for what is not needed.
 
     A sine, a cosine, pi, a whole number, and a whole turn are not free: each may stand only for
-    the same one, and never for a formula that merely has the same kind.
+    the same one, and never for a formula that merely has the same kind. Nor may an angle that a
+    wave is made of be replaced, as the wave would then no longer be the one that was shown.
     """
 
     def __init__(self, run: Run, other: "Statement", into: Json) -> None:
