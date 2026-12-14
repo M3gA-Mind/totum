@@ -136,7 +136,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `matter` | moles, molar mass, and particles | definite proportions | the isotope mix is the usual one | `isotopes` | defined |
 | `conservation` | reactions | conservation of atoms, charge, and mass | chemical reactions; nuclear ones change atoms | `interactions` | defined |
 | `molecules` | atoms joined by bonds, with lone pairs | valence and the octet rule; shape from electron pairs; energy from bonds | main-group elements; energies from 67 average bonds, whose totals are up to 17% off in the 28 small molecules compared | `shells`, `isotopes`, `molecular_orbitals` | defined |
-| `gaussian_orbitals` | functions on several nuclei, and clouds of charge | every integral for s, p, d, and f functions, with one bound on the error | s, p, d, and f functions | `variation` | defined |
+| `gaussian_orbitals` | functions on several nuclei, and clouds of charge | every integral for s, p, d, and f functions, with one bound on the error; blocks of pushes that Schwarz puts under a chosen size can be left out, and the bound on any sum counts them one by one | s, p, d, and f functions; leaving out pushes pays more the larger and the more spread the molecule is (naphthalene took 31 seconds instead of 56, with 1e-8 hartrees, and benzene 6 instead of 7), and the bound of a coupled-clusters energy grows far more than that of orbitals alone | `variation` | defined |
 | `molecular_orbitals` | molecules of H, He, Li, C, N, and O, as nuclei in places and electrons in shared orbitals | energy, shape, charges, dipole, and magnetism from nothing but the nuclei and electrons | electrons dodge each other only on average, so shapes are good and bonds too weak; nuclei stand still | `many_electrons`, `electron_correlation` | defined |
 | `electron_correlation` | electrons of a molecule in a mixture of thousands of arrangements | the energy from above, and an estimate of what is left out; most of the bond energy of nitrogen and water; molecules that come apart into atoms; singlet oxygen | small molecules of H, C, N, and O with the inner electrons in pairs; bonds still come out up to 15% too weak | `covalent_bonds` | defined |
 | `coupled_clusters` | pairs of electrons that dodge each other, several at once | energies of larger molecules such as benzene, with three electrons at once added approximately; far molecules add up | all electrons in pairs, and one arrangement is a fair start, so not for molecules pulled apart; the energy is not a bound | `electron_correlation` | defined |
@@ -340,11 +340,18 @@ and proposes an order for filling the gaps:
 - **Quantum fields in general.** Electrodynamics has two processes at the lowest order and the
   magnetism of the electron, whose higher terms are quoted and not derived. The masses of
   hadrons are quoted too, as computing them takes a supercomputer.
-- **Larger molecules.** Coupled clusters reach about 30 outer electrons, as in benzene. Density
-  functionals reached 48, as in naphthalene, in a minute and a half. Most of that went into how each
-  two pairs of orbitals push each other. Going further takes a short cut there, or using that far
-  electrons hardly notice each other, and both are missing. So are coupled clusters with unpaired
-  electrons, and molecules with atoms heavier than oxygen. Heavy atoms would also need relativity.
+- **Larger molecules.** Coupled clusters reach about 30 outer electrons, as in benzene. Orbitals
+  alone reach 66, as in anthracene (`examples/anthracene.totum.py`), by leaving out the pushes
+  between two pairs of orbitals that the bound of Schwarz puts under 1e-8 hartrees, and counting
+  each left-out block in the bound of the energy. That took 80 seconds instead of 118, and the
+  energy agrees with PySCF to 1e-8 hartrees, within a bound of 4e-6. A trial run (not kept) took
+  the density functional PBE to anthracene in 47 more seconds, 1.2e-3 hartrees from PySCF, as
+  the points are an estimate with no bound. The short cut saves under half of the time, as the
+  rest goes on the steps that treat every push alike and on the search for orbitals. Far electrons
+  hardly noticing each other is still missing as a way to add pushes up without making them
+  (multipoles). So are coupled clusters with unpaired electrons, coupled clusters past benzene
+  (what is left out grows their bound by a factor of about 10^4, so only far molecules gain), and
+  molecules with atoms heavier than oxygen. Heavy atoms would also need relativity.
 - **Many atoms that sway together.** The weak attraction is added up over pairs of atoms, and over
   three. In a large molecule or a crystal all sway at once, and that is not worked out here.
 - **Nuclear forces.** The shell model, the mass formula, and a formula for even matter that was fitted

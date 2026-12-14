@@ -79,7 +79,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
 | Atoms and the periodic table | Strong | `shells`, `periodic_trends`, `many_electrons`, `two_electrons` | most atoms heavier than calcium, where electrons are fast |
-| Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `density_functionals`, `conjugation` | atoms beyond oxygen in computed molecules, metals |
+| Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `density_functionals`, `conjugation` | atoms beyond oxygen in computed molecules, metals; computed molecules past anthracene (66 outer electrons) |
 | Weak attractions | Strong | `weak_attractions`, `far_atoms`, `cloud_attraction` | the strength of a hydrogen bond worked out, many atoms that sway together |
 | Amounts and balance | Strong | `matter`, `conservation`, the solver | - |
 | Heat of reactions | Part | `thermodynamics`, bond energies in `molecules` | heat at other temperatures, calorimeters |
