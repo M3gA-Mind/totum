@@ -13,12 +13,13 @@ the search that `show` uses, from what is given.
 it cannot make a false one: if it writes a claim that does not follow, the checker refuses it.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from math import factorial
 
 from chemlean.errors import ChemError
+from chemlean.polynomials import Monomial
 from chemlean.prover import (
     Claim,
     Proof,
@@ -124,7 +125,9 @@ class Increasing(Claim):
         try:
             # Inside, only the two ends of the runner and what says nothing of it are given.
             _now.given[:] = [low, high, *outside]
-            helpers = [hint for hint in hints if isinstance(hint, dict)]
+            helpers: list[Mapping[Monomial, Fraction]] = [
+                hint for hint in hints if isinstance(hint, dict)
+            ]
             for hint in self.using:
                 if isinstance(hint, Unknown):
                     helpers.append(hint.top)
@@ -142,12 +145,10 @@ class Increasing(Claim):
                 from chemlean.monotone import term_by_term
 
                 inner = term_by_term(rate, helpers)
-            given_inside = tuple(_now.given)
         finally:
             _now.given[:] = saved
         if inner is None:
             return None
-        _ = given_inside
         return Increase(
             self,
             tuple(saved),

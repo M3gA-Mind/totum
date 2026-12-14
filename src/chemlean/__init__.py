@@ -18,6 +18,7 @@ from chemlean.chemistry import Mixture, Reaction, Species, Structure, electron
 from chemlean.errors import ChemError, TheoremError
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
 from chemlean.inchi import read_inchi
+from chemlean.intervals import increases, mean_value, taylor_bound
 from chemlean.joins import joined
 from chemlean.language import (
     Law,
@@ -49,7 +50,6 @@ from chemlean.language import (
     theorem,
     thing,
 )
-from chemlean.intervals import increases, mean_value, taylor_bound
 from chemlean.library import use
 from chemlean.mechanisms import Mechanism, arrow, mechanism, site
 from chemlean.molecules import *
