@@ -149,7 +149,9 @@ def within_a_kelvin_of_two_older_ones_and_not_of_the_third():
     return (
         melts_within(dna("TGAGCTCA"), _tenth_millimolar, one_molar, _older["TGAGCTCA"], _kelvin)
         and melts_within(dna("CGATATCG"), _tenth_millimolar, one_molar, _older["CGATATCG"], _kelvin)
-        and not melts_within(gtagctac, _tenth_millimolar, one_molar, _older["GTAGCTAC"], 3 * _kelvin)
+        and not melts_within(
+            gtagctac, _tenth_millimolar, one_molar, _older["GTAGCTAC"], 3 * _kelvin
+        )
         and melts_within(gtagctac, _tenth_millimolar, one_molar, _older["GTAGCTAC"], 4 * _kelvin)
     )
 
@@ -172,11 +174,10 @@ def more_strands_melt_higher():
 @theorem
 def g_c_pairs_hold_a_strand_together_longer():
     """GCGCGCGC melts above ATATATAT, as its three bonds a pair and stronger stacks would say."""
-    return (
-        melting_temperature(dna("GCGCGCGC"), _tenth_millimolar)
-        > melting_temperature(dna("ATATATAT"), _tenth_millimolar)
-        and _nucleic_acids.bonds_between(dna("GCGCGCGC"))
-        > _nucleic_acids.bonds_between(dna("ATATATAT"))
+    return melting_temperature(dna("GCGCGCGC"), _tenth_millimolar) > melting_temperature(
+        dna("ATATATAT"), _tenth_millimolar
+    ) and _nucleic_acids.bonds_between(dna("GCGCGCGC")) > _nucleic_acids.bonds_between(
+        dna("ATATATAT")
     )
 
 
