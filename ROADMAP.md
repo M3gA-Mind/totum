@@ -14,7 +14,7 @@
   never above where it was dropped, through every flight and every bounce, that no reactant of a reaction
   runs out, nor does a cup of coffee cool past the room, that the speed of a sliding puck settles at some
   number, how far two nearby motions drift apart (Gronwall's inequality), definite integrals from an
-  exhibited antiderivative, e to a power and the log of an unknown (the log only where it is above zero), long proofs whose steps are checked to fit
+  exhibited antiderivative, e to a power and the log of an unknown (the log only where it is above zero), a half-life with the exact log of 2, long proofs whose steps are checked to fit
   together, and proofs that [take cases](docs/specs/cases.md) at an `if`. The search for a proof [uses signs, what
   is given as equal or as not zero, and squares of sums](docs/specs/every-case.md#what-the-search-finds). Each
   proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover
@@ -83,8 +83,8 @@
 - more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
   measured
 - the rest of astronomy: how galaxies turn, and the first minutes of the universe
-- proofs for every case that need three or more given things multiplied, and exponentials and logarithms of
-  an unknown, which rates, equilibria, and decay are written with
+- proofs for every case that need three or more given things multiplied, and the library's rates,
+  equilibria, and decay written with the exponentials and logarithms of an unknown
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as atoms heavier than oxygen in computed

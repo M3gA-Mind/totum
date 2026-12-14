@@ -121,4 +121,5 @@ They include a log of `x - 1` for which only `x > 0` is shown, a log with `x >= 
   `exp(x) * exp(-x) == 1` is found. [ADR 55](0055-names-that-the-laws-of-e-and-log-need.md) makes the rest:
   e to a sum, e to a log, and e to each side of a claim about logs.
 - `e^x > 1 + x` for `x != 0`, and the bounds `e^x <= 1 / (1 - x)` for `x < 1`.
+- A word for the log of a number: [ADR 56](0056-a-word-for-the-exact-log-of-a-number.md) adds `exact_log`.
 - The three-body leaf files can use these, with `given(p > 0)` for each log.
