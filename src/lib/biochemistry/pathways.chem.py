@@ -14,6 +14,7 @@ other routes join it in a real cell.
 from chemlean import *
 
 _m = use("metabolites")
+_conservation = use("conservation")
 _glucose, _water, _proton, _phosphate = _m.glucose, _m.water, _m.proton, _m.phosphate
 _atp, _adp, _nad, _nadh = _m.atp, _m.adp, _m.nad, _m.nadh
 
@@ -54,7 +55,10 @@ def each_step_balances(steps):
 
     A pathway whose steps balance adds up to a reaction that balances too.
     """
-    return all(balanced(step) for step, _ in steps)
+    return all(
+        _conservation.atoms_are_conserved(step) and _conservation.charge_is_conserved(step)
+        for step, _ in steps
+    )
 
 
 def made(species, steps):
