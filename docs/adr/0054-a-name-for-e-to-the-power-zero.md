@@ -1,4 +1,4 @@
-# 51. A name for e to the power zero
+# 54. A name for e to the power zero
 
 - **Status:** Accepted
 - **Date:** 2026-12-14
