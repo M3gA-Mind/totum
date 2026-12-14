@@ -7,6 +7,7 @@ One file per area. Tests are deterministic and offline.
 | `test_amplitudes.py` | Complex quantum amplitudes: arithmetic, phases, comparison. |
 | `test_astronomy.py` | Planets, tides, stars and how they burn, distances, dead stars, and black holes, on cases that the library does not try itself. |
 | `test_balls.py` | The bounds of inexact arithmetic, checked against exact fractions. |
+| `test_biochemistry.py` | What the programs on metabolites, pathways, and their energy refuse, and sums beyond their theorems. |
 | `test_bonding.py` | Drawing molecules with bonds, and telling them apart. |
 | `test_checker.py` | Checking programs: problems found, examples, `@main`, exactness rewriting. |
 | `test_chemistry.py` | Building molecules, mixtures, and reactions out of variables. |
@@ -36,6 +37,7 @@ One file per area. Tests are deterministic and offline.
 | `test_qubits.py` | What the programs on qubits and mixed states refuse, and drawing from them. |
 | `test_records.py` | Guesses of a search, the questions that judge them, and the record of their fate. |
 | `test_reductions.py` | Formulas that stand in for raw physics, and how they are held against it. |
+| `test_sequences.py` | DNA, RNA, and proteins as letters; FASTA files; and genome files, what they refuse, and that no message shows a genotype. |
 | `test_sorry.py` | Proofs with a missing step, what rests on them, and how the command lists or refuses them. |
 | `test_things.py` | Things that exist, and drawing outcomes at random. |
 | `test_turns.py` | Exact amplitudes, against bounded arithmetic and the rules of algebra. |

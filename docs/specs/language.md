@@ -159,6 +159,14 @@ form in water, beta-D-glucopyranose. A program can give any of these names its o
 Results print as ordinary formulas, such as `CH4 + 2 O2 -> CO2 + 2 H2O`. Programs cannot be written that way:
 apart from `read_smiles` and `read_inchi`, text is not accepted where chemistry is expected.
 
+## Sequences and genomes
+
+`dna("ATG")`, `rna("AUG")`, and `protein("MAL")` hold a strand or a protein as its letters, and refuse any
+letter that is not exactly one base or one amino acid. `read_fasta(path, dna)` reads a FASTA file, and
+`read_genotypes(path)` the raw genotypes that 23andMe and AncestryDNA give their customers, without ever
+showing one in a message. What the letters mean is in the library. [Sequences and genomes](sequences.md) has
+the rest.
+
 ## Vocabulary
 
 Functions that take a substance or mixture also take a formula or drawing, as in `mass(H * 2 + O)`.
@@ -170,6 +178,8 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `formula(x)` | what a substance is made of, without its bonds |
 | `same_bonds(x, y)` | whether two drawings have the same bonds, ignoring hands and sides |
 | `read_smiles(text)`, `read_inchi(text)` | a substance from a database |
+| `dna(text)`, `rna(text)`, `protein(text)`, `read_fasta(path, kind)` | a strand or a protein as its letters, and a [FASTA file](sequences.md) of them |
+| `read_genotypes(path)`, `read_genotypes(path, build=...)` | a person's [genotypes](sequences.md#genomes), looked up by rsid: `genome["rs671"].alleles` |
 | `write_smiles(x)` | a SMILES for a drawn substance |
 | `reaction(x)` | the reaction; an error unless it is balanced |
 | `balanced(x)` | whether a reaction conserves every element and the charge |
@@ -471,3 +481,5 @@ rules, and how good a world is are in [worlds](worlds.md).
 - Masses use the abridged IUPAC standard atomic weights and neglect the mass of
   electrons that ions gain or lose.
 - `balance` fails if the coefficients are not unique up to scale.
+- A sequence is letters, not atoms. `read_genotypes` reads only the raw files of 23andMe and AncestryDNA,
+  and does not move positions from one reference genome to another.

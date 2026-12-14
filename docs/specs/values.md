@@ -21,6 +21,8 @@ does a test such as `isinstance(x, Quantity)`.
 | `Mixture` | `2 * hydrogen + oxygen` | whole amounts of substances |
 | `Reaction` | `>>`, `reaction`, `balance` | one mixture that turns into another |
 | `Mechanism` | `mechanism` | a kind of reaction |
+| `Sequence` | `dna`, `rna`, `protein`, `read_fasta` | a strand of DNA or RNA, or a protein, as letters |
+| `Genotypes`, `Genotype` | `read_genotypes` | a person's genotypes from a raw file, and one row of them |
 | `Theorem`, `Law`, `Reduction`, `Main` | `@theorem`, `@law`, `@reduction`, `@main` | what a marked function becomes |
 | `Thing`, `World`, `Rule` | `thing`, `world`, `@rule` | what exists, when, and how it changes |
 | `Question`, `Verdict`, `Record` | `@question`, `judge`, `record` | the cases of a search, and the fate of a guess |
@@ -120,6 +122,18 @@ drawing too. Printing any of these gives the usual formula, such as `2 H2 + O2 -
 
 A `Mechanism` is called with molecules, and gives every way that it happens to them.
 [Kinds of reactions](mechanisms.md) is its page.
+
+## Sequences and genomes
+
+| Kind | Read | Gives |
+| --- | --- | --- |
+| `Sequence` | `s.kind`, `s.letters`, `len(s)`, `s[i]`, `s[i:j]`, `s + t` | `"DNA"`, `"RNA"`, or `"protein"`; the letters; how many; one letter or a stretch, as a sequence; the two joined |
+| `Sequence` | `s.complement()`, `s.reverse_complement()`, `s.transcribed()` | the bases that pair with each; those read the other way; the RNA a strand of DNA is copied into |
+| `Genotypes` | `g.source`, `g.build`, `len(g)`, `"rs671" in g`, `g.called("rs671")` | the company, the reference genome, the rows, whether it has a row, and whether that row has a genotype |
+| `Genotypes` | `g["rs671"]` | a `Genotype`: `.rsid`, `.chromosome`, `.position`, `.build`, `.alleles` |
+
+Printing a `Genotypes` or a `Genotype` never shows a genotype. [Sequences and genomes](sequences.md)
+is their page, with what each refuses.
 
 ## Vectors
 
