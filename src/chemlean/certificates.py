@@ -140,10 +140,10 @@ def _whole_valued(atoms: Sequence["Atom"], a: Polynomial) -> bool:
 
 @dataclass(frozen=True)
 class Atom:
-    """An unknown, a whole unknown, the floor of `of`, the root of `of`, one over `of`, or an integral.
+    """An unknown, a whole unknown, a floor, the root of `of`, one over `of`, or an integral.
 
-    A whole unknown (`whole`) is a number that is one of ..., -1, 0, 1, ...; it has no bound and
-    never moves. A floor is the greatest whole number not above `of`; it has a value where `of` does.
+    A whole unknown (`whole`) is one of ..., -1, 0, 1, ...; it has no bound and never moves. A
+    floor is the greatest whole number not above `of`, and has a value where `of` does.
 
     An integral is `of` integrated by the parameter `by` from the value `at_from[by]` to
     `at_to[by]`. Every other name in the antiderivative is held fixed along the integral, so the
