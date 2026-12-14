@@ -537,7 +537,7 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     return True
 
 
-_OPAQUE = frozenset(("unknown", "pi", "whole", "whole_turn", "sin", "cos"))
+_OPAQUE = frozenset(("unknown", "pi", "whole", "whole_turn", "sin", "cos", "open"))
 
 
 def _exact_angle_wave(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Fraction | None:
@@ -637,6 +637,16 @@ def _wave_partner(atoms: Sequence[Atom], atom: int) -> int | None:
     )
 
 
+def _open_free(atoms: Sequence[Atom], one: Atom) -> set[int]:
+    """The atoms that an open integral depends on: all but those that it binds."""
+    assert one.by is not None
+    bound = {one.by, *one.rates, *(atom for rate in one.rates.values() for atom in _atoms_in(rate))}
+    found = _atoms_in(one.of)
+    for ends in (one.at_from, one.at_to):
+        found |= {atom for end in ends.values() for atom in _atoms_in(end)}
+    return {atom for atom in found - bound if atoms[atom].kind not in ("sin", "cos")}
+
+
 def _change(
     atoms: Sequence[Atom], a: Polynomial, rates: dict[int, Polynomial], needed: set[int]
 ) -> Polynomial:
@@ -668,6 +678,13 @@ def _change(
         elif one.kind == "integral":
             # Its value may still depend on names that move in this motion.
             rate = _change(atoms, one.value, rates, needed)
+        elif one.kind == "open":
+            # Nothing is known of how it changes, so it may only be in a motion that leaves it be.
+            _ask(
+                all(not rates.get(free) for free in _open_free(atoms, one)),
+                "an open integral depends on a name that changes in this motion",
+            )
+            rate = {}
         else:
             rate = _change(atoms, one.of, rates, needed)
             if rate and one.kind == "inverse":
@@ -709,7 +726,7 @@ class Run:
         self.exist = {
             n
             for n, atom in enumerate(atoms)
-            if atom.kind in ("unknown", "pi", "whole", "whole_turn")
+            if atom.kind in ("unknown", "pi", "whole", "whole_turn", "open")
         }
         # A wave has a value wherever its angle has one, so it is there with the angle.
         waiting = [n for n, atom in enumerate(atoms) if atom.kind in ("sin", "cos")]
@@ -895,16 +912,31 @@ class Run:
         _ask(kind in (">", "!="), "that may be zero")
         self.facts.append((">", _times(shown, shown)))
 
-    def _integral(self, atom: Json) -> None:
+    def _integral(self, atom: Json, apart: Json = None) -> None:
         """A definite integral is its antiderivative at the end, less it at the start.
 
         The atom itself was checked when it was read: the rate of the antiderivative along the
         rates is the integrand, and its parameter changes at the rate 1. So this adds what the
         fundamental theorem says of it, and that it has a value.
+
+        An integral that closes an open one, with unknowns that change along it, also needs a fact
+        that its two ends differ. Otherwise the values of those unknowns at the ends could not be
+        any two numbers, as the same point has one value.
         """
         _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
         one = self.atoms[atom]
         _ask(one.kind == "integral", "only a definite integral has this step")
+        if one.against is not None and set(one.rates) != {one.by}:
+            assert one.by is not None
+            kind, shown = self.fact(apart)
+            gap = _add(one.at_to[one.by], one.at_from[one.by], -1)
+            _ask(
+                kind in (">", "!=")
+                and (self.same(shown, gap) or self.same(shown, _add({}, gap, -1))),
+                "the ends of an integral by parts with a changing unknown are not shown to differ",
+            )
+        else:
+            _ask(apart is None, "only a closing integral with a changing unknown needs its ends apart")
         _ask(_atoms_in(one.value) <= self.exist, "the value of an integral may have no value")
         self.exist.add(atom)
         self.facts.append(("==", _add(_atom(atom), one.value, -1)))
@@ -1075,6 +1107,16 @@ def _atom_key(atoms: Sequence[Atom], atom: int) -> str:
             parts.append(
                 repr(sorted((_atom_key(atoms, n), _formula_key(atoms, f)) for n, f in ends.items()))
             )
+        if one.against is not None:
+            parts.append(_atom_key(atoms, one.against))
+        return repr((one.kind, *parts))
+    if one.kind == "open":
+        assert one.by is not None
+        parts = [_formula_key(atoms, one.of), _atom_key(atoms, one.by)]
+        for ends in (one.rates, one.at_from, one.at_to):
+            parts.append(
+                repr(sorted((_atom_key(atoms, n), _formula_key(atoms, f)) for n, f in ends.items()))
+            )
         return repr((one.kind, *parts))
     return repr((one.kind, _formula_key(atoms, one.of)))
 
@@ -1111,7 +1153,7 @@ def _wave_angle_atoms(atoms: Sequence[Atom]) -> set[int]:
             found.add(atom)
             one = atoms[atom]
             waiting += _atoms_in(one.of)
-            if one.kind == "integral":
+            if one.kind in ("integral", "open"):
                 # An integral's value is made of the names in its antiderivative and its ends.
                 assert one.by is not None
                 waiting += [one.by, *_atoms_in(one.value), *_atoms_in(one.antiderivative)]
@@ -1143,7 +1185,10 @@ class Placed:
             if entry is None:
                 self.by.append(None)
                 continue
-            _ask(atom.kind != "integral", "an integral is not put in for another value yet")
+            _ask(
+                atom.kind not in ("integral", "open"),
+                "an integral is not put in for another value yet",
+            )
             if atom.kind in _FIXED_ATOMS:
                 value = run.read(entry)
                 _ask(
@@ -2145,6 +2190,8 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
         inside = _formula_in_words(atoms, one.of)
         if one.kind == "integral":
             word = f"integral({inside})"
+        elif one.kind == "open":
+            word = f"open_integral({inside})"
         elif one.kind == "pi":
             word = "pi"
         elif one.kind == "whole":
