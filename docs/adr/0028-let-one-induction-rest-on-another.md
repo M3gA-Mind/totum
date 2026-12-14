@@ -28,7 +28,7 @@ that another proved. Totum could not.
 ## Consequences
 
 - A claim about every step can be split into invariants, each a theorem with its own name and page.
-  [`bounces_add_up.chem.py`](../../examples/bounces_add_up.chem.py) shows that a ball that bounces for ever travels
+  [`bounces_add_up.totum.py`](../../examples/bounces_add_up.totum.py) shows that a ball that bounces for ever travels
   at most `top (1 + r) / (1 - r)`: the sum of a geometric series, for every number of bounces.
 - One more rule has to be trusted, in both the prover and the checker.
 - It was not tried against random steps, as the other rules were. Its argument is short, above and in `repeats`.

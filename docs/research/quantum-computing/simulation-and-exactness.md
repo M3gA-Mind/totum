@@ -10,9 +10,9 @@ can be simulated on an ordinary computer at all.
 `Amplitude` holds a real and an imaginary `Quantity`
 ([`amplitudes.py`](../../../src/totum/amplitudes.py)). `phase(angle)` computes
 `cos` and `sin`, which are bounded, and `1 / sqrt(2)` is bounded too. So in the
-[superposition program](../../../src/lib/quantum/superposition.chem.py) the dark port of an
+[superposition program](../../../src/lib/quantum/superposition.totum.py) the dark port of an
 interferometer is checked with `agrees(0, ...)`, and in the
-[spin program](../../../src/lib/quantum/spin.chem.py) the Tsirelson bound is checked with
+[spin program](../../../src/lib/quantum/spin.totum.py) the Tsirelson bound is checked with
 `agrees(abs(total), 2 * sqrt(2))`. The language spec says why this is weak: `agrees` passes
 whenever the bounds overlap, and "bounds assume the worst and never cancel, so `x - x` is not
 exactly zero if `x` is inexact" ([language.md](../../specs/language.md)). Every one of these
@@ -88,7 +88,7 @@ floating point, so its speed for Totum is an open question.
 [ADR 0013](../../adr/0013-hold-quantum-amplitudes-exactly.md). What follows is the first idea.*
 
 ```python
-# Proposal, not a feature: exact amplitudes for the CHSH theorem in spin.chem.py.
+# Proposal, not a feature: exact amplitudes for the CHSH theorem in spin.totum.py.
 w = root_of_unity(1, 16)  # e^(i pi/8)
 sqrt2 = w**2 + w**14  # exactly sqrt(2)
 singlet = {("up", "down"): 1 / sqrt2, ("down", "up"): -1 / sqrt2}

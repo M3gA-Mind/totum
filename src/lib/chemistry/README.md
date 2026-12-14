@@ -4,42 +4,42 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 
 | Program | What it claims |
 | --- | --- |
-| [`acids`](acids.chem.py) | Acids, bases, and water in dilute solution: ionization of water, weak acids, and buffers. |
-| [`barriers`](barriers.chem.py) | Rates from the top of a barrier: Eyring's equation and its link to Arrhenius, the isotope effect from zero-point energy, steady state and the slowest step in a chain, and the Smoluchowski limit. |
-| [`bond_angles`](bond_angles.chem.py) | Nuclei that settle into their own shape: water bent, ammonia a pyramid. Compared with the angles that counting electron pairs gives. |
-| [`carbon_acids`](carbon_acids.chem.py) | Which way a proton goes between acids of one solvent, which hydrogen of a molecule leaves, and Hammett's relation from benzoic acids to phenols. |
-| [`carbon_cations`](carbon_cations.chem.py) | Each carbon beside a positive carbon steadies it, which picks the end where H+ adds, orders substitution through a cation against the one-step road, and moves a hydride. |
-| [`catalysts`](catalysts.chem.py) | A catalyst changes rates and never the balance or the equilibrium; Michaelis and Menten and Langmuir held against stepping and dice; carbonic anhydrase II against the meeting limit, and why yeast TIM is not shown to be perfect. |
-| [`closing_rings`](closing_rings.chem.py) | Which rings of overlapping orbitals are steady (Huckel and Mobius) and so which ring closings and cycloadditions go in the dark or in light, and the heat, rates, and turn-over temperature of butadiene + ethylene -> cyclohexene. |
-| [`cloud_attraction`](cloud_attraction.chem.py) | The weak attraction between molecules from the density of their electrons, and pairs that hold together only by it. |
-| [`competing_products`](competing_products.chem.py) | Why one product wins: the ratio of products is exp(gap / RT) with the gap of barriers at first and the gap of energies at last, forms that swap fast give products by the tops of the barriers alone (Curtin and Hammett), shown on hydrogen bromide with 1,3-butadiene (adducts drawn by a mechanism) and on chlorine atoms with propane. |
-| [`conjugation`](conjugation.chem.py) | Electrons shared along a chain or ring: Hueckel's rule, why benzene is stable, and the color of longer chains. |
-| [`conservation`](conservation.chem.py) | What a reaction cannot change: atoms, charge, and mass. |
-| [`coupled_clusters`](coupled_clusters.chem.py) | Electrons that dodge each other in larger molecules, such as benzene, and where that method fails. |
-| [`covalent_bonds`](covalent_bonds.chem.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
-| [`density_functionals`](density_functionals.chem.py) | Molecules from the density of their electrons (Hohenberg, Kohn, and Sham), with three rules for how electrons dodge each other, and where these fail. |
-| [`dodging_pairs`](dodging_pairs.chem.py) | What electrons gain by dodging each other, one pair at a time: rough but quick, so that they can have many more orbitals. |
-| [`electrochemistry`](electrochemistry.chem.py) | Chemistry driven by charge: electrolysis and the Nernst equation. |
-| [`electron_correlation`](electron_correlation.chem.py) | How electrons in molecules dodge each other, and how that adds to the bond (nitrogen, oxygen). |
-| [`equilibrium`](equilibrium.chem.py) | Where a reversible reaction settles: mass action, and equilibrium as the point where Gibbs energy stops falling. |
-| [`flat_molecules`](flat_molecules.chem.py) | How the links or double bonds of a flat molecule limit how many levels lie above 1, between -1 and 1, or at zero, for all shapes at once. The proofs are by an AI, and nobody has checked them. |
-| [`gaussian_orbitals`](gaussian_orbitals.chem.py) | Orbitals spread over several nuclei, and the integrals a molecule needs, with bounds. |
-| [`ionic_crystals`](ionic_crystals.chem.py) | A salt's energy by adding its ions: Madelung's sum, Born-Lande against the measured Born-Haber cycle (NaCl, KCl, NaF, AgCl), with its gap stated for each salt, and the radius-ratio rule with its exceptions. |
-| [`kinetics`](kinetics.chem.py) | How fast reactions go: rate laws and the Arrhenius equation. |
-| [`matter`](matter.chem.py) | Moles, mass, and the number of particles; definite proportions. |
-| [`metal_complexes`](metal_complexes.chem.py) | How point-charge ligands split the d orbitals, and what that says about colour, spin, magnetism, 18-electron counts and hydration energies. |
-| [`molecular_grids`](molecular_grids.chem.py) | Points all over a molecule, so that sums can stand in for integrals that have no formula. |
-| [`molecular_orbitals`](molecular_orbitals.chem.py) | Molecules from the Schroedinger equation: orbitals shared by several nuclei (hydrogen, water, nitrogen, oxygen, methane). |
-| [`molecule_vibrations`](molecule_vibrations.chem.py) | How whole molecules swing: the three ways of water, from electrons alone, and compared with nuclei that are followed in time. |
-| [`molecular_spectra`](molecular_spectra.chem.py) | CO, HCl, and DCl turn and swing at the measured microwave lines and constants, with the selection rules, branches, Raman shifts, isotope scaling, Morse break, and chemical shift that follow. |
-| [`molecules`](molecules.chem.py) | Atoms joined by bonds: the octet rule, shape, and heat of reaction from bond strengths. |
-| [`moving_nuclei`](moving_nuclei.chem.py) | Molecules that find their own bond length and vibration from electrons alone, compared with measurements. |
-| [`oxidation`](oxidation.chem.py) | Oxidation numbers worked out from drawn molecules, half-reactions that add up to whole ones, and standard potentials that say which metal dissolves in which acid and which species disproportionates. |
-| [`radical_chains`](radical_chains.chem.py) | A chain of one-electron steps (light splits X2, X takes H, R takes X) has measured heats for F, Cl, Br, I that say why iodine fails and fluorine runs away, product shares from hydrogen counts times reactivities set on other alkanes, and a rate that goes with the root of the light, checked against following every concentration. |
-| [`reaction_heats`](reaction_heats.chem.py) | The heat of a reaction from nuclei and electrons, and how far off it is: 4 to 14 kJ/mol in five reactions. |
-| [`reaction_kinds`](reaction_kinds.chem.py) | Kinds of organic reactions as curly arrows, which find their own products; heavy oxygen and flipped hands tell one road from another. |
-| [`solutions`](solutions.chem.py) | Solutes lower the chemical potential of water, which gives Raoult's law, boiling and freezing constants and osmotic pressure; gases follow Henry's law, sparingly soluble salts their solubility product, and dilute ions the Debye-Hueckel law. |
-| [`weak_attractions`](weak_attractions.chem.py) | The weak pulls between molecules (dipole-dipole, Keesom, Debye, London) held against raw sums, with argon's pair, the Lennard-Jones shape, and a crude comparison that leaves water boiling 100 K later than its weak pulls suggest. |
+| [`acids`](acids.totum.py) | Acids, bases, and water in dilute solution: ionization of water, weak acids, and buffers. |
+| [`barriers`](barriers.totum.py) | Rates from the top of a barrier: Eyring's equation and its link to Arrhenius, the isotope effect from zero-point energy, steady state and the slowest step in a chain, and the Smoluchowski limit. |
+| [`bond_angles`](bond_angles.totum.py) | Nuclei that settle into their own shape: water bent, ammonia a pyramid. Compared with the angles that counting electron pairs gives. |
+| [`carbon_acids`](carbon_acids.totum.py) | Which way a proton goes between acids of one solvent, which hydrogen of a molecule leaves, and Hammett's relation from benzoic acids to phenols. |
+| [`carbon_cations`](carbon_cations.totum.py) | Each carbon beside a positive carbon steadies it, which picks the end where H+ adds, orders substitution through a cation against the one-step road, and moves a hydride. |
+| [`catalysts`](catalysts.totum.py) | A catalyst changes rates and never the balance or the equilibrium; Michaelis and Menten and Langmuir held against stepping and dice; carbonic anhydrase II against the meeting limit, and why yeast TIM is not shown to be perfect. |
+| [`closing_rings`](closing_rings.totum.py) | Which rings of overlapping orbitals are steady (Huckel and Mobius) and so which ring closings and cycloadditions go in the dark or in light, and the heat, rates, and turn-over temperature of butadiene + ethylene -> cyclohexene. |
+| [`cloud_attraction`](cloud_attraction.totum.py) | The weak attraction between molecules from the density of their electrons, and pairs that hold together only by it. |
+| [`competing_products`](competing_products.totum.py) | Why one product wins: the ratio of products is exp(gap / RT) with the gap of barriers at first and the gap of energies at last, forms that swap fast give products by the tops of the barriers alone (Curtin and Hammett), shown on hydrogen bromide with 1,3-butadiene (adducts drawn by a mechanism) and on chlorine atoms with propane. |
+| [`conjugation`](conjugation.totum.py) | Electrons shared along a chain or ring: Hueckel's rule, why benzene is stable, and the color of longer chains. |
+| [`conservation`](conservation.totum.py) | What a reaction cannot change: atoms, charge, and mass. |
+| [`coupled_clusters`](coupled_clusters.totum.py) | Electrons that dodge each other in larger molecules, such as benzene, and where that method fails. |
+| [`covalent_bonds`](covalent_bonds.totum.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
+| [`density_functionals`](density_functionals.totum.py) | Molecules from the density of their electrons (Hohenberg, Kohn, and Sham), with three rules for how electrons dodge each other, and where these fail. |
+| [`dodging_pairs`](dodging_pairs.totum.py) | What electrons gain by dodging each other, one pair at a time: rough but quick, so that they can have many more orbitals. |
+| [`electrochemistry`](electrochemistry.totum.py) | Chemistry driven by charge: electrolysis and the Nernst equation. |
+| [`electron_correlation`](electron_correlation.totum.py) | How electrons in molecules dodge each other, and how that adds to the bond (nitrogen, oxygen). |
+| [`equilibrium`](equilibrium.totum.py) | Where a reversible reaction settles: mass action, and equilibrium as the point where Gibbs energy stops falling. |
+| [`flat_molecules`](flat_molecules.totum.py) | How the links or double bonds of a flat molecule limit how many levels lie above 1, between -1 and 1, or at zero, for all shapes at once. The proofs are by an AI, and nobody has checked them. |
+| [`gaussian_orbitals`](gaussian_orbitals.totum.py) | Orbitals spread over several nuclei, and the integrals a molecule needs, with bounds. |
+| [`ionic_crystals`](ionic_crystals.totum.py) | A salt's energy by adding its ions: Madelung's sum, Born-Lande against the measured Born-Haber cycle (NaCl, KCl, NaF, AgCl), with its gap stated for each salt, and the radius-ratio rule with its exceptions. |
+| [`kinetics`](kinetics.totum.py) | How fast reactions go: rate laws and the Arrhenius equation. |
+| [`matter`](matter.totum.py) | Moles, mass, and the number of particles; definite proportions. |
+| [`metal_complexes`](metal_complexes.totum.py) | How point-charge ligands split the d orbitals, and what that says about colour, spin, magnetism, 18-electron counts and hydration energies. |
+| [`molecular_grids`](molecular_grids.totum.py) | Points all over a molecule, so that sums can stand in for integrals that have no formula. |
+| [`molecular_orbitals`](molecular_orbitals.totum.py) | Molecules from the Schroedinger equation: orbitals shared by several nuclei (hydrogen, water, nitrogen, oxygen, methane). |
+| [`molecule_vibrations`](molecule_vibrations.totum.py) | How whole molecules swing: the three ways of water, from electrons alone, and compared with nuclei that are followed in time. |
+| [`molecular_spectra`](molecular_spectra.totum.py) | CO, HCl, and DCl turn and swing at the measured microwave lines and constants, with the selection rules, branches, Raman shifts, isotope scaling, Morse break, and chemical shift that follow. |
+| [`molecules`](molecules.totum.py) | Atoms joined by bonds: the octet rule, shape, and heat of reaction from bond strengths. |
+| [`moving_nuclei`](moving_nuclei.totum.py) | Molecules that find their own bond length and vibration from electrons alone, compared with measurements. |
+| [`oxidation`](oxidation.totum.py) | Oxidation numbers worked out from drawn molecules, half-reactions that add up to whole ones, and standard potentials that say which metal dissolves in which acid and which species disproportionates. |
+| [`radical_chains`](radical_chains.totum.py) | A chain of one-electron steps (light splits X2, X takes H, R takes X) has measured heats for F, Cl, Br, I that say why iodine fails and fluorine runs away, product shares from hydrogen counts times reactivities set on other alkanes, and a rate that goes with the root of the light, checked against following every concentration. |
+| [`reaction_heats`](reaction_heats.totum.py) | The heat of a reaction from nuclei and electrons, and how far off it is: 4 to 14 kJ/mol in five reactions. |
+| [`reaction_kinds`](reaction_kinds.totum.py) | Kinds of organic reactions as curly arrows, which find their own products; heavy oxygen and flipped hands tell one road from another. |
+| [`solutions`](solutions.totum.py) | Solutes lower the chemical potential of water, which gives Raoult's law, boiling and freezing constants and osmotic pressure; gases follow Henry's law, sparingly soluble salts their solubility product, and dilute ions the Debye-Hueckel law. |
+| [`weak_attractions`](weak_attractions.totum.py) | The weak pulls between molecules (dipole-dipole, Keesom, Debye, London) held against raw sums, with argon's pair, the Lennard-Jones shape, and a crude comparison that leaves water boiling 100 K later than its weak pulls suggest. |
 
 ## How to check
 

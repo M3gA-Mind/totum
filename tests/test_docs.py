@@ -131,7 +131,7 @@ def test_each_program_in_the_readme_works_on_its_own(
     source: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """If it prints something, the program says so in a comment."""
-    result = check(source, "burn.chem.py")
+    result = check(source, "burn.totum.py")
     assert not result.problems, result.problems
     assert not run(result)
     for line in capsys.readouterr().out.splitlines():
@@ -149,8 +149,8 @@ def test_the_readme_shows_what_the_checker_says(
     assert right in source
     assert f"`{wrong}`" in README
     for text, code in ((source, 0), (source.replace(right, wrong), 1)):
-        Path("burn.chem.py").write_text(text, encoding="utf-8")
-        assert main(["burn.chem.py"]) == code
+        Path("burn.totum.py").write_text(text, encoding="utf-8")
+        assert main(["burn.totum.py"]) == code
         printed = capsys.readouterr()
         assert f"```text\n{(printed.out + printed.err).rstrip()}\n```" in README
 
@@ -275,13 +275,13 @@ def test_the_command_prints_what_its_page_shows(
 ) -> None:
     reference = (DOCS / "specs/command.md").read_text(encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    Path(f"{name}.chem.py").write_text(source, encoding="utf-8")
+    Path(f"{name}.totum.py").write_text(source, encoding="utf-8")
     if name == "search":
         # The page shows a record that was written before, as it is in a repository.
-        assert main([f"{name}.chem.py"]) == 0
+        assert main([f"{name}.totum.py"]) == 0
         assert "2 entries written to hydrocarbons.jsonl" in capsys.readouterr().out
         assert "`2 entries written to\nhydrocarbons.jsonl`" in reference
-    assert main([*options, f"{name}.chem.py"]) == code
+    assert main([*options, f"{name}.totum.py"]) == code
     printed = capsys.readouterr()
     assert f"```text\n{(printed.out + printed.err).rstrip()}\n```" in reference
 
@@ -292,17 +292,17 @@ def test_the_command_page_shows_what_each_option_refuses_and_adds(
     reference = (DOCS / "specs/command.md").read_text(encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     for name, source in (("rests", RESTS), ("plan", PLAN), ("fall", FALL), ("search", SEARCH)):
-        Path(f"{name}.chem.py").write_text(source, encoding="utf-8")
+        Path(f"{name}.totum.py").write_text(source, encoding="utf-8")
 
-    assert main(["--proofs", "proofs.json", "rests.chem.py"]) == 0
+    assert main(["--proofs", "proofs.json", "rests.totum.py"]) == 0
     assert capsys.readouterr().out.splitlines()[-1] in reference
-    assert main(["--no-sorry", "plan.chem.py"]) == 1
+    assert main(["--no-sorry", "plan.totum.py"]) == 1
     assert "is not finished, still to show" in capsys.readouterr().err
-    assert main(["--frozen", "search.chem.py"]) == 1
+    assert main(["--frozen", "search.totum.py"]) == 1
     assert "would change" in capsys.readouterr().err
     assert not Path("hydrocarbons.jsonl").exists()
     # How much time a formula saves depends on the machine, so only the rest of the line is held.
-    assert main(["--reductions", "fall.chem.py"]) == 0
+    assert main(["--reductions", "fall.totum.py"]) == 0
     first, compared = capsys.readouterr().out.splitlines()
     assert first in reference
     assert compared.split(", about")[0] in reference

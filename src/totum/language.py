@@ -1,4 +1,4 @@
-"""The vocabulary of the language: what a `*.chem.py` program is written with.
+"""The vocabulary of the language: what a `*.totum.py` program is written with.
 
 Chemistry is built from variables. `H - O - H` draws atoms with bonds, and `H * 2 + O` only
 counts them. `molecule(...)` makes a substance of either, and substances combine into mixtures

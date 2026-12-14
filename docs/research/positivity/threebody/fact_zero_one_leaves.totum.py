@@ -1,8 +1,8 @@
 """Three bodies with energy 0: if P passes every bound, one leaves two that are bound, for good.
 
-A part of `what_is_left_at_zero_energy` in `fact_what_is_left.chem.py`. It builds on
-`fact_zero_push.chem.py`, which says what rho, u, W and P = rho u^2 are. P never falls. Here it
-passes every number. The other case is in `fact_zero_all_part.chem.py`.
+A part of `what_is_left_at_zero_energy` in `fact_what_is_left.totum.py`. It builds on
+`fact_zero_push.totum.py`, which says what rho, u, W and P = rho u^2 are. P never falls. Here it
+passes every number. The other case is in `fact_zero_all_part.totum.py`.
 
 The idea: P = rho u^2 is large when the size grows much faster than a fall from afar would make it.
 Only a very close pair can pay for that. So one pair is close for good, and the third one flies off

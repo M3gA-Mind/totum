@@ -99,7 +99,7 @@ def answer(program: str) -> str:
     """What the checker says of a program, in a few words."""
     from totum.checker import check
 
-    result = check(dedent(HEAD) + dedent(program), "benchmark.chem.py")
+    result = check(dedent(HEAD) + dedent(program), "benchmark.totum.py")
     if result.ok:
         return "shown"
     message = str(result.problems[0].message)

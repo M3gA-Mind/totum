@@ -68,7 +68,7 @@ def _ask(name: str, sources: dict[str, str]) -> dict[str, str]:
         for choice, source in sources.items():
             place = choice.replace(" ", "-")
             Path(place).mkdir()
-            files[choice] = Path(place, f"{name}.chem.py")
+            files[choice] = Path(place, f"{name}.totum.py")
             files[choice].write_text(source, encoding="utf-8")
         with redirect_stdout(output), redirect_stderr(output):
             main([str(file) for file in files.values()])

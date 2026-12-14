@@ -153,7 +153,7 @@ def test_a_theorem_can_return_a_claim() -> None:
             return x > 0
         """
     )
-    result = check(program, "x.chem.py")
+    result = check(program, "x.totum.py")
     assert [theorem.name for theorem in result.theorems] == ["holds"]
     assert "does not hold in every case" in result.problems[0].message
 

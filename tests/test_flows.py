@@ -30,7 +30,7 @@ SPRING_CLAIMS = (
 
 def ran(claim: str, more: str = "") -> Result:
     program = dedent(HEAD) + dedent(more) + f"\n@theorem\ndef it():\n    return {claim}\n"
-    return check(program, "flow.chem.py")
+    return check(program, "flow.totum.py")
 
 
 def problem(claim: str, more: str = "") -> str:
@@ -345,7 +345,7 @@ def test_another_rule_has_no_time() -> None:
 
 def check_numbers() -> Result:
     program = dedent(HEAD) + "\n@theorem\ndef it():\n    return show(x**2 >= 0)\n"
-    return check(program, "flow.chem.py")
+    return check(program, "flow.totum.py")
 
 
 # --- Numbers say the same. ---

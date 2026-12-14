@@ -37,7 +37,7 @@ u, v, w = vector(*U), vector(*V), vector(*W)
 def certified(body: str) -> dict[str, Any]:
     """The certificate of the one theorem in a program, which the other checker reads on its own."""
     head = "from totum import *\n" + "\n".join(f'{n} = unknown("{n}")' for n in "abcdefghixyz")
-    result = check(head + "\n" + body, "vectors.chem.py")
+    result = check(head + "\n" + body, "vectors.totum.py")
     assert result.ok, result.problems
     book = Book()
     for found in result.theorems:
@@ -251,7 +251,7 @@ def test_a_false_claim_has_no_certificate() -> None:
         'v = vector(*[unknown(n) for n in "def"])\n'
         "@theorem\ndef backwards():\n"
         "    return dot(u, v)**2 >= norm_squared(u) * norm_squared(v)\n",
-        "vectors.chem.py",
+        "vectors.totum.py",
     )
     assert not result.ok
 
@@ -315,7 +315,7 @@ def test_a_complex_entry_is_refused_so_no_squared_length_is_negative() -> None:
     body = (
         "i = turn(Fraction(1, 4))\n@theorem\ndef t():\n    return norm_squared(vector(i, 0)) < 0\n"
     )
-    result = check("from fractions import Fraction\nfrom totum import *\n" + body, "c.chem.py")
+    result = check("from fractions import Fraction\nfrom totum import *\n" + body, "c.totum.py")
     assert not result.ok
 
 
@@ -335,7 +335,7 @@ def test_a_complex_number_wrapped_in_a_quantity_is_not_a_real_entry() -> None:
         "    return show(det(u).value == -1)\n",
     ):
         program = "from totum import *\n@theorem\ndef t():\n    " + body
-        assert not check(program, "w.chem.py").ok
+        assert not check(program, "w.totum.py").ok
 
 
 def test_an_operation_refuses_an_entry_that_slipped_in_complex() -> None:

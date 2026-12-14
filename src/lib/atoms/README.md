@@ -4,13 +4,13 @@ Atoms: hydrogen and one-electron ions, how electrons fill shells, the periodic t
 
 | Program | What it claims |
 | --- | --- |
-| [`far_atoms`](far_atoms.chem.py) | Why any two atoms pull on each other: the constant for hydrogen from the Schroedinger equation, between two exact fractions, and that of three atoms. |
-| [`fine_structure`](fine_structure.chem.py) | The small splittings of hydrogen's levels: fine structure, the Lamb shift, and hyperfine structure (the 21 cm line). |
-| [`hydrogen`](hydrogen.chem.py) | One electron around a nucleus: the Rydberg formula, allowed transitions, and the quantum numbers n, l, and m. |
-| [`many_electrons`](many_electrons.chem.py) | Atoms with any number of electrons, from the Schroedinger equation, with a check on predicted ionization energies. |
-| [`periodic_trends`](periodic_trends.chem.py) | How ionization energy and atom size change across the first twenty elements. |
-| [`shells`](shells.chem.py) | How electrons fill a neutral atom in its lowest state: exclusion, the filling rule, and its exceptions. |
-| [`two_electrons`](two_electrons.chem.py) | Helium, its relatives, and the hydride ion, with an upper bound on the energy from a variational search. |
+| [`far_atoms`](far_atoms.totum.py) | Why any two atoms pull on each other: the constant for hydrogen from the Schroedinger equation, between two exact fractions, and that of three atoms. |
+| [`fine_structure`](fine_structure.totum.py) | The small splittings of hydrogen's levels: fine structure, the Lamb shift, and hyperfine structure (the 21 cm line). |
+| [`hydrogen`](hydrogen.totum.py) | One electron around a nucleus: the Rydberg formula, allowed transitions, and the quantum numbers n, l, and m. |
+| [`many_electrons`](many_electrons.totum.py) | Atoms with any number of electrons, from the Schroedinger equation, with a check on predicted ionization energies. |
+| [`periodic_trends`](periodic_trends.totum.py) | How ionization energy and atom size change across the first twenty elements. |
+| [`shells`](shells.totum.py) | How electrons fill a neutral atom in its lowest state: exclusion, the filling rule, and its exceptions. |
+| [`two_electrons`](two_electrons.totum.py) | Helium, its relatives, and the hydride ion, with an upper bound on the energy from a variational search. |
 
 ## How to check
 

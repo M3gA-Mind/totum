@@ -1,8 +1,8 @@
 # A search for laws about flat molecules
 
 - **Status:** Done once, on 2026-12-10. Five claims are open.
-- **In the language:** the laws are in [`flat_molecules`](../../../src/lib/chemistry/flat_molecules.chem.py), and a small
-  version of the search is [`counting_levels`](../../../examples/counting_levels.chem.py), with its
+- **In the language:** the laws are in [`flat_molecules`](../../../src/lib/chemistry/flat_molecules.totum.py), and a small
+  version of the search is [`counting_levels`](../../../examples/counting_levels.totum.py), with its
   [record](../../../examples/counting_levels.jsonl)
 
 This is idea 2 of [where Totum could discover something](../competitors/directions.md#2-conjectures-about-molecules-as-graphs):

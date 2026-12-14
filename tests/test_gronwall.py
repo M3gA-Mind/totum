@@ -25,7 +25,7 @@ BOUND = "gronwall(h, [(h, hp)], K, c, a, E, W, throughout=[hp <= K * h + c]{more
 
 def run(body: str) -> Any:
     """Check a program that has a theorem `it`."""
-    return check(dedent(HEAD) + dedent(body), "gronwall.chem.py")
+    return check(dedent(HEAD) + dedent(body), "gronwall.totum.py")
 
 
 def theorem(call: str, given: str = "") -> str:

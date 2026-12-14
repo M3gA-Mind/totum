@@ -47,7 +47,7 @@ def program(claim: str, when: str = "") -> str:
 
 def written(body: str) -> dict[str, Any]:
     """The proofs of a program, as another program would read them from a file."""
-    result = check(dedent(HEAD) + body, "proofs.chem.py")
+    result = check(dedent(HEAD) + body, "proofs.totum.py")
     assert result.ok, result.problems
     book = Book()
     for one in result.theorems:
@@ -63,7 +63,7 @@ def accepted(claim: str, when: str = "") -> dict[str, Any]:
 
 
 def refusal(claim: str, when: str = "") -> str:
-    result = check(dedent(HEAD) + program(claim, when), "proofs.chem.py")
+    result = check(dedent(HEAD) + program(claim, when), "proofs.totum.py")
     assert not result.ok
     return str(result.problems[0])
 
@@ -147,7 +147,7 @@ def test_an_order_of_powers_that_does_not_follow_is_not_used(when: str, claim: s
 def test_an_order_that_may_be_equal_gives_nothing_strict(when: str, claim: str) -> None:
     """Each fails only where two numbers are equal, which a case that is drawn seldom is. So
     it is the proof that has to hold these back, and the second checker that would refuse it."""
-    result = check(dedent(HEAD) + program(claim, when), "proofs.chem.py")
+    result = check(dedent(HEAD) + program(claim, when), "proofs.totum.py")
     assert not result.ok
 
 

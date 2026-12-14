@@ -1,8 +1,8 @@
 """A pair that is near once, late enough, stays near for ever. So no chain of flybys goes on.
 
-A part of `general_theorem.chem.py`, for the step that was open in `fact_someone_leaves.chem.py`:
+A part of `general_theorem.totum.py`, for the step that was open in `fact_someone_leaves.totum.py`:
 three bodies with energy E > 0 that never hit. It needs no least distance d, only that no two hit.
-`fact_steady_speeds.chem.py` goes on from here, to "each place is a speed times the time".
+`fact_steady_speeds.totum.py` goes on from here, to "each place is a speed times the time".
 
 **The idea.** P = E t^2 - t I' + I never rises (`fact_someone_scaled`). So P <= P0 for ever, with
 P0 fixed. And S t^2 = U t^2 + P, where S is the kinetic energy of the places x / t, as it would be
