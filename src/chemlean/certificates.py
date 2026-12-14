@@ -1712,31 +1712,33 @@ def _derivative(a: Polynomial, atom: int) -> Polynomial:
 
 
 def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> None:
-    """A motion from an exact start, in boxes that are shown to hold it. See Picard and Lindelof.
+    """A motion from an exact start, in boxes that are shown to hold it: Picard and Lindelof.
 
-    Every unknown is a plain unknown, and has a rate that is a polynomial, or never changes. Each
-    begins at one number. A step has a time h above 0 and a box B, with a part for each unknown that
-    changes. Let S be where the step begins: the number at the first step, and the end of the step
-    before after that. Let F be an interval that holds each rate at every point of B, and L the
-    greatest, over the unknowns, of the sum over the unknowns that change of an interval's largest
-    size that holds the slope of that rate in the other unknown. The checker asks:
+    Every unknown is a plain unknown. It has a rate that is a polynomial, or never changes, and
+    begins at one exact number. Each step has a time h above 0 and a box B, with a part for each
+    unknown that changes. Let S be where the step begins: the start at the first step, and the end
+    of the step before after that. Let F hold each rate at every point of B, and L be the greatest,
+    over the unknowns, of the sum over the unknowns that change of the largest size of the slope of
+    its rate in that one, as far as B goes. All of it is worked out here, with whole numbers, by
+    intervals. The checker asks:
 
     1. S is in B.
-    2. For each unknown, S plus time from 0 to h times F is in B. So the map
-       `x(t) -> y + integral of the rates of x`, from 0 to t, takes each path in B to a path in B.
-    3. h L is below 1. The rates are polynomials and B is a box, so by the mean value theorem each
-       rate changes by at most L times the largest change of a place. So that map shrinks the
-       distance between paths by h L, and it has one fixed path, by Banach. That path is a solution
-       from each place in S, in B for all of the step.
-    4. A polynomial has a slope everywhere, so no other solution leaves the same place: where two
-       solutions meet, they are one from there on. So the one solution of the whole motion exists
-       up to the sum of all times, which has to be the `time` of the statement, and it is in B
-       during each step. It is in B because of 2, in S plus h F at the end of the step, and in B,
-       which gives the end of the step, and where the next one begins.
+    2. For each unknown, S plus h times F, and S itself, are in B. So the map that takes a path x
+       in B to `y + integral of the rates of x`, from 0 to t, takes it to a path in B, for each
+       place y in S and each t from 0 to h.
+    3. h L is below 1. A rate is a polynomial and B is a box, so by the mean value theorem it
+       changes by at most L times the largest change of a place. So that map shrinks the distance
+       between paths, in the largest distance of a place, by h L, and by Banach it has one fixed
+       path. That path is a solution from y that is in B for all of the step.
+    4. A polynomial is smooth, so two solutions that meet are one from there on, and no other
+       solution begins at y. The solutions of the steps join, as the end of one is in the S of the
+       next. So there is one solution from the start, for the sum of the times, which has to be
+       the `time` that is said. At the end of a step it is in S plus h F, and in B: that is its end.
 
-    `goal` is each claim of the last end, and `always` each claim of all the boxes together. A claim
-    is shown from the interval that its formula is in at every point there. Nothing here says what
-    happens between those. `joined` takes no such statement, as `_MOTIONS` has none.
+    `goal` is each claim true of the last end, and `always` each claim true of all of the boxes
+    together, each as far as an interval for its formula shows. Nothing is said of the time
+    between, or of the place at it, but that it is in the box of its step. `_MOTIONS` has no
+    "encloses", so `joined` does not take it.
     """
     _ask(not (s.given or s.throughout or s.limits or s.each or s.large or s.varies), "not for this")
     _ask(all(a.kind == "unknown" and a.above is None for a in s.atoms), "only plain unknowns")
