@@ -70,7 +70,7 @@ def test_e_to_a_power_is_not_below_one_plus_the_power() -> None:
 
 
 def test_e_to_the_power_zero_is_one() -> None:
-    goal = claim_of("==", ("1", atom(1)), ("-1", ()))
+    goal = claim_of("==", ("1", atom(2)), ("-1", ()))
     accepted(numbers([*UNKNOWNS, {"exp": []}], goal, [["exp", 2], ["exp_zero", 2]]))
 
 
