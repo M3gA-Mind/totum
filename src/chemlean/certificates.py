@@ -639,7 +639,9 @@ class Run:
         is made of may get its value after the proof begins.
         """
         waiting = [
-            n for n, atom in enumerate(self.atoms) if atom.kind in ("sin", "cos") and n not in self.exist
+            n
+            for n, atom in enumerate(self.atoms)
+            if atom.kind in ("sin", "cos") and n not in self.exist
         ]
         while waiting:
             left = []
@@ -694,16 +696,20 @@ class Run:
         self.facts.append(claim)
 
     def _let_exist(self, atoms: set[int]) -> None:
+        self._let_exist_with_parts(atoms)
+        self._waves_follow()
+
+    def _let_exist_with_parts(self, atoms: set[int]) -> None:
         for atom in atoms - self.exist:
             self.exist.add(atom)
             one = self.atoms[atom]
             if one.kind == "integral":
                 # What it is in the state is its value, not how that value was checked.
-                self._let_exist(_atoms_in(one.value))
+                self._let_exist_with_parts(_atoms_in(one.value))
             elif one.kind == "least":
-                self._let_exist({a for member in one.members for a in _atoms_in(member)})
+                self._let_exist_with_parts({a for member in one.members for a in _atoms_in(member)})
             else:
-                self._let_exist(_atoms_in(one.of))
+                self._let_exist_with_parts(_atoms_in(one.of))
 
     def _moving(self) -> None:
         """A motion obeys its rates, so all that is in them has a value at every moment."""
@@ -730,6 +736,7 @@ class Run:
         allowed = (">", ">=", "==") if one.kind == "root" else (">", "!=")
         _ask(one.kind in ("root", "inverse") and kind in allowed, "that does not give it a value")
         self.exist.add(atom)
+        self._waves_follow()
         self.facts.append((">=" if one.kind == "root" else "!=", _atom(atom)))
 
     def _floor(self, atom: Json, side: Json) -> None:
@@ -744,6 +751,7 @@ class Run:
         _ask(_atoms_in(one.of) <= self.exist, "a floor is of what may have no value")
         _ask(side in ("below", "above"), "a floor is below or above what it is of")
         self.exist.add(atom)
+        self._waves_follow()
         if side == "below":
             self.facts.append((">=", _add(one.of, _atom(atom), -1)))
         else:
@@ -870,6 +878,7 @@ class Run:
         _ask(one.kind == "integral", "only a definite integral has this step")
         _ask(_atoms_in(one.value) <= self.exist, "the value of an integral may have no value")
         self.exist.add(atom)
+        self._waves_follow()
         self.facts.append(("==", _add(_atom(atom), one.value, -1)))
 
     def _least(self, atom: Json, which: Json) -> None:
@@ -887,6 +896,7 @@ class Run:
         for member in one.members:
             _ask(_atoms_in(member) <= self.exist, "a member of a least may have no value")
         self.exist.add(atom)
+        self._waves_follow()
         gaps = [_add(member, _atom(atom), -1) for member in one.members]
         if which < len(gaps):
             self.facts.append((">=", gaps[which]))
