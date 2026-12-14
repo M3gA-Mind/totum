@@ -30,6 +30,7 @@ from chemlean.intervals import Increase
 from chemlean.prover import (
     ByRoot,
     Claim,
+    FromCircle,
     FromClaim,
     FromName,
     InProportion,
@@ -85,7 +86,7 @@ class _Table:
         self.atoms: list[Atom] = []
         self.made_of: list[Any] = []
         """What the prover has for each: a name, or the polynomial that it is one over."""
-        self._names: dict[int, int] = {}
+        self._names: dict[object, int] = {}
         self._inverses: dict[Any, int] = {}
 
     def _new(self, atom: Atom, made_of: Any) -> int:
@@ -99,6 +100,37 @@ class _Table:
             return self.integral(name)
         if name.inverse is not None:
             return self.inverse(name.inverse, name.squared)
+        if name.trig is not None:
+            key: object = name.number
+            if key not in self._names:
+                wave_angle = name.wave_angle
+                assert wave_angle is not None
+                angle = self.formula(wave_angle)
+                atom = self._new(Atom(name.trig, of=angle), name)
+                self._names[key] = atom
+            return self._names[key]
+        if name.pi_symbol:
+            if "pi" not in self._names:
+                self._names["pi"] = self._new(Atom("pi"), name)
+            return self._names["pi"]
+        if name.whole:
+            key = ("whole", name.number)
+            if key not in self._names:
+                taken = {one.name for one in self.atoms}
+                text, again = name.text, 1
+                while text in taken:
+                    again += 1
+                    text = f"{name.text} #{again}"
+                atom = self._new(Atom("whole", name=text), name)
+                self._names[key] = atom
+            return self._names[key]
+        if name.whole_turn:
+            key = ("whole_turn", name.number)
+            if key not in self._names:
+                of = self.polynomial(name.whole_turn_of or {})
+                atom = self._new(Atom("whole_turn", of=of), name)
+                self._names[key] = atom
+            return self._names[key]
         if name.number not in self._names:
             if name.square is not None:
                 atom = self._new(Atom("root", of=self.polynomial(name.square)), name)
@@ -213,6 +245,11 @@ class _Table:
                         }
                     }
                 )
+            elif atom.kind in ("pi", "whole", "whole_turn", "sin", "cos"):
+                if atom.kind == "whole":
+                    found.append({"whole": atom.name})
+                else:
+                    found.append({atom.kind: _data(atom.of)})
             else:
                 found.append({atom.kind: _data(atom.of)})
         return found
@@ -271,6 +308,14 @@ class _Writer:
             return True
         if one.kind == "integral":
             self.integral_step(atom, given)
+            return True
+        if one.kind in ("pi", "whole", "whole_turn"):
+            self.exist.add(atom)
+            return True
+        if one.kind in ("sin", "cos"):
+            if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
+                return False
+            self.exist.add(atom)
             return True
         if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
             return False
@@ -429,6 +474,11 @@ class _Writer:
         why = fact.why
         if isinstance(why, Sum):
             found = self.polynomial_proof(why, given)
+        elif isinstance(why, FromCircle):
+            # The checker knows the circle itself, so no parts are needed.
+            formula = self.table.polynomial(fact.of)
+            self.let_exist(_atoms_in(formula), given)
+            found = self.add("sum", "==", _data(formula), [])
         elif isinstance(why, FromClaim):
             found = self._from_claim(fact, why, given)
         elif isinstance(why, FromName):
@@ -843,7 +893,13 @@ def _rate_of(
                 waiting += _atoms_in(one.value)
             else:
                 waiting += _atoms_in(one.of)
-            if one.kind == "root":
+            if one.kind in ("sin", "cos"):
+                # The rate of a wave needs the other wave of its angle, which may not be used
+                # anywhere else in this statement. Put it in the table before the rate is read.
+                made = table.made_of[atom]
+                assert isinstance(made, _Name) and made.partner is not None
+                table.name(_names[made.partner])
+            if table.atoms[atom].kind == "root":
                 # What the change of a root is divided by.
                 table.inverse({((table.made_of[atom].number, 1),): Fraction(1)})
     needed: set[int] = set()

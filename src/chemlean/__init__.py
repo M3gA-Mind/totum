@@ -56,18 +56,22 @@ from chemlean.molecules import *
 from chemlean.orbits import arrival, reaches
 from chemlean.prover import (
     Unknown,
+    angle,
     change,
     event,
     for_each_n,
     given,
     gronwall,
     happens,
+    integer,
     integral,
     lasts,
+    pi_angle,
     repeats,
     settles,
     show,
     unknown,
+    whole_turn,
 )
 from chemlean.questions import Question, Verdict, question
 from chemlean.records import Record, record
@@ -102,6 +106,7 @@ __all__ = [
     "agrees",
     "amount",
     "amplitude",
+    "angle",
     "anticlockwise",
     "arrival",
     "arrow",
@@ -127,6 +132,7 @@ __all__ = [
     "gronwall",
     "happens",
     "increases",
+    "integer",
     "integral",
     "ion",
     "joined",
@@ -142,6 +148,7 @@ __all__ = [
     "molecule",
     "phase",
     "pi",
+    "pi_angle",
     "quantity",
     "question",
     "reaches",
@@ -172,6 +179,7 @@ __all__ = [
     "turn",
     "unknown",
     "use",
+    "whole_turn",
     "world",
     "write_smiles",
 ]

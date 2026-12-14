@@ -185,8 +185,8 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `@theorem` | checks that a function returns `True`; call it inside another claim to use it there |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](sorry.md) |
 | `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)` | proofs [for every case](every-case.md), and after any number of steps; an `if` on unknowns [takes cases](cases.md) |
-| `integral(F, rates, by=x, start=a, end=b)` | the definite integral of how fast the exhibited `F` changes along `rates`, from `a` to `b`, by [FTC part 2](integrals.md); `F` may depend only on `x` and names fixed along the integral |
 | `increases(F, by=u, start=a, end=b)`, `mean_value(f, by=u, start=a, end=b, lower=m, upper=M)`, `taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` | claims that a polynomial does not fall on an interval, the [mean value theorem](intervals.md) as an inequality, and the Taylor remainder bound; the bound on the derivative is shown for a `u` between the ends, not taken |
+| `integral(F, rates, by=x, start=a, end=b)` | the definite integral of how fast the exhibited `F` changes along `rates`, from `a` to `b`, by [FTC part 2](integrals.md); `F` is a polynomial in `x` and fixed names, or in the narrow fragment `x`, `sin(x)`, `cos(x)` and fixed ordinary coefficients |
 | `kept(rates)`, `rising(rates, during)`, `reasons(rates, always, start)` | [searches](discovery.md) for what a motion never changes, and for why something lasts |
 | `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](orbits.md) every motion from a box to a goal, with a bound on each error; `reaches` shows it, while `arrival` only gives the bounds, which show nothing until they are passed to `reaches` |
 | `assert x == y` | checks one line, without a name |
@@ -197,7 +197,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `with digits(n):` | keeps `n` digits of inexact numbers, from 48 to 3000, instead of 48 |
 | `sqrt(x)` | square root; also of a quantity whose unit is a square |
 | `exp(x)`, `log(x)` | e to a power, and the natural logarithm |
-| `sin(x)`, `cos(x)`, `pi` | waves, with angles in radians |
+| `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
 | `@main` | marks the function that the program starts from |
 | `@law` | states a rule of nature; call it with a concrete case to test it |
 | `@law(when=range)` | the same, for a law whose range can be computed |
@@ -299,15 +299,15 @@ assert left * left + right * right == 0
 
 - `turn(share)` is the point of a circle of size one at that share of the way around, so
   `turn(1 / 2)` is -1. The share is an exact number, and not an angle.
-- Adding, multiplying, and dividing them, also with whole numbers and fractions, stays exact.
-  Equality is a fact, and so is the order of real ones. A claim that needs nothing else rests on
-  nothing but its own numbers.
+- Adding, multiplying, and dividing them, also with whole numbers and fractions, stays exact; equality and the order of real ones are facts.
 - With a unit, a measured number, or anything that has an error, the result is a quantity or an
   amplitude with a bound, as everywhere else.
 - `matrices.root(x)` is the exact square root of a fraction. `sqrt(x)` still has a bound.
 - `phase(angle)` takes radians, and has a bound because pi does.
-- `.re`, `.im`, `.conjugate`, and `.probability` work for these, for an `amplitude`, and for a
-  quantity, which is an amplitude with no imaginary part.
+- `.re`, `.im`, `.conjugate`, and `.probability` work for these, for an `amplitude`, and for a quantity.
+- `sin(angle("u"))` and `cos(angle("u"))` are exact, and change by the chain rule; for an
+  `integer("k")`, `2 * pi_angle * k` is a whole turn, with sine 0 and cosine 1. `pi_angle` is
+  the exact pi, and the `pi` above is still inexact. See [exact waves](../adr/0034-exact-waves-at-a-symbolic-angle.md).
 - A printed one ends in `...`, to show that digits were left out: `1.414213562...`.
 
 ## What a result rests on
@@ -490,8 +490,8 @@ time, unless they kept only a number from it outside the claim.
 - A world knows no events, such as a collision, other than what its rules do at each tick.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
   or a 101st plus a 103rd. They would be too slow.
-- An `integral` is only for polynomials, its antiderivative uses only the parameter and names fixed along it, and it cannot be put in for another name.
 - `increases`, `mean_value`, and `taylor_bound` are only for polynomials. They give an inequality and no point `c`, and no strict form.
+- An `integral` is for polynomials, with a separate path only for polynomials in `t`, `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and whole-turn ends. It does no generic substitution, and an integral cannot be put in for another name.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
   diborane, or handedness other than at an atom with four neighbours or three and a lone pair.
 - Two molecules that differ only in where their double bonds are count as one.
