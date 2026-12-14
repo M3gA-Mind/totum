@@ -183,7 +183,7 @@ def a_positive_sine_is_not_zero():
     statement["given"] = []
     problems = certificates.check(data).problems
     assert problems
-    assert "MSG184" in problems[0]
+    assert "a proof assumes what it may not" in problems[0]
 
 
 def test_a_circle_claim_about_one_wave_is_written_and_checked() -> None:
