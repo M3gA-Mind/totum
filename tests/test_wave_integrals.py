@@ -352,7 +352,9 @@ def test_checker_refuses_a_wrong_integrand_or_a_missing_wave_partner() -> None:
             assert "does not change at the integrand" in _why(data)
         else:
             cosine = next(
-                i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("cos") == _atom(one["by"])
+                i
+                for i, atom in enumerate(statement["atoms"][:n])
+                if atom.get("cos") == _atom(one["by"])
             )
             statement["atoms"][cosine] = {"name": "not the cosine"}
             assert "change of a wave needs the other one" in _why(data)
