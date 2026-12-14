@@ -108,7 +108,7 @@ def each_ion_is_its_molecule_less_the_protons_it_gave_up():
     This holds every drawing against a formula that someone else wrote down.
     """
     return all(
-        formula(drawn + proton * protons) == formula(molecule(atoms))
+        conserved(drawn + proton * protons if protons else drawn, molecule(atoms))
         for drawn, atoms, protons in _PUBCHEM_FORMULAS
     )
 
