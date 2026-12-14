@@ -2948,11 +2948,11 @@ def by_parts(
     if value.below:
         raise ChemError("the boundary term is not a polynomial")
     motion = tuple(sorted((atom, _key(rate.top)) for atom, rate in changing.items()))
-    ends = (
+    end_keys = (
         tuple(sorted((atom, _key(one.top)) for atom, one in from_end.items())),
         tuple(sorted((atom, _key(one.top)) for atom, one in to_end.items())),
     )
-    open_key = (_key(open_of.top), motion, name.number, *ends)
+    open_key = (_key(open_of.top), motion, name.number, *end_keys)
     if open_key not in _opens:
         _opens[open_key] = _named(
             f"open integral of {_text(open_of.top)} by {name.text}",
@@ -2962,7 +2962,7 @@ def by_parts(
     opened = _opens[open_key]
     open_formula = Unknown({((opened.number, 1),): Fraction(1)}, {}, _PLAIN)
     closing_value = value - open_formula
-    key = (_key(product.top), _key(closing_of.top), opened.number, motion, name.number, *ends)
+    key = (_key(product.top), _key(closing_of.top), opened.number, motion, name.number, *end_keys)
     if key not in _integrals:
         _integrals[key] = _named(
             f"integral of {_text(closing_of.top)} by {name.text}",

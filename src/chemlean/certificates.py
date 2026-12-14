@@ -543,8 +543,11 @@ _OPAQUE = frozenset(("unknown", "pi", "whole", "whole_turn", "sin", "cos", "open
 
 
 def _is_opaque(one: Atom) -> bool:
-    """Whether an atom is left as it is. An integral by parts is, as it has its value only once its
-    ends are shown to differ, and that is a fact of a step and not a rewrite."""
+    """Whether an atom is left as it is, and not rewritten as what it is made of.
+
+    An integral by parts is, as its value holds only once its ends are shown to differ. That is a
+    fact that a step adds, and not a rewrite that every formula may use.
+    """
     return one.kind in _OPAQUE or (one.kind == "integral" and one.against is not None)
 
 
@@ -646,7 +649,7 @@ def _wave_partner(atoms: Sequence[Atom], atom: int) -> int | None:
 
 
 def _open_free(atoms: Sequence[Atom], one: Atom) -> set[int]:
-    """The atoms that an open integral, or one that closes it, depends on: all but those it binds."""
+    """The atoms that an integral by parts depends on: all but those that it binds."""
     assert one.by is not None
     bound = {one.by, *one.rates, *(atom for rate in one.rates.values() for atom in _atoms_in(rate))}
     found = _atoms_in(one.of) | _atoms_in(one.antiderivative)
