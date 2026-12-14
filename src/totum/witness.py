@@ -205,10 +205,12 @@ class _Table:
         }
         # The checker rebuilds each wave of the antiderivative at both ends from atoms that are
         # there already. They are written even where they cancel in the value, as at `start == end`.
-        if any(name.trig is not None for name in _names_in(one.antiderivative)):
+        # So it does each e to a power, which may be inside another.
+        with_e = any(name.exp is not None for name in _all_names_in(one.antiderivative))
+        if with_e or any(name.trig is not None for name in _names_in(one.antiderivative)):
             wide = Unknown(one.antiderivative, {}, _PLAIN)
             for ends in (one.at_from, one.at_to):
-                self.polynomial(_replaced(wide, ends).top)
+                self.polynomial(_replaced(wide, ends, with_e).top)
         value = self.polynomial(one.value)
         for wave in _names_in_waves(one.antiderivative, one.of):
             # The rate of a wave needs the other wave of its angle, and it has to come before.

@@ -302,12 +302,15 @@ def _is_wave_integral_end(atoms: Sequence[Atom], end: Polynomial, by: int) -> bo
 def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     """Read a definite integral, and check that it is one by the fundamental theorem.
 
-    The original path accepts polynomials in the parameter and fixed ordinary unknowns. A separate
-    path accepts only polynomials in t, sin(t), cos(t), and fixed ordinary coefficients, with
-    exactly the rate map t' = 1 and zero, fixed ordinary-angle, or direct whole-turn ends. Neither
-    takes a root, inverse, nested integral, or nested wave. The only end values in the certificate
-    are the parameter's. The rate of the antiderivative is checked against the integrand, and the
-    value is recomputed as `F(end) - F(start)`, including semantic endpoint waves (FTC part 2).
+    The original path accepts polynomials in the parameter and fixed ordinary unknowns. It also
+    takes e to a power of these, with exactly the rate map t' = 1: e to a polynomial has a value
+    and a rate at every number, as a polynomial has, so the theorem holds on every interval. A
+    separate path accepts only polynomials in t, sin(t), cos(t), and fixed ordinary coefficients,
+    with exactly the rate map t' = 1 and zero, fixed ordinary-angle, or direct whole-turn ends.
+    Neither takes a root, inverse, nested integral, or nested wave. The only end values in the
+    certificate are the parameter's. The rate of the antiderivative is checked against the
+    integrand, and the value is recomputed as `F(end) - F(start)`, including semantic endpoint
+    waves and e to a power at each end (FTC part 2).
     """
     n = len(atoms)
     _ask(isinstance(data, dict), "an integral is not written as a list of its parts")
@@ -337,6 +340,7 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     if "wave" in data:
         return _read_abs_integral(data, atoms, of, antiderivative, by, rates, at_from, at_to)
     wave_aware = any(atoms[atom].kind in ("sin", "cos") for atom in _atoms_in(antiderivative))
+    with_e = False
     if wave_aware:
         _ask(set(rates) == {by}, "a wave integral has exactly the rate of its parameter")
         for one in (of, antiderivative):
@@ -350,11 +354,27 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
                 "a wave integral end is only 0, one fixed ordinary angle, or whole_turn(k)",
             )
     else:
-        plain = [of, antiderivative, *rates.values(), *at_from.values(), *at_to.values()]
-        for one in plain:
+        for one in rates.values():
             _ask(
                 all(atoms[atom].kind == "unknown" for atom in _atoms_in(one)),
                 "an integral is only of polynomials in unknowns",
+            )
+        for one in (*at_from.values(), *at_to.values()):
+            _ask(
+                all(atoms[atom].kind == "unknown" for atom in _atoms_in(one)),
+                "the ends of an integral are polynomials in unknowns",
+            )
+        made_of = _made_of(atoms, of, antiderivative)
+        _ask(
+            all(atoms[atom].kind in ("unknown", "exp") for atom in made_of),
+            "an integral is only of polynomials in unknowns and in e to a power of these",
+        )
+        with_e = any(atoms[atom].kind == "exp" for atom in made_of)
+        if with_e:
+            # Then a name could change inside a power, so nothing but the parameter may change.
+            _ask(
+                set(rates) == {by},
+                "an integral with e to a power has exactly the rate of its parameter",
             )
         for atom in _atoms_in(antiderivative):
             _ask(
@@ -375,6 +395,10 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     if wave_aware:
         at_end = _put_wave_end(atoms, antiderivative, by, at_to[by])
         at_start = _put_wave_end(atoms, antiderivative, by, at_from[by])
+    elif with_e:
+        # e to a power is made again at each end, from an atom that is in the list before this one.
+        at_end = _at(atoms, antiderivative, by, at_to[by])
+        at_start = _at(atoms, antiderivative, by, at_from[by])
     else:
         at_end = _put_atoms(antiderivative, at_to, keep=True)
         at_start = _put_atoms(antiderivative, at_from, keep=True)
@@ -389,6 +413,18 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         at_from=at_from,
         at_to=at_to,
     )
+
+
+def _made_of(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
+    """Every atom in some formulas, and in what each of those atoms is of, all the way down."""
+    found: set[int] = set()
+    waiting = [atom for one in formulas for atom in _atoms_in(one)]
+    while waiting:
+        atom = waiting.pop()
+        if atom not in found:
+            found.add(atom)
+            waiting += _atoms_in(atoms[atom].of)
+    return found
 
 
 # --- Integrals of a wave that is split where it changes sign. ---

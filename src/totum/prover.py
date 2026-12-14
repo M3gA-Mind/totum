@@ -3524,6 +3524,25 @@ def _is_plain(formula: Unknown) -> bool:
     return all(_is_unknown(name) and not name.whole for name in _all_names_in(formula.top))
 
 
+def _is_entire(formula: Unknown) -> bool:
+    """Whether it is a polynomial in unknowns and in e to a power of these, all the way down.
+
+    Such a formula has a value and a rate at every number, as a polynomial has. So an integral of
+    one needs no proof that it is continuous between its ends.
+    """
+    if formula.below:
+        return False
+    return all(
+        (_is_unknown(name) and not name.whole) or name.exp is not None
+        for name in _all_names_in(formula.top)
+    )
+
+
+def _has_e(formula: Unknown) -> bool:
+    """Whether e to a power is anywhere in a formula, also inside another."""
+    return any(name.exp is not None for name in _all_names_in(formula.top))
+
+
 def _is_rate_one(rate: Unknown) -> bool:
     """Whether a formula is exactly the number 1, with no unit."""
     return not rate.below and rate.top == {ONE: Fraction(1)} and rate.dimension == _PLAIN
@@ -3627,11 +3646,12 @@ def integral(
                 "a wave integral antiderivative has to be a polynomial in unknowns and "
                 "sin(t), cos(t) of its parameter t"
             )
-    elif not _is_plain(formula):
+    elif not _is_entire(formula):
         raise ChemError(
-            "the antiderivative has to be a polynomial in unknowns, with no root, fraction, "
-            "or integral"
+            "the antiderivative has to be a polynomial in unknowns and in e to a power, with "
+            "no root, fraction, log, or integral"
         )
+    with_e = not wave_aware and _has_e(formula)
     if not wave_aware and (not _is_plain(first) or not _is_plain(last)):
         raise ChemError("the start and end of an integral have to be polynomials in unknowns")
     changing = _rates(rates)
@@ -3645,6 +3665,11 @@ def integral(
         raise ChemError(f"the parameter {name.text} has to change at the rate 1")
     if wave_aware and set(changing) != {name.number}:
         raise ChemError("a wave integral has exactly one rate: its parameter changes at the rate 1")
+    if with_e and set(changing) != {name.number}:
+        raise ChemError(
+            "an integral with e to a power has exactly one rate: its parameter changes at the "
+            "rate 1"
+        )
     for rate in changing.values():
         if not _is_plain(rate):
             raise ChemError("a rate in an integral has to be a polynomial in unknowns")
@@ -3683,13 +3708,14 @@ def integral(
     if wave_aware:
         if not _is_wave_polynomial(integrand, name):
             raise ChemError("the wave integrand is not a polynomial in t, sin(t), and cos(t)")
-    elif not _is_plain(integrand):
-        raise ChemError("the integrand is not a polynomial in unknowns")
-    value = _replaced(formula, to_end) - _replaced(formula, from_end)
+    elif not _is_entire(integrand):
+        raise ChemError("the integrand is not a polynomial in unknowns and in e to a power")
+    # e to a power is made again at each end, as the second checker makes it.
+    value = _replaced(formula, to_end, with_e) - _replaced(formula, from_end, with_e)
     if wave_aware:
         if value.below:
             raise ChemError("the value of a wave integral is not a polynomial")
-    elif not _is_plain(value):
+    elif not _is_entire(value):
         raise ChemError("the value of the integral is not a polynomial in unknowns")
     key = (
         _key(formula.top),
