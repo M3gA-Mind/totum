@@ -847,6 +847,38 @@ class Run:
         self.facts.append((kind, formula))
 
 
+def _put_wave_end(
+    atoms: Sequence[Atom], antiderivative: Polynomial, by: int, end: Polynomial
+) -> Polynomial:
+    """Evaluate a wave antiderivative at one end, rebuilding every wave at that angle.
+
+    No endpoint value is read from the certificate. At a symbolic angle, the exact wave atom must
+    already be present with the same kind and angle; this local rule never invents a new atom.
+    """
+    replacements = {by: end}
+    for atom in _atoms_in(antiderivative):
+        one = atoms[atom]
+        if one.kind not in ("sin", "cos"):
+            continue
+        angle = _put_atoms(one.of, {by: end}, keep=True)
+        exact = _exact_angle_wave(atoms, one.kind, angle)
+        if exact is not None:
+            replacements[atom] = _number(exact)
+            continue
+        found = next(
+            (
+                n
+                for n, other in enumerate(atoms)
+                if other.kind == one.kind and other.of == angle
+            ),
+            None,
+        )
+        _ask(found is not None, "a symbolic end of a wave integral has no genuine wave atom")
+        assert found is not None
+        replacements[atom] = _atom(found)
+    return _put_atoms(antiderivative, replacements, keep=True)
+
+
 def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> Polynomial:
     """A polynomial with other polynomials for some atoms. With `keep`, the others stay."""
     total: Polynomial = {}
