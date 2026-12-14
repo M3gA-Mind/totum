@@ -90,6 +90,7 @@ class Clusters:
         # Start with no moves at all, and solve until each equation is off by at
         # most `close`.
         o, v = self.full, self.empty
+        self._three = None
         self.singles = _Table((v, o), [0] * (v * o))
         self.doubles = _Table((v, o, v, o), [0] * (v * o) ** 2)
         self._solve(rounds, round((close or exact("1e-7")) * _ONE))
@@ -121,34 +122,23 @@ class Clusters:
         i also where it went.
         """
         n, full = self._single.sizes[0], self.full
+        old, new = range(full), range(full, n)
         out = _sums("ai -> ia", self.singles)
 
-        def turned(table, rest):
-            """Change the first index of a table as "a", and put it last."""
-            width = len(table.entries) // n
-            rows = _Table((n, width), table.entries)
-            if rest == "new":
-                some = _sums("ai, ix -> ax", self.singles, rows.part(slice(full), slice(None)))
-                entries = rows.entries[: full * width] + list(
-                    map(int.__sub__, rows.entries[full * width :], some.entries, strict=True)
-                )
-            else:
-                some = _sums("ia, ax -> ix", out, rows.part(slice(full, None), slice(None)))
-                entries = (
-                    list(map(int.__add__, rows.entries[: full * width], some.entries, strict=True))
-                    + rows.entries[full * width :]
-                )
-            rows = _sums("px -> xp", _Table((n, width), entries))
-            return _Table(table.sizes, rows.entries)
+        def dressed(table):
+            """Dress each index in turn: the first as "a", the next as "i", and so on."""
+            entries, count = list(table.entries), len(table.sizes)
+            for place in range(count):
+                before, after = n**place, n ** (count - place - 1)
+                if place % 2:
+                    _carried(entries, (before, n, after), new, old, out, int.__add__)
+                else:
+                    _carried(entries, (before, n, after), old, new, self.singles, int.__sub__)
+            return _Table(table.sizes, entries)
 
         # Dress each index of each table once: the two of `single`, and the four
         # of `push`.
-        single, push = self._single, self._push
-        for step in ("new", "old"):
-            single = turned(single, step)
-        for step in ("new", "old", "new", "old"):
-            push = turned(push, step)
-        return single, push
+        return dressed(self._single), dressed(self._push)
 
     def _wrong(self):
         """By how much each equation is off, for one electron that moves and for two."""
@@ -280,8 +270,14 @@ class Clusters:
         """About what three electrons gain by dodging each other at once. Not a bound.
 
         This is the correction known as (T), in the form of Rendell, Lee, and Komornicki, Chem.
-        Phys. Lett. 178, 462 (1991).
+        Phys. Lett. 178, 462 (1991). It is worked out once, as the amounts do not change.
         """
+        if self._three is None:
+            self._three = self._at_once()
+        return self._three
+
+    def _at_once(self):
+        """What `triples` gives, worked out."""
         # The energy of each orbital, and a slice for each full orbital to hold
         # it fixed.
         o, v = range(self.full), self.empty
@@ -348,6 +344,43 @@ class Clusters:
             # two are alike.
             total += share * (1 if i == k else 6 if i < j < k else 3)
         return exact(total) / (9 * _ONE)
+
+
+def _carried(entries, sizes, source, target, amounts, work):
+    """Change the rows `target` of one index of a table by `amounts` times its rows `source`.
+
+    `entries` change in place. `sizes` says how many places there are before the index, along it,
+    and after it. `amounts` has a row for each target and a column for each source, and `work`
+    puts what is moved together with what was there. Each moved entry is one sum, rounded to the
+    nearest step by `sums`, so it is the same however the places around the index are grouped.
+    Nothing is put in another order but the rows that move.
+    """
+    # With no amounts, as at the start, nothing moves: each sum is zero.
+    if not any(amounts.entries):
+        return
+    before, _, after = sizes
+    step = len(entries) // before
+
+    # Long runs: for each place before the index, its rows lie one after another.
+    if before <= after:
+        for p in range(0, len(entries), step):
+            rows = entries[p + source.start * after : p + source.stop * after]
+            moved = _sums("ts, sy -> ty", amounts, _Table((len(source), after), rows))
+            low, high = p + target.start * after, p + target.stop * after
+            entries[low:high] = map(work, entries[low:high], moved.entries, strict=True)
+        return
+
+    # Short runs: each place of the index and each place after it, across all places before it.
+    rows = []
+    for s in source:
+        for y in range(after):
+            rows += entries[s * after + y :: step]
+    moved = _sums("ts, syp -> typ", amounts, _Table((len(source), after, before), rows)).entries
+    for k, t in enumerate(target):
+        for y in range(after):
+            start = (k * after + y) * before
+            spots = slice(t * after + y, None, step)
+            entries[spots] = map(work, entries[spots], moved[start : start + before], strict=True)
 
 
 def _triples(places):
