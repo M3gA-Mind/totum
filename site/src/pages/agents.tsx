@@ -18,9 +18,9 @@ export default function Agents({ path }: { path: string }) {
     <Docs path={path} title="Use it with an agent">
       <div className="prose">
         <p>
-          An agent can state science fluently and still be wrong. Totum gives
-          it something that says no. The language is small enough to learn from
-          one page, and the checker says what to fix and where.
+          An agent can state science fluently and still be wrong. Totum gives it
+          something that says no. The language is small enough to learn from one
+          page, and the checker says what to fix and where.
         </p>
         <p>
           Give your agent this prompt, followed by the science you want checked:

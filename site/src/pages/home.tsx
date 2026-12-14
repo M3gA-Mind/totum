@@ -85,8 +85,8 @@ export default function Home() {
           A programming language to understand our world
         </h1>
         <p className="mt-5 max-w-[34rem] text-lg leading-relaxed">
-          Write down chemistry, physics, or quantum mechanics, and Totum
-          checks whether it holds.
+          Write down chemistry, physics, or quantum mechanics, and Totum checks
+          whether it holds.
         </p>
         <div className="mt-6">
           <Install />
