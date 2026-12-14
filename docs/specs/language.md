@@ -195,7 +195,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `agrees(x, y, within=z)` | the same, if their errors together are at most `z` |
 | `with digits(n):` | keeps `n` digits of inexact numbers, from 48 to 3000, instead of 48 |
 | `sqrt(x)` | square root; also of a quantity whose unit is a square |
-| `exp(x)`, `log(x)` | e to a power, and the natural logarithm |
+| `exp(x)`, `log(x)` | e to a power, and the natural logarithm. Of an unknown, `exp(x)` has any `x` without a unit, and `log(x)` is made only where `x > 0` is shown: [exp and log of an unknown](exp-log.md) |
 | `sin(x)`, `cos(x)`, `pi` | waves, with angles in radians |
 | `@main` | marks the function that the program starts from |
 | `@law` | states a rule of nature; call it with a concrete case to test it |
@@ -489,6 +489,7 @@ time, unless they kept only a number from it outside the claim.
 - A world knows no events, such as a collision, other than what its rules do at each tick.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
   or a 101st plus a 103rd. They would be too slow.
+- `log` of an unknown is refused where `x > 0` is not shown, and an `exp` or `log` of an unknown cannot be put in for another name, used by another theorem, or followed by `reaches`.
 - An `integral` is only for polynomials, its antiderivative uses only the parameter and names fixed along it, and it cannot be put in for another name.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
   diborane, or handedness other than at an atom with four neighbours or three and a lone pair.

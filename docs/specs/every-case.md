@@ -67,7 +67,7 @@ take. It finds what follows in this way, which is not all that is true.
   [ADR 31](../adr/0031-bigger-term-by-term.md) says why, and where it stops.
 - **Products of given facts.** If all else fails, up to four given facts are multiplied, and each product is one
   more fact. Given `x >= y`, `(x - y)**3 >= 0`; given `a >= b`, `c >= d`, `e >= f`, `(a - b) * (c - d) * (e - f) >= 0`.
-  Five are not tried. `exp` and `log` of an unknown are not in the language.
+  Five are not tried. `exp` and `log` of an unknown have [facts of their own](exp-log.md), and are names here.
 - **A case first.** Before a long search, 400 cases are tried, and a claim that fails in one is refused with
   it. If none drawn at random fits, some are read from what is given: a number between the two ends that it
   leaves a name, and a name worked out from what it is equal to. So `P2 * V2 == n * R * T` can be given beside
