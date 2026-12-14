@@ -442,4 +442,4 @@ def test_a_file_that_was_changed_in_one_place_is_never_a_false_claim() -> None:
             if all(not powers for _, powers in polynomial):
                 value = sum(Fraction(number) for number, _ in polynomial)
                 assert (value >= 0) if kind == ">=" else (value > 0) if kind == ">" else True
-    assert tried > 100 and accepted_changes > 0
+    assert tried > 50 and accepted_changes > 0

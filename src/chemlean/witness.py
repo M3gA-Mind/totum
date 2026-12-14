@@ -709,7 +709,9 @@ class _Inside(_Writer):
             return self.claims[id(claim)]
         if any(claim is one for one in self.proof_of.outside):
             if _mentions(claim.of, {self.runner}):
-                raise NotWritten(f"'{claim}' is about what runs, so it cannot be taken from outside")
+                raise NotWritten(
+                    f"'{claim}' is about what runs, so it cannot be taken from outside"
+                )
             fact = self.outer.claim(claim, self.proof_of.given)
             found = self.add("import", fact)
             self.claims[id(claim)] = found

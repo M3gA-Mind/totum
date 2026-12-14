@@ -134,7 +134,9 @@ class Increasing(Claim):
                         raise _not_shown(hint)
                     _now.given.append(hint.once_shown(shown))
                 else:
-                    raise ChemError("an interval takes claims and formulas in `using`, not theorems")
+                    raise ChemError(
+                        "an interval takes claims and formulas in `using`, not theorems"
+                    )
             inner = rate.proof(helpers)
             if inner is None:
                 from chemlean.monotone import term_by_term
@@ -247,11 +249,15 @@ def mean_value(
     claims: list[Claim] = []
     if lower is not None:
         claims.append(
-            Increasing(poly - _bound(lower, runner, "lower bound") * runner, runner, first, last, using)
+            Increasing(
+                poly - _bound(lower, runner, "lower bound") * runner, runner, first, last, using
+            )
         )
     if upper is not None:
         claims.append(
-            Increasing(_bound(upper, runner, "upper bound") * runner - poly, runner, first, last, using)
+            Increasing(
+                _bound(upper, runner, "upper bound") * runner - poly, runner, first, last, using
+            )
         )
     return claims
 
