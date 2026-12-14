@@ -2963,8 +2963,7 @@ def abs_wave_integral(
     - **Both ends a half number of pi** (`0`, `pi_angle`, `2 * pi_angle`, `whole_turn(1)`, ...), at
       most sixteen turns apart and in order. The zeros of the wave are the multiples of pi for the
       sine and of pi/2 + pi n for the cosine, and the sign is fixed between them. The value is the
-      sum
-      over each quarter turn of the sign times the gain of F, with the sine and cosine of each
+      sum over each quarter turn of the sign times the gain of F, with the sine and cosine of each
       multiple of pi/2 known exactly.
     - **Any ends allowed for the wave integral** (zero, one fixed ordinary angle, `whole_turn(k)`),
       where F is zero where the wave is, as `sin(t)**2 / 2` is for the sine. Then `|wave| * R`, for
