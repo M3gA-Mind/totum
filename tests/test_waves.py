@@ -418,7 +418,10 @@ def test_the_checker_keeps_different_angle_bottoms_apart() -> None:
             {"sin": [["1", [[0, 1], [4, 1]]]]},
         ]
     )
-    difference = {((5, 1),): Fraction(1), ((6, 1),): Fraction(-1)}
+    difference: certificates.Polynomial = {
+        ((5, 1),): Fraction(1),
+        ((6, 1),): Fraction(-1),
+    }
     assert certificates._settle_waves(atoms, difference) == difference
     assert not certificates._vanishes(atoms, difference)
 
