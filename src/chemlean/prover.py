@@ -577,7 +577,7 @@ class _Integral:
     """For an integral of `factor * |wave|`: "sin" or "cos". Empty for an ordinary integral."""
     factor: Polynomial | None = None
     opaque: bool = False
-    """For a window with no antiderivative: it has no value here, and only the window rule meets it."""
+    """For a window with no antiderivative: it has no value, and only the window rule meets it."""
 
 
 def _named(
@@ -2787,7 +2787,7 @@ def _refuse_moving_window(name: _Name, rates: Mapping[int, Unknown]) -> None:
         rate = rates.get(end.number)
         if rate is not None and (rate.top or rate.below):
             raise ChemError(
-                f"{name.text} is a window with no value of its own, so it cannot move with {end.text}"
+                f"{name.text} is a window with no value, so it cannot move with {end.text}"
             )
 
 
@@ -2854,8 +2854,8 @@ def _quarter_sign(kind: str, quarter: int) -> int:
 def _vanishing_part(top: Polynomial, sine: int, cosine: int, kind: str) -> Polynomial | None:
     """R with F = W * R, for a polynomial F in sin and cos that is zero where W is, or None.
 
-    A polynomial in the circle has a sine of power at most 1. For W = sin, F = F0(c) + s F1(c) is zero
-    where s is exactly if F0 has the factor 1 - c^2, which is s^2. For W = cos, F is zero where c is
+    A polynomial in the circle has a sine of power at most 1. For W = sin, F = F0(c) + s F1(c) is
+    zero where s is exactly if F0 has the factor 1 - c^2, which is s^2. For W = cos, F is zero where c is
     exactly if every term has a cosine.
     """
     if kind == "cos":
@@ -2928,7 +2928,7 @@ def _closed_value(
     part = _vanishing_part(antiderivative.top, sine_name.number, cosine_name.number, kind)
     if part is None:
         raise ChemError(
-            f"the integral from {first} to {last} is not at fixed pi ends, so its antiderivative has "
+            f"the integral from {first} to {last} is not at pi ends, so its antiderivative has "
             f"to be zero where the {kind} is, as {kind}(t) * R does. This one is not."
         )
     rest = Unknown(part, {}, _PLAIN)
@@ -2957,12 +2957,13 @@ def abs_wave_integral(
 
     `wave` is `sin(t)` or `cos(t)` of the parameter `by`, which changes at the rate 1. `factor` is a
     polynomial in `sin(t)`, `cos(t)`, and fixed ordinary unknowns. With an `antiderivative` F, the
-    program shows that F changes at `factor * wave`, which is what the integrand is where the wave is
-    not below zero. The value is then worked out, and the checker works it out again:
+    program shows that F changes at `factor * wave`, which is the integrand where the wave is not
+    below zero. The value is then worked out, and the checker works it out again:
 
     - **Both ends a half number of pi** (`0`, `pi_angle`, `2 * pi_angle`, `whole_turn(1)`, ...), at
       most sixteen turns apart and in order. The zeros of the wave are the multiples of pi for the
-      sine and of pi/2 + pi n for the cosine, and the sign is fixed between them. The value is the sum
+      sine and of pi/2 + pi n for the cosine, and the sign is fixed between them. The value is the
+      sum
       over each quarter turn of the sign times the gain of F, with the sine and cosine of each
       multiple of pi/2 known exactly.
     - **Any ends allowed for the wave integral** (zero, one fixed ordinary angle, `whole_turn(k)`),
@@ -3005,7 +3006,7 @@ def abs_wave_integral(
             _is_wave_end(value, name) or _pi_units(value) is not None
         ):
             raise ChemError(
-                f"the {word} of this integral has to be 0, one fixed ordinary angle, whole_turn(k), "
+                f"the {word} of this integral has to be 0, one fixed angle, whole_turn(k), "
                 "or a half number of pi"
             )
     formula = None if antiderivative is None else _formula(antiderivative)
