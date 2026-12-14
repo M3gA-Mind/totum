@@ -128,6 +128,11 @@ export function colour(
   )
 }
 
+/** How many spaces a line starts with, which its wrapped parts are indented past. */
+export function indentOf(line: string): number {
+  return /^ */.exec(line)![0].length
+}
+
 /** The stretches of a whole program, each with its class, and the text between them unclassed. */
 export function stretches(source: string): [string, string | undefined][] {
   const parts: [string, string | undefined][] = []
