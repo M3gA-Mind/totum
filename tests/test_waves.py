@@ -30,6 +30,7 @@ from chemlean.prover import (
     Proof,
     Shown,
     Unknown,
+    _one_over,
     _refuse_wave_placement,
     _wave_angles_in,
 )
