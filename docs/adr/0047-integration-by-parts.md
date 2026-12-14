@@ -76,3 +76,15 @@ Tests break each part: the missing and wrong apartness fact, a degenerate interv
 or ends for the two integrals, a wrong antiderivative, rates that are not one free unknown, a rate in the
 antiderivative, an end that changes, other angles of a wave, a motion that moves what an integral depends
 on, and putting an integral in for another formula.
+
+## Review fix: a moving end moves the integral
+
+`_unknowns` in the checker followed an open integral only through its integrand, so a given about
+`A` (the open integral of `edot`, with `e` from a moving `x` to 0) looked fixed while `x` grew, and a
+forged `lasts` certificate was accepted. It now follows the integrand, the antiderivative, the ends
+and the names that drive a rate, for the open and the closing integral alike. The prover already did
+this in `_all_names_in`, and its example search refuses open atoms. A regression test builds the
+forged certificate and must see it refused. Nothing was cut from the feature.
+
+Known and not fixed (not unsound): the prover accepts an end `whole_turn(k)` that the checker refuses
+when only the closing integral has a wave; such a theorem is shown but not certified.
