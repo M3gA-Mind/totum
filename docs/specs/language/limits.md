@@ -1,40 +1,127 @@
 ---
-description: What the language does not do, and where each word stops.
+description: What the language does not do, in groups by topic, with a link from each limit to the page that explains it.
 ---
 
 # Limits
 
-## Limits
+Every tool stops somewhere. This page lists where Totum stops, so that you can tell a claim it cannot make from a
+claim it got wrong. Read it before you build on a word you have not used yet, or when a program is refused and you
+want to know whether that is a mistake or a limit.
+
+This page is part of [the language reference](../language.md). Most limits are also on the page of the word they
+belong to, and each group below links there.
+
+A limit is a refusal with a message, and not a quiet guess. Here are three of them, as a program meets them:
+
+```python totum
+def refused(make):
+    try:
+        make()
+    except ChemError as error:
+        print(error)
+
+
+@main
+def three_refusals():
+    """Print what Totum says when it is asked for more than it can give."""
+    # Two reactions in one: the coefficients have no smallest answer.
+    refused(lambda: balance(hydrogen + oxygen >> hydrogen_peroxide + water))
+    # A SMILES line is one substance, so a line with two is refused.
+    refused(lambda: read_smiles("CC.O"))
+    # An exact amplitude of a 1009th of a turn would take too long to write down.
+    refused(lambda: turn(1 / 1009))
+```
+
+It prints:
+
+```text
+the coefficients are not unique: this combines independent reactions
+cannot read the SMILES 'CC.O': it holds several substances; read each part between dots on its own
+an exact amplitude cannot hold 1009 steps around the circle, as it would be too slow; use phase(angle), which has a bound on its error
+```
+
+## Laws and models
+
+A law in the library is a statement of what people have found. Totum checks what follows from it.
+
+- Totum takes laws as given. Testing a case against a law does not show that nature obeys it, and several laws are
+  approximations, as their docstrings say. Each law has its range in [laws](laws.md#laws-and-the-library) and in
+  [shortcuts and ranges](../ranges.md).
+- The raw physics behind a [reduction](laws.md#reductions) is itself a model, such as molecules as hard balls. It
+  may cut time or space into steps, and its bounds then do not cover the size of the steps.
+- A file of proofs says what follows from a law, and not that nature obeys it. See
+  [the second checker](../certificates.md#limits).
+
+## Searches and worlds
+
+These words look for something, or follow things in time. They give data, and a result of "nothing found" is not a
+proof.
 
 - `kept`, `rising`, and `reasons` give data, not proofs. An empty list does not show that nothing is kept
-  or rises, and `rising` looks at only some sums; see [discovery](../discovery.md).
-- Totum takes laws as given. Testing a case against a law does not show that nature
-  obeys it, and several laws are approximations, as their docstrings say.
-- The raw physics behind a reduction is itself a model, such as molecules as hard balls. It may cut
-  time or space into steps, and its bounds then do not cover the size of the steps.
-- `simulate` fires the first reaction in the list whose reactants are all present.
-  It has no rates, temperatures, or equilibria.
-- A world knows no events, such as a collision, other than what its rules do at each tick.
-- `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
-  or a 101st plus a 103rd. They would be too slow.
-- `increases`, `mean_value`, and `taylor_bound` are for polynomials, waves, roots, quotients, `exp`, and `log`, where the proof shows that each denominator, each root, and each log has a value between the ends. They give an inequality and no point `c`, and no strict form. A root is refused at a point where it is zero. `show` does not look for the formula whose rate gives a claim: you write it.
-- An `integral` is for polynomials and e to a power of them, with a separate path only for polynomials in `t`, `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and whole-turn ends. With a log, a division, or a root, an integral has its value only between ends in a known order, where each of them has a value, and it does not move in a motion. Waves do not mix with any of these, no end is at infinity, there is no generic substitution, and an integral cannot be put in for another name. `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic end a value only for an antiderivative that is zero where the wave is. `by_parts` is the only rule that lets an unknown change along an integral, and it leaves one of its two integrals open.
-- `exact_log(2)` has no digits, so it is not compared with a decimal, and bounds on it are shown by hand. A
-  time cannot be given as equal to it: see [the log of a number](../exp-log/exact-log.md).
+  or rises, and `rising` looks at only some sums. See [finding what lasts](../discovery.md).
+- `simulate` fires the first reaction in the list whose reactants are all present. It has no rates,
+  temperatures, or equilibria.
+- A world knows no events, such as a collision, other than what its rules do at each tick. See
+  [worlds](../worlds.md).
+
+## Numbers and amplitudes
+
+- `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn, or a 101st plus
+  a 103rd. They would be too slow. Use `phase(angle)`, which has a bound on its error. See
+  [exact amplitudes](numbers.md#exact-amplitudes).
+- `exact_log(2)` has no digits, so it is not compared with a decimal, and bounds on it are shown by hand. A time
+  cannot be given as equal to it. See [the log of a number](../exp-log/exact-log.md).
+
+## Proofs for every case
+
+These limits are about what the prover can show for numbers that nobody has chosen. The prover also refuses a
+claim that it cannot show, with a case if it finds one.
+
+- `increases`, `mean_value`, and `taylor_bound` are for polynomials, waves, roots, quotients, `exp`, and `log`,
+  where the proof shows that each denominator, each root, and each log has a value between the ends. They give an
+  inequality and no point `c`, and no strict form. A root is refused at a point where it is zero. `show` does not
+  look for the formula whose rate gives a claim: you write it. See [intervals](../intervals.md).
 - A power of an unknown that is not a whole number or a half is `exp` of a `log`, so its base has to be shown above
-  zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint: see [a power that is not a whole number](../exp-log/powers.md).
-- `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no
-  index range with a symbolic length, and no change of a least; it cannot be put in for another name.
-- A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
-  diborane, or handedness other than at an atom with four neighbours or three and a lone pair.
+  zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint. See
+  [a power that is not a whole number](../exp-log/powers.md).
+- `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no index
+  range with a symbolic length, and no change of a least, and it cannot be put in for another name. See
+  [least and greatest](../finite-sets.md).
+
+## Integrals
+
+An `integral` is for a narrow set of formulas, and the page on integrals gives the exact edge. The short version:
+
+- An `integral` is for polynomials and e to a power of them, with a separate path only for polynomials in `t`,
+  `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and
+  whole-turn ends.
+- With a log, a division, or a root, an integral has its value only between ends in a known order, where each of
+  them has a value, and it does not move in a motion.
+- Waves do not mix with any of these, no end is at infinity, there is no generic substitution, and an integral
+  cannot be put in for another name. See [definite integrals](../integrals.md#what-it-does-not-do).
+- `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic
+  end a value only for an antiderivative that is zero where the wave is. See
+  [the size of a wave](../integrals/waves.md#what-it-does-not-do).
+- `by_parts` is the only rule that lets an unknown change along an integral, and it leaves one of its two
+  integrals open. See [integration by parts](../integrals/by-parts.md#what-it-does-not-do).
+
+## Chemistry and drawings
+
+- A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in diborane, or
+  handedness other than at an atom with four neighbours or three and a lone pair. See [bonds](chemistry.md#bonds).
 - Two molecules that differ only in where their double bonds are count as one.
-- InChI gives an amino acid and its form with a charge at each end the same text, so
-  `read_inchi` gives the one with the fewest charges.
-- Masses use the abridged IUPAC standard atomic weights and neglect the mass of
-  electrons that ions gain or lose.
+- InChI gives an amino acid and its form with a charge at each end the same text, so `read_inchi` gives the one
+  with the fewest charges.
+- Masses use the abridged IUPAC standard atomic weights and neglect the mass of electrons that ions gain or lose.
 - `balance` fails if the coefficients are not unique up to scale.
-- A program is checked by `totum`, which gives it Totum's names. `python file.totum.py` does not, unless
-  the program starts with `from totum import *`. Ruff and editors cannot see the given names either, so
-  a misspelt one is found when the checker runs the program.
-- A sequence is letters, not atoms. `read_genotypes` reads only the raw files of 23andMe and AncestryDNA,
-  and does not move positions from one reference genome to another.
+
+## Sequences and genomes
+
+- A sequence is letters, not atoms. `read_genotypes` reads only the raw files of 23andMe and AncestryDNA, and does
+  not move positions from one reference genome to another. See [sequences and genomes](../sequences.md).
+
+## The checker and Python
+
+- A program is checked by `totum`, which gives it Totum's names. `python file.totum.py` does not, unless the
+  program starts with `from totum import *`. Ruff and editors cannot see the given names either, so a misspelt one
+  is found when the checker runs the program. See [the command](../command.md).

@@ -107,6 +107,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | --- | --- | --- | --- | --- | --- |
 | `isotopes` | nuclei, as protons, neutrons, and atomic mass | mass number; average atomic weight from abundance | always | `nuclides` | defined |
 | `binding` | the energy that holds a nucleus together | mass defect; the semi-empirical mass formula; energy of fission and fusion | the formula suits nuclei of 40 nucleons and more, to 2% | `isotopes` | defined |
+| `nuclear_force` | a neutron and a proton in a flat well, with the reach of the pion | the pion's reach, hbar / (m c); a well that binds the deuteron, and one that leaves two nucleons of opposite spin unbound; scattering length, effective range, and the binding energy they imply | slow nucleons in an s-wave; the range 2.1 fm and the depths were fitted, so the effective ranges are checks that are off by 2% and 15% | `schrodinger`, `scattering` | defined |
 | `nuclear_matter` | protons and neutrons with the same density everywhere, from soft to stiff | energy and pressure from five numbers measured on nuclei; neutrons alone never hold together; the share of protons; sound is slower than light | slow nucleons; measured near the density of nuclei, and a guess far above it | `binding`, `identical_particles` | defined |
 | `fission` | heavy nuclei that a neutron splits | the parts, and the energy at once and later; how many neutrons come out, and when; how likely nuclei of a reactor are to catch, split, or bounce one; the chance that a chain dies out | slow neutrons for the chances to hit; a few common ways to split | `binding` | defined |
 | `nuclides` | all 3340 known kinds of nuclei, with mass, half-life, spin, and decays | spins of paired nuclei; which elements have a stable form | as measured up to 2020 | - | defined |
@@ -136,7 +137,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `matter` | moles, molar mass, and particles | definite proportions | the isotope mix is the usual one | `isotopes` | defined |
 | `conservation` | reactions | conservation of atoms, charge, and mass | chemical reactions; nuclear ones change atoms | `interactions` | defined |
 | `molecules` | atoms joined by bonds, with lone pairs | valence and the octet rule; shape from electron pairs; energy from bonds | main-group elements; energies from 67 average bonds, whose totals are up to 17% off in the 28 small molecules compared | `shells`, `isotopes`, `molecular_orbitals` | defined |
-| `gaussian_orbitals` | functions on several nuclei, and clouds of charge | every integral for s, p, d, and f functions, with one bound on the error | s, p, d, and f functions | `variation` | defined |
+| `gaussian_orbitals` | functions on several nuclei, and clouds of charge | every integral for s, p, d, and f functions, with one bound on the error; blocks of pushes that Schwarz puts under a chosen size can be left out, and the bound on any sum counts them one by one | s, p, d, and f functions; leaving out pushes pays more the larger and the more spread the molecule is (naphthalene took 31 seconds instead of 56, with 1e-8 hartrees, and benzene 6 instead of 7), and the bound of a coupled-clusters energy grows far more than that of orbitals alone | `variation` | defined |
 | `molecular_orbitals` | molecules of H, He, Li, C, N, and O, as nuclei in places and electrons in shared orbitals | energy, shape, charges, dipole, and magnetism from nothing but the nuclei and electrons | electrons dodge each other only on average, so shapes are good and bonds too weak; nuclei stand still | `many_electrons`, `electron_correlation` | defined |
 | `electron_correlation` | electrons of a molecule in a mixture of thousands of arrangements | the energy from above, and an estimate of what is left out; most of the bond energy of nitrogen and water; molecules that come apart into atoms; singlet oxygen | small molecules of H, C, N, and O with the inner electrons in pairs; bonds still come out up to 15% too weak | `covalent_bonds` | defined |
 | `coupled_clusters` | pairs of electrons that dodge each other, several at once | energies of larger molecules such as benzene, with three electrons at once added approximately; far molecules add up | all electrons in pairs, and one arrangement is a fair start, so not for molecules pulled apart; the energy is not a bound | `electron_correlation` | defined |
@@ -206,6 +207,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `blast_waves` | a ball of hot gas that grows into still air | the radius grows as time to the power 2/5; the energy from radius and time; the flow inside, checked against the equations of a moving gas | far more air swept up than the bomb or star weighed, far more pressure than outside, and no light lost | `mechanics` | defined |
 | `moving_gas` | an explosion as shells of gas that push each other | the second law of Newton for each shell, and heat from work; a front that forms by itself | round explosions; no light lost; an error from the width of the shells | `mechanics` | defined |
 | `diffusion` | small grains in a liquid, kicked by its molecules | the spread from temperature and friction (Einstein); the diffusion equation; blind steps | times far longer than a grain remembers a push; grains on their own | `statistical_mechanics` | defined |
+| `polymers` | long chains of units, as walks of bonds; rubber as a net of such chains; chains that grow by joining | the size N b^2 of a freely-jointed chain, held against every lattice walk; the freely-rotating chain, and the measured ratio of polyethylene; self-avoiding walks counted on a sheet, and Flory's exponent 3/(d+2); the pull of a stretched chain (entropy), G = n k T, and a stress of a stretched rubber; Carothers' length 1/(1 - p) and Flory's most probable lengths | one kind of chain: no branches, rings, or two kinds of unit; the pull of a chain checked on a line, to a quarter of its length; Flory's exponent is exact in 1, 2, and 4 dimensions and 2% high in 3; rubber under a stretch that leaves its strands slack, with no entanglements (natural rubber is 6.7% stiffer than the count of joins gives); Carothers for units with two ends and no rings | `statistical_mechanics` | defined |
 | `flowing_fluid` | a flat sheet of fluid in square cells, in a world with a clock, with walls or without | none of its own: each cell follows Navier and Stokes; whirls that fade, flow between plates, and a box under a sliding lid come out | slower than sound, the same at every depth, so without real turbulence; no whirl smaller than a few cells | `viscous_flow` | defined |
 | `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag, and how air slips past tiny drops | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
 | `heat_flow` | slabs, rods, and layers with a temperature; warm bodies; a fluid layer | Fourier; the heat equation; layers in a row; Newton cooling; linear expansion; Wiedemann-Franz (a check); Kirchhoff; Rayleigh onset 1708 | the slab is thick, the body is within a sixtieth of its surroundings' temperature, the change is under 30 K, the layer is wide and between rigid plates | `thermodynamics` | defined |
@@ -247,6 +249,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `invented_forces` | two bodies under pushes that nature does not have | how growth and turning change, whatever the force; a push that is the same in a mirror gives no rhythm; how a beat grows; one push that tells left from right is enough for three rhythms | pushes that grow with the distance, in a plane; not forces of nature | `moving_bodies` | defined |
 | `least_action` | any system with places and speeds | the rule of Euler and Lagrange; conservation from symmetry | no friction | `relativity` | defined |
 | `oscillations` | springs and pendulums | simple harmonic motion; the period of a pendulum | small swings | `mechanics` | defined |
+| `rubbing` | blocks on surfaces, and masses on springs with drag, with or without a push | Coulomb friction, static and kinetic; the angle where a block slides; damped swings, their three kinds and Q; the steady swing under a push, resonance, its lag, and its width | static: only without sliding; kinetic: only sliding; the peak: damping under sqrt(2 m k); steady swing by steps: Q from 1/2 to 10, pushes from half to twice the natural frequency | `oscillations` | defined |
 | `orbits` | two bodies bound by gravity | Kepler's laws; escape speed; the turning of an ellipse | weak gravity | `curved_spacetime` | defined |
 | `relativity` | bodies at any speed, with energy and momentum | energy and momentum; mass and energy; the Doppler shift | gravity is negligible | `spacetime` | defined |
 | `turning_bodies` | rods, discs, balls, tops, turning frames, the Earth's turn | moment of inertia; torque; kept spin; parallel axes; rolling; top precession; centrifugal and Coriolis; Foucault; Clairaut; lunisolar precession | the top spins over 100 times faster than it precesses, with small sideways inertia; swing under 0.1 radians and its own (Airy) turn under 1%; the equator's outward pull under a two-hundredth of gravity; no slipping | `mechanics` | defined |
@@ -341,19 +344,31 @@ and proposes an order for filling the gaps:
 - **Quantum fields in general.** Electrodynamics has two processes at the lowest order and the
   magnetism of the electron, whose higher terms are quoted and not derived. The masses of
   hadrons are quoted too, as computing them takes a supercomputer.
-- **Larger molecules.** Coupled clusters reach about 30 outer electrons, as in benzene. Density
-  functionals reached 48, as in naphthalene, in a minute and a half. Most of that went into how each
-  two pairs of orbitals push each other. Going further takes a short cut there, or using that far
-  electrons hardly notice each other, and both are missing. So are coupled clusters with unpaired
-  electrons, and molecules with atoms heavier than oxygen. Heavy atoms would also need relativity.
+- **Larger molecules.** Coupled clusters reach about 30 outer electrons, as in benzene. Orbitals
+  alone reach 66, as in anthracene (`examples/anthracene.totum.py`), by leaving out the pushes
+  between two pairs of orbitals that the bound of Schwarz puts under 1e-8 hartrees, and counting
+  each left-out block in the bound of the energy. That took 80 seconds instead of 118, and the
+  energy agrees with PySCF to 1e-8 hartrees, within a bound of 4e-6. A trial run (not kept) took
+  the density functional PBE to anthracene in 47 more seconds, 1.2e-3 hartrees from PySCF, as
+  the points are an estimate with no bound. The short cut saves under half of the time, as the
+  rest goes on the steps that treat every push alike and on the search for orbitals. Far electrons
+  hardly noticing each other is still missing as a way to add pushes up without making them
+  (multipoles). So are coupled clusters with unpaired electrons, coupled clusters past benzene
+  (what is left out grows their bound by a factor of about 10^4, so only far molecules gain), and
+  molecules with atoms heavier than oxygen. Heavy atoms would also need relativity.
 - **Many atoms that sway together.** The weak attraction is added up over pairs of atoms, and over
   three. In a large molecule or a crystal all sway at once, and that is not worked out here.
-- **Nuclear forces.** The shell model, the mass formula, and a formula for even matter that was fitted
-  to nuclei stand in for them.
+- **Nuclear forces.** A flat well and the reach of the pion bind the deuteron and leave the singlet pair
+  unbound, but the well was fitted, and its effective ranges are 2% and 15% off. Missing: the tensor force,
+  so the quadrupole moment of the deuteron; the repulsion at short range; forces between three nucleons;
+  and the force from the quarks. The shell model, the mass formula, and a formula for even matter that was
+  fitted to nuclei still stand in for the force in larger nuclei.
 - **Magnets.** Magnets that remember, domains, and neighbours that point in opposite ways are missing.
   Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs
   a field that carries momentum, and no field is followed in time.
-- **Everyday mechanics.** Rubbing friction, and swings that are driven or damped, are missing.
+- **Everyday mechanics.** Friction is Coulomb's, with two measured pairs of metals, and not the
+  friction of wet, lubricated, or rolling contact. Swings with drag that grows with speed are there,
+  but not drag that grows with the square of the speed, and a push that is not a single sine.
 - **Heat that flows.** Heat carried away by a moving fluid is missing, and so is boiling. When a warmed
   layer starts to churn is a published number here, and not worked out.
 - **Chemistry in water and on surfaces.** Salts whose ions pair (such as MgSO4), solutions stronger than
@@ -366,7 +381,7 @@ and proposes an order for filling the gaps:
 - **Quantum computers that make mistakes.** Codes are shown to mend errors on the qubits, but not
   errors of the gates and measurements that do the mending. How large a code must grow for a given
   machine is missing, and so are programs sent to real hardware.
-- **Matter in bulk.** Bands in three dimensions, transistors, glasses, and polymers are missing. No
+- **Matter in bulk.** Bands in three dimensions, transistors, and glasses are missing. Polymers are covered for one kind of chain only: branched, ring, and copolymer chains, chains in a melt that tangle, crystallising chains, and the flow of a polymer (viscoelasticity) are not. No
   plasma is followed charge by charge. Order is worked out for spins on a line and a flat sheet only,
   and not in three dimensions.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing

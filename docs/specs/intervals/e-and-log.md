@@ -4,6 +4,9 @@ description: How increases takes exp and log, and how the laws of e and log foll
 
 # E to a power and logs
 
+This page is part of [intervals](../intervals.md). Read it when the formula in `increases`, `mean_value`, or
+`taylor_bound` has `exp` or `log` in it, or when you want a bound on e or a log that no fact of the prover gives.
+
 `F` may have `exp` and `log` in it too. `exp(P)` changes as `exp(P)` times the rate of `P`, and `log(P)` as the
 rate of `P` over `P`. So a bound that no law of e says is shown from the rate:
 
@@ -61,8 +64,8 @@ An equality is `mean_value` with `lower=0` and `upper=0`. Each row is for an end
 
 ## What it does not do
 
-- **`show` does not look for the formula.** You write the `increases`, and name it in `using=[...]`.
-- **It does not work out `exp(1)`.** A bound with a number in it follows only from a claim that gives it:
+- `show` does not look for the formula. You write the `increases`, and name it in `using=[...]`.
+- It does not work out `exp(1)`. A bound with a number in it follows only from a claim that gives it:
   `increases(exp(u) - u, by=u, start=0, end=1)` is `exp(1) - 2 >= 0`.
-- **A theorem with `exp` or `log` is still not put in for other names.** Only the words of this page put a point
+- A theorem with `exp` or `log` is still not put in for other names. Only the words of this page put a point
   into them: an end, the point of a Taylor polynomial, and a segment.

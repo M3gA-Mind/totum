@@ -4,9 +4,15 @@ description: How by_parts splits an integral into an open one and a closed one, 
 
 # Integration by parts
 
+This page is part of [definite integrals](../integrals.md). Read it when an integral is of a product, one factor of
+which is an unknown that changes along the integral, so that `integral` cannot take it alone. `by_parts` splits
+such an integral in two, and works out the boundary term exactly. The rule is:
+
 ```text
 integral from a to b of u v' dx = [u v] from a to b - integral from a to b of u' v dx.
 ```
+
+## What it gives
 
 `by_parts(u, v, rates, by=x, start=a, end=b, at_start=[(e, e_a)], at_end=[(e, e_b)])` gives the pair
 `(A, B)`, with `A` the integral of `u v'` and `B` that of `u' v`. `A` is an open integral: no value is
@@ -22,6 +28,10 @@ With no wave they are polynomials in fixed unknowns. The boundary term is worked
 `sin(whole_turn(k))` is 0, and `sin(a)` is the atom `sin(a)`. Nothing about the boundary is assumed to
 vanish. For K7-I14, `e(theta0) = e0` is given, and it is that, with `sin(2 pi k) = 0`, that kills the
 boundary term.
+
+## An example
+
+An unknown `e` changes along `t`, and the integral of `(e - e0) cos t` is tied to that of `edot sin t`:
 
 ```python totum
 t, e, edot, e0, e_a, e_b, a = (unknown(n) for n in ("t", "e", "edot", "e0", "e_a", "e_b", "a"))
