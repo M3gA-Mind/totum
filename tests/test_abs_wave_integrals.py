@@ -483,7 +483,7 @@ def test_checker_only_takes_a_factor_that_is_never_below_zero() -> None:
     cosine_atom = next(i for i, a in enumerate(atoms) if a.kind == "cos")
     unknown_atom = next(i for i, a in enumerate(atoms) if a.kind == "unknown")
     one = Fraction(1)
-    cases = {
+    cases: dict[str, tuple[Poly, bool]] = {
         "1": ({(): one}, True),
         "3 cos^2": ({((cosine_atom, 2),): 3 * one}, True),
         "cos^2 sin^2": ({((cosine_atom, 2), (sine_atom, 2)): one}, True),
@@ -522,11 +522,9 @@ def test_checker_divides_an_antiderivative_by_the_wave_only_where_it_is_zero_the
     by = next(i for i, a in enumerate(atoms) if a.kind == "unknown" and a.name == "t")
     sine_atom = next(i for i, a in enumerate(atoms) if a.kind == "sin" and a.of == _atom(by))
     cosine_atom = next(i for i, a in enumerate(atoms) if a.kind == "cos" and a.of == _atom(by))
-    s, c, one = (
-        {((sine_atom, 1),): Fraction(1)},
-        {((cosine_atom, 1),): Fraction(1)},
-        {(): Fraction(1)},
-    )
+    s: Poly = {((sine_atom, 1),): Fraction(1)}
+    c: Poly = {((cosine_atom, 1),): Fraction(1)}
+    one: Poly = {(): Fraction(1)}
 
     def part(top: Any, kind: str) -> Any:
         return certificates._vanishing_part(atoms, top, by, kind)
