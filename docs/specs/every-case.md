@@ -30,6 +30,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `reasons(rates, always=[...], start=[...])` | [looks for](discovery.md) what `lasts` needs in `never_falls` |
 | `reaches(rates, start=[...], goal=[...], within=2)` | [follows](orbits.md) every motion from a box, in steps with a bound on each error |
 | `happens(goal, rates, counts_down=..., by=...)` | the goal comes true in the end, if the motion goes on |
+| `hits(level, rates, rising_by=..., clock=..., deadline=...)` | [a first hit](first-hits.md): what starts below zero comes to zero, and by when |
 | `settles(formula, rates, at=w, within=e, never_below=...)` | what never rises and has a floor comes as near as you like to one number `w` |
 | `joined([a, b], rates, start=[...], always=[...])` | theorems about one motion, put together, with each join checked |
 | `theorem.where([(x, 2 * y)])` | a theorem with formulas in for its unknowns, for `joined` and for `using` |
@@ -554,8 +555,10 @@ the number is, and is not listed, but for a number that is new at each step.
   limit. [ADR 25](../adr/0025-prove-that-something-settles.md) says what each of these would take.
 - `lasts` takes for granted that the motion goes on, and that what moves does so without a jump, but for the
   events that it is given. It does not find what a collision does: that has to be given as an event.
-- Nothing shows that an event happens, or when, and `happens` knows no events. So that a ball does come down
-  again is not shown. An event does the same each time: it has no number that is new each time, as `repeats` has.
+- Nothing shows that an event happens, and `happens` knows no events. So that a ball does come down
+  again is not shown. [`hits`](first-hits.md) shows that a level comes to zero, and by when, but not that an event
+  fires there: that is still given. An event does the same each time: it has no number that is new each time, as
+  `repeats` has.
 - A motion needs something to show. `lasts` with no claim in `always` and none in `never_falls` is refused.
 - Numbers have to be exact, so `pi` and measured numbers are refused.
 - Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
@@ -563,3 +566,6 @@ the number is, and is not listed, but for a number that is new at each step.
 - `joined` takes theorems about one motion, or about numbers. It does not take what `repeats` showed, so joining a
   sum within a sum is still up to the reader. Nor does it know that a program computes the formulas in a theorem.
 - It shows what follows from a law, and not that nature obeys it.
+- **Whole numbers are in the checker, and not yet in the prover.** [ADR 39](../adr/0039-whole-numbers-floors-and-divisors.md)
+  adds `whole` unknowns, floors, and `multiple` to the file. The prover does not write them, and the
+  language has no `integer(...)` yet. A greatest common divisor of numbers is whatever Python computes, and is not in the file.
