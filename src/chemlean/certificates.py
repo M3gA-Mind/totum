@@ -233,22 +233,38 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     changing = {atom for atom, rate in rates.items() if rate}
     _ask(set(at_from) == {by}, "an integral has only the parameter's value at the start")
     _ask(set(at_to) == {by}, "an integral has only the parameter's value at the end")
-    plain = [of, antiderivative, *rates.values(), *at_from.values(), *at_to.values()]
-    for one in plain:
-        _ask(
-            all(atoms[atom].kind == "unknown" for atom in _atoms_in(one)),
-            "an integral is only of polynomials in unknowns",
-        )
-    for atom in _atoms_in(antiderivative):
-        _ask(
-            atom == by or atom not in changing,
-            "the antiderivative may depend only on the parameter and names fixed along it",
-        )
-    for one in (*at_from.values(), *at_to.values()):
-        _ask(
-            _atoms_in(one).isdisjoint(changing),
-            "the ends of an integral are values of names that do not change",
-        )
+    wave_aware = any(
+        atoms[atom].kind in ("sin", "cos") for atom in _atoms_in(antiderivative)
+    )
+    if wave_aware:
+        _ask(set(rates) == {by}, "a wave integral has exactly the rate of its parameter")
+        for one in (of, antiderivative):
+            _ask(
+                all(_is_wave_integral_atom(atoms, atom, by) for atom in _atoms_in(one)),
+                "a wave integral is only a polynomial in t, sin(t), cos(t), and fixed unknowns",
+            )
+        for one in (*at_from.values(), *at_to.values()):
+            _ask(
+                _is_wave_integral_end(atoms, one, by),
+                "a wave integral end is only 0, one fixed ordinary angle, or whole_turn(k)",
+            )
+    else:
+        plain = [of, antiderivative, *rates.values(), *at_from.values(), *at_to.values()]
+        for one in plain:
+            _ask(
+                all(atoms[atom].kind == "unknown" for atom in _atoms_in(one)),
+                "an integral is only of polynomials in unknowns",
+            )
+        for atom in _atoms_in(antiderivative):
+            _ask(
+                atom == by or atom not in changing,
+                "the antiderivative may depend only on the parameter and names fixed along it",
+            )
+        for one in (*at_from.values(), *at_to.values()):
+            _ask(
+                _atoms_in(one).isdisjoint(changing),
+                "the ends of an integral are values of names that do not change",
+            )
     needed: set[int] = set()
     change = _change(atoms, antiderivative, rates, needed)
     _ask(
