@@ -2845,6 +2845,8 @@ def _is_ordinary_name(name: _Name) -> bool:
         and name.inverse is None
         and name.integral is None
         and name.least is None
+        and name.exp is None
+        and name.log is None
         and name.trig is None
         and not name.pi_symbol
         and not name.whole
