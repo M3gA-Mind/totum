@@ -212,6 +212,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `flowing_fluid` | a flat sheet of fluid in square cells, in a world with a clock, with walls or without | none of its own: each cell follows Navier and Stokes; whirls that fade, flow between plates, and a box under a sliding lid come out | slower than sound, the same at every depth, so without real turbulence; no whirl smaller than a few cells | `viscous_flow` | defined |
 | `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag, and how air slips past tiny drops | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
 | `heat_flow` | slabs, rods, and layers with a temperature; warm bodies; a fluid layer | Fourier; the heat equation; layers in a row; Newton cooling; linear expansion; Wiedemann-Franz (a check); Kirchhoff; Rayleigh onset 1708 | the slab is thick, the body is within a sixtieth of its surroundings' temperature, the change is under 30 K, the layer is wide and between rigid plates | `thermodynamics` | defined |
+| `convection` | a layer warmed from below; a body in a flow; a boiling pool | the least Rayleigh number of a layer between free surfaces, 27 pi^4 / 4, proved to be the least; a bound on it for rigid plates; a Nusselt number for a smooth plate (Pohlhausen); Newton cooling with that coefficient; Nukiyama's regimes; Zuber's largest heat flux | the plate is smooth and laminar (Reynolds number under 500,000, Prandtl at least 0.6); the surface is over ten capillary lengths wide; the body has a Biot number of at most 1/10 | `heat_flow`, `phases`, `surfaces` | defined |
 | `surfaces` | the surface of a liquid, as energy per area; drops, bubbles, tubes, and jets | surface tension as energy per area; Young and Laplace; Jurin; the capillary length; Plateau and Rayleigh; Kelvin | drops over 1 nm; tubes under two ninths of the capillary length, with liquids that wet at up to 60 degrees; small ripples that are not near the neutral wavelength; vapour over radii of at least 9 nm | - | defined |
 | `magnetic_materials` | spins and electron orbits in matter, and the field they add | Curie's law; the Brillouin function; Curie-Weiss; Langevin diamagnetism; B = mu0 (H + M) | weak field and warm for Curie (the level sum is compared from g mu_B S B = 1e-5 k T; the Brillouin series covers below); from 3/2 of the Weiss temperature up for Curie-Weiss; no net angular momentum for Langevin | `statistical_mechanics` | defined |
 | `lined_up_spins` | spins of +1 or -1 on a chain or a square sheet, with a coupling J | the exact chain; counting a 4 by 4 sheet; Onsager's critical point; Yang's order; mean field and why it is off | a chain: always; a sheet: order colder than Tc, the energy checked to u of 1/3 and the order (dice) to u of 3/10; mean field: zJ above kT | `statistical_mechanics` | defined |
@@ -376,8 +377,13 @@ and proposes an order for filling the gaps:
 - **Everyday mechanics.** Friction is Coulomb's, with two measured pairs of metals, and not the
   friction of wet, lubricated, or rolling contact. Swings with drag that grows with speed are there,
   but not drag that grows with the square of the speed, and a push that is not a single sine.
-- **Heat that flows.** Heat carried away by a moving fluid is missing, and so is boiling. When a warmed
-  layer starts to churn is a published number here, and not worked out.
+- **Heat that flows.** `convection` works out when a layer between two free surfaces churns, exactly,
+  and bounds it from above between two rigid plates, and it finds the cooling of a body in a flow
+  and the largest heat flux of a boiling pool. Missing: the lower bound for rigid plates (the number
+  1708 in `heat_flow` is still the published one), a Nusselt number worked out and not quoted, a
+  comparison of the Nusselt number and of Zuber's flux with measurements, heat carried by flow
+  through a pipe, the rate of heat in bubbling boiling (Rohsenow), and the edges of Nukiyama's
+  regimes, which are quoted.
 - **Chemistry in water and on surfaces.** Salts whose ions pair (such as MgSO4), solutions stronger than
   0.2 mol/kg, mixtures of several acids, reactions on metals, soaps, and the strength of a hydrogen bond
   are missing. So are the swings of molecules with more than
