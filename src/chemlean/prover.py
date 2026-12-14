@@ -2571,12 +2571,19 @@ def integral(
         or name.integral is not None
     ):
         raise ChemError(f"the integral is over one unknown, such as u, and not {parameter}")
-    if not _is_plain(formula):
+    wave_aware = _has_wave(formula)
+    if wave_aware:
+        if not _is_wave_polynomial(formula, name):
+            raise ChemError(
+                "a wave integral antiderivative has to be a polynomial in unknowns and "
+                "sin(t), cos(t) of its parameter t"
+            )
+    elif not _is_plain(formula):
         raise ChemError(
             "the antiderivative has to be a polynomial in unknowns, with no root, fraction, "
             "or integral"
         )
-    if not _is_plain(first) or not _is_plain(last):
+    if not wave_aware and (not _is_plain(first) or not _is_plain(last)):
         raise ChemError("the start and end of an integral have to be polynomials in unknowns")
     changing = _rates(rates)
     for atom in changing:
