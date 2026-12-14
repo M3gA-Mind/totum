@@ -24,7 +24,7 @@ x, a, b, k = unknown("x"), unknown("a"), unknown("b"), unknown("k")
 
 
 def results(body: str) -> Any:
-    return check(dedent(HEAD) + dedent(body), "exp_log_integrals.chem.py")
+    return check(dedent(HEAD) + dedent(body), "exp_log_integrals.totum.py")
 
 
 def written(body: str) -> dict[str, Any]:
