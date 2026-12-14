@@ -106,6 +106,7 @@ __all__ = [
     "agrees",
     "amount",
     "amplitude",
+    "abs_wave_integral",
     "angle",
     "anticlockwise",
     "arrival",
