@@ -2594,26 +2594,40 @@ def integral(
             )
     if name.number not in changing or not _is_rate_one(changing[name.number]):
         raise ChemError(f"the parameter {name.text} has to change at the rate 1")
+    if wave_aware and set(changing) != {name.number}:
+        raise ChemError("a wave integral has exactly one rate: its parameter changes at the rate 1")
     for rate in changing.values():
         if not _is_plain(rate):
             raise ChemError("a rate in an integral has to be a polynomial in unknowns")
     if first.dimension != name.dimension or last.dimension != name.dimension:
         raise ChemError(f"the ends of the integral have another unit than {name.text}")
-    # A name that changes along the integral would make the value depend on its path.
-    for inner in _all_names_in(formula.top):
-        if inner.number != name.number and inner.number in changing and changing[inner.number].top:
-            raise ChemError(
-                f"the antiderivative may depend only on {name.text} and names fixed along the "
-                f"integral, not {inner.text}"
-            )
-    # The ends of the parameter are fixed along the integral, and may not be the parameter itself.
-    for value, word in ((first, "start"), (last, "end")):
-        for inner in _all_names_in(value.top):
-            if inner.number in changing and changing[inner.number].top:
+    if wave_aware:
+        for value, word in ((first, "start"), (last, "end")):
+            if not _is_wave_end(value, name):
                 raise ChemError(
-                    f"the {word} of an integral has to be a value that does not change, "
-                    f"not {inner.text}"
+                    f"the {word} of a wave integral has to be 0, one fixed ordinary angle, "
+                    "or whole_turn(k)"
                 )
+    else:
+        # A name that changes along the integral would make the value depend on its path.
+        for inner in _all_names_in(formula.top):
+            if (
+                inner.number != name.number
+                and inner.number in changing
+                and changing[inner.number].top
+            ):
+                raise ChemError(
+                    f"the antiderivative may depend only on {name.text} and names fixed along the "
+                    f"integral, not {inner.text}"
+                )
+        # The ends are fixed along the integral, and may not be the parameter itself.
+        for value, word in ((first, "start"), (last, "end")):
+            for inner in _all_names_in(value.top):
+                if inner.number in changing and changing[inner.number].top:
+                    raise ChemError(
+                        f"the {word} of an integral has to be a value that does not change, "
+                        f"not {inner.text}"
+                    )
     from_end = {name.number: first}
     to_end = {name.number: last}
     integrand = formula.change(changing)
