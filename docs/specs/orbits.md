@@ -69,10 +69,10 @@ the polynomial is a tube, and the number never leaves that. A root, or one over 
 a rate of its own. So only sums and products are left, and those are done in whole numbers. What is rounded or left out
 makes the tube wider.
 
-**Why a step is right.** Take a width for each tube. Anywhere in all of them, no number moves away from its polynomial
+Why a step is right. Take a width for each tube. Anywhere in all of them, no number moves away from its polynomial
 fast enough to get out within the step. So none can be the first to leave.
 
-**Why it does not get lost at once.** Two things would make a box grow without need:
+Why it does not get lost at once. Two things would make a box grow without need:
 
 - A box of starts is stretched and turned. As the polynomials keep where in the box a motion began, that costs nothing.
   Only what bends more than `bends` is an error. Makino and Berz call this a Taylor model.
@@ -80,7 +80,7 @@ fast enough to get out within the step. So none can be the first to leave.
   grow, after each step. Lohner found this in 1987. Without it, errors around a planet grew 400 times in each
   unit of time.
 
-**The search is not trusted.** The polynomials, the steps, and the widths are guesses. `reaches` writes them down as a
+The search is not trusted. The polynomials, the steps, and the widths are guesses. `reaches` writes them down as a
 [certificate](certificates.md), and is true only if the checker accepts it, which it asks each time. The checker needs
 about a tenth of the time.
 
@@ -97,7 +97,7 @@ The far ends are known from energy and spin, which the program did not use.
 
 ## Limits
 
-- **It is about a box, and for a while.** It does not say what comes after. If motions drift apart, errors grow as
+- It is about a box, and for a while. It does not say what comes after. If motions drift apart, errors grow as
   they do, so each further stretch of time needs more digits. For ever needs something else, such as `lasts`.
 - It does not say that the goal is met for the *first* time.
 - It says nothing of the time between. For one exact start and an interval, see [`encloses`](flows.md).

@@ -1,18 +1,17 @@
 # Totum
 
-**A simple programming language to understand our entire world, with the laws of nature built in.**
+A simple programming language to understand our entire world, with the laws of nature built in.
 
 In Totum you write down something you believe about the world, and the computer checks it. You can
 say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
-to a magnet, or that a change in one letter of a gene changes the protein it makes. If a claim is
-false, the checker names the line and says what is wrong.
+to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the
+checker names the line and says what is wrong.
 
 The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
-the expansion of the universe, through atoms, chemistry, and the molecules of life. Your own
-programs build on any of them.
+the expansion of the universe. Your own programs can build on any of them.
 
-Totum is written inside Python, so if you can read a little Python you can read it. Programs are
-files whose names end in `.totum.py`.
+Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
+names end in `.totum.py`.
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
@@ -78,8 +77,7 @@ burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
   O: 2 on the left, 3 on the right
 ```
 
-Common molecules, these four included, are already defined, so from here on the examples just use
-them.
+Common molecules, these four included, are already defined, so the examples below use them.
 
 ## Install it
 
@@ -88,9 +86,8 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.11 or later environment
 ```
 
-It has no other dependencies. Totum used to be called Chemlean. For an older program, rename
-`x.chem.py` to `x.totum.py`. Its `from chemlean import *` line can go: a program now has every
-name of Totum without importing it.
+It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename
+`x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
 
 Give it a file or a folder:
 
@@ -162,21 +159,21 @@ assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```
 
-Most laws only work within a range. Where that range can be computed, using a law outside it is an
+Most laws only hold within a range. Where the range can be computed, using a law outside it is an
 error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, and which deeper theory takes over there. It also
-lists what is still missing, and what nobody knows.
+lists every program, where its laws stop holding, which theory takes over there, and what is still
+missing.
 
-Some programs go down to the equations themselves. One differentiates a field and checks it against
-Maxwell's equations. Another works out the curvature of spacetime around a black hole, and finds
-that Einstein's equation holds exactly.
+Some programs go down to the equations. One checks a field against Maxwell's equations. Another
+works out the curvature of spacetime around a black hole, and finds that Einstein's equation holds
+exactly.
 
 ### Formulas, compared with the real thing
 
 A formula is a shortcut for something that happens step by step. The library checks its shortcuts
-against a simulation: light bounces between two mirrors that are pushed, molecules collide in a box,
-two stars pull on each other. The results must match E = m c^2, the ideal gas law, and Kepler's law.
-After that the formula answers alone, often thousands of times faster.
+against a simulation: light bouncing between pushed mirrors must give E = m c^2, molecules colliding
+in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula
+answers alone, often thousands of times faster.
 
 ```python totum
 orbits = use("orbits")
@@ -260,8 +257,7 @@ assert start.after(quantity("17.9 ns")).electron.velocity[0] < quantity("-0.999e
 
 Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
 [one example](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py),
-sand sinks through whirling water. The flow around each grain is too fine to follow, so a formula
-for its drag stands in for it, and the program checks that this makes no difference.
+sand sinks through whirling water, with a drag formula for each grain that the program checks.
 
 ### Molecules from nothing but nuclei and electrons
 
@@ -297,18 +293,14 @@ apart = 2 * orbitals.alone(N, unpaired=3)
 assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
-In benzene the electrons can be arranged in 24 million billion ways, so listing them is hopeless.
-But most are several separate events at once, and `coupled_clusters` only needs to know each event.
-[`examples/benzene.totum.py`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py)
-finds how much stronger benzene is than its bonds.
-[`examples/carbon_monoxide_and_steam.totum.py`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py)
-works out a heat of reaction where bond energies fail. Five such heats were 4 to 14 kJ/mol off.
-
-Most computed chemistry uses only the density of the electrons (density functional theory). Nobody
-knows the exact rule for its energy, but good guesses cost little and get bonds nearly right.
-[`examples/bond_strengths.totum.py`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py)
-compares three of them. Nitrogen comes out at 994 kJ/mol, where 958 is measured. Oxygen is a fifth too
-strong, and for bonds that are pulled apart the library refuses to use them.
+Benzene has 24 million billion ways to arrange its electrons, but `coupled_clusters` only needs each
+separate event. [`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py)
+finds how much stronger benzene is than its bonds, and
+[`carbon_monoxide_and_steam`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py)
+works out a heat of reaction where bond energies fail (five such heats were 4 to 14 kJ/mol off).
+[`bond_strengths`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py)
+compares three density functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the
+library refuses them for bonds that are pulled apart.
 
 Two molecules that share no bond still pull on each other, because their electrons sway together. For two
 hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger equation alone puts C
@@ -320,10 +312,9 @@ low, high = use("far_atoms").london_constant()
 assert exact("6.4990") < low < high < exact("6.4992")
 ```
 
-This leaves out terms that are 10% at 14 Bohr radii (0.74 nm) and less beyond. From some hundred Bohr
-radii on the pull falls faster, as it takes time to arrive. For real molecules it is added to density
-functional theory: with the functional PBE, two methanes 0.37 nm apart hold together only with it, if 1.8
-times too strongly ([example](https://github.com/tinyhumansai/totum/blob/main/examples/why_methane_condenses.totum.py)).
+This leaves out terms that are 10% at 14 Bohr radii (0.74 nm), and the pull falls faster beyond some
+hundred. For real molecules it is added to density functional theory
+([example](https://github.com/tinyhumansai/totum/blob/main/examples/why_methane_condenses.totum.py)).
 
 Molecules also find their own shape. Put the nuclei of ammonia down unevenly, and their electrons
 push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons,
@@ -338,9 +329,9 @@ counted = bond_angle(N, (H, H, H))  # 109.5 degrees, for 3 bonds and 1 pair of e
 assert abs(counted / simulated - 1) < exact("0.06")
 ```
 
-Water then swings in three ways, the colors of infrared light that it takes in. The program moves
-each nucleus a little, and asks the electrons how the energy rises. Each swing alone is 8 to 32% too
-fast. Electrons that dodge each other brought that to 6%, in one run. Two compared are closer:
+Water swings in three ways, which are the colors of infrared light that it takes in. The program
+moves each nucleus a little and asks the electrons how the energy rises. Each swing alone is 8 to
+32% too fast, and 6% in one run with dodging electrons. Two compared are closer:
 
 ```python totum
 vibrations = use("molecule_vibrations")
@@ -356,8 +347,9 @@ For molecules of two atoms, `moving_nuclei` finds the length of the bond and how
 
 ### Laws that a search found
 
-One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels of their shared electrons.
-Another made up forces, and asked which ones give two bodies a rhythm. An AI wrote the proofs, which no mathematician has checked:
+One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels
+of their shared electrons. Another made up forces, and asked which give two bodies a rhythm. An AI
+wrote the proofs, and no mathematician has checked them:
 
 ```python totum
 flat, forces = use("flat_molecules"), use("invented_forces")
@@ -375,10 +367,10 @@ and [the forces](https://github.com/tinyhumansai/totum/blob/main/docs/research/i
 
 ### Stars, planets, and black holes
 
-The same laws reach the sky. In a white dwarf, the rest of a star like the Sun, only electrons that
-refuse to share a state hold up the weight, and it comes out about as large as the Earth. Light that
-comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022.
-A star like the Sun gets 94% of the real power, once one number is set to give it the right size:
+The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is held up only by
+electrons that refuse to share a state, and comes out about as large as the Earth. Light that comes
+too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022. A star
+like the Sun gets 94% of the real power, once one number is set to give it the right size:
 
 ```python totum
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
@@ -396,51 +388,10 @@ for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
 ```
 
 With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5
-to 2.1 suns. The heaviest pulsar weighed by radio timing has 2.08(7), and one weighed by the light
-of its partner has 2.35(17), which would ask for stiffer matter. The
-[planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py)
+to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py)
 turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
 [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py)
-leave the young universe with the helium that is seen, and with three times too much lithium.
-[Experiments](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/README.md)
-draw a black hole, find a planet of another star, and see in the galaxies of 1929 that space grows.
-
-### The chemistry of life
-
-[`biochemistry`](https://github.com/tinyhumansai/totum/blob/main/src/lib/biochemistry) has the
-molecules of metabolism, the ten steps of glycolysis, and the energy eQuilibrator measured for them:
-
-```python totum
-pathways, energy = use("pathways"), use("bioenergetics")
-assert pathways.made(use("metabolites").atp, pathways.glycolysis) == 2  # two ATP per glucose
-assert energy.atp_split_at_millimolar < energy.atp_split  # more in a cell than at 1 M
-```
-
-### Genes and genomes
-
-DNA, RNA, and proteins are written as letters, and anything else is refused. `read_fasta` reads
-sequence files. The [`genetics`](https://github.com/tinyhumansai/totum/blob/main/src/lib/genetics)
-programs read genes with the genetic code, give a protein's formula, and say what a change of one
-base does:
-
-```python totum
-code, mutations = use("genetic_code"), use("mutations")
-gene = code.haemoglobin_beta_gene  # from RefSeq; UniProt sequenced the protein
-assert code.translate(gene, code.standard) == code.haemoglobin_beta
-
-# Base 20 changed to T turns amino acid 7, glutamate, into valine:
-# the change behind sickle cell.
-assert mutations.protein_change(gene, 20, "T", code.standard) == ("missense", "p.Glu7Val")
-
-glycines = use("amino_acids").formula_of(protein("GG"))
-assert glycines == C * 4 + H * 8 + N * 2 + O * 3  # two glycines, less a water
-```
-
-`read_genotypes` reads the raw file of 23andMe or AncestryDNA on your own computer, and
-[`variants`](https://github.com/tinyhumansai/totum/blob/main/src/lib/genetics/variants.totum.py)
-says how many copies of five cited variants it shows, and what was measured about each molecule,
-never anything about health. See
-[`reading_a_genome.totum.py`](https://github.com/tinyhumansai/totum/blob/main/examples/reading_a_genome.totum.py).
+leave the young universe with the helium that is seen, and three times too much lithium.
 
 ## Famous experiments
 
@@ -502,21 +453,21 @@ Both slits open, 3000 electrons
 Claims are checked by exact computation, or with guaranteed bounds on the error of measured numbers,
 roots, and waves. Hidden rounding never decides one.
 
-There are limits. A theorem is a fact about the molecules and mixtures that it names. It can be about
-[every mass, distance, or speed at once](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [by cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), [any number of steps](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#any-number-of-steps), [motion with sudden changes](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#through-sudden-changes), [amounts that a reaction never uses up](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#what-never-runs-out), [speeds that settle](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#what-it-settles-at), [the integral of an exhibited antiderivative](https://github.com/tinyhumansai/totum/blob/main/docs/specs/integrals.md), [how far two nearby motions drift apart](https://github.com/tinyhumansai/totum/blob/main/docs/specs/growth.md), and [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), each with [a proof that a second program can check](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md),
-but not about every reaction. It takes the laws of nature as
-given, and tests cases against them without proving them. It also cannot know whether a balanced
-reaction really happens. An
+There are limits. A theorem is a fact about the molecules and mixtures that it names. It can hold for
+[every mass, distance, or speed at once](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [by cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or for
+[every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and
+[a second program can check its proof](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md). It cannot be about every
+reaction. Totum takes the laws of nature as given, and tests cases against them without proving
+them. It also cannot know whether a balanced reaction really happens. An
 [early decision](https://github.com/tinyhumansai/totum/blob/main/docs/adr/0002-embed-the-language-in-python.md)
 explains why, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) has what is missing. A program can also [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess), and
 [leave a step of a proof open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
 
 ## Use it with an agent
 
-The whole language fits on one page, which is published as plain text at
+The whole language fits on one page, published as plain text at
 [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). Give that to your agent. The checker
-prints problems as `file:line: error: message` and exits with code 1. It reports every false claim
-in one run, so an agent can fix them all before it tries again.
+prints `file:line: error: message`, exits with code 1, and reports every false claim in one run.
 
 ## Work on Totum
 

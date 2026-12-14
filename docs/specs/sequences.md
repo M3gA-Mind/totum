@@ -1,6 +1,10 @@
+---
+description: Words for DNA, RNA, and protein sequences, FASTA files, and raw genome files, with what each one refuses to read.
+---
+
 # Sequences and genomes
 
-- **Decided in:** [ADR 51](../adr/0051-describe-the-chemistry-of-life.md) and
+- Decided in: [ADR 51](../adr/0051-describe-the-chemistry-of-life.md) and
   [ADR 52](../adr/0052-read-sequences-and-genomes.md)
 
 DNA, RNA, and proteins are long chains, and biology writes them as letters: one for each base of
@@ -35,13 +39,13 @@ same letters are different molecules, so `dna("ACG") != rna("ACG")`.
 
 Every letter must be known, so these are refused, each with a message that says what to write:
 
-- **Letters that stand for more than one base,** such as N for any base, or R for A or G. Cut the
+- Letters that stand for more than one base, such as N for any base, or R for A or G. Cut the
   sequence there.
-- **Lowercase letters.** Some files use them to mark repeats. Decide what they mean, then write
+- Lowercase letters. Some files use them to mark repeats. Decide what they mean, then write
   capitals.
-- **Spaces and line breaks** inside one sequence. `read_fasta` joins the lines of a record itself.
-- **U in DNA and T in RNA,** and a stop anywhere but at the end of a protein.
-- **The rare amino acids** selenocysteine (U) and pyrrolysine (O), and the codes B, J, X, and Z,
+- Spaces and line breaks inside one sequence. `read_fasta` joins the lines of a record itself.
+- U in DNA and T in RNA, and a stop anywhere but at the end of a protein.
+- The rare amino acids selenocysteine (U) and pyrrolysine (O), and the codes B, J, X, and Z,
   which mean "one of these" or "unknown".
 
 A message names the place, counted from 1:
@@ -83,24 +87,24 @@ and 26 is the DNA of mitochondria (MT).
 
 The reader refuses, rather than guesses:
 
-- **a file of any other kind,** or one without the header that names its columns
-- **a compressed file;** unzip the download first
-- **a file that does not say which reference genome it uses,** unless `build` says it, and a `build`
+- a file of any other kind, or one without the header that names its columns
+- a compressed file; unzip the download first
+- a file that does not say which reference genome it uses, unless `build` says it, and a `build`
   that disagrees with the file
-- **a row that cannot be read,** or an rsid with two rows
-- **a variant with no genotype,** which the file writes as `--` or `0`, and a variant that the
+- a row that cannot be read, or an rsid with two rows
+- a variant with no genotype, which the file writes as `--` or `0`, and a variant that the
   file does not have
 
 ## Privacy
 
 A genome belongs to the person it came from. So:
 
-- **Nothing here reaches the network.** The file is read where it is.
-- **No message shows a genotype.** It names the file, the line, and the rsid.
-- **Printing a genome shows no genotype either.** `repr(genome)` gives the company, the reference
+- Nothing here reaches the network. The file is read where it is.
+- No message shows a genotype. It names the file, the line, and the rsid.
+- Printing a genome shows no genotype either. `repr(genome)` gives the company, the reference
   genome, the number of rows, and the file name. `repr(genome["rs671"])` gives the place but not
   the bases.
-- **A relative path is read from the folder of the program,** as a record of guesses is. Keep a
+- A relative path is read from the folder of the program, as a record of guesses is. Keep a
   real genome out of any folder that you share or commit.
 
 ## What it does not do

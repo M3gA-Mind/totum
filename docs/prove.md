@@ -1,3 +1,7 @@
+---
+description: Part two of the tour, on searching for claims with a program, leaving a proof step open, and proving a claim for every number.
+---
+
 # Prove things
 
 [Learn Totum](learn.md) checks claims about the things you name: this molecule, that speed. This

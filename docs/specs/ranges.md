@@ -4,18 +4,18 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
-- **Status:** Accepted. A test keeps every line here the same as the code.
+- Status: accepted. A test keeps every line here the same as the code.
 
 The [map of the world](world.md) says what each program of the library claims. This page says how far
-two kinds of claims can be trusted: formulas that were compared with the physics they replace, and laws
-that refuse to be used where they do not hold.
+two kinds of claims can be trusted: formulas that were compared with the physics they replace, and
+laws that refuse to be used where they do not hold.
 
 ## Shortcuts that were compared
 
-A formula is worth having because it spares us the simulation. Each of these was compared with the
-raw physics that it replaces, in which things interact one by one, and differed by at most the
-share under "Within". The comparison runs again whenever the library is checked. A test keeps each
-line the same as the one in the code.
+A formula spares us a simulation. Each of these was compared with the raw physics it replaces, in
+which things interact one by one, and differed by at most the share under "Within". The comparison
+runs again whenever the library is checked, and a test keeps each line the same as the one in the
+code.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -132,17 +132,17 @@ line the same as the one in the code.
 | `curtin_hammett_ratio` | `competing_products` | Follow forms F and G that swap, and each turn to its own product, until all has reacted. | 0.02 | The temperature is above zero, each form swaps out 100 times as fast as it reacts, and the raw run takes at most 20,000 steps. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
-Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind
-them yet, and are taken as given or checked against another formula. Nothing is simulated for
-particles, nuclei, or the universe as a whole. Molecules with one atom in the middle find their
-lengths, angles, and swings, but larger ones do not yet. The next ones to add are those whose raw
-physics is already in the library.
+Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw
+physics behind them yet, and are taken as given or checked against another formula. Nothing is
+simulated for particles, nuclei, or the universe as a whole. Molecules with one atom in the middle
+find their lengths, angles, and swings, but larger ones do not yet. The next ones to add are those
+whose raw physics is already in the library.
 
 ## Ranges that are checked
 
-"Holds when" on the [map](world.md) describes a whole program. These laws also compute their own range, and refuse
-any case outside it. A test keeps each line the same as the one in the code, and checks that the
-library tries every law here both inside its range and outside it.
+"Holds when" on the [map](world.md) describes a whole program. These laws also compute their own
+range and refuse any case outside it. A test keeps each line the same as the one in the code, and
+checks that the library tries every law here both inside its range and outside it.
 
 | Law | Program | Holds when |
 | --- | --- | --- |

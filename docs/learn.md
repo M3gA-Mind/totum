@@ -1,3 +1,7 @@
+---
+description: A fifteen minute tour of Totum, from balancing a reaction to units, the laws of nature, qubits, genes, and running time.
+---
+
 # Learn Totum
 
 This tour takes about fifteen minutes. Every program in it is complete. On the website, you can

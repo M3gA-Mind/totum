@@ -1,3 +1,7 @@
+---
+description: Show that a level below zero comes to exactly zero, and by when, with what the proof assumes and what it leaves out.
+---
+
 # First hits
 
 `happens` shows that a goal comes true in the end. `hits` shows more: that something which starts
@@ -35,7 +39,7 @@ where the hit begins.
 - `rising_by` is a rate that does not change with time. It has the unit of the change of `level`.
 - `clock` and `deadline` go together, or are both left out. The `clock` is one unknown whose rate is
   exactly 1. The `deadline` is a formula that does not change, in the unit of the clock.
-- `throughout` is what nature makes true at every moment. It is **assumed, and not shown**, as in `happens`.
+- `throughout` is what nature makes true at every moment. It is assumed, and not shown, as in `happens`.
   `--evidence` lists it.
 - What it takes from the start, that `level` is below zero and, with a clock, the deadline claim, is not assumed by
   the proof, and `joined` shows it. `--evidence` lists it too, as `at the start`, so that a theorem used alone does
@@ -52,7 +56,7 @@ And, without taking it that `level` is below zero:
 
 3. `level` has a value. Nothing is divided by zero in it, and no root is taken of what is below zero.
 
-**Why that is enough.** Take the first moment at which `level` is not below zero. Before it, `level` is
+Why that is enough. Take the first moment at which `level` is not below zero. Before it, `level` is
 below zero, and by 2 it has risen by `rising_by` for each unit of time that went by. So if the motion goes
 on for `-level / rising_by` from the start, that moment comes. It cannot be later, as `level` would then
 be below zero at a moment where it has risen back to zero. By 3, `level` has no jump, so at that moment
@@ -84,15 +88,15 @@ the value that leans on `level < 0` are all refused.
 
 ## What it does not do
 
-- **It says nothing about what happens after the hit.** What a collision or a bounce does has to be given
+- It says nothing about what happens after the hit. What a collision or a bounce does has to be given
   as an event in `lasts`. No rule yet says that an event fires at the first hit.
-- **It does not find the hit.** The level and the rate are named by you. A level that can rise more and
+- It does not find the hit. The level and the rate are named by you. A level that can rise more and
   more slowly, such as one that approaches zero for ever, is refused, as in `happens`.
-- **It shows one hit.** A return map, with a hit after a hit, has to be built with `joined`. What `joined`
+- It shows one hit. A return map, with a hit after a hit, has to be built with `joined`. What `joined`
   carries over is claims, so what a return map says of the other unknowns is not carried over.
-- **It hits from below, and by a fixed rate.** A hit from above is the same with `-level`. A hit that is
+- It hits from below, and by a fixed rate. A hit from above is the same with `-level`. A hit that is
   tangent, with a rise that goes to zero there, is not covered.
-- **It does not know whether the motion goes on.** The motion may end first, and `--evidence` says what
+- It does not know whether the motion goes on. The motion may end first, and `--evidence` says what
   the theorem waits for.
 
 ## Where it lives
