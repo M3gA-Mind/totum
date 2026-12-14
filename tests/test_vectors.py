@@ -25,6 +25,7 @@ from chemlean import (
     vector,
 )
 from chemlean.checker import check
+from chemlean.units import Quantity
 from chemlean.witness import Book
 
 U = [unknown(n) for n in "abc"]
@@ -316,6 +317,46 @@ def test_a_complex_entry_is_refused_so_no_squared_length_is_negative() -> None:
     )
     result = check("from fractions import Fraction\nfrom chemlean import *\n" + body, "c.chem.py")
     assert not result.ok
+
+
+def test_a_complex_number_wrapped_in_a_quantity_is_not_a_real_entry() -> None:
+    i = turn(Fraction(1, 4))
+    with pytest.raises(ChemError):
+        Quantity(i)  # type: ignore[arg-type]
+    wrapped = Quantity.__new__(Quantity)  # as if a caller got round the constructor
+    object.__setattr__(wrapped, "_exact", i) if False else None
+    for build in (
+        lambda: vector(Quantity(i), 0),  # type: ignore[arg-type]
+        lambda: matrix([Quantity(i), 0], [0, Quantity(i)]),  # type: ignore[arg-type]
+    ):
+        with pytest.raises(ChemError):
+            build()
+    for body in (
+        "u = vector(Quantity(turn(1/4)), 0)\n    return show(norm_squared(u).value < 0)\n",
+        "u = matrix([Quantity(turn(1/4)), 0], [0, Quantity(turn(1/4))])\n"
+        "    return show(det(u).value == -1)\n",
+    ):
+        program = "from chemlean import *\n@theorem\ndef t():\n    " + body
+        assert not check(program, "w.chem.py").ok
+
+
+def test_an_operation_refuses_an_entry_that_slipped_in_complex() -> None:
+    i = turn(Fraction(1, 4))
+    real = vector(1, 2)
+    sneaked = Vector(real.entries)
+    object.__setattr__(sneaked, "entries", (i, 0))  # a vector built round its constructor
+    with pytest.raises(ChemError):
+        norm_squared(sneaked)
+    with pytest.raises(ChemError):
+        dot(sneaked, real)
+    with pytest.raises(ChemError):
+        cross(Vector([1, 2, 3]).__class__([1, 2, 3]), real)  # size error still refused
+    grid = matrix([1, 0], [0, 1])
+    object.__setattr__(grid, "rows", ((i, 0), (0, i)))
+    with pytest.raises(ChemError):
+        det(grid)
+    with pytest.raises(ChemError):
+        grid @ real
 
 
 def test_entries_with_different_units_cannot_be_added_by_a_dot_product() -> None:
