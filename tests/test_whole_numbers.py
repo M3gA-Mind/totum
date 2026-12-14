@@ -297,3 +297,33 @@ def test_a_claim_over_whole_numbers_never_reads_as_a_claim_over_every_number() -
     data = by_hand(atoms=WHOLE, always=[[">=", N_MINUS_1]], proofs=[steps])
     [(_, [lines])] = ok(with_given(data, [">", N])).theorems
     assert lines[0] == "n is a whole number"
+
+
+def test_a_whole_number_that_a_whole_turn_counts_is_not_put_in_for_another() -> None:
+    """The turn is fixed by its count, so the count may stand only for itself."""
+    turn = [{"whole": "k"}, {"whole_turn": [["1", [[0, 1]]]]}]
+    first = {
+        "rule": "numbers",
+        "atoms": turn,
+        "given": [[">", N]],
+        "always": [[">=", N_MINUS_1]],
+        "proofs": [[["given", ">", N, False], ["whole", N, 0]]],
+    }
+    m = poly(("1", [[2, 1]]))
+    wave = poly(("1", [[1, 1]]))
+    second = {
+        "rule": "numbers",
+        "atoms": [*turn, {"whole": "m"}],
+        "given": [[">", m]],
+        "always": [[">=", poly(("1", [[2, 1]]), ("-1", []))]],
+        "proofs": [[["given", ">", m, False], ["use", 0, 0, [m, wave], [0], []]]],
+    }
+    data = {
+        "format": 1,
+        "theorems": [{"name": "it", "file": "", "shows": [0, 1]}],
+        "statements": [first, second],
+    }
+    assert "may stand only for itself" in why(data)
+    # The same use with the count put in for itself is not refused for that.
+    second["proofs"] = [[["given", ">", m, False], ["use", 0, 0, [N, wave], [0], []]]]
+    assert "may stand only for itself" not in " ".join(certificates.check(data).problems)

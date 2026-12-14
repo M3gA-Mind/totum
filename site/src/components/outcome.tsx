@@ -12,6 +12,7 @@ const RESTS = {
   sorry: "a step that is still to be shown",
   assumed: "what it assumes",
   limits: "a number that nobody works out",
+  trig: "the trig circle",
 }
 
 function count(n: number, thing: string) {
