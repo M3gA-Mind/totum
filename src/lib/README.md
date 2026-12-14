@@ -7,7 +7,7 @@ range and the deeper theory it should agree with, is [`docs/specs/world.md`](../
 
 ## Layers
 
-The programs are sorted into eleven folders, in the order of the map, from the most basic up.
+The programs are sorted into thirteen folders, in the order of the map, from the most basic up.
 
 | Layer | What it covers |
 | --- | --- |
@@ -18,6 +18,7 @@ The programs are sorted into eleven folders, in the order of the map, from the m
 | [`nuclei`](nuclei/README.md) | Isotopes, binding, decay, fission, and fusion. |
 | [`atoms`](atoms/README.md) | Hydrogen, electron shells, periodic trends, and atoms with several electrons. |
 | [`chemistry`](chemistry/README.md) | Bonds, molecules, equilibrium, acids, kinetics, and electrochemistry. |
+| [`biochemistry`](biochemistry/README.md) | The molecules of metabolism, pathways such as glycolysis, and their energy in ATP. |
 | [`bulk`](bulk/README.md) | Gases, fluids, solids, phases, thermodynamics, and statistical mechanics. |
 | [`fields`](fields/README.md) | Electric and magnetic fields, circuits, light, optics, and lasers. |
 | [`motion`](motion/README.md) | Newton's laws, orbits, oscillations, least action, and relativistic energy. |
