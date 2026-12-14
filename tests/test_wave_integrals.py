@@ -330,7 +330,9 @@ def test_checker_refuses_an_antiderivative_wave_at_another_angle(angle_kind: str
     by = one["by"]
     a = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("name") == "a")
     sine = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("sin") == _atom(by))
-    cosine = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("cos") == _atom(by))
+    cosine = next(
+        i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("cos") == _atom(by)
+    )
     angles = {
         "other": _atom(a),
         "scaled": [["2", [[by, 1]]]],
