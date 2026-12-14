@@ -145,7 +145,7 @@ checker says so and does not guess.
 
 [`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical
 world in the language itself. There is a folder each for particles, quantum mechanics, nuclei,
-atoms, chemistry, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one
+atoms, chemistry, the chemistry of life, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one
 program by name:
 
 ```python
@@ -421,6 +421,19 @@ turn each other's orbits a little, and leave 42 arcseconds a century of Mercury'
 leave the young universe with the helium that is seen, and with three times too much lithium.
 [Experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
 draw a black hole, find a planet of another star, and see in the galaxies of 1929 that space grows.
+
+### The chemistry of life
+
+[`biochemistry`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/biochemistry) has the
+molecules of metabolism, the ten steps of glycolysis, and the energy eQuilibrator measured for them:
+
+```python
+from chemlean import *
+
+pathways, energy = use("pathways"), use("bioenergetics")
+assert pathways.made(use("metabolites").atp, pathways.glycolysis) == 2  # two ATP per glucose
+assert energy.atp_split_at_millimolar < energy.atp_split  # more in a cell than at 1 M
+```
 
 ## Famous experiments
 

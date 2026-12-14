@@ -1,6 +1,8 @@
 # A first biology layer that is real
 
-- **Status:** Proposal for discussion. Nothing here exists in Chemlean today.
+- **Status:** Proposal for discussion, followed by
+  [ADR 51](../../adr/0051-describe-the-chemistry-of-life.md), which also brings in genetics and a
+  short list of variants in a person's genome.
 - **Date:** 2026-12-10
 
 [`README.md`](README.md) reviews what the field's languages can and cannot do.
