@@ -429,6 +429,14 @@ class Unknown(OwnArithmetic):
             elif name.integral is not None:
                 value = Unknown(name.integral.value, {}, name.dimension)
                 rate = value.change(rates)
+            elif name.arg is not None:
+                # (e^p)' is e^p p', and (log p)' is p' / p, as p is above zero.
+                inner = name.arg.change(rates)
+                alone = Unknown({((name.number, 1),): Fraction(1)}, {}, _PLAIN)
+                if not inner.top:
+                    rate = None
+                else:
+                    rate = alone * inner if name.exp is not None else inner / name.arg
             if rate is not None:
                 total = total + self._partly(name) * rate
         return total
@@ -539,6 +547,17 @@ def _named(
 
 def _key(a: Polynomial) -> _Key:
     return frozenset(a.items())
+
+
+def _is_unknown(name: _Name) -> bool:
+    """Whether nobody made this from other names: not a root, one over, an integral, e^, or log."""
+    return (
+        name.square is None
+        and name.inverse is None
+        and name.integral is None
+        and name.exp is None
+        and name.log is None
+    )
 
 
 def _dimension(a: Polynomial) -> Dimension:
@@ -834,6 +853,12 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             same = add(_multiply(alone, name.inverse), constant(1), -1)
             facts.append(_Fact(same, False, FromName(name, "one")))
             facts.append(_Fact(add({}, same, -1), False, FromName(name, "one turned")))
+        elif name.exp is not None:
+            facts += _exp_facts(name, alone, facts)
+        elif name.log is not None:
+            # The log of x is not above x - 1. It has a value only where x is above zero.
+            gap = add(add(name.log, constant(-1)), alone, -1)
+            facts.append(_Fact(gap, False, FromName(name, "log bound")))
         elif name.integral is not None:
             # The fundamental theorem makes the integral its antiderivative at the ends.
             gap = add(alone, name.integral.value, -1)
