@@ -2484,6 +2484,51 @@ def _is_rate_one(rate: Unknown) -> bool:
     return not rate.below and rate.top == {ONE: Fraction(1)}
 
 
+def _is_ordinary_name(name: _Name) -> bool:
+    """Whether this is an ordinary unknown, rather than a compound or exact-angle atom."""
+    return (
+        name.square is None
+        and name.inverse is None
+        and name.integral is None
+        and name.trig is None
+        and not name.pi_symbol
+        and not name.whole
+        and not name.whole_turn
+    )
+
+
+def _has_wave(formula: Unknown) -> bool:
+    """Whether a formula directly contains an exact symbolic wave."""
+    return any(name.trig is not None for name in _names_in(formula.top))
+
+
+def _is_wave_polynomial(formula: Unknown, by: _Name) -> bool:
+    """Whether this is a polynomial in t, sin(t), cos(t), and fixed ordinary unknowns."""
+    if formula.below:
+        return False
+    parameter = {((by.number, 1),): Fraction(1)}
+    for name in _names_in(formula.top):
+        if name.trig is not None:
+            angle = name.wave_angle
+            if angle is None or angle.below or angle.top != parameter:
+                return False
+        elif not _is_ordinary_name(name):
+            return False
+    return True
+
+
+def _is_wave_end(formula: Unknown, by: _Name) -> bool:
+    """Whether an end is zero, one fixed ordinary angle, or one direct whole turn."""
+    if formula.below:
+        return False
+    if not formula.top:
+        return True
+    name = _alone(formula)
+    if name is None or name.number == by.number:
+        return False
+    return _is_ordinary_name(name) or name.whole_turn
+
+
 _integrals: dict[tuple[object, ...], _Name] = {}
 
 
