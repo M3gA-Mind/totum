@@ -150,6 +150,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `moving_nuclei` | nuclei that their electrons push around, moment by moment | none of its own: a bond is the length where nothing pushes, and it swings; heavy isotopes swing slower | H, He, Li, C, N, and O; lengths good to 6%, and swings 10 to 35% too fast, or lengths to 2% and swings up to 4% too slow for H, C, N, and O with electrons that dodge each other; nuclei move without quantum mechanics | `electron_correlation` | defined |
 | `bond_angles` | a central atom and two to four nuclei that their electrons push until they rest | none of its own for the raw physics; groups of electrons spread evenly, with a cosine of -1 / (groups - 1) | C, N, or O in the centre and a charge of 0 or 1; angles settle to 0.3 degrees; the formula is good to 10%, and is refused where lone pairs are crowded; nuclei stand still at the end | `molecular_orbitals` | defined |
 | `molecule_vibrations` | a central atom and two to four nuclei that swing around their rest | none of its own for the raw physics; any small motion is a sum of steady swings | small swings of molecules with all electrons in pairs; water is 8 to 32% too fast, or within 6% with more orbitals and electrons that dodge, in one run that no check repeats; nuclei move without quantum mechanics | `bond_angles`, `coupled_clusters` | defined |
+| `normal_modes` | molecules of any shape, with nuclei that their electrons push, and the turns and mirrors that carry them onto each other | none of its own for the raw physics; any small motion is a sum of steady swings; slides and turns of the whole cost nothing, so N nuclei have 3N - 6 swings, or 3N - 5 if straight; each swing has a symmetry | small swings of molecules with all electrons in pairs, in their axes (a plank, or one axis along z), and at rest to 0.0005 hartrees per Bohr radius; with few orbitals hydrogen cyanide, acetylene, formaldehyde, and ethylene swing 10 to 28% too fast, and the bends of the two straight ones 34 to 55%; the bound on each eigenvalue is on the table found by nudges of 0.02 and not on nature's; nuclei move without quantum mechanics | `molecule_vibrations`, `molecular_orbitals` | defined |
 | `covalent_bonds` | two protons with one or two electrons | a proof that they bind; the length, stiffness, and depth of the bond in hydrogen; why spins must be opposite | nuclei stand still, and electrons are slow | `schrodinger` | defined |
 | `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains, rings, and any other links; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
 | `flat_molecules` | flat molecules as atoms and links, all shapes at once | bounds on how many levels lie above 1, between -1 and 1, or at zero, from the number of links or double bonds | one piece, and for four of the six at most three links for each atom; theorems about the model of `conjugation`, and as rough as that about real molecules | `conjugation` | defined |
@@ -398,8 +399,10 @@ and proposes an order for filling the gaps:
   regimes, which are quoted.
 - **Chemistry in water and on surfaces.** Salts whose ions pair (such as MgSO4), solutions stronger than
   0.2 mol/kg, mixtures of several acids, reactions on metals, soaps, and the strength of a hydrogen bond
-  are missing. So are the swings of molecules with more than
-  two atoms.
+  are missing. Swings of molecules with more than two atoms are covered by
+  `normal_modes` for four small molecules with few orbitals. Missing: more orbitals or dodging electrons
+  for them (so that the 10 to 55% is not an error of the orbitals), molecules in a solvent, and the
+  width of a swing, which makes the fundamentals measured lower than the harmonic ones found here.
 - **Organic reactions.** Named kinds of reactions are covered, and which product wins where that was
   measured. What happens in any flask, and how much a reaction yields, are not. Missing too are the side
   that a group adds from, metals that join carbon atoms, and the planning of a synthesis.

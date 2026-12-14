@@ -103,7 +103,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Rates | Strong | `kinetics`, `barriers`, `catalysts` | chain reactions, tunnelling through a barrier, enzymes that are blocked |
 | Electrochemistry | Part | `electrochemistry`, `oxidation` | currents and what they cost, voltages in bases, corrosion |
 | Surfaces | Part | `surfaces` for liquids, and gas that sticks to a solid in `catalysts` | soaps, reactions on metals |
-| Light and molecules | Part | `molecular_spectra`, and swings of two-atom molecules in `moving_nuclei` and of those around one atom in `molecule_vibrations` | swings of larger molecules, color of dissolved dyes, glow, light that starts reactions |
+| Light and molecules | Part | `molecular_spectra`, swings of two-atom molecules in `moving_nuclei`, of those around one atom in `molecule_vibrations`, and of any shape in `normal_modes` (acetylene, ethylene, formaldehyde, HCN, with few orbitals) | swings of larger molecules with more orbitals, color of dissolved dyes, glow, light that starts reactions |
 | Ionic and metal solids | Part | `ionic_crystals`, and density from the unit cell in `solids` | salts that are not built like rock salt, alloys, phase diagrams |
 | Metal complexes | Part | `metal_complexes` | the size of the splitting from the electrons, flat and stretched shapes |
 | Organic chemistry | Part | `reaction_kinds`, `carbon_acids`, `carbon_cations`, `competing_products`, `radical_chains`, `closing_rings` | which side a group adds from, sulfur and nitrogen compounds in general, metals that join carbon atoms, planning a synthesis |

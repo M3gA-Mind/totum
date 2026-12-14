@@ -348,6 +348,9 @@ assert abs(heavy[0] / light[0] - exact("0.739")) < exact("0.01")
 ```
 
 For molecules of two atoms, `moving_nuclei` finds the length of the bond and how fast it swings.
+For molecules of any other shape, such as acetylene or ethylene, `normal_modes` finds every swing with
+a bound on its eigenvalue, proves that there are 3N - 6 of them (3N - 5 if the molecule is straight), and
+says which symmetry each has. With few orbitals they come out 10 to 55% too fast.
 
 ### Laws that a search found
 
