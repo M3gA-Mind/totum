@@ -61,6 +61,19 @@ def _ask(true: bool, why: str) -> None:
         raise Refused(why)
 
 
+_NAME = re.compile(r"(?=[^A-Za-z]*[A-Za-z])[A-Za-z0-9_'^|#]+(?: [A-Za-z0-9_'^|#]+)*")
+
+
+def _plain_name(name: object) -> bool:
+    """Whether an unknown's name is a plain word that cannot pass for anything else when printed.
+
+    It is a `str` of its own (not a subclass that prints another way), of ASCII letters, digits,
+    and a few marks, with single spaces inside and at least one letter. So it has no line break, no
+    sign or comparison that a reader could take for part of a claim, and no look-alike letters.
+    """
+    return type(name) is str and _NAME.fullmatch(name) is not None
+
+
 # --- Polynomials. ---
 
 
@@ -180,7 +193,8 @@ def _read_atoms(data: Json) -> list[Atom]:
     for one in data:
         if "name" in one:
             name, above = one["name"], one.get("above")
-            _ask(isinstance(name, str) and name not in names, "two unknowns have the same name")
+            _ask(_plain_name(name), "the name of an unknown is a plain word")
+            _ask(name not in names, "two unknowns have the same name")
             _ask(above is None or isinstance(above, str), "a bound is inexact")
             names.add(name)
             atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
@@ -189,7 +203,8 @@ def _read_atoms(data: Json) -> list[Atom]:
         elif "whole" in one:
             _ask(len(one) == 1, "a whole unknown has only a name")
             name = one["whole"]
-            _ask(isinstance(name, str) and name not in names, "two unknowns have the same name")
+            _ask(_plain_name(name), "the name of an unknown is a plain word")
+            _ask(name not in names, "two unknowns have the same name")
             names.add(name)
             atoms.append(Atom("whole", name))
         elif "floor" in one:
@@ -2663,6 +2678,11 @@ def _starts(s: Statement) -> dict[int, Fraction]:
 # --- In words. ---
 
 
+def _shown_name(name: str) -> str:
+    """A name as a formula shows it: in brackets if it is more than one word, as it is a factor."""
+    return f"({name})" if " " in name else name
+
+
 def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
     """A polynomial as it would be written in a program."""
 
@@ -2670,21 +2690,25 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
         one = atoms[atom]
         inside = _formula_in_words(atoms, one.of)
         if one.kind == "integral":
-            word = f"integral({inside})"
+            assert one.by is not None
+            by = _formula_in_words(atoms, _atom(one.by))
+            start = _formula_in_words(atoms, one.at_from.get(one.by, {}))
+            end = _formula_in_words(atoms, one.at_to.get(one.by, {}))
+            word = f"integral({inside} d{by} from {start} to {end})"
         elif one.kind == "least":
             word = "least(" + ", ".join(_formula_in_words(atoms, m) for m in one.members) + ")"
         elif one.kind == "pi":
             word = "pi"
         elif one.kind == "whole":
-            word = one.name
+            word = _shown_name(one.name)
         elif one.kind == "whole_turn":
             word = f"whole_turn({inside})"
         elif one.kind in ("sin", "cos", "exp", "log"):
             word = f"{one.kind}({inside})"
         else:
             word = {
-                "unknown": one.name,
-                "whole": one.name,
+                "unknown": _shown_name(one.name),
+                "whole": _shown_name(one.name),
                 "floor": f"floor({inside})",
                 "root": f"sqrt({inside})",
                 "inverse": f"(1 / ({inside}))",
