@@ -981,11 +981,14 @@ class Run:
         _ask(not inside.whole and not inside.taken, "an increase takes nothing for true inside")
         found, last = inside.last()
         _ask(found == ">=" and inside.same(last, rate), "the proof inside shows another rate")
-        _ask(_atoms_in(rate) <= inside.exist, "the rate may have no value")
+        # Every atom of the polynomial, and of the rate, has a value at each point between the
+        # ends, and is differentiable there: a root and one over something only where the proof
+        # inside showed that it is not zero, and so that what is under a root is above zero.
+        _ask(needed <= inside.exist, "the polynomial or its rate may have no value inside")
         self.bounds |= inside.bounds
-        gap = _add(
-            _put_atoms(poly, {by: high}, keep=True), _put_atoms(poly, {by: low}, keep=True), -1
-        )
+        gap = _add(_at(self.atoms, poly, by, high), _at(self.atoms, poly, by, low), -1)
+        # The same atoms at the two ends, which are not points that the proof inside spoke of.
+        _ask(_atoms_in(gap) <= self.exist, "the polynomial may have no value at an end")
         self.facts.append((">=", gap))
 
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
