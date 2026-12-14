@@ -21,7 +21,7 @@ The second checker reads no other: "a power is not a whole number above zero". W
 [ADR 6](0006-keep-division-exact.md) made `2 ** (1 / 2)` an error, its message already said what such a
 power is: "use sqrt(x), or exp(y * log(x)) for x ** y". But `exp` and `log` did not take an unknown then.
 They do since [ADR 36](0036-exp-and-log-of-an-unknown.md), and a number has an exact log since
-[ADR 58](0058-a-word-for-the-exact-log-of-a-number.md). So everything that a power is made of was in the
+[ADR 56](0056-a-word-for-the-exact-log-of-a-number.md). So everything that a power is made of was in the
 language, and `**` did not use it.
 
 ## Decision

@@ -8,7 +8,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from totum import certificates
-from totum.checker import SUFFIX, Result, run
+from totum.checker import OLD_SUFFIX, SUFFIX, Result, run
 from totum.evidence import Sorry
 from totum.library import check_once, forget
 from totum.questions import REJECTED
@@ -61,7 +61,9 @@ def _check(options: argparse.Namespace) -> int:
     failed = False
     book = Book()
     for path in options.paths:
-        files = sorted(path.rglob(f"*{SUFFIX}")) if path.is_dir() else [path]
+        # Programs with the old suffix are listed too, so that each is refused and not passed over.
+        found = (file for end in (SUFFIX, OLD_SUFFIX) for file in path.rglob(f"*{end}"))
+        files = sorted(found) if path.is_dir() else [path]
         if not files:
             print(f"{path}: error: no *{SUFFIX} programs here", file=sys.stderr)
             failed = True

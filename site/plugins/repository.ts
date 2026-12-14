@@ -9,7 +9,7 @@ import { claims, docstring, uses } from "../src/lib/claims.ts"
 export const repository = resolve(import.meta.dirname, "../..")
 const pyodide = resolve(import.meta.dirname, "../node_modules/pyodide")
 
-const SUFFIX = ".chem.py"
+const SUFFIX = ".totum.py"
 const PYODIDE_FILES = [
   "pyodide.mjs",
   "pyodide.asm.mjs",
@@ -183,7 +183,7 @@ function llms(): string {
     "> A simple, agent-friendly programming language to understand our world. Specialized for chemistry, physics, and quantum mechanics.\n",
     "Programs are Python files.\n",
     "Check a program with this command:\n",
-    "```sh\nuvx totum file.chem.py\n```\n",
+    "```sh\nuvx totum file.totum.py\n```\n",
     reference.slice(start),
     "# The library\n",
     world.slice(map),

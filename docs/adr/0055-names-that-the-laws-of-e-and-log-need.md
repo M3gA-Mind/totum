@@ -133,7 +133,7 @@ All 43 are written to a file that `certificates.check` accepts. 38 take under a 
 
 ## Left for later
 
-[ADR 58](0058-a-word-for-the-exact-log-of-a-number.md) adds two names to those above: e to the opposite
+[ADR 56](0056-a-word-for-the-exact-log-of-a-number.md) adds two names to those above: e to the opposite
 power where that is e to a sum of logs, and the log of e to the power 0 beside the log of a number.
 
 - The bound `e^x <= 1 / (1 - x)` for `x < 1`, and with it `log(x) >= 1 - 1 / x`.

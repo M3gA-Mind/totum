@@ -24,6 +24,7 @@ loaded without their scripts on `/totum/`.
 - **Programs still end in `.chem.py`, and errors are still `ChemError`.** These are words of the
   language, not its name. Changing them would break every program for no gain in meaning. They
   can be decided on their own.
+  [ADR 54](0054-programs-end-in-totum-py.md) later changed the suffix to `.totum.py`.
 - **`chemlean` stays on PyPI at 0.2.0, the last version under that name.** A version can never be
   replaced on PyPI, so it is left as it is. New versions are published only as `totum`.
 

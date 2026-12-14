@@ -40,7 +40,7 @@ Two were looked at here against the code.
 ## Consequences
 
 - `what_is_below_each_margin_is_not_above_zero` needs no reading for "there is such an n". In the example
-  [`the_limit_of_a_row`](../../examples/the_limit_of_a_row.chem.py), the step of `the_limit_starts_right`, "if `one - other <= 2 p(n)` for each n, then `one <= other`", is shown the same way, with `p` in `varying`.
+  [`the_limit_of_a_row`](../../examples/the_limit_of_a_row.totum.py), the step of `the_limit_starts_right`, "if `one - other <= 2 p(n)` for each n, then `one <= other`", is shown the same way, with `p` in `varying`.
 - One more rule has to be trusted, `_check_each_n`, 40 lines. Its argument is in its docstring.
 - **We tried to fool it.** 120 random theorems with one or two claims of the form
   `(a G + b c + d) N + (e G + f c + g)` against `<= 0` or `>= 0`, with `G > 0` given or not, were run, and each

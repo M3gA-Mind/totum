@@ -12,7 +12,7 @@ sys.path.insert(0, "/totum/src")
 from totum import checker
 from totum.evidence import Evidence
 
-FILENAME = "/programs/program.chem.py"
+FILENAME = "/programs/program.totum.py"
 # The paths of a claim that took cases are how it was shown, and nothing that it rests on.
 MARKS = [field.name for field in fields(Evidence) if field.name not in ("claim", "paths")]
 

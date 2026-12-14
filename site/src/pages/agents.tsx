@@ -7,9 +7,9 @@ const PROMPT = `Write a Totum program for the science I describe.
 
 First read the language reference: https://tinyhumansai.github.io/totum/llms.txt
 
-Save the program as a file ending in .chem.py, then check it:
+Save the program as a file ending in .totum.py, then check it:
 
-uvx totum file.chem.py
+uvx totum file.totum.py
 
 Each problem is printed as "file:line: error: message", and the exit code is 1. Fix the program until the check passes. Do not delete a theorem or weaken it to make it pass. If something I asked for is false, tell me.`
 
@@ -45,7 +45,7 @@ export default function Agents({ path }: { path: string }) {
         </p>
         <Code>
           {
-            "burn.chem.py:3: error: not balanced: CH4 + O2 -> CO2 + H2O\n  H: 4 on the left, 2 on the right\n  O: 2 on the left, 3 on the right"
+            "burn.totum.py:3: error: not balanced: CH4 + O2 -> CO2 + H2O\n  H: 4 on the left, 2 on the right\n  O: 2 on the left, 3 on the right"
           }
         </Code>
         <h2 id="what-you-should-still-read">What you should still read</h2>

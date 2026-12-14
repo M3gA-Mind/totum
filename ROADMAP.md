@@ -78,6 +78,8 @@
   adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
 - DNA, RNA, and proteins written as letters, read from FASTA files, and a person's genotypes read
   from the raw file of 23andMe or AncestryDNA, never showing a genotype
+- genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
+  one base does, amino acids and the mass of a protein, and when two strands of DNA melt
 
 ## Next
 
@@ -119,4 +121,4 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
 - saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
   can be described, and a law can say which of its products wins where that was measured
   ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction
-  wrong at times, as [an example](examples/strange_mixtures.chem.py) shows about itself
+  wrong at times, as [an example](examples/strange_mixtures.totum.py) shows about itself

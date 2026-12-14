@@ -58,7 +58,7 @@ def program(claim: str, when: str = "") -> str:
 
 def written(body: str) -> dict[str, Any]:
     """The proofs of a program, as another program would read them from a file."""
-    result = check(dedent(HEAD) + body, "proofs.chem.py")
+    result = check(dedent(HEAD) + body, "proofs.totum.py")
     assert result.ok, result.problems
     book = Book()
     for one in result.theorems:
@@ -74,7 +74,7 @@ def accepted(claim: str, when: str = "") -> dict[str, Any]:
 
 
 def refusal(claim: str, when: str = "") -> str:
-    result = check(dedent(HEAD) + program(claim, when), "proofs.chem.py")
+    result = check(dedent(HEAD) + program(claim, when), "proofs.totum.py")
     assert not result.ok
     return str(result.problems[0])
 
@@ -148,7 +148,7 @@ def test_refuses_what_is_not_a_number(what: object) -> None:
 
 
 def test_a_float_is_refused_before_anything_runs() -> None:
-    result = check(dedent(HEAD) + program("exact_log(0.5) < 0"), "proofs.chem.py")
+    result = check(dedent(HEAD) + program("exact_log(0.5) < 0"), "proofs.totum.py")
     assert not result.ok
     assert "0.5" in str(result.problems[0])
 
@@ -256,7 +256,7 @@ def test_less_than_half_is_left_after_more_than_a_half_life() -> None:
     data = written(dedent(body))
     assert not certificates.check(data).problems
     wrong = body.replace("exp(-k * y) < Fraction(1, 2)", "exp(-k * y) > Fraction(1, 2)")
-    result = check(dedent(HEAD) + dedent(wrong), "proofs.chem.py")
+    result = check(dedent(HEAD) + dedent(wrong), "proofs.totum.py")
     assert "does not hold in every case" in str(result.problems[0])
 
 
@@ -438,7 +438,7 @@ def test_a_time_that_is_given_as_a_half_life_has_no_case_and_is_refused() -> Non
             with given(y == exact_log(2) / k):
                 return show(n * exp(-k * y) == n / 2)
     """
-    result = check(dedent(HEAD) + dedent(body), "proofs.chem.py")
+    result = check(dedent(HEAD) + dedent(body), "proofs.totum.py")
     assert not result.ok
     assert "no case was found" in str(result.problems[0])
 

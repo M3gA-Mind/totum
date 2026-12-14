@@ -4,7 +4,7 @@
 
 ## Programs
 
-A program is a Python file named `*.chem.py` that starts with `from totum import *`. `totum FILE...` runs
+A program is a Python file named `*.totum.py` that starts with `from totum import *`. `totum FILE...` runs
 each one and reports problems as `file:line: error: message`. It exits with 1 if there were any. Given a folder,
 it checks every program inside.
 
@@ -198,7 +198,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `@theorem` | checks that a function returns `True`; call it inside another claim to use it there |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](sorry.md) |
 | `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `hits(level, rates, rising_by, clock, deadline)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `lift_angle(x, z, rates, theta, throughout)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)`, `geometric_sum(ratio, first)`, `power_series_tail(point, size, shrink, majorant, coefficient, power, power_size)` | proofs [for every case](every-case.md), and after any number of steps; `hits` shows a [first hit](first-hits.md), and by when; an `if` on unknowns [takes cases](cases.md) |
-| `increases(F, by=u, start=a, end=b)`, `mean_value(f, by=u, start=a, end=b, lower=m, upper=M)`, `taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` | claims that a formula does not fall on an interval, the [mean value theorem](intervals.md) as an inequality, and the Taylor remainder bound; the formula is a polynomial, or has waves, roots, and division in it where each has a value between the ends; the bound on the derivative is shown for a `u` between the ends, not taken |
+| `increases(F, by=u, start=a, end=b)`, `mean_value(f, by=u, start=a, end=b, lower=m, upper=M)`, `taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` | claims that a formula does not fall on an interval, the [mean value theorem](intervals.md) as an inequality, and the Taylor remainder bound; the formula is a polynomial, or has waves, roots, division, `exp`, and `log` in it where each has a value between the ends; the bound on the derivative is shown for a `u` between the ends, not taken |
 | `along_segment(f, [x, y], [a, b], [c, d], by=t)` | `f` at the point `(a, b) + t * ((c, d) - (a, b))`, as a formula of `t`, so that `increases`, `mean_value`, and `taylor_bound` from 0 to 1 are about `f` between two points |
 | `vector(x, y, z)`, `matrix([a, b], [c, d])`, `dot(u, v)`, `cross(u, v)`, `norm_squared(u)`, `det(m)`, `transpose(m)`, `m @ v` | [fixed-size vectors and matrices](vectors.md), written out as the scalar formulas they stand for |
 | `integral(F, rates, by=x, start=a, end=b)` | the definite integral of how fast the exhibited `F` changes along `rates`, from `a` to `b`, by [FTC part 2](integrals.md); `F` is a polynomial in `x` and fixed names, or in the narrow fragment `x`, `sin(x)`, `cos(x)` and fixed ordinary coefficients |
@@ -255,14 +255,14 @@ Run the file with `totum`. Every false line is reported, not only the first, wit
 after the comma if you gave one:
 
 ```text
-water.chem.py:8: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
+water.totum.py:8: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
 ```
 
 Use `@theorem` instead when a claim needs a name or takes several steps.
 
 An `assert` outside a function must be `True` or `False`, like a theorem. Python alone would
 also accept `assert mass(water)`, because a number counts as true, but Totum does not.
-[`examples/common_molecules.chem.py`](https://github.com/tinyhumansai/totum/blob/main/examples/common_molecules.chem.py)
+[`examples/common_molecules.totum.py`](https://github.com/tinyhumansai/totum/blob/main/examples/common_molecules.totum.py)
 is a longer example.
 
 ## Quantities
@@ -340,7 +340,7 @@ assert left * left + right * right == 0
 Not every claim that passes is equally strong, so `totum` counts those that rest on more than the numbers in the program:
 
 ```text
-decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreement)
+decay.totum.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreement)
 ```
 
 - **On measurements:** the claim looked at a number that came from `measured`, however far
@@ -386,7 +386,7 @@ def newton_kinetic(energy, mass, speed):
     return energy == mass * speed**2 / 2
 ```
 
-`use("gases")` looks for `gases.chem.py` beside your program first, then in every folder of
+`use("gases")` looks for `gases.totum.py` beside your program first, then in every folder of
 the library. Names that start with `_` stay private. The
 [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
 lists every program in the library, what it claims, and where it holds.
@@ -468,7 +468,7 @@ rules, and how good a world is are in [worlds](worlds.md).
 - A world knows no events, such as a collision, other than what its rules do at each tick.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
   or a 101st plus a 103rd. They would be too slow.
-- `increases`, `mean_value`, and `taylor_bound` are for polynomials, waves, roots, and quotients of them, where the proof shows that each denominator and each root has a value between the ends. They give an inequality and no point `c`, and no strict form. A root is refused at a point where it is zero, and `exp` and `log` are not in them.
+- `increases`, `mean_value`, and `taylor_bound` are for polynomials, waves, roots, quotients, `exp`, and `log`, where the proof shows that each denominator, each root, and each log has a value between the ends. They give an inequality and no point `c`, and no strict form. A root is refused at a point where it is zero. `show` does not look for the formula whose rate gives a claim: you write it.
 - An `integral` is for polynomials, with a separate path only for polynomials in `t`, `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and whole-turn ends. It does no generic substitution, and an integral cannot be put in for another name. `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic end a value only for an antiderivative that is zero where the wave is. `by_parts` is the only rule that lets an unknown change along an integral, and it leaves one of its two integrals open.
 - `exact_log(2)` has no digits, so it is not compared with a decimal, and bounds on it are shown by hand. A
   time cannot be given as equal to it: see [the log of a number](exp-log.md#the-log-of-a-number).

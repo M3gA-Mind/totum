@@ -13,7 +13,7 @@ proof.
 **It does not.** `repeats` ([ADR 19](0019-prove-any-number-of-steps.md)) already shows claims after any number
 of steps, and the checker already takes it. A sum of any length is a state with a total and a next term that
 one step updates. Its bound is an invariant. The geometric bound has been in
-[`bounces_add_up`](../../examples/bounces_add_up.chem.py) since [ADR 28](0028-let-one-induction-rest-on-another.md),
+[`bounces_add_up`](../../examples/bounces_add_up.totum.py) since [ADR 28](0028-let-one-induction-rest-on-another.md),
 by hand, in three inductions. The invariants of a tail of a power series were found by hand, shown with
 `repeats` as one induction, and written out as a proof file that the checker took. So what is missing is
 the invariants as a word, and not a rule.

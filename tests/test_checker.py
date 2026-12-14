@@ -22,11 +22,11 @@ def problems(body: str) -> list[tuple[int, str]]:
 
 def test_the_command_checks_and_starts_examples(capsys: pytest.CaptureFixture[str]) -> None:
     """The command, on two of them. Every one is checked and started in a test of its own below."""
-    assert main([str(EXAMPLES / f"{name}.chem.py") for name in ("combustion", "redox")]) == 0
+    assert main([str(EXAMPLES / f"{name}.totum.py") for name in ("combustion", "redox")]) == 0
     output = capsys.readouterr().out
-    assert "combustion.chem.py: ok (3 assertions, 2 theorems)" in output
+    assert "combustion.totum.py: ok (3 assertions, 2 theorems)" in output
     assert "C3H8 + 5 O2 -> 3 CO2 + 4 H2O" in output
-    assert "redox.chem.py: ok (2 assertions, 1 theorems)" in output
+    assert "redox.totum.py: ok (2 assertions, 1 theorems)" in output
 
 
 def test_reports_every_false_theorem() -> None:
@@ -153,7 +153,7 @@ def test_floats_may_still_be_printed(capsys: pytest.CaptureFixture[str]) -> None
 def test_command_reports_location_and_fails(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    program = tmp_path / "bad.chem.py"
+    program = tmp_path / "bad.totum.py"
     program.write_text(HEADER + "Xx\n")
     assert main([str(program)]) == 1
     assert f"{program}:2: error: NameError: name 'Xx' is not defined" in capsys.readouterr().err
@@ -163,11 +163,28 @@ def test_command_rejects_wrong_names_missing_files_and_empty_folders(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (tmp_path / "plain.py").write_text("raise SystemExit('this must not run')")
-    assert main([str(tmp_path / "plain.py"), str(tmp_path / "no.chem.py"), str(tmp_path)]) == 1
+    assert main([str(tmp_path / "plain.py"), str(tmp_path / "no.totum.py"), str(tmp_path)]) == 1
     errors = capsys.readouterr().err
-    assert "must end in '.chem.py'" in errors
+    assert "must end in '.totum.py'" in errors
     assert "cannot read this file" in errors
-    assert "no *.chem.py programs here" in errors
+    assert "no *.totum.py programs here" in errors
+
+
+def test_refuses_programs_with_the_old_suffix_and_names_the_new_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    old = tmp_path / "burn.chem.py"
+    old.write_text(HEADER + "raise SystemExit('this must not run')\n")
+    [problem] = check_file(old).problems
+    assert problem.message == (
+        "programs end in '.totum.py' now: rename 'burn.chem.py' to 'burn.totum.py'"
+    )
+
+    # A folder that holds only old programs does not pass as empty, or as checked.
+    assert main([str(tmp_path)]) == 1
+    errors = capsys.readouterr().err
+    assert f"{old}:1: error: programs end in '.totum.py' now" in errors
+    assert "no *.totum.py programs here" not in errors
 
 
 def test_the_documented_unit_test_reports_what_the_docs_say(
@@ -177,9 +194,9 @@ def test_the_documented_unit_test_reports_what_the_docs_say(
     section = guide.split("## Unit tests")[1].split("\n## ")[0]
     program = section.split("```python\n")[1].split("```")[0]
     expected = section.split("```text\n")[1].split("```")[0]
-    (tmp_path / "water.chem.py").write_text(program, encoding="utf-8")
+    (tmp_path / "water.totum.py").write_text(program, encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    assert main(["water.chem.py"]) == 1
+    assert main(["water.totum.py"]) == 1
     assert capsys.readouterr().err == expected
 
 
@@ -189,7 +206,7 @@ PRINTS = "@main\ndef start():\n    print('started')\n"
 def test_main_starts_last_wherever_it_is_written(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    program = tmp_path / "a.chem.py"
+    program = tmp_path / "a.totum.py"
     program.write_text(HEADER + "@main\ndef start():\n    print(x)\n\nprint('loading')\nx = 42\n")
     assert main([str(program)]) == 0
     assert capsys.readouterr().out == f"loading\n42\n{program}: ok (0 theorems)\n"
@@ -198,7 +215,7 @@ def test_main_starts_last_wherever_it_is_written(
 def test_main_does_not_start_if_any_claim_is_false(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    program = tmp_path / "a.chem.py"
+    program = tmp_path / "a.totum.py"
     program.write_text(HEADER + PRINTS + "assert 1 == 2\n")
     assert main([str(program)]) == 1
     shown = capsys.readouterr()
@@ -210,9 +227,9 @@ def test_main_starts_only_in_the_program_that_is_run(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Whether another program used it first makes no difference."""
-    (tmp_path / "b.chem.py").write_text(HEADER + PRINTS)
-    (tmp_path / "a.chem.py").write_text(HEADER + "b = use('b')\n")
-    assert main([str(tmp_path / "a.chem.py")]) == 0
+    (tmp_path / "b.totum.py").write_text(HEADER + PRINTS)
+    (tmp_path / "a.totum.py").write_text(HEADER + "b = use('b')\n")
+    assert main([str(tmp_path / "a.totum.py")]) == 0
     assert "started" not in capsys.readouterr().out
     assert main([str(tmp_path)]) == 0
     assert capsys.readouterr().out.count("started") == 1
@@ -223,13 +240,13 @@ def test_an_error_in_main_is_reported_at_its_line_and_stays_there(
 ) -> None:
     """Another program that uses this one does not start it, so it is not affected."""
     body = "@main\ndef start():\n    reaction(hydrogen >> water)\n"
-    (tmp_path / "a.chem.py").write_text(HEADER + body)
-    (tmp_path / "b.chem.py").write_text(HEADER + "use('a')\n")
+    (tmp_path / "a.totum.py").write_text(HEADER + body)
+    (tmp_path / "b.totum.py").write_text(HEADER + "use('a')\n")
     assert main([str(tmp_path)]) == 1
     shown = capsys.readouterr()
-    assert f"{tmp_path / 'a.chem.py'}:4: error: not balanced: H2 -> H2O" in shown.err
-    assert "a.chem.py: ok" not in shown.out
-    assert "b.chem.py: ok" in shown.out
+    assert f"{tmp_path / 'a.totum.py'}:4: error: not balanced: H2 -> H2O" in shown.err
+    assert "a.totum.py: ok" not in shown.out
+    assert "b.totum.py: ok" in shown.out
 
 
 def test_a_program_has_one_main_that_is_easy_to_find() -> None:
@@ -290,7 +307,7 @@ def test_the_printed_comment_is_read_as_utf8_whatever_the_locale() -> None:
             "-c",
             code,
             str(Path(__file__).parent),
-            str(EXAMPLES / "shortcuts.chem.py"),
+            str(EXAMPLES / "shortcuts.totum.py"),
         ],
         env=ascii_locale,
         capture_output=True,
@@ -300,7 +317,7 @@ def test_the_printed_comment_is_read_as_utf8_whatever_the_locale() -> None:
     assert done.returncode == 0, done.stderr
 
 
-@pytest.mark.parametrize("path", sorted(EXAMPLES.rglob("*.chem.py")), ids=lambda path: path.name)
+@pytest.mark.parametrize("path", sorted(EXAMPLES.rglob("*.totum.py")), ids=lambda path: path.name)
 def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

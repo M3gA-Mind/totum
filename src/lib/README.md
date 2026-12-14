@@ -7,7 +7,7 @@ range and the deeper theory it should agree with, is [`docs/specs/world.md`](../
 
 ## Layers
 
-The programs are sorted into thirteen folders, in the order of the map, from the most basic up.
+The programs are sorted into fourteen folders, in the order of the map, from the most basic up.
 
 | Layer | What it covers |
 | --- | --- |
@@ -19,6 +19,7 @@ The programs are sorted into thirteen folders, in the order of the map, from the
 | [`atoms`](atoms/README.md) | Hydrogen, electron shells, periodic trends, and atoms with several electrons. |
 | [`chemistry`](chemistry/README.md) | Bonds, molecules, equilibrium, acids, kinetics, and electrochemistry. |
 | [`biochemistry`](biochemistry/README.md) | The molecules of metabolism, pathways such as glycolysis, and their energy in ATP. |
+| [`genetics`](genetics/README.md) | DNA and proteins as molecules and as letters, how strands melt, the genetic code, and what a change of one base does. |
 | [`bulk`](bulk/README.md) | Gases, fluids, solids, phases, thermodynamics, and statistical mechanics. |
 | [`fields`](fields/README.md) | Electric and magnetic fields, circuits, light, optics, and lasers. |
 | [`motion`](motion/README.md) | Newton's laws, orbits, oscillations, least action, and relativistic energy. |
@@ -32,9 +33,9 @@ programs: `use` refuses one. Each layer's README lists the layers it uses.
 
 ## How `use` finds a program
 
-`use("name")` looks for `name.chem.py`. It looks first in the folder of the program that
+`use("name")` looks for `name.totum.py`. It looks first in the folder of the program that
 calls it, and then anywhere under `src/lib/`. So the name is the file name without
-`.chem.py`, and you never write the folder: `use("gases")` finds `bulk/gases.chem.py`.
+`.totum.py`, and you never write the folder: `use("gases")` finds `bulk/gases.totum.py`.
 
 Because the folder is not part of the name, every file name in the library is unique.
 `use` checks the program it finds, and fails with a list of its problems if there are any.

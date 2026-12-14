@@ -172,7 +172,7 @@ def test_a_claim_that_uses_a_shortcut_says_so() -> None:
 
 
 def test_the_command_reports_reductions(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    program = tmp_path / "sums.chem.py"
+    program = tmp_path / "sums.totum.py"
     program.write_text(PROGRAM.format(one=1, within=0))
     assert main(["--reductions", str(program)]) == 0
     summary, details = capsys.readouterr().out.splitlines()
@@ -366,7 +366,7 @@ def test_places_and_neighbours_may_be_lists_and_a_charge_is_a_whole_number() -> 
 
 
 def test_measured_angles_say_that_they_are_measured() -> None:
-    path = LIBRARY / "chemistry" / "bond_angles.chem.py"
+    path = LIBRARY / "chemistry" / "bond_angles.totum.py"
     rests = {claim.name: claim.evidence for claim in check_once(path).theorems}
     for name in (
         "few_orbitals_squeeze_too_much",

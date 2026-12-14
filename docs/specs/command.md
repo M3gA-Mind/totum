@@ -7,12 +7,12 @@ starts it from its `@main`. This page is about the command and its options, and 
 program differs from Python elsewhere.
 
 ```sh
-totum burn.chem.py
+totum burn.totum.py
 ```
 
 ```text
 CH4 + 2 O2 -> CO2 + 2 H2O
-burn.chem.py: ok (1 assertions, 1 theorems)
+burn.totum.py: ok (1 assertions, 1 theorems)
 ```
 
 The first line is what the program printed from its `@main`. The second is what the command says of it.
@@ -20,7 +20,7 @@ The first line is what the program printed from its `@main`. The second is what 
 
 ## What it does
 
-`totum PATH...` takes programs and folders. A folder stands for every `*.chem.py` file in it, at any depth,
+`totum PATH...` takes programs and folders. A folder stands for every `*.totum.py` file in it, at any depth,
 in the order of their names. For each program:
 
 1. It reads the file. A rounded number in it, or a misplaced `@main`, stops here, before anything runs.
@@ -40,7 +40,7 @@ trust.
 A program with nothing wrong gets one line, on standard output:
 
 ```text
-rests.chem.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
+rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
 ```
 
 In the brackets are the laws, reductions, questions, assertions, and theorems that it defines. A count of zero
@@ -51,9 +51,9 @@ is left out, except for theorems. After the semicolon is how many of its claims
 Each problem gets one line, on standard error, as `file:line: error: message`:
 
 ```text
-wrong.chem.py:3: error: this is false: mass(water) == 18
-wrong.chem.py:4: error: this is false: charge(water) == 1 (water has no charge)
-wrong.chem.py:5: error: NameError: name 'watr' is not defined
+wrong.totum.py:3: error: this is false: mass(water) == 18
+wrong.totum.py:4: error: this is false: charge(water) == 1 (water has no charge)
+wrong.totum.py:5: error: NameError: name 'watr' is not defined
 ```
 
 Here two assertions were false, and then line 5 stopped the program. An assertion on line 6 was never tried.
@@ -67,7 +67,12 @@ does.
 | 2 | the command itself was wrong, such as no path or an unknown option |
 
 A path that is not a program is a problem too: `notes.py:1: error: the name of a program must end in
-'.chem.py'`, or `empty: error: no *.chem.py programs here` for a folder.
+'.totum.py'`, or `empty: error: no *.totum.py programs here` for a folder.
+
+Programs used to end in `.chem.py`. Such a file is not run, but refused with the name to give it:
+`burn.chem.py:1: error: programs end in '.totum.py' now: rename 'burn.chem.py' to 'burn.totum.py'`. A
+folder lists these files too, so none of them is passed over, and `use` finds one beside the
+program that asks for it ([ADR 54](../adr/0054-programs-end-in-totum-py.md)).
 
 ## Options
 
@@ -89,7 +94,7 @@ exit with 1. CI runs `totum --no-sorry --proofs proofs.json src/lib examples`.
 `--evidence` lists every claim, with those that rest on nothing more:
 
 ```text
-rests.chem.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
+rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
   assert electron_mass < quantity("1e-30 kg"): rests on measurements
   theorem 'a_number_above_one_is_below_its_square': rests on assumptions
     given: '- 1 + x > 0'
@@ -98,7 +103,7 @@ rests.chem.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on ass
 `--reductions` goes with [reductions](language.md#reductions):
 
 ```text
-fall.chem.py: ok (1 reductions, 0 theorems)
+fall.totum.py: ok (1 reductions, 0 theorems)
   reduction 'fall_time': 2 cases tried, off by at most 0.00016, about 500 times faster
 ```
 
@@ -108,7 +113,7 @@ hydrocarbons.jsonl`. With it, nothing is written, and a claim that the file lack
 file must not change, as in CI.
 
 ```text
-search.chem.py: ok (1 question, 0 theorems)
+search.totum.py: ok (1 question, 0 theorems)
   record 'hydrocarbons': 2 claims tried: 1 rejected, 0 undecided, 1 holds
     hydrogen <= 2 + 2 * carbon: holds in all 4 cases
     known, but never tried: hydrogen <= 4 * carbon
@@ -117,8 +122,8 @@ search.chem.py: ok (1 question, 0 theorems)
 `--sorries` and `--no-sorry` go with [unfinished proofs](sorry.md):
 
 ```text
-plan.chem.py: not finished (1 theorems; resting 1 on sorry)
-  plan.chem.py:10: theorem 'carbon_holds_few_hydrogens'
+plan.totum.py: not finished (1 theorems; resting 1 on sorry)
+  plan.totum.py:10: theorem 'carbon_holds_few_hydrogens'
     to show: one more carbon makes room for at most two more hydrogens
 ```
 

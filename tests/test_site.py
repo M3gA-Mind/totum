@@ -124,13 +124,13 @@ def test_a_gap_is_reported_even_if_its_theorem_was_replaced(
 def test_a_gap_in_another_program_says_which(
     check_program: Callable[[str], dict[str, Any]], tmp_path: Path
 ) -> None:
-    other = tmp_path / "plan.chem.py"
+    other = tmp_path / "plan.totum.py"
     other.write_text("from totum import *\n\n@theorem\ndef step():\n    return sorry('later')\n")
     found = check_program(
         f"plan = use({str(other.with_name('plan'))!r})\n"
         "@theorem\ndef whole():\n    return plan.step()\n"
     )
-    assert [(gap["file"], gap["line"]) for gap in found["unproved"]] == [("plan.chem.py", 5)]
+    assert [(gap["file"], gap["line"]) for gap in found["unproved"]] == [("plan.totum.py", 5)]
 
 
 def test_the_front_page_repeats_what_the_checker_says() -> None:

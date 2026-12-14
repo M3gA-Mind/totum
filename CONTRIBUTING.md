@@ -18,5 +18,5 @@ uv run totum src/lib examples
 3. Update the docs and examples in the same commit.
 4. Open a pull request, ready for review, focused on one logical change.
 
-Good issues include a minimal `.chem.py` program, what you expected, and what
+Good issues include a minimal `.totum.py` program, what you expected, and what
 happened. Report vulnerabilities through [SECURITY.md](SECURITY.md) instead.

@@ -62,7 +62,7 @@ The protection has two holes:
 
 1. **Exact values are never rounded.** `bounded` returns early when `error` is zero. An
    exact chain can grow without limit, and does: the largest value seen during
-   `double_slit.chem.py` was 1,660,949 bits, from `Fraction(2) ** (doublings - bits)` inside
+   `double_slit.totum.py` was 1,660,949 bits, from `Fraction(2) ** (doublings - bits)` inside
    `functions._exp`. Nothing is wrong with it mathematically; nothing bounds it either.
 2. **Rounding costs two more `Fraction` operations.** `_round` builds `Fraction(2) ** shift`
    and then does a multiply, a `round`, and a divide — 357,490 calls, 3.41 s cumulative. The
@@ -195,7 +195,7 @@ multiprocessing)" ([notes.crmarsh.com, 30 August
 
 But both of those sped up the *tool*. Totum's cost is inside the user's program, which is
 Python by construction (ADR 0002). Compiling `units.py` would speed up `Quantity`
-operations, not the `for` loop in `rutherford_scattering.chem.py` that calls them. Based on
+operations, not the `for` loop in `rutherford_scattering.totum.py` that calls them. Based on
 the profile — about 57% of self time in `fractions` and `units` internals — a mypyc build of
 `units.py` and `functions.py` might plausibly take 4.75 s to somewhere near 2 s. That is
 less than the dyadic rewrite offers, for a wheel-building pipeline, a per-Python-version
@@ -268,6 +268,6 @@ representation is right.
 
 Not settled: nothing in this literature covers a bounded-error numeric tower *inside an
 embedded DSL whose host language is interpreted*. Arb assumes you control the inner loop in
-C. Totum's inner loop is a `for` statement in a `.chem.py` file. Every speedup discussed
+C. Totum's inner loop is a `for` statement in a `.totum.py` file. Every speedup discussed
 here reduces the constant on each operation; none reduces the number of operations a
-program performs, and `rutherford_scattering.chem.py` performs a great many.
+program performs, and `rutherford_scattering.totum.py` performs a great many.

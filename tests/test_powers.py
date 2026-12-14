@@ -60,7 +60,7 @@ def program(claim: str, when: str = "", using: str = "") -> str:
 
 def written(body: str) -> dict[str, Any]:
     """The proofs of a program, as another program would read them from a file."""
-    result = check(dedent(HEAD) + body, "proofs.chem.py")
+    result = check(dedent(HEAD) + body, "proofs.totum.py")
     assert result.ok, result.problems
     book = Book()
     for one in result.theorems:
@@ -76,7 +76,7 @@ def accepted(claim: str, when: str = "", using: str = "") -> dict[str, Any]:
 
 
 def refusal(claim: str, when: str = "") -> str:
-    result = check(dedent(HEAD) + program(claim, when), "proofs.chem.py")
+    result = check(dedent(HEAD) + program(claim, when), "proofs.totum.py")
     assert not result.ok
     return str(result.problems[0])
 
@@ -329,7 +329,7 @@ def test_a_power_made_where_its_base_is_above_zero_is_refused_where_that_is_not_
             made = x**y
         return show(made > 0)
     """
-    result = check(dedent(HEAD) + dedent(body), "proofs.chem.py")
+    result = check(dedent(HEAD) + dedent(body), "proofs.totum.py")
     assert not result.ok
     assert "divides by what could be zero, or takes a root" in str(result.problems[0])
 
@@ -337,7 +337,7 @@ def test_a_power_made_where_its_base_is_above_zero_is_refused_where_that_is_not_
 @pytest.mark.parametrize("claim", ["2**n > 0", "exact('1/3') ** y > 0", "quantity('4') ** y > 0"])
 def test_a_number_to_an_unknown_power_is_not_an_error_of_python(claim: str) -> None:
     """Each was `TypeError: unsupported operand type(s) for ** or pow()`."""
-    result = check(dedent(HEAD) + program(claim), "proofs.chem.py")
+    result = check(dedent(HEAD) + program(claim), "proofs.totum.py")
     assert result.ok, result.problems
 
 
