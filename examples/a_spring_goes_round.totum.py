@@ -69,7 +69,7 @@ def a_stiff_spring_goes_round_for_ever():
 # Prints:
 #
 #     Let go at 1, the spring is first at rest again, on the other side, where:
-#       - 655514388569/250000000000 + t >= 0
+#       - 2622057554277/1000000000000 + t >= 0
 #       655514388577/250000000000 - t >= 0
 #       5000000000027/5000000000000 + x >= 0
 #       - 1999999999989/2000000000000 - x >= 0

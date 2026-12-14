@@ -42,9 +42,12 @@ Nothing changes in `certificates.py`. It reads the steps as it did, however many
 - A long proof is a large file, as each step is in the certificate: 3.3 kB a step with 12 digits and three
   numbers that change, and 5.6 kB with 24 digits. The second checker took 96787 steps in 3 s. See
   [the limits](../specs/orbits.md#limits) for what was measured.
-- With the limit out of the way, the next one shows. The box of the errors is made a thousandth wider at each
-  step, so errors grow with the number of steps alone: 12 digits last for some tens of thousands of steps and no
-  more. That is a matter of how exact the search is, and not of when it stops, so it is not changed here.
+- With the limit out of the way, the next one showed. The box of the errors was made a thousandth wider at each
+  step, so errors grew with the number of steps alone: 12 digits lasted for some tens of thousands of steps and no
+  more. That was a matter of how exact the search is, and not of when it stops, so it was not changed here. It is
+  changed since. The box is now as much wider as what is rounded asks for, which is a unit or two, and `_turn` in
+  `orbits.py` says why. So the numbers in the first point are from before: the spring is now followed to 1000 by
+  default, and lost after 1150 to 1230. See [the limits](../specs/orbits.md#limits) for those of today.
 - `steps` means another thing for `encloses`: how many steps to use *at least*, as its steps are all of one
   length, and more of them make its boxes narrower. Here a step is as long as `digits` allows. Both pages say so.
 - A motion with a close pass that needs steps 65536 times shorter than its longest is still refused. Before, it
