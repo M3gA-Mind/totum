@@ -29,6 +29,7 @@ from chemlean.certificates import (
 from chemlean.errors import ChemError
 from chemlean.intervals import Increase
 from chemlean.prover import (
+    _PLAIN,
     ByLeast,
     ByRoot,
     Claim,
@@ -51,9 +52,9 @@ from chemlean.prover import (
     _mentions,
     _Name,
     _names,
+    _names_in,
     _not_zero,
     _now,
-    _names_in,
     _one_put_in,
     _Part,
     _put_in,
