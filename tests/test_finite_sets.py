@@ -369,7 +369,8 @@ def test_refuses_a_least_with_a_member_added() -> None:
 
 def lower_step(statement: dict[str, Any]) -> list[Any]:
     [step] = [s for s in statement["proofs"][0] if s[0] == "lower"]
-    return step
+    found: list[Any] = step
+    return found
 
 
 def test_refuses_a_lower_bound_that_leaves_out_a_member() -> None:
@@ -550,13 +551,15 @@ def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> 
             refused += 1
             continue
         shown += 1
-        for at in points:
-            if _value(floor, at) < 0:
+        for point in points:
+            if _value(floor, point) < 0:
                 continue
-            values = [_value(one, at) for one in members]
-            total = min(values) if word == "least" else _value(level, at) - max(values)
-            total = total - _value(level, at) if word == "least" else total
-            assert total > 0 if kind == ">" else total >= 0, (source, at)
+            values = [_value(one, point) for one in members]
+            if word == "least":
+                total = min(values) - _value(level, point)
+            else:
+                total = _value(level, point) - max(values)
+            assert total > 0 if kind == ">" else total >= 0, (source, point)
         book = Book()
         for theorem in result.theorems:
             assert book.add(theorem)
