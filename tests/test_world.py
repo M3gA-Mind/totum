@@ -167,7 +167,6 @@ def test_the_audit_proposes_only_what_is_missing() -> None:
     section = text.split("## What to build, in order")[1].split("\n## ")[0]
     rows = [line.split("|")[1] for line in section.splitlines() if line.startswith("| `")]
     proposed = [name for cell in rows for name in NAME.findall(cell)]
-    assert proposed
     assert len(proposed) == len(set(proposed))
     assert not set(proposed) & set(STATUS)
 

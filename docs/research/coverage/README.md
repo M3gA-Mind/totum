@@ -104,7 +104,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Electrochemistry | Part | `electrochemistry`, `oxidation` | currents and what they cost, voltages in bases, corrosion |
 | Surfaces | Part | `surfaces` for liquids, and gas that sticks to a solid in `catalysts` | soaps, reactions on metals |
 | Light and molecules | Part | `molecular_spectra`, swings of two-atom molecules in `moving_nuclei`, of those around one atom in `molecule_vibrations`, and of any shape in `normal_modes` (acetylene, ethylene, formaldehyde, HCN, with few orbitals) | swings of larger molecules with more orbitals, color of dissolved dyes, glow, light that starts reactions |
-| Ionic and metal solids | Part | `ionic_crystals`, and density from the unit cell in `solids` | salts that are not built like rock salt, alloys, phase diagrams |
+| Ionic and metal solids | Part | `ionic_crystals`, density from the unit cell in `solids`, and alloys in `alloys` | salts that are not built like rock salt, phase diagrams with compounds or three metals, the heat of mixing worked out from atoms |
 | Metal complexes | Part | `metal_complexes` | the size of the splitting from the electrons, flat and stretched shapes |
 | Organic chemistry | Part | `reaction_kinds`, `carbon_acids`, `carbon_cations`, `competing_products`, `radical_chains`, `closing_rings` | which side a group adds from, sulfur and nitrogen compounds in general, metals that join carbon atoms, planning a synthesis |
 | Polymers | Part | `polymers` | branched, ring, and copolymer chains, tangled melts, crystallising chains, viscoelasticity, measured spreads of chain length |
@@ -175,9 +175,7 @@ Everything on the first list is built, the sky and quantum information included.
 in `decoherence` and `open_systems`, and the layers of a star are in `star_interiors` and
 `compact_stars`. These are the largest gaps that remain and need no decision first.
 
-| Program | What it would say | Check against |
-| --- | --- | --- |
-| `alloys` | phase diagrams of two metals, and why some do not mix | measured melting lines |
+Nothing is proposed now: the programs of the first list are all built.
 
 ## What needs a decision first
 
