@@ -200,7 +200,8 @@ def test_refuses_a_motion_in_which_a_log_falls() -> None:
 
 def test_e_to_a_power_cannot_be_put_in_for_another_name_yet() -> None:
     u, v = unknown("u"), unknown("v")
-    value = exp(u)
+    value = prover._formula(exp(u))
+    assert value is not None
     (name,) = prover._names_in(value.top)
     with pytest.raises(ChemError, match="cannot be put in"):
         prover._replaced(value, {name.number: v})
@@ -223,7 +224,8 @@ LOG_BOUND = "@theorem\ndef it():\n    with given(x > 0):\n        return show(lo
 
 def the_log_statement(data: dict[str, Any]) -> dict[str, Any]:
     [statement] = [one for one in data["statements"] if any("log" in a for a in one["atoms"])]
-    return statement
+    found: dict[str, Any] = statement
+    return found
 
 
 def test_the_checker_refuses_a_log_of_another_number_than_the_one_shown_above_zero() -> None:

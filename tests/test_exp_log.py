@@ -4,6 +4,7 @@ These files are written by hand, as the prover never writes them yet. The checke
 for what it says, and refuses a claim that is false, or that is of a log that has no value.
 """
 
+from fractions import Fraction
 from typing import Any
 
 import pytest
@@ -376,6 +377,6 @@ def test_refuses_to_put_e_to_a_power_in_for_another_value() -> None:
 def test_a_tube_is_not_made_for_e_to_a_power_or_a_log_yet(kind: str) -> None:
     """`reaches` has tubes for roots and fractions only, so an atom of these kinds is refused."""
     tube = certificates.Tube({(0,): 1}, 0, 1)
-    what = certificates.Atom(kind, of={((0, 1),): certificates.Fraction(1)})
+    what = certificates.Atom(kind, of={((0, 1),): Fraction(1)})
     with pytest.raises(certificates.Refused, match="only for a root or one over something"):
         certificates._solves(what, tube, [tube], [1, 1, 1])
