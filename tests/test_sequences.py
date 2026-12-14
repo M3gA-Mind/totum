@@ -120,7 +120,6 @@ def test_refuses_what_a_kind_cannot_do() -> None:
 def test_reads_fasta_by_the_first_word_of_each_name(tmp_path: Path) -> None:
     file = write(tmp_path, "two.fa", ">first a gene\nATG\nGCC\n\n;a comment\n>second\r\nTTT\r\n")
     assert read_fasta(file, dna) == {"first": dna("ATGGCC"), "second": dna("TTT")}
-    assert read_fasta(file, rna.__call__ if False else dna)["second"] == dna("TTT")
 
 
 @pytest.mark.parametrize(
