@@ -4,12 +4,18 @@ import repository from "virtual:repository"
 import { Code } from "@/components/code"
 import { Install } from "@/components/install"
 import { Discord, Forum } from "@/components/join"
-import { DoubleSlit } from "@/components/double-slit"
+import {
+  Card,
+  Choices,
+  ExperimentAbout,
+  PICTURED,
+  useDeck,
+} from "@/components/experiments"
 import { Hero } from "@/components/hero"
 import { Button } from "@/components/ui/button"
 import { Workbench } from "@/components/workbench"
 import { WorldMap } from "@/components/world-map"
-import { addressOf, GITHUB, to } from "@/lib/site"
+import { GITHUB, to } from "@/lib/site"
 
 const PROGRAM = `from totum import *
 
@@ -34,7 +40,9 @@ def burn_methane():
     print(burn)
 `
 
+/** The experiments the front page offers, first to last. Those without a picture yet are left out. */
 const EXPERIMENTS = [
+  "double_slit",
   "trinity_test",
   "eclipse_of_1919",
   "oil_drop",
@@ -43,6 +51,30 @@ const EXPERIMENTS = [
   "weighing_the_earth",
   "michelson_morley",
 ]
+
+/** One experiment to play with, and the others, each of which turns the card over to it. */
+function DoExperiments() {
+  const names = EXPERIMENTS.filter((name) => PICTURED.includes(name))
+  const { shown, turn, choose } = useDeck(names[0])
+  return (
+    <Part
+      title="Do the experiment again"
+      text={
+        <div className="space-y-6">
+          <ExperimentAbout name={shown} />
+          <Choices names={names} shown={shown} choose={choose} />
+          <p>
+            <a className="link font-medium" href={to("/experiments/")}>
+              All experiments
+            </a>
+          </p>
+        </div>
+      }
+    >
+      <Card name={shown} turn={turn} />
+    </Part>
+  )
+}
 
 function Part({
   title,
@@ -132,44 +164,7 @@ export default function Home() {
           <WorldMap initial="molecular_orbitals" />
         </Part>
 
-        <Part
-          title="Do the experiment again"
-          text={
-            <>
-              <p>
-                Fire electrons at two slits, one at a time. Each lands in one
-                spot, and yet stripes appear. Record which slit each one took,
-                and the stripes are gone.
-              </p>
-              <p>
-                This picture uses the textbook formula. The{" "}
-                <a className="link" href={to("/experiments/double_slit/")}>
-                  program
-                </a>{" "}
-                does not know it, and finds the stripes by adding an amplitude
-                for every path.
-              </p>
-              <ul className="space-y-1.5">
-                {repository.examples
-                  .filter(({ name }) => EXPERIMENTS.includes(name))
-                  .map(({ file, name, title }) => (
-                    <li key={name}>
-                      <a className="link" href={addressOf(file)}>
-                        {title}
-                      </a>
-                    </li>
-                  ))}
-                <li>
-                  <a className="link font-medium" href={to("/experiments/")}>
-                    All experiments
-                  </a>
-                </li>
-              </ul>
-            </>
-          }
-        >
-          <DoubleSlit />
-        </Part>
+        <DoExperiments />
 
         <Part
           title="Use it on your own machine"
