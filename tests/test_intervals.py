@@ -70,7 +70,7 @@ def test_an_interval_may_have_unknown_ends_that_are_in_order() -> None:
         @theorem
         def it():
             with given(b >= a, a >= 0):
-                return increases(u**3, by=u, start=a, end=b)
+                return show(increases(u**3, by=u, start=a, end=b))
         """)
 
 
@@ -164,7 +164,7 @@ def test_refuses_to_use_what_is_given_of_the_runner() -> None:
         @theorem
         def it():
             with given(u >= 0):
-                return increases(u**2, by=u, start=-2, end=1)
+                return show(increases(u**2, by=u, start=-2, end=1))
         """)
 
 
