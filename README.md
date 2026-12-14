@@ -16,6 +16,10 @@ names end in `.totum.py`.
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
 - [Read the documentation](https://tinyhumansai.github.io/totum/)
+- [Use it with an agent](https://tinyhumansai.github.io/totum/agents/): give a coding agent
+  [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt), or the whole guide in one file,
+  [`llms-full.txt`](https://tinyhumansai.github.io/totum/llms-full.txt). After `pip install totum`,
+  `totum --llms` prints that guide.
 - [Ask and share in the forum](https://github.com/tinyhumansai/totum/discussions), or
   [talk to us on Discord](https://discord.tinyhumans.ai/)
 

@@ -155,3 +155,37 @@ def test_every_link_to_the_site_leads_where_it_is_built_for() -> None:
         text = (root / name).read_text(encoding="utf-8")
         assert "homepage" in text, f"{name} must read the address from site/package.json"
         assert "github.io" not in text, name
+
+
+def test_the_guides_for_agents_repeat_what_the_documents_say() -> None:
+    root = Path(__file__).parent.parent
+    made = run_path(str(root / "site/scripts/llms.py"))
+    for name, text in (("llms.txt", "short"), ("src/totum/llms-full.txt", "full")):
+        assert (root / name).read_text(encoding="utf-8") == made[text](), (
+            "run `uv run python site/scripts/llms.py`"
+        )
+
+
+def test_every_link_of_the_short_guide_leads_to_a_file_and_the_site_copies_both() -> None:
+    root = Path(__file__).parent.parent
+    text = (root / "llms.txt").read_text(encoding="utf-8")
+    assert text.startswith("# Totum\n\n> ")
+    raw = re.findall(r"\]\(https://raw\.githubusercontent\.com/[\w-]+/[\w-]+/main/([^)]+)\)", text)
+    assert len(raw) > 10
+    assert [path for path in raw if not (root / path).is_file()] == []
+    prerender = (root / "site/scripts/prerender.mjs").read_text(encoding="utf-8")
+    assert "llms.txt" in prerender
+    assert "llms-full.txt" in prerender
+
+
+def test_the_full_guide_has_the_core_documents_and_the_library_laws() -> None:
+    full = (Path(__file__).parent.parent / "src/totum/llms-full.txt").read_text(encoding="utf-8")
+    for needle in (
+        "# The command",
+        "# The language",
+        "# Values",
+        "### acids",
+        "- law `water_ionizes`",
+    ):
+        assert needle in full
+    assert not full.startswith("---")

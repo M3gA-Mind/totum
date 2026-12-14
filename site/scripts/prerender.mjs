@@ -126,6 +126,15 @@ for (const { from, to } of moved) {
   )
 }
 
+// The guides for agents are made by `scripts/llms.py` from the documents, and a test keeps them
+// current. The site serves them at its root.
+for (const [name, from] of [
+  ["llms.txt", "../llms.txt"],
+  ["llms-full.txt", "../src/totum/llms-full.txt"],
+]) {
+  write(`/${name}`, readFileSync(resolve(root, from), "utf8"))
+}
+
 write("/sitemap.txt", listed.map(({ path }) => `${site}${path}\n`).join(""))
 rmSync(resolve(root, "dist-ssr"), { recursive: true })
 console.log(
