@@ -587,8 +587,9 @@ def test_writes_down_a_proof_that_multiplies_the_negated_goal_by_three_given_fac
         @theorem
         def it():
             m = unknown("m")
-            with given(m <= a, m <= b, m <= c, (a - m) * (b - m) * (c - m) == 0, d <= a, d <= b, d <= c):
-                return show(d <= m)
+            with given(m <= a, m <= b, m <= c, (a - m) * (b - m) * (c - m) == 0):
+                with given(d <= a, d <= b, d <= c):
+                    return show(d <= m)
         """)
     assert not certificates.check(data).problems
 
