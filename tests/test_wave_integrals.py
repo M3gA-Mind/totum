@@ -166,10 +166,9 @@ def test_prover_refuses_waves_outside_the_exact_parameter_angle(
 
 def test_prover_wave_integrals_refuse_compound_terms_and_hidden_wave_ends() -> None:
     t, a = angle("t"), angle("a")
-    with given(t > 0):
-        for antiderivative in (sin(t) + sqrt(t), sin(t) + 1 / t):
-            with pytest.raises(ChemError, match="wave integral antiderivative"):
-                integral(antiderivative, [(t, 1)], by=t, start=1, end=2)
+    for antiderivative in (sin(t) + sqrt(t**2), sin(t) + 1 / (t**2 + 1)):
+        with pytest.raises(ChemError, match="wave integral antiderivative"):
+            integral(antiderivative, [(t, 1)], by=t, start=0, end=1)
     inner = integral(t, [(t, 1)], by=t, start=0, end=1)
     with pytest.raises(ChemError, match="wave integral antiderivative"):
         integral(sin(t) + inner, [(t, 1)], by=t, start=0, end=1)
