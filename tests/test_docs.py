@@ -25,7 +25,8 @@ README_PROGRAMS = re.findall(r"^```python totum\n(.*?)^```", README, re.M | re.S
 
 
 def test_every_word_of_the_language_is_in_the_reference() -> None:
-    reference = (DOCS / "specs/language.md").read_text(encoding="utf-8")
+    pages = [DOCS / "specs/language.md", *sorted((DOCS / "specs/language").glob("*.md"))]
+    reference = "\n".join(page.read_text(encoding="utf-8") for page in pages)
     code = " ".join(re.findall(r"`[^`\n]+`", reference))
     # The elements are named by their symbols. Names of classes are what the words give back.
     words = [word for word in totum.__all__ if word[0].islower()]
@@ -101,7 +102,8 @@ def test_the_program_that_specifies_mechanisms_proves_its_theorem() -> None:
 
 
 def test_the_programs_that_specify_intervals_pass() -> None:
-    page = (DOCS / "specs/intervals.md").read_text(encoding="utf-8")
+    pages = [DOCS / "specs/intervals.md", *sorted((DOCS / "specs/intervals").glob("*.md"))]
+    page = "\n".join(path.read_text(encoding="utf-8") for path in pages)
     sources = re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
     assert len(sources) == 6
     for source in sources:
@@ -111,7 +113,8 @@ def test_the_programs_that_specify_intervals_pass() -> None:
 
 
 def test_the_programs_that_specify_integrals_pass() -> None:
-    page = (DOCS / "specs/integrals.md").read_text(encoding="utf-8")
+    pages = [DOCS / "specs/integrals.md", *sorted((DOCS / "specs/integrals").glob("*.md"))]
+    page = "\n".join(path.read_text(encoding="utf-8") for path in pages)
     sources = re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
     assert sources
     for source in sources:
@@ -121,7 +124,8 @@ def test_the_programs_that_specify_integrals_pass() -> None:
 
 
 def test_the_programs_that_specify_exp_and_log_pass() -> None:
-    page = (DOCS / "specs/exp-log.md").read_text(encoding="utf-8")
+    pages = [DOCS / "specs/exp-log.md", *sorted((DOCS / "specs/exp-log").glob("*.md"))]
+    page = "\n".join(path.read_text(encoding="utf-8") for path in pages)
     sources = re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
     assert sources
     for source in sources:
