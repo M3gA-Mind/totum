@@ -109,9 +109,7 @@ def _build(comments: list[str], stated: str | None, name: str) -> str:
     if len(found) > 1:
         raise ChemError(f"{name} names several reference genomes: {', '.join(sorted(found))}")
     if stated is not None and stated not in _GENOMES:
-        raise ChemError(
-            f"a reference genome is one of {', '.join(_GENOMES)}, not {stated!r}"
-        )
+        raise ChemError(f"a reference genome is one of {', '.join(_GENOMES)}, not {stated!r}")
     if found and stated is not None and stated not in found:
         raise ChemError(f"{name} says its positions are on {found.pop()}, not {stated}")
     if found:
