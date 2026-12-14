@@ -166,6 +166,8 @@ In Python alone the first line is false, because `1 / 10` is rounded there.
 | `a / b` of whole numbers | an exact fraction; by zero it is the error `division by zero` |
 | `a ** b` of whole numbers | exact, also when `b` is negative |
 | `2 ** (1 / 2)` | an error: `2 to the power 1/2 is not exact; use sqrt(x), or exp(y * log(x)) for x ** y` |
+| `quantity("3 m") ** exact("2")` | a power that comes to a whole number is taken, however it is written; `quantity("4 m^2") ** exact("1/2")` is the error above |
+| `p ** y`, `2 ** n` of an unknown | a formula: [a power that is not a whole number](exp-log.md#a-power-that-is-not-a-whole-number) |
 | `x /= y`, `x **= y` | exact as well, and only on a plain name; write `box.size = box.size / 4` in full |
 | `math.sqrt(2)` | gives a float, as in Python; printing it is fine |
 | `==`, `<`, `in` with such a float | an error, also if it is inside a list, tuple, set, or dictionary |

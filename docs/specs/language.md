@@ -220,6 +220,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `with digits(n):` | keeps `n` digits of inexact numbers, from 48 to 3000, instead of 48 |
 | `sqrt(x)` | square root; also of a quantity whose unit is a square |
 | `exp(x)`, `log(x)` | e to a power, and the natural logarithm. Of an unknown, `exp(x)` has any `x` without a unit, and `log(x)` is made only where `x > 0` is shown: [exp and log of an unknown](exp-log.md) |
+| `x ** y` | a power. A whole number as the power is the product. Of an unknown, a half is `sqrt`, and any other power is `exp(y * log(x))`, for a base that is shown above zero: [a power that is not a whole number](exp-log.md#a-power-that-is-not-a-whole-number) |
 | `exact_log(n)` | the natural logarithm of an exact number above zero, with no digits, for proofs: `exact_log(2) / k` is a half-life. `log(2)` has digits and a bound: [the log of a number](exp-log.md#the-log-of-a-number) |
 | `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
 | `@main` | marks the function that the program starts from |
@@ -476,6 +477,8 @@ rules, and how good a world is are in [worlds](worlds.md).
 - An `integral` is for polynomials and e to a power of them, with a separate path only for polynomials in `t`, `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and whole-turn ends. With a log, a division, or a root, an integral has its value only between ends in a known order, where each of them has a value, and it does not move in a motion. Waves do not mix with any of these, no end is at infinity, there is no generic substitution, and an integral cannot be put in for another name. `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic end a value only for an antiderivative that is zero where the wave is. `by_parts` is the only rule that lets an unknown change along an integral, and it leaves one of its two integrals open.
 - `exact_log(2)` has no digits, so it is not compared with a decimal, and bounds on it are shown by hand. A
   time cannot be given as equal to it: see [the log of a number](exp-log.md#the-log-of-a-number).
+- A power of an unknown that is not a whole number or a half is `exp` of a `log`, so its base has to be shown above
+  zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint: see [a power that is not a whole number](exp-log.md#a-power-that-is-not-a-whole-number).
 - `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no
   index range with a symbolic length, and no change of a least; it cannot be put in for another name.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in

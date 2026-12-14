@@ -20,6 +20,8 @@ break for some values of `total`.
   where Python would round two whole numbers to a float.
 - Each comparison in a program rejects floats, whatever made them.
 - A power with no exact answer, such as `2 ** (1 / 2)`, is an error that names `sqrt` and `exp`.
+  Since [ADR 61](0061-a-power-that-is-not-a-whole-number.md) the same holds of a quantity, where it was an error
+  of Python, and a power of an unknown is what that message names: a root, or `exp(y * log(x))`.
 - Floats may still be made and printed.
 
 ## Consequences
