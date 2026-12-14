@@ -388,12 +388,12 @@ class _Writer:
 
     def least_step(self, atom: int, which: int, given: Sequence[Claim]) -> int:
         """What a least is, as one fact: not above one member, or the product of the gaps is 0."""
-        if (atom, "least", which) not in self.signs:
+        if (atom, f"least {which}") not in self.signs:
             one = self.table.atoms[atom]
             self.let_exist({a for member in one.members for a in _atoms_in(member)}, given)
-            self.signs[atom, "least", which] = self.add("least", atom, which)
+            self.signs[atom, f"least {which}"] = self.add("least", atom, which)
             self.exist.add(atom)
-        return self.signs[atom, "least", which]
+        return self.signs[atom, f"least {which}"]
 
     def base_above_zero(self, atom: int, power: int, given: Sequence[Claim]) -> list[int]:
         """Facts whose product is a power of what an atom is one over, all above zero."""
