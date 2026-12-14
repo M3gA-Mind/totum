@@ -759,10 +759,10 @@ class Placed:
                     _ask(run.same(one, _number(1)), "it is one over something else")
             self.by.append(value)
         for angle in _wave_angle_atoms(other.atoms):
-            value = self.by[angle]
-            if value is not None:
+            angle_value = self.by[angle]
+            if angle_value is not None:
                 _ask(
-                    _same_atom(run, other, angle, value),
+                    _same_atom(run, other, angle, angle_value),
                     "an angle of a wave may stand only for itself",
                 )
 
