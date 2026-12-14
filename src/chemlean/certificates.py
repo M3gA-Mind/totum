@@ -905,6 +905,20 @@ def _atom_key(atoms: Sequence[Atom], atom: int) -> str:
     one = atoms[atom]
     if one.kind in ("unknown", "whole"):
         return repr((one.kind, one.name))
+    if one.kind == "integral":
+        # Two integrals of the same integrand may still differ in their ends, so all is kept.
+        assert one.by is not None
+        parts = [
+            _formula_key(atoms, one.of),
+            _formula_key(atoms, one.value),
+            _atom_key(atoms, one.by),
+            _formula_key(atoms, one.antiderivative),
+        ]
+        for ends in (one.rates, one.at_from, one.at_to):
+            parts.append(
+                repr(sorted((_atom_key(atoms, n), _formula_key(atoms, f)) for n, f in ends.items()))
+            )
+        return repr((one.kind, *parts))
     return repr((one.kind, _formula_key(atoms, one.of)))
 
 
@@ -938,7 +952,15 @@ def _wave_angle_atoms(atoms: Sequence[Atom]) -> set[int]:
         atom = waiting.pop()
         if atom not in found:
             found.add(atom)
-            waiting += _atoms_in(atoms[atom].of)
+            one = atoms[atom]
+            waiting += _atoms_in(one.of)
+            if one.kind == "integral":
+                # An integral's value is made of the names in its antiderivative and its ends.
+                assert one.by is not None
+                waiting += [one.by, *_atoms_in(one.value), *_atoms_in(one.antiderivative)]
+                for ends in (one.rates, one.at_from, one.at_to):
+                    waiting += list(ends)
+                    waiting += [n for f in ends.values() for n in _atoms_in(f)]
     return found
 
 

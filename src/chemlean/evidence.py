@@ -227,6 +227,7 @@ def rest_on(other: Evidence, assumed: bool = True) -> None:
         agreement=other.agreement,
         reduction=other.reduction,
         steps=other.steps,
+        trig=other.trig,
     )
     if _open:
         _add(other.sorry, _open[-1].evidence.sorry)
