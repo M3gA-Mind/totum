@@ -416,9 +416,9 @@ def test_a_file_that_was_changed_in_one_place_is_never_a_false_claim() -> None:
 
     def places(node: Any, path: list[Any]) -> list[list[Any]]:
         found = []
-        if isinstance(node, list):
-            for n, one in enumerate(node):
-                found += places(one, [*path, n])
+        if isinstance(node, list | dict):
+            for key, one in node.items() if isinstance(node, dict) else enumerate(node):
+                found += places(one, [*path, key])
         elif isinstance(node, int) and not isinstance(node, bool):
             found.append(path)
         elif isinstance(node, str) and node.lstrip("-").isdigit():
