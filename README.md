@@ -145,7 +145,7 @@ checker says so and does not guess.
 
 [`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical
 world in the language itself. There is a folder each for particles, quantum mechanics, nuclei,
-atoms, chemistry, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one
+atoms, chemistry, the chemistry of life, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one
 program by name:
 
 ```python
@@ -421,6 +421,30 @@ turn each other's orbits a little, and leave 42 arcseconds a century of Mercury'
 leave the young universe with the helium that is seen, and with three times too much lithium.
 [Experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
 draw a black hole, find a planet of another star, and see in the galaxies of 1929 that space grows.
+
+### The chemistry of life
+
+[`biochemistry`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/biochemistry) holds the
+molecules of metabolism as the ions they are in a cell, the ten steps of glycolysis, and the energy
+they free, as measured by eQuilibrator:
+
+```python
+from chemlean import *
+
+metabolites = use("metabolites")
+pathways = use("pathways")
+energy = use("bioenergetics")
+
+# All ten steps of glycolysis balance, and two ATP come out of each glucose.
+assert pathways.each_step_balances(pathways.glycolysis)
+assert pathways.made(metabolites.atp, pathways.glycolysis) == 2
+
+# Splitting ATP frees more energy in a cell, at 1 mM of each, than at the standard 1 M.
+assert energy.atp_split_at_millimolar < energy.atp_split < quantity("0 kJ/mol")
+```
+
+Each energy carries the conditions it was measured at, pH 7.5 and 25 °C. What happens inside a
+whole cell, where thousands of reactions run at once, is outside the map.
 
 ## Famous experiments
 
