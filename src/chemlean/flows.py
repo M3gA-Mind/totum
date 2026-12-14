@@ -51,6 +51,7 @@ from chemlean.units import Quantity
 from chemlean.witness import Book, Enclosure
 
 _MOST_STEPS = 4000
+_TOO_BIG = 2**60
 _Box = dict[int, Interval]
 
 
@@ -258,7 +259,7 @@ def _step(
         return round_out(low - pad, high + pad)
 
     box = {n: wider(*place[n]) if n in rates else place[n] for n in place}
-    for _ in range(40):
+    for _ in range(20):
         speed = {n: _interval_of(rates[n], box) for n in rates}
         image = {
             n: (
@@ -269,6 +270,8 @@ def _step(
         }
         if all(box[n][0] <= image[n][0] and image[n][1] <= box[n][1] for n in rates):
             break
+        if any(max(abs(end) for end in image[n]) > _TOO_BIG for n in rates):
+            return None  # The path goes off at once; a shorter step may do.
         box = {
             **box,
             **{n: wider(min(box[n][0], image[n][0]), max(box[n][1], image[n][1])) for n in rates},
