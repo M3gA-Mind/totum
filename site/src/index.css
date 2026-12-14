@@ -31,10 +31,13 @@
 :root {
   color-scheme: dark;
   /* Permanganate is violet in solution and clears as it reacts. Here, what does not hold is
-     violet, and it clears once it does. */
+     violet, and it clears once it does: to the colour of the page, light or dark. */
   --solution: #4f1263;
-  --cleared: #f8eaf6;
-  --ink: #1e1027;
+  --cleared: light-dark(#f8eaf6, #1e1226);
+  --ink: light-dark(#1e1027, #f0e8f4);
+  /* What stands out once the solution has cleared, and the colour written on it. */
+  --cleared-strong: light-dark(#4f1263, #dfb2f0);
+  --on-cleared-strong: light-dark(#ffffff, #1e0529);
   --violet: light-dark(#4f1263, #dfb2f0);
   --copper: light-dark(#17694d, #7fd6b3);
   --lithium: light-dark(#b3123b, #ff9aae);
@@ -108,9 +111,9 @@
     z-index: -1;
     background: radial-gradient(
       60rem 38rem at 74% 34%,
-      #ffffff 0%,
-      #fbeef9 45%,
-      #f0dbf1 100%
+      light-dark(#ffffff, #2c1838) 0%,
+      light-dark(#fbeef9, #1e1226) 45%,
+      light-dark(#f0dbf1, #160c1c) 100%
     );
     clip-path: circle(0% at 74% 34%);
     transition: clip-path 1.3s cubic-bezier(0.6, 0, 0.3, 1);
@@ -127,8 +130,8 @@
   color: #4f1263;
 
   .hero[data-clear="true"] & {
-    background: #4f1263;
-    color: #fff;
+    background: var(--cleared-strong);
+    color: var(--on-cleared-strong);
   }
 }
 /* The install command that stands out. It turns with the solution. */
@@ -137,8 +140,8 @@
   color: #4f1263;
 
   .hero[data-clear="true"] & {
-    background: #4f1263;
-    color: #fff;
+    background: var(--cleared-strong);
+    color: var(--on-cleared-strong);
   }
 }
 /* The second choice beside a filled one, in the opposite shade. */
@@ -147,8 +150,8 @@
   color: #fff;
 
   .hero[data-clear="true"] & {
-    background: #fff;
-    color: #4f1263;
+    background: light-dark(#ffffff, #2a1b34);
+    color: light-dark(#4f1263, #f0e8f4);
   }
 }
 /* What the checker says, as a strip along the bottom of the vessel. */
@@ -157,12 +160,12 @@
   transition: background-color 0.6s 0.35s;
 
   .hero[data-clear="true"] & {
-    background: color-mix(in srgb, #ffffff 45%, transparent);
+    background: light-dark(rgb(255 255 255 / 45%), rgb(0 0 0 / 30%));
   }
 }
 
 /* The program behind the scene in the hero, coloured for the dark violet it sits on, and for the
-   pale one once what it claims holds. */
+   page's own colours once what it claims holds. */
 .hero-program {
   color-scheme: dark;
   font-size: 0.8125rem;
@@ -171,7 +174,7 @@
   overflow-wrap: anywhere;
 
   .hero[data-clear="true"] & {
-    color-scheme: light;
+    color-scheme: inherit;
   }
 }
 

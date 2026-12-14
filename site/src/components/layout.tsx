@@ -57,12 +57,14 @@ function Bar({ path }: { path: string }) {
         </nav>
         <div className="flex items-center gap-2 max-lg:ml-auto">
           <Search />
-          <span className="flex max-sm:hidden">
-            <PyPI {...icon} aria-label="PyPI" title="PyPI" />
-            <GitHub {...icon} aria-label="GitHub" title="GitHub" />
-            <Discord {...icon} aria-label="Discord" title="Discord" />
+          <span className="flex">
+            <span className="flex max-sm:hidden">
+              <PyPI {...icon} aria-label="PyPI" title="PyPI" />
+              <GitHub {...icon} aria-label="GitHub" title="GitHub" />
+              <Discord {...icon} aria-label="Discord" title="Discord" />
+            </span>
+            <ThemeSwitch className={icon.className} />
           </span>
-          <ThemeSwitch className={icon.className} />
           <button
             className="rounded-lg border p-2 lg:hidden"
             aria-expanded={open}
