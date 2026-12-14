@@ -110,11 +110,41 @@ def _boys(t, top):
     if not away:
         # Right on the step, as at T = 0: every term but the first is 0, and the first is F_m.
         return row[: top + 1]
+    # Once a power is 0, so is every one after it, and the terms they make add nothing.
     powers, power = [_ONE], _ONE
     for k in range(1, _TERMS):
         power = (power * away >> _BITS) // k
+        if not power:
+            break
         powers.append(power)
-    return [_sumprod(row[m : m + _TERMS], powers) >> _BITS for m in range(top + 1)]
+    terms, most = len(powers), _PACK[top]
+    if most < 2:
+        return [_sumprod(row[m : m + terms], powers) >> _BITS for m in range(top + 1)]
+
+    # The sums for all m at once, each in a field of its own: see `_packed`.
+    x = _sumprod(_packed(j, most)[:terms], powers) + _LIFT[most]
+    return [(x >> _WIDTH * m & _FIELD) - _HALF >> _BITS for m in range(top + 1)]
+
+
+# The sum for F_m is that of F_(m+k) times the k-th power, over k. Each F is at most 1, which is
+# 2^128 steps, and the k-th power is at most 2^128 (1/32)^k / k! steps, and 1 more for rounding,
+# either way. So each sum is below 2^128 (2^128 e^(1/32) + 20), which is below 2^257, whatever
+# its sign. Written 260 bits apart, with 2^259 added to each, the sums are fields of 260 bits
+# that cannot reach each other, and one sum of products adds them all up at once. Taking 2^259
+# off a field gives its sum, the same whole number as adding it up alone. For fewer than 2 slopes
+# that gains nothing. A top of 2 to 4 shares the fields of 4, and so on, so fewer are kept.
+_WIDTH = 260
+_FIELD, _HALF = (1 << _WIDTH) - 1, 1 << _WIDTH - 1
+_PACK = [0, 1, 4, 4, 4, 8, 8, 8, 8, 12, 12, 12, 12]
+_LIFT = [sum(_HALF << _WIDTH * m for m in range(n + 1)) for n in range(_TOP + 1)]
+
+
+# Each is about 20 numbers of 1300 to 3400 bits, and a limit keeps them from filling the memory.
+@_remembered(maxsize=2048)
+def _packed(j, most, /):
+    """For each k, F_k(j / 16) to F_(k+most)(j / 16), one field of `_WIDTH` bits each."""
+    row = _known[j]
+    return [sum(row[m + k] << _WIDTH * m for m in range(most + 1)) for k in range(_TERMS)]
 
 
 def boys(m, t):
@@ -271,8 +301,45 @@ class _Pair:
                 middle = [a * x + b * y for x, y in zip(first.place, second.place, strict=True)]
                 self.charges.append((p, middle))
                 self._expand(parts, number, (i, a), (j, b), apart, far)
-        self.parts = parts
-        self._kept = {}
+        self._merge(parts)
+        self._kept, self._scales = {}, {}
+
+    def _merge(self, parts):
+        """Work out each charge, and each sum of slopes, once, without changing any sum.
+
+        Two charges with the same exponent and middle push alike, as the two Gaussians a and b
+        and b and a of a shell with itself do. So `unique` lists each charge once, with where it
+        stands among the charges that are used, or None. In each sum of slopes, the weights of
+        such charges add up, and one that adds up to 0 is dropped. A charge whose weights all
+        drop, which happens when its Gaussians are far apart, is used by none of them. The sums
+        are of whole numbers, which no order and no grouping changes.
+
+        Two functions whose sums are then the same, such as x y and y x of a shell with itself,
+        give the same integrals: `distinct` holds each sum once, and `which` the one of each
+        function. Each sum is a list of (charge among those used, slope, weight).
+        """
+        known, numbers = {}, []
+        for p, middle in self.charges:
+            numbers.append(known.setdefault((p, tuple(middle)), len(known)))
+        merged = []
+        for part in parts:
+            sums = {}
+            for k, slope, value in part:
+                key = numbers[k], slope
+                sums[key] = sums.get(key, 0) + value
+            merged.append({key: value for key, value in sums.items() if value})
+        used = sorted({k for sums in merged for k, _ in sums})
+        place = {k: n for n, k in enumerate(used)}
+        self.unique = [(p, list(middle), place.get(k)) for k, (p, middle) in enumerate(known)]
+        distinct = {}
+        self.which = [
+            distinct.setdefault(
+                tuple(sorted((place[k], slope, value) for (k, slope), value in sums.items())),
+                len(distinct),
+            )
+            for sums in merged
+        ]
+        self.distinct = list(distinct)
 
     def _expand(self, parts, number, one, two, apart, far):
         """Add each product of functions, for these two Gaussians, to `parts`.
@@ -344,6 +411,13 @@ class _Pair:
         """
         return sum(x * far**k for k, x in enumerate(self.weights)) >> _MORE - _BITS
 
+    def scales(self, p):
+        """What `_scales` gives for a charge p and each charge in `unique`, kept for each p."""
+        found = self._scales.get(p)
+        if found is None:
+            found = self._scales[p] = [_scales(p, q) for q, _, _ in self.unique]
+        return found
+
     def gather(self, count, wide):
         """Which slopes to add up for each two functions, when the other charge has each slope.
 
@@ -356,14 +430,15 @@ class _Pair:
             kept = []
             for start in range(wide):
                 added = _ADDED[start]
-                for part in self.parts:
+                for part in self.distinct:
                     places = [k * count + added[i] for k, i, _ in part]
 
                     # Moving the second charge is moving the first one back.
                     values = [-v if _ODD[i] else v for _, i, v in part]
 
-                    # With two places or more, the getter always returns a list.
-                    kept.append((_itemgetter(*places, 0), [*values, 0]))
+                    # With two places or more, the getter always returns a list. The last place
+                    # is a 0 that every list of slopes ends in, and it has a weight of 0 too.
+                    kept.append((_itemgetter(*(places or [-1]), -1), [*(values or [0]), 0]))
             self._kept[key] = kept
         return kept
 
@@ -696,7 +771,7 @@ class Integrals:
         """Fill in the one-electron tables for the functions of two shells."""
         # Moments do not depend on the nuclei, so they are worked out once.
         if not hasattr(pair, "moments"):
-            pair.moments = [self._moments(pair, f) for f in range(len(spots))]
+            pair.moments = self._moments(pair)
         pulls = self._pulls(pair)
 
         # Each table is symmetric, and `off` grows to the largest error.
@@ -711,44 +786,66 @@ class Integrals:
                 self.off = max(self.off, e)
                 self.places[axis][i][j] = self.places[axis][j][i] = value
 
-    def _moments(self, pair, f):
-        """The overlap of two functions, their energy of motion, and their mean place.
+    def _moments(self, pair):
+        """The overlap of each two functions, their energy of motion, and their mean place.
 
-        Each is a fraction times e^(-k) (pi / p)^(3/2), for each two Gaussians.
+        Each is a fraction times e^(-k) (pi / p)^(3/2), for each two Gaussians. The fractions are
+        worked out in whole numbers: see `_lines`.
         """
         first, second = pair.first, pair.second
-        m, n = pair.functions[f]
-        sums = [exact(0)] * 5
-        for number, (a, b, lines) in enumerate(self._lines(pair)):
+        found = [[exact(0)] * 5 for _ in pair.functions]
+        for number, (a, b, apart, lines) in enumerate(self._lines(pair)):
             i, j = divmod(number, len(second.exponents))
+            p = a + b
 
-            # The overlap splits into three integrals, one along each axis.
-            plain = [lines[k][m[k]][n[k]] for k in range(3)]
+            # Along each axis, many functions have the same powers, and so the same factors.
+            axes, sizes = {}, {}
+            for f, (m, n) in enumerate(pair.functions):
+                factors = []
+                for k in range(3):
+                    key = k, m[k], n[k]
+                    known = axes.get(key)
+                    if known is None:
+                        known = axes[key] = _factors(lines[k], m[k], n[k], a, b, apart)
+                        known[2] += first.place[k] * p * known[0]
+                    factors.append(known)
+                (x, sx, wx), (y, sy, wy), (z, sz, wz) = factors
 
-            # Half the product of the two slopes, along each axis.
-            moving = [_slopes(lines[k], m[k], n[k], a, b) / 2 for k in range(3)]
-
-            # The place x is (x - A) + A, with A the place of the first shell.
-            moved = [
-                lines[k][m[k] + 1][n[k]] + exact(first.place[k]) / GRID * plain[k] for k in range(3)
-            ]
-
-            # Overlap, energy of motion, and the mean of x, y, and z: in each,
-            # one axis has its own factor, and the other two overlap.
-            shares = [plain[0] * plain[1] * plain[2]]
-            shares.append(sum(_swapped(plain, k, moving[k]) for k in range(3)))
-            shares += [_swapped(plain, k, moved[k]) for k in range(3)]
-            if not any(shares):
-                continue
-            weight = first.weights[sum(m)][i] * second.weights[sum(n)][j]
-            size = exact(weight) / WEIGHT**2 * self._fall(pair, number)
-            sums = [total + size * share for total, share in zip(sums, shares, strict=True)]
-        return sums
+                # Overlap, energy of motion, and the mean of x, y, and z: in each, one axis has its
+                # own factor, and the other two overlap. An overlap along an axis is in steps of
+                # 1 / apart^(m + n), and a mean place in steps of 1 / apart^(m + n + 1), so each
+                # share is in steps of 1 / apart^(the powers in all), and one more for a place.
+                # Half the product of two slopes is in steps of 1 / (2 FINE^2 apart^(m + n + 2)).
+                powers = sum(m) + sum(n)
+                shares = [
+                    Fraction(x * y * z, apart**powers),
+                    Fraction(
+                        sx * y * z + x * sy * z + x * y * sz, 2 * FINE**2 * apart ** (powers + 2)
+                    ),
+                    *(
+                        Fraction(share, apart ** (powers + 1))
+                        for share in (wx * y * z, x * wy * z, x * y * wz)
+                    ),
+                ]
+                if not any(shares):
+                    continue
+                kind = sum(m), sum(n)
+                size = sizes.get(kind)
+                if size is None:
+                    weight = first.weights[kind[0]][i] * second.weights[kind[1]][j]
+                    size = sizes[kind] = exact(weight) / WEIGHT**2 * self._fall(pair, number)
+                found[f] = [
+                    total + size * share for total, share in zip(found[f], shares, strict=True)
+                ]
+        return found
 
     def _lines(self, pair):
         """Two Gaussians and their means along each axis, for each two that make up a pair.
 
-        They do not depend on which two functions of the pair are asked about, so they are kept.
+        A distance along an axis is a whole number of steps of 1 / apart, where apart is p GRID,
+        p the sum of the two exponents in steps of 1 / FINE. Each Gaussian comes as its exponent in
+        those steps, `apart`, and a table for each axis: see `_line`. They do not depend on which
+        two functions of the pair are asked about, so they are kept.
         """
         if not hasattr(pair, "lines"):
             first, second = pair.first, pair.second
@@ -758,19 +855,21 @@ class Integrals:
             pair.lines = []
             for number, (p, middle) in enumerate(pair.charges):
                 i, j = divmod(number, len(second.exponents))
-                a, b = exact(first.exponents[i]) / FINE, exact(second.exponents[j]) / FINE
 
-                # From each shell to the middle of the two Gaussians.
+                # From each shell to the middle of the two Gaussians, in steps of 1 / (p GRID).
+                # Then 1 / (2 (a + b)) = FINE / (2 p) is FINE p GRID^2 / 2 steps squared.
                 ahead, behind = (
-                    [
-                        exact(x - p * y) / (p * GRID)
-                        for x, y in zip(middle, shell.place, strict=True)
-                    ]
+                    [x - p * y for x, y in zip(middle, shell.place, strict=True)]
                     for shell in (first, second)
                 )
-                half = 1 / (2 * (a + b))
+                apart, half = p * GRID, FINE * p * GRID**2 // 2
                 pair.lines.append(
-                    (a, b, [_line(ahead[k], behind[k], half, *most) for k in range(3)])
+                    (
+                        first.exponents[i],
+                        second.exponents[j],
+                        apart,
+                        [_line(ahead[k], behind[k], half, *most) for k in range(3)],
+                    )
                 )
         return pair.lines
 
@@ -797,11 +896,14 @@ class Integrals:
 
             # For each round charge: its offset from the nucleus, and T, the
             # exponent times the offset squared.
-            for p, middle in pair.charges:
+            for p, middle, used in pair.unique:
                 offset = [x - p * y for x, y in zip(middle, place, strict=True)]
+                steps = [x * _ONE // (p * GRID) for x in offset]
+                furthest = max(furthest, *map(abs, steps))
+                if used is None:
+                    continue
                 far = sum(x * x for x in offset)
                 t = far * _ONE // (p * FINE * GRID**2)
-                steps = [x * _ONE // (p * GRID) for x in offset]
 
                 # F_n times (-2p)^n is the n-th change of the pull with the
                 # offset squared; `_push` turns those into slopes.
@@ -810,12 +912,11 @@ class Integrals:
                     scaled.append(value * factor >> _BITS)
                     factor = -factor * 2 * p // FINE
                 values += _push(scaled, steps)
-                furthest = max(furthest, *map(abs, steps))
 
             # Each two functions add up their slopes. A nucleus of charge z
             # pulls, which lowers the energy.
-            for f, part in enumerate(pair.parts):
-                total = sum(v * values[k * count + i] for k, i, v in part)
+            for f, g in enumerate(pair.which):
+                total = sum(v * values[k * count + i] for k, i, v in pair.distinct[g])
                 totals[f] -= z * total >> _MORE
             worst = pair.worst(furthest // _ONE + 1 + top)
             missing += z * (worst * 7 * 4 * _BOYS_OFF >> _BITS) + 8
@@ -856,40 +957,47 @@ def _pushes(bra, ket, /):
     count, wide = _COUNTS[top], _COUNTS[bra.order]
     gathered = ket.gather(count, wide)
     table, furthest = [], 0
-    for p, middle in bra.charges:
+    for p, (x, y, z), used in bra.unique:
         values = []
 
         # Two round charges, p and q, push like one charge of exponent
         # p q / (p + q) on a point, at the offset between their middles.
-        for q, other in ket.charges:
-            both, product = p + q, p * q
-            offset = [x * q - y * p for x, y in zip(middle, other, strict=True)]
-            far = _sumprod(offset, offset)
-            t = far * _ONE // (product * both * _AREA) if far else 0
-            steps = [x * _ONE // (product * GRID) for x in offset]
-            factor = _PUSH * _ONE // _isqrt(both * _SQUARE // FINE)
-            twice, shared = 2 * product, both * FINE
-            scaled = []
-            for value in _boys(t, top):
-                scaled.append(value * factor >> _BITS)
-                factor = -factor * twice // shared
-            values += _push(scaled, steps)
+        for (q, (u, v, w), also), (apart, area, factors) in zip(
+            ket.unique, ket.scales(p), strict=True
+        ):
+            offset = x * q - u * p, y * q - v * p, z * q - w * p
+            steps = [d * _ONE // apart for d in offset]
             furthest = max(furthest, *map(abs, steps))
+            if used is None or also is None:
+                continue
+            t = _sumprod(offset, offset) * _ONE // area
+
+            # The factors go up to the highest order of all, and this push needs up to `top`.
+            scaled = [
+                value * factor >> _BITS
+                for value, factor in zip(_boys(t, top), factors, strict=False)
+            ]
+            values += _push(scaled, steps)
 
         # The second pair's functions, for each slope of the first charge.
-        table += [_sumprod(getter(values), weights) >> _MORE for getter, weights in gathered]
+        if used is not None:
+            values.append(0)
+            table += [_sumprod(getter(values), weights) >> _MORE for getter, weights in gathered]
 
     # The table holds, for each charge of the first pair and each of its slopes, a value for
     # each two functions of the second. Each column is one of those two functions.
-    size = len(ket.functions)
-    columns = [table[f::size] for f in range(size)]
+    size = len(ket.distinct)
+    columns = [[*table[f::size], 0] for f in range(size)]
 
     # Then the first pair's functions, from those slopes.
     rows = []
-    for part in bra.parts:
-        getter = _itemgetter(*[k * wide + slope for k, slope, _ in part], 0)
-        weights = [*(v for _, _, v in part), 0]
+    for part in bra.distinct:
+        getter = _itemgetter(*[k * wide + slope for k, slope, _ in part] or [-1], -1)
+        weights = [*(v for _, _, v in part), 0] if part else [0, 0]
         rows.append([_sumprod(getter(column), weights) >> _MORE for column in columns])
+
+    # Functions that the sums cannot tell apart get the same row and column.
+    rows = [[row[g] for g in ket.which] for row in (rows[f] for f in bra.which)]
 
     # Last, 2 pi^(5/2) / sqrt(p + q), where 2 pi^(5/2) is below 35.
     far = furthest // _ONE + 1 + top
@@ -899,20 +1007,35 @@ def _pushes(bra, ket, /):
     return rows, error + 1024 + 2 * (sum(bra.weights) >> _MORE)
 
 
-def _swapped(values, axis, other):
-    """The product of three numbers, with one of them replaced."""
-    result = other
-    for k, value in enumerate(values):
-        if k != axis:
-            result = result * value
-    return result
+@_remembered(maxsize=1 << 16)
+def _scales(p, q, /):
+    """What the push between two charges p and q needs besides their places.
+
+    The offset between their middles comes as p q times its steps of 10^-6, so this gives what
+    divides it into steps of 2^-128, and what divides its square into T, which is p q / (p + q)
+    times the distance squared. Then the factor of each change of the push with the distance
+    squared, (-2 p q / (p + q))^n times 2 pi^(5/2) / sqrt(p + q), up to the highest n of all.
+    They are the same for every pair of places, and so are worked out once.
+    """
+    both, product = p + q, p * q
+    factor = _PUSH * _ONE // _isqrt(both * _SQUARE // FINE)
+    twice, shared = 2 * product, both * FINE
+    factors = []
+    for _ in range(_TOP + 1):
+        factors.append(factor)
+        factor = -factor * twice // shared
+    return product * GRID, product * both * _AREA, factors
 
 
 def _line(ahead, behind, half, most_m, most_n):
-    """The mean of x^m x^n about two places, up to the given m and n, over a Gaussian between."""
+    """The mean of x^m x^n about two places, up to the given m and n, over a Gaussian between.
+
+    `ahead` and `behind` are whole numbers of steps, and `half` is in steps squared. The mean of
+    x^m x^n is then a whole number of steps to the power m + n, and so exact.
+    """
     # One more factor about a place is the distance from it to the middle,
     # plus `half` for each factor already there that it can pair with.
-    table = [[exact(1)] + [exact(0)] * most_n for _ in range(most_m + 1)]
+    table = [[1] + [0] * most_n for _ in range(most_m + 1)]
     for m in range(most_m + 1):
         for n in range(most_n + 1):
             if m:
@@ -925,18 +1048,23 @@ def _line(ahead, behind, half, most_m, most_n):
     return table
 
 
-def _slopes(table, m, n, a, b):
-    """The mean of the slope of x^m e^(-a x^2) times that of x^n e^(-b x^2)."""
+def _factors(table, m, n, a, b, apart):
+    """Along one axis: the overlap of x^m and x^n, half the product of their slopes, and x^(m+1).
+
+    They are whole numbers of steps of 1 / apart^(m + n), 1 / (2 FINE^2 apart^(m + n + 2)), and
+    1 / apart^(m + n + 1). The exponents a and b of the two Gaussians are in steps of 1 / FINE.
+    """
     # The slope of x^m e^(-a x^2) is (m x^(m-1) - 2 a x^(m+1)) e^(-a x^2).
     # Multiplied out with the other, that is four terms.
-    total = 4 * a * b * table[m + 1][n + 1]
+    square = FINE * apart**2
+    moving = 4 * a * b * table[m + 1][n + 1]
     if m:
-        total -= 2 * b * m * table[m - 1][n + 1]
+        moving -= 2 * b * m * square * table[m - 1][n + 1]
     if n:
-        total -= 2 * a * n * table[m + 1][n - 1]
+        moving -= 2 * a * n * square * table[m + 1][n - 1]
     if m and n:
-        total += m * n * table[m - 1][n - 1]
-    return total
+        moving += m * n * square**2 * table[m - 1][n - 1]
+    return [table[m][n], moving, table[m + 1][n]]
 
 
 @law
