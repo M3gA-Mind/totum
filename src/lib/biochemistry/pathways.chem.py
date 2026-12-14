@@ -30,6 +30,23 @@ def _mixture(amounts):
     return total
 
 
+def _checked(steps):
+    """The steps, each a reaction and how many times it runs, a whole number from 1 up."""
+    for entry in steps:
+        if not (isinstance(entry, tuple) and len(entry) == 2 and isinstance(entry[0], Reaction)):
+            raise ChemError(
+                f"each step of a pathway is a reaction with how many times it runs, such as "
+                f"(step, 2), not {entry!r}"
+            )
+        times = entry[1]
+        if isinstance(times, bool) or not isinstance(times, int) or times < 1:
+            raise ChemError(
+                f"a step runs a whole number of times, 1 or more, not {times!r}; to run it "
+                "backwards, write step.reverse()"
+            )
+    return steps
+
+
 def net(steps):
     """The reaction that a pathway adds up to.
 
@@ -37,7 +54,7 @@ def net(steps):
     makes and another uses cancels, and only what is left on each side is written.
     """
     change = {}
-    for step, times in steps:
+    for step, times in _checked(steps):
         for species, count in step.reactants.amounts.items():
             change[species] = change.get(species, 0) - times * count
         for species, count in step.products.amounts.items():
