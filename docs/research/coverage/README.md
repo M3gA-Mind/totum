@@ -77,12 +77,12 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `nuclear_force`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons beyond a fitted well (tensor force, short-range repulsion, three-body forces), nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
 | Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow`, `heat_and_pressure`, `convection` | heat carried through pipes, bubbling boiling, a Nusselt number that is worked out and compared with measurements, the third law checked against measured heat capacities at low temperature (it is only stated for a Debye solid), entropy as information |
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
-| Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains` | critical points in three dimensions, most exponents, why unlike materials share them |
+| Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains`, `order_in_three_dimensions` | a derivation of the exponents (the renormalization group), amplitudes, the specific heat, Ising spins on other lattices, and other universality classes |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
 | Solids | Part | `solids`, `bands`, `waves_of_atoms`, `electron_gas`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
 | Soft matter | Part | `polymers` | liquid crystals, gels, glasses, foams |
 | Plasma | Part | `plasma`, `starlight`, `star_fusion` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
-| Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `starlight`, `compact_stars`, `neutron_stars`, `accretion`, `galaxies`, `distances`, `expansion` | giants, how stars make elements past helium, the crust of a neutron star, the shape of the dark matter around a galaxy |
+| Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `giants`, `starlight`, `compact_stars`, `neutron_stars`, `accretion`, `galaxies`, `distances`, `expansion` | the flash itself and the later shells of giants, how stars make elements past helium, the crust of a neutron star, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `light_nuclei`, `first_atoms`, `oldest_light`, and the growth of lumps in `galaxies` | the heights of the peaks in the oldest light, inflation |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 
@@ -95,14 +95,14 @@ leaves out on purpose, and physics education, which is not about nature.
 | --- | --- | --- | --- |
 | Atoms and the periodic table | Strong | `shells`, `periodic_trends`, `many_electrons`, `two_electrons` | most atoms heavier than calcium, where electrons are fast |
 | Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `density_functionals`, `conjugation` | atoms beyond oxygen in computed molecules, metals; computed molecules past anthracene (66 outer electrons) |
-| Weak attractions | Strong | `weak_attractions`, `far_atoms`, `cloud_attraction`, `swaying_together` | the strength of a hydrogen bond worked out, many atoms that sway together in molecules and crystals (done for model atoms) |
+| Weak attractions | Strong | `weak_attractions`, `far_atoms`, `cloud_attraction`, `swaying_together`, `ion_pairs` | the strength of a hydrogen bond worked out (two dipoles reach the water dimer to a fifth under; repulsion, induction, and dispersion are missing), many atoms that sway together in molecules and crystals (done for model atoms) |
 | Amounts and balance | Strong | `matter`, `conservation`, the solver | - |
 | Heat of reactions | Part | `thermodynamics`, bond energies in `molecules`, `heat_and_pressure` | heat at other temperatures for species other than N2, H2, and NH3 (the fits are typed in for those three), calorimeters |
-| Balance of reactions | Part | `equilibrium`, `acids`, `titrations` | what heat does to a balance for reactions other than the Haber one, what pressure does where gases are not ideal (300 atm), mixtures of several acids |
-| Solutions | Part | `solutions`, `titrations` | solutions stronger than 0.2 mol/kg, salts of highly charged ions that pair, mixtures that are far from ideal |
+| Balance of reactions | Part | `equilibrium`, `acids`, `titrations` | what heat does to a balance for reactions other than the Haber one, what pressure does where gases are not ideal (300 atm), a measured mixture of acids (the solver takes mixtures, none was held against a measurement) |
+| Solutions | Part | `solutions`, `titrations`, `ion_pairs` | solutions stronger than 0.2 mol/kg other than MgSO4 (pairs, to 0.5 mol/kg), other salts of highly charged ions that pair, mixtures that are far from ideal |
 | Rates | Strong | `kinetics`, `barriers`, `catalysts` | chain reactions, tunnelling through a barrier, enzymes that are blocked |
 | Electrochemistry | Part | `electrochemistry`, `oxidation` | currents and what they cost, voltages in bases, corrosion |
-| Surfaces | Part | `surfaces` for liquids, and gas that sticks to a solid in `catalysts` | soaps, reactions on metals |
+| Surfaces | Part | `surfaces` for liquids, soaps in `ion_pairs` (sodium alkyl sulfates), and gas that sticks to a solid in `catalysts` | the shape of micelles, soaps with salt added or other heads, reactions on metals |
 | Light and molecules | Part | `molecular_spectra`, swings of two-atom molecules in `moving_nuclei`, of those around one atom in `molecule_vibrations`, and of any shape in `normal_modes` (acetylene, ethylene, formaldehyde, HCN, with few orbitals) | swings of larger molecules with more orbitals, color of dissolved dyes, glow, light that starts reactions |
 | Ionic and metal solids | Part | `ionic_crystals`, and density from the unit cell in `solids` | salts that are not built like rock salt, alloys, phase diagrams |
 | Metal complexes | Part | `metal_complexes` | the size of the splitting from the electrons, flat and stretched shapes |

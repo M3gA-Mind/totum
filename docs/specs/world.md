@@ -155,7 +155,8 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains, rings, and any other links; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
 | `flat_molecules` | flat molecules as atoms and links, all shapes at once | bounds on how many levels lie above 1, between -1 and 1, or at zero, from the number of links or double bonds | one piece, and for four of the six at most three links for each atom; theorems about the model of `conjugation`, and as rough as that about real molecules | `conjugation` | defined |
 | `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
-| `titrations` | an acid with one to three protons, a strong acid or base added, and salts in water | the charge balance with the balances of mass, of each proton, and of water, solved as an enclosure of H+; titration curves and their equivalence points; the pH of phosphate and carbonate buffers; activity coefficients by the extended law of Debye and Hueckel and by Davies | 25 C; ions of single charge up to 0.1 mol/kg (extended) or 0.2 mol/kg (Davies); H+ from pH -1 to 15; one acid, no complexes or ion pairs; neutral molecules have activity 1 | `acids`, `solutions` | defined |
+| `titrations` | an acid with one to three protons, or several acids in one flask, a strong acid or base added, and salts in water | the charge balance with the balances of mass, of each proton, and of water, solved as an enclosure of H+; titration curves and their equivalence points; the pH of phosphate and carbonate buffers; the one charge balance of a mixture of acids; activity coefficients by the extended law of Debye and Hueckel and by Davies | 25 C; ions of single charge up to 0.1 mol/kg (extended) or 0.2 mol/kg (Davies); H+ from pH -1 to 15; no complexes or ion pairs (those are in `ion_pairs`); neutral molecules have activity 1 | `acids`, `solutions` | defined |
+| `ion_pairs` | magnesium sulfate in water, sodium alkyl sulfates in water, and the water dimer | Bjerrum's distance and integral for the constant of an ion pair, with a bound; the share of ions that pair and the coefficient of the whole salt, by Davies' law on the free ions; the critical micelle concentration of sodium alkyl sulfates (Klevens) and the tension above it; two dipoles for a hydrogen bond | 25 C; charge two on both ions and 0.25 to 0.5 mol/kg of salt, held for MgSO4 only, two measured coefficients; the contact distance is fitted to the measured constant, not predicted; chains of 8 to 14 carbon atoms, even, with no salt added; the tension is one preprint's plateau; the dimer is electrostatics only, without repulsion, induction, dispersion, or zero-point energy | `titrations`, `solutions`, `surfaces`, `weak_attractions`, `calculus` | defined |
 | `kinetics` | reactions with a rate | rate laws; half-life; the Arrhenius equation | the mechanism does not change with temperature | `statistical_mechanics` | defined |
 | `equilibrium` | reversible reactions and concentrations | the reaction quotient; mass action | dilute mixtures | `thermodynamics` | defined |
 | `electrochemistry` | electrodes, cells, and charge passed | Faraday's law of electrolysis; cell energy; the Nernst equation | no side reactions | `thermodynamics` | defined |
@@ -219,6 +220,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `surfaces` | the surface of a liquid, as energy per area; drops, bubbles, tubes, and jets | surface tension as energy per area; Young and Laplace; Jurin; the capillary length; Plateau and Rayleigh; Kelvin | drops over 1 nm; tubes under two ninths of the capillary length, with liquids that wet at up to 60 degrees; small ripples that are not near the neutral wavelength; vapour over radii of at least 9 nm | - | defined |
 | `magnetic_materials` | spins and electron orbits in matter, and the field they add | Curie's law; the Brillouin function; Curie-Weiss; Langevin diamagnetism; B = mu0 (H + M) | weak field and warm for Curie (the level sum is compared from g mu_B S B = 1e-5 k T; the Brillouin series covers below); from 3/2 of the Weiss temperature up for Curie-Weiss; no net angular momentum for Langevin | `statistical_mechanics` | defined |
 | `lined_up_spins` | spins of +1 or -1 on a chain or a square sheet, with a coupling J | the exact chain; counting a 4 by 4 sheet; Onsager's critical point; Yang's order; mean field and why it is off | a chain: always; a sheet: order colder than Tc, the energy checked to u of 1/3 and the order (dice) to u of 3/10; mean field: zJ above kT | `statistical_mechanics` | defined |
+| `order_in_three_dimensions` | spins of +1 or -1 on a cube; its critical coupling and exponents; fluids that share them | two proved walls on K_c (Fisher's walks, 0.2027; the sheet's 0.4407); the high-temperature series of the susceptibility, counted from small boxes to v^7 and equal to the published terms; the ratio estimate of K_c against Monte Carlo; exponents from the conformal bootstrap against Monte Carlo, xenon, SF6 and CO2, and two lattices | nearest-neighbour spins on a simple cubic lattice; K_c is bracketed and estimated, not found exactly; the exponents are quoted, and the fluid values are one fit of 1976 with an assumed bound | `lined_up_spins` | defined |
 | `remembering_magnets` | a single-domain grain with one easy axis in a field at an angle; a Bloch wall; a sphere that may split into domains | the switching field H_K / (cos^(2/3) + sin^(2/3))^(3/2) and the astroid; a field swept down and up in a world with a clock, so that the state depends on history; wall width pi sqrt(A/K) and energy 4 sqrt(AK); the single-domain radius 9 gamma / (mu0 Ms^2); why a real coercive field is far below H_K (Brown's paradox) | grain: spins turn together, one easy axis, no heat, a field from the easy axis to the hard one, the sweep checked from 0 to 88.2 degrees; wall: one easy axis, not iron, whose measured wall is 5 times the formula; size: an order of magnitude | `magnetic_materials`, `magnetic_moments` | defined |
 | `opposite_spins` | spins whose neighbours prefer the other way (antiferromagnets), and free electrons in a metal | mean-field Neel point and Curie-Weiss with a plus sign, held against a counted 4 by 4 sheet; the Neel point of a sheet from Onsager, and why theta exceeds T_N (MnO, MnF2); Pauli paramagnetism and Landau diamagnetism of free electrons, Pauli held against split spheres of waves, compared with sodium and potassium | Curie-Weiss: from 5 theta up, spin 1/2 on 4 neighbours counted; Pauli: kT under a hundredth of the Fermi energy, mu_B B between 1e-5 and 1e-3 of it; free electrons fall short of sodium and potassium (62% and 73%), and Landau is not held against counted levels | `magnetic_materials`, `lined_up_spins`, `electron_gas` | defined |
 | `conduction` | electrons that collide; field; temperature | Drude conductivity; Hall coefficient 1/(nq); Wiedemann-Franz pi^2/3 (k/e)^2; quantum Hall h/(n e^2) | field slow against collisions; weak field; Wiedemann-Franz at 273 K only, the one temperature of its table, with kT under a tenth of Fermi energy; whole filling and Landau gap over 10 kT | `identical_particles` | defined |
@@ -277,6 +279,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `star_fusion` | nuclei in the hot gas of a star | how often they fuse; the chain of protons and the cycle of carbon; the power of a star; its neutrinos | gas that has burned for a while, and is not so dense that electrons change much | `nuclear_reactions`, `star_interiors` | defined |
 | `star_opacity` | light on its way through the hot gas of a star | none of its own: how much area the gas puts in the way, read from published tables, and held against free electrons | 0.63 to 63 million kelvin; 2% of the mass heavier than helium, in the proportions of the Sun, which has a little less | `quantum_electrodynamics` | defined |
 | `ageing_stars` | a star in layers that gives off light and burns its hydrogen, from its birth on | none of its own: weight, heat, and power fit in every layer at once; the Sun at any age, and which stars boil inside | 0.9 to 1.2 and 1.5 to 6 suns, while the middle has hydrogen; all atoms have lost their electrons; one number is set by the size of the Sun, so sizes up to 1.2 suns are no prediction | `star_fusion`, `star_opacity`, `star_interiors` | defined |
+| `giants` | helium in the middle of a star that has left the main sequence, and what stars leave behind | three heliums make carbon through beryllium-8 and the Hoyle state, and the rate grows as T^41; a core of electrons that pushes whatever the heat, so helium runs away; the hottest that squeezing alone can make a core, which grows as mass^(4/3), and so the lightest that lights helium; the tip of the giants and the horizontal branch, read from models; the white dwarf that each star leaves | helium alone in the middle; the width of the Hoyle state is 3.7(4) meV, and measurements of it disagree; the tip, the horizontal branch, and the white dwarfs are read, not worked out | `nuclear_reactions`, `star_interiors`, `compact_stars`, `neutron_stars`, `expansion` | defined |
 | `starlight` | light from a star, and the atoms it passed | magnitudes; colour and heat; how many atoms lose an electron (Saha), and which lines show | stars as black surfaces; thin gas in balance | `statistical_mechanics`, `hydrogen` | defined |
 | `distances` | stars and galaxies, and how far away they are | parallax; stars that pulse; light in a universe that grows; exploding stars | flat space with matter and dark energy, and no dust left in the light | `expansion`, `starlight` | defined |
 | `exoplanets` | a star and a planet that is not seen | how fast the star comes and goes; how much light the planet hides; its mass, size, and warmth | orbits that close, seen from their edge; stars as bright at the edge as in the middle | `stars`, `orbits` | defined |
@@ -397,8 +400,14 @@ and proposes an order for filling the gaps:
   Zuber's number), heat carried by flow
   through a pipe, the rate of heat in bubbling boiling (Rohsenow), and the edges of Nukiyama's
   regimes, which are quoted.
-- **Chemistry in water and on surfaces.** Salts whose ions pair (such as MgSO4), solutions stronger than
-  0.2 mol/kg, mixtures of several acids, reactions on metals, soaps, and the strength of a hydrogen bond
+- **Chemistry in water and on surfaces.** Ion pairs are covered for magnesium sulfate only (`ion_pairs`), at
+  0.25 and 0.5 mol/kg; other salts that pair, and any salt stronger than 0.2 mol/kg that does not pair
+  (sodium chloride past 0.5 mol/kg), are missing. Mixtures of acids are covered in `titrations`, but no
+  measured mixture was held against it. Soaps are covered for the sodium alkyl sulfates in pure water: the
+  critical micelle concentration and the tension above it, and not the size or shape of the micelle, the
+  Krafft point, salt, or other heads. The strength of a hydrogen bond is covered for the water dimer by two
+  dipoles, which miss the measured binding by a fifth; its repulsion, induction, and dispersion are missing.
+  Reactions on metals
   are missing. Swings of molecules with more than two atoms are covered by
   `normal_modes` for four small molecules with few orbitals. Missing: more orbitals or dodging electrons
   for them (so that the 10 to 55% is not an error of the orbitals), molecules in a solvent, and the
@@ -418,8 +427,12 @@ and proposes an order for filling the gaps:
   rounds that grow together, past 16 readings, so no crossing is shown here), and programs sent to real
   hardware.
 - **Matter in bulk.** Bands in three dimensions, transistors, and glasses are missing. Polymers are covered for one kind of chain only: branched, ring, and copolymer chains, chains in a melt that tangle, crystallising chains, and the flow of a polymer (viscoelasticity) are not. No
-  plasma is followed charge by charge. Order is worked out for spins on a line and a flat sheet only,
-  and not in three dimensions.
+  plasma is followed charge by charge. Order is worked out exactly for spins on a line and a flat sheet. For
+  a cube of spins (`order_in_three_dimensions`) it is bounded and estimated, not solved: the critical
+  coupling lies between two proved walls, a series counted here finds it to 0.4% to 1.2%, and the
+  exponents are quoted from the bootstrap and agree with Monte Carlo and with three fluids. Missing:
+  a derivation of the exponents (the renormalization group), amplitudes, the specific heat, other lattices
+  (only the quoted gamma of the body-centred one), and spins that are not Ising spins.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
   that floats pushes back on it.
 - **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
@@ -428,10 +441,18 @@ and proposes an order for filling the gaps:
 - **The early universe.** Inflation and the heights of the peaks in the oldest light are missing. Light
   nuclei are followed up to beryllium-7, and atoms with two levels. The small corrections
   to the decay of neutrons, which add 1.84% to helium, are quoted and not worked out.
-- **Giants, and how stars die.** Stars age until the hydrogen in their middle runs out. What comes
-  after, a giant that burns helium, is missing. So are stars lighter than 0.9 suns, how fast gas
-  boils near a surface, and helium that sinks. The opacity of gas is read from tables. Dust between
-  the stars and the shape of the dark matter around a galaxy are missing too.
+- **Giants, and how stars die.** Stars age until the hydrogen in their middle runs out. `giants`
+  now burns the helium in the middle: the rate of three heliums making carbon is worked out from
+  the masses of nuclei, and agrees to 11% with a fit; the core that cannot cool, so a flash must
+  run away; and the lightest helium star that heats itself enough, 0.52 suns where models flash at
+  0.48 to 0.50. The tip of the giants (the mass of the core, its light, and its magnitude in the
+  I band, which agrees with the measured -4.05) and the horizontal branch are read from models, not
+  worked out, and the white dwarf that each star leaves is read from clusters. Still missing: the
+  flash itself, the shells that flash later and the loss of mass, burning of carbon and oxygen,
+  which stars end as neutron stars and which as black holes, and stars lighter than 0.9 suns. How
+  fast gas boils near a surface and helium that sinks are missing too. The opacity of gas is read
+  from tables. Dust between the stars and the shape of the dark matter around a galaxy are missing
+  too.
 - **How planets form and change.** They are given as they are today. `tidal_friction` has the time that
   a tide takes for the Moon and the Earth, for a lag of fixed angle, with its k2 / Q taken from laser
   ranging, so that the Moon's past is not predicted: today's friction puts it at the Earth 1.5 billion

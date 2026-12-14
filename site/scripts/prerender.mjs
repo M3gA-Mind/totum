@@ -1,5 +1,6 @@
 /** Writes every page of the built site as its own HTML file, its picture, and a list of them all. */
 
+import { execFileSync } from "node:child_process"
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 
@@ -126,14 +127,17 @@ for (const { from, to } of moved) {
   )
 }
 
-// The guides for agents are made by `scripts/llms.py` from the documents, and a test keeps them
-// current. The site serves them at its root.
-for (const [name, from] of [
-  ["llms.txt", "../llms.txt"],
-  ["llms-full.txt", "../src/totum/llms-full.txt"],
-]) {
-  write(`/${name}`, readFileSync(resolve(root, from), "utf8"))
-}
+// The guides for agents are made from the documents by `scripts/llms.py`, and the site serves them
+// at its root. The short one is checked in, and a test keeps it current. The full one lists every
+// library program, so it is made now, from this checkout, and never goes old.
+write("/llms.txt", readFileSync(resolve(root, "../llms.txt"), "utf8"))
+write(
+  "/llms-full.txt",
+  execFileSync("python3", [resolve(root, "scripts/llms.py"), "full"], {
+    encoding: "utf8",
+    maxBuffer: 1 << 28,
+  })
+)
 
 write("/sitemap.txt", listed.map(({ path }) => `${site}${path}\n`).join(""))
 rmSync(resolve(root, "dist-ssr"), { recursive: true })
