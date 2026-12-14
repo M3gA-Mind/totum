@@ -31,18 +31,18 @@ one of them. `totum --evidence` lists the paths:
     path: '- x >= 0'
 ```
 
-- **Whatever asks if a comparison is true takes cases,** in a theorem or an `assert`: `if`, `and`, `or`, `not`,
+- Whatever asks if a comparison is true takes cases, in a theorem or an `assert`: `if`, `and`, `or`, `not`,
   `x if x > 0 else -x`, `max(x, y)`, and `0 < x < 1`. `x == y` has the sides `x == y` and `x != y`.
-- **What a theorem returns is what it says,** and is not split. `return x > 0` is false, as before.
-- **A side stays given until the run ends,** also after a `with given(...):` block in which it was taken. One that
+- What a theorem returns is what it says, and is not split. `return x > 0` is false, as before.
+- A side stays given until the run ends, also after a `with given(...):` block in which it was taken. One that
   has a value only by what the block gave, such as `F / m > 1` where `m > 0` is given, ends with the block.
-- **A path where nothing was shown is marked,** as in `path: '- x >= 0', where nothing was shown`. A theorem that
+- A path where nothing was shown is marked, as in `path: '- x >= 0', where nothing was shown`. A theorem that
   ends such a path with `return True` says nothing of those cases, as with `given`. So read these lines.
-- **For a motion, a side is like what is given.** It is about the start, and is not used for what moves. So "if it
+- For a motion, a side is like what is given. It is about the start, and is not used for what moves. So "if it
   starts upwards, it stays upwards" can be said. A force that changes when a body crosses a line cannot: the
   `if` picks one formula, once, and `lasts` follows the motion that this formula gives.
 
-**One claim on every path.** If the paths show the same claim, it is kept with neither side given, by a rule of
+One claim on every path. If the paths show the same claim, it is kept with neither side given, by a rule of
 its own. Other theorems can then build on it:
 
 ```python totum
@@ -68,24 +68,24 @@ def so_is_any_formula():
 Write the claim before the `if`. After it, `abs(x)` is written as `x` where `x >= 0` is given, and then the two
 paths show two formulas. Two `with given(...):` blocks that are the two sides of one comparison join in the same way.
 
-**What is refused,** as a theorem that takes cases is run once for each path:
+What is refused, as a theorem that takes cases is run once for each path:
 
 - more than 32 paths. A `while` that turns as often as an unknown says has no end of them, and `repeats` is for that,
 - a theorem that prints, or sets a name outside it with `global` or `nonlocal`,
 - one that asks something else when it is run again, as it would with `random`,
 - an `if` on unknowns in a helper, which can remember its answer, or in a generator that a rule goes through.
 
-A change to something outside the theorem, such as `seen.append(1)`, is **not caught** unless it changes what is
+A change to something outside the theorem, such as `seen.append(1)`, is not caught unless it changes what is
 asked. What each path showed is still true by itself, with its sides given. Only "every case is on a path that
 holds" then rests on the theorem doing the same each time.
 
 ## What you have to trust
 
-- **That the two sides of a comparison are every case,** and that a theorem does the same each time it is run.
-- **That no path is left out** is checked again by a function that shares nothing with the one that picks the next
+- That the two sides of a comparison are every case, and that a theorem does the same each time it is run.
+- That no path is left out is checked again by a function that shares nothing with the one that picks the next
   path.
-- **A second program checks each claim that was joined from two sides.** It is [the small checker](certificates.md),
+- A second program checks each claim that was joined from two sides. It is [the small checker](certificates.md),
   with a rule of its own for them. It does not see the paths of a theorem, as those are not a claim about numbers.
-- **We tried to fool it.** Of 860 random theorems with an `if`, 408 were shown. None failed in 49,368 exact runs of
+- We tried to fool it. Of 860 random theorems with an `if`, 408 were shown. None failed in 49,368 exact runs of
   them as plain Python. Versions that we broke on purpose were caught. The numbers are in
   [the decision](../adr/0027-take-cases-at-an-if.md).

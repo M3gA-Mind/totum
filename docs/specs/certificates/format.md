@@ -1,0 +1,109 @@
+---
+description: What a proof file holds, from the atoms that make formulas to the steps of a proof and whole numbers.
+---
+
+# The formulas and steps of a proof file
+
+This page lists what a proof file can hold. [Integrals](integrals.md), [functions, increases, and boxes](functions.md),
+and [the rules](rules.md) have pages of their own.
+
+## Formulas
+
+Each statement has a table of atoms. An atom is one of these, and is made of earlier ones only:
+
+| Atom | What it is |
+| --- | --- |
+| `{"name": "x"}`, `{"name": "w", "above": "0"}` | an unknown number, perhaps above a bound |
+| `{"whole": "n"}` | an unknown that is a whole number, with no bound |
+| `{"floor": P}` | the floor of the polynomial P: the greatest whole number not above it |
+| `{"root": P}` | the square root of the polynomial P |
+| `{"inverse": P}` | one over P |
+| `{"exp": P}`, `{"log": P}` | e to the power P, and the natural log of P, which has a value only where P is above 0 |
+| `{"least": [P, ...]}` | the least of one or more polynomials in unknowns: one of them, and not above any |
+| `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
+| `{"open_integral": {"of": P, "by": n, "rates": [...], "at_from": [...], "at_to": [...]}}` | an integral left open: a number with no value worked out, over a motion of the parameter and unknowns that change at one other unknown each, with the value of each at the ends |
+| `{"whole": "k"}` | a whole number |
+| `{"pi": []}` | the exact angle pi |
+| `{"whole_turn": P}` | the exact angle `2 pi` times a whole number P, which has only whole atoms and whole numbers |
+| `{"sin": P}`, `{"cos": P}` | the exact sine or cosine of the angle P, made of earlier atoms |
+
+A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2", [[0, 2], [1, 1]]]]` is
+`-(1/2) x^2 y`. A claim is `[">", P]`, which says that P is above zero. The others are `>=`, `==`, and `!=`.
+
+## The waves
+
+A sine and a cosine of the same angle are the two waves of that angle. Their squares add to one, and at a whole
+turn they are 0 and 1. A wave of a whole or half multiple of pi is known too: 0 and 1, or 0 and -1, or 1 and 0, or
+-1 and 0. No other share of pi has a value here, and nothing says that every point of the circle is a wave of some
+angle.
+
+- A sine squared is one less the cosine squared, which both the prover and the checker write. A sine left alone
+  has power zero or one. The checker settles a formula with the circle and the known values before it decides
+  whether it is zero.
+- The checker reads the rate of a wave by the chain rule: the sine changes at the cosine times the rate of its
+  angle, and the cosine at minus the sine times that rate. A whole turn and pi do not change.
+- The addition law is not a step. The prover expands `sin(a + b)` into waves of `a` and `b` when it makes the
+  formula, so the checker only sees the result. A wave of the opposite angle or of a whole multiple is made the same
+  way: `sin(2 u)` is in the file as `2 sin(u) cos(u)`, and its bound `sin(2 u) <= 1` as two squares that add up by
+  the circle of `u`.
+- The one place where the checker makes a wave itself is the end of an interval. There it has these laws, as the
+  step `increases` says in [functions, increases, and boxes](functions.md)
+  ([ADR 57](../../adr/0057-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)).
+- A theorem with one of these atoms may be placed only with that same atom, and not with another formula of the
+  same kind. An angle whose wave the theorem uses may not be replaced either, as the wave would then stand for one
+  that was not shown.
+
+## Steps
+
+A proof is a list of steps. Each adds one fact, apart from `moving`, and can use the facts before it by number.
+
+| Step | What it adds |
+| --- | --- |
+| `given`, kind, P, whole | something taken for true. The rule has to allow it. `whole` says that it also gives P a value |
+| `moving` | that the rates have a value, as the motion goes on |
+| `above`, atom | that an unknown is above its bound |
+| `exists`, atom, fact | that a root, one over something, or a log has a value, as the fact is about what it is made of. A root takes `>`, `>=`, or `==`, one over `>` or `!=`, and a log only `>` |
+| `sum`, kind, P, parts | P, as the sum of the parts. A part is a number times facts times squares |
+| `absurd`, kind, P, parts | P, as the parts add up to `0 > 0` if it is false. The fact -1 is that it is false |
+| `equal`, P, fact, fact | that P is zero, as neither P nor -P is below it |
+| `nonzero`, P, Q, fact | that P is not zero, as P times Q is not |
+| `factors`, P, facts | that P is not zero, as it is a product of what is not |
+| `square`, fact | that the square of what is not zero is above it |
+| `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
+| `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
+| `integral`, atom | that the integral is its antiderivative at the end, less at the start |
+| `integral`, atom, fact | for an integral by parts with a changing unknown: the same, with a fact that the ends differ |
+| `integral`, atom, fact, steps | for an integral with a log, a root, or one over something: the same, with a fact that the ends are in order, and a proof that all of it has a value at any point between them |
+| `window`, inner, outer, orders | that an integral of a factor not below zero times the size of a wave, over the inner ends, is at most that over the outer ends, from three facts that the ends are in order |
+| `exp`, atom | that e to a power has a value, as the power has, and is above 0 |
+| `exp_zero`, atom | that e to the power 0 is 1 |
+| `exp_add`, atom, atom, atom | that e to a sum is the product of the e's of its parts |
+| `exp_log`, atom, atom | that e to the power of a log is what the log is of |
+| `log_exp`, atom, atom | that the log of e to a power is that power |
+| `exp_mono`, atom, atom, fact | that e to a power is above (or not below) another, as the fact says that the power is |
+| `log_mono`, atom, atom, fact | the same of two logs, which both have a value |
+| `exp_bound`, atom | that e to a power is not below 1 more than the power |
+| `log_bound`, atom | that a log is not above what it is the log of, less 1 |
+| `least`, atom, which | with `which` below the number of members, that the member is not below the least. With `which` equal to it, that the product of each member less the least is 0, so that the least is one of them |
+| `lower`, kind, P, atom, facts | P, which is the least and a rest without it. A fact for each member says that it plus the rest is `>` or `>=` 0, and then so is P |
+| `increases`, atom, start, end, P, fact, steps | that the formula P at `end`, less at `start`, is not below zero. P is a polynomial in unknowns, the exact pi, waves, roots, one over a polynomial of these, e to a power, and logs. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends, and that each root, each one over something, each e to a power, and each log in P, and in its change, has a value there. `fact` is that `start` is not above `end` |
+| `import`, fact | only inside `steps` of `increases`: a fact of the proof around it that says nothing of the unknown that runs |
+| `floor`, atom, `below` or `above` | that `P - f >= 0`, or that `f + 1 - P > 0`, for the floor `f` of P, where P has a value |
+| `whole`, P, fact | that `P - 1 >= 0`, from the fact that `P > 0`, where P is a whole number |
+| `multiple`, a, b, k, fact, fact | that `b - a >= 0`, from `a > 0` and `b > 0`, where `b` is `a * k` and all three are whole numbers |
+
+## Whole numbers
+
+A formula is a whole number if each number in it is whole and each atom in it is a `whole` unknown or a `floor`.
+Sums and products of whole numbers are whole, so that is all the checker asks.
+
+- The one thing a whole number has that a number does not is that none lies above 0 and below 1. That is the step
+  `whole`, and nothing else uses it.
+- A real unknown is never taken for a whole number: `x > 0` gives `x >= 1` only for a `whole` unknown, and for
+  `x` a refusal.
+- `multiple` carries the witness `k` of `a | b` in the file. The checker asks that `a * k` and `b` are the same
+  formula, that the three are whole, and that `a` and `b` are above 0. Then `k` is above 0, as `a * k` is, so it is
+  not below 1, and `b - a = a (k - 1)` is not below 0.
+- A statement that has a `whole` or a `floor` is of the rule `numbers` or `cases` only.
+- A statement may be used for other formulas in its whole unknowns only if they are whole numbers. A `floor`
+  cannot be put in for another value yet.

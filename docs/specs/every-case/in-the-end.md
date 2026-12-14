@@ -1,0 +1,93 @@
+---
+description: Show that something comes true in the end with happens, or that a formula settles near one number.
+---
+
+# What happens in the end
+
+`lasts` says that something stays true. `happens` says that something comes true. Here two bodies close in on
+each other at a speed `v` that nobody knows, but that is at least `w`:
+
+```python totum
+# The gap between two bodies, how fast it changes, and how fast that does.
+gap, speed = unknown("s", "m"), unknown("v", "m/s")
+least, push = unknown("w", "m/s", above=0), unknown("a", "m s^-2")
+
+
+@theorem
+def they_meet():
+    """Two bodies that close in at a speed of at least w meet in the end."""
+    return happens(
+        gap <= quantity("0 m"),
+        [(gap, speed), (speed, push)],
+        counts_down=gap,
+        by=least,
+        throughout=[speed <= -least],
+    )
+```
+
+`counts_down` is a formula of your choice. While the goal is not met, it has to be at least zero and to fall at a
+rate of at least `by`, which is fixed and above zero. So if the motion goes on for longer than
+`counts_down / by`, as it was at the start, the goal has been met. A goal with `<` may be met only just after
+that time: with `y' = -1` from `y = 5`, `y < 0` is not yet true at 5. Falling is not enough: `x' = -x` falls
+for ever and never gets to 0.
+
+- `throughout` holds what is true at every moment until then. It is assumed, and not shown. Often `lasts`
+  shows it, in a theorem of its own.
+- Some of what has no rate is taken as fixed, here and in `lasts`:
+  - an unknown in a formula that is followed over time (`counts_down`, `always`, `never_falls`), or in `by`,
+  - one in the share of itself at which something in `always` shrinks,
+  - one that something is given about,
+  - one that is `above` a number.
+
+  `--evidence` names each of those. If one is not fixed, give it a rate, as the speed has above. A rate that
+  nobody knows is an unknown too, such as `push`. Any other unknown may be another number at each moment.
+- There are two other ways out: the motion ends first, as at a collision, or something in `throughout` stops
+  being true first. For a goal that no motion can meet, such as a gap below zero, one of these has to come.
+- It does not say that the goal stays true after that.
+
+## What it settles at
+
+Some things come nearer and nearer to a number and never get there. `settles` is for a formula that only falls
+and has a floor. A puck slides on ice that slows it by as much as it likes:
+
+```python totum
+# The speed of the puck, and how fast the ice slows it.
+speed, slowing = unknown("v", "m/s"), unknown("a", "m s^-2")
+last, margin = unknown("w", "m/s"), unknown("e", "m/s", above=0)
+
+
+@theorem
+def the_speed_settles():
+    """A speed that never rises, and has a floor of 0, settles at one w."""
+    return settles(
+        speed,
+        [(speed, slowing)],
+        at=last,
+        within=margin,
+        never_below=0,
+        throughout=[speed >= 0, slowing <= 0],
+    )
+```
+
+It shows that `speed` never rises and is never below 0. So there is one number `w`, at least 0, and for each
+margin `e` there is a moment from which on `w <= v < w + e`. The speeds of the puck have a floor, so they have a
+greatest one, `w`. As `w + e` is no floor, the speed is below it at some moment, and then for good. For a formula
+that only rises, give `never_above`, and everything is the other way round.
+
+`joined` can then use `w` like any number that is fixed. With `given(w > 0)`, a theorem with `happens` and `by=w`
+shows that the puck passes every mark.
+[`sliding_puck.totum.py`](../../../examples/sliding_puck.totum.py) has that proof.
+
+- `w` is one number, and not any number. So it is an unknown of its own, without a bound, and neither it nor
+  the margin may be in the formula, the rates, or what is assumed. In one theorem it cannot stand for where
+  something else settles too: `theorem.where([(w, w2)])` gives it another name, and only an unknown can be put in.
+- In `joined`, something can be assumed of `w`, in `given` or `throughout`. That counts only after a theorem that
+  shows that there is a `w` and needs nothing of it, so put that one first.
+- What is assumed of `w` has to fit what was shown of it, such as that it is at least the floor. One state where
+  all of that is true is looked for. That does not find every contradiction. With `z` where `v - w` settles,
+  `z > 0` can never be, and no single state shows it. From such an assumption anything follows.
+- The moment depends on the margin, and nothing says when it is, or which number `w` is.
+- The formula need not get to `w`. And `w` can be the floor even if the formula is always above it: `1 / (1 + t)` is
+  above 0 and settles at 0. So `w > 0` does not follow from `v > 0`.
+- The motion may end. Then `w` is what the formula comes near to at the end.
+- `throughout` is assumed, and not shown, as in `happens`. `--evidence` says what settles at `w`.
