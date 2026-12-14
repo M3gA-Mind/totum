@@ -1,6 +1,6 @@
 """Count how many `using` entries of `show` can go, with the search as it is in this checkout.
 
-    uv run python docs/research/positivity/measure.py FILE.chem.py [more files]
+    uv run python docs/research/positivity/measure.py FILE.totum.py [more files]
 
 Each `show(claim, using=[...])` in the programs is run again with one entry left out at a time,
 from the first to the last. An entry stays out if `show` still succeeds without it. Theorems

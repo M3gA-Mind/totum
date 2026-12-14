@@ -174,7 +174,7 @@ def beside_caller(path: str | Path, depth: int) -> Path:
     caller = sys._getframe(depth + 1)
     named = caller.f_globals.get("__file__")
     # A program with a name reads beside it, even when that name is not a file on disk, as on the
-    # site, which checks each program as /programs/program.chem.py. One with no name reads from
+    # site, which checks each program as /programs/program.totum.py. One with no name reads from
     # the working folder.
     return Path(named).resolve().parent / path if named else path.resolve()
 

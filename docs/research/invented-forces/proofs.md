@@ -4,7 +4,7 @@ Part of [the search for rhythms under invented forces](README.md), which explain
 
 **Who wrote and read these.** An AI agent, Claude, wrote them. A second agent was asked to find faults. It found missing cases and claims that were too
 strong, which are corrected, and no step that fails. **No mathematician has read them.** Where a step is a theorem in
-[`invented_forces`](../../../src/lib/motion/invented_forces.chem.py), Totum checks it each time.
+[`invented_forces`](../../../src/lib/motion/invented_forces.totum.py), Totum checks it each time.
 
 Write `A1, Au, ...` for the parts of the push along the line and `S1, Su, ...` for those sideways. With free motion added, the rule is
 

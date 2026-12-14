@@ -25,7 +25,7 @@ before publishing details.
 
 ## Scope
 
-Checking a `*.chem.py` program runs it as Python with your privileges. That is by
+Checking a `*.totum.py` program runs it as Python with your privileges. That is by
 design, so a malicious program doing harm is not a vulnerability. Only check programs
 you trust.
 

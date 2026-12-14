@@ -4,16 +4,16 @@ The tools every other layer reaches for: the exact constants, calculus with boun
 
 | Program | What it claims |
 | --- | --- |
-| [`calculus`](calculus.chem.py) | Derivatives and integrals with guaranteed error bounds, and no step size (product rule, fundamental theorem). |
-| [`columns`](columns.chem.py) | Formulas of many numbers at once, and how fast the result changes with each of them. |
-| [`constants`](constants.chem.py) | The constants of nature: exact SI values, the gas and Faraday constants, and measured ones such as the fine-structure constant. |
-| [`errors`](errors.chem.py) | How far off a result is likely to be: scatter that shrinks when repeated, offsets that do not, and errors passed through a formula. |
-| [`matrices`](matrices.chem.py) | Matrices as states and measurements: observables, unitary changes, Pauli matrices, and eigenvalues within bounds. |
-| [`probability`](probability.chem.py) | Chance: a distribution adds up to 1, independent chances multiply, and rare events follow Poisson. |
-| [`simulation`](simulation.chem.py) | Dice for single events and small time steps for smooth change, checked against exact answers. |
-| [`spacetime`](spacetime.chem.py) | Special relativity without gravity: the same interval in every frame, time dilation, and length contraction. |
-| [`tensors`](tensors.chem.py) | Tables with many indices, and quick sums of their products, within rounding that is bounded. |
-| [`variation`](variation.chem.py) | Finding the lowest state by guessing and then bounding what the guess is worth; no state is below the lowest. |
+| [`calculus`](calculus.totum.py) | Derivatives and integrals with guaranteed error bounds, and no step size (product rule, fundamental theorem). |
+| [`columns`](columns.totum.py) | Formulas of many numbers at once, and how fast the result changes with each of them. |
+| [`constants`](constants.totum.py) | The constants of nature: exact SI values, the gas and Faraday constants, and measured ones such as the fine-structure constant. |
+| [`errors`](errors.totum.py) | How far off a result is likely to be: scatter that shrinks when repeated, offsets that do not, and errors passed through a formula. |
+| [`matrices`](matrices.totum.py) | Matrices as states and measurements: observables, unitary changes, Pauli matrices, and eigenvalues within bounds. |
+| [`probability`](probability.totum.py) | Chance: a distribution adds up to 1, independent chances multiply, and rare events follow Poisson. |
+| [`simulation`](simulation.totum.py) | Dice for single events and small time steps for smooth change, checked against exact answers. |
+| [`spacetime`](spacetime.totum.py) | Special relativity without gravity: the same interval in every frame, time dilation, and length contraction. |
+| [`tensors`](tensors.totum.py) | Tables with many indices, and quick sums of their products, within rounding that is bounded. |
+| [`variation`](variation.totum.py) | Finding the lowest state by guessing and then bounding what the guess is worth; no state is below the lowest. |
 
 ## How to check
 

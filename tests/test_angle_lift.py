@@ -41,7 +41,7 @@ BOTH = "X == e * cos(theta), Z == e * sin(theta)"
 
 
 def run(body: str) -> Any:
-    return check(dedent(HEAD) + dedent(body), "angle_lift.chem.py")
+    return check(dedent(HEAD) + dedent(body), "angle_lift.totum.py")
 
 
 def refused(body: str) -> str:
@@ -331,5 +331,5 @@ def test_the_program_in_the_specification_passes() -> None:
 
     text = (Path(__file__).parent.parent / "docs/specs/angle-lift.md").read_text(encoding="utf-8")
     [source] = re.findall(r"^```python\n(.*?)^```", text, re.M | re.S)
-    result = check(source, "angle_lift_spec.chem.py")
+    result = check(source, "angle_lift_spec.totum.py")
     assert result.ok, result.problems

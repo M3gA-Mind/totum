@@ -6,7 +6,7 @@ then it is at most `g(0) e^(K t) + (c / K) (e^(K t) - 1)` after a time `t`. With
 is what makes a numerical path, or a path with an error, a proof about the real one. Lean has it as `gronwallBound`.
 
 `gronwall` shows it for a motion that nobody has a formula for. The program
-[`nearby_motions_drift_apart.chem.py`](../../examples/nearby_motions_drift_apart.chem.py) has the whole proof.
+[`nearby_motions_drift_apart.totum.py`](../../examples/nearby_motions_drift_apart.totum.py) has the whole proof.
 
 ```python
 from totum import *

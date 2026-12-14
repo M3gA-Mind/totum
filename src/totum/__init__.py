@@ -2,7 +2,7 @@
 
 Specialized for chemistry, physics, and quantum mechanics.
 
-Programs are `*.chem.py` files that start with `from totum import *`.
+Programs are `*.totum.py` files that start with `from totum import *`.
 
 >>> from totum import *
 >>> methane, oxygen = molecule(C + H * 4), molecule(O * 2)

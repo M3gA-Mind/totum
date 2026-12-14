@@ -69,7 +69,7 @@ still produces the same result … Therefore, after executing a query, we always
 it produced the same result as the previous time. If it did, we can still mark the query as
 green." Salsa calls it backdating ([Salsa
 book](https://salsa-rs.github.io/salsa/reference/algorithm.html)). Applied to Totum: edit
-a comment in `src/lib/foundations/probability.chem.py` and the 18 programs that `use` it do
+a comment in `src/lib/foundations/probability.totum.py` and the 18 programs that `use` it do
 not need rechecking, because the *names it exports* are unchanged even though the file hash
 is not. That requires hashing the exported values rather than the source, which Totum
 cannot do today because exported values include arbitrary Python objects.
@@ -286,7 +286,7 @@ no such lever, because ADR 0002 chose Python precisely so that programs need no 
    next miss, a count that moved without a source change is evidence of non-determinism and
    should be reported, not swallowed.
 4. **`--no-cache` must exist and be documented in the same breath as the cache.** The
-   message on a cache hit should say so: `gases.chem.py: ok (cached)`. A reader who cannot
+   message on a cache hit should say so: `gases.totum.py: ok (cached)`. A reader who cannot
    tell a cached "ok" from a fresh one has lost something that matters more than the
    seconds.
 5. **Nothing about the cache may make a program *pass* that would otherwise fail.** Cache

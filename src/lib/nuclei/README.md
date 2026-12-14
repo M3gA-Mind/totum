@@ -4,17 +4,17 @@ Nuclei: which kinds exist, what binds them, and how they decay, split, and fuse.
 
 | Program | What it claims |
 | --- | --- |
-| [`alpha_tunnelling`](alpha_tunnelling.chem.py) | Alpha decay as tunnelling through a wall of charge (Gamow): the Geiger-Nuttall rule for half-lives. |
-| [`beta_spectrum`](beta_spectrum.chem.py) | How beta decay shares its energy and how fast it goes (Fermi's rule). |
-| [`binding`](binding.chem.py) | Binding energy: the liquid-drop mass formula, and the energy released by fission and fusion. |
-| [`decay`](decay.chem.py) | Radioactive decay: exponential decay and half-life, decay chains, and the energy released. |
-| [`fission`](fission.chem.py) | A heavy nucleus catches a neutron and splits: the products, the energy, neutron counts, and chain reactions. |
-| [`gamma_decay`](gamma_decay.chem.py) | An excited nucleus sheds energy as light: which photons are allowed, and the Weisskopf estimate of the rate. |
-| [`isotopes`](isotopes.chem.py) | Atoms of one element with different neutron numbers: mass number, and atomic weight from abundance. |
-| [`nuclear_matter`](nuclear_matter.chem.py) | Matter made only of nucleons: the pull and push between them, from measurements on nuclei, from soft to stiff. |
-| [`nuclear_reactions`](nuclear_reactions.chem.py) | Nuclei that meet: fusion in stars, fission in reactors, and neutrons slowing down; nucleons are kept. |
-| [`nuclides`](nuclides.chem.py) | A table of the 3340 nuclides known in 2020, with mass, half-life, spin, and decays. |
-| [`shell_model`](shell_model.chem.py) | Protons and neutrons in shells: the magic numbers, and how one nucleon outside a shell sets spin and parity. |
+| [`alpha_tunnelling`](alpha_tunnelling.totum.py) | Alpha decay as tunnelling through a wall of charge (Gamow): the Geiger-Nuttall rule for half-lives. |
+| [`beta_spectrum`](beta_spectrum.totum.py) | How beta decay shares its energy and how fast it goes (Fermi's rule). |
+| [`binding`](binding.totum.py) | Binding energy: the liquid-drop mass formula, and the energy released by fission and fusion. |
+| [`decay`](decay.totum.py) | Radioactive decay: exponential decay and half-life, decay chains, and the energy released. |
+| [`fission`](fission.totum.py) | A heavy nucleus catches a neutron and splits: the products, the energy, neutron counts, and chain reactions. |
+| [`gamma_decay`](gamma_decay.totum.py) | An excited nucleus sheds energy as light: which photons are allowed, and the Weisskopf estimate of the rate. |
+| [`isotopes`](isotopes.totum.py) | Atoms of one element with different neutron numbers: mass number, and atomic weight from abundance. |
+| [`nuclear_matter`](nuclear_matter.totum.py) | Matter made only of nucleons: the pull and push between them, from measurements on nuclei, from soft to stiff. |
+| [`nuclear_reactions`](nuclear_reactions.totum.py) | Nuclei that meet: fusion in stars, fission in reactors, and neutrons slowing down; nucleons are kept. |
+| [`nuclides`](nuclides.totum.py) | A table of the 3340 nuclides known in 2020, with mass, half-life, spin, and decays. |
+| [`shell_model`](shell_model.totum.py) | Protons and neutrons in shells: the magic numbers, and how one nucleon outside a shell sets spin and parity. |
 
 ## How to check
 

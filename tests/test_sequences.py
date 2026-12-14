@@ -175,7 +175,7 @@ def test_a_relative_path_is_read_beside_the_program(tmp_path: Path) -> None:
     write(tmp_path, "genome.txt", TWENTY_THREE)
     program = write(
         tmp_path,
-        "reads.chem.py",
+        "reads.totum.py",
         "from totum import *\n"
         'assert read_fasta("gene.fa", dna)["g"] == dna("ATG")\n'
         'assert len(read_genotypes("genome.txt")) == 5\n',
@@ -300,7 +300,7 @@ def test_the_programs_that_specify_sequences_pass(tmp_path: Path) -> None:
     assert len(sources) == 2
     write(tmp_path, "genome.txt", TWENTY_THREE)
     for number, source in enumerate(sources):
-        result = check_file(write(tmp_path, f"page{number}.chem.py", source))
+        result = check_file(write(tmp_path, f"page{number}.totum.py", source))
         assert result.ok, result.problems
         assert not run(result)
 
@@ -323,9 +323,9 @@ def test_a_reference_genome_named_below_the_header_counts_too(tmp_path: Path) ->
 
 
 def test_a_program_named_but_not_on_disk_reads_files_beside_its_name(tmp_path: Path) -> None:
-    # The site checks each program as /programs/program.chem.py, which is never written to disk.
+    # The site checks each program as /programs/program.totum.py, which is never written to disk.
     write(tmp_path, "genome.txt", TWENTY_THREE)
     source = 'from totum import *\n\ngenome = read_genotypes("genome.txt")\n'
-    result = checker.check(source, str(tmp_path / "program.chem.py"))
+    result = checker.check(source, str(tmp_path / "program.totum.py"))
     assert not (result.problems or checker.run(result))
     assert len(result.names["genome"]) == 5

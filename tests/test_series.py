@@ -39,7 +39,7 @@ def program(given: str, call: str) -> str:
 
 
 def run(given: str, call: str) -> Any:
-    return check(program(given, call), "series.chem.py")
+    return check(program(given, call), "series.totum.py")
 
 
 def refused(given: str, call: str) -> str:
@@ -83,7 +83,7 @@ def test_a_geometric_sum_keeps_the_units_of_the_first_term() -> None:
         "@theorem\ndef it():\n    with given(u >= 0):\n"
         "        return geometric_sum(exact('1/2'), u)\n"
     )
-    result = check(head, "series.chem.py")
+    result = check(head, "series.totum.py")
     assert result.ok, result.problems
     book = Book()
     for one in result.theorems:
@@ -96,7 +96,7 @@ def test_a_geometric_sum_with_units_is_still_refused_without_the_facts() -> None
     head = dedent(HEAD) + (
         "\nu = unknown('u', 'm')\n@theorem\ndef it():\n    return geometric_sum(exact('1/2'), u)\n"
     )
-    assert not check(head, "series.chem.py").ok
+    assert not check(head, "series.totum.py").ok
 
 
 def test_a_power_series_tail_keeps_the_units_of_its_inputs() -> None:
@@ -107,7 +107,7 @@ def test_a_power_series_tail_keeps_the_units_of_its_inputs() -> None:
         "        return power_series_tail(x, s, q, mm, c, example=[x == 0, s == 0, q == 0,"
         " mm == 0 * mm, c == 0 * c])\n"
     )
-    result = check(head, "series.chem.py")
+    result = check(head, "series.totum.py")
     assert result.ok, result.problems
 
 

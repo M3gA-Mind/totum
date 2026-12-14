@@ -1,4 +1,4 @@
-"""Burning methane. Check this with `uv run totum examples/combustion.chem.py`."""
+"""Burning methane. Check this with `uv run totum examples/combustion.totum.py`."""
 
 from totum import *
 
