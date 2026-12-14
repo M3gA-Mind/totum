@@ -325,8 +325,9 @@ def _change(
     This is only so where every atom in `needed` has a value, which this adds to. Some of them may
     cancel, and are then not in the result.
 
-    Below, r' is p' / (2 r) for the root r of p, i' is -i^2 D' for i = 1 / D, and an integral
-    changes as the formula of its value does.
+    Below, r' is p' / (2 r) for the root r of p, i' is -i^2 D' for i = 1 / D, (e^p)' is e^p p', and
+    (log p)' is p' / p, where p is above zero and one over p is an atom. An integral changes as the
+    formula of its value does.
     """
     total: Polynomial = {}
     for atom in _atoms_in(a):
@@ -340,7 +341,15 @@ def _change(
             rate = _change(atoms, one.of, rates, needed)
             if rate and one.kind == "inverse":
                 rate = _times(_number(-1), _times(_power(_atom(atom), 2), rate))
+            elif rate and one.kind == "exp":
+                rate = _times(_atom(atom), rate)
+            elif rate and one.kind == "log":
+                over = [n for n, b in enumerate(atoms) if b.kind == "inverse" and b.of == one.of]
+                _ask(bool(over), "the change of a log needs one over what it is the log of")
+                rate = _times(_atom(over[0]), rate)
+                needed.add(over[0])
             elif rate:
+                _ask(one.kind == "root", "an atom of an unknown kind")
                 over = [
                     n for n, b in enumerate(atoms) if b.kind == "inverse" and b.of == _atom(atom)
                 ]
