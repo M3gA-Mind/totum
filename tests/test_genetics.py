@@ -98,7 +98,7 @@ def test_two_different_strands_count_a_quarter_of_the_concentration() -> None:
 variants = use("variants")
 
 
-def _genome(build: str, rows: dict[str, tuple[str, int, tuple[str, ...]]]) -> Genotypes:
+def _genome(build: str, rows: dict[str, tuple[str, int, tuple[str, ...] | None]]) -> Genotypes:
     return Genotypes("23andMe", build, "made up for a test", rows)
 
 
