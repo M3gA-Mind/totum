@@ -14,6 +14,7 @@ from chemlean import (
     change,
     cos,
     integer,
+    integral,
     pi,
     pi_angle,
     show,
