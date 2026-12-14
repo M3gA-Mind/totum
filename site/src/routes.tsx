@@ -23,7 +23,8 @@ const programs = [
 export const routes: Route[] = [
   {
     path: "/",
-    title: "Totum: a programming language to understand our entire world",
+    title:
+      "Totum: a formal programming language to understand our entire world",
     about:
       "A simple programming language to understand our entire world, with the laws of nature built in.",
     load: async () => {

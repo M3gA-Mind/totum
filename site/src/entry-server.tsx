@@ -57,7 +57,7 @@ function cardOf(route: Route) {
   return {
     heading:
       path === "/"
-        ? "A programming language to understand our entire world"
+        ? "A formal programming language to understand our entire world"
         : title,
     about:
       path === "/"

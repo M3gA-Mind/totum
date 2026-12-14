@@ -1,3 +1,7 @@
+---
+description: Write each proof down step by step, and check it with a small program that shares no code with the prover.
+---
+
 # Proofs that another program can check
 
 Totum finds [proofs for every case](every-case.md). It can also write them down, with every step, so that

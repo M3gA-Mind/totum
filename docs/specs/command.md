@@ -1,6 +1,8 @@
-# The command
+---
+description: How the totum command checks and runs programs, its options, and which Python a program may use.
+---
 
-- **Status:** Implemented
+# The command
 
 `totum` checks programs. It runs each one, says what is false or wrong in it and on which line, and then
 starts it from its `@main`. This page is about the command and its options, and about how the Python in a

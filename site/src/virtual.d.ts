@@ -1,7 +1,14 @@
 declare module "virtual:repository" {
   type Program = { file: string; name: string; title: string; about: string }
   const repository: {
-    documents: { file: string; path: string; title: string; about: string }[]
+    documents: {
+      file: string
+      path: string
+      title: string
+      /** What the page is for, in one sentence, if it says so at its top. */
+      description?: string
+      about: string
+    }[]
     library: Program[]
     examples: Program[]
   }

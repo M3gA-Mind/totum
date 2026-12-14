@@ -3,6 +3,7 @@ import index from "virtual:claims"
 import repository from "virtual:repository"
 
 import { highlight } from "@/components/code"
+import { ExperimentPicture, hasPicture } from "@/components/experiments"
 import { Docs } from "@/components/docs"
 import { Workbench } from "@/components/workbench"
 import { type Claim, docstring, sentence } from "@/lib/claims"
@@ -253,6 +254,9 @@ export default function ProgramPage({
     claims: claims.filter((claim) => claim.kind === kind),
   })).filter((group) => group.claims.length)
   const headings: Heading[] = [
+    ...(!theory && hasPicture(name)
+      ? [{ id: "try", title: "Try it", level: 2 }]
+      : []),
     ...(theory ? [] : [{ id: "run", title: "Run it", level: 2 }]),
     ...groups.map(({ id, title }) => ({ id, title, level: 2 })),
     ...(theory ? [{ id: "program", title: "The program", level: 2 }] : []),
@@ -270,6 +274,14 @@ export default function ProgramPage({
     >
       <Prose text={docstring(source)} className="text-lg" />
       <Facts facts={facts} />
+      {!theory && hasPicture(name) && (
+        <section>
+          <h2 id="try" className="mt-14 mb-4 text-2xl font-bold tracking-tight">
+            Try it
+          </h2>
+          <ExperimentPicture name={name} />
+        </section>
+      )}
       {!theory && (
         <section>
           <h2 id="run" className="mt-14 mb-4 text-2xl font-bold tracking-tight">

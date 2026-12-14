@@ -1,6 +1,13 @@
+import { useState } from "react"
 import repository from "virtual:repository"
 
 import { Docs } from "@/components/docs"
+import {
+  Choices,
+  ExperimentAbout,
+  ExperimentPicture,
+  PICTURED,
+} from "@/components/experiments"
 import { addressOf } from "@/lib/site"
 
 function List({ folder }: { folder: "examples/" | "examples/experiments/" }) {
@@ -22,6 +29,18 @@ function List({ folder }: { folder: "examples/" | "examples/experiments/" }) {
   )
 }
 
+/** Every experiment that has a picture, and buttons to choose which one is shown. */
+function Deck() {
+  const [shown, choose] = useState(PICTURED[0])
+  return (
+    <section className="mt-8 space-y-6">
+      <Choices names={PICTURED} shown={shown} choose={choose} />
+      <ExperimentPicture name={shown} />
+      <ExperimentAbout name={shown} />
+    </section>
+  )
+}
+
 export default function Experiments({ path }: { path: string }) {
   return (
     <Docs path={path} title="Experiments">
@@ -31,6 +50,7 @@ export default function Experiments({ path }: { path: string }) {
         measurement never goes into the formula that it tests. You can change
         any of them and run it here.
       </p>
+      {PICTURED.length > 0 && <Deck />}
       <List folder="examples/experiments/" />
       <h2 className="mt-14 text-2xl font-bold tracking-tight">
         Shorter examples
