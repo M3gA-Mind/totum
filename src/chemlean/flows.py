@@ -127,8 +127,8 @@ def enclosure(
     """
     motion = _read(rates, start, time, digits, steps)
     asked = [_formula(one) for one in _listed(of, "of", "formulas")]
-    if any(one is None or one.below for one in asked):
-        raise ChemError("`of` takes polynomials, with no division")
+    if any(one is None or one.below or not _plain(one) for one in asked):
+        raise ChemError("`of` takes polynomials, with no division or root")
     formulas = [one for one in asked if one is not None] or motion.moving()
     motion.still([], [Claim(one, ">=") for one in formulas])
     _, place = _follow(motion)
@@ -172,12 +172,23 @@ class _Motion:
         return found
 
 
+def _plain(formula: Unknown) -> bool:
+    """Whether a formula is made of unknowns alone, and not of roots, one over something, or the like."""
+    return all(
+        _names[number].square is None
+        and _names[number].inverse is None
+        and _names[number].integral is None
+        for monomial in formula.top
+        for number, _ in monomial
+    )
+
+
 def _claims(found: object, word: str) -> list[Claim]:
     claims = _as_claims(_listed(found, word, "claims"), word)
     if any(claim.kind not in (">", ">=") for claim in claims):
         raise ChemError(f"`{word}` takes claims with <, <=, >=, or >")
-    if any(claim.of.below for claim in claims):
-        raise ChemError(f"`{word}` takes polynomials, with no division")
+    if any(claim.of.below or not _plain(claim.of) for claim in claims):
+        raise ChemError(f"`{word}` takes polynomials, with no division or root")
     return claims
 
 
@@ -190,7 +201,7 @@ def _read(rates: object, start: object, time: object, digits: int, steps: int) -
     if type(steps) is not int or not 1 <= steps <= _MOST_STEPS:
         raise ChemError(f"`steps` is a whole number from 1 to {_MOST_STEPS}")
     for number, rate in changing.items():
-        if rate.below or any(not isinstance(p, int) for m in rate.top for _, p in m):
+        if rate.below or not _plain(rate):
             raise ChemError("a rate is a polynomial here, with no division or root")
         if any(one.above is not None for one in _unknowns_in([rate, _itself(_names[number])])):
             raise ChemError("an unknown with a bound cannot be followed; say it in a claim")

@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, certificates, enclosure, exact, unknown
+from chemlean import certificates, enclosure, unknown
 from chemlean.checker import Result, check
 from chemlean.witness import Book
 
