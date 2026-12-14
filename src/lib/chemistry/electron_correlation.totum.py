@@ -67,7 +67,7 @@ class Orbitals:
 
         # Any orbitals would do, but they must not overlap. Made so, they have small bounds.
         guess = [state for _, state in _variation.states(average, table.overlaps)]
-        exactly = _variation.independent(guess, table.overlaps, table.off)
+        exactly = _variation.independent(guess, table.overlaps, table.computed)
         shapes = [[x for x, _ in shape] for shape in exactly]
         wrong = max(e for shape in exactly for _, e in shape)
 
@@ -112,12 +112,15 @@ class Orbitals:
         largest = max(max(map(abs, row)) for row in table.pushes) // _ONE + 1
         strongest = max(max(map(abs, row)) for row in table.energies) // _ONE + 1
         loose = n * wrong
-        off = (table.off + step) * reach**4 + 4 * (loose + n * step) * reach**3 * largest
+        off = (table.computed + step) * reach**4 + 4 * (loose + n * step) * reach**3 * largest
+
+        # Pushes that `screen` left out are zero, and each block is off by its own bound.
+        off += table.orbital_gap(shapes, wrong + step)
         off += 4 * 2 * step * reach**3
 
         # `off` bounds the error of each push, and `alone` that of each energy
         # of one electron.
-        alone = table.off * reach**2 + 2 * loose * reach * strongest + 2 * reach
+        alone = table.computed * reach**2 + 2 * loose * reach * strongest + 2 * reach
         self._without(inner, single, push, off, alone, table.pair, molecule_.integrals.repulsion())
 
     def _without(self, inner, single, push, off, alone, pair, nuclei):

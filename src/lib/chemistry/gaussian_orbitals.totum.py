@@ -13,6 +13,7 @@ error of all its entries. Lengths are in Bohr radii and energies in hartrees.
 """
 
 from copy import copy as _copied
+from fractions import Fraction
 from functools import lru_cache as _remembered
 from itertools import product as _product
 from math import isqrt as _isqrt
@@ -405,11 +406,31 @@ class Integrals:
     `overlaps`, `energies` (of one electron: its motion, and the pull of the nuclei), and
     `pushes` are tables of whole numbers of steps. All their entries are within `off` steps.
     `pushes` is a table between pairs of functions, and `pair` gives the place of each.
+
+    Every two pairs of functions push each other, so the pushes grow with the fourth power of the
+    number of functions, and they take most of the time. With `screen`, blocks of pushes that
+    are provably small are left at zero, and no table is off by more than `off` still. `computed`
+    is how far what was worked out is off, and `left_out` how large a left-out entry can be.
+    `dropped` lists the blocks, as numbers of two pairs of shells and a bound for each, so that
+    an energy can count them one by one, with `coulomb_gap`, `exchange_gap`, and `orbital_gap`.
     """
 
-    def __init__(self, shells, nuclei):
-        """`nuclei` lists pairs of a charge and a place."""
+    def __init__(self, shells, nuclei, screen=None):
+        """`nuclei` lists pairs of a charge and a place.
+
+        `screen` is a number of hartrees, or `None` to work out every push. A block of pushes is
+        left out if the bound of Schwarz, which is the law `clouds_push_themselves_the_most`, puts
+        every entry of it below `screen`. That bound is the root of what each pair of shells
+        pushes itself with, so it costs only the blocks of a pair with itself. Pairs of shells whose
+        clouds are far apart, or hardly overlap, push little, so many blocks of a large molecule
+        go. A left-out entry is zero, and is off by what the bound says it can be. Anything that
+        adds many entries should count the blocks one by one, as the methods below do, for if each
+        entry is allowed the largest bound, what the sum can be off by is too large to be of use.
+        """
+        if screen is not None and not (isinstance(screen, int | Fraction) and screen > 0):
+            raise ChemError(f"`screen` is a number of hartrees above 0 or None, not {screen!r}")
         self.shells = shells
+        self.screen = screen
         self.nuclei = [(z, tuple(round(x * GRID) for x in place)) for z, place in nuclei]
 
         # Functions are numbered shell by shell; `starts` is each shell's first.
@@ -428,7 +449,7 @@ class Integrals:
 
         # Every two shells: their product, where its functions go in the
         # tables, and the integrals of one electron.
-        self._pairs = []
+        self._pairs, self._shells = [], []
         for a, first in enumerate(shells):
             for b in range(a + 1):
                 pair = _pair(first, shells[b])
@@ -438,21 +459,133 @@ class Integrals:
                     for j in range(len(shells[b].kinds))
                 ]
                 self._pairs.append((pair, spots))
+                self._shells.append((a, b))
                 self._single(pair, spots)
 
         # Then every two products push each other: the slow part.
         total = self.count * (self.count + 1) // 2
         self.pushes = [[0] * total for _ in range(total)]
         mirrors = self.mirrors()
+        reaches = self._reaches(screen)
+        self.blocks = len(self._pairs) * (len(self._pairs) + 1) // 2
+        left = {}  # The blocks that stay zero, as (i, j) with j not past i, and their bounds.
         for i, (bra, spots) in enumerate(self._pairs):
             for j, (ket, others) in enumerate(self._pairs[: i + 1]):
+                # Entries that are surely small stay zero.
+                if reaches and reaches[i] * reaches[j] // _ONE + 1 < reaches[-1]:
+                    left[i, j] = reaches[i] * reaches[j] // _ONE + 1
+                    continue
+
                 # Those that a mirror takes to others, which are done already, are copies of them.
+                # If the other stayed zero, so does the copy, and it is as small as the other.
                 images = [sorted((pairs[i], pairs[j]), reverse=True) for _, pairs, _ in mirrors]
                 first = min(images)
                 if first < [i, j]:
-                    self._copy(spots, others, mirrors[images.index(first)][2])
+                    if tuple(first) in left:
+                        left[i, j] = left[tuple(first)]
+                    else:
+                        self._copy(spots, others, mirrors[images.index(first)][2])
                 else:
                     self._double(bra, spots, ket, others)
+
+        # Each entry is either worked out, to within `computed`, or zero, to within `left_out`.
+        self.dropped = [(i, j, bound) for (i, j), bound in left.items()]
+        self.computed, self.left_out = self.off, max(left.values(), default=0)
+        self.off = max(self.computed, self.left_out)
+        self._cells = [sorted({self.pair[i][j] for i, j in spots}) for _, spots in self._pairs]
+
+    def _reaches(self, screen):
+        """The most that each pair of shells pushes anything, as a root, and last the limit.
+
+        For two pairs of functions, the push is at most the root of the push of the first on
+        itself times the root of the second's (Schwarz). The root of the largest of those of a
+        pair of shells, rounded up, therefore bounds every push that it takes part in. Each of
+        the entries is off by `error`, which is added before the root. Without `screen` it is
+        empty.
+        """
+        if screen is None:
+            return []
+        found = []
+        for bra, _ in self._pairs:
+            rows, error = _pushes(bra, bra)
+            most = max(max(row[k] for k, row in enumerate(rows)) + error, 0)
+            found.append(_isqrt(most * _ONE) + 1)
+        return [*found, round(screen * _ONE)]
+
+    def _ordered(self, number):
+        """The first and second shell of a pair of shells, and the other way round if it differs."""
+        a, b = self._shells[number]
+        return [(a, b), (b, a)] if a != b else [(a, b)]
+
+    def coulomb_gap(self, cloud):
+        """How far the left-out pushes can move the sum of each pair of places times a cloud.
+
+        `cloud` has a number and a bound, in steps, for each place of a pair of functions, as
+        `pushes` has rows. The sum is of the push at (p, q) times the cloud at p and at q. The
+        answer is in steps, and counts each left-out block with its own bound.
+        """
+        # What the cloud adds up to, in the places of each pair of shells.
+        weights = [sum(abs(cloud[p][0]) + cloud[p][1] for p in cells) for cells in self._cells]
+        both = sum(
+            bound * weights[i] * weights[j] * (1 if i == j else 2) for i, j, bound in self.dropped
+        )
+        return (both >> 2 * _BITS) + 1
+
+    def exchange_gap(self, cloud):
+        """The same for the push at (i, k) and (j, m) times the cloud at (i, j) and at (k, m).
+
+        `cloud` is the table between functions, row by row, with a number and a bound each.
+        """
+        count = self.count
+        shells = [
+            range(a, a + len(shell.kinds))
+            for a, shell in zip(self.starts, self.shells, strict=True)
+        ]
+        total = [
+            [
+                sum(abs(cloud[i * count + j][0]) + cloud[i * count + j][1] for i in x for j in y)
+                for y in shells
+            ]
+            for x in shells
+        ]
+
+        def weight(first, second):
+            """The cloud between the shells of two pairs of shells, in all four ways."""
+            return sum(
+                total[x][u] * total[y][v]
+                for x, y in self._ordered(first)
+                for u, v in self._ordered(second)
+            )
+
+        both = sum(
+            bound * (weight(i, j) + (weight(j, i) if i != j else 0)) for i, j, bound in self.dropped
+        )
+        return (both >> 2 * _BITS) + 1
+
+    def orbital_gap(self, shapes, wrong):
+        """How far the left-out pushes can move a push between four orbitals, in steps.
+
+        `shapes` lists the orbitals, each as its amount of every function, and each amount is off
+        by `wrong` at most. An orbital pair's push is the sum of the push of two pairs of functions
+        times four amounts, so that of each left-out block is counted with its own bound.
+        """
+        # For each shell, the most that an orbital holds of its functions, in all.
+        reach = [
+            max(
+                sum(abs(shape[k]) + wrong for k in range(a, a + len(shell.kinds)))
+                for shape in shapes
+            )
+            for a, shell in zip(self.starts, self.shells, strict=True)
+        ]
+
+        def weight(number):
+            """The amounts of the two shells of a pair, in both orders."""
+            return sum(reach[x] * reach[y] for x, y in self._ordered(number))
+
+        both = sum(
+            bound * weight(i) * weight(j) * (1 if i == j else 2) for i, j, bound in self.dropped
+        )
+        return (both >> 4 * _BITS) + 1
 
     def around(self, nuclei):
         """The same shells around other nuclei, such as only some of those that they belong to.
@@ -948,3 +1081,37 @@ def with_f_functions_the_bound_is_wider():
     # The same shells, and an f shell at a fifth place.
     table, bound = _out_of_line(Shell((exact("0.3"), exact("0.7"), -1), [exact("1.4")], f=[1]))
     return clouds_push_themselves_the_most(table) and bound < exact("1e-16")
+
+
+@theorem
+def screening_leaves_out_only_what_it_bounds():
+    """Two pairs of shells 8 Bohr radii apart: what is left out is zero, and within its bound.
+
+    The bound is that of Schwarz, so every entry of the screened table is within `off` of the whole
+    one, and the screened table has the same overlaps and energies.
+    """
+    # Four s shells on a line, 1 and 9 Bohr radii apart, with and without screening.
+    places = [(0, 0, 0), (0, 0, 1), (0, 0, 9), (0, 0, 10)]
+    shells = [Shell(p, [exact("0.9")], [1]) for p in places]
+    nuclei = [(1, p) for p in places]
+    whole = Integrals(shells, nuclei)
+    screened = Integrals(shells, nuclei, screen=exact("1e-9"))
+
+    # Some blocks were left out, and each entry of one is zero and no more than its bound.
+    left = [
+        (p, q, bound)
+        for i, j, bound in screened.dropped
+        for p in screened._cells[i]
+        for q in screened._cells[j]
+    ]
+    return (
+        0 < len(screened.dropped) < screened.blocks
+        and all(screened.pushes[p][q] == 0 and abs(whole.pushes[p][q]) <= b for p, q, b in left)
+        and all(
+            abs(x - y) <= screened.off
+            for row, other in zip(whole.pushes, screened.pushes, strict=True)
+            for x, y in zip(row, other, strict=True)
+        )
+        and screened.overlaps == whole.overlaps
+        and screened.energies == whole.energies
+    )

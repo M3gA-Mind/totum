@@ -192,7 +192,15 @@ class Molecule:
     exchange = 1
 
     def __init__(
-        self, atoms, charge=0, unpaired=0, rich=False, leaning=False, wide=False, rounds=200
+        self,
+        atoms,
+        charge=0,
+        unpaired=0,
+        rich=False,
+        leaning=False,
+        wide=False,
+        rounds=200,
+        screen=None,
     ):
         """`atoms` lists pairs of an element and its place (x, y, z).
 
@@ -209,6 +217,9 @@ class Molecule:
         warns if it is not. Nitrogen with its bond stretched is such a case: 4 Bohr radii apart
         there is a state 0.23 hartrees lower (found with PySCF), and 5 apart one that is 0.24 lower
         (found here from another start). The energy is still above the true one.
+
+        `screen` is a number of hartrees, or `None`. With it, pushes that are provably below it
+        are not worked out, and the bounds on every energy grow to cover them: see `Integrals`.
         """
         # `density_functionals` was compared with measurements in the rich set, and not in others.
         self.rich = rich and not wide
@@ -221,7 +232,7 @@ class Molecule:
         shells = [brought(atom, place, rich, leaning, wide) for atom, place in self.atoms]
         self.owner = [i for i, some in enumerate(shells) for shell in some for _ in shell.kinds]
         nuclei = [(z, place) for z, (_, place) in zip(self.protons, self.atoms, strict=True)]
-        self.integrals = _gaussians.Integrals([x for some in shells for x in some], nuclei)
+        self.integrals = _gaussians.Integrals([x for some in shells for x in some], nuclei, screen)
 
         # Find the orbitals, then the energy and what else follows from them.
         self._search(rounds)
@@ -474,7 +485,9 @@ class Molecule:
     def _settle(self):
         """The energy, the charges, and the dipole of the state found, with bounds."""
         table, size = self.integrals, range(self.integrals.count)
-        off = table.off
+
+        # Pushes left out by `screen` are counted below, block by block, and not here.
+        off = table.computed
 
         # Build each cloud again from the orbitals, now with a bound on each
         # entry, and add the two spins up into one.
@@ -496,6 +509,10 @@ class Molecule:
         full = self._paired(flat)
         energy = mean(table.energies)
         energy = energy + _variation.between(table.pushes, full, full, off) / 2
+
+        # Pushes that were left out are zero here, and each is off by at most its own bound.
+        if table.dropped:
+            energy = energy + _variation.number((0, table.coulomb_gap(full) // 2 + 1))
 
         # Electrons with equal spins keep apart. That takes off half of the push between their
         # cloud and itself, with the second place of one side and the first of the other swapped.
@@ -565,7 +582,9 @@ class Molecule:
         found = []
         for cloud, total in zip(clouds, totals, strict=True):
             most = [largest[table.pair[i][j]] for i in size for j in size]
-            found.append(_variation.bounded(total, most, cloud, cloud, table.off))
+            found.append(_variation.bounded(total, most, cloud, cloud, table.computed))
+            if table.dropped:
+                found[-1] = found[-1] + _variation.number((0, table.exchange_gap(cloud)))
         return found
 
     def _paired(self, flat):
@@ -879,3 +898,22 @@ def electrons_must_fit():
             continue
         return False
     return True
+
+
+@theorem
+def screening_moves_no_energy_by_more_than_its_bound():
+    """Two molecules of water 12 Bohr radii apart, with pushes under 10^-8 left out.
+
+    Over half of the blocks of pushes are not worked out, and the energy is the same within the
+    bounds of both, which stay below 10^-6 hartrees.
+    """
+    # A second water, moved along y; once with every push, once screened.
+    atoms = _water.atoms + [(a, (x, y + 12, z)) for a, (x, y, z) in _water.atoms]
+    whole, screened = Molecule(atoms), Molecule(atoms, screen=exact("1e-8"))
+    table = screened.integrals
+    return (
+        2 * len(table.dropped) > table.blocks
+        and abs(whole.energy.value - screened.energy.value)
+        <= whole.energy.error + screened.energy.error
+        and screened.energy.error < exact("1e-6")
+    )
