@@ -74,7 +74,7 @@ def each_step_balances(steps):
     """
     return all(
         _conservation.atoms_are_conserved(step) and _conservation.charge_is_conserved(step)
-        for step, _ in steps
+        for step, _ in _checked(steps)
     )
 
 
