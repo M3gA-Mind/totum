@@ -454,15 +454,33 @@ def scaled_fail(distance, threshold, prefactor, p):
 
 
 def distance_for(target, threshold, prefactor, p):
-    """The smallest odd distance whose loss `scaled_fail` gives is at most the target."""
+    """The smallest odd distance whose loss `scaled_fail` gives is at most the target.
+
+    Below the threshold, p / threshold is less than 1, so a longer code never loses more. The
+    distance is found by halving the odd distances from 3 to 100001 that may still be it, with
+    about 17 sums instead of one for each.
+    """
     if not 0 < _Fraction(target) < 1:
         raise ChemError(f"the target loss is from 0 to 1, not {target!r}")
-    distance = 3
-    while scaled_fail(distance, threshold, prefactor, p) > target:
-        distance += 2
-        if distance > 100001:
-            raise ChemError(f"{p} is so close to the threshold that no distance below 100001 does")
-    return distance
+
+    def meets(distance):
+        return scaled_fail(distance, threshold, prefactor, p) <= target
+
+    # Distance 3 first, so that a wrong p is refused as `scaled_fail` says.
+    if meets(3):
+        return 3
+    if not meets(100001):
+        raise ChemError(f"{p} is so close to the threshold that no distance below 100001 does")
+
+    # The smallest that meets the target is above `low` and at most `high`.
+    low, high = 3, 100001
+    while high - low > 2:
+        halfway = low + (high - low) // 4 * 2
+        if meets(halfway):
+            high = halfway
+        else:
+            low = halfway
+    return high
 
 
 def qubits_for(distance):
