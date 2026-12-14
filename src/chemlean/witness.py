@@ -49,6 +49,7 @@ from chemlean.prover import (
     Unknown,
     Usable,
     Use,
+    _ends_gap,
     _Fact,
     _itself,
     _key,
@@ -76,6 +77,12 @@ _ONE: Polynomial = {(): Fraction(1)}
 
 class NotWritten(ChemError):
     """A proof that could not be written down. It may still be right."""
+
+
+def _names_in_waves(*formulas: Mapping[Any, Fraction]) -> list[_Name]:
+    """Every sine and cosine in some polynomials of names."""
+    found = {x for a in formulas for m in a for x, _ in m if _names[x].trig is not None}
+    return [_names[x] for x in sorted(found)]
 
 
 def _data(a: Polynomial) -> list[Any]:
@@ -106,6 +113,8 @@ class _Table:
         """The atom for a name: an unknown, a root, one over something, or an integral."""
         if name.integral is not None:
             return self.integral(name)
+        if name.opened is not None:
+            return self.opened(name)
         if name.least is not None:
             return self.least(name)
         if name.inverse is not None:
@@ -178,6 +187,7 @@ class _Table:
         assert one is not None
         # Each atom that the integral is made of comes first, as the checker reads them in order.
         by = self.name(one.by)
+        against = None if one.against is None else self.name(one.against)
         of = self.polynomial(one.of)
         antiderivative = self.polynomial(one.antiderivative)
         rates = {
@@ -199,6 +209,10 @@ class _Table:
             for ends in (one.at_from, one.at_to):
                 self.polynomial(_replaced(wide, ends).top)
         value = self.polynomial(one.value)
+        for wave in _names_in_waves(one.antiderivative, one.of):
+            # The rate of a wave needs the other wave of its angle, and it has to come before.
+            if wave.partner is not None:
+                self.name(_names[wave.partner])
         factor = self.polynomial(one.factor or {})
         atom = self._new(
             Atom(
@@ -210,11 +224,38 @@ class _Table:
                 rates=rates,
                 at_from=at_from,
                 at_to=at_to,
+                against=against,
                 wave=one.wave,
                 factor=factor,
                 opaque=one.opaque,
             ),
             name,
+        )
+        self._names[name.number] = atom
+        return atom
+
+    def opened(self, name: _Name) -> int:
+        """The atom for an open integral, with every atom that it is made of before it."""
+        if name.number in self._names:
+            return self._names[name.number]
+        one = name.opened
+        assert one is not None
+        by = self.name(one.by)
+        of = self.polynomial(one.of)
+        rates = {
+            self.name(_names[number]): self.polynomial(rate.top)
+            for number, rate in sorted(one.rates.items())
+        }
+        at_from = {
+            self.name(_names[number]): self.polynomial(at.top)
+            for number, at in sorted(one.at_from.items())
+        }
+        at_to = {
+            self.name(_names[number]): self.polynomial(at.top)
+            for number, at in sorted(one.at_to.items())
+        }
+        atom = self._new(
+            Atom("open", of=of, by=by, rates=rates, at_from=at_from, at_to=at_to), name
         )
         self._names[name.number] = atom
         return atom
@@ -278,6 +319,8 @@ class _Table:
                     "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
                     "at_to": [[n, _data(of)] for n, of in sorted(atom.at_to.items())],
                 }
+                if atom.against is not None:
+                    written["against"] = atom.against
                 if atom.wave:
                     written |= {
                         "wave": atom.wave,
@@ -285,6 +328,18 @@ class _Table:
                         "opaque": atom.opaque,
                     }
                 found.append({"integral": written})
+            elif atom.kind == "open":
+                found.append(
+                    {
+                        "open_integral": {
+                            "of": _data(atom.of),
+                            "by": atom.by,
+                            "rates": [[n, _data(of)] for n, of in sorted(atom.rates.items())],
+                            "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
+                            "at_to": [[n, _data(of)] for n, of in sorted(atom.at_to.items())],
+                        }
+                    }
+                )
             elif atom.kind in ("pi", "whole", "whole_turn", "sin", "cos"):
                 if atom.kind == "whole":
                     found.append({"whole": atom.name})
@@ -344,7 +399,7 @@ class _Writer:
     def make_exist(self, atom: int, given: Sequence[Claim]) -> bool:
         """Show that one atom has a value, if that can be done."""
         one = self.table.atoms[atom]
-        if one.kind == "unknown" or atom in self.exist:
+        if one.kind in ("unknown", "open") or atom in self.exist:
             return True
         if one.kind == "integral" and one.opaque:
             self.let_exist(set(_window_parts(one)), given)
@@ -472,7 +527,18 @@ class _Writer:
             for poly in (*one.rates.values(), *one.at_from.values(), *one.at_to.values()):
                 needed |= _atoms_in(poly)
             self.let_exist(needed, given)
-            self.signs[atom, "integral"] = self.add("integral", atom)
+            made = self.table.made_of[atom]
+            if one.against is not None and set(one.rates) != {one.by}:
+                # An unknown changes along it, so its two ends have to be shown to differ.
+                gap = _ends_gap(made.integral)
+                with self.within(given):
+                    found = _shown(gap, True) or _shown({m: -c for m, c in gap.items()}, True)
+                if not found:
+                    raise NotWritten("no proof was found that the ends of an integral differ")
+                apart = self.polynomial_proof(found, given)
+                self.signs[atom, "integral"] = self.add("integral", atom, apart)
+            else:
+                self.signs[atom, "integral"] = self.add("integral", atom)
             self.exist.add(atom)
         return self.signs[atom, "integral"]
 

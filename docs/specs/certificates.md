@@ -55,6 +55,7 @@ builds only on those before it.
 | `{"exp": P}`, `{"log": P}` | e to the power P, and the natural log of P, which has a value only where P is above 0 |
 | `{"least": [P, ...]}` | the least of one or more polynomials in unknowns: one of them, and not above any |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
+| `{"open_integral": {"of": P, "by": n, "rates": [...], "at_from": [...], "at_to": [...]}}` | an integral left open: a number with no value worked out, over a motion of the parameter and unknowns that change at one other unknown each, with the value of each at the ends |
 | `{"whole": "k"}` | a whole number |
 | `{"pi": []}` | the exact angle pi |
 | `{"whole_turn": P}` | the exact angle `2 pi` times a whole number P, which has only whole atoms and whole numbers |
@@ -95,6 +96,7 @@ number.
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
+| `integral`, atom, fact | for an integral by parts with a changing unknown: the same, with a fact that the ends differ |
 | `window`, inner, outer, orders | that an integral of a factor not below zero times the size of a wave, over the inner ends, is at most that over the outer ends, from three facts that the ends are in order |
 | `exp`, atom | that e to a power has a value, as the power has, and is above 0 |
 | `exp_zero`, atom | that e to the power 0 is 1 |
@@ -159,6 +161,16 @@ The value is a formula in the state; it moves with any name in that formula that
 motion, including by the wave chain rule. See [definite integrals](integrals.md). An integral cannot be put
 in for another atom or used by another theorem yet.
 
+**Integration by parts.** An `integral` atom may have `"against": n`, the index of an `open_integral` that comes
+before it. Then the checker asks that both are over the same parameter, rates, and ends, that the rate of the
+antiderivative along the rates is the sum of the two integrands, and that every rate of a changing unknown is
+one other unknown that is not in the antiderivative and is nobody else's rate. The ends of each changing
+unknown are names that do not change, and the ends of the parameter follow the wave rules above. The value
+is the antiderivative at the end, less at the start, less the open integral, with every wave rebuilt at the
+ends. Such an atom is opaque to the checker's own arithmetic, and not rewritten as its value. The `integral`
+step adds that value as a fact, and when an unknown changes it names a fact that is `>` or `!=`, of the
+end less the start of the parameter, or of its negative. An open integral that the motion of a `lasts` could
+move is refused. See [integration by parts](integrals.md#integration-by-parts).
 **E and log.** An `exp` or `log` atom is a name that `_vanishes` does not look inside: two formulas that have
 them are the same only if they are the same with each as a name. What they are is said by the steps in
 the table, each of which asks what its law needs. A log has a value only by `exists` with a fact `>` of what it

@@ -67,6 +67,8 @@ class _Name:
     """What that polynomial is the square of, if it is only above zero for being one."""
     integral: "_Integral | None" = None
     """For a definite integral: its integrand, antiderivative, rates, parameter, and ends."""
+    opened: "_Open | None" = None
+    """For an open integral: the integrand, motion and ends. Its value is not worked out."""
     exp: Polynomial | None = None
     """For e to a power: the power, written in names, with one over what it is divided by."""
     log: Polynomial | None = None
@@ -545,12 +547,27 @@ class Unknown(OwnArithmetic):
                 root = Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension)
                 rate = square.change(rates)
                 rate = rate / (2 * root) if rate.top else None
-            elif name.integral is not None:
-                if name.integral.opaque:
-                    _refuse_moving_window(name, rates)
+            elif name.integral is not None and name.integral.opaque:
+                _refuse_moving_window(name, rates)
+            elif name.integral is not None and name.integral.against is None:
+                value = Unknown(name.integral.value, {}, name.dimension)
+                rate = value.change(rates)
+            elif name.opened is not None or name.integral is not None:
+                if name.opened is not None:
+                    inside = name.opened.free()
                 else:
-                    value = Unknown(name.integral.value, {}, name.dimension)
-                    rate = value.change(rates)
+                    assert name.integral is not None
+                    one = name.integral
+                    inside = _free_names(
+                        one.of, one.by, one.rates, one.at_from, one.at_to, one.antiderivative
+                    )
+                for free in inside:
+                    moved = rates.get(free.number)
+                    if moved is not None and (moved.top or moved.below):
+                        raise ChemError(
+                            f"an integral by parts depends on {free.text}, which changes here, "
+                            "and how it changes is not known"
+                        )
             elif name.arg is not None:
                 # (e^p)' is e^p p', and (log p)' is p' / p, as p is above zero.
                 inner = name.arg.change(rates)
@@ -641,11 +658,48 @@ class _Integral:
     at_from: dict[int, Unknown]
     at_to: dict[int, Unknown]
     value: Polynomial
+    against: "_Name | None" = None
+    """For an integral by parts: the open integral that its value takes away."""
     wave: str = ""
     """For an integral of `factor * |wave|`: "sin" or "cos". Empty for an ordinary integral."""
     factor: Polynomial | None = None
     opaque: bool = False
     """For a window with no antiderivative: it has no value, and only the window rule meets it."""
+
+
+def _free_names(
+    of: Polynomial,
+    by: _Name,
+    rates: Mapping[int, Unknown],
+    at_from: Mapping[int, Unknown],
+    at_to: Mapping[int, Unknown],
+    *more: Polynomial,
+) -> list[_Name]:
+    """The names that an integral depends on: all but the parameter and what changes along it."""
+    bound = {by.number, *rates}
+    for rate in rates.values():
+        bound |= {one.number for one in _names_in(rate.top)}
+    found: dict[int, _Name] = {}
+    for formula in (of, *more, *(one.top for one in (*at_from.values(), *at_to.values()))):
+        for one in _names_in(formula):
+            if one.number not in bound and one.trig is None:
+                found[one.number] = one
+    return list(found.values())
+
+
+@dataclass(eq=False)
+class _Open:
+    """An integral left open: of `of`, by `by`, along `rates`, with the values at both ends."""
+
+    of: Polynomial
+    rates: dict[int, Unknown]
+    by: _Name
+    at_from: dict[int, Unknown]
+    at_to: dict[int, Unknown]
+
+    def free(self) -> list[_Name]:
+        """The names that its value depends on: all but the parameter and what changes."""
+        return _free_names(self.of, self.by, self.rates, self.at_from, self.at_to)
 
 
 def _named(
@@ -655,6 +709,7 @@ def _named(
     square: Polynomial | None = None,
     inverse: Polynomial | None = None,
     integral: _Integral | None = None,
+    opened: _Open | None = None,
     exp: Polynomial | None = None,
     log: Polynomial | None = None,
     arg: "Unknown | None" = None,
@@ -670,6 +725,7 @@ def _named(
             square,
             inverse=inverse,
             integral=integral,
+            opened=opened,
             exp=exp,
             log=log,
             arg=arg,
@@ -691,6 +747,7 @@ def _is_unknown(name: _Name) -> bool:
         and name.least is None
         and name.inverse is None
         and name.integral is None
+        and name.opened is None
         and name.exp is None
         and name.log is None
         and name.trig is None
@@ -737,6 +794,12 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                         # A window has no value, so what it is made of is its ends.
                         for end in (*name.integral.at_from.values(), *name.integral.at_to.values()):
                             waiting.append(end.top)
+                elif name.opened is not None:
+                    waiting += [
+                        one.top
+                        for one in (*name.opened.at_from.values(), *name.opened.at_to.values())
+                    ]
+                    waiting.append(name.opened.of)
                 elif name.least is not None:
                     waiting += list(name.least)
                 else:
@@ -1159,6 +1222,25 @@ def _one_over(base: Polynomial, squared: Polynomial | None) -> int:
     return name.number
 
 
+def _ends_gap(one: _Integral) -> Polynomial:
+    """The end of the parameter less the start of it."""
+    return add(one.at_to[one.by.number].top, one.at_from[one.by.number].top, -1)
+
+
+def _apart(one: _Integral, facts: Sequence[_Fact]) -> bool:
+    """Whether the ends of an integral by parts are known to differ, if that matters for it.
+
+    That matters when an unknown changes along it. It is known if a fact says that the gap between
+    the ends is above zero, or that its negative is. A gap that is a number, not zero, is known.
+    """
+    if one.against is None or set(one.rates) == {one.by.number}:
+        return True
+    gap = _ends_gap(one)
+    if gap and set(gap) == {ONE}:
+        return True
+    return any(fact.strict and fact.of in (gap, add({}, gap, -1)) for fact in facts)
+
+
 def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
     """All that is given, and what the names in it and in `about` say of themselves."""
     facts = []
@@ -1202,6 +1284,8 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             facts.append(_Fact(add({}, same, -1), False, FromName(name, "one turned")))
         elif name.integral is not None and name.integral.opaque:
             continue  # A window has no value of its own, and the window rule is below.
+        elif name.integral is not None and not _apart(name.integral, facts):
+            continue  # The ends are not known to differ, so the rule of parts says nothing yet.
         elif name.exp is not None:
             # e to any power is above zero, and not below one more than the power.
             facts.append(_Fact(alone, True, FromName(name, "sign")))
@@ -2039,6 +2123,8 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
             part = Quantity(number)
             for x, n in monomial:
                 one_name = _names[x]
+                if one_name.opened is not None:
+                    raise ChemError("an open integral is not a number that an example can try")
                 members = one_name.least
                 if members is not None:
                     one = min((of(member) for member in members), key=lambda q: q.value)
@@ -2125,6 +2211,7 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
         if name.square is None
         and name.least is None
         and name.integral is None
+        and name.opened is None
         and name.exp is None
         and name.log is None
         and name.trig is None
@@ -2712,6 +2799,7 @@ def _has_a_case(example: list[Claim]) -> bool:
         if (
             name.square is None
             and name.integral is None
+            and name.opened is None
             and name.exp is None
             and name.log is None
             and name.trig is None
@@ -2887,6 +2975,7 @@ def _is_ordinary_name(name: _Name) -> bool:
         name.square is None
         and name.inverse is None
         and name.integral is None
+        and name.opened is None
         and name.least is None
         and name.exp is None
         and name.log is None
@@ -3066,6 +3155,154 @@ def integral(
         )
     found = _integrals[key]
     return Unknown({((found.number, 1),): Fraction(1)}, {}, formula.dimension)
+
+
+_opens: dict[tuple[object, ...], _Name] = {}
+
+
+def _ends_of(pairs: object, word: str) -> dict[int, Unknown]:
+    """The value of each changing unknown at one end, from pairs such as `[(e, e_at_start)]`."""
+    found: dict[int, Unknown] = {}
+    for pair in [] if pairs is None else list(pairs):  # type: ignore[call-overload]
+        if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
+            raise ChemError(f"say the {word} value of each changing unknown as pairs, [(e, e_a)]")
+        name, value = _alone(pair[0]), _formula(pair[1])
+        if name is None or value is None:
+            raise ChemError(f"the {word} value is for a single unknown, with a formula for it")
+        if name.number in found:
+            raise ChemError(f"{name.text} has two values at the {word}")
+        found[name.number] = value
+    return found
+
+
+def by_parts(
+    u: object,
+    v: object,
+    rates: object,
+    by: object,
+    start: object,
+    end: object,
+    at_start: object = (),
+    at_end: object = (),
+) -> tuple[Unknown, Unknown]:
+    """Integration by parts: the integrals of u v' and of u' v, the second one by the first.
+
+    Along `rates` the parameter `by` changes at the rate 1, and each other unknown listed in
+    them is any continuously differentiable function that changes at one other unknown:
+
+        by_parts(e - e0, sin(t), [(t, 1), (e, edot)], by=t, start=a, end=b,
+                 at_start=[(e, e_a)], at_end=[(e, e_b)])
+
+    The first result is the integral of u v' from `start` to `end`. It is left open: no value is
+    worked out, and it is a number. The second is the integral of u' v, and its value is
+
+        [u v] at the end - [u v] at the start - the first.
+
+    The rule is the product rule and then the fundamental theorem of calculus, and the checker
+    recomputes the rates of u v itself. The boundary term is worked out exactly at both ends:
+    each changing unknown takes the value that `at_start` and `at_end` give it, and the waves of
+    the parameter are rebuilt at the ends, so that sin(whole_turn(k)) is 0. For a changing unknown
+    the ends have to be known to differ, which is a fact that has to be given: any two values at
+    the same point could not be reached by a function.
+
+    The unknowns here have no unit, and a changing one is not a root, a fraction, or an integral.
+    A rate is itself an unknown that is not in u or v, and that is never differentiated. Only
+    sin(by) and cos(by) are waves, and the ends of the parameter are zero, one fixed ordinary
+    angle, or a whole turn if there are waves, and polynomials in fixed unknowns if not.
+    """
+    first, second = _formula(u), _formula(v)
+    parameter, begin, last = _formula(by), _formula(start), _formula(end)
+    if any(one is None for one in (first, second, parameter, begin, last)):
+        raise ChemError("by_parts takes formulas for u, v, the parameter, and the ends")
+    assert first is not None and second is not None and begin is not None and last is not None
+    name = _alone(parameter) if parameter is not None else None
+    if name is None or not _is_ordinary_name(name):
+        raise ChemError(f"the integral is over one unknown, such as t, and not {parameter}")
+    changing = _rates(rates)
+    if name.number not in changing or not _is_rate_one(changing[name.number]):
+        raise ChemError(f"the parameter {name.text} has to change at the rate 1")
+    moving = {number: rate for number, rate in changing.items() if number != name.number}
+    drivers: dict[int, _Name] = {}
+    for number, rate in moving.items():
+        driver = _alone(rate)
+        if driver is None or not _is_ordinary_name(driver) or not _is_ordinary_name(_names[number]):
+            raise ChemError("an unknown that changes along an open integral changes at one unknown")
+        drivers[number] = driver
+    bound = {name.number, *moving, *(one.number for one in drivers.values())}
+    if len(bound) != 1 + 2 * len(moving):
+        raise ChemError("the parameter, each changing unknown, and each rate are all different")
+    for one in (first, second, begin, last):
+        if one.dimension != _PLAIN:
+            raise ChemError("integration by parts is for numbers without units")
+    for one in (first, second):
+        if not _is_wave_polynomial(one, name):
+            raise ChemError(
+                "u and v are polynomials in unknowns, sin(t), and cos(t) of the parameter"
+            )
+    product = first * second
+    if any(
+        one.number in {x.number for x in drivers.values()} for one in _all_names_in(product.top)
+    ):
+        raise ChemError("u and v may not have a rate in them, as a rate is never differentiated")
+    waves = _has_wave(first) or _has_wave(second)
+    at_from, at_to = _ends_of(at_start, "start"), _ends_of(at_end, "end")
+    if set(at_from) != set(moving) or set(at_to) != set(moving):
+        raise ChemError("give the start and the end value of each unknown that changes")
+    from_end = {name.number: begin, **at_from}
+    to_end = {name.number: last, **at_to}
+    for ends in (from_end, to_end):
+        for number, value in ends.items():
+            checked = waves and number == name.number
+            if value.dimension != _PLAIN or not (
+                _is_wave_end(value, name) if checked else _is_plain(value)
+            ):
+                raise ChemError(
+                    "an end is zero, one fixed angle, or whole_turn(k) for the parameter of waves, "
+                    "and otherwise a polynomial in unknowns"
+                )
+            if any(one.number in bound for one in _all_names_in(value.top)):
+                raise ChemError("an end is a value that does not change along the integral")
+    open_of = first * second.change(changing)
+    closing_of = first.change(changing) * second
+    for one in (open_of, closing_of):
+        if not _is_wave_polynomial(one, name):
+            raise ChemError("an integrand is not a polynomial in unknowns, sin(t), and cos(t)")
+    value = _replaced(product, to_end) - _replaced(product, from_end)
+    if value.below:
+        raise ChemError("the boundary term is not a polynomial")
+    motion = tuple(sorted((atom, _key(rate.top)) for atom, rate in changing.items()))
+    end_keys = (
+        tuple(sorted((atom, _key(one.top)) for atom, one in from_end.items())),
+        tuple(sorted((atom, _key(one.top)) for atom, one in to_end.items())),
+    )
+    open_key = (_key(open_of.top), motion, name.number, *end_keys)
+    if open_key not in _opens:
+        _opens[open_key] = _named(
+            f"open integral of {_text(open_of.top)} by {name.text}",
+            _PLAIN,
+            opened=_Open(open_of.top, changing, name, from_end, to_end),
+        )
+    opened = _opens[open_key]
+    open_formula = Unknown({((opened.number, 1),): Fraction(1)}, {}, _PLAIN)
+    closing_value = value - open_formula
+    key = (_key(product.top), _key(closing_of.top), opened.number, motion, name.number, *end_keys)
+    if key not in _integrals:
+        _integrals[key] = _named(
+            f"integral of {_text(closing_of.top)} by {name.text}",
+            _PLAIN,
+            integral=_Integral(
+                of=closing_of.top,
+                antiderivative=product.top,
+                rates=changing,
+                by=name,
+                at_from=from_end,
+                at_to=to_end,
+                value=closing_value.top,
+                against=opened,
+            ),
+        )
+    found = _integrals[key]
+    return open_formula, Unknown({((found.number, 1),): Fraction(1)}, {}, _PLAIN)
 
 
 # --- Integrals of a wave that is split where it changes sign. ---
@@ -5412,7 +5649,10 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
     if not _mentions(formula, by):
         return formula
     names = _all_names_in(formula.top, *(key.base for key in formula.below))
-    if any(name.integral is not None or name.least is not None for name in names):
+    if any(
+        name.integral is not None or name.opened is not None or name.least is not None
+        for name in names
+    ):
         raise ChemError("an integral or a least cannot be put in for another name yet")
     if any(name.exp is not None or name.log is not None for name in names):
         raise ChemError("e to a power, or a log, cannot be put in for another name yet")
