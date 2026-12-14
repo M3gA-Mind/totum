@@ -2546,17 +2546,15 @@ def integral(
 
         integral_a^b F' du = F(b) - F(a).
 
-    `by` is the parameter and changes at the rate 1. The antiderivative may depend only on `by` and
-    on names that do not change along the integral. Every other name is held fixed, so there is no
-    path to choose. The value is `F(end) - F(start)`, with those fixed names left as they are.
+    `by` is the parameter and changes at the rate 1. The value is `F(end) - F(start)`. The original
+    path takes polynomials in the parameter and fixed ordinary names. A separate path takes only
+    polynomials in `t`, `sin(t)`, `cos(t)`, and fixed ordinary coefficients, on exactly the rate map
+    `t' = 1`, with zero, fixed ordinary-angle, or direct whole-turn ends.
 
-    An integral is only accepted for polynomials in unknowns, on rates that are polynomials, and at
-    ends that are polynomials. Roots and fractions would need a proof that they are continuous on
-    the whole interval, which the language cannot state. A name that changes along the integral may
-    not be in the antiderivative: its path would change the value. A name fixed along the integral
-    may move in the surrounding motion, and then the integral moves with it, at the rate of the
-    value. An integral can be compared with other formulas, and the fundamental theorem gives its
-    value wherever it is used. It cannot yet be put in for another name, or used by another theorem.
+    That wave path rebuilds every endpoint wave semantically. It takes no other angle or rate, and
+    neither path takes roots, fractions, or nested integrals. A name in the value may move in the
+    surrounding motion, and then the integral moves at the rate of that value. An integral cannot
+    yet be put in for another name, or used by another theorem.
     """
     formula = _formula(antiderivative)
     parameter = _formula(by)
