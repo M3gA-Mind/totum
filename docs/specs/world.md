@@ -170,6 +170,16 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `radical_chains` | halogen atoms, alkyl radicals, alkanes, halogen molecules; steady radical amounts | `heat_of_a_step`, `a_step_climbs_at_least_its_heat`, `share_follows_count_times_reactivity`; `chain_product` (reduction) | shares of 10% or more, hydrogens taken within 20 K of where the reactivities were set; chains of 10 or more, settled for 60 lifetimes, under 1% used, radicals ending in pairs | `barriers` | defined |
 | `competing_products` | one start with two ways out, products that can go back or not, and two forms that swap | ratio of products from the barrier gap (kinetic) or the energy gap (thermodynamic); Curtin and Hammett; error in energy to error in ratio | few products have turned back; or the time is twenty lives of the slowest way; or each form swaps out 100 times as fast as it reacts; temperature above zero | `barriers`, `conjugation` | defined |
 
+## Genetics
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `nucleic_acids` | the four nucleotides of DNA, drawn; strands and their partners | a strand is its nucleotides less a water for each bond; A pairs with T by 2 hydrogen bonds and G with C by 3; Chargaff's rule for a double strand | neutral molecules, not the ions of a strand in water | `covalent_bonds` | defined |
+| `dna_melting` | two strands that match base for base, and their concentration | the nearest-neighbour model of SantaLucia: H and S summed over each two pairs in a row, and the melting temperature from them | 1 M NaCl; no mismatch, folding, or magnesium; within 1 K of four duplexes of 8 pairs, 3.8 K off for GTAGCTAC | `nucleic_acids` | defined |
+| `genetic_code` | genes as codons; NCBI's standard and vertebrate mitochondrial tables | 64 codons for 20 amino acids and stop; a gene spells its protein; RefSeq's insulin and haemoglobin genes spell UniProt's proteins | the coding sequence, after splicing; no rare 21st or 22nd amino acid; nothing done to the protein afterwards | - | defined |
+| `amino_acids` | the 20 amino acids, drawn; proteins as chains of them | a protein is its amino acids less a water for each bond; its mass from its formula; ubiquitin weighs what its sequence says | the chain the gene spells, with no bonds between cysteines or groups added | `genetic_code` | defined |
+| `mutations` | a change of one base in a gene | synonymous, missense, or nonsense, from the code alone, named in HGVS; transitions and transversions; HBB c.20A>T is p.Glu7Val | what changes in the protein, not what that does to a body | `genetic_code` | defined |
+
 ## Matter in bulk
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
