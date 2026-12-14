@@ -3204,7 +3204,9 @@ def lift_angle(
             root * cosine - xs >= 0,
             zs - root * sine >= 0,
             root * sine - zs >= 0,
+            root > 0,
         ]
+        above = size > 0
     finally:
         _now.given[:] = before
     return _lasts(
@@ -3212,7 +3214,7 @@ def lift_angle(
         [*(list(rates) if isinstance(rates, list | tuple) else [rates]), (theta, rate)],
         always,
         [*kept, *never_falls],
-        throughout,
+        [*nature, above],
         using,
         example,
         (),
