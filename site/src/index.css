@@ -251,6 +251,17 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* A wrapped line goes on under its own indent, and four spaces further, as Python continues a
+   line. `--indent` is how many spaces the line starts with. */
+.hanging {
+  --hang: calc(var(--indent, 0ch) + 4ch);
+  padding-left: var(--hang);
+  text-indent: calc(-1 * var(--hang));
+}
+pre .hanging {
+  display: block;
+  min-height: 1lh;
+}
 .cm-editor {
   height: 100%;
   background: transparent;
@@ -261,6 +272,9 @@
   }
   & .cm-line {
     padding: 0 1rem;
+  }
+  & .cm-line.hanging {
+    padding-left: calc(1rem + var(--hang));
   }
   & .cm-cursor {
     border-color: var(--foreground);
