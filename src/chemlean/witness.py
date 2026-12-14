@@ -1027,6 +1027,32 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**_motion(table, shown)[1], **size, "steps": steps}
 
 
+@dataclass(frozen=True)
+class Enclosure:
+    """For "encloses": the steps of time, each with a box for every unknown that has a rate."""
+
+    time: Fraction
+    steps: tuple[tuple[Fraction, Mapping[int, tuple[Fraction, Fraction]]], ...]
+
+
+def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    path = shown.path
+    if not isinstance(path, Enclosure):
+        raise NotWritten("an enclosure does not say in which boxes the motion is")
+    rates, data = _motion(table, shown)
+    atoms = {number: table.name(_names[number]) for number in shown.rates or {}}
+    # The checker reads the box of each unknown that moves in the order of its atom.
+    order = [number for number, _ in sorted(atoms.items(), key=lambda pair: pair[1])]
+    steps = [
+        {
+            "time": str(time),
+            "box": [[str(box[number][0]), str(box[number][1])] for number in order],
+        }
+        for time, box in path.steps
+    ]
+    return {**data, "time": str(path.time), "steps": steps}
+
+
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "numbers": _write_numbers,
     "cases": _write_cases,
@@ -1037,4 +1063,5 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "repeats": _write_repeats,
     "joined": _write_joined,
     "reaches": _write_reaches,
+    "encloses": _write_encloses,
 }
