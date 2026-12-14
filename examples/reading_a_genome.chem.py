@@ -14,6 +14,7 @@ from chemlean import *
 variants = use("variants")
 genome = read_genotypes("genome_sample.txt")
 
+
 # Prints:
 #
 #     Genotypes(23andMe, GRCh37, 6 rows from genome_sample.txt)
