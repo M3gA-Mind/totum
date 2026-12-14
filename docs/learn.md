@@ -337,6 +337,33 @@ which pulse makes a gate on a real electron. The
 [first teleportation](../examples/experiments/teleportation.totum.py) compares all this with a
 laboratory.
 
+## Read a gene
+
+DNA is written as letters. A gene is read three letters at a time, and each three letters, a codon,
+name one amino acid of a protein or the place where it ends:
+
+```python totum
+# The genetic code, and what a change of one base does to a protein.
+code, mutations = use("genetic_code"), use("mutations")
+
+# A short gene: a start, two more codons, and a stop. A letter other
+# than A, C, G, or T is refused.
+gene = dna("ATGGGCTGGTAA")
+assert code.translate(gene, code.standard) == protein("MGW*")
+
+# Change base 5 from G to A, and glycine becomes aspartate.
+assert mutations.protein_change(gene, 5, "A", code.standard) == ("missense", "p.Gly2Asp")
+
+# Change base 9 instead, and the protein stops early.
+assert mutations.protein_change(gene, 9, "A", code.standard) == ("nonsense", "p.Trp3Ter")
+```
+
+The library has real genes too. Change base 20 of `code.haemoglobin_beta_gene`, from RefSeq, to T,
+and you get `p.Glu7Val`, the change behind sickle cell. [Sequences and genomes](specs/sequences.md)
+has RNA, proteins, and FASTA files, and how a raw genome file from 23andMe or AncestryDNA is read
+on your own computer. [The chemistry of life](../src/lib/biochemistry) has the molecules of
+metabolism and the steps of glycolysis.
+
 ## Let time run
 
 Laws say what holds. To see what happens, put things into a world and say which rules act. Its clock
@@ -395,112 +422,10 @@ def a_ball_at_a_third_of_the_speed_of_light():
 
 Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the deeper theory.
 
-## Search, and keep every guess
-
-To look for something nobody told you, let a program guess. Guesses are cheap, so what counts is a
-strict judge and a list of everything that was tried:
-
-```python totum
-# The cases are four molecules. A claim known to hold and one known
-# to fail test the judge.
-@question(holds=["hydrogen <= 4 * carbon"], fails=["hydrogen >= 2 * carbon"])
-def hydrocarbons():
-    """How many hydrogen atoms can carbon atoms hold?"""
-    known = {"methane": methane, "ethane": ethane, "ethylene": ethylene, "benzene": benzene}
-    return {name: {"carbon": count(C, m), "hydrogen": count(H, m)} for name, m in known.items()}
-
-
-# Every guess and its fate is kept in this file.
-tried = record(hydrocarbons, "hydrocarbons.jsonl")
-
-
-@main
-def guess():
-    """Try 12 guesses, hydrogen <= a * carbon + b, and print their fates."""
-    for a in range(1, 5):
-        for b in range(3):
-            tried.try_claim(f"hydrogen <= {a} * carbon + {b}")
-    print(tried)
-    print(tried["hydrogen <= 2 * carbon + 1"])
-    print(tried["hydrogen <= 2 * carbon + 2"])
-```
-
-A question lists cases. One case that breaks a guess is enough to reject it, and is kept as the
-reason. What is left was true four times, which is no proof. Add `propane` to the cases, and see
-whether the last guess survives.
-
-The guesses and their fates are in `hydrocarbons.jsonl`, which the program writes beside itself. They are
-judged again each time the file is read, so a false fate in it is found.
-[Records of a search](specs/records.md) has the details, and
-[an example](../examples/searching_graphs.totum.py) searches for laws about flat molecules.
-[A longer search](research/flat-molecules/README.md) of that kind ended with six laws.
-An AI wrote proofs of them, which no mathematician has checked. Five related claims are still open.
-[Another](research/invented-forces/README.md) made up forces, and asked which ones give two bodies a rhythm.
-
-## Leave a step open
-
-Some claims are too hard for one sitting. Write the plan first, and let `sorry` stand in for what is missing.
-Calling a theorem inside another one uses it as a step:
-
-```python totum
-known = [methane, ethane, propane, butane, isobutane, ethylene, acetylene, benzene]
-
-
-@theorem
-def carbon_holds_few_hydrogens():
-    """A molecule of n carbons holds at most 2 n + 2 hydrogens."""
-    seen = all(count(H, m) <= 2 * count(C, m) + 2 for m in known)
-    return seen and sorry("one more carbon makes room for at most two more hydrogens")
-
-
-@theorem
-def ten_carbons_hold_at_most_22():
-    """A step that waits for the one above: 10 carbons hold at most 22 H."""
-    return carbon_holds_few_hydrogens() and 2 * 10 + 2 == 22
-```
-
-`totum --sorries carbon.totum.py` does not call it `ok`, and lists each missing step and what waits for it:
-
-```text
-carbon.totum.py: not finished (2 theorems; resting 2 on sorry)
-  carbon.totum.py:7: theorem 'carbon_holds_few_hydrogens'
-    to show: one more carbon makes room for at most two more hydrogens
-    waiting for it: theorem 'ten_carbons_hold_at_most_22'
-```
-
-[Unfinished proofs](specs/sorry.md) has the rest.
-
-## Prove it for every case
-
-A number from `unknown` is one that nobody has chosen. A claim about it needs a proof, and not an example:
-
-```python totum
-# Two masses above zero, and a number, that nobody has chosen.
-m, n = unknown("m", "kg", above=0), unknown("n", "kg", above=0)
-x = unknown("x")
-
-
-@theorem
-def two_masses_move_like_less_than_either():
-    """The reduced mass, which stands in for both when two bodies circle each other."""
-    return m * n / (m + n) < m
-
-
-@theorem
-def a_size_is_the_number_or_its_opposite():
-    """An `if` takes cases: this is run where `x > 0`, and again where it is not."""
-    if x > 0:
-        return show(abs(x) == x)
-    return show(abs(x) == -x)
-```
-
-The second theorem has to hold on both runs, and then it holds in every case.
-[Proofs for every case](specs/every-case.md) shows how to say that something lasts for ever.
-If you do not want to trust the prover, `totum --proofs FILE` writes each proof down, and
-[a small program](specs/certificates.md) checks it step by step.
-
 ## Where next
 
+- Go on to [Prove things](prove.md): let a program search for claims, leave a step of a proof open,
+  and prove a claim for every number at once.
 - Read [the language reference](specs/language.md). It is one page, and beside it are
   [the values](specs/values.md) that its words give back, and [the command](specs/command.md).
 - Open an experiment, such as the

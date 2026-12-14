@@ -8,7 +8,7 @@ import { Docs } from "@/components/docs"
 import { Workbench } from "@/components/workbench"
 import { type Claim, docstring, sentence } from "@/lib/claims"
 import type { Heading } from "@/lib/markdown"
-import { addressOf, GITHUB, to } from "@/lib/site"
+import { addressOf, GITHUB, opening, to } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import { layers, ranges, reductions, theories } from "@/lib/world"
 
@@ -80,6 +80,7 @@ function Stated({ claim, file }: { claim: Claim; file: string }) {
         <a
           className="link shrink-0 text-sm"
           href={`${GITHUB}/blob/main/${file}#L${claim.line}`}
+          {...opening(GITHUB)}
           aria-label={`Source of ${claim.name}`}
         >
           Source

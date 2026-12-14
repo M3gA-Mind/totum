@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from "react"
 import { SiteLinks } from "@/components/layout"
 import type { Heading } from "@/lib/markdown"
 import { cn } from "@/lib/utils"
+import { opening } from "@/lib/site"
 
 /** The heading that the reader has last scrolled past. */
 function useCurrent(headings: Heading[]): string | undefined {
@@ -91,7 +92,7 @@ export function Docs({
         {source && (
           <p className="mt-16 text-sm text-muted-foreground">
             Something wrong or unclear?{" "}
-            <a className="link" href={source}>
+            <a className="link" href={source} {...opening(source)}>
               Change this page on GitHub
             </a>
             .

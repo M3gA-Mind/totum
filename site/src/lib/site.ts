@@ -22,6 +22,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
     title: "Start here",
     items: [
       page("Learn Totum", "/learn/"),
+      page("Prove things", "/prove/"),
       page("Playground", "/play/"),
       page("Use it with an agent", "/agents/"),
     ],
@@ -34,15 +35,34 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
       page("The command", "/command/"),
       page("Shortcuts and ranges", "/ranges/"),
       page("Kinds of reactions", "/mechanisms/"),
+      page("Sequences and genomes", "/specs/sequences/"),
+      page("Worlds", "/specs/worlds/"),
       page("Records of a search", "/records/"),
-      page("Unfinished proofs", "/unfinished/"),
-      page("Proofs for every case", "/every-case/"),
-      page("Taking cases", "/cases/"),
-      page("Proofs that others can check", "/certificates/"),
-      page("Finding what lasts", "/discovery/"),
-      page("Following motions", "/orbits/"),
       page("Library", "/library/"),
       page("Experiments", "/experiments/"),
+    ],
+  },
+  {
+    title: "Proofs",
+    items: [
+      page("Proofs for every case", "/every-case/"),
+      page("What to trust", "/specs/every-case-trust/"),
+      page("Taking cases", "/cases/"),
+      page("For each n", "/specs/each-n/"),
+      page("Unfinished proofs", "/unfinished/"),
+      page("Proofs that others can check", "/certificates/"),
+      page("Sums with a bound", "/specs/series/"),
+      page("Mean values and Taylor bounds", "/specs/intervals/"),
+      page("Definite integrals", "/specs/integrals/"),
+      page("Powers and logs", "/specs/exp-log/"),
+      page("Least and greatest", "/specs/finite-sets/"),
+      page("Vectors and matrices", "/specs/vectors/"),
+      page("The angle of a point", "/specs/angle-lift/"),
+      page("Finding what lasts", "/discovery/"),
+      page("Following motions", "/orbits/"),
+      page("One motion in boxes", "/specs/flows/"),
+      page("First hits", "/specs/first-hits/"),
+      page("How motions drift apart", "/specs/growth/"),
     ],
   },
   {
@@ -65,6 +85,19 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
     ],
   },
 ]
+
+/**
+ * How a link opens. One that leaves the site, such as to GitHub or Discord, opens in a new tab, so
+ * that the page it came from stays open. The site's own links are relative, so none of them do.
+ */
+export function opening(href: string): {
+  target?: "_blank"
+  rel?: string
+} {
+  return /^https?:\/\//.test(href)
+    ? { target: "_blank", rel: "noreferrer" }
+    : {}
+}
 
 /** The page for a file of the repository, or where GitHub shows it. */
 export function addressOf(file: string): string {

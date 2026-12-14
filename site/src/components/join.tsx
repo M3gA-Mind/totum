@@ -2,7 +2,7 @@ import { MessagesSquareIcon } from "lucide-react"
 import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
-import { DISCORD, FORUM, GITHUB, PYPI } from "@/lib/site"
+import { DISCORD, FORUM, GITHUB, opening, PYPI } from "@/lib/site"
 
 type Props = Omit<ComponentProps<typeof Button>, "asChild">
 
@@ -14,7 +14,7 @@ function Marked({
 }: Props & { href: string; mark: string }) {
   return (
     <Button {...props} asChild>
-      <a href={href}>
+      <a href={href} {...opening(href)}>
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
           <path d={mark} />
         </svg>
@@ -39,7 +39,7 @@ export function Discord(props: Props) {
 export function Forum({ children, ...props }: Props) {
   return (
     <Button {...props} asChild>
-      <a href={FORUM}>
+      <a href={FORUM} {...opening(FORUM)}>
         <MessagesSquareIcon aria-hidden />
         {children}
       </a>
