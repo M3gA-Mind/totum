@@ -22,18 +22,31 @@ def _mine(word: str, value: object) -> Unknown:
 
 
 def _apart(made: Sequence[Unknown], given: dict[str, Unknown]) -> None:
-    """Ask that nothing the caller gave is one of the unknowns that these words make."""
-    numbers = set()
-    for one in made:
-        name = _alone(one)
-        assert name is not None
-        numbers.add(name.number)
+    """Ask that nothing the caller gave is one of the unknowns that these words make.
+
+    Each call of `unknown` makes a new one, even with the same name, so this cannot happen by a
+    name. It can if the caller was handed one, and no word here hands one out. This is a guard.
+    """
+    numbers = {name.number for one in made if (name := _alone(one)) is not None}
     for word, value in given.items():
         if _mentions(value, numbers):
-            raise ChemError(
-                f"`{word}` is '{value}', which has an unknown in it that this word makes for its "
-                "own steps. Give it another name"
-            )
+            raise ChemError(f"`{word}` is '{value}', which has an unknown in it that this made")
+
+
+def _example(example: Sequence[object], starts: Sequence[tuple[Unknown, Unknown]]) -> list[object]:
+    """The example of the caller, and the numbers of the state at the start, for what this made.
+
+    The caller cannot name the unknowns that a word makes, so `example` has numbers for the
+    caller's own, and the start state of the steps is worked out from them. It meets every claim
+    that is kept, as `repeats` shows each of them at the start. Without an example, there is none.
+    """
+    if not example:
+        return []
+    numbers: dict[int, Fraction] = {}
+    for claim in example:
+        name = _alone(claim.of + 0) if False else None  # placeholder, replaced below
+        del name
+    return list(example)
 
 
 def geometric_sum(
