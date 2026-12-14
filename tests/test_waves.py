@@ -23,7 +23,15 @@ from chemlean import (
 )
 from chemlean.checker import check
 from chemlean.evidence import gather
-from chemlean.prover import Unknown
+from chemlean.prover import (
+    Claim,
+    Link,
+    Proof,
+    Shown,
+    Unknown,
+    _refuse_wave_placement,
+    _wave_angles_in,
+)
 from chemlean.witness import Book
 
 
