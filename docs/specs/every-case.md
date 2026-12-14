@@ -570,6 +570,8 @@ the number is, and is not listed, but for a number that is new at each step.
 - The search stops at products of two given things, and at squares that completing the square finds.
 - `joined` takes theorems about one motion, or about numbers. It does not take what `repeats` showed, so joining a
   sum within a sum is still up to the reader. Nor does it know that a program computes the formulas in a theorem.
+- It has no sets. The least and greatest of numbers that are written out are [words](finite-sets.md), but a family with
+  a symbolic length, and an induction on the number of its members, are not.
 - It shows what follows from a law, and not that nature obeys it.
 - **Whole numbers are in the checker, and not yet in the prover.** [ADR 39](../adr/0039-whole-numbers-floors-and-divisors.md)
   adds `whole` unknowns, floors, and `multiple` to the file. The prover does not write them, and the

@@ -464,7 +464,7 @@ def _some_cases(formulas: Sequence[Unknown]) -> list[_Case]:
     if first is None:
         return []
     for name in _all_names_in(*(a for one in formulas for a in (one.top, *_bases(one)))):
-        if name.square is None and name.inverse is None:
+        if name.square is None and name.inverse is None and name.least is None:
             first.setdefault(name.number, (name.above or 0) + chance.choice(_SIZES))
     if not first:  # There is only one case if nothing is unknown.
         return [first]

@@ -29,6 +29,7 @@ from chemlean.certificates import (
 from chemlean.errors import ChemError
 from chemlean.intervals import Increase
 from chemlean.prover import (
+    ByLeast,
     ByRoot,
     Claim,
     FromCircle,
@@ -99,6 +100,8 @@ class _Table:
         """The atom for a name: an unknown, a root, one over something, or an integral."""
         if name.integral is not None:
             return self.integral(name)
+        if name.least is not None:
+            return self.least(name)
         if name.inverse is not None:
             return self.inverse(name.inverse, name.squared)
         if name.trig is not None:
@@ -144,6 +147,14 @@ class _Table:
                     text = f"{name.text} #{again}"
                 atom = self._new(Atom("unknown", text, name.above), name)
             self._names[name.number] = atom
+        return self._names[name.number]
+
+    def least(self, name: _Name) -> int:
+        """The atom for the least of some polynomials, with the unknowns in them before it."""
+        if name.number not in self._names:
+            assert name.least is not None
+            members = tuple(self.polynomial(member) for member in name.least)
+            self._names[name.number] = self._new(Atom("least", members=members), name)
         return self._names[name.number]
 
     def integral(self, name: _Name) -> int:
@@ -233,6 +244,8 @@ class _Table:
             if atom.kind == "unknown":
                 above = {} if atom.above is None else {"above": str(atom.above)}
                 found.append({"name": atom.name, **above})
+            elif atom.kind == "least":
+                found.append({"least": [_data(member) for member in atom.members]})
             elif atom.kind == "integral":
                 found.append(
                     {
@@ -309,6 +322,9 @@ class _Writer:
             return True
         if one.kind == "integral":
             self.integral_step(atom, given)
+            return True
+        if one.kind == "least":
+            self.least_step(atom, 0, given)
             return True
         if one.kind in ("pi", "whole", "whole_turn"):
             self.exist.add(atom)
@@ -418,6 +434,15 @@ class _Writer:
             self.exist.add(atom)
         return self.signs[atom, "integral"]
 
+    def least_step(self, atom: int, which: int, given: Sequence[Claim]) -> int:
+        """What a least is, as one fact: not above one member, or the product of the gaps is 0."""
+        if (atom, f"least {which}") not in self.signs:
+            one = self.table.atoms[atom]
+            self.let_exist({a for member in one.members for a in _atoms_in(member)}, given)
+            self.signs[atom, f"least {which}"] = self.add("least", atom, which)
+            self.exist.add(atom)
+        return self.signs[atom, f"least {which}"]
+
     def base_above_zero(self, atom: int, power: int, given: Sequence[Claim]) -> list[int]:
         """Facts whose product is a power of what an atom is one over, all above zero."""
         base = self.positive(atom, given)
@@ -512,6 +537,10 @@ class _Writer:
             same = self.integral_step(atom, given)
             number = "1" if why.says == "integral" else "-1"
             return self.add("sum", ">=", _data(formula), [[number, [same], []]])
+        if why.says in ("least", "least turned"):
+            same = self.least_step(atom, why.index, given)
+            number = "1" if why.says == "least" else "-1"
+            return self.add("sum", ">=", _data(formula), [[number, [same], []]])
         if why.says in ("one", "one turned"):
             return self.add("sum", ">=", _data(formula), [])
         if why.name.inverse is not None:
@@ -538,7 +567,12 @@ class _Writer:
             return self.proofs[id(proof)]
         goal, kind = self.table.polynomial(proof.goal), ">" if proof.strict else ">="
         self.let_exist(_atoms_in(goal), given)
-        if isinstance(proof, ByRoot):
+        if isinstance(proof, ByLeast):
+            members = [self.polynomial_proof(one, given) for one in proof.members]
+            atom = self.table.name(proof.name)
+            self.let_exist({atom}, given)
+            found = self.add("lower", kind, _data(goal), atom, members)
+        elif isinstance(proof, ByRoot):
             larger = self.polynomial_proof(proof.larger, given)
             gap = self.polynomial_proof(proof.gap, given)
             # With goal = a + b, t = -goal, and a the larger: t^2 + 2 t a + (a^2 - b^2) is 0.
@@ -557,8 +591,50 @@ class _Writer:
         roots = [self.table.polynomial(one) for one in squares]
         for one in roots:
             self.let_exist(_atoms_in(one), given)
-        known = [-1 if one is against else self.fact(one, given) for one in facts]
+        known = [
+            -1 if one is against else self.fact(one, given)
+            for one in self._unpacked(facts, against)
+        ]
         return [str(number), known, [_data(one) for one in roots]]
+
+    def _unpacked(self, facts: Sequence[_Fact], against: _Fact | None) -> list[_Fact]:
+        """The facts of a part, where a product that has `against` in it is put as its factors.
+
+        `against` is only a fact in the proof that it is not so. A product of it with others is
+        a part in that proof, and its factors are what the checker takes, so a product that has
+        it is not a fact of its own.
+        """
+        found: list[_Fact] = []
+        for one in facts:
+            why = one.why
+            if (
+                against is not None
+                and isinstance(why, Sum)
+                and why.against is None
+                and len(why.parts) == 1
+                and why.parts[0][0] == 1
+                and not why.parts[0][2]
+                and self._has(why.parts[0][1], against)
+            ):
+                found += self._unpacked(why.parts[0][1], against)
+            else:
+                found.append(one)
+        return found
+
+    def _has(self, facts: Sequence[_Fact], against: _Fact) -> bool:
+        """Whether `against` is one of these facts, or a factor of a product among them."""
+        for one in facts:
+            why = one.why
+            if one is against:
+                return True
+            if (
+                isinstance(why, Sum)
+                and len(why.parts) == 1
+                and not why.parts[0][2]
+                and self._has(why.parts[0][1], against)
+            ):
+                return True
+        return False
 
     def not_zero(self, why: NotZero, given: Sequence[Claim]) -> int:
         """That a polynomial is not zero."""

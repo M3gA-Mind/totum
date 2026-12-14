@@ -8,7 +8,8 @@ nothing. It can run by itself:
 
 **What a formula is here.** A polynomial with exact fractions, in *atoms*. An atom is an unknown, or
 the root of a polynomial in earlier atoms, or one over such a polynomial, or a definite integral,
-which is its antiderivative at the end less at the start, by the fundamental theorem. So
+which is its antiderivative at the end less at the start, by the fundamental theorem, or the least
+of finitely many polynomials in unknowns, which is one of them and not above any. So
 `1 / x + sqrt(y)` is the sum of two atoms. A polynomial is `[[number, [[atom, power], ...]], ...]`,
 and a claim is `[kind, polynomial]`, which says that the polynomial is `>`, `>=`, `==`, or `!=`
 zero.
@@ -138,10 +139,14 @@ def _whole_valued(atoms: Sequence["Atom"], a: Polynomial) -> bool:
 
 @dataclass(frozen=True)
 class Atom:
-    """An unknown, a whole unknown, a floor, the root of `of`, one over `of`, or an integral.
+    """An unknown, a whole unknown, a floor, a root, one over `of`, an integral, or a least.
 
     A whole unknown (`whole`) is one of ..., -1, 0, 1, ...; it has no bound and never moves. A
     floor is the greatest whole number not above `of`, and has a value where `of` does.
+
+    A least is the least of `members`, finitely many polynomials in unknowns, at least one. In each
+    state it is one of them and not above any. Nothing else is known of it, so for a proof it is a
+    number like an unknown, with the facts that its `least` step adds. It has no rate.
 
     An integral is `of` integrated by the parameter `by` from the value `at_from[by]` to
     `at_to[by]`. Only the parameter's end values are kept. `value` is what the fundamental theorem
@@ -159,6 +164,7 @@ class Atom:
     rates: dict[int, Polynomial] = field(default_factory=dict)
     at_from: dict[int, Polynomial] = field(default_factory=dict)
     at_to: dict[int, Polynomial] = field(default_factory=dict)
+    members: tuple[Polynomial, ...] = ()
 
 
 def _read_atoms(data: Json) -> list[Atom]:
@@ -171,6 +177,8 @@ def _read_atoms(data: Json) -> list[Atom]:
             _ask(above is None or isinstance(above, str), "a bound is inexact")
             names.add(name)
             atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
+        elif "least" in one:
+            atoms.append(_read_least(one["least"], atoms))
         elif "whole" in one:
             _ask(len(one) == 1, "a whole unknown has only a name")
             name = one["whole"]
@@ -347,6 +355,25 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     )
 
 
+def _read_least(data: Json, atoms: Sequence[Atom]) -> Atom:
+    """Read the least of finitely many polynomials in unknowns.
+
+    There is at least one member, so that the set is not empty and has a least. Each member is a
+    polynomial in unknowns, so that it has a value in every state and there is nothing to ask of
+    it: finitely many numbers have a least, and it is one of them. A member may not be another
+    least, a root, one over something, or an integral.
+    """
+    _ask(isinstance(data, list) and bool(data), "a least is of at least one formula")
+    n = len(atoms)
+    members = tuple(_polynomial(one, n) for one in data)
+    for one in members:
+        _ask(
+            all(atoms[atom].kind == "unknown" for atom in _atoms_in(one)),
+            "a least is only of polynomials in unknowns",
+        )
+    return Atom("least", members=members)
+
+
 def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
     """Every unknown in some formulas, also in a root, below a line, or in an integral's value."""
     found, waiting = set(), [atom for one in formulas for atom in _atoms_in(one)]
@@ -357,6 +384,8 @@ def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
             if atoms[atom].kind == "integral":
                 # Only the value is a formula in the state; the rest is how it was checked.
                 waiting += _atoms_in(atoms[atom].value)
+            elif atoms[atom].kind == "least":
+                waiting += [a for one in atoms[atom].members for a in _atoms_in(one)]
             else:
                 waiting += _atoms_in(atoms[atom].of)
     return {atom for atom in found if atoms[atom].kind == "unknown"}
@@ -370,7 +399,8 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     - Let i be one over D. Times a power of D, which is not zero, each power of i is one of D.
     - Let r be the root of p. Then r^2 is p, so what is left is A + B r. It is zero if A and B are.
     - A sine squared and its cosine squared are one, and a wave of a whole turn is known.
-    - What is left is a polynomial in unknowns, which is zero if it has no terms.
+    - What is left is a polynomial in unknowns, which is zero if it has no terms. A least is taken
+      for an unknown here: a formula that is zero for any number in its place is zero for it.
     """
     a = _settle_waves(atoms, a)
     while a:
@@ -404,7 +434,7 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     return True
 
 
-_OPAQUE = frozenset(("unknown", "pi", "whole", "whole_turn", "sin", "cos", "floor"))
+_OPAQUE = frozenset(("unknown", "least", "pi", "whole", "whole_turn", "sin", "cos", "floor"))
 
 
 def _exact_angle_wave(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Fraction | None:
@@ -533,6 +563,8 @@ def _change(
                 needed.add(partner)
         elif one.kind == "unknown":
             rate = rates.get(atom, {})
+        elif one.kind == "least":
+            raise Refused("the least of some numbers has no rate")
         elif one.kind == "integral":
             # Its value may still depend on names that move in this motion.
             rate = _change(atoms, one.value, rates, needed)
@@ -659,6 +691,8 @@ class Run:
             if one.kind == "integral":
                 # What it is in the state is its value, not how that value was checked.
                 self._let_exist(_atoms_in(one.value))
+            elif one.kind == "least":
+                self._let_exist({a for member in one.members for a in _atoms_in(member)})
             else:
                 self._let_exist(_atoms_in(one.of))
 
@@ -828,6 +862,53 @@ class Run:
         _ask(_atoms_in(one.value) <= self.exist, "the value of an integral may have no value")
         self.exist.add(atom)
         self.facts.append(("==", _add(_atom(atom), one.value, -1)))
+
+    def _least(self, atom: Json, which: Json) -> None:
+        """What a least is: not above a member, or one of them.
+
+        With `which` below the number of members, it adds that the member is not below the least.
+        With `which` the number of members, it adds that the product of the gaps, each member less
+        the least, is zero. That is so as the least is one of the members, and a gap is zero. Every
+        member has a value, as it is a polynomial in unknowns, and so has the least.
+        """
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == "least", "only a least has this step")
+        _ask(type(which) is int and 0 <= which <= len(one.members), "it has no such member")
+        for member in one.members:
+            _ask(_atoms_in(member) <= self.exist, "a member of a least may have no value")
+        self.exist.add(atom)
+        gaps = [_add(member, _atom(atom), -1) for member in one.members]
+        if which < len(gaps):
+            self.facts.append((">=", gaps[which]))
+            return
+        total = _number(1)
+        for gap in gaps:
+            total = _times(total, gap)
+        self.facts.append(("==", total))
+
+    def _lower(self, kind: Json, data: Json, atom: Json, whys: Json) -> None:
+        """The goal is the least plus a rest: each member plus the rest is so, so the least is.
+
+        The goal is the least, and only that atom, with the number 1, and a formula without it.
+        Each member of the least plus that formula has to be shown, in order, to be above zero for
+        `>`, and not below it for `>=`. The least is one of its members, and has a value, so the
+        least plus the formula is so too. A member shown only not below zero cannot give `>`.
+        """
+        goal = self.read(data)
+        _ask(kind in _OPPOSITE, "only > and >= can be shown from the members of a least")
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == "least", "only a least has members")
+        _ask(atom in self.exist, "a least may have no value")
+        rest = _add(goal, _atom(atom), -1)
+        _ask(atom not in _atoms_in(rest), "the rest of the goal is made of the least")
+        _ask(isinstance(whys, list) and len(whys) == len(one.members), "each member needs a fact")
+        for member, why in zip(one.members, whys, strict=True):
+            known, shown = self.fact(why)
+            good = known == kind or (known, kind) == (">", ">=")
+            _ask(good and self.same(shown, _add(member, rest)), "a member is not shown")
+        self.facts.append((kind, goal))
 
     def _import(self, number: Json) -> None:
         """A fact of the proof around this one, if it says nothing of the unknown that runs.
@@ -1031,7 +1112,8 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
 
 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
-_STEPS |= {"square", "integral", "use", "kept", "import", "increases", "floor", "whole", "multiple"}
+_STEPS |= {"square", "integral", "least", "lower", "use", "kept"}
+_STEPS |= {"import", "increases", "floor", "whole", "multiple"}
 
 _FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
 _KIND_WORDS = {
@@ -1138,7 +1220,10 @@ class Placed:
             if entry is None:
                 self.by.append(None)
                 continue
-            _ask(atom.kind != "integral", "an integral is not put in for another value yet")
+            _ask(
+                atom.kind not in ("integral", "least"),
+                "an integral or a least is not put in for another value yet",
+            )
             _ask(atom.kind != "floor", "a floor is not put in for another value yet")
             if atom.kind in _FIXED_ATOMS and not (
                 atom.kind == "whole" and there not in turn_counts
@@ -1290,6 +1375,10 @@ def _read_statement(data: Json) -> Statement:
 
     rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
     fixed = set(data.get("fixed", []))
+    _ask(
+        data["rule"] in _NUMBERS or all(one.kind != "least" for one in atoms),
+        "a least is only for claims about numbers, as it has no rate",
+    )
     _ask_unknowns(atoms, {*rates, *fixed})
     _ask(not fixed & rates.keys(), "an unknown cannot be fixed and have a rate")
     at_once = data.get("at_once", False)
@@ -2440,6 +2529,8 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
         inside = _formula_in_words(atoms, one.of)
         if one.kind == "integral":
             word = f"integral({inside})"
+        elif one.kind == "least":
+            word = "least(" + ", ".join(_formula_in_words(atoms, m) for m in one.members) + ")"
         elif one.kind == "pi":
             word = "pi"
         elif one.kind == "whole":

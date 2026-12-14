@@ -52,6 +52,7 @@ builds only on those before it.
 | `{"floor": P}` | the floor of the polynomial P: the greatest whole number not above it |
 | `{"root": P}` | the square root of the polynomial P |
 | `{"inverse": P}` | one over P |
+| `{"least": [P, ...]}` | the least of one or more polynomials in unknowns: one of them, and not above any |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
 | `{"whole": "k"}` | a whole number |
 | `{"pi": []}` | the exact angle pi |
@@ -93,6 +94,8 @@ number.
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
+| `least`, atom, which | with `which` below the number of members, that the member is not below the least. With `which` equal to it, that the product of each member less the least is 0, so that the least is one of them |
+| `lower`, kind, P, atom, facts | P, which is the least and a rest without it. A fact for each member says that it plus the rest is `>` or `>=` 0, and then so is P |
 | `increases`, atom, start, end, P, fact, steps | that the polynomial P at `end`, less at `start`, is not below zero. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends. `fact` is that `start` is not above `end` |
 | `import`, fact | only inside `steps` of `increases`: a fact of the proof around it that says nothing of the unknown that runs |
 | `floor`, atom, `below` or `above` | that `P - f >= 0`, or that `f + 1 - P > 0`, for the floor `f` of P, where P has a value |
@@ -132,6 +135,11 @@ The value is a formula in the state; it moves with any name in that formula that
 motion, including by the wave chain rule. See [definite integrals](integrals.md). An integral cannot be put
 in for another atom or used by another theorem yet.
 
+**The least of some numbers.** A `least` atom is a number like an unknown for every identity: `_vanishes` takes it for one
+that nobody has chosen. It has a value in each state, and it is one of its members and not above any of them. Its
+members are polynomials in unknowns, at least one. It has no rate, so a statement with one is refused unless its rule
+is `numbers` or `cases`, and it cannot be put in for another atom or used by another theorem. See
+[finite sets](finite-sets.md).
 **An increase.** The step `increases` is the mean value theorem for a polynomial. The checker works out the
 change of P by the unknown, and asks the proof inside for a run of its own. It starts with two facts: the unknown is
 not below `start` and not above `end`. It may take, with `import`, only the facts around it that say nothing of the
