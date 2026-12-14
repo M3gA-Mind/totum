@@ -165,6 +165,9 @@ def read_genotypes(path: str | Path, build: str | None = None) -> Genotypes:
                 )
             continue
         if line.startswith("#"):
+            # A comment below the header still counts, so that a reference genome named there
+            # is checked against `build` like one named above it.
+            comments.append(line)
             continue
         cells = line.split()
         if len(cells) != len(columns):

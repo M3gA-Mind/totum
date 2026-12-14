@@ -488,7 +488,8 @@ If you do not want to trust the prover, `chemlean --proofs FILE` writes each pro
 
 ## Where next
 
-- Read [the language reference](specs/language.md). It is one page.
+- Read [the language reference](specs/language.md). It is one page, and beside it are
+  [the values](specs/values.md) that its words give back, and [the command](specs/command.md).
 - Open an experiment, such as the
   [double slit](../examples/experiments/double_slit.chem.py), and change it.
 - Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.

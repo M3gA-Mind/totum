@@ -302,3 +302,20 @@ def test_the_programs_that_specify_sequences_pass(tmp_path: Path) -> None:
         result = check_file(write(tmp_path, f"page{number}.chem.py", source))
         assert result.ok, result.problems
         assert not run(result)
+
+
+def test_the_words_for_sequences_and_genomes_are_words_of_the_language() -> None:
+    import chemlean
+    from chemlean import language
+
+    for word in ("dna", "rna", "protein", "read_fasta", "read_genotypes"):
+        assert getattr(language, word) is getattr(chemlean, word)
+
+
+def test_a_reference_genome_named_below_the_header_counts_too(tmp_path: Path) -> None:
+    lines = TWENTY_THREE.replace("build 37", "an assembly").splitlines(keepends=True)
+    text = "".join(lines[:4] + ["# reference build 37\n"] + lines[4:])
+    file = write(tmp_path, "genome.txt", text)
+    assert read_genotypes(file).build == "GRCh37"
+    with pytest.raises(ChemError, match="says its positions are on GRCh37, not GRCh38"):
+        read_genotypes(file, build="GRCh38")

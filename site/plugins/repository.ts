@@ -43,6 +43,8 @@ function documentPath(file: string): string {
   const fixed: Record<string, string> = {
     "docs/learn.md": "/learn/",
     "docs/specs/language.md": "/reference/",
+    "docs/specs/values.md": "/values/",
+    "docs/specs/command.md": "/command/",
     "docs/specs/ranges.md": "/ranges/",
     "docs/specs/mechanisms.md": "/mechanisms/",
     "docs/specs/records.md": "/records/",
@@ -81,6 +83,8 @@ function documents() {
   return [
     "docs/learn.md",
     "docs/specs/language.md",
+    "docs/specs/values.md",
+    "docs/specs/command.md",
     "docs/specs/ranges.md",
     "docs/specs/mechanisms.md",
     "docs/specs/records.md",
@@ -183,6 +187,8 @@ function llms(): string {
     reference.slice(start),
     "# The library\n",
     world.slice(map),
+    read("docs/specs/values.md"),
+    read("docs/specs/command.md"),
     read("docs/specs/ranges.md"),
     read("docs/specs/mechanisms.md"),
     read("docs/specs/records.md"),
