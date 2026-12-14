@@ -1,0 +1,650 @@
+"""Magnets that remember: a small grain, the walls inside a big one, and why a big one breaks up.
+
+A grain so small that all its spins turn together is a single magnet with an easy axis. Its energy
+per
+volume is K sin^2(theta) - mu0 Ms H cos(theta - psi) (Stoner and Wohlfarth, 1948): the crystal
+likes the moment along the axis, and the field pulls it toward the angle psi. With the field along
+the axis there are two minima, moment up and moment down, until the field against the moment
+reaches H_K = 2 K / (mu0 Ms). Then the minimum that held it is gone, and it falls into the other.
+So the state at a given field depends on where the field has been: that is hysteresis, and it is
+how a magnet remembers. For a field at an angle the switching field is smaller, and the fields
+that switch it form the astroid (H_perp / H_K)^(2/3) + (H_par / H_K)^(2/3) = 1.
+
+A bigger magnet pays to split into domains. A uniform sphere holds the magnetic energy
+mu0 Ms^2 V / 6 in its own stray field, a part of which a wall through the middle removes, at the
+cost of the wall's energy per area. In a wall the moment turns by 180 degrees over a width
+delta = pi sqrt(A / K), as exchange (A, the stiffness) fights anisotropy (K), and the wall holds
+4 sqrt(A K) per area. Volume wins over area above a radius of 9 gamma / (mu0 Ms^2) (Skomski's
+estimate: the wall removes about half the field energy). That is the largest single-domain grain,
+to an order of magnitude.
+
+Approximate, and in three ways that the theorems show with numbers. First, the model has one easy
+axis. Iron has three (it is cubic), and a wall in it crosses a hard direction, so the wall
+formulas give 41 nm where 210 nm is measured. Second, real magnets reverse at a small part of H_K
+(Brown's paradox): a defect or a soft spot starts the reversal. Third, the single-domain radius
+rests on a guess about the stray field, and other guesses differ by a factor of 2 to 3. Magnets
+here are at rest: the world follows the moment as it relaxes downhill (overdamped), which
+fixes where the states switch and not how fast, and it leaves out heat, which can switch a small
+grain
+over the barrier before the field does.
+
+Where the numbers come from: J. M. D. Coey, "Materials for Spin Electronics", Lecture Notes in
+Physics 569 (Springer, 2001), pp. 277-297, Tables 12.1 and 12.2 (Ms, K1, A of Fe and Co at room
+temperature); R. Skomski, "Micromagnetic Spin Structure", same volume, pp. 204-231 (the
+single-domain radius, eq. 10.18, and Table 10.2).
+"""
+
+from decimal import Decimal as _Decimal
+
+from totum.units import middle
+
+_constants = use("constants")
+_mu0 = _constants.vacuum_permeability
+_avogadro = _constants.avogadro
+_moments = use("magnetic_moments")
+_materials = use("magnetic_materials")
+
+_COEY = "Coey, Lecture Notes in Physics 569 (2001), pp. 277-297, Tables 12.1 and 12.2"
+_SKOMSKI = "Skomski, Lecture Notes in Physics 569 (2001), pp. 204-231, Table 10.1"
+_OEPEN = "Oepen and Kirschner, Phys. Rev. Lett. 62, 819 (1989): 180 degree Bloch wall on Fe(100)"
+_FE_SIZE = (
+    "Chaudhary, M.S. thesis, Wright State University (2014), Table XI: iron grains that go from "
+    "single to multi domain at 15, 17 to 26, and 25 nm"
+)
+_BALASUBRAMANIAN = (
+    "Balasubramanian et al., Sci. Rep. 4, 6265 (2014): aligned HfCo7 nanoparticles at 300 K"
+)
+
+
+# ---------------------------------------------------------------------------------------------
+# One grain: the switching field.
+# ---------------------------------------------------------------------------------------------
+
+
+def _positive(*parts):
+    """Whether every part is above zero, so that nothing here divides by zero or runs backwards."""
+    return all(p > 0 * p for p in parts)
+
+
+def anisotropy_field(anisotropy, saturation):
+    """The field that flips a grain whose moment lies along the axis: H_K = 2 K / (mu0 Ms)."""
+    if not _positive(anisotropy, saturation):
+        raise ChemError("the anisotropy and the saturation magnetisation must be above zero")
+    return 2 * anisotropy / (_mu0 * saturation)
+
+
+def _two_thirds(x):
+    """x to the power 2/3, for x above zero."""
+    return exp(exact("2/3") * log(x))
+
+
+def switching_field_at(anisotropy, saturation, angle):
+    """The field against the moment that flips a grain, when the field is at `angle` to the axis.
+
+    H_K / (cos^(2/3) + sin^(2/3))^(3/2) (Stoner and Wohlfarth). The angle runs from 0, along the
+    axis, to a quarter turn. The formula does not change when the angle is swapped with its
+    complement, so the larger half is turned about: the cosine of a quarter turn is not exactly 0,
+    and its power is not defined.
+    """
+    h_k = anisotropy_field(anisotropy, saturation)
+    near = pi / 2 - angle if middle(angle / pi).value > exact("1/4") else angle
+    if agrees(near, 0 * near):
+        return h_k
+    return h_k / exp(exact("3/2") * log(_two_thirds(cos(near)) + _two_thirds(sin(near))))
+
+
+def _a_field_between_axes(field, anisotropy, saturation, angle):
+    """The anisotropy and the saturation are above zero, and the angle is from 0 to a quarter turn.
+
+    The angle is measured from the easy axis to the field, which pushes against the moment.
+    """
+    return _positive(anisotropy, saturation) and 0 * angle <= angle <= pi / 2
+
+
+@law(when=_a_field_between_axes)
+def stoner_wohlfarth_switching(field, anisotropy, saturation, angle):
+    """A single-domain grain flips when the field against it reaches H_K / (cos^(2/3) +
+    sin^(2/3))^(3/2).
+
+    Approximate: for a grain whose spins all turn together with one easy axis (Stoner and
+    Wohlfarth, 1948). Real magnets reverse at a field below it: see
+    `a_real_magnet_switches_below_h_k`.
+    """
+    return agrees(field, switching_field_at(anisotropy, saturation, angle))
+
+
+def astroid(field_along, field_across, anisotropy, saturation):
+    """The astroid in its algebraic form, which is 0 on the curve and below 0 inside it.
+
+    With x and y in units of H_K, it is (x^2 + y^2 - 1)^3 + 27 x^2 y^2, which has no fractional
+    powers. Inside the curve the grain has two stable states, and outside it one.
+    """
+    h_k = anisotropy_field(anisotropy, saturation)
+    x2, y2 = (field_along / h_k) ** 2, (field_across / h_k) ** 2
+    return (x2 + y2 - 1) ** 3 + 27 * x2 * y2
+
+
+# ---------------------------------------------------------------------------------------------
+# The raw physics of the switching field: sweep the field and follow the energy downhill.
+# ---------------------------------------------------------------------------------------------
+
+
+def _plain(x):
+    """A dimensionless quantity as a plain number, to 28 digits."""
+    value = middle(x).value
+    return _Decimal(value.numerator) / value.denominator
+
+
+def _sweep_until_it_turns(anisotropy, saturation, angle):
+    """Raise the field against a moment in steps, and let the moment roll downhill after each.
+
+    The moment is a unit vector (mx, my), the easy axis is x, and the field is at `angle` to it,
+    pushing against the moment. In units of K the energy is my^2 + g (cos(angle) mx - sin(angle)
+    my), with g = mu0 Ms H / K. Its slope along the circle is 2 mx my - g (sin mx + cos my),
+    found from that energy and not from the switching field. After each step of g by 1/100 the
+    moment is turned downhill by a tenth of the slope, until the slope is under 1e-9 or the
+    moment has crossed to the other side of the hard axis. The field at the middle of the step
+    where it crosses is the answer, and the formula is not used.
+    """
+    c, s = _plain(cos(angle)), _plain(sin(angle))
+    step, tenth, tiny = _Decimal("0.01"), _Decimal("0.1"), _Decimal("1e-9")
+    mx, my = _Decimal(1), _Decimal(0)
+    for n in range(1, 801):
+        g = step * n
+        for _ in range(60000):
+            slope = 2 * mx * my - g * (s * mx + c * my)
+            if abs(slope) < tiny:
+                break
+            # A turn by the angle 2 atan(t), which is a rotation that needs no sine or cosine.
+            t = -tenth * slope / 2
+            cos_t, sin_t = (1 - t * t) / (1 + t * t), 2 * t / (1 + t * t)
+            mx, my = mx * cos_t - my * sin_t, mx * sin_t + my * cos_t
+            if mx < 0:
+                break
+        if mx < 0:
+            # g is 2 H / H_K: the middle of the step is (2 n - 1) / 200 of K / (mu0 Ms).
+            return (2 * n - 1) / 200 * anisotropy / (_mu0 * saturation)
+    raise ChemError("the moment did not turn over in a field of eight times K / (mu0 Ms)")
+
+
+def _an_angle_inside(anisotropy, saturation, angle):
+    """The anisotropy and the saturation are above zero, and the angle is from 0 to 88.2 degrees,
+    not including either.
+    """
+    return _positive(anisotropy, saturation) and 0 * angle < angle < pi / 2 - pi / 100
+
+
+@reduction(
+    of=_sweep_until_it_turns,
+    when=_an_angle_inside,
+    tried=[
+        # Cobalt and iron, at angles near the axis, at 15 and 45 degrees, and near the hard axis.
+        (quantity("530 kJ/m^3"), quantity("1.45e6 A/m"), pi / 36),
+        (quantity("530 kJ/m^3"), quantity("1.45e6 A/m"), pi / 12),
+        (quantity("530 kJ/m^3"), quantity("1.45e6 A/m"), pi / 4),
+        (quantity("48 kJ/m^3"), quantity("1.71e6 A/m"), pi / 6),
+        (quantity("48 kJ/m^3"), quantity("1.71e6 A/m"), pi / 3),
+        (quantity("48 kJ/m^3"), quantity("1.71e6 A/m"), 5 * pi / 12),
+        (quantity("48 kJ/m^3"), quantity("1.71e6 A/m"), 8 * pi / 18),
+        # The nearest to the axis that the sweep follows without the moment sticking.
+        (quantity("530 kJ/m^3"), quantity("1.45e6 A/m"), pi / 360),
+    ],
+    within=exact("1/100"),
+)
+def switching_field(anisotropy, saturation, angle):
+    """The field against the moment that flips a grain: H_K / (cos^(2/3) + sin^(2/3))^(3/2).
+
+    Approximate: for an angle above 0 and below 88.2 degrees, to 1% (the sweep moves in steps of
+    1/200 of K / (mu0 Ms), under 1% of the answer, and the moment needs an angle to leave the
+    unstable place at). Exactly along the axis the moment sits on the top of the hill and does
+    not roll at all, so the sweep says nothing there, and the formula gives H_K by the limit.
+    Too near the hard axis the moment turns smoothly, with no jump, and the sweep's mark
+    (crossing the hard axis) is a different thing from the jump.
+    """
+    return switching_field_at(anisotropy, saturation, angle)
+
+
+# ---------------------------------------------------------------------------------------------
+# History: a world with a clock, in which the field is swept up and down.
+# ---------------------------------------------------------------------------------------------
+
+
+def grain(anisotropy, saturation, angle, relaxation, sweep, peak):
+    """One single-domain grain, in a field at `angle` to its axis, that is swept by the rule
+    `sweeps`.
+
+    `relaxation` is the time that its moment takes to roll downhill, `sweep` the speed of the field
+    in units of H_K per time, and `peak` the largest field in units of H_K. The field starts at
+    +peak, with the moment along it, falls to -peak, and comes back.
+    """
+    if not _positive(anisotropy, saturation, relaxation, sweep, peak):
+        raise ChemError(
+            "a grain needs positive anisotropy, saturation, relaxation, sweep, and peak"
+        )
+    h_k = anisotropy_field(anisotropy, saturation)
+    return thing(
+        "grain",
+        anisotropy=anisotropy,
+        saturation=saturation,
+        field_angle=angle,
+        relaxation=relaxation,
+        sweep=sweep,
+        peak=peak,
+        h_k=h_k,
+        field=peak * h_k,
+        moment_angle=0 * angle,
+    )
+
+
+@rule
+def sweeps(world_):
+    """The field falls from +peak to -peak at a steady speed, and then rises back at the same speed.
+
+    The field is in the direction `field_angle` from the axis. It is a rule and not a part of the
+    grain, so that the same grain can be swept at any speed.
+    """
+    rates = {}
+    for name, one in world_.things.items():
+        if one.name == "grain":
+            turn = 2 * one.peak / one.sweep
+            speed = -one.sweep if world_.time < turn else one.sweep
+            rates[name] = {"field": speed * one.h_k}
+    return rates
+
+
+@rule
+def rolls_downhill(world_):
+    """The moment turns at a rate proportional to the slope of its energy, so that it only falls.
+
+    The slope of K sin^2(theta) - mu0 Ms H cos(theta - psi) is K sin(2 theta) + mu0 Ms H sin(theta
+    - psi),
+    and the moment turns by -slope / (2 K) per `relaxation` (a damping so strong that nothing
+    swings: Gilbert's equation for a large damping). This sets where it switches, and not how
+    fast it would in a real grain.
+    """
+    rates = {}
+    for name, one in world_.things.items():
+        if one.name == "grain":
+            theta = one.moment_angle
+            slope = one.anisotropy * sin(2 * theta) + _mu0 * one.saturation * one.field * sin(
+                theta - one.field_angle
+            )
+            rates[name] = {"moment_angle": -slope / (2 * one.anisotropy * one.relaxation)}
+    return rates
+
+
+def along_the_axis(one):
+    """The share of the saturation moment that lies along the easy axis: cos(theta), from 1 to
+    -1."""
+    return cos(one.moment_angle)
+
+
+# ---------------------------------------------------------------------------------------------
+# Walls, and the domains that they make.
+# ---------------------------------------------------------------------------------------------
+
+
+def _stiffness_and_anisotropy_are_positive(measured_, exchange, anisotropy):
+    """The exchange stiffness and the anisotropy are above zero."""
+    return _positive(exchange, anisotropy)
+
+
+def wall_width(exchange, anisotropy):
+    """The width over which the moment turns in a 180 degree Bloch wall: pi sqrt(A / K)."""
+    if not _positive(exchange, anisotropy):
+        raise ChemError("the exchange stiffness and the anisotropy must be above zero")
+    return pi * sqrt(exchange / anisotropy)
+
+
+def wall_energy(exchange, anisotropy):
+    """The energy per area of a 180 degree Bloch wall: 4 sqrt(A K)."""
+    if not _positive(exchange, anisotropy):
+        raise ChemError("the exchange stiffness and the anisotropy must be above zero")
+    return 4 * sqrt(exchange * anisotropy)
+
+
+@law(when=_stiffness_and_anisotropy_are_positive)
+def bloch_wall_width(width, exchange, anisotropy):
+    """The moment turns through a Bloch wall over pi sqrt(A / K), the slope at its middle (Lilley).
+
+    Approximate: for one easy axis, and a wall through the bulk. A cubic crystal such as iron
+    has a wall that crosses a hard direction, and it is wider; a film has Neel walls. The errors
+    of the two may add up to a quarter of the width: the tables give A to two or three digits. The
+    wall
+    has no edge, so its width is by convention, the one where the middle slope reaches the end.
+    """
+    return agrees(width, wall_width(exchange, anisotropy), within=width / 4)
+
+
+@law(when=_stiffness_and_anisotropy_are_positive)
+def bloch_wall_energy(energy, exchange, anisotropy):
+    """A Bloch wall holds 4 sqrt(A K) per area: exchange and anisotropy each give half.
+
+    Approximate: for one easy axis, as for its width. The energy is exact for the model, in which
+    the
+    two energy densities are equal at every point of the wall (the Euler equation).
+    """
+    return agrees(energy, wall_energy(exchange, anisotropy), within=energy / 4)
+
+
+def stray_field_energy(radius, saturation):
+    """What a uniform sphere holds in its own stray field: mu0 Ms^2 V / 6, as its demagnetising
+    factor is 1/3."""
+    return _mu0 * saturation**2 * (4 * pi * radius**3 / 3) / 6
+
+
+def wall_cost(radius, wall_energy_):
+    """A wall through the middle of a sphere: its energy per area, times the disc."""
+    return wall_energy_ * pi * radius**2
+
+
+def single_domain_radius(wall_energy_, saturation):
+    """The largest radius at which a sphere does not split: 9 gamma / (mu0 Ms^2) (Skomski, eq.
+    10.18).
+
+    A wall through the middle is taken to remove half of the stray field energy, which is a guess:
+    Kittel took all of it, and Brown's more careful working differs again, by a factor of 2 to 3 for
+    iron. So it gives the order of magnitude of the radius, not a digit.
+    """
+    if not _positive(wall_energy_, saturation):
+        raise ChemError("the wall energy and the saturation magnetisation must be above zero")
+    return 9 * wall_energy_ / (_mu0 * saturation**2)
+
+
+def splitting_pays(radius, wall_energy_, saturation):
+    """Whether a wall removes more stray field energy than it costs: half of it against the wall."""
+    return stray_field_energy(radius, saturation) / 2 > wall_cost(radius, wall_energy_)
+
+
+# ---------------------------------------------------------------------------------------------
+# What the theorems below use: iron and cobalt at room temperature.
+# ---------------------------------------------------------------------------------------------
+
+_iron = {
+    "saturation": measured("1.71(1)e6 A/m", _COEY),
+    "anisotropy": measured("48(1)e3 J/m^3", _COEY),
+    "exchange": measured("8.3(1)e-12 J/m", _COEY),
+}
+_cobalt = {
+    "saturation": measured("1.45(1)e6 A/m", _COEY),
+    "anisotropy": measured("530(10)e3 J/m^3", _COEY),
+    "exchange": measured("10.3(1)e-12 J/m", _COEY),
+}
+
+
+# The same cobalt as plain numbers, for the theorems that test the shape of a formula and not
+# nature:
+# the same input twice would otherwise count its uncertainty twice.
+_K_CO, _MS_CO = quantity("530 kJ/m^3"), quantity("1.45e6 A/m")
+_A_CO = quantity("10.3e-12 J/m")
+
+
+@theorem
+def a_field_along_the_axis_must_reach_two_k_over_mu0_ms():
+    """H_K is 2 K / (mu0 Ms): mu0 H_K is 0.731 T for cobalt, and 0.056 T for iron, which is soft.
+
+     The astroid at 45 degrees is
+    at half of H_K, and at 0 and 90 degrees at all of it, as Tannous and Gieraltowski state.
+    """
+    h_co = anisotropy_field(_K_CO, _MS_CO)
+    h_fe = anisotropy_field(quantity("48 kJ/m^3"), quantity("1.71e6 A/m"))
+    k, ms = _K_CO, _MS_CO
+    half = switching_field_at(k, ms, pi / 4)
+    return (
+        # In tesla (mu0 H): cobalt 0.73, iron 0.056.
+        abs(_mu0 * h_co - quantity("0.731 T")) < quantity("0.001 T")
+        and abs(_mu0 * h_fe - quantity("0.0561 T")) < quantity("0.0001 T")
+        # The axis, and the hard axis, flip at H_K; between them it is easier, and
+        # lowest at 45 degrees, at half.
+        and agrees(switching_field_at(k, ms, 0 * pi), h_co)
+        and agrees(switching_field_at(k, ms, pi / 2), h_co)
+        and agrees(half, h_co / 2)
+        and switching_field_at(k, ms, pi / 8) < h_co
+        and switching_field_at(k, ms, pi / 8) > half
+        # A field of a quarter turn from the axis is symmetric with one of none.
+        and agrees(switching_field_at(k, ms, pi / 3), switching_field_at(k, ms, pi / 6))
+        # The law, with its range.
+        and stoner_wohlfarth_switching(half, k, ms, pi / 4)
+        and not stoner_wohlfarth_switching(h_co, k, ms, pi / 4)
+        and not stoner_wohlfarth_switching.applies(h_co, k, ms, 2 * pi / 3)
+        and not stoner_wohlfarth_switching.applies(h_co, k, ms, -pi / 6)
+        and not stoner_wohlfarth_switching.applies(h_co, 0 * k, ms, pi / 6)
+    )
+
+
+@theorem
+def the_switching_fields_lie_on_the_astroid():
+    """The field that flips the grain at an angle lies on (x^2 + y^2 - 1)^3 + 27 x^2 y^2 = 0.
+
+    That curve has no fractional power, so it is a check of the formula that does not use it. Inside
+    it, the grain has two stable states, and outside it one.
+    """
+    k, ms = _K_CO, _MS_CO
+    h_k = anisotropy_field(k, ms)
+
+    def on_curve(angle):
+        """The astroid's polynomial at the switching field in the direction of the angle."""
+        h = switching_field_at(k, ms, angle)
+        return agrees(astroid(h * cos(angle), h * sin(angle), k, ms), 0)
+
+    inside = astroid(h_k * exact("0.3"), h_k * exact("0.3"), k, ms)
+    outside = astroid(h_k * exact("0.7"), h_k * exact("0.7"), k, ms)
+    return (
+        all(on_curve(a) for a in (pi / 12, pi / 6, pi / 4, pi / 3)) and inside < 0 and outside > 0
+    )
+
+
+@theorem
+def a_swept_field_leaves_the_grain_in_the_state_it_came_from():
+    """Sweep the field down and up again, and the moment at zero field is up on the way down, and
+    down on the way up.
+
+    The grain is cobalt, with the field 10 degrees off its axis, where the switching field is 0.67
+    of
+    H_K. The field is swept at H_K per 400 relaxation times, slowly enough that the moment follows
+    the minimum. At the same field, zero, the grain is in a different state after the field has been
+    at -H_K: the field alone does not set the state. That is a memory of one bit, which is how a
+    hard
+    disk keeps data.
+    """
+    tau = quantity("1 ns")
+    one = grain(_K_CO, _MS_CO, pi / 18, tau, 1 / (400 * tau), 1)
+    h_k = one.h_k
+
+    # The field is at zero after the time to fall from the peak, and again after the turn
+    # and the same time to rise.
+    fall = one.peak / one.sweep
+    now = world(tau / 2).add("grain", one).let(sweeps, rolls_downhill)
+    going_down, coming_back = now.after(fall).grain, now.after(3 * fall).grain
+    return (
+        abs(going_down.field) < h_k / 100
+        and abs(coming_back.field) < h_k / 100
+        and along_the_axis(going_down) > exact("0.98")
+        and along_the_axis(coming_back) < -exact("0.98")
+        and h_k / 2 < switching_field_at(_K_CO, _MS_CO, pi / 18) < h_k
+    )
+
+
+@theorem
+def the_moment_flips_when_the_field_reaches_the_switching_field_and_not_before():
+    """The grain at 10 degrees holds its moment at -0.6 H_K and has flipped at -0.75 H_K.
+
+    The switching field there is 0.674 H_K, between the two. The field is falling from +H_K.
+    """
+    tau = quantity("1 ns")
+    one = grain(_K_CO, _MS_CO, pi / 18, tau, 1 / (400 * tau), 1)
+    now = world(tau / 2).add("grain", one).let(sweeps, rolls_downhill)
+    switch = switching_field_at(_K_CO, _MS_CO, pi / 18) / one.h_k
+
+    # Times at which the field has fallen to -0.6 and -0.75 of H_K.
+    held, flipped = now.after(640 * tau).grain, now.after(700 * tau).grain
+    return (
+        exact("0.6") < switch < exact("0.75")
+        and along_the_axis(held) > exact("0.9")
+        and along_the_axis(flipped) < -exact("0.9")
+    )
+
+
+@theorem
+def sweeping_the_field_step_by_step_finds_the_formula():
+    """The sweep, which follows the energy minimum with no formula, flips where the formula says.
+
+    Cobalt, at 5 and 15 degrees: within 1%, as `switching_field` was tried. Exactly on the axis the
+    sweep does not move: the moment sits on top of the hill and stays, and heat or a small
+    tilt is what makes it fall in a real grain.
+    """
+    k, ms = _K_CO, _MS_CO
+    return (
+        all(switching_field.gap(k, ms, a).most < exact("0.01") for a in (pi / 36, pi / 12, pi / 4))
+        and not switching_field.applies(k, ms, 0 * pi)
+        and not switching_field.applies(k, ms, pi / 2)
+        and not switching_field.applies(k, 0 * ms, pi / 6)
+        and switching_field.applies(k, ms, pi / 6)
+    )
+
+
+@theorem
+def a_real_magnet_switches_below_h_k():
+    """Brown's paradox: the measured coercive field is a fraction of 2 K / (mu0 Ms), here 0.35 of
+    it.
+
+    Aligned HfCo7 nanoparticles, each far below the single-domain size, reverse at mu0 H = 0.865 T
+    (8.65 kOe) at 300 K, where Stoner and Wohlfarth give 2.45 T (24.5 kOe from their K1 and Ms). The
+    grains interact and have defects, and either lets the moment start to turn at a weak
+    spot. The law does not fit, and this says so, and it does not widen its bound.
+    """
+    coercive = measured("0.865(1) T", _BALASUBRAMANIAN)
+    predicted = measured("2.45(1) T", _BALASUBRAMANIAN + ", their 2 K1 / Ms")
+    return not agrees(coercive, predicted) and exact("0.34") < coercive / predicted < exact("0.37")
+
+
+@theorem
+def walls_in_cobalt_are_a_dozen_nanometres_and_in_iron_the_formula_is_wrong():
+    """Cobalt (A = 10.3 pJ/m, K = 530 kJ/m^3): 13.9 nm and 9.3 mJ/m^2, as Skomski's table gives.
+
+    That check is of the arithmetic against his table, which uses the same formulas. Nature is
+    measured for iron: a 180 degree wall in Fe(100) is 210 +- 40 nm wide (Oepen and Kirschner),
+    and the formula with its A = 8.3 pJ/m and K1 = 48 kJ/m^3 gives 41 nm, a fifth of it.
+    Iron is cubic, so its wall has to pass through a hard direction, a case the model with one easy
+    axis does not describe, and the wall is wider. The law is false there, and says so.
+    """
+    a_co, k_co = _cobalt["exchange"], _cobalt["anisotropy"]
+    a_fe, k_fe = _iron["exchange"], _iron["anisotropy"]
+    table_width = measured("14.0(5) nm", _SKOMSKI + ", 10.2, Co")
+    table_energy = measured("9.3(1) mJ/m^2", _SKOMSKI + ", 10.2, Co")
+    seen = measured("210(40) nm", _OEPEN)
+    return (
+        bloch_wall_width(table_width, a_co, k_co)
+        and bloch_wall_energy(table_energy, a_co, k_co)
+        # Iron: the energy is not in doubt, as no one measured it here, but the width is.
+        and not bloch_wall_width(seen, a_fe, k_fe)
+        and wall_width(a_fe, k_fe).most < seen.least
+        and not bloch_wall_width.applies(seen, 0 * a_fe, k_fe)
+        and not bloch_wall_energy.applies(seen, a_fe, -k_fe)
+    )
+
+
+@theorem
+def a_wall_costs_anisotropy_and_exchange_in_equal_halves():
+    """In the wall, exchange and anisotropy hold the same energy at each point (the Euler equation).
+
+    So the energy per area is the width times the mean of K sin^2(theta) plus the same for exchange:
+    with the profile theta(x) = 2 atan(exp(x / sqrt(A / K))), each of the two terms is 2 sqrt(A K),
+    and
+    4 sqrt(A K) is twice that. The integral of K sin^2 is checked by summing a tanh-shaped
+    profile in a thousand slices, not by the formula.
+    """
+    a, k = _A_CO, _K_CO
+    delta0 = sqrt(a / k)
+
+    # sin(theta) = 1 / cosh(x / delta0) for this profile: K sum / cosh^2 over -20 delta0 to 20
+    # delta0.
+    # The sum of 1 / cosh^2(u) du from -20 to 20 is 2 tanh(20), which is 2 to 17 digits.
+    slices = 2000
+    du = exact(40) / slices
+    total = sum(
+        du * 4 / (exp(-20 + (j + exact("1/2")) * du) + exp(20 - (j + exact("1/2")) * du)) ** 2
+        for j in range(slices)
+    )
+    anisotropy_part = k * delta0 * total
+    return abs(anisotropy_part / (2 * sqrt(a * k)) - 1) < exact("1e-6") and abs(
+        2 * anisotropy_part / wall_energy(a, k) - 1
+    ) < exact("1e-6")
+
+
+@theorem
+def a_big_magnet_splits_because_volume_beats_area():
+    """The stray field energy grows as r^3 and the wall as r^2, so there is a radius above which
+    splitting pays.
+
+    For cobalt it is 32 nm here, and 34 nm in Skomski's Table 10.2, which takes mu0 Ms = 1.76 T and
+    not
+    Coey's 1.45 MA/m (1.82 T), so that the two are 7% apart. At half of it,
+    splitting costs more than it saves, and at twice it, less. A grain 10 times the radius gains 10
+    times
+    more than it pays.
+    """
+    a, k, ms = _A_CO, _K_CO, _MS_CO
+    gamma = wall_energy(a, k)
+    r = single_domain_radius(gamma, ms)
+    table = measured("34.0(5) nm", _SKOMSKI + ", Table 10.2, Co")
+    return (
+        exact("0.9") * table.least < r.least
+        and r.most < table.most
+        and not splitting_pays(r / 2, gamma, ms)
+        and splitting_pays(2 * r, gamma, ms)
+        # At the radius, the two are the same.
+        and agrees(stray_field_energy(r, ms) / 2, wall_cost(r, gamma))
+        # Ten times more radius: a thousand times the volume, a hundred times the area.
+        and stray_field_energy(10 * r, ms) / wall_cost(10 * r, gamma)
+        > 9 * stray_field_energy(r, ms) / wall_cost(r, gamma)
+        and not _positive(0 * gamma, ms)
+    )
+
+
+@theorem
+def the_single_domain_size_of_iron_is_right_to_a_factor_of_two():
+    """Iron grains of 12 nm across are the largest that the estimate allows; seen, 15 to 26 nm.
+
+    The estimate is below all the sightings that were found. The numbers are those of a thesis
+    that collected them from papers, and these were of different grains and made in different ways,
+    which is
+    why this is only claimed to a factor of 2. The sightings of cobalt (Co, 70 nm, in a table
+    of surveys) are calculated and not seen, so cobalt is not tested here.
+    """
+    a, k, ms = _iron["exchange"], _iron["anisotropy"], _iron["saturation"]
+    diameter = 2 * single_domain_radius(wall_energy(a, k), ms)
+    # The smallest and largest sightings, as plain metres: they are a scatter between papers, so
+    # they
+    # carry no error of their own.
+    smallest, largest = exact("15e-9"), exact("26e-9")
+    estimate = middle(diameter).value
+    return (
+        # 12 nm, and below every sighting, and above 0.45 of the largest.
+        exact("11e-9") < estimate < exact("14e-9")
+        and estimate < smallest
+        and estimate > exact("0.45") * largest
+    )
+
+
+@theorem
+def inside_a_domain_every_spin_is_lined_up_so_the_saturation_is_n_times_the_moment():
+    """Ms = n m: iron's 8.49e28 atoms per m^3, each with 2.23 mu_B, give 1.76 MA/m, a bit above
+    1.71.
+
+    The two agree to their errors, with the prediction 2.7% high. The table moment is for low
+    temperature, and the saturation is at room temperature, where heat leaves the spins not quite
+    lined up, so a prediction a few percent high is what to expect. The Brillouin function that
+    gives the share goes to 1 as x grows, as `magnetic_materials` states.
+    """
+    density = measured("7874(1) kg/m^3", _COEY + ", Table 12.1")
+    atomic_mass = measured("55.845(2) g/mol", "IUPAC standard atomic weight of iron")
+    moment = measured("2.23(1)", _SKOMSKI) * _moments.bohr_magneton
+    per_volume = density * _avogadro / atomic_mass
+    predicted = per_volume * moment
+    seen = _iron["saturation"]
+    return (
+        agrees(predicted, seen)
+        and exact("1.00") < middle(predicted / seen).value < exact("1.05")
+        and _materials.brillouin(exact(1), exact(30)) > exact("0.999")
+    )

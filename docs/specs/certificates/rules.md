@@ -4,7 +4,8 @@ description: The rules that say what each proof in the file must show, and the w
 
 # The rules of a proof file
 
-This is part of [the proof file](../certificates.md). Each theorem names a `rule`, which says what has to be shown.
+This page is part of [the proof file](../certificates.md). Read it to see what a checker has to ask of each kind of
+theorem. Each theorem names a `rule`, which says what has to be shown.
 The checker works out the rates of change itself.
 
 ## Given facts
@@ -27,6 +28,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
 | `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
+| `comes_back` | that a statement before it, about the same motion, says that each unknown but a clock is at a later moment what it was at the start. It reads no proof. See [going round](../rounds.md) |
 | `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. See [boxes](../flows.md) |
 
 The checker works out the other side of `on` itself: of `>` it is `<=`, of `>=` it is `<`, and `==` and `!=` are
@@ -38,7 +40,8 @@ Why each rule is enough:
 - the general rules, in [proofs for every case](../every-case.md),
 - `cases`, in [taking cases](../cases.md),
 - `reaches`, in [following motions](../orbits.md),
-- `encloses`, in [boxes](../flows.md).
+- `encloses`, in [boxes](../flows.md),
+- `comes_back`, in [going round](../rounds.md).
 
 `reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which
 powers are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a
@@ -82,6 +85,14 @@ here. Then it works out the claim at the start, now, or next by itself.
 All of those have to come before the first `kept` fact of the proof, so that none rests on what is kept. Only an
 earlier statement whose steps and claims are polynomials in unknowns can be kept. See
 [one induction that rests on others](../every-case/steps.md#one-induction-that-rests-on-others).
+
+## A motion that goes round
+
+A `comes_back` statement has `back`: the number of a statement before it, which says that something is so at a
+later moment. No other rule may have that field. It has no proofs. The checker finds each of its unknowns by name
+in that statement, and asks that the two have the same rates, that this one takes for true all that the other does,
+and that its `goal` has nothing that the other does not show. The rest it asks of the statement itself: a clock, a
+start that is one place, and a goal that is that place again. [Going round](../rounds.md) says why that is enough.
 
 ## Words with no rule of their own
 

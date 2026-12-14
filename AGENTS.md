@@ -41,7 +41,7 @@ src/totum/
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
 ├── witness.py      # writes proofs down, step by step
 ├── certificates.py # checks written proofs, and shares no code with what found them
-├── joins.py        # puts theorems about one motion together, and checks that they fit
+├── joins.py        # puts theorems about one motion together, and says when it goes round
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts
 ├── orbits.py       # follows every motion from a box, for `certificates.py` to check each step
 ├── flows.py        # follows one motion from an exact start in boxes, for `encloses` to check
@@ -84,6 +84,14 @@ The tests also do what `uv run totum --no-sorry --proofs proofs.json src/lib exa
 the library that way, and run each example once, with nothing unfinished and its proofs checked again.
 So CI does not run the command, and neither need you. Do not add a job that checks every example a
 second time.
+
+CI splits the tests into four parts, each on its own machine, with `--shard 1/4` to `--shard 4/4`.
+The parts are made as alike in time as `tests/durations.json` says. A file of tests, or a group,
+stays in one part, so that a part checks each library program it needs once. When a test becomes
+much slower or faster, write the times again with `uv run pytest -n 4 --dist loadgroup
+--write-durations`. Old times only make the parts less even: every test still runs in one of them.
+The `library` group cannot be split, so its part takes as long as checking the whole library. That
+is the least that CI takes, so keep the programs of the library quick.
 
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
 rather than copying them. Pages for laws and theorems are made from their names and docstrings.

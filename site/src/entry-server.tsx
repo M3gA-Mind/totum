@@ -81,3 +81,16 @@ export const pages = [...routes, missing].map((route) => ({
       </StrictMode>
     ),
 }))
+
+/**
+ * Where the parts of a split page used to be. They first went out under the folder they are in,
+ * such as /specs/language/limits/, and now live under the page they belong to, such as
+ * /reference/limits/, so a link that was shared keeps working.
+ */
+export const moved = repository.documents
+  .filter(({ file }) => /^docs\/specs\/[\w-]+\/[\w-]+\.md$/.test(file))
+  .map(({ file, path }) => ({
+    from: `/${file.replace(/^docs\//, "").replace(/\.md$/, "/")}`,
+    to: path,
+  }))
+  .filter(({ from, to }) => from !== to && !routes.some((r) => r.path === from))

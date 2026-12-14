@@ -362,3 +362,32 @@ def test_curie_weiss_needs_spins_that_pull_each_other_into_line() -> None:
     for temperature, weiss in (("1 K", "-300 K"), ("1e-3 K", "0 K"), ("300 K", "0 K")):
         case = (1, density, 2, HALF, quantity(temperature), quantity(weiss))
         assert not law.applies(*case)
+
+
+def test_an_antiferromagnet_needs_a_coupling_above_zero_and_a_neighbour() -> None:
+    spins = use("opposite_spins")
+    with pytest.raises(ChemError, match="needs a coupling above zero and one neighbour or more"):
+        spins.weiss_scale(quantity("-1 meV"), 4, HALF)
+    with pytest.raises(ChemError, match="needs a coupling above zero and one neighbour or more"):
+        spins.weiss_scale(quantity("1 meV"), 0, HALF)
+    with pytest.raises(ChemError, match="the spin must be 1/2, 1, 3/2"):
+        spins.weiss_scale(quantity("1 meV"), 4, exact(0))
+
+
+def test_curie_weiss_with_a_plus_is_refused_below_five_times_theta() -> None:
+    law = use("opposite_spins").curie_weiss_antiferromagnet
+    density, theta = quantity("1e28 m^-3"), quantity("100 K")
+    assert law.applies(1, density, 2, HALF, quantity("500 K"), theta)
+    assert not law.applies(1, density, 2, HALF, quantity("499 K"), theta)
+    assert not law.applies(1, density, 2, HALF, quantity("500 K"), quantity("-100 K"))
+
+
+def test_free_electron_magnetism_is_refused_for_a_hot_gas_and_a_field_out_of_range() -> None:
+    spins = use("opposite_spins")
+    n = quantity("2.65e28 m^-3")
+    assert spins.pauli_paramagnetism.applies(1, n, quantity("300 K"))
+    assert not spins.pauli_paramagnetism.applies(1, n, quantity("40000 K"))
+    assert not spins.pauli_paramagnetism.applies(1, n, quantity("0 K"))
+    assert spins.pauli_magnetization.applies(n, quantity("1 T"))
+    assert not spins.pauli_magnetization.applies(n, quantity("0 T"))
+    assert not spins.pauli_magnetization.applies(n, quantity("2000 T"))

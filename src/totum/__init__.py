@@ -20,7 +20,7 @@ from totum.functions import cos, exp, log, pi, sin, sqrt
 from totum.genotypes import Genotype, Genotypes, read_genotypes
 from totum.inchi import read_inchi
 from totum.intervals import along_segment, increases, mean_value, taylor_bound
-from totum.joins import joined
+from totum.joins import comes_back, joined
 from totum.language import (
     Law,
     Main,
@@ -145,6 +145,7 @@ __all__ = [
     "change",
     "charge",
     "clockwise",
+    "comes_back",
     "conserved",
     "cos",
     "count",

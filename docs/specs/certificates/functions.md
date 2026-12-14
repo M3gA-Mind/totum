@@ -4,7 +4,8 @@ description: How the checker reads e, logs, least, increases, and boxes in a pro
 
 # Functions, increases, and boxes in a proof file
 
-This is part of [the proof file](../certificates.md). It covers the atoms and steps for e and logs, for the least of
+This page is part of [the proof file](../certificates.md). Read it if you check proofs that use e, logs, a least,
+the mean value theorem, or boxes. It covers the atoms and steps for e and logs, for the least of
 some numbers, for the mean value theorem, and for boxes.
 
 ## E and log

@@ -13,18 +13,24 @@ error of all its entries. Lengths are in Bohr radii and energies in hartrees.
 """
 
 from copy import copy as _copied
+from fractions import Fraction
 from functools import lru_cache as _remembered
 from itertools import product as _product
 from math import isqrt as _isqrt
+from math import sumprod as _sumprod  # exact for whole numbers, and raises if the lengths differ
 from operator import itemgetter as _itemgetter
 
 _variation = use("variation")
+
 
 # Tables hold whole numbers of steps of 2^-128.
 _BITS, _ONE = _variation.BITS, _variation.ONE
 
 # Exponents are whole numbers of 10^-10, places of 10^-6, and weights of 2^-40.
 FINE, GRID, WEIGHT = 10**10, 10**6, 1 << 40
+
+# An exponent times a distance squared is in steps of this, and a step of the tables squared.
+_AREA, _SQUARE = FINE * GRID**2, _ONE * _ONE
 
 # --- The function of Boys ---------------------------------------------------------------------
 
@@ -101,14 +107,14 @@ def _boys(t, top):
     # Going back by `away` from there: the k-th term of F_m is
     # F_(m+k) away^k / k!, as each slope of F is minus the next F.
     away = (j << _BITS - 4) - t
+    if not away:
+        # Right on the step, as at T = 0: every term but the first is 0, and the first is F_m.
+        return row[: top + 1]
     powers, power = [_ONE], _ONE
     for k in range(1, _TERMS):
         power = (power * away >> _BITS) // k
         powers.append(power)
-    return [
-        sum(map(int.__mul__, row[m : m + _TERMS], powers, strict=True)) >> _BITS
-        for m in range(top + 1)
-    ]
+    return [_sumprod(row[m : m + _TERMS], powers) >> _BITS for m in range(top + 1)]
 
 
 def boys(m, t):
@@ -183,6 +189,17 @@ _SLOPES = sorted(
 _INDEX = {slope: i for i, slope in enumerate(_SLOPES)}
 _COUNTS = [sum(1 for s in _SLOPES if sum(s) <= top) for top in range(_TOP + 1)]
 
+# Whether each slope has an odd number in all, and for each slope, the place
+# of it plus each other slope, for as many as keep within the highest order.
+_ODD = [sum(slope) % 2 for slope in _SLOPES]
+_ADDED = [
+    [
+        _INDEX[tuple(x + y for x, y in zip(base, slope, strict=True))]
+        for slope in _SLOPES[: _COUNTS[_TOP - sum(base)]]
+    ]
+    for base in _SLOPES
+]
+
 
 def _step(slope):
     """How one more slope follows: along which axis, from which one, and from which other."""
@@ -197,6 +214,9 @@ def _step(slope):
 # The step for each slope; the first, (0, 0, 0), has none.
 _STEPS = [None] + [_step(slope) for slope in _SLOPES[1:]]
 
+# The steps that make every slope after the first, up to each order.
+_RUNS = [_STEPS[1:count] for count in _COUNTS]
+
 
 def _push(scaled, offset):
     """How two round charges push each other at this offset, and every slope of it.
@@ -206,15 +226,18 @@ def _push(scaled, offset):
     """
     # Start from the deepest change, which has only slope (0, 0, 0). Each
     # pass goes one change up, and gives one more order of slopes, built
-    # from those of the pass before.
+    # from those of the pass before. Where `times` is 0 there is no slope
+    # two below, and the term it multiplies adds nothing.
     top = len(scaled) - 1
     values = [scaled[top]]
     for n in range(top - 1, -1, -1):
-        new = [scaled[n]]
-        for axis, below, times, lower in _STEPS[1 : _COUNTS[top - n]]:
-            value = offset[axis] * values[below] >> _BITS
-            new.append(value + times * values[lower] if times else value)
-        values = new
+        values = [
+            scaled[n],
+            *[
+                (offset[axis] * values[below] >> _BITS) + times * values[lower]
+                for axis, below, times, lower in _RUNS[top - n]
+            ],
+        ]
     return values
 
 
@@ -321,25 +344,28 @@ class _Pair:
         """
         return sum(x * far**k for k, x in enumerate(self.weights)) >> _MORE - _BITS
 
-    def gather(self, count, start):
-        """For each two functions, which slopes to add up when the other charge has `start`."""
-        key = count, start
-        if key not in self._kept:
-            base = _SLOPES[start]
+    def gather(self, count, wide):
+        """Which slopes to add up for each two functions, when the other charge has each slope.
+
+        They come slope by slope of the other charge, the first `wide` of them, and for each, in
+        the order of the functions.
+        """
+        key = count, wide
+        kept = self._kept.get(key)
+        if kept is None:
             kept = []
-            for part in self.parts:
-                places = [
-                    k * count + _INDEX[tuple(x + y for x, y in zip(base, _SLOPES[i], strict=True))]
-                    for k, i, _ in part
-                ]
+            for start in range(wide):
+                added = _ADDED[start]
+                for part in self.parts:
+                    places = [k * count + added[i] for k, i, _ in part]
 
-                # Moving the second charge is moving the first one back.
-                values = [-v if sum(_SLOPES[i]) % 2 else v for _, i, v in part]
+                    # Moving the second charge is moving the first one back.
+                    values = [-v if _ODD[i] else v for _, i, v in part]
 
-                # With two places or more, the getter always returns a list.
-                kept.append((_itemgetter(*places, 0), [*values, 0]))
+                    # With two places or more, the getter always returns a list.
+                    kept.append((_itemgetter(*places, 0), [*values, 0]))
             self._kept[key] = kept
-        return self._kept[key]
+        return kept
 
 
 def _finer(x):
@@ -380,11 +406,31 @@ class Integrals:
     `overlaps`, `energies` (of one electron: its motion, and the pull of the nuclei), and
     `pushes` are tables of whole numbers of steps. All their entries are within `off` steps.
     `pushes` is a table between pairs of functions, and `pair` gives the place of each.
+
+    Every two pairs of functions push each other, so the pushes grow with the fourth power of the
+    number of functions, and they take most of the time. With `screen`, blocks of pushes that
+    are provably small are left at zero, and no table is off by more than `off` still. `computed`
+    is how far what was worked out is off, and `left_out` how large a left-out entry can be.
+    `dropped` lists the blocks, as numbers of two pairs of shells and a bound for each, so that
+    an energy can count them one by one, with `coulomb_gap`, `exchange_gap`, and `orbital_gap`.
     """
 
-    def __init__(self, shells, nuclei):
-        """`nuclei` lists pairs of a charge and a place."""
+    def __init__(self, shells, nuclei, screen=None):
+        """`nuclei` lists pairs of a charge and a place.
+
+        `screen` is a number of hartrees, or `None` to work out every push. A block of pushes is
+        left out if the bound of Schwarz, which is the law `clouds_push_themselves_the_most`, puts
+        every entry of it below `screen`. That bound is the root of what each pair of shells
+        pushes itself with, so it costs only the blocks of a pair with itself. Pairs of shells whose
+        clouds are far apart, or hardly overlap, push little, so many blocks of a large molecule
+        go. A left-out entry is zero, and is off by what the bound says it can be. Anything that
+        adds many entries should count the blocks one by one, as the methods below do, for if each
+        entry is allowed the largest bound, what the sum can be off by is too large to be of use.
+        """
+        if screen is not None and not (isinstance(screen, int | Fraction) and screen > 0):
+            raise ChemError(f"`screen` is a number of hartrees above 0 or None, not {screen!r}")
         self.shells = shells
+        self.screen = screen
         self.nuclei = [(z, tuple(round(x * GRID) for x in place)) for z, place in nuclei]
 
         # Functions are numbered shell by shell; `starts` is each shell's first.
@@ -403,7 +449,7 @@ class Integrals:
 
         # Every two shells: their product, where its functions go in the
         # tables, and the integrals of one electron.
-        self._pairs = []
+        self._pairs, self._shells = [], []
         for a, first in enumerate(shells):
             for b in range(a + 1):
                 pair = _pair(first, shells[b])
@@ -413,21 +459,133 @@ class Integrals:
                     for j in range(len(shells[b].kinds))
                 ]
                 self._pairs.append((pair, spots))
+                self._shells.append((a, b))
                 self._single(pair, spots)
 
         # Then every two products push each other: the slow part.
         total = self.count * (self.count + 1) // 2
         self.pushes = [[0] * total for _ in range(total)]
         mirrors = self.mirrors()
+        reaches = self._reaches(screen)
+        self.blocks = len(self._pairs) * (len(self._pairs) + 1) // 2
+        left = {}  # The blocks that stay zero, as (i, j) with j not past i, and their bounds.
         for i, (bra, spots) in enumerate(self._pairs):
             for j, (ket, others) in enumerate(self._pairs[: i + 1]):
+                # Entries that are surely small stay zero.
+                if reaches and reaches[i] * reaches[j] // _ONE + 1 < reaches[-1]:
+                    left[i, j] = reaches[i] * reaches[j] // _ONE + 1
+                    continue
+
                 # Those that a mirror takes to others, which are done already, are copies of them.
+                # If the other stayed zero, so does the copy, and it is as small as the other.
                 images = [sorted((pairs[i], pairs[j]), reverse=True) for _, pairs, _ in mirrors]
                 first = min(images)
                 if first < [i, j]:
-                    self._copy(spots, others, mirrors[images.index(first)][2])
+                    if tuple(first) in left:
+                        left[i, j] = left[tuple(first)]
+                    else:
+                        self._copy(spots, others, mirrors[images.index(first)][2])
                 else:
                     self._double(bra, spots, ket, others)
+
+        # Each entry is either worked out, to within `computed`, or zero, to within `left_out`.
+        self.dropped = [(i, j, bound) for (i, j), bound in left.items()]
+        self.computed, self.left_out = self.off, max(left.values(), default=0)
+        self.off = max(self.computed, self.left_out)
+        self._cells = [sorted({self.pair[i][j] for i, j in spots}) for _, spots in self._pairs]
+
+    def _reaches(self, screen):
+        """The most that each pair of shells pushes anything, as a root, and last the limit.
+
+        For two pairs of functions, the push is at most the root of the push of the first on
+        itself times the root of the second's (Schwarz). The root of the largest of those of a
+        pair of shells, rounded up, therefore bounds every push that it takes part in. Each of
+        the entries is off by `error`, which is added before the root. Without `screen` it is
+        empty.
+        """
+        if screen is None:
+            return []
+        found = []
+        for bra, _ in self._pairs:
+            rows, error = _pushes(bra, bra)
+            most = max(max(row[k] for k, row in enumerate(rows)) + error, 0)
+            found.append(_isqrt(most * _ONE) + 1)
+        return [*found, round(screen * _ONE)]
+
+    def _ordered(self, number):
+        """The first and second shell of a pair of shells, and the other way round if it differs."""
+        a, b = self._shells[number]
+        return [(a, b), (b, a)] if a != b else [(a, b)]
+
+    def coulomb_gap(self, cloud):
+        """How far the left-out pushes can move the sum of each pair of places times a cloud.
+
+        `cloud` has a number and a bound, in steps, for each place of a pair of functions, as
+        `pushes` has rows. The sum is of the push at (p, q) times the cloud at p and at q. The
+        answer is in steps, and counts each left-out block with its own bound.
+        """
+        # What the cloud adds up to, in the places of each pair of shells.
+        weights = [sum(abs(cloud[p][0]) + cloud[p][1] for p in cells) for cells in self._cells]
+        both = sum(
+            bound * weights[i] * weights[j] * (1 if i == j else 2) for i, j, bound in self.dropped
+        )
+        return (both >> 2 * _BITS) + 1
+
+    def exchange_gap(self, cloud):
+        """The same for the push at (i, k) and (j, m) times the cloud at (i, j) and at (k, m).
+
+        `cloud` is the table between functions, row by row, with a number and a bound each.
+        """
+        count = self.count
+        shells = [
+            range(a, a + len(shell.kinds))
+            for a, shell in zip(self.starts, self.shells, strict=True)
+        ]
+        total = [
+            [
+                sum(abs(cloud[i * count + j][0]) + cloud[i * count + j][1] for i in x for j in y)
+                for y in shells
+            ]
+            for x in shells
+        ]
+
+        def weight(first, second):
+            """The cloud between the shells of two pairs of shells, in all four ways."""
+            return sum(
+                total[x][u] * total[y][v]
+                for x, y in self._ordered(first)
+                for u, v in self._ordered(second)
+            )
+
+        both = sum(
+            bound * (weight(i, j) + (weight(j, i) if i != j else 0)) for i, j, bound in self.dropped
+        )
+        return (both >> 2 * _BITS) + 1
+
+    def orbital_gap(self, shapes, wrong):
+        """How far the left-out pushes can move a push between four orbitals, in steps.
+
+        `shapes` lists the orbitals, each as its amount of every function, and each amount is off
+        by `wrong` at most. An orbital pair's push is the sum of the push of two pairs of functions
+        times four amounts, so that of each left-out block is counted with its own bound.
+        """
+        # For each shell, the most that an orbital holds of its functions, in all.
+        reach = [
+            max(
+                sum(abs(shape[k]) + wrong for k in range(a, a + len(shell.kinds)))
+                for shape in shapes
+            )
+            for a, shell in zip(self.starts, self.shells, strict=True)
+        ]
+
+        def weight(number):
+            """The amounts of the two shells of a pair, in both orders."""
+            return sum(reach[x] * reach[y] for x, y in self._ordered(number))
+
+        both = sum(
+            bound * weight(i) * weight(j) * (1 if i == j else 2) for i, j, bound in self.dropped
+        )
+        return (both >> 4 * _BITS) + 1
 
     def around(self, nuclei):
         """The same shells around other nuclei, such as only some of those that they belong to.
@@ -666,11 +824,13 @@ class Integrals:
     def _double(self, bra, spots, ket, others):
         """Write the push between every two functions and every two others into the table."""
         rows, error = _pushes(bra, ket)
+        pair, pushes = self.pair, self.pushes
+        columns = [(pair[m][n], pushes[pair[m][n]]) for m, n in others]
         for values, (i, j) in zip(rows, spots, strict=True):
-            row = self.pushes[self.pair[i][j]]
-            for value, (m, n) in zip(values, others, strict=True):
-                row[self.pair[m][n]] = value
-                self.pushes[self.pair[m][n]][self.pair[i][j]] = value
+            mine = pair[i][j]
+            row = pushes[mine]
+            for value, (column, mirrored) in zip(values, columns, strict=True):
+                row[column] = mirrored[mine] = value
         self.off = max(self.off, error)
 
 
@@ -694,9 +854,8 @@ def _pushes(bra, ket, /):
     # slope of the first pair, the second pair's slopes are gathered onto it.
     top = bra.order + ket.order
     count, wide = _COUNTS[top], _COUNTS[bra.order]
-    columns = [[] for _ in ket.functions]
-    gathers = [ket.gather(count, start) for start in range(wide)]
-    furthest = 0
+    gathered = ket.gather(count, wide)
+    table, furthest = [], 0
     for p, middle in bra.charges:
         values = []
 
@@ -705,33 +864,32 @@ def _pushes(bra, ket, /):
         for q, other in ket.charges:
             both, product = p + q, p * q
             offset = [x * q - y * p for x, y in zip(middle, other, strict=True)]
-            far = sum(x * x for x in offset)
-            t = far * _ONE // (product * both * FINE * GRID**2) if far else 0
+            far = _sumprod(offset, offset)
+            t = far * _ONE // (product * both * _AREA) if far else 0
             steps = [x * _ONE // (product * GRID) for x in offset]
-            factor = _PUSH * _ONE // _isqrt(both * _ONE * _ONE // FINE)
+            factor = _PUSH * _ONE // _isqrt(both * _SQUARE // FINE)
+            twice, shared = 2 * product, both * FINE
             scaled = []
             for value in _boys(t, top):
                 scaled.append(value * factor >> _BITS)
-                factor = -factor * 2 * product // (both * FINE)
+                factor = -factor * twice // shared
             values += _push(scaled, steps)
             furthest = max(furthest, *map(abs, steps))
 
         # The second pair's functions, for each slope of the first charge.
-        for gather in gathers:
-            for column, (getter, weights) in zip(columns, gather, strict=True):
-                column.append(sum(map(int.__mul__, getter(values), weights, strict=True)) >> _MORE)
+        table += [_sumprod(getter(values), weights) >> _MORE for getter, weights in gathered]
+
+    # The table holds, for each charge of the first pair and each of its slopes, a value for
+    # each two functions of the second. Each column is one of those two functions.
+    size = len(ket.functions)
+    columns = [table[f::size] for f in range(size)]
 
     # Then the first pair's functions, from those slopes.
     rows = []
     for part in bra.parts:
         getter = _itemgetter(*[k * wide + slope for k, slope, _ in part], 0)
         weights = [*(v for _, _, v in part), 0]
-        rows.append(
-            [
-                sum(map(int.__mul__, getter(column), weights, strict=True)) >> _MORE
-                for column in columns
-            ]
-        )
+        rows.append([_sumprod(getter(column), weights) >> _MORE for column in columns])
 
     # Last, 2 pi^(5/2) / sqrt(p + q), where 2 pi^(5/2) is below 35.
     far = furthest // _ONE + 1 + top
@@ -923,3 +1081,37 @@ def with_f_functions_the_bound_is_wider():
     # The same shells, and an f shell at a fifth place.
     table, bound = _out_of_line(Shell((exact("0.3"), exact("0.7"), -1), [exact("1.4")], f=[1]))
     return clouds_push_themselves_the_most(table) and bound < exact("1e-16")
+
+
+@theorem
+def screening_leaves_out_only_what_it_bounds():
+    """Two pairs of shells 8 Bohr radii apart: what is left out is zero, and within its bound.
+
+    The bound is that of Schwarz, so every entry of the screened table is within `off` of the whole
+    one, and the screened table has the same overlaps and energies.
+    """
+    # Four s shells on a line, 1 and 9 Bohr radii apart, with and without screening.
+    places = [(0, 0, 0), (0, 0, 1), (0, 0, 9), (0, 0, 10)]
+    shells = [Shell(p, [exact("0.9")], [1]) for p in places]
+    nuclei = [(1, p) for p in places]
+    whole = Integrals(shells, nuclei)
+    screened = Integrals(shells, nuclei, screen=exact("1e-9"))
+
+    # Some blocks were left out, and each entry of one is zero and no more than its bound.
+    left = [
+        (p, q, bound)
+        for i, j, bound in screened.dropped
+        for p in screened._cells[i]
+        for q in screened._cells[j]
+    ]
+    return (
+        0 < len(screened.dropped) < screened.blocks
+        and all(screened.pushes[p][q] == 0 and abs(whole.pushes[p][q]) <= b for p, q, b in left)
+        and all(
+            abs(x - y) <= screened.off
+            for row, other in zip(whole.pushes, screened.pushes, strict=True)
+            for x, y in zip(row, other, strict=True)
+        )
+        and screened.overlaps == whole.overlaps
+        and screened.energies == whole.energies
+    )
