@@ -712,7 +712,7 @@ class Placed:
         self.run, self.other = run, other
         _ask(len(into) == len(other.atoms), "each atom needs an entry")
         self.by: list[Polynomial | None] = []
-        for atom, entry in zip(other.atoms, into, strict=True):
+        for there, (atom, entry) in enumerate(zip(other.atoms, into, strict=True)):
             if entry is None:
                 self.by.append(None)
                 continue
@@ -727,7 +727,7 @@ class Placed:
                 here = monomial[0][0]
                 _ask(
                     run.atoms[here].kind == atom.kind
-                    and _atom_key(run.atoms, here) == _atom_key(self.other.atoms, atom),
+                    and _atom_key(run.atoms, here) == _atom_key(self.other.atoms, there),
                     f"a {_in_words(atom.kind)} may stand only for itself",
                 )
             elif atom.kind == "root":
