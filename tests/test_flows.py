@@ -209,7 +209,7 @@ def test_an_enclosure_is_not_taken_by_joined() -> None:
 
 def test_a_box_that_is_not_mapped_into_itself_is_refused(spring_data: dict[str, Any]) -> None:
     data = copy.deepcopy(spring_data)
-    low, high = statement(data)["steps"][3]["box"][0]
+    low = statement(data)["steps"][3]["box"][0][0]
     statement(data)["steps"][3]["box"][0] = [low, low]
     assert why(data) in (
         "it: a path may leave the box in a step",
