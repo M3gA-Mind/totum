@@ -221,6 +221,28 @@ def test_a_missing_or_uncalled_variant_is_an_error(tmp_path: Path) -> None:
         genome[671]  # type: ignore[index]
 
 
+@pytest.mark.parametrize(
+    ("said", "build"),
+    [
+        ("NCBI36", "NCBI36"),
+        ("NCBI Build 36", "NCBI36"),
+        ("hg18", "NCBI36"),
+        ("hg19", "GRCh37"),
+        ("GRCh37.p13", "GRCh37"),
+        ("hg38", "GRCh38"),
+    ],
+)
+def test_reads_every_usual_name_of_a_reference_genome(
+    tmp_path: Path, said: str, build: str
+) -> None:
+    text = TWENTY_THREE.replace("build 37 (also known as Annotation Release 104)", said)
+    file = write(tmp_path, "genome.txt", text)
+    assert read_genotypes(file).build == build
+    other = "GRCh38" if build != "GRCh38" else "GRCh37"
+    with pytest.raises(ChemError, match=f"says its positions are on {build}, not {other}"):
+        read_genotypes(file, build=other)
+
+
 def test_the_reference_genome_is_never_guessed(tmp_path: Path) -> None:
     unnamed = TWENTY_THREE.replace("build 37", "an assembly")
     file = write(tmp_path, "genome.txt", unnamed)
