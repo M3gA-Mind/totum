@@ -194,7 +194,8 @@ def why(data: dict[str, Any]) -> str:
 
 def the_hit(data: dict[str, Any]) -> dict[str, Any]:
     [one] = [each for each in data["statements"] if each["rule"] == "hits"]
-    return one
+    found: dict[str, Any] = one
+    return found
 
 
 def test_the_checker_says_what_was_shown() -> None:
@@ -303,7 +304,7 @@ def test_refuses_a_hit_that_leans_on_the_level_being_below_zero_to_have_a_value(
     proofs = one["proofs"]
     # Take the proof of the rise, which does take it, in place of the proof of the value.
     proofs[2] = proofs[1]
-    assert why(data)
+    assert "assumes what it may not" in why(data)
 
 
 def test_refuses_a_hit_in_the_file_of_another_rule() -> None:
