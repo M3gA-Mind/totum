@@ -1291,7 +1291,18 @@ def test_an_integral_cannot_be_put_in_for_another_name_yet() -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["x\n so: 1 == 2", "-1", "1 - 2", "2 > 3 and 1", "0", "х", "x  y", " x", "x=1"]
+    "name",
+    [
+        "x\n so: 1 == 2",
+        "-1",
+        "1 - 2",
+        "2 > 3 and 1",
+        "0",
+        "\N{CYRILLIC SMALL LETTER HA}",
+        "x  y",
+        " x",
+        "x=1",
+    ],
 )
 def test_an_unknown_cannot_be_named_what_could_pass_for_part_of_a_claim(name: str) -> None:
     with pytest.raises(ChemError, match="cannot name an unknown"):

@@ -1151,10 +1151,10 @@ def a_goal_about(name: Any) -> dict[str, Any]:
         "0",
         "2 > 3 and 1",
         "x == 1",
-        "х",  # A Cyrillic letter that looks like x.
+        "\N{CYRILLIC SMALL LETTER HA}",  # It looks like x.
         " x",
         "x  y",
-        "x y",
+        "x\N{LINE SEPARATOR}y",
         "",
     ],
 )
