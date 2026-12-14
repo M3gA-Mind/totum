@@ -215,6 +215,7 @@ class Clusters:
         gaps = [a - i for a in level[self.full :] for i in level[: self.full]]
         if min(gaps) <= 0:
             raise ChemError("an empty orbital is below a full one, so this is no fair start")
+        both = [gap + other for gap in gaps for other in gaps]
 
         tried, changes = [], []
         for _ in range(rounds):
@@ -226,7 +227,6 @@ class Clusters:
 
             # Change each amount by its error over the cost of its move.
             step = [-x * _ONE // gap for x, gap in zip(one.entries, gaps, strict=True)]
-            both = [gap + other for gap in gaps for other in gaps]
             step += [-x * _ONE // gap for x, gap in zip(two.entries, both, strict=True)]
 
             # Keep the last 6 tries and their changes, and go on from the best
