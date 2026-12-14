@@ -287,11 +287,22 @@ def _a_slab_in_a_flow(amplitude, half, conductivity, heat_per_volume, coefficien
     The middle is shut off. A cell passes heat to its neighbours, in proportion to the
     conductivity. The face loses `coefficient` times how much warmer it is than the flow, which
     is at 0. The mean over the cells is read after the time.
+
+    The last cell's middle is half a cell from the face, so the heat has that much of the slab to
+    cross before it meets the flow: the two resistances, 1 / h and half a cell over k, are in
+    series. Without the second, the face would be taken at the middle of the cell, and the slab
+    would cool too fast, by 1.5% at Biot 0.1 and 2 time constants.
+    `six_cells_are_as_good_as_twelve_at_the_edge` holds the cells to a finer cut.
     """
-    cells = 6
+    return _slab_in_cells(amplitude, half, conductivity, heat_per_volume, coefficient, time, 6)
+
+
+def _slab_in_cells(amplitude, half, conductivity, heat_per_volume, coefficient, time, cells):
+    """`_a_slab_in_a_flow` with any number of cells."""
     width = half / cells
     pass_on = conductivity / (heat_per_volume * width**2)
-    lose = coefficient / (heat_per_volume * width)
+    through = 1 / (1 / coefficient + width / (2 * conductivity))
+    lose = through / (heat_per_volume * width)
 
     def rule(state):
         """How fast each cell cools: by what its neighbours have more than it, and
@@ -354,7 +365,9 @@ def _thin_enough(amplitude, half, conductivity, heat_per_volume, coefficient, ti
             quantity("60 s"),
         ),
     ],
-    within=exact("0.05"),
+    # The limit is the estimate below at the edge of the range: a third of the Biot number, 1/30,
+    # times 2 time constants, which is 1/15. It does not come from the gaps that were seen.
+    within=exact("1/15"),
 )
 def lumped_cooling(amplitude, half, conductivity, heat_per_volume, coefficient, time):
     """A body in a flow, if it is thin or conducts well, fades at the pace h / (rho c L), as
@@ -362,11 +375,38 @@ def lumped_cooling(amplitude, half, conductivity, heat_per_volume, coefficient, 
 
     Approximate: the middle stays a little warmer than the face, which slows the true cooling.
     The slowest wave of the slab fades at a rate that is lower than this one by about a third of
-    the Biot number, so the exponent is off by a thirtieth at the edge of the range, and the
-    mean excess is off by that share of the exponent (the gap was 7.2% at three time constants,
-    so the range stops at two).
+    the Biot number Bi (it is Bi (1 - Bi / 3) for small Bi: the root of x tan(x) = Bi). So the
+    exponent t / tau is off by Bi / 3 of itself, and the mean excess by a share Bi t / (3 tau) of
+    itself, which is 1/15 at the edge of the range, Bi = 1/10 and t = 2 tau. The limit is that
+    estimate, and a gap above it would show the estimate wrong. The range ends there because the
+    same estimate gives 1/10 at 3 time constants, and the formula is not claimed beyond what the
+    estimate bounds; the cells show 9.4% there, so the estimate holds.
     """
     return amplitude * exp(-coefficient * time / (heat_per_volume * half))
+
+
+@theorem
+def six_cells_are_as_good_as_twelve_at_the_edge():
+    """At Biot 0.1 and 2 time constants, 6 cells and 12 cells differ by far less than the margin.
+
+    The limit of `lumped_cooling` is 1/15, and the gap against 6 cells is 6.35%, so the margin
+    is 0.3%. A cut that moved by more than that between 6 and 12 cells would say that the cells,
+    and not the formula, were being judged. They differ by 0.07%, and the gap falls a little
+    with the finer cut, from 6.35% to 6.29%, as a cut converging to the slab does.
+    """
+    amplitude, half = quantity("10 K"), quantity("5 mm")
+    h, c = quantity("400 W m^-2 K^-1"), quantity("2.4e6 J m^-3 K^-1")
+    conductivity = 10 * h * half
+    time = 2 * c * half / h
+    six = _slab_in_cells(amplitude, half, conductivity, c, h, time, 6)
+    twelve = _slab_in_cells(amplitude, half, conductivity, c, h, time, 12)
+    lump = lumped_cooling(amplitude, half, conductivity, c, h, time)
+    margin = exact("1/15") - abs(lump - six) / six
+    return (
+        _thin_enough(amplitude, half, conductivity, c, h, time)
+        and abs(six - twelve) / six < margin
+        and abs(lump - twelve) / twelve < abs(lump - six) / six
+    )
 
 
 @theorem
