@@ -32,7 +32,7 @@ def changed(gene, place, base):
 
 
 def transition(before, after):
-    """Whether a change keeps the size of the base: purine to purine, or pyrimidine to pyrimidine."""
+    """Whether a change keeps the kind of base: purine to purine, or pyrimidine to pyrimidine."""
     pair = {before, after}
     return pair <= _PURINES or pair <= _PYRIMIDINES
 
