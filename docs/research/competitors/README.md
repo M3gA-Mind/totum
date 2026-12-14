@@ -94,7 +94,7 @@ list of what was known.
 | A judge that knows where a formula stops holding | Mostly. 178 laws in the library; many state their range, and a law outside its range raises an error. |
 | Formulas held against what they replace | Some. 14 formulas are compared with a simulation. Their cases are picked by the author. |
 | Things that move, under rules that we may change | Yes, with `world()` and `@rule`. It is slow: about a second for a thousand steps of three bodies. |
-| A way to propose candidates | No. A program writes its own guesses, as [a small example](../../../examples/searching_graphs.chem.py) does. |
+| A way to propose candidates | No. A program writes its own guesses, as [a small example](../../../examples/searching_graphs.totum.py) does. |
 | A record of candidates, with those that failed | Yes, with `@question` and `record`, [since this study](../../specs/records.md). |
 | A catalogue of what is known | No. The map of the world lists what the library covers, and not what science knows. |
 | Data from outside | Very little, and only as numbers in programs, each with its source. |
@@ -109,7 +109,7 @@ and broken ranges inside stated physics.* We did not find a program that offers 
 - **Chemistry needs a laboratory.** Every confirmed case in chemistry here was made by people.
 - **We could be exact about the wrong part.** In chemistry the errors sit in energies, barriers, and
   missing molecules. An exact answer built on average bond energies can still be wrong, and
-  [`strange_mixtures`](../../../examples/strange_mixtures.chem.py) proves three such cases about itself.
+  [`strange_mixtures`](../../../examples/strange_mixtures.totum.py) proves three such cases about itself.
 - **A skeptic needs only 50 lines.** Python has exact fractions, and a team can write its own judge.
 
 The reply is narrow. A consequence of known laws can be new, as the orbits show. A judge that people
@@ -125,7 +125,7 @@ In order. These are proposals, and [directions](directions.md) gives the details
    sources on this date*; then *survived an attempt to break it*; then *confirmed by someone else*.
 3. **A stricter `@reduction`** for formulas that a search proposes: a range is required, fresh cases are
    drawn after the formula is fixed, and a formula without an answer fails.
-4. **Candidates as data.** A `.chem.py` program runs as Python, so a searched candidate must be a small
+4. **Candidates as data.** A `.totum.py` program runs as Python, so a searched candidate must be a small
    expression and never code.
 5. **One quick search with proofs at its end:** conjectures about molecules as graphs.
 6. **The real bet:** invented forces, and motions unlike any known.

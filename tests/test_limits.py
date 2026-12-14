@@ -160,7 +160,7 @@ NEEDS = "throughout=[v >= 0, a <= 0]"
 
 
 def run(body: str) -> Result:
-    return check(dedent(HEAD) + dedent(body), "limits.chem.py")
+    return check(dedent(HEAD) + dedent(body), "limits.totum.py")
 
 
 def join(arguments: str, around: str = "") -> Result:

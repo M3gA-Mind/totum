@@ -43,7 +43,7 @@ from totum.witness import Book
 
 def written(body: str) -> dict[str, Any]:
     """The proofs of a program, as another program would read them from a file."""
-    result = check("from totum import *\n" + body, "waves.chem.py")
+    result = check("from totum import *\n" + body, "waves.totum.py")
     assert result.ok, result.problems
     book = Book()
     for one in result.theorems:
@@ -281,7 +281,7 @@ def impossible_circle():
         return show(s > 1)
 """
     for body in (impossible_sine, impossible_circle):
-        result = check(base + body, "waves.chem.py")
+        result = check(base + body, "waves.totum.py")
         assert not result.ok
         assert "no case was found" in result.problems[0].message
     # An angle that does meet them is still a case.
@@ -291,7 +291,7 @@ def possible():
     with given(s > 0):
         return show(s != 0)
 """
-    assert check(base + possible, "waves.chem.py").ok
+    assert check(base + possible, "waves.totum.py").ok
 
 
 def test_a_false_wave_claim_is_refuted_by_an_angle() -> None:
@@ -378,7 +378,7 @@ def test_a_wave_atom_cannot_stand_for_another_formula() -> None:
         "@theorem\n"
         "def a_false_bound():\n"
         "    return show(y <= 1, using=[a_sine_is_at_most_one.where([(s, y)])])\n",
-        "waves.chem.py",
+        "waves.totum.py",
     )
     assert not result.ok
     assert "cannot put a formula in for sin(u)" in result.problems[0].message
@@ -397,7 +397,7 @@ def test_an_angle_of_a_used_wave_cannot_be_replaced() -> None:
         "@theorem\n"
         "def another_angle():\n"
         "    return show(sin(v) <= 1, using=[a_sine_is_at_most_one.where([(u, v)])])\n",
-        "waves.chem.py",
+        "waves.totum.py",
     )
     assert not result.ok
     assert "angle of a wave" in result.problems[0].message
@@ -470,7 +470,7 @@ def test_an_integer_example_has_to_be_a_whole_number() -> None:
         "@theorem\n"
         "def a_case():\n"
         "    return lasts([], always=[k > -100], example=[k == Fraction(1, 2)])\n",
-        "waves.chem.py",
+        "waves.totum.py",
     )
     assert not result.ok
     assert "not a whole number" in result.problems[0].message
@@ -521,7 +521,7 @@ def test_no_fixed_atom_can_be_placed_by_a_formula(fixed: str) -> None:
         "@theorem\n"
         "def a_false_bound():\n"
         f"    return show(y <= 1, using=[a_sine_is_at_most_one.where([({fixed}, y)])])\n",
-        "waves.chem.py",
+        "waves.totum.py",
     )
     assert not result.ok
     assert "cannot put a formula in for" in result.problems[0].message
@@ -652,7 +652,7 @@ def test_the_prover_refuses_a_joined_wave_angle_placement() -> None:
         "    return joined([source.where([(u, v)])], [(u, -c), (v, 1)],\n"
         "                  start=[s >= 0], throughout=[c >= 0], always=[s >= 0],\n"
         "                  example=[u == 0, v == 0])\n",
-        "waves.chem.py",
+        "waves.totum.py",
     )
     assert not result.ok
     assert "angle of a wave" in result.problems[0].message
@@ -684,7 +684,7 @@ def test_a_claim_about_a_whole_turn_alone_has_a_case() -> None:
         "def a_whole_turn():\n"
         "    with given(whole_turn(k) > 0):\n"
         "        return show(whole_turn(k) > 0)\n",
-        "waves.chem.py",
+        "waves.totum.py",
     )
     assert result.ok, result.problems
     data = written(
@@ -718,7 +718,7 @@ def test_a_joined_theorem_refuses_to_replace_a_wave_angle() -> None:
         "    return joined([source.where([(u, v)])], [(v, 1)],\n"
         "                  start=[sv >= 0], throughout=[cv >= 0], always=[sv >= 0],\n"
         "                  example=[v == 0])\n",
-        "waves.chem.py",
+        "waves.totum.py",
     )
     assert not result.ok
     assert "angle of a wave" in result.problems[0].message
@@ -734,7 +734,7 @@ def test_a_repeat_refuses_to_replace_a_wave_angle() -> None:
         "@theorem\n"
         "def circle_kept():\n"
         "    return repeats([(u, u + 2 * p)], start=[(u, 0)], keeps=[s >= 0, c >= 0])\n",
-        "waves.chem.py",
+        "waves.totum.py",
     )
     assert not result.ok
     assert "angle of a wave" in result.problems[0].message
@@ -753,7 +753,7 @@ def test_an_event_refuses_to_replace_a_wave_angle() -> None:
         "    with given(s >= 0, c >= 0):\n"
         "        return lasts([(u, 0)], [], never_falls=[s >= 0, c >= 0], events=[turn],\n"
         "                     example=[u == 0])\n",
-        "waves.chem.py",
+        "waves.totum.py",
     )
     assert not result.ok
     assert "angle of a wave" in result.problems[0].message
@@ -769,7 +769,7 @@ def test_a_repeat_refuses_to_place_a_wave_angle_at_the_start() -> None:
         "@theorem\n"
         "def fixed_wave():\n"
         "    return repeats([(u, u)], start=[(u, 0)], keeps=[s >= 0, c >= 0])\n",
-        "waves.chem.py",
+        "waves.totum.py",
     )
     assert not result.ok
     assert "`start` cannot put a formula in for u" in result.problems[0].message
@@ -796,7 +796,7 @@ def test_a_joined_theorem_refuses_a_wave_that_is_only_in_its_rates() -> None:
         "def uses():\n"
         "    return joined([source.where([(u, v)])], [(x, sv), (v, 1)],\n"
         "                  always=[x - x >= 0], example=[v == 0, x == 0])\n",
-        "waves.chem.py",
+        "waves.totum.py",
     )
     assert not result.ok
     assert "angle of a wave" in result.problems[0].message
@@ -811,7 +811,7 @@ def test_a_joined_through_another_joined_refuses_a_rate_only_wave_angle() -> Non
         "    return joined([source.where([(u, u)])], [(x, s), (u, 1)],\n"
         "                  always=[x - x >= 0], example=[u == 0, x == 0])\n"
     )
-    identity = check("from totum import *\n" + source + inner, "waves.chem.py")
+    identity = check("from totum import *\n" + source + inner, "waves.totum.py")
     assert identity.ok, identity.problems
     data = written(source + inner)
     assert not certificates.check(data).problems
@@ -822,7 +822,7 @@ def test_a_joined_through_another_joined_refuses_a_rate_only_wave_angle() -> Non
         "    return joined([inner.where([(u, v)])], [(x, sv), (v, 1)],\n"
         "                  always=[x - x >= 0], example=[v == 0, x == 0])\n"
     )
-    result = check("from totum import *\n" + source + inner + outer, "waves.chem.py")
+    result = check("from totum import *\n" + source + inner + outer, "waves.totum.py")
     assert not result.ok
     assert "angle of a wave" in result.problems[0].message
 
@@ -894,15 +894,15 @@ def test_a_joined_theorem_refuses_a_wave_only_in_a_link_proof(
 ) -> None:
     """The wave is in the proof that an earlier theorem fits, not in what it says."""
     base, middle, outer = _link_field_program(source, placed)
-    fitted = check(base + middle, "waves.chem.py")
+    fitted = check(base + middle, "waves.totum.py")
     assert fitted.ok, (field, fitted.problems)
     assert not certificates.check(written(base + middle)).problems
 
-    identity = check(base + middle + outer.format(other="u"), "waves.chem.py")
+    identity = check(base + middle + outer.format(other="u"), "waves.totum.py")
     assert identity.ok, (field, identity.problems)
     assert not certificates.check(written(base + middle + outer.format(other="u"))).problems
 
-    result = check(base + middle + outer.format(other="v"), "waves.chem.py")
+    result = check(base + middle + outer.format(other="v"), "waves.totum.py")
     assert not result.ok
     assert "angle of a wave" in result.problems[0].message
 
@@ -1066,7 +1066,7 @@ def outside():
         s = sin(1 / u)
     return show(s**2 <= 1)
 """,
-        "waves.chem.py",
+        "waves.totum.py",
     )
     assert not result.ok
     assert "divides by what could be zero" in result.problems[0].message
@@ -1171,7 +1171,7 @@ u, x = unknown("u"), unknown("x")
 )
 def test_the_prover_refuses_what_the_checker_would_refuse_to_place(body: str, message: str) -> None:
     result = check(
-        f"from totum import *\n{_MOTION_WITH_A_WAVE}\n@theorem\ndef it():{body}", "waves.chem.py"
+        f"from totum import *\n{_MOTION_WITH_A_WAVE}\n@theorem\ndef it():{body}", "waves.totum.py"
     )
     assert not result.ok
     assert message in result.problems[0].message

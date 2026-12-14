@@ -33,9 +33,9 @@ programs: `use` refuses one. Each layer's README lists the layers it uses.
 
 ## How `use` finds a program
 
-`use("name")` looks for `name.chem.py`. It looks first in the folder of the program that
+`use("name")` looks for `name.totum.py`. It looks first in the folder of the program that
 calls it, and then anywhere under `src/lib/`. So the name is the file name without
-`.chem.py`, and you never write the folder: `use("gases")` finds `bulk/gases.chem.py`.
+`.totum.py`, and you never write the folder: `use("gases")` finds `bulk/gases.totum.py`.
 
 Because the folder is not part of the name, every file name in the library is unique.
 `use` checks the program it finds, and fails with a list of its problems if there are any.

@@ -11,7 +11,7 @@ It comes with a library of over 160 programs that describe nature, from quarks t
 the universe. Your own programs can build on any of them.
 
 Totum is written inside Python, so if you can read a little Python you can read it. Programs are
-files whose names end in `.chem.py`.
+files whose names end in `.totum.py`.
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
@@ -21,7 +21,7 @@ files whose names end in `.chem.py`.
 
 ## A first program
 
-This one burns methane, the main part of natural gas. Save it as `burn.chem.py`:
+This one burns methane, the main part of natural gas. Save it as `burn.totum.py`:
 
 ```python
 from totum import *
@@ -59,12 +59,12 @@ def burn_methane():
 Then check it. With [uv](https://docs.astral.sh/uv/) there is nothing to install first:
 
 ```sh
-uvx totum burn.chem.py
+uvx totum burn.totum.py
 ```
 
 ```text
 CH4 + 2 O2 -> CO2 + 2 H2O
-burn.chem.py: ok (1 assertions, 1 theorems)
+burn.totum.py: ok (1 assertions, 1 theorems)
 ```
 
 Now forget the two numbers in the reaction, and write
@@ -72,7 +72,7 @@ Now forget the two numbers in the reaction, and write
 tells you which ones do not add up:
 
 ```text
-burn.chem.py:11: error: not balanced: CH4 + O2 -> CO2 + H2O
+burn.totum.py:11: error: not balanced: CH4 + O2 -> CO2 + H2O
   H: 4 on the left, 2 on the right
   O: 2 on the left, 3 on the right
 ```
@@ -87,11 +87,13 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.11 or later environment
 ```
 
-It has no other dependencies. Totum used to be called Chemlean; for an older program, write
-`from totum import *` in place of `from chemlean import *`. Give it a file or a folder:
+It has no other dependencies. Totum used to be called Chemlean. For an older program, rename
+`x.chem.py` to `x.totum.py` and write `from totum import *` in its first line.
+
+Give it a file or a folder:
 
 ```sh
-totum burn.chem.py
+totum burn.totum.py
 totum my_programs
 ```
 
@@ -264,7 +266,7 @@ assert start.after(quantity("17.9 ns")).electron.velocity[0] < quantity("-0.999e
 ```
 
 Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
-[one example](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.chem.py),
+[one example](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py),
 sand sinks through whirling water. The flow around each grain is too fine to follow, so a formula
 for its drag stands in for it, and the program checks that this makes no difference.
 
@@ -308,14 +310,14 @@ assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 
 In benzene the electrons can be arranged in 24 million billion ways, so listing them is hopeless.
 But most are several separate events at once, and `coupled_clusters` only needs to know each event.
-[`examples/benzene.chem.py`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.chem.py)
+[`examples/benzene.totum.py`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py)
 finds how much stronger benzene is than its bonds.
-[`examples/carbon_monoxide_and_steam.chem.py`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.chem.py)
+[`examples/carbon_monoxide_and_steam.totum.py`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py)
 works out a heat of reaction where bond energies fail. Five such heats were 4 to 14 kJ/mol off.
 
 Most computed chemistry uses only the density of the electrons (density functional theory). Nobody
 knows the exact rule for its energy, but good guesses cost little and get bonds nearly right.
-[`examples/bond_strengths.chem.py`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.chem.py)
+[`examples/bond_strengths.totum.py`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py)
 compares three of them. Nitrogen comes out at 994 kJ/mol, where 958 is measured. Oxygen is a fifth too
 strong, and for bonds that are pulled apart the library refuses to use them.
 
@@ -333,7 +335,7 @@ assert exact("6.4990") < low < high < exact("6.4992")
 This leaves out terms that are 10% at 14 Bohr radii (0.74 nm) and less beyond. From some hundred Bohr
 radii on the pull falls faster, as it takes time to arrive. For real molecules it is added to density
 functional theory: with the functional PBE, two methanes 0.37 nm apart hold together only with it, if 1.8
-times too strongly ([example](https://github.com/tinyhumansai/totum/blob/main/examples/why_methane_condenses.chem.py)).
+times too strongly ([example](https://github.com/tinyhumansai/totum/blob/main/examples/why_methane_condenses.totum.py)).
 
 Molecules also find their own shape. Put the nuclei of ammonia down unevenly, and their electrons
 push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons,
@@ -416,9 +418,9 @@ for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
 With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5
 to 2.1 suns. The heaviest pulsar weighed by radio timing has 2.08(7), and one weighed by the light
 of its partner has 2.35(17), which would ask for stiffer matter. The
-[planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.chem.py)
+[planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py)
 turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
-[Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.chem.py)
+[Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py)
 leave the young universe with the helium that is seen, and with three times too much lithium.
 [Experiments](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/README.md)
 draw a black hole, find a planet of another star, and see in the galaxies of 1929 that space grows.
@@ -462,7 +464,7 @@ repeats experiments that changed physics and chemistry, such as the eclipse that
 famous, the first chain reaction, and the first teleportation. Each compares the library with a
 published measurement or a step-by-step simulation, and says where they disagree.
 
-In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.chem.py),
+In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.totum.py),
 electrons are fired one at a time at a wall with two slits. This is the heart of it:
 
 ```python
@@ -540,7 +542,7 @@ git clone https://github.com/tinyhumansai/totum
 cd totum
 uv sync
 uv run totum examples                      # every program in a folder
-uv run totum examples/combustion.chem.py   # one program
+uv run totum examples/combustion.totum.py   # one program
 ```
 
 The [language reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md)

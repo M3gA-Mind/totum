@@ -38,7 +38,7 @@ def k7_i14():
 
 
 def _written(body: str) -> dict[str, Any]:
-    result = check("from totum import *\n" + body, "parts.chem.py")
+    result = check("from totum import *\n" + body, "parts.totum.py")
     assert result.ok, result.problems
     book = Book()
     for theorem in result.theorems:
@@ -107,7 +107,7 @@ ends = dict(at_start=[(e, ea)], at_end=[(e, eb)])
 
 def _proves(body: str, setup: str = PARTS) -> bool:
     """Whether a program checks: `body` is the rest of the program, which has theorems."""
-    return bool(check("from totum import *\n" + setup + body, "parts.chem.py").ok)
+    return bool(check("from totum import *\n" + setup + body, "parts.totum.py").ok)
 
 
 def _theorem(claim: str, *given_: str, name: str = "it") -> str:

@@ -1,6 +1,6 @@
 """A second, small checker for proofs about every case, which trusts nothing of the prover.
 
-`totum --proofs proofs.json program.chem.py` writes down each proof that the prover found, and
+`totum --proofs proofs.json program.totum.py` writes down each proof that the prover found, and
 this reads it and checks each step. It imports nothing else of Totum, and it searches for
 nothing. It can run by itself:
 

@@ -145,7 +145,7 @@ def it_never_comes_back():
 
 def escapes(start: str, factors: int = 4) -> Result:
     body = dedent(PROGRAM).replace("{start}", start).replace("{factors}", str(factors))
-    return check(body, "why.chem.py")
+    return check(body, "why.totum.py")
 
 
 def test_finds_why_something_thrown_fast_enough_never_comes_back() -> None:
@@ -178,7 +178,7 @@ def test_a_reason_can_be_the_bound_on_an_energy() -> None:
                 why = reasons(SPRING, always=[x**2 < a**2], start=[(x, x0), (v, v0)])
                 return lasts(SPRING, always=[x**2 < a**2], never_falls=why)
         """),
-        "spring.chem.py",
+        "spring.totum.py",
     )
     assert result.ok, result.problems
 
@@ -216,7 +216,7 @@ def test_keeps_a_reason_that_another_one_needs() -> None:
                 why = reasons(MOTION, always=[y > 0], start=START)
                 return lasts(MOTION, always=[y > 0], never_falls=why)
         """),
-        "both.chem.py",
+        "both.totum.py",
     )
     assert result.ok, result.problems
 

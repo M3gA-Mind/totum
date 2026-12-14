@@ -1,4 +1,4 @@
-"""Checking a `*.chem.py` program by running it.
+"""Checking a `*.totum.py` program by running it.
 
 A program is ordinary Python and is executed with full privileges, so only check
 programs you trust.
@@ -22,8 +22,11 @@ from totum.questions import Question
 from totum.records import Record, opened
 from totum.reductions import Reduction
 
-SUFFIX = ".chem.py"
+SUFFIX = ".totum.py"
 """What the name of every program ends with."""
+
+OLD_SUFFIX = ".chem.py"
+"""What programs ended with before Totum was named, which are refused with the new name to use."""
 
 
 @dataclass(frozen=True)
@@ -76,6 +79,10 @@ class Result:
 
 def check_file(path: Path) -> Result:
     """Check the program in a file."""
+    if path.name.endswith(OLD_SUFFIX):
+        new = path.name.removesuffix(OLD_SUFFIX) + SUFFIX
+        message = f"programs end in '{SUFFIX}' now: rename '{path.name}' to '{new}'"
+        return Result(problems=[Problem(1, message)])
     if not path.name.endswith(SUFFIX):
         return Result(problems=[Problem(1, f"the name of a program must end in '{SUFFIX}'")])
     try:
@@ -85,7 +92,7 @@ def check_file(path: Path) -> Result:
     return check(source, str(path))
 
 
-def check(source: str, filename: str = "<chem>") -> Result:
+def check(source: str, filename: str = "<totum>") -> Result:
     """Check a program. Every false theorem or assertion is reported; other errors stop it."""
     result = Result()
     try:

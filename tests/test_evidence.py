@@ -94,7 +94,7 @@ def test_nothing_forgets_that_a_number_was_measured(work: Callable[[Quantity], Q
 def test_the_command_counts_and_lists_the_evidence(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    program = tmp_path / "pull.chem.py"
+    program = tmp_path / "pull.totum.py"
     program.write_text(
         HEADER
         + "assert 1 + 1 == 2\n\n@theorem\ndef gravity_is_itself():\n    return agrees(G, G)\n"
@@ -140,39 +140,39 @@ def test_a_program_can_say_how_much_uncertainty_it_accepts() -> None:
 
 REPOSITORY = Path(__file__).parent.parent
 REST_ON_MEASURED_TABLES = {
-    "src/lib/chemistry/molecules.chem.py": [
+    "src/lib/chemistry/molecules.totum.py": [
         "listed_bonds_add_up_to_measured_molecules",
         "fluorines_share_a_carbon_more_tightly",
         "silicon_and_hydrogen_are_refused",
     ],
-    "examples/strange_mixtures.chem.py": ["wrong_about_the_cube", "wrong_about_vinegar"],
-    "examples/experiments/glow_of_the_universe.chem.py": [
+    "examples/strange_mixtures.totum.py": ["wrong_about_the_cube", "wrong_about_vinegar"],
+    "examples/experiments/glow_of_the_universe.totum.py": [
         "the_sky_has_the_colours_of_a_black_body",
         "nothing_thinned_the_light_out",
         "others_found_the_same_temperature",
     ],
-    "src/lib/nuclei/nuclear_matter.chem.py": [
+    "src/lib/nuclei/nuclear_matter.totum.py": [
         "neutrons_alone_never_hold_together",
         "one_in_twenty_is_a_proton",
     ],
-    "src/lib/astronomy/neutron_stars.chem.py": [
+    "src/lib/astronomy/neutron_stars.totum.py": [
         "the_force_more_than_doubles_what_neutrons_can_hold",
         "a_heavy_pulsar_rules_out_the_softest_matter",
         "a_heavier_pulsar_asks_for_still_stiffer_matter",
         "a_pulsar_nearby_has_the_size_that_nuclei_foretell",
     ],
-    "src/lib/astronomy/distances.chem.py": [
+    "src/lib/astronomy/distances.totum.py": [
         "stars_that_pulse_more_slowly_are_brighter",
         "pulsing_stars_and_eclipses_agree_on_the_next_galaxy",
         "the_universe_grows_faster_and_faster",
     ],
-    "examples/experiments/galaxies_that_flee.chem.py": [
+    "examples/experiments/galaxies_that_flee.totum.py": [
         "far_galaxies_flee_faster",
         "the_slope_is_the_one_that_hubble_found",
         "it_was_more_than_six_times_too_steep",
         "the_universe_came_out_younger_than_the_earth",
     ],
-    "examples/experiments/first_exoplanet.chem.py": [
+    "examples/experiments/first_exoplanet.totum.py": [
         "one_period_stands_out",
         "chance_does_not_make_such_a_wave",
         "the_planet_is_a_giant_next_to_its_star",
@@ -195,7 +195,7 @@ def test_claims_compared_with_published_tables_say_they_rest_on_measurements(
 def test_the_summary_counts_the_claims_that_rest_on_the_trig_circle(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    program = tmp_path / "circle.chem.py"
+    program = tmp_path / "circle.totum.py"
     program.write_text(
         "from totum import *\n\n@theorem\ndef the_circle():\n    u = angle('u')\n"
         "    return show(sin(u)**2 + cos(u)**2 == 1)\n"
