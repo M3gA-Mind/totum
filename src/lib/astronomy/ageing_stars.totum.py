@@ -183,7 +183,8 @@ def _layer(state, inside, hydrogen):
     power = state[3]
 
     # The shares of the pressure that light and gas give.
-    light = _SHINE * heat**4 / push
+    fourth = heat**4
+    light = _SHINE * fourth / push
     gas = 1 - light
 
     # The mean mass of a particle in daltons, and the density by the gas law.
@@ -209,7 +210,7 @@ def _layer(state, inside, hydrogen):
 
     # How steeply the heat must fall for light to carry all the power, and how steeply it can fall
     # before the gas boils, with light holding up its share (Kippenhahn and Weigert, 1990).
-    wanted = _STUCK * exp(stops * _TEN) * power * push / (inside * heat**4)
+    wanted = _STUCK * exp(stops * _TEN) * power * push / (inside * fourth)
 
     # The steepest fall before gas boils: 2/5 for gas alone, and less where
     # light holds up a share.
@@ -451,15 +452,26 @@ class _Star:
     def layers(self):
         """What each layer is like, from its four numbers.
 
-        They are worked out once, as a star cannot change, and then kept with it.
+        They are worked out once, as a star cannot change, and then kept with it. A layer that is
+        the same as one of the star it was made from, with `after`, is taken from that star.
         """
         found = self.__dict__.get("_layers")
         if found is None:
+            before = self.__dict__.get("_before")
+            known = None if before is None else before.__dict__.get("_layers")
             found = tuple(
-                _layer(*x) for x in zip(self.states, self.inside, self.hydrogen, strict=True)
+                known[i] if known is not None and _same_layer(before, self, i) else _layer(*x)
+                for i, x in enumerate(zip(self.states, self.inside, self.hydrogen, strict=True))
             )
+            # Once its layers are known, the star it was made from is no longer needed.
             object.__setattr__(self, "_layers", found)
+            object.__setattr__(self, "_before", None)
         return found
+
+    def after(self, before):
+        """This star, which was made from `before`, and may take layers from it."""
+        object.__setattr__(self, "_before", before)
+        return self
 
     def in_the_tables(self):
         """This star, if the opacity of all of its gas is known."""
@@ -498,6 +510,17 @@ class _Star:
             if size < exact("1e-5"):
                 return self
         raise _Unsettled("no star was found whose layers all hold each other up")
+
+
+def _same_layer(one, other, i):
+    """Whether layer i of two stars has the very same numbers, mass inside it, and gas."""
+    a, b = one.hydrogen[i], other.hydrogen[i]
+    return (
+        all(x is y for x, y in zip(one.states[i], other.states[i], strict=True))
+        and one.inside[i] is other.inside[i]
+        and getattr(a, "measured", False) == getattr(b, "measured", False)
+        and a == b
+    )
 
 
 def _masses(count):
@@ -773,16 +796,16 @@ def _burned(star, before, core, part):
         ]
         return _stirred(left, core)
 
-    def at_the_end(layers, core, states):
-        """The star at the end of the step, with these layers and states."""
+    def at_the_end(layers, core, guess):
+        """The star at the end of the step, with the states of `guess`, and gas from these layers."""
         gas, age = half(first, layers, core), middle(star.age + part)
-        return _Star(star.suns, star.boiling, star.inside, gas, states, age)
+        return _Star(star.suns, star.boiling, star.inside, gas, guess.states, age).after(guess)
 
     # The first half burns as the star is now.
     first = half(star.gas, before, core)
 
     # Then the end is guessed, and worked out again until its hydrogen stays.
-    now = at_the_end(before, core, star.states)
+    now = at_the_end(before, core, star)
     for _ in range(12):
         if not all(x > exact("0.02") for x in now.hydrogen):
             return None
@@ -791,7 +814,7 @@ def _burned(star, before, core, part):
         except _Unsettled:
             return None
         layers = now.layers()
-        again = at_the_end(layers, _core(now, layers), now.states)
+        again = at_the_end(layers, _core(now, layers), now)
 
         # It stays once no layer's hydrogen moves by more than 1e-5.
         gaps = (abs(x - y) for x, y in zip(now.hydrogen, again.hydrogen, strict=True))
