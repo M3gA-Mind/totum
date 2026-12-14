@@ -1,0 +1,94 @@
+"""What the programs on genes and proteins refuse, and cases beyond those they try themselves."""
+
+import pytest
+
+from chemlean import ChemError, dna, protein, quantity, rna, use
+
+code = use("genetic_code")
+amino_acids = use("amino_acids")
+nucleic_acids = use("nucleic_acids")
+melting = use("dna_melting")
+mutations = use("mutations")
+
+
+def test_a_gene_must_be_whole_codons() -> None:
+    with pytest.raises(ChemError, match="a gene of 4 bases is not a whole number of codons"):
+        code.translate(dna("ATGC"), code.standard)
+
+
+def test_a_stop_before_the_end_is_refused() -> None:
+    with pytest.raises(ChemError, match="codon 2 of 3 is a stop; translate the gene up to it"):
+        code.translate(dna("ATGTAAGGG"), code.standard)
+
+
+def test_a_protein_is_not_read_by_the_code() -> None:
+    with pytest.raises(ChemError, match="only DNA or RNA is read by the genetic code"):
+        code.codons(protein("MAL"))
+
+
+def test_mitochondria_read_tga_as_tryptophan_and_start_at_ata() -> None:
+    gene = dna("ATATGAAGA")
+    assert code.translate(gene, code.vertebrate_mitochondrial) == protein("MW*")
+    assert code.encodes(gene, protein("MW*"), code.vertebrate_mitochondrial)
+    assert not code.encodes.applies(gene, protein("MW*"), code.standard)
+
+
+def test_rna_codons_are_read_as_their_dna() -> None:
+    assert code.amino_acid(rna("UGG"), code.standard) == "W"
+
+
+def test_a_protein_with_its_stop_has_no_formula() -> None:
+    with pytest.raises(ChemError, match="a stop is not an amino acid"):
+        amino_acids.formula_of(protein("MA*"))
+    with pytest.raises(ChemError, match="only a protein is made of amino acids"):
+        amino_acids.formula_of(dna("ATG"))
+
+
+def test_three_letter_names() -> None:
+    assert amino_acids.three_letters("E") == "Glu"
+    assert amino_acids.three_letters("*") == "Ter"
+
+
+def test_only_dna_is_made_of_these_nucleotides() -> None:
+    with pytest.raises(ChemError, match="only DNA is made of these nucleotides"):
+        nucleic_acids.formula_of(rna("AUG"))
+
+
+def test_chargaff_need_not_hold_for_one_strand() -> None:
+    strand = dna("AAAA")
+    assert nucleic_acids.chargaff(strand)
+    assert str(strand).count("A") != str(strand).count("T")
+
+
+@pytest.mark.parametrize(
+    ("place", "base", "message"),
+    [
+        (0, "T", "place 0 is not one of the bases 1 to 444"),
+        (445, "T", "place 445 is not one of the bases 1 to 444"),
+        (True, "T", "place True is not one of the bases"),
+        (20, "U", "a base of DNA is A, C, G, or T, not 'U'"),
+        (20, "AT", "a base of DNA is A, C, G, or T, not 'AT'"),
+        (20, "A", "base 20 is already A, so nothing changes"),
+    ],
+)
+def test_refuses_a_change_that_is_not_one_base(place: object, base: str, message: str) -> None:
+    with pytest.raises(ChemError, match=message):
+        mutations.changed(code.haemoglobin_beta_gene, place, base)
+
+
+def test_a_change_of_the_last_stop_loses_it() -> None:
+    gene = code.haemoglobin_beta_gene
+    assert mutations.protein_change(gene, 442, "C", code.standard) == ("stop lost", "p.Ter147Gln")
+
+
+def test_a_double_strand_needs_two_pairs() -> None:
+    with pytest.raises(ChemError, match="at least two pairs"):
+        melting.enthalpy_and_entropy(dna("A"))
+
+
+def test_two_different_strands_count_a_quarter_of_the_concentration() -> None:
+    strand = dna("ACGTTGCAAG")
+    assert not melting.pairs_with_itself(strand)
+    total = quantity("0.0001 mol/L")
+    # Strands that pair with themselves gain the symmetry term instead; these do not.
+    assert melting.melting_temperature(strand, total) < melting.melting_temperature(strand, 4 * total)
