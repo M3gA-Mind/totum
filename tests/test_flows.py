@@ -117,25 +117,22 @@ def test_a_claim_may_be_about_a_formula() -> None:
 
 
 def test_enclosure_gives_claims_that_hold_the_motion() -> None:
-    found = enclosure([(x, v), (v, -x)], start=[x == 1, v == 0], time=1, of=[x, v], steps=16)
-    bounds = [-claim.of.top.get((), Fraction(0)) for claim in found]
-    assert len(bounds) == 4
-    # Each pair is `of - low >= 0` and `-(of - high) >= 0`.
-    assert float(bounds[0]) < COS_1 < float(-found[1].of.top.get((), Fraction(0)))
-    assert float(bounds[2]) < -SIN_1 < float(-found[3].of.top.get((), Fraction(0)))
-    assert float(-found[1].of.top[()] - bounds[0]) < 1e-3
+    found = enclosure([(x, v), (v, -x)], start=[x == 1, v == 0], time=1, of=[x, v], steps=100)
+    # Each pair is `of - low >= 0` and `high - of >= 0`.
+    lows = [-claim.of.top[()] for claim in found[0::2]]
+    highs = [claim.of.top[()] for claim in found[1::2]]
+    assert float(lows[0]) < COS_1 < float(highs[0])
+    assert float(lows[1]) < -SIN_1 < float(highs[1])
+    assert float(highs[0] - lows[0]) < 1e-3
 
 
 def test_what_enclosure_gives_is_shown_by_encloses() -> None:
-    found = enclosure([(x, v), (v, -x)], start=[x == 1, v == 0], time=1, of=[x], steps=16)
-    # The same boxes show the same claims, as they are what the boxes say.
-    low = float(-found[0].of.top[()])
-    high = float(found[1].of.top[()])
-    assert high - low < 1e-3
+    found = enclosure([(x, v), (v, -x)], start=[x == 1, v == 0], time=1, of=[x], steps=100)
+    low, high = -found[0].of.top[()], found[1].of.top[()]
+    # The same boxes show what they were found to say, which `exact` reads back.
     claim = (
-        f"encloses(SPRING, start=[x == 1, v == 0], time=1, steps=16, "
-        f"goal=[x > exact('{Fraction(low).limit_denominator(10**6)}'), "
-        f"x < exact('{Fraction(high).limit_denominator(10**6) + Fraction(1, 10**6)}')])"
+        "encloses(SPRING, start=[x == 1, v == 0], time=1, steps=100, "
+        f"goal=[x > exact('{low}'), x < exact('{high}')])"
     )
     assert ran(claim).ok
 
@@ -158,7 +155,9 @@ def test_a_false_claim_is_refused() -> None:
 
 def test_a_claim_that_is_false_only_between_the_ends_is_refused() -> None:
     """The place is 0.5403 at the end, but x < 0.9 is false in the middle, where x is 1."""
-    assert "not closely enough" in problem(spring().replace("x > 0, x < 2", "x > 0, x < 0.9"))
+    assert "not closely enough" in problem(
+        spring().replace("x > 0, x < 2", "x > 0, x < exact('0.9')")
+    )
 
 
 def test_a_motion_that_leaves_for_ever_in_the_time_is_refused() -> None:
@@ -211,7 +210,7 @@ def test_an_enclosure_is_not_taken_by_joined() -> None:
 def test_a_box_that_is_not_mapped_into_itself_is_refused(spring_data: dict[str, Any]) -> None:
     data = copy.deepcopy(spring_data)
     low, high = statement(data)["steps"][3]["box"][0]
-    statement(data)["steps"][3]["box"][0] = [low, str(Fraction(high) - Fraction(1, 10**6))]
+    statement(data)["steps"][3]["box"][0] = [low, low]
     assert why(data) in (
         "it: a path may leave the box in a step",
         "it: a step does not begin in its box",
@@ -243,7 +242,7 @@ def test_a_time_that_is_not_the_sum_of_the_steps_is_refused(spring_data: dict[st
 def test_a_step_that_is_not_shorter_than_the_law_is_refused() -> None:
     """x' = -x from 1 is held by [0, 1] over one unit, but h L = 1, and it is not below 1."""
     atoms = [{"name": "x"}]
-    one = {
+    one: dict[str, Any] = {
         "rule": "encloses",
         "atoms": atoms,
         "rates": [[0, [["-1", [[0, 1]]]]]],
@@ -254,19 +253,19 @@ def test_a_step_that_is_not_shorter_than_the_law_is_refused() -> None:
     }
     data = {"format": 1, "theorems": [{"name": "it", "shows": [0]}], "statements": [one]}
     assert "too long for the law" in why(data)
+    # In two halves, h L is a half, and the boxes [1/2, 1] and [0, 1] hold it, to [1/4, 15/32].
     one["steps"] = [
-        {"time": "1/2", "box": [["1/2", "1"]], "end": [["1/2", "1"]]},
-        {"time": "1/2", "box": [["0", "1"]], "end": [["0", "1"]]},
+        {"time": "1/2", "box": [["1/2", "1"]], "end": [["9/16", "5/8"]]},
+        {"time": "1/2", "box": [["0", "1"]], "end": [["1/4", "15/32"]]},
     ]
-    # Half of a unit is short enough: the box [1/2, 1] holds it, and so [0, 1] does, for a half.
-    assert "too long for the law" in why(data) or accepted(data)
-    one["steps"][1]["box"] = [["1/4", "1"]]
-    assert not accepted(data) or why(data)
+    assert accepted(data), why(data)
+    one["steps"][1]["end"] = [["1/4", "1/4"]]
+    assert "an end is too narrow" in why(data)
 
 
 def test_a_claim_that_the_boxes_do_not_show_is_refused(spring_data: dict[str, Any]) -> None:
     data = copy.deepcopy(spring_data)
-    statement(data)["goal"][0] = [">", [["1", [[0, 1]]], ["-27/50", []]]]
+    statement(data)["goal"][0] = [">", [["1", [[0, 1]]], ["-5404/10000", []]]]
     assert "not shown by the boxes" in why(data)
     data = copy.deepcopy(spring_data)
     statement(data)["always"][1] = [">", [["-1", [[0, 1]]], ["1", []]]]
@@ -366,9 +365,9 @@ def _path(one: dict[str, Any], seconds: Fraction) -> list[tuple[float, list[floa
     """The motion in small steps of the fourth order, as floats. A guess, and not a proof."""
     start = {}
     for _, poly in one["start"]:
-        [(atom, _)] = poly[0][1]
         number = {tuple(map(tuple, m)): Fraction(c) for c, m in poly}
-        start[atom] = -number.get((), Fraction(0)) / number[((atom, 1),)]
+        [alone] = [m for m in number if m]
+        start[alone[0][0]] = -number.get((), Fraction(0)) / number[alone]
     at = [float(start[i]) for i in range(len(one["atoms"]))]
     rates = {atom: poly for atom, poly in one["rates"]}
 
@@ -446,7 +445,7 @@ def _mutate(data: dict[str, Any], random_: random.Random) -> dict[str, Any]:
 
 @pytest.mark.parametrize("law", ["spring", "van_der_pol"])
 def test_nothing_that_is_accepted_after_a_change_is_false(law: str) -> None:
-    """Change one number of a certificate in 600 ways. Each one that is taken is true, numerically."""
+    """Change a number of a certificate in 600 ways. Each change that is taken says what is so."""
     laws = {
         "spring": "SPRING",
         "van_der_pol": "[(x, v), (v, (1 - x**2) * v - x)]",

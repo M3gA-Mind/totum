@@ -173,7 +173,7 @@ class _Motion:
 
 
 def _plain(formula: Unknown) -> bool:
-    """Whether a formula is made of unknowns alone, and not of roots, one over something, or the like."""
+    """Whether a formula is of unknowns alone, and not of a root, one over something, or the like."""
     return all(
         _names[number].square is None
         and _names[number].inverse is None
