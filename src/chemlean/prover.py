@@ -3108,6 +3108,119 @@ def gronwall(
     )
 
 
+def lift_angle(
+    x: object,
+    z: object,
+    rates: object,
+    theta: object,
+    throughout: Sequence[object],
+    always: Sequence[object] = (),
+    never_falls: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+    so: Sequence[object] = (),
+) -> bool:
+    """Show that a point `(x, z)` that never reaches the origin has an angle that moves with it.
+
+    Along the motion `rates`, `theta` is given the rate `(x z' - z x') / (x^2 + z^2)`, with `x'` and
+    `z'` the changes of `x` and `z`. If `theta` matches `(x, z)` exactly at the start, so that
+    `x = e cos(theta)` and `z = e sin(theta)` with `e = sqrt(x^2 + z^2)`, then it matches at every
+    later moment, and `e > 0`. So `theta` is a continuous angle of the point, as the point goes
+    round the origin any number of times. This is the lift of a path in the plane without the origin.
+
+    `throughout` has to show that `x^2 + z^2` is above 0: say `x^2 + z^2 >= c` with `c > 0` given.
+    **It is assumed, and not shown**, as in `lasts`. Nothing is shown about when or whether it holds.
+
+    **Why it is sound.** It is `lasts`, and the second checker takes it as that. It has no rule of
+    its own. With `c = cos(theta)`, `s = sin(theta)`, take
+
+    ```text
+    F = (x c + z s) / e - 1        G = (x s - z c) / e
+    ```
+
+    They are `cos(a - theta) - 1` and `sin(a - theta)`, for `a` the angle of the point. Where
+    `x^2 + z^2` is above 0, the chain rule, `c' = -s theta'`, `s' = c theta'`, `s^2 + c^2 = 1`, and
+    `e^2 = x^2 + z^2` make the change of both exactly 0, as a formula. The checker works that out
+    itself. So `lasts` has `F >= 0`, `-F >= 0`, `G >= 0`, and `-G >= 0` in `never_falls`, and each
+    does not fall. At the start `F = G = 0` is the same as `x = e c` and `z = e s`. Then at every
+    moment `F = G = 0` and `x - e c = c e F + s e G`, `z - e s = s e F - c e G`, which are 0.
+
+    **The start is not found.** The match at the start is what the theorem takes for true, as the
+    first claims of `lasts`: `at first: F >= 0` and the rest. Nothing says that `theta` exists, that is,
+    that every point other than the origin is `e (cos a, sin a)` for some angle `a`. Give an angle that
+    matches, and say so in `joined` with `start=[x == e cos(theta), ...]`.
+
+    `theta` is one unknown of its own: it has no rate in `rates`, and it is not in `x` or `z`. It
+    may be in the rates of other unknowns. `always`, `never_falls`, `using`, `example`, and `so` are
+    as in `lasts`, for what else is needed. They may use `theta` and its rate.
+    """
+    changing = _rates(rates)
+    xs, zs = _formula(x), _formula(z)
+    if xs is None or zs is None:
+        raise ChemError(f"`lift_angle` takes two formulas for the point, not {x!r} and {z!r}")
+    name = _alone(theta) if isinstance(theta, Unknown) else None
+    if (
+        name is None
+        or name.trig is not None
+        or name.pi_symbol
+        or name.whole
+        or name.whole_turn
+        or name.square is not None
+        or name.inverse is not None
+        or name.integral is not None
+        or name.above is not None
+        or not isinstance(theta, Unknown)
+    ):
+        raise ChemError('`theta` is one unknown angle of its own, such as angle("theta")')
+    if name.number in changing:
+        raise ChemError(f"'{theta}' gets its rate here, so it cannot have one in `rates`")
+    if _mentions(xs, {name.number}) or _mentions(zs, {name.number}):
+        raise ChemError(f"'{theta}' is the angle of the point, so it cannot be in the point")
+    if xs.dimension != zs.dimension:
+        raise ChemError(f"the point '({xs}, {zs})' has two units, and no angle")
+    nature = _as_claims(throughout, "throughout")
+    # The nonvanishing has to come from what is true at every moment, as `lasts` takes it, and not
+    # from what is given of an unknown that moves, which may be true only at the start.
+    moving = {*changing, name.number}
+    before = _now.given[:]
+    _now.given[:] = [claim for claim in before if not _mentions(claim.of, moving)]
+    try:
+        _now.given.extend(nature)
+        size = xs * xs + zs * zs
+        if not Claim(size, ">").holds():
+            raise ChemError(
+                f"cannot show that '{size}' is above 0 from `throughout`. Say why the point never "
+                "reaches the origin, as in throughout=[x**2 + z**2 >= c] with c > 0 given"
+            )
+        root = size.square_root()
+        cosine, sine = wave(theta, "cos"), wave(theta, "sin")
+        assert cosine is not None and sine is not None
+        rate = (xs * zs.change(changing) - zs * xs.change(changing)) / size
+        along = (xs * cosine + zs * sine) / root - 1
+        across = (xs * sine - zs * cosine) / root
+        kept = [along >= 0, -along >= 0, across >= 0, -across >= 0]
+        follows = [
+            xs - root * cosine >= 0,
+            root * cosine - xs >= 0,
+            zs - root * sine >= 0,
+            root * sine - zs >= 0,
+            root > 0,
+        ]
+    finally:
+        _now.given[:] = before
+    return _lasts(
+        sys._getframe(1).f_code,
+        [*(list(rates) if isinstance(rates, list | tuple) else [rates]), (theta, rate)],
+        always,
+        [*kept, *never_falls],
+        throughout,
+        using,
+        example,
+        (),
+        [*follows, *so],
+    )
+
+
 @dataclass(frozen=True, eq=False)
 class InProportion:
     """Why `p > 0` lasts: its change is at least `share` times p, and `share` has a value.
