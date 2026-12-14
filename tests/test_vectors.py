@@ -304,6 +304,17 @@ def test_refuses_what_does_not_fit(action: Any) -> None:
         action()
 
 
+def test_a_complex_entry_is_refused_so_no_squared_length_is_negative() -> None:
+    i = turn(Fraction(1, 4))
+    assert i * i == -1  # the scalar fact is true. Only a vector entry must be real.
+    for build in (lambda: vector(i, 0), lambda: vector(1, i), lambda: matrix([i, 0], [0, 1])):
+        with pytest.raises(ChemError):
+            build()
+    body = "i = turn(Fraction(1, 4))\n@theorem\ndef t():\n    return norm_squared(vector(i, 0)) < 0\n"
+    result = check("from fractions import Fraction\nfrom chemlean import *\n" + body, "c.chem.py")
+    assert not result.ok
+
+
 def test_entries_with_different_units_cannot_be_added_by_a_dot_product() -> None:
     metres, seconds = unknown("l", "m"), unknown("t", "s")
     with pytest.raises(ChemError):
