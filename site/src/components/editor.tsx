@@ -133,6 +133,8 @@ export default function Editor({
           indentOnInput(),
           bracketMatching(),
           indentUnit.of("    "),
+          // Long lines wrap, as they do in the program before the editor loads.
+          EditorView.lineWrapping,
           program,
           colouring,
           marked,

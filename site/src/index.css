@@ -259,10 +259,11 @@
   font-size: 0.875rem;
   line-height: 1.65;
 }
+/* Long lines wrap, so that a program is read whole without scrolling sideways. */
 .program {
   padding: 1rem;
-  overflow-x: auto;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .cm-editor {
   height: 100%;
