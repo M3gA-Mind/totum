@@ -1288,3 +1288,18 @@ def test_an_integral_cannot_be_put_in_for_another_name_yet() -> None:
     (name,) = prover._names_in(area.top)
     with pytest.raises(ChemError, match="cannot be put in"):
         prover._replaced(area, {name.number: unknown("v")})
+
+
+@pytest.mark.parametrize(
+    "name", ["x\n so: 1 == 2", "-1", "1 - 2", "2 > 3 and 1", "0", "х", "x  y", " x", "x=1"]
+)
+def test_an_unknown_cannot_be_named_what_could_pass_for_part_of_a_claim(name: str) -> None:
+    with pytest.raises(ChemError, match="cannot name an unknown"):
+        unknown(name)
+    with pytest.raises(ChemError, match="cannot name an unknown"):
+        integer(name)
+
+
+def test_an_unknown_is_still_named_by_words_and_marks() -> None:
+    for name in ("x", "G M", "R'", "2^n", "|V|", "far rate"):
+        assert str(unknown(name)) == name

@@ -1159,11 +1159,7 @@ def a_goal_about(name: Any) -> dict[str, Any]:
     ],
 )
 def test_refuses_a_name_that_could_pass_for_part_of_a_claim(name: str) -> None:
-    assert why(
-        a_goal_about(name)
-    ) == "it: it cannot be read: Refused('the name of an unknown is a plain word')" or (
-        "the name of an unknown is a plain word" in why(a_goal_about(name))
-    )
+    assert "the name of an unknown is a plain word" in why(a_goal_about(name))
 
 
 def test_refuses_a_name_that_is_a_string_that_prints_another_way() -> None:
