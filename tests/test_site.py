@@ -2,6 +2,8 @@
 
 import json
 import re
+import subprocess
+import sys
 from collections.abc import Callable
 from dataclasses import fields
 from pathlib import Path
@@ -155,3 +157,56 @@ def test_every_link_to_the_site_leads_where_it_is_built_for() -> None:
         text = (root / name).read_text(encoding="utf-8")
         assert "homepage" in text, f"{name} must read the address from site/package.json"
         assert "github.io" not in text, name
+
+
+def test_the_short_guide_for_agents_repeats_what_the_documents_say() -> None:
+    root = Path(__file__).parent.parent
+    made = run_path(str(root / "site/scripts/llms.py"))
+    assert (root / "llms.txt").read_text(encoding="utf-8") == made["short"](), (
+        "run `uv run python site/scripts/llms.py`"
+    )
+
+
+def test_the_full_guide_is_made_when_needed_and_never_kept_in_the_repository() -> None:
+    root = Path(__file__).parent.parent
+    assert "src/totum/llms-full.txt" in (root / ".gitignore").read_text(encoding="utf-8")
+    tracked = subprocess.run(
+        ["git", "ls-files", "src/totum/llms-full.txt"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert tracked.stdout == ""
+    printed = subprocess.run(
+        [sys.executable, str(root / "site/scripts/llms.py"), "full"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert printed == run_path(str(root / "site/scripts/llms.py"))["full"]()
+
+
+def test_every_link_of_the_short_guide_leads_to_a_file_and_the_site_copies_both() -> None:
+    root = Path(__file__).parent.parent
+    text = (root / "llms.txt").read_text(encoding="utf-8")
+    assert text.startswith("# Totum\n\n> ")
+    raw = re.findall(r"\]\(https://raw\.githubusercontent\.com/[\w-]+/[\w-]+/main/([^)]+)\)", text)
+    assert len(raw) > 10
+    assert [path for path in raw if not (root / path).is_file()] == []
+    prerender = (root / "site/scripts/prerender.mjs").read_text(encoding="utf-8")
+    assert "llms.txt" in prerender
+    assert "llms-full.txt" in prerender
+
+
+def test_the_full_guide_has_the_core_documents_and_the_library_laws() -> None:
+    full = run_path(str(Path(__file__).parent.parent / "site/scripts/llms.py"))["full"]()
+    for needle in (
+        "# The command",
+        "# The language",
+        "# Values",
+        "### acids",
+        "- law `water_ionizes`",
+    ):
+        assert needle in full
+    assert not full.startswith("---")

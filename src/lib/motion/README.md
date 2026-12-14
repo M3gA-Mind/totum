@@ -1,6 +1,6 @@
 # motion
 
-Classical motion for things much slower than light, plus relativistic energy and momentum: Newton's laws, bodies that interact or turn, oscillations, waves, chaos, orbits, and least action. It builds on `foundations` (`calculus`, `constants`, `spacetime`) and `bulk` (`fluids`, `statistical_mechanics`, `surfaces`). Inside the layer, `mechanics` comes first and the others build on it.
+Classical motion for things much slower than light, plus relativistic energy and momentum: Newton's laws, bodies that interact or turn, oscillations and the friction that stops them, waves, chaos, orbits, and least action. It builds on `foundations` (`calculus`, `constants`, `simulation`, `spacetime`) and `bulk` (`fluids`, `statistical_mechanics`, `surfaces`). Inside the layer, `mechanics` comes first and the others build on it.
 
 | Program | What it claims |
 | --- | --- |

@@ -41,7 +41,7 @@
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
   swings of bonds, to a few percent when electrons dodge each other, the angles between them, and
-  how molecules such as water swing as a whole
+  how molecules such as water swing as a whole, and molecules of any shape, with the symmetry of each swing
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat and of counting
@@ -62,9 +62,13 @@
   found again in the speeds of 1995
 - how stars burn and age, with the Sun from its birth on, what their light tells, and how far away
   things are, up to exploding stars half way across the universe
-- magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, and
-  why spins line up
-- turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
+- magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
+  spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
+- turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
+  largest heat flux of boiling, drops and bubbles, and chaos
+- long chains: polymers that swell, stretch, and form step by step, held against every walk
+- what heat and pressure do to a balance and a heat, held against measured Haber constants
+- the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
   light that they set free, with the spectrum that COBE saw; and how galaxies turn
 - bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
@@ -94,11 +98,15 @@
 - simulations over time that use reaction rates
 - more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
   measured
-- the rest of astronomy: how galaxies turn, and the first minutes of the universe
+- the rest of astronomy and the cosmos: giants that burn helium, stars lighter than 0.9 suns, dust between
+  the stars, inflation and the heights of the peaks in the oldest light, and the crust of a neutron star
 - proofs for every case that need three or more given things multiplied, and the library's rates,
   equilibria, and decay written with the exponentials and logarithms of an unknown
-- genetics ([ADR 51](docs/adr/0051-describe-the-chemistry-of-life.md)): the genetic code, and a
-  person's genome read for a short list of variants with a measured effect on a molecule
+- the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
+  bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands, and
+  magnets with many grains that talk to each other
+- the rest of the small scale: the tensor force between nucleons, larger molecules and atoms heavier
+  than oxygen in computed molecules, many atoms that sway together, and quantum computers whose gates fail
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as atoms heavier than oxygen in computed

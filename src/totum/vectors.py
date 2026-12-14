@@ -304,7 +304,7 @@ def norm_squared(u: Vector) -> Any:
 
 
 def transpose(m: Matrix) -> Matrix:
-    """The rows as columns."""
+    """The rows as columns: `transpose(matrix([a, b], [c, d]))` is `matrix([a, c], [b, d])`."""
     _real_matrix(m, "transpose")
     return Matrix(zip(*m.rows, strict=True))
 

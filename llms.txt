@@ -1,0 +1,51 @@
+# Totum
+
+> Totum is a programming language, embedded in Python, for stating and checking science. A program is a `*.totum.py` file that makes claims about chemistry, physics, or biology, with exact arithmetic, units, bounded errors, and proofs. The `totum` command runs it and names each false claim by file and line. The laws of nature come with it, written in the language, in a library of about 190 programs.
+
+Write a program, save it as `name.totum.py`, and check it with `totum name.totum.py` (`uvx totum` needs no install). Each problem is printed as `file:line: error: message`. Never weaken a claim to make it pass. Floats are refused: write `exact("18.015")`.
+
+The whole guide, in one file for a model to read at once: [llms-full.txt](https://tinyhumansai.github.io/totum/llms-full.txt). With the package installed, `totum --llms` prints the same text.
+
+## Start here
+
+- [Totum](https://raw.githubusercontent.com/tinyhumansai/totum/main/README.md): What Totum is, with a first program.
+- [Learn Totum](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/learn.md): A fifteen minute tour of Totum, from balancing a reaction to units, the laws of nature, qubits, genes, and running time.
+- [The language](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language.md): The language reference. How a program is written and run, with a map of its parts and every word.
+
+## Reference
+
+- [Vocabulary](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/vocabulary.md): Every word a program is given, in tables by topic, with what each returns.
+- [Chemistry](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/chemistry.md): Draw a molecule, write a reaction, and use the common molecules that come ready.
+- [Numbers](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/numbers.md): Quantities with units, error bounds on inexact numbers, and exact amplitudes made of turns.
+- [Claims](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/claims.md): How to write a claim with assert, and the seven things a passing claim can rest on.
+- [Laws, searches, and worlds](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/laws.md): How to state a law with its range, a reduction that replaces a simulation, a search, and a world.
+- [Limits](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/limits.md): What the language does not do, in groups by topic, with a link from each limit to the page that explains it.
+- [Values](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/values.md): What kind of value each word of the language gives back, what it holds, and what you can do with it.
+- [The command](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/command.md): How the totum command checks and runs programs, its options, and which Python a program may use.
+
+## The library
+
+- [The world](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world.md): The map of every program in the library: its laws, its range, and its status.
+- [Shortcuts and ranges](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/ranges.md): How far each formula and law in the library can be trusted, and how each was compared with the physics it replaces.
+- [The library](https://raw.githubusercontent.com/tinyhumansai/totum/main/src/lib/README.md): The library's layers, and how `use` finds a program.
+
+## Examples
+
+- [Examples](https://raw.githubusercontent.com/tinyhumansai/totum/main/examples/README.md): Complete programs, each starting from `@main` and checked in CI.
+
+## Optional
+
+- [Prove things](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/prove.md): Part two of the tour, on searching for claims with a program, leaving a proof step open, and proving a claim for every number.
+- [Proofs for every case](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/every-case.md): Prove a claim about numbers that nobody has chosen, so that it holds for every mass, distance, or speed at once.
+- [Unfinished proofs](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/sorry.md): Leave a piece of a proof open with sorry, so the plan around it can be checked and shared before it is finished.
+- [Records of a search](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/records.md): Keep every guess of a search and what became of it in a file, and judge the guesses again against known answers.
+- [Repository Guidelines](https://raw.githubusercontent.com/tinyhumansai/totum/main/AGENTS.md): The rules for working on this repository: what to run, and what never to do.
+
+## Decisions
+
+- [Architecture decision records](https://github.com/tinyhumansai/totum/tree/main/docs/adr): why the language is the way it is, one numbered page per decision.
+
+## Site
+
+- [The documentation site](https://tinyhumansai.github.io/totum/): the same pages, with a playground that checks programs in the browser.
+- [llms-full.txt](https://tinyhumansai.github.io/totum/llms-full.txt): this guide, the core documents, and an index of the library.
