@@ -150,6 +150,12 @@ A root is the same: `(u**2 + 1).square_root()` is written for `u` between the en
 show that what is under it is above zero for each such `u`. A root is refused at an end where it is zero, as its
 rate `D' / (2 root)` has no value there, though the root does not fall.
 
+**Help for each order.** A claim in `using` is about the one unknown `u` of the interval. A Taylor bound has a runner of its
+own for each order, so an item of `using` of `taylor_bound` may be a function: `lambda x: P(x) > 0` is called with the
+runner of each order, and its claim is shown inside, for that runner, from what the runners above it are. It is also
+taken for true, for the writing of the formulas at that runner only, and at the end, where it is the claim that has the end
+that asks for it to be shown.
+
 **Several unknowns.** `along_segment(f, [x, y], [a, b], [c, d], by=t)` is `f` at the point `(a, b) + t((c, d) - (a, b))`,
 a formula of `t`. Then `mean_value(F, by=t, start=0, end=1, lower=-M, upper=M)` is `|f(c, d) - f(a, b)| <= M`, if
 `|d/dt f| <= M` on the segment, which is shown for each `t` from 0 to 1. It is the mean value theorem for a

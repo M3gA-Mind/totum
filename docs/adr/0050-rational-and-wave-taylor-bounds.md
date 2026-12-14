@@ -46,6 +46,9 @@ In Python, `intervals.py` changes in three ways. They are only help to find a pr
   writes `with given(u >= a, u <= b): f = 1 / u` for the same reason. This given is not carried into the claim: the
   proof of the rate begins with the two facts of the runner and what is given outside that says nothing of the runner,
   as before. If it is not shown there that `u` is above zero, the claim is refused.
+- An item of `using` for `taylor_bound` may be a function of the runner: each order has a runner of its own. Its claim
+  is called for each, shown inside, and taken for true for the writing only. At the end of the whole bound it is
+  taken for the writing too, and the claim that has that end is refused, where `P(end) > 0` is not shown.
 - `along_segment(f, over, start, end, by=t)` is `f` at the point `start + t (end - start)`. Then `mean_value` from 0 to 1 is
   the mean value inequality of `f` between two points. It is sugar: the claim is about a formula of one unknown.
 
