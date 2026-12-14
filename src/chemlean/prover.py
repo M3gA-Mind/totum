@@ -3497,6 +3497,20 @@ def repeats(
     What it keeps holds in each of them, as long as its `each` held at every step before, and that
     is shown here at each step from what holds then.
     """
+    return _repeats(sys._getframe(1).f_code, steps, start, keeps, new, each, using, example)
+
+
+def _repeats(
+    caller: CodeType,
+    steps: Sequence[object],
+    start: Sequence[object],
+    keeps: Sequence[object],
+    new: Sequence[object] = (),
+    each: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """`repeats`, for the theorem whose code is `caller`, so that words built on it can use it."""
     after = _pairs(steps, "steps")
     first = _pairs(start, "start")
     fresh = _fresh(new, after)
@@ -3524,7 +3538,6 @@ def repeats(
                     f"{name.text} is another number at each step, so it cannot be in `start` or "
                     "`keeps`"
                 )
-    caller = sys._getframe(1).f_code
     earlier, using = _inductions(using, first, after, fresh, caller)
     assumed = [f"'{claim}'" for claim in true]
     assumed += [f"'{name.text} > {name.above}'" for name in fresh if name.above is not None]
