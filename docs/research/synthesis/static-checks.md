@@ -3,7 +3,7 @@
 A failed program on a computer costs seconds. A failed synthesis costs days, reagents, and
 sometimes a fire. So the most valuable thing a synthesis language can do is reject a bad
 procedure before any liquid moves. This page collects what existing systems check, how
-strictly, and what they miss, then proposes how Chemlean could check procedures and emit
+strictly, and what they miss, then proposes how Totum could check procedures and emit
 them to other systems as backends. Everything in the proposal sections is a proposal, not a
 feature. The systems themselves are described in [`README.md`](README.md) and
 [`xdl-and-chemputation.md`](xdl-and-chemputation.md).
@@ -53,9 +53,9 @@ Three patterns stand out.
 ## What can be checked, and what cannot
 
 Sorted by how much the checker must know. Each check needs the data in its third column;
-the fourth says whether Chemlean has that data or the means to hold it.
+the fourth says whether Totum has that data or the means to hold it.
 
-| Check | Can it be decided before running? | Needs | Chemlean today |
+| Check | Can it be decided before running? | Needs | Totum today |
 | --- | --- | --- | --- |
 | Units and dimensions | Yes, always | A unit system | Has it (`quantity`, `units.py`) |
 | Element and charge balance of each stated reaction | Yes, exactly | Formulas | Has it (`reaction`, `balanced`) |
@@ -97,7 +97,7 @@ XDL documentation is exactly that shape:
 
 Source: [Monitoring with Repeat](https://croningroup.gitlab.io/chemputer/xdl/standard/monitoring_with_repeat.html).
 
-Chemlean has an unusual way out, because it is embedded in Python
+Totum has an unusual way out, because it is embedded in Python
 ([ADR 2](../../adr/0002-embed-the-language-in-python.md)). Python can be the metalanguage
 that builds a procedure, and the procedure itself can be a finite object:
 
@@ -115,13 +115,13 @@ is real: an adaptive procedure must state its worst case ("add at most 20 mL of 
 at a time, until pH < 3"). Chemists already write procedures that way, and a stated maximum
 is a safety limit in its own right.
 
-## Proposal: procedures in Chemlean
+## Proposal: procedures in Totum
 
 **Proposal, not a feature.** The words below do not exist. They show the shape of the idea
 in today's style, where chemistry is built from variables and quantities are text.
 
 ```python
-from chemlean import *
+from totum import *
 
 rig = use("my_rig")  # a program that describes one hardware graph
 
@@ -157,7 +157,7 @@ Where this conflicts with current rules:
   LabOP, BioCoder) are good models for the vocabulary but their domain stays out.
 - **Laws belong in `src/lib/`.** Hardware descriptions and procedures are neither laws nor
   general language words. A new ADR would have to decide whether `vessel` and `procedure`
-  are language words in `src/chemlean/` or a library layer with its own row on the map.
+  are language words in `src/totum/` or a library layer with its own row on the map.
 - **Floats are banned.** Every target format below uses floats or decimal strings. Emitting
   exact decimals is fine; reading other formats back means rejecting or bounding floats.
 - **No runtime dependencies.** XML, JSON and Python text can be written with the standard
@@ -165,7 +165,7 @@ Where this conflicts with current rules:
   without a library, but validating against their schemas would need one, or a check in
   tests only.
 
-## Proposal: Chemlean as a front end, other systems as backends
+## Proposal: Totum as a front end, other systems as backends
 
 A checked procedure can be printed in other languages. Each backend is a printer, not a
 runtime, so none breaks the no-dependency rule.
@@ -190,7 +190,7 @@ The order that follows from the evidence:
 1. Prose and ORD first. No hardware is needed, and both are useful for the "data cemetery"
    problem: a procedure that is checked and printed is better than one that is only written.
 2. XDL next, because it is the only open standard aimed at batch organic synthesis, and its
-   values are strings with units that Chemlean can write exactly.
+   values are strings with units that Totum can write exactly.
 3. Opentrons and PyLabRobot for the liquid-handling subset, where hardware is cheap and
    common.
 
@@ -224,7 +224,7 @@ how to get around it.
   RAND documented 15 cloud lab organisations and their misuse risks
   ([Lee et al. 2025](https://www.rand.org/pubs/perspectives/PEA3851-1.html)).
 
-For Chemlean the implication is modest and concrete. Screening belongs at the point where a
+For Totum the implication is modest and concrete. Screening belongs at the point where a
 procedure is emitted for a machine, not in the checker of chemical laws. A screening list is
 data with an owner and a licence, and it can be wrong in both directions, so it should be a
 separate, replaceable component with its own ADR, not a word in the language.

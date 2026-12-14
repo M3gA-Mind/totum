@@ -8,7 +8,7 @@ Lifetimes are given as logarithms to base ten, because they span more than thirt
 ten, and because bounds on the energy would otherwise grow too wide to be useful.
 """
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _constants = use("constants")

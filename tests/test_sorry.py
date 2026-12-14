@@ -6,11 +6,11 @@ from textwrap import dedent
 
 import pytest
 
-from chemlean import ChemError, sorry, theorem
-from chemlean.checker import Result, check, run
-from chemlean.cli import main
+from totum import ChemError, sorry, theorem
+from totum.checker import Result, check, run
+from totum.cli import main
 
-HEADER = "from chemlean import *\n\n"
+HEADER = "from totum import *\n\n"
 PLAN = '''
 @theorem
 def every_escape_is_found():

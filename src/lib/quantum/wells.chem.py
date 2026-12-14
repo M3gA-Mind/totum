@@ -1,7 +1,7 @@
 """A particle held in a box or a harmonic well, or meeting a barrier, in one dimension."""
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _calculus = use("calculus")
 _constants = use("constants")

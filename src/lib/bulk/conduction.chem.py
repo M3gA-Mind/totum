@@ -11,7 +11,7 @@ electrons gets the sign of the Hall voltage wrong for some metals, such as beryl
 from bisect import bisect_right as _bisect
 from zlib import crc32 as _crc
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _e, _k, _h = _constants.elementary_charge, _constants.boltzmann, _constants.planck

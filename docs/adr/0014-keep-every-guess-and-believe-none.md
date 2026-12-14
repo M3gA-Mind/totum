@@ -5,7 +5,7 @@
 
 ## Context
 
-We want Chemlean to help find things that nobody told it. [The study of competitors](../research/competitors/README.md)
+We want Totum to help find things that nobody told it. [The study of competitors](../research/competitors/README.md)
 found that proposing is cheap and judging is scarce. Well known claims of discovery by software went wrong
 in three ways: the candidate fooled its judge, the result was known already, or nobody said how many
 tries it took.

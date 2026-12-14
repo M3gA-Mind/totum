@@ -1,13 +1,13 @@
 # The library
 
-These programs state the laws of nature in the chemlean language. Each one has
+These programs state the laws of nature in the totum language. Each one has
 `@theorem` functions that prove its claims against known values, and most also have `@law`
 functions that say what they claim. The map of what the library covers, with each program's
 range and the deeper theory it should agree with, is [`docs/specs/world.md`](../../docs/specs/world.md).
 
 ## Layers
 
-The programs are sorted into eleven folders, in the order of the map, from the most basic up.
+The programs are sorted into thirteen folders, in the order of the map, from the most basic up.
 
 | Layer | What it covers |
 | --- | --- |
@@ -18,6 +18,7 @@ The programs are sorted into eleven folders, in the order of the map, from the m
 | [`nuclei`](nuclei/README.md) | Isotopes, binding, decay, fission, and fusion. |
 | [`atoms`](atoms/README.md) | Hydrogen, electron shells, periodic trends, and atoms with several electrons. |
 | [`chemistry`](chemistry/README.md) | Bonds, molecules, equilibrium, acids, kinetics, and electrochemistry. |
+| [`biochemistry`](biochemistry/README.md) | The molecules of metabolism, pathways such as glycolysis, and their energy in ATP. |
 | [`bulk`](bulk/README.md) | Gases, fluids, solids, phases, thermodynamics, and statistical mechanics. |
 | [`fields`](fields/README.md) | Electric and magnetic fields, circuits, light, optics, and lasers. |
 | [`motion`](motion/README.md) | Newton's laws, orbits, oscillations, least action, and relativistic energy. |
@@ -41,7 +42,7 @@ Because the folder is not part of the name, every file name in the library is un
 ## How to check
 
 ```sh
-uv run chemlean src/lib
+uv run totum src/lib
 ```
 
 Library programs print nothing and have no `@main`. They are used, not run.

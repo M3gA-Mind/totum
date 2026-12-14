@@ -9,8 +9,8 @@ States are matrices, as in `mixed_states`, and 0 is the state of lower energy.
 
 from itertools import product as _product
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _m = use("matrices")
 _measurement = use("measurement")

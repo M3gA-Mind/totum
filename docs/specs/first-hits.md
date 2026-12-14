@@ -4,7 +4,7 @@
 below zero comes to exactly zero, and by when.
 
 ```python
-from chemlean import *
+from totum import *
 
 g, a, t = unknown("g"), unknown("a"), unknown("t")
 c, T = unknown("c", above=0), unknown("T")
@@ -97,6 +97,6 @@ the value that leans on `level < 0` are all refused.
 
 ## Where it lives
 
-The prover is `hits` in `src/chemlean/prover.py`. The checker is `_check_hits` in
+The prover is `hits` in `src/totum/prover.py`. The checker is `_check_hits` in
 [the certificate file](certificates.md). The decision, and what was decided against, is
 [ADR 41](../adr/0041-first-hits.md).

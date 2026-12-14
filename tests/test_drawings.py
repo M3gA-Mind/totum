@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from chemlean import (
+from totum import (
     Br,
     C,
     ChemError,
@@ -20,8 +20,8 @@ from chemlean import (
     read_smiles,
     site,
 )
-from chemlean.drawings import standard
-from chemlean.graphs import Graph
+from totum.drawings import standard
+from totum.graphs import Graph
 
 BROMIDE, PROTON = ion(Br, -1), ion(H, 1)
 

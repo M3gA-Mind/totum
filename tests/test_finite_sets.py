@@ -11,14 +11,14 @@ from typing import Any
 
 import pytest
 
-from chemlean import certificates
-from chemlean.checker import check, run
-from chemlean.witness import Book
+from totum import certificates
+from totum.checker import check, run
+from totum.witness import Book
 
 DOCS = Path(__file__).parent.parent / "docs"
 
 HEAD = """
-from chemlean import *
+from totum import *
 a, b, c, d = unknown("a"), unknown("b"), unknown("c"), unknown("d")
 x, y = unknown("x", "J"), unknown("y", "J")
 """
@@ -545,7 +545,7 @@ def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> 
         if word == "greatest":
             claim = f"({_text(level)}) - {formula} {kind} 0"
         source = (
-            "from chemlean import *\n"
+            "from totum import *\n"
             "x, y, z = unknown('x'), unknown('y'), unknown('z')\n"
             f"@theorem\ndef it():\n    with given({_text(floor)} >= 0):\n"
             f"        return show({claim})\n"
@@ -612,7 +612,7 @@ def test_the_product_of_gaps_is_not_built_for_a_least_of_many_members(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Above the member limit the product is skipped before it is built, not only left out."""
-    from chemlean import prover
+    from totum import prover
 
     names = [f"v{n}" for n in range(prover._ATTAINED + 6)]
     sizes: list[int] = []

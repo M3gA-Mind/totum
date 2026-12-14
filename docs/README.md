@@ -26,7 +26,7 @@ docs/
   one.
 - **[`research/`](research/README.md)** — a literature review of every language,
   notation, and formalism that has tried to make chemistry, physics, or biology
-  executable, with what Chemlean should take from each. Its recommendations are
+  executable, with what Totum should take from each. Its recommendations are
   proposals; only `specs/` says what the language does today.
 
 The language itself is specified in [`specs/language.md`](specs/language.md), with the kinds of value in

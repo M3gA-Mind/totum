@@ -170,6 +170,14 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `radical_chains` | halogen atoms, alkyl radicals, alkanes, halogen molecules; steady radical amounts | `heat_of_a_step`, `a_step_climbs_at_least_its_heat`, `share_follows_count_times_reactivity`; `chain_product` (reduction) | shares of 10% or more, hydrogens taken within 20 K of where the reactivities were set; chains of 10 or more, settled for 60 lifetimes, under 1% used, radicals ending in pairs | `barriers` | defined |
 | `competing_products` | one start with two ways out, products that can go back or not, and two forms that swap | ratio of products from the barrier gap (kinetic) or the energy gap (thermodynamic); Curtin and Hammett; error in energy to error in ratio | few products have turned back; or the time is twenty lives of the slowest way; or each form swaps out 100 times as fast as it reacts; temperature above zero | `barriers`, `conjugation` | defined |
 
+## Biochemistry
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `metabolites` | glucose, the sugar phosphates and acids of glycolysis, pyruvate, lactate, ATP, ADP, phosphate, NAD+, and NADH, each drawn as the ion that textbooks write near pH 7 | each is PubChem's molecule less the protons of its charge; NADH is NAD+ with a hydride | one charged form for each, not the mixture of forms in a cell | - | defined |
+| `pathways` | reactions in a row, and the one reaction they add up to; glycolysis, and lactate from pyruvate | each step keeps its atoms and charge; the net reaction is the sum of the steps, as textbooks write it; glycolysis makes 2 ATP and 2 NADH; glucose burns with 6 O2 | the steps are the ones listed; nothing about rates, enzymes, or other routes in a cell | `conservation` | defined |
+| `bioenergetics` | ATP, and the Gibbs energy of reactions and pathways | a reaction goes forwards only if its Gibbs energy falls; splitting ATP falls, more at 1 mM; mass action; glycolysis runs after making 2 ATP, and frees under a tenth of what burning glucose does | eQuilibrator's estimates at pH 7.5, pMg 3, ionic strength 0.25 M, and 298.15 K, at the concentrations given | `thermodynamics` | defined |
+
 ## Matter in bulk
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
@@ -380,6 +388,12 @@ The library cannot define these, and does not guess:
   rule, which predicts the chances without explaining them.
 - **More matter than antimatter:** how the early universe came to be lopsided.
 - **Neutrino masses:** their values. Only the differences between their squares are measured.
+- **Genotype to phenotype:** which trait, or which disease, a given genome produces. Over half of
+  the variants in ClinVar are of uncertain clinical significance, even where an effect on a
+  molecule is measured, and the methods that estimate a causal effect
+  from genetics rest on assumptions that no data can test.
+- **Enzyme rates:** the turnover number of most enzymes. Even in *E. coli*, the best-studied
+  organism, about nine in ten pairs of an enzyme and its reaction have never been measured.
 
 ## What cannot be computed
 
@@ -392,7 +406,13 @@ about qubits is checked for the number of them that it names, and its docstring 
 check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time. Each
 experiment uses the level of theory that suits it.
 
+A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the
+processes somebody wrote down, with constants borrowed from other organisms, and none has a range
+that can be computed. They help to find where biology is misunderstood, not to predict.
+
 ## Outside this map
 
-Biology, geology, weather, and engineering. They rest on these theories but need maps of
-their own.
+Cells, physiology, organisms, ecology, geology, weather, and engineering. They rest on these
+theories but need maps of their own. Of biology, only biochemistry and genetics are inside, and of
+a person's genome, only the variants with a measured effect on a molecule
+([ADR 51](../adr/0051-describe-the-chemistry-of-life.md)).

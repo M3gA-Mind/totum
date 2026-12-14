@@ -9,7 +9,7 @@
 checker ([ADR 22](0022-write-proofs-down.md)) checks it. But what it showed could not be used again. `show` refused
 it as "about a motion", and `joined` left it out. So each invariant that a claim needed had to be listed again in
 the same `keeps`, and proved again, and a long proof had to be one theorem. Lean and Coq let one induction use a lemma
-that another proved. Chemlean could not.
+that another proved. Totum could not.
 
 ## Decision
 

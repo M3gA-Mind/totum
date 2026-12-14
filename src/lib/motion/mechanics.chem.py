@@ -1,6 +1,6 @@
 """Motion, force, and gravity, for things much slower than light."""
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 

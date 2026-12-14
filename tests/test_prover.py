@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import (
+from totum import (
     ChemError,
     angle,
     change,
@@ -30,10 +30,10 @@ from chemlean import (
     unknown,
     use,
 )
-from chemlean.checker import check
-from chemlean.evidence import gather
-from chemlean.polynomials import Polynomial
-from chemlean.prover import Claim, _adds_up, _Fact, nothing_given
+from totum.checker import check
+from totum.evidence import gather
+from totum.polynomials import Polynomial
+from totum.prover import Claim, _adds_up, _Fact, nothing_given
 
 
 @pytest.fixture(autouse=True)
@@ -140,7 +140,7 @@ def test_a_proof_is_added_up_again_by_code_that_did_not_find_it() -> None:
 def test_a_theorem_can_return_a_claim() -> None:
     program = dedent(
         """
-        from chemlean import *
+        from totum import *
         x = unknown("x")
         assert x ** 2 >= 0
 
@@ -340,10 +340,10 @@ def test_blocks_close_in_the_order_they_opened() -> None:
 
 @pytest.mark.parametrize("claim", ["@theorem\ndef it():\n    return bool({})\n", "assert {}\n"])
 def test_a_claim_starts_and_ends_with_nothing_given(claim: str) -> None:
-    start = "from chemlean import *\nx = unknown('x')\n"
+    start = "from totum import *\nx = unknown('x')\n"
     [open_before] = check(
         start
-        + "import chemlean.prover\nchemlean.prover._now.given.append(x > 0)\n"
+        + "import totum.prover\ntotum.prover._now.given.append(x > 0)\n"
         + claim.format("x > 0")
     ).problems
     assert "starts with nothing given" in open_before.message
@@ -372,7 +372,7 @@ def test_what_is_given_stays_in_its_thread() -> None:
 
 def test_the_evidence_names_what_is_assumed() -> None:
     result = check(
-        "from chemlean import *\nx, p = unknown('x'), unknown('p', above=0)\nv = unknown('v')\n"
+        "from totum import *\nx, p = unknown('x'), unknown('p', above=0)\nv = unknown('v')\n"
         "@theorem\ndef it():\n    with given(p > 1):\n"
         "        return lasts([(x, v)], always=[x > 0], never_falls=[x >= p], throughout=[v > 0])\n"
         "@theorem\ndef uses_it():\n    return it()\n"
@@ -397,7 +397,7 @@ def test_a_fraction_cannot_be_what_always_holds() -> None:
 
 
 def test_a_helper_cannot_hide_what_is_assumed() -> None:
-    start = "from chemlean import *\nfrom functools import lru_cache\nx = unknown('x')\n"
+    start = "from totum import *\nfrom functools import lru_cache\nx = unknown('x')\n"
     helper = "@lru_cache\ndef helper():\n    with given(x > 1):\n        return show(x > 0)\n"
     [problem] = check(start + helper + "@theorem\ndef it():\n    return helper()\n").problems
     assert "and not in a helper" in problem.message
@@ -410,7 +410,7 @@ def test_a_helper_cannot_hide_what_is_assumed() -> None:
 def test_another_program_does_not_see_what_is_given() -> None:
     x = unknown("x")
     with given(x > 0):
-        assert check("from chemlean import *\nassert unknown('y')**2 >= 0\n").problems == []
+        assert check("from totum import *\nassert unknown('y')**2 >= 0\n").problems == []
         assert show(x > 0)
 
 
@@ -428,7 +428,7 @@ def test_a_root_that_moves_has_no_sign_by_its_bound() -> None:
 
 def test_a_theorem_inside_a_block_says_what_is_wrong() -> None:
     source = (
-        "from chemlean import *\nx = unknown('x')\n@theorem\ndef outer():\n    with given(x > 0):\n"
+        "from totum import *\nx = unknown('x')\n@theorem\ndef outer():\n    with given(x > 0):\n"
         "        @theorem\n        def inner():\n            return x > 0\n        return inner()\n"
     )
     [problem] = check(source).problems
@@ -525,7 +525,7 @@ def test_steps_that_cannot_happen_are_refused() -> None:
 
 
 INVARIANTS = """
-from chemlean import *
+from totum import *
 top, r = unknown("top", "m", above=0), unknown("r")
 h, way, c = unknown("h", "m"), unknown("way", "m"), unknown("c", "m")
 bounce = [(h, r * h), (way, way + 2 * h)]
@@ -689,7 +689,7 @@ def test_nothing_stays_given_after_steps() -> None:
 
 def test_the_evidence_names_what_each_step_is_assumed_to_do() -> None:
     result = check(
-        "from chemlean import *\nx, c, d = unknown('x'), unknown('c'), unknown('d', above=0)\n"
+        "from totum import *\nx, c, d = unknown('x'), unknown('c'), unknown('d', above=0)\n"
         "@theorem\ndef it():\n"
         "    steps = [(x, x + c + d)]\n"
         "    return repeats(steps, [(x, 0)], keeps=[x >= 0], new=[c, d], each=[c >= 0])\n"
@@ -922,7 +922,7 @@ def test_a_start_that_may_have_no_value_is_refused(start: Any) -> None:
 def test_a_start_made_in_another_theorem_is_looked_at_again() -> None:
     program = dedent(
         """
-        from chemlean import *
+        from totum import *
 
         x, y, c = unknown("x"), unknown("y"), unknown("c")
         made = []
@@ -1046,7 +1046,7 @@ def test_a_count_without_a_value_is_refused() -> None:
 def test_what_is_assumed_until_it_happens_is_listed_and_has_to_be_possible() -> None:
     program = dedent(
         """
-        from chemlean import *
+        from totum import *
         x, v = unknown("x"), unknown("v")
 
 
@@ -1131,7 +1131,7 @@ def test_claims_that_are_not_in_a_list_are_refused_with_a_message() -> None:
 def test_the_evidence_names_what_has_to_be_fixed(claim: str, fixed: str) -> None:
     start = dedent(
         """
-        from chemlean import *
+        from totum import *
         x, v = unknown("x"), unknown("v")
         low, root = unknown("low", above=0), sqrt(unknown("area", above=0))
 

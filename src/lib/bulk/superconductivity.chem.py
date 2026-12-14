@@ -6,7 +6,7 @@ energy gap then protects them from every small disturbance (Bardeen, Cooper, and
 float.
 """
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 _constants = use("constants")

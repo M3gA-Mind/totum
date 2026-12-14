@@ -9,7 +9,7 @@ Lengths, times, and masses are all plain numbers, in units where G = c = 1. The 
 coordinate angle is replaced by its cosine, which turns every metric here into fractions.
 """
 
-from chemlean import *
+from totum import *
 
 _calculus = use("calculus")
 

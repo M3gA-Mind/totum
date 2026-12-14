@@ -1,7 +1,7 @@
 # Calculators, and how they check themselves
 
 Part of [the competitor analysis](README.md). PySCF, Qiskit, Cantera, and their kind work out an answer to a
-question that you bring. They are faster than Chemlean will ever be, and cover more. We read their source for one
+question that you bring. They are faster than Totum will ever be, and cover more. We read their source for one
 thing: how they keep a wrong answer from looking right. A judge needs that.
 
 For methods and accuracy see [quantum chemistry](../quantum-chemistry/README.md), for languages of circuits
@@ -35,7 +35,7 @@ and everything else may be wrong. Psi4
 PySCF measures
 [how far it is from settled](https://github.com/pyscf/pyscf/blob/fa7a19080e779dd9f0a6d9e325211e094861738d/pyscf/scf/hf.py#L1216).
 
-**Chemlean now raises an error too.** Until December 2026 only `coupled_clusters` did. `Molecule` in
+**Totum now raises an error too.** Until December 2026 only `coupled_clusters` did. `Molecule` in
 [`molecular_orbitals`](../../../src/lib/chemistry/molecular_orbitals.chem.py) ran 60 rounds and answered.
 For carbon monoxide with its atoms 5 bohr apart, the search flipped between two clouds for good, and the answer was about
 8 hartree too high. Now a search that has not settled after 200 rounds is an error, and so it is in `many_electrons` and
@@ -57,7 +57,7 @@ for all such checks. PennyLane compares
 [eigenvalues and recipes](https://github.com/PennyLaneAI/pennylane/blob/fa17f3f4159ddab8f206372b8d772a819d4e754e/pennylane2/testing/operators.py#L163),
 and quimb [all its simulators](https://github.com/jcmgray/quimb/blob/289fe3d1ea113a3584286f220c6f20e6f93d76db/tests/test_tensor/test_circuit/test_cross_backend.py#L1).
 
-Chemlean's `@reduction` is the same idea, but compares one number and refuses a raw answer of zero. It could compare
+Totum's `@reduction` is the same idea, but compares one number and refuses a raw answer of zero. It could compare
 whole states and matrices when they must be equal.
 
 ## Never repair an answer
@@ -75,7 +75,7 @@ of two matrices before it multiplies them, and ITensor gives
 A system of two and three states then cannot be taken for one of three and two. If only the total size is compared, both
 are six, and the answer looks fine.
 
-**Chemlean had this fault.** [`mixed_states`](../../../src/lib/quantum/mixed_states.chem.py) takes one part of a system out of
+**Totum had this fault.** [`mixed_states`](../../../src/lib/quantum/mixed_states.chem.py) takes one part of a system out of
 the whole with `part(rho, sizes, keep)`, and used to compare only the total. A state with chances 1/3 and 2/3, put together with
 one of 1/2, 3/8, and 1/8, gives both back for the sizes `(2, 3)`. Asked with `(3, 2)`, it gave 7/24, 3/8, 1/3 and 11/24,
 13/24, which `is_state` accepts and which are wrong. Now a matrix made by `together` in
@@ -100,9 +100,9 @@ A theorem about a difference should likewise show that the difference is there.
 
 In mp-units, [errors from one source](https://github.com/mpusz/mp-units/blob/fb770b837fa84ee938c2c87d9fa88c53f43199ba/src/utility/include/mp-units/utility/uncertain.h#L93-L101)
 are added before they are squared, so `x - x` is exactly zero, and each result can say which measurement it owes its error
-to. Chemlean requires a source for each measurement, and then keeps only that something was measured.
+to. Totum requires a source for each measurement, and then keeps only that something was measured.
 
-## What Chemlean should take
+## What Totum should take
 
 In order of value for a judge. Size is our guess: S is days, M is weeks.
 

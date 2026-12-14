@@ -3,7 +3,7 @@
 from math import comb as _comb
 from math import factorial as _factorial
 
-from chemlean import *
+from totum import *
 
 
 def _possible(chance):

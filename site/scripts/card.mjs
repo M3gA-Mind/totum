@@ -127,7 +127,7 @@ function words({ heading, about, section }) {
       },
       [
         box({ paddingLeft: 66, fontSize: 36 }, [
-          box({ fontWeight: 700, letterSpacing: "-0.02em" }, "Chemlean"),
+          box({ fontWeight: 700, letterSpacing: "-0.02em" }, "Totum"),
           box({ marginLeft: 18, opacity: 0.7 }, section ?? ""),
         ]),
         box({ flexDirection: "column", width: 660 }, [

@@ -30,4 +30,4 @@ This replaces the part of ADR 2 that reads notation from strings.
 - A typo in an element is an undefined name, and type checkers reject most malformed reactions.
 - Programs define a substance before they use it, so short ones are a few lines longer.
 - Every program written with text notation must change. The language is days old, so few exist.
-- `from chemlean import *` brings in 118 element names, some of them one letter long.
+- `from totum import *` brings in 118 element names, some of them one letter long.

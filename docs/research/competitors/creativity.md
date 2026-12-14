@@ -23,7 +23,7 @@ as fast with many splits, and guessed a recipe for it from what it had seen. It 
 behaviour. ([Its code](https://github.com/croningp/dropfactory_exploration/blob/fc9d20ab37ea777258c0c89b7208d9012c9b609e/explauto_tools/explauto_xp.py#L129-L138).)
 
 The best finding was an accident. A repeat disagreed with the first run, and people asked why. The
-temperature of the room had not been the same. So **a disagreement is a lead.** Chemlean can list its own: two routes to one number that differ by more
+temperature of the room had not been the same. So **a disagreement is a lead.** Totum can list its own: two routes to one number that differ by more
 than their bounds.
 
 ## Look for the unlike
@@ -62,7 +62,7 @@ thumb the same way. Those were long, and changing them
 Forty years later, [a study](https://arxiv.org/html/2602.16805v2) of language models that write programs found that
 the search space "matters far more than the exact search algorithm".
 
-So the words of Chemlean matter more than a clever search. A change to a law should make another sensible law. That
+So the words of Totum matter more than a clever search. A change to a law should make another sensible law. That
 is true of `pushes(force)` with another force, and untrue of random edits to Python.
 
 It also says what is hard. A discovered quantity should become a new word, so that the next search starts higher.
@@ -103,7 +103,7 @@ slightly stronger nuclear forces would have burned all stars at once, was
 [overturned](https://iopscience.iop.org/article/10.1088/1475-7516/2015/12/050) that way. These are real results, from
 running known laws with other numbers. We read them as abstracts.
 
-## What Chemlean should take
+## What Totum should take
 
 1. **A label first.** Say what makes two findings the same before searching.
 2. **Walls.** Novelty counts only among candidates that keep the laws they must keep.

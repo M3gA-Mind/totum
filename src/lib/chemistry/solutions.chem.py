@@ -8,7 +8,7 @@ another, which the Debye-Hueckel law says only in the dilute limit.
 
 from math import comb as _comb
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _equilibrium = use("equilibrium")

@@ -4,8 +4,8 @@ Gravity is written as `pull`: the gravitational constant times the heavy mass. A
 measure that product far better than either factor.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _c = use("constants").speed_of_light
 _bodies = use("interacting_bodies")

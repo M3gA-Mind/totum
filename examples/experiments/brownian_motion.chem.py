@@ -15,7 +15,7 @@ microscope every 30 seconds, as Chaudesaigues did, in worlds with different numb
 
 from itertools import pairwise
 
-from chemlean import *
+from totum import *
 
 constants = use("constants")
 diffusion = use("diffusion")

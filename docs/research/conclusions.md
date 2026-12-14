@@ -1,4 +1,4 @@
-# Conclusions: what the literature tells Chemlean to do
+# Conclusions: what the literature tells Totum to do
 
 - **Status:** Draft. Stages marked done are implemented. Nothing here overrides an ADR.
 - **Date:** 2026-12-10
@@ -16,7 +16,7 @@ parameters and initial conditions the leading causes, and 70% of contacted autho
 replying ([biology](biology/README.md)). In synthesis, the open XDL code has been frozen at
 tag 2.1.0 since May 2023, with newer features "available to collaborators upon request", and
 independent replication amounts to one co-authoring lab and one other group
-([synthesis](synthesis/README.md)). This is Chemlean's reason to exist, and the three leading
+([synthesis](synthesis/README.md)). This is Totum's reason to exist, and the three leading
 causes of irreproducibility are all *type errors* in a language where every quantity must
 exist, carry a unit, and cite its source.
 
@@ -38,11 +38,11 @@ reviews reached that conclusion independently
 [narrative.md](narrative.md)). What buys checkability is a restricted fragment: a finite
 tree with bounded loops, where both arms of a branch can be checked.
 
-**4. Exactness is affordable — but not the way Chemlean currently does it.** The successful
+**4. Exactness is affordable — but not the way Totum currently does it.** The successful
 compilers in computational chemistry all generate code from exact algebra: the Tensor
 Contraction Engine, SeQuant with its `rational(1, 2)` coefficients, Libxc writing every
 functional in Maple ([quantum-chemistry](quantum-chemistry/README.md)). So the exact-first
-instinct is vindicated. The cost is in the representation: 57% of Chemlean's profiled self
+instinct is vindicated. The cost is in the representation: 57% of Totum's profiled self
 time is in `fractions` and `units._round`, with `math.gcd` called 6,751,781 times in one run
 of the library, while 51% of inexact values are already dyadic and so pay those gcds for
 nothing ([compilation](compilation/README.md)).
@@ -60,13 +60,13 @@ theorem.
 **6. Canonical forms are a trap; checkable witnesses are not.** The two leading molecular
 identity systems are still buggy after decades. RDKit keeps an open "mega issue" of canonical
 SMILES that oscillate between passes, and InChI fails on one PubChem compound for 793 of 1000
-random atom orderings ([molecules](molecules/README.md)). Chemlean should not try to win that
+random atom orderings ([molecules](molecules/README.md)). Totum should not try to win that
 race. Graph isomorphism that returns an atom mapping anyone can re-verify is a better answer
 than a canonical string you have to trust.
 
 ## What appears to be genuinely new
 
-Chemlean's distinctive idea is `@law(when=...)`: a law that knows its own range. The physics
+Totum's distinctive idea is `@law(when=...)`: a law that knows its own range. The physics
 review went looking for prior art and found the parts, but not the whole.
 
 The parts are old. Falkenhainer and Forbus gave model fragments "operating conditions" in
@@ -84,7 +84,7 @@ It also comes with a warning from the same literature: **ranges drift away from 
 describe.** Modelica's gas library claimed validity over 200–6000 K while one viscosity fit
 went negative above about 1560 K. Both CoolProp and Cantera offer ways to downgrade range
 checks to warnings or switch them off ([physics](physics/README.md)). Two consequences for
-Chemlean: test the map's "Holds when" column against the actual `when=` docstrings so they
+Totum: test the map's "Holds when" column against the actual `when=` docstrings so they
 cannot diverge, and **never add a switch that disables a range check.**
 
 ## Where the reviews disagree
@@ -108,12 +108,12 @@ cannot diverge, and **never add a switch that disables a range check.**
 ## Discovery: what the competitors teach
 
 A later review looked at [programs that discover things](competitors/README.md). It is not one of the nine
-above, and it changes no stage below. It adds an aim: Chemlean should find things, with creativity first and
+above, and it changes no stage below. It adds an aim: Totum should find things, with creativity first and
 scale second, and leave speed to others.
 
 - **Proposing is cheap, and judging is scarce.** Several of the best known claims of discovery by software turned
   out to be wrong or not new. The ones that held had a compact language, an exact judge, and a list of what was
-  known. Chemlean has the judge, and much of the language.
+  known. Totum has the judge, and much of the language.
 - **The first step is a record** in which each candidate holds, is rejected for a reason that can be checked
   again, or is undecided. It never says "new". It [is built](../specs/records.md), and
   [a first search](flat-molecules/README.md) with it led to six laws. An AI wrote proofs of them, which no
@@ -238,7 +238,7 @@ published mathematics — a kernel-checked proof can still state the wrong thing
 ### Stage 5 — Export targets, never dependencies (weeks, incremental)
 
 XDL, Opentrons, PyLabRobot, the Open Reaction Database, QCSchema and OpenQASM 3 should all be
-things Chemlean *prints*, with engine adapters living outside the core package and every
+things Totum *prints*, with engine adapters living outside the core package and every
 returned result certified on the way back
 ([synthesis/static-checks.md](synthesis/static-checks.md),
 [quantum-chemistry/error-bounds.md](quantum-chemistry/error-bounds.md),
@@ -267,7 +267,7 @@ biology out, so it needs a new ADR that says what changed and where the new boun
 
 Export closed theorems as Lean 4 goals and check them in an optional CI job. Mathlib already
 has the needed pieces, confirmed by name: `dyadic_interval` with interval `exp`, `log` and
-`sqrt`, `Real.exp_bound`, `Real.sum_range_sub_log_div_le` bounding the same series Chemlean's
+`sqrt`, `Real.exp_bound`, `Real.sum_range_sub_log_div_le` bounding the same series Totum's
 `log` uses, and `CHSH_inequality_of_comm`
 ([formal-science/proof-paths.md](formal-science/proof-paths.md)). **Do not build a proof
 kernel of our own.** Note that PhysLean is now Physlib under `leanprover-community`, and that

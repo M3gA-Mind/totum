@@ -4,7 +4,7 @@ A decay or collision is a list of particles before and a list after. The conserv
 say what cannot happen. They do not say how likely the rest is.
 """
 
-from chemlean import *
+from totum import *
 
 _c = use("constants").speed_of_light
 _particles = use("particles")

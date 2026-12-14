@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, agrees, exact, measured, pi, quantity, use
+from totum import ChemError, agrees, exact, measured, pi, quantity, use
 
 CM, MM = quantity("1 cm"), quantity("1 mm")
 G = quantity("9.80665 m s^-2")

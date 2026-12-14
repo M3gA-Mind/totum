@@ -17,15 +17,15 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, certificates, exp, given, log, prover, show, unknown
-from chemlean.checker import check
-from chemlean.evidence import gather
-from chemlean.polynomials import add
-from chemlean.prover import nothing_given
-from chemlean.witness import Book
+from totum import ChemError, certificates, exp, given, log, prover, show, unknown
+from totum.checker import check
+from totum.evidence import gather
+from totum.polynomials import add
+from totum.prover import nothing_given
+from totum.witness import Book
 
 HEAD = """
-from chemlean import *
+from totum import *
 x, y, z = unknown("x"), unknown("y"), unknown("z")
 k, t = unknown("k"), unknown("t")
 a, b = unknown("a"), unknown("b")

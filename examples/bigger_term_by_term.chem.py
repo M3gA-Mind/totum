@@ -8,7 +8,7 @@ shown as any claim is, and the second checker takes them as it takes a claim tha
 shows first.
 """
 
-from chemlean import *
+from totum import *
 
 a, b, c, d, e, f = (unknown(name) for name in "abcdef")
 

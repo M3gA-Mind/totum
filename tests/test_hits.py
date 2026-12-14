@@ -8,11 +8,11 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, certificates, given, hits, sqrt, unknown
-from chemlean.checker import check
-from chemlean.evidence import gather
-from chemlean.prover import nothing_given
-from chemlean.witness import Book
+from totum import ChemError, certificates, given, hits, sqrt, unknown
+from totum.checker import check
+from totum.evidence import gather
+from totum.prover import nothing_given
+from totum.witness import Book
 
 g, a, t, x = unknown("g"), unknown("a"), unknown("t"), unknown("x")
 c, T = unknown("c", above=0), unknown("T")
@@ -128,7 +128,7 @@ def test_the_units_have_to_fit() -> None:
 # --- What is joined to it. ---
 
 PROGRAM = """
-from chemlean import *
+from totum import *
 g, a, t = unknown("g"), unknown("a"), unknown("t")
 c, T = unknown("c", above=0), unknown("T")
 motion = [(g, a), (t, 1)]

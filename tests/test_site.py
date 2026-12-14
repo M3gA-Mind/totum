@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from chemlean.evidence import Evidence
+from totum.evidence import Evidence
 
 MARKS = [field.name for field in fields(Evidence) if field.name not in ("claim", "paths")]
 DRIVER = Path(__file__).parent.parent / "site/src/lib/driver.py"
@@ -20,7 +20,7 @@ DRIVER = Path(__file__).parent.parent / "site/src/lib/driver.py"
 def check_program(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], dict[str, Any]]:
     monkeypatch.syspath_prepend("")  # So that the path which the driver adds is taken away again.
     check = run_path(str(DRIVER))["check_program"]
-    return lambda source: json.loads(check("from chemlean import *\n" + source))
+    return lambda source: json.loads(check("from totum import *\n" + source))
 
 
 def test_reports_what_holds_and_what_was_printed(
@@ -81,7 +81,7 @@ def test_says_everything_a_claim_rests_on(
     }
     relies = special.get(mark, f"note({mark}=True)")
     found = check_program(
-        "from chemlean.evidence import note\n"
+        "from totum.evidence import note\n"
         f"@theorem\ndef it_holds():\n    {relies}\n    return True\n"
     )
     # What settles is always said to do so among what is assumed, too.
@@ -125,7 +125,7 @@ def test_a_gap_in_another_program_says_which(
     check_program: Callable[[str], dict[str, Any]], tmp_path: Path
 ) -> None:
     other = tmp_path / "plan.chem.py"
-    other.write_text("from chemlean import *\n\n@theorem\ndef step():\n    return sorry('later')\n")
+    other.write_text("from totum import *\n\n@theorem\ndef step():\n    return sorry('later')\n")
     found = check_program(
         f"plan = use({str(other.with_name('plan'))!r})\n"
         "@theorem\ndef whole():\n    return plan.step()\n"

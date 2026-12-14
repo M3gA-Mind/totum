@@ -5,7 +5,7 @@
 
 ## Context
 
-Chemlean could not say, for a differential equation `x' = f(x)`, that a solution exists on an interval of times,
+Totum could not say, for a differential equation `x' = f(x)`, that a solution exists on an interval of times,
 that it is the only one, and where it is. `reaches` ([ADR 24](0024-follow-motions-with-bounds.md)) follows every motion
 from a box to a goal at one moment. It says nothing of the times between, and a return map, a twist map, or a section
 of a flow needs a solution on a stretch of time.

@@ -6,8 +6,8 @@ its disc. This is how black holes are seen at all, from X-rays in our own galaxy
 edge of the visible universe.
 """
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _calculus = use("calculus")
 _constants = use("constants")

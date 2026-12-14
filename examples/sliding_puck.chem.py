@@ -6,7 +6,7 @@ never goes below zero, so there is one number `w` that it comes as near to as yo
 is zero is up to the ice. If it is not, the puck gets past every mark, however far.
 """
 
-from chemlean import *
+from totum import *
 
 _place, _speed = unknown("x", "m"), unknown("v", "m/s")
 _drag, _roughening = unknown("d", "s^-1"), unknown("d'", "s^-2")

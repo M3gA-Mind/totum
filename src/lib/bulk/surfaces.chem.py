@@ -7,7 +7,7 @@ pressure of small drops (Kelvin). Each formula is held against a raw search for 
 Gravity matters only on scales above the capillary length, which is about 2.7 mm for water.
 """
 
-from chemlean import *
+from totum import *
 
 _constants = use("constants")
 _fluids = use("fluids")

@@ -20,8 +20,8 @@ a unit.
 
 from functools import cache as _cache
 
-from chemlean import *
-from chemlean.units import middle
+from totum import *
+from totum.units import middle
 
 _angles = use("bond_angles")
 _clusters = use("coupled_clusters")
