@@ -9,6 +9,7 @@ error to keep this true. A comparison that the error leaves open raises `ChemErr
 """
 
 import re
+from collections.abc import Callable
 from fractions import Fraction
 
 from totum import balls
@@ -95,15 +96,54 @@ _UNITS = {
 }
 
 
+_coprime: Callable[[int, int], Fraction] = Fraction._from_coprime_ints  # type: ignore[attr-defined]
+"""`Fraction(top, bottom)` for a top and a bottom above zero with no common divisor.
+
+It skips looking for one, which is most of what making a fraction costs. Python's own arithmetic
+on fractions makes them this way. The stubs that mypy reads leave this private method out.
+"""
+
+
 def _fraction(number: int, exponent: int) -> Fraction:
-    return Fraction(number << exponent) if exponent >= 0 else Fraction(number, 1 << -exponent)
+    """`number * 2**exponent` as a fraction, in lowest terms."""
+    if exponent >= 0:
+        return _coprime(number << exponent, 1)
+    if not number:
+        return _coprime(0, 1)
+    # The bottom is a power of two, so all they share is the power of two that divides the top.
+    common = min((number & -number).bit_length() - 1, -exponent)
+    return _coprime(number >> common, 1 << (-exponent - common))
+
+
+_KNOWN = 10_000
+"""How many products and inverses of dimensions to remember. Few are ever needed."""
+_PRODUCTS: dict[tuple[Dimension, Dimension], Dimension] = {}
+_INVERSES: dict[Dimension, Dimension] = {}
 
 
 def _product(a: Dimension, b: Dimension) -> Dimension:
     """The dimension of a product. Most factors are plain numbers, so those come first."""
-    if b == _NONE:
+    if b is _NONE or b == _NONE:
         return a
-    return b if a == _NONE else tuple(x + y for x, y in zip(a, b, strict=True))
+    if a is _NONE or a == _NONE:
+        return b
+    # Adding the powers one by one takes far longer than looking up the few products there are.
+    found = _PRODUCTS.get((a, b))
+    if found is None:
+        found = tuple(x + y for x, y in zip(a, b, strict=True))
+        if len(_PRODUCTS) < _KNOWN:
+            _PRODUCTS[a, b] = found
+    return found
+
+
+def _inverted(a: Dimension) -> Dimension:
+    """The dimension of one over a quantity of dimension `a`."""
+    found = _INVERSES.get(a)
+    if found is None:
+        found = tuple(-d for d in a)
+        if len(_INVERSES) < _KNOWN:
+            _INVERSES[a] = found
+    return found
 
 
 class OwnArithmetic:
@@ -160,7 +200,10 @@ class Quantity:
         `measured` says that the error is only as good as a measurement, and passes to every
         quantity worked out from this one.
         """
-        if isinstance(value, bool) or not isinstance(value, int | Fraction):
+        # A fraction is by far the most common, so it alone skips the slower checks.
+        if type(value) is not Fraction and (
+            isinstance(value, bool) or not isinstance(value, (int, Fraction))
+        ):
             # A complex amplitude here would let `.value` hand back a non-real number.
             raise ChemError(f"a quantity is a real number, so it cannot hold {value!r}")
         self._dimension = dimension
@@ -281,62 +324,84 @@ class Quantity:
         return value
 
     def __add__(self, other: object) -> "Quantity":
+        if type(other) is Quantity and (
+            other._dimension is self._dimension or other._dimension == self._dimension
+        ):
+            return self._plus(other)
         if _has_own_sum(other):
             return NotImplemented
-        value = self._matching(other, "add")
+        return self._plus(self._matching(other, "add"))
+
+    def _plus(self, value: "Quantity") -> "Quantity":
+        """This plus a quantity of the same kind."""
         a, b = self._ball, value._ball
         measured = self._measured or value._measured
         if a is None:
             if b is None:
-                total = self._exact + value._exact
-                return Quantity(total, self._dimension, measured=measured)
+                return _exactly(self._exact + value._exact, self._dimension, measured)
             a, value = b, self
         elif b is not None:
-            return Quantity.from_ball(balls.add(a, b), self._dimension, measured)
+            return _from_ball(balls.add(a, b), self._dimension, measured)
         exact = value._exact
         found = balls.add_fraction(a, exact.numerator, exact.denominator)
-        return Quantity.from_ball(found, self._dimension, measured)
+        return _from_ball(found, self._dimension, measured)
 
     def __radd__(self, other: object) -> "Quantity":
         # `sum` starts from a plain 0, which adds nothing to any kind of quantity.
         return self if isinstance(other, int) and other == 0 else self + other
 
     def __sub__(self, other: object) -> "Quantity":
-        if _has_own_sum(other):
+        if type(other) is Quantity and (
+            other._dimension is self._dimension or other._dimension == self._dimension
+        ):
+            value = other
+        elif _has_own_sum(other):
             return NotImplemented
-        return self + -self._matching(other, "subtract")
+        else:
+            value = self._matching(other, "subtract")
+        if self._ball is None and value._ball is None:
+            # The same number as adding the negative, which is how any other difference is found.
+            measured = self._measured or value._measured
+            return _exactly(self._exact - value._exact, self._dimension, measured)
+        return self._plus(-value)
 
     def __rsub__(self, other: object) -> "Quantity":
         return -self + other
 
     def __neg__(self) -> "Quantity":
-        if self._ball is None:
-            return Quantity(-self._exact, self._dimension, measured=self._measured)
-        middle, radius, exponent = self._ball
-        return Quantity.from_ball((-middle, radius, exponent), self._dimension, self._measured)
+        ball = self._ball
+        if ball is None:
+            return _exactly(-self._exact, self._dimension, self._measured)
+        middle, radius, exponent = ball
+        return _from_ball((-middle, radius, exponent), self._dimension, self._measured)
 
     def __abs__(self) -> "Quantity":
         negative = (self._exact.numerator if self._ball is None else self._ball[0]) < 0
         return -self if negative else self
 
     def __mul__(self, other: object) -> "Quantity":
-        value = _operand(other)
-        if value is None:
-            return NotImplemented
+        if type(other) is Quantity:
+            value = other
+        elif type(other) is Fraction:
+            value = _exactly(other, _NONE, False)  # What `as_quantity` makes of it.
+        else:
+            found = _operand(other)
+            if found is None:
+                return NotImplemented
+            value = found
         a, b = self._ball, value._ball
         dimension = _product(self._dimension, value._dimension)
         measured = self._measured or value._measured
         if a is None:
             if b is None:
-                return Quantity(self._exact * value._exact, dimension, measured=measured)
+                return _exactly(self._exact * value._exact, dimension, measured)
             a, value = b, self
         elif b is not None:
-            return Quantity.from_ball(balls.multiply(a, b), dimension, measured)
+            return _from_ball(balls.multiply(a, b), dimension, measured)
         exact = value._exact
         if not exact.numerator:
-            return Quantity(_ZERO, dimension, measured=measured)
-        found = balls.scale(a, exact.numerator, exact.denominator)
-        return Quantity.from_ball(found, dimension, measured)
+            return _exactly(_ZERO, dimension, measured)
+        return _from_ball(balls.scale(a, exact.numerator, exact.denominator), dimension, measured)
 
     __rmul__ = __mul__
 
@@ -375,21 +440,28 @@ class Quantity:
             return self._inverse()._to_whole(-power)
         dimension = tuple(d * power for d in self._dimension)
         if self._ball is None or not power:
-            return Quantity(self._exact**power, dimension, measured=self._measured)
-        return Quantity.from_ball(balls.power(self._ball, power), dimension, self._measured)
+            return _exactly(self._exact**power, dimension, self._measured)
+        return _from_ball(balls.power(self._ball, power), dimension, self._measured)
 
     def _inverse(self) -> "Quantity":
-        dimension = tuple(-d for d in self._dimension)
-        if self._ball is None:
-            if not self._exact:
+        dimension = _inverted(self._dimension)
+        ball = self._ball
+        if ball is None:
+            exact = self._exact
+            if not exact:
                 raise ChemError("division by zero")
-            return Quantity(1 / self._exact, dimension, measured=self._measured)
-        if abs(self._ball[0]) <= self._ball[1]:
+            if type(exact) is not Fraction:
+                return Quantity(1 / exact, dimension, measured=self._measured)
+            # Turning a fraction over leaves it in lowest terms. Only the sign may need to move.
+            top, bottom = exact.numerator, exact.denominator
+            inverse = _coprime(bottom, top) if top > 0 else _coprime(-bottom, -top)
+            return _exactly(inverse, dimension, self._measured)
+        if abs(ball[0]) <= ball[1]:
             raise ChemError(f"division by {self}, which could be zero")
-        return Quantity.from_ball(balls.inverse(self._ball), dimension, self._measured)
+        return _from_ball(balls.inverse(ball), dimension, self._measured)
 
     def __truediv__(self, other: object) -> "Quantity":
-        value = _operand(other)
+        value = other if type(other) is Quantity else _operand(other)
         return NotImplemented if value is None else self * value._inverse()
 
     def __rtruediv__(self, other: object) -> "Quantity":
@@ -523,6 +595,30 @@ def _digits(value: Fraction, digits: int, *, up: bool) -> tuple[str, Fraction]:
     return ("-" if sign < 0 else "") + body, shown
 
 
+def _exactly(value: Fraction, dimension: Dimension, measured: bool) -> Quantity:
+    """`Quantity(value, dimension, measured=measured)`, for a value already known to be one.
+
+    It must be an `int` or a `Fraction` and not a `bool`, as the sum, difference, product, or
+    whole power of the values of exact quantities always is.
+    """
+    result = Quantity.__new__(Quantity)
+    result._dimension = dimension
+    result._measured = measured
+    result._exact = value
+    result._ball = None
+    return result
+
+
+def _from_ball(ball: Ball, dimension: Dimension, measured: bool) -> Quantity:
+    """`Quantity.from_ball(ball, dimension, measured)`, without looking up the class method."""
+    result = Quantity.__new__(Quantity)
+    result._dimension = dimension
+    result._exact = _ZERO
+    result._ball = ball
+    result._measured = measured
+    return result
+
+
 def as_quantity(value: object) -> Quantity | None:
     """Read a whole number, fraction, or quantity as a quantity, or return `None`."""
     # Looking at the type alone is much faster, and settles nearly every case.
@@ -530,7 +626,9 @@ def as_quantity(value: object) -> Quantity | None:
     if kind is Quantity:
         return value  # type: ignore[return-value]
     if kind is Fraction:
-        return Quantity(value)  # type: ignore[arg-type]
+        return _exactly(value, _NONE, False)  # type: ignore[arg-type]
+    if kind is int:
+        return _exactly(_coprime(value, 1), _NONE, False)  # type: ignore[arg-type]
     if isinstance(value, Quantity):
         return value
     if isinstance(value, int | Fraction) and not isinstance(value, bool):
@@ -547,7 +645,8 @@ def _operand(value: object) -> Quantity | None:
 
 def _has_own_sum(value: object) -> bool:
     """Whether `value` is of a kind, such as an amplitude, that knows how to add a quantity."""
-    if type(value) is Quantity:
+    kind = type(value)
+    if kind is Quantity or kind is Fraction or kind is int:
         return False
     if isinstance(value, OwnArithmetic):
         return True
@@ -643,21 +742,22 @@ def middle(x: int | Fraction | Quantity) -> Fraction | Quantity:
     Only for estimates that say they are. A short fraction stays as it is, and a quantity that
     rests on a measurement still says so.
     """
-    number = as_quantity(x)
+    number = x if type(x) is Quantity else as_quantity(x)
     if number is None:
         raise ChemError(f"{x!r} is not an exact number or quantity")
     value = number.value
-    above, below = value.numerator.bit_length(), value.denominator.bit_length()
-    if max(above, below) > 80:
+    numerator, denominator = value.numerator, value.denominator
+    above, below = numerator.bit_length(), denominator.bit_length()
+    if above > 80 or below > 80:
         # In whole numbers, which takes far less work than rounding a fraction times a fraction.
         up = 80 - above + below
-        top, bottom = value.numerator << max(up, 0), value.denominator << max(-up, 0)
+        top, bottom = numerator << max(up, 0), denominator << max(-up, 0)
         whole, rest = divmod(top, bottom)
         whole += 2 * rest > bottom or (2 * rest == bottom and whole % 2)
-        value = Fraction(whole << max(-up, 0), 1 << max(up, 0))
+        value = _fraction(whole, -up)
     if not isinstance(x, Quantity):
         return value
-    return Quantity(value, number.dimension, measured=number.measured)
+    return _exactly(value, number._dimension, number._measured)
 
 
 def agrees(a: object, b: object, *, within: object = None) -> bool:

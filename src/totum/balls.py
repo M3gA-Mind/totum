@@ -51,7 +51,9 @@ class Keeping(ContextDecorator):
 
 def rounded(middle: int, radius: int, exponent: int) -> Ball:
     """The same ball, or one just around it, scaled so that its larger part has the bits we keep."""
-    shift = max(middle.bit_length(), radius.bit_length()) - _bits
+    # The larger of two sizes, without calling `max`: this runs for nearly every inexact result.
+    size, reach = middle.bit_length(), radius.bit_length()
+    shift = (size if size > reach else reach) - _bits
     if shift <= 0:
         return middle << -shift, radius << -shift, exponent + shift
     kept = (middle + (1 << (shift - 1))) >> shift
@@ -111,8 +113,11 @@ def scale(a: Ball, top: int, bottom: int) -> Ball:
     # `rounded` can still round the product, and widens the radius when it does.
     if bottom & (bottom - 1) == 0:
         return rounded(middle, radius, exponent - bottom.bit_length() + 1)
-    size = max(middle.bit_length(), radius.bit_length()) - bottom.bit_length()
-    shift = max(0, _bits + _SPARE - size)
+    size, reach = middle.bit_length(), radius.bit_length()
+    size = (size if size > reach else reach) - bottom.bit_length()
+    shift = _bits + _SPARE - size
+    if shift < 0:
+        shift = 0
     # The middle and the radius are each rounded down by less than one unit.
     return rounded((middle << shift) // bottom, (radius << shift) // bottom + 2, exponent - shift)
 
