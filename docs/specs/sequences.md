@@ -9,8 +9,12 @@ DNA or RNA, and one for each amino acid of a protein. These words read such lett
 that hold them, so that the library can say what they mean.
 
 ```python totum
+# A tiny gene: start, one amino acid, and stop. Its other strand pairs
+# A with T and G with C, and reads the other way.
 gene = dna("ATGGCCTAA")
 assert gene.reverse_complement() == dna("TTAGGCCAT")
+
+# In RNA, U stands where DNA has T. A slice is a shorter sequence.
 assert gene.transcribed() == rna("AUGGCCUAA")
 assert gene[3:6] == dna("GCC")
 ```
@@ -56,6 +60,7 @@ names a variant by its rsid, the place on the reference genome where it lies, an
 there.
 
 ```python totum
+# A raw file from a genome test, and one variant of it, by its name in dbSNP.
 genome = read_genotypes("genome.txt")
 assert genome["rs671"].alleles == ("G", "A")  # one base from each parent
 assert genome["rs671"].chromosome == "12"

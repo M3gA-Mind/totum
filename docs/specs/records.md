@@ -8,18 +8,20 @@ few that are left may be known for a century. This page specifies how Totum keep
 each. [ADR 14](../adr/0014-keep-every-guess-and-believe-none.md) says why it works this way.
 
 ```python totum
+# The cases are four molecules. A claim known to hold and one known
+# to fail test the judge.
 @question(holds=["hydrogen <= 4 * carbon"], fails=["hydrogen >= 2 * carbon"])
 def hydrocarbons():
     """How many hydrogen atoms can carbon atoms hold?"""
     known = {"methane": methane, "ethane": ethane, "ethylene": ethylene, "benzene": benzene}
     return {name: {"carbon": count(C, m), "hydrogen": count(H, m)} for name, m in known.items()}
 
-
+# Every guess and its fate is kept in this file.
 tried = record(hydrocarbons, "hydrocarbons.jsonl")
-
 
 @main
 def guess():
+    """Try two guesses, and print what became of each and of the record."""
     print(tried.try_claim("hydrogen <= 2 * carbon"))
     print(tried.try_claim("hydrogen <= 2 * carbon + 2"))
     print(tried)

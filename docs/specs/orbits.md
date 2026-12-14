@@ -5,17 +5,18 @@ Most motions have no formula. A simulation follows one of them in steps, and wha
 at once.
 
 ```python totum
+# A spring that pulls back with the cube of how far it is drawn out.
 x, v = unknown("x"), unknown("v")
 stiff = [(x, v), (v, -2 * x**3)]
 
-
 @theorem
 def it_comes_to_the_middle():
+    """Let go between 1 and 1.1, it comes to the middle within 2 units."""
     return reaches(stiff, start=[x >= 1, x <= exact("1.1"), v == 0], goal=[x == 0, v < 0], within=2)
-
 
 @main
 def how_fast_it_is_there():
+    """Print bounds on the speed in the middle, for a start at 1."""
     for claim in arrival(stiff, start=[x == 1, v == 0], goal=x == 0, within=2, of=[v]):
         print(claim)
 ```

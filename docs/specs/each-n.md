@@ -5,12 +5,14 @@ Some proofs have a step that reads: "this holds for each n, so take one n that i
 was left to the reader. `for_each_n` says it, and `certificates.py` checks it again.
 
 ```python totum
+# A number G, a cap c, and 2^n, which passes every number as n grows.
 gap, cap = unknown("G"), unknown("c")
 count = unknown("2^n", above=0)
 
-
 @theorem
 def what_is_below_each_margin_is_not_above_zero():
+    """If G 2^n is at most c for each n, G is at most 0."""
+    # Above zero, G 2^n would pass 2 c, and so c, for an n large enough.
     if gap > 0:
         return for_each_n(
             count, gap <= 0, each=[gap * count <= cap], large=[gap * count - 2 * cap >= 0]

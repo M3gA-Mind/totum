@@ -5,12 +5,13 @@ A return map, a twist map, or a section of a flow needs more: *the solution of `
 exact start exists, is the only one, and stays in these boxes for the whole interval.* `encloses` says that.
 
 ```python totum
+# A weight on a spring: x changes at v, and the spring pulls v back by x.
 x, v = unknown("x"), unknown("v")
 spring = [(x, v), (v, -x)]
 
-
 @theorem
 def the_spring_after_one_unit():
+    """Let go from 1 at rest, after one unit it is near cos 1, at -sin 1."""
     return encloses(
         spring,
         start=[x == 1, v == 0],

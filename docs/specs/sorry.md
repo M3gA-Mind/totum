@@ -10,13 +10,11 @@ to show, and the checker lists them all. The name and the idea come from
 ```python totum
 known = [methane, ethane, propane, butane, isobutane, ethylene, acetylene, benzene]
 
-
 @theorem
 def carbon_holds_few_hydrogens():
     """A molecule of n carbons holds at most 2 n + 2 hydrogens."""
     seen = all(count(H, m) <= 2 * count(C, m) + 2 for m in known)
     return seen and sorry("one more carbon makes room for at most two more hydrogens")
-
 
 @theorem
 def methane_burns_the_most_oxygen():
@@ -31,7 +29,7 @@ def methane_burns_the_most_oxygen():
 
 ```text
 plan.totum.py: not finished (2 theorems; resting 2 on sorry)
-  plan.totum.py:10: theorem 'carbon_holds_few_hydrogens'
+  plan.totum.py:7: theorem 'carbon_holds_few_hydrogens'
     to show: one more carbon makes room for at most two more hydrogens
     waiting for it: theorem 'methane_burns_the_most_oxygen'
 ```

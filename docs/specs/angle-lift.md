@@ -8,19 +8,21 @@ without the origin. A three-body proof needs it (K7-A17): the point is `e (cos t
 `lift_angle` shows it for a motion that nobody has a formula for.
 
 ```python totum
+# A point (x, z) that moves at (p, q), which changes at (dp, dq).
 x, z, p, q = unknown("x"), unknown("z"), unknown("p"), unknown("q")
 dp, dq, theta = unknown("dp"), unknown("dq"), angle("theta")
 motion = [(x, p), (z, q), (p, dp), (q, dq)]
 
-
 @theorem
 def the_point_has_a_lifted_angle():
+    """A point that never reaches the origin has an angle with no jump."""
     return lift_angle(x, z, motion, theta, throughout=[x**2 + z**2 > 0])
-
 
 @theorem
 def a_match_at_the_start_lasts():
+    """If x = e cos theta and z = e sin theta at the start, so they stay."""
     with given(x**2 + z**2 > 0):
+        # The distance from the origin, and the rate at which the angle turns.
         e = sqrt(x**2 + z**2)
         lifted = [*motion, (theta, (x * q - z * p) / (x**2 + z**2))]
         return joined(

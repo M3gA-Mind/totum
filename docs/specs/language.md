@@ -26,16 +26,17 @@ float made any other way, such as by `math.sqrt(2)`, is an error. Printing one i
 Mark the function that a program starts from with `@main`:
 
 ```python totum
+# `balance` finds the smallest whole numbers that make the reaction balance.
 burn = balance(methane + oxygen >> carbon_dioxide + water)
-
 
 @theorem
 def nothing_is_lost():
+    """Mass is kept: what reacts weighs as much as what it makes."""
     return mass(burn.reactants) == mass(burn.products)
-
 
 @main
 def burn_methane():
+    """Print the balanced reaction."""
     print(burn)
 ```
 
@@ -243,8 +244,11 @@ Write a plain `assert` for each thing that should be true. There is nothing to i
 ```python totum
 phases = use("phases")
 
+# Water is two hydrogens bonded to one oxygen, and weighs 18.015 u.
 assert water == H - O - H
 assert mass(water) == exact("18.015")
+
+# What each is in a room. The second is false, and says why after the comma.
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.liquid, "oxygen is a gas in a room"
 ```
@@ -253,7 +257,7 @@ Run the file with `totum`. Every false line is reported, not only the first, wit
 after the comma if you gave one:
 
 ```text
-water.totum.py:8: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
+water.totum.py:9: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
 ```
 
 Use `@theorem` instead when a claim needs a name or takes several steps.
