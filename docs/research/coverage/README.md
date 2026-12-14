@@ -13,7 +13,8 @@
 2. **Magnetism was half covered, and is now mostly covered.** Fields, the force on a moving charge,
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
-   built since. Magnets that remember are still missing. See [Magnetism](#magnetism).
+   built since. Magnets that remember are covered for one grain and one wall, but not for
+   real coercive fields. See [Magnetism](#magnetism).
 3. **Of 101 named laws of physics and chemistry on an outside list, 60 are covered, 11 in part, and
    30 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
@@ -52,7 +53,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides`, `rubbing` | wet or rolling friction; drag by the square of the speed; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `radiating_charges` | insulators in a field, what an antenna does to the circuit that feeds it |
-| Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
+| Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `remembering_magnets`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer |
 | Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `scattering`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase`, `path_integrals`, `many_particles` | two identical particles that scatter (Mott), resonances of long life |
@@ -118,6 +119,7 @@ Saying what happens in any flask, or how much a reaction yields, is not.
 | Coils in circuits, energy in a field, transformers, alternating current, resonance | `coils` |
 | Weak magnets (Curie), magnets above their Curie point (Curie and Weiss), and matter that pushes back | `magnetic_materials` |
 | Why spins line up, and at which temperature they stop | `lined_up_spins` |
+| Magnets that remember: the switching field of a small grain, the astroid, hysteresis in a world with a clock; the width and energy of a wall; the size at which a sphere splits into domains | `remembering_magnets` |
 | The sideways voltage in a conductor (Hall), and its quantum steps | `conduction` |
 | Light from charges that turn (Larmor, synchrotron), and antennas | `radiating_charges` |
 | Fields frozen into a plasma, and how hard they press on it | `plasma` |
@@ -131,7 +133,7 @@ Saying what happens in any flask, or how much a reaction yields, is not.
 
 | What | Why it matters |
 | --- | --- |
-| Magnets that remember, and the domains inside them | every permanent magnet and every hard disk |
+| Many grains that talk to each other, heat that flips a small grain, and the real coercive field (Brown's paradox, shown but not explained), and walls in cubic iron | every permanent magnet and every hard disk |
 | Neighbours that point in opposite ways, and the magnetism of free electrons | most magnetic crystals, and most metals |
 | Fluids that carry current and move, plasma held in balance by fields | the Sun, auroras, fusion machines |
 
