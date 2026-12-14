@@ -1,10 +1,10 @@
 """A sum of any number of terms, with a bound: a geometric sum, and the tail of a power series.
 
-`geometric_sum` and `power_series_tail` write the steps and the claims of `repeats`, so each bound holds
-after any number of terms, and the second checker takes it. Nothing here is a limit.
+`geometric_sum` and `power_series_tail` write the steps and the claims of `repeats`, so each bound
+holds after any number of terms, and the second checker takes it. Nothing here is a limit.
 
-The tail is of `sum a_k x^k` with `|x| <= s` and `|a_k| <= C q^k`, where `q = 1 / rho`. After any number of
-terms of the series, from term 0, what is added is at most `C / (1 - q s)`, if `q s < 1`.
+The tail is of `sum a_k x^k` with `|x| <= s` and `|a_k| <= C q^k`, where `q = 1 / rho`. After any
+number of terms of the series, from term 0, what is added is at most `C / (1 - q s)`, if `q s < 1`.
 """
 
 from chemlean import *
