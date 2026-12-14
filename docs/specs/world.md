@@ -269,7 +269,8 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `compact_stars` | dead stars, as cold fermions under their own weight | white dwarfs shrink as they gain mass, up to a limit; neutron stars with Einstein's gravity; the smallest star that can stand | no heat and no electric forces; neutrons that do not repel each other, so real neutron stars are heavier | `identical_particles`, `curved_spacetime` | defined |
 | `neutron_stars` | neutrons that pull and push each other, under their own weight | none of its own: stars built shell by shell with Einstein's gravity, from 1.5 to 2.1 suns at most; pulsars that were weighed and measured | neutrons only, without crust or protons; sound slower than light; matter up to ten times denser than nuclei, where the force is a guess | `nuclear_matter`, `compact_stars` | defined |
 | `solar_system` | the Sun, eight planets, and large moons, with their places at any time | planets on ellipses; how planets turn each other's orbits; moons that keep in step | pulls of other planets are left out of `place`, and added up step by step in a `sky` | `orbits`, `moving_bodies` | defined |
-| `tides` | a body that is pulled harder on its near side | stretching; how close a comet or moon can come; places where a third body balances, and when it stays there; days that grow as long as months | bodies of one density, far apart or at rest towards each other; no friction, and so no times | `solar_system`, `orbits` | defined |
+| `tides` | a body that is pulled harder on its near side | stretching; how close a comet or moon can come; places where a third body balances, and when it stays there; days that grow as long as months | bodies of one density, far apart or at rest towards each other; friction is in `tidal_friction` | `solar_system`, `orbits` | defined |
+| `tidal_friction` | a moon and its planet, when the tide of the planet lags | the Moon's speed outwards from k2 / Q, held to laser ranging; the day that grows as the orbit gains; the turning of the pair kept while energy falls; how long a moon takes to lock; the Moon back to the Earth in 1.5 billion years, and why that cannot be so | a circular orbit above the equator; a lag at a fixed angle (constant Q); the Moon alone, no tide of the Sun; the Earth's k2 / Q taken from the ranging, not from its seas | `tides`, `solar_system`, `orbits` | defined |
 | `star_fusion` | nuclei in the hot gas of a star | how often they fuse; the chain of protons and the cycle of carbon; the power of a star; its neutrinos | gas that has burned for a while, and is not so dense that electrons change much | `nuclear_reactions`, `star_interiors` | defined |
 | `star_opacity` | light on its way through the hot gas of a star | none of its own: how much area the gas puts in the way, read from published tables, and held against free electrons | 0.63 to 63 million kelvin; 2% of the mass heavier than helium, in the proportions of the Sun, which has a little less | `quantum_electrodynamics` | defined |
 | `ageing_stars` | a star in layers that gives off light and burns its hydrogen, from its birth on | none of its own: weight, heat, and power fit in every layer at once; the Sun at any age, and which stars boil inside | 0.9 to 1.2 and 1.5 to 6 suns, while the middle has hydrogen; all atoms have lost their electrons; one number is set by the size of the Sun, so sizes up to 1.2 suns are no prediction | `star_fusion`, `star_opacity`, `star_interiors` | defined |
@@ -409,8 +410,12 @@ and proposes an order for filling the gaps:
   after, a giant that burns helium, is missing. So are stars lighter than 0.9 suns, how fast gas
   boils near a surface, and helium that sinks. The opacity of gas is read from tables. Dust between
   the stars and the shape of the dark matter around a galaxy are missing too.
-- **How planets form and change.** They are given as they are today. Friction in moons, rings, and
-  seas is missing, so tides say where things end and not how long it takes. So are air and weather.
+- **How planets form and change.** They are given as they are today. `tidal_friction` has the time that
+  a tide takes for the Moon and the Earth, for a lag of fixed angle, with its k2 / Q taken from laser
+  ranging, so that the Moon's past is not predicted: today's friction puts it at the Earth 1.5 billion
+  years ago, and the oceans of today are anomalously lossy. Missing are the seas themselves (basins,
+  resonance, how the friction changed), the Sun's tide, the tilt and the eccentricity of the orbit,
+  and friction in rings and in moons other than ours. So are air and weather.
 - **Matter of neutron stars.** The force between neutrons is taken from nuclei and carried on to matter
   ten times denser, so the heaviest star is only known to lie between 1.5 and 2.1 suns. The crust,
   muons, and particles with strange quarks that may appear in the middle are missing.

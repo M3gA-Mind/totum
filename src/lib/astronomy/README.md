@@ -16,6 +16,7 @@ Planets and their moons, here and at other stars, and stars, what they leave beh
 | [`star_opacity`](star_opacity.totum.py) | How much the hot gas inside a star stands in the way of its light, from published tables. |
 | [`starlight`](starlight.totum.py) | What light tells: brightness in magnitudes, colour, and which lines show at which heat. |
 | [`stars`](stars.totum.py) | Stars: brightness, temperature, lifetime, and what they leave behind; white dwarfs stay below the limit. |
+| [`tidal_friction`](tidal_friction.totum.py) | Tidal friction: the Moon moves out and the day grows as a lagging tide swaps turning, held to laser ranging and eclipses; the Moon locked; and why today's friction cannot be that of all time. |
 | [`tides`](tides.totum.py) | Tides: the sea, comets and moons that break up, places of balance, and days that grow longer. |
 
 Gravity itself, black holes, and the universe as a whole are in [`cosmos`](../cosmos/README.md).
