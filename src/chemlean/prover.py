@@ -883,7 +883,21 @@ class ByRoot:
 
 
 PolynomialProof = Sum | ByRoot
-_Why = FromClaim | FromName | FromCircle | Sum | None
+@dataclass(frozen=True, eq=False)
+class FromWindow:
+    """The window rule: a window inside another has an integral that is not the larger.
+
+    `premises` are the facts that the ends are in order, or None for an order that is the same
+    formula on both sides: start of the outer window to start of the inner, inner start to inner
+    end, and inner end to outer end.
+    """
+
+    inner: _Name
+    outer: _Name
+    premises: "tuple[_Fact | None, ...]"
+
+
+_Why = FromClaim | FromName | FromCircle | FromWindow | Sum | None
 
 
 @dataclass(frozen=True, eq=False)
@@ -1044,6 +1058,8 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             same = add(_multiply(alone, name.inverse), constant(1), -1)
             facts.append(_Fact(same, False, FromName(name, "one")))
             facts.append(_Fact(add({}, same, -1), False, FromName(name, "one turned")))
+        elif name.integral is not None and name.integral.opaque:
+            continue  # A window has no value of its own, and the window rule is below.
         elif name.integral is not None:
             # The fundamental theorem makes the integral its antiderivative at the ends.
             gap = add(alone, name.integral.value, -1)
@@ -1054,7 +1070,7 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))
             if name.above > 0:
                 facts.append(_Fact(alone, True, FromName(name, "sign")))
-    return facts
+    return facts + _window_facts(names, facts)
 
 
 def _shown(
