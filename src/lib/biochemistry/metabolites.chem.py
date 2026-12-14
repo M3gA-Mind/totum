@@ -7,6 +7,11 @@ table of the steps of glycolysis (Biochemistry, 3rd edition, 2005, pages 582 and
 the usual one in textbooks. The drawings are PubChem's, with those protons taken off. The hand of
 a carbon is drawn only where PubChem draws it.
 
+PubChem's record for the name "fructose 1,6-bisphosphate" (CID 445555) has no OH on carbon 2, so
+it is not that sugar. This program drew it at first, and the step of glycolysis that makes it did
+not balance. Beta-D-fructose 1,6-bisphosphate (CID 10267) is drawn instead. Fructose 6-phosphate is
+PubChem's open chain (CID 69507), and glucose and its phosphate are rings, as PubChem draws them.
+
 Two are drawn as they are, and not as their names are written:
 
 - NAD+ carries a plus on the nitrogen of its ring, and two minuses on its phosphates, so it has
@@ -41,7 +46,7 @@ fructose_6_phosphate = _drawn(
     "C([C@H]([C@H]([C@@H](C(=O)CO)O)O)O)O" + _PHOSPHATE, -2, "fructose 6-phosphate"
 )
 fructose_bisphosphate = _drawn(
-    f"C([C@@H]1[C@H]([C@@H]([C@@H](O1)CO{_PHOSPHATE})O)O)O{_PHOSPHATE}",
+    f"C([C@@H]1[C@H]([C@@H]([C@](O1)(CO{_PHOSPHATE})O)O)O)O{_PHOSPHATE}",
     -4,
     "fructose 1,6-bisphosphate",
 )
