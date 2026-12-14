@@ -4,9 +4,14 @@ import {
   bracketMatching,
   indentOnInput,
   indentUnit,
-  syntaxHighlighting,
+  syntaxTree,
 } from "@codemirror/language"
-import { EditorState, StateEffect, StateField } from "@codemirror/state"
+import {
+  EditorState,
+  RangeSetBuilder,
+  StateEffect,
+  StateField,
+} from "@codemirror/state"
 import {
   Decoration,
   type DecorationSet,
@@ -14,22 +19,50 @@ import {
   EditorView,
   keymap,
   lineNumbers,
+  ViewPlugin,
+  type ViewUpdate,
 } from "@codemirror/view"
-import { styleTags, tagHighlighter, tags } from "@lezer/highlight"
 import { useEffect, useRef } from "react"
 
-const highlighter = tagHighlighter([
-  { tag: tags.comment, class: "tok-comment" },
-  { tag: tags.string, class: "tok-string" },
-  { tag: tags.number, class: "tok-number" },
-  { tag: tags.meta, class: "tok-mark" },
-  { tag: [tags.keyword, tags.bool, tags.null], class: "tok-word" },
-])
+import { colour, programTags } from "@/lib/highlighting"
 
-/** Python, with the name of a decorator such as `@theorem` in the colour of its `@`. */
-const program = pythonLanguage.configure({
-  props: [styleTags({ "Decorator/VariableName": tags.meta })],
-})
+/** Python, with decorators and docstrings told apart, as on the rest of the site. */
+const program = pythonLanguage.configure({ props: [programTags] })
+
+function colours(view: EditorView): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>()
+  const tree = syntaxTree(view.state)
+  const source = view.state.doc.toString()
+  for (const { from, to } of view.visibleRanges)
+    colour(
+      tree,
+      source,
+      (start, end, className) =>
+        builder.add(start, end, Decoration.mark({ class: className })),
+      from,
+      to
+    )
+  return builder.finish()
+}
+
+/** Colours what is in view, again whenever the text, the view, or the parse changes. */
+const colouring = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet
+    constructor(view: EditorView) {
+      this.decorations = colours(view)
+    }
+    update(update: ViewUpdate) {
+      if (
+        update.docChanged ||
+        update.viewportChanged ||
+        syntaxTree(update.state) !== syntaxTree(update.startState)
+      )
+        this.decorations = colours(update.view)
+    }
+  },
+  { decorations: (plugin) => plugin.decorations }
+)
 
 const markLines = StateEffect.define<number[]>()
 
@@ -101,7 +134,7 @@ export default function Editor({
           bracketMatching(),
           indentUnit.of("    "),
           program,
-          syntaxHighlighting(highlighter),
+          colouring,
           marked,
           numbered ? lineNumbers() : [],
           EditorView.contentAttributes.of({ "aria-label": "Program" }),

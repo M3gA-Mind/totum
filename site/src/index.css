@@ -285,21 +285,77 @@
   }
 }
 
+/* The colours of a program. Each is at least 5.5:1 against the background of code, light or dark,
+   above the 4.5:1 that WCAG AA asks of text. */
+.program,
+.cm-editor {
+  --tok-keyword: light-dark(#7a1fa2, #e3a8ff);
+  --tok-mark: light-dark(#b3123b, #ff9aae);
+  --tok-definition: light-dark(#1f4fb5, #93bbff);
+  --tok-call: light-dark(#2c5d9e, #a9c7f2);
+  --tok-builtin: light-dark(#5b4fa8, #bdb2ff);
+  --tok-word: light-dark(#0b6b78, #5fd8e6);
+  --tok-element: light-dark(#a3450a, #ffb070);
+  --tok-molecule: light-dark(#8a5a00, #f2c95c);
+  --tok-string: light-dark(#17694d, #7fd6b3);
+  --tok-docstring: light-dark(#3f6f5c, #9cc9b5);
+  --tok-operator: light-dark(#a01f6b, #f19bd0);
+}
+
 .tok-comment {
+  font-style: italic;
   color: var(--muted-foreground);
 }
+.tok-docstring {
+  font-style: italic;
+  color: var(--tok-docstring);
+}
 .tok-string {
-  color: var(--violet);
+  color: var(--tok-string);
 }
+/* Numbers, True, False, and None. */
 .tok-number {
-  color: var(--copper);
+  color: var(--tok-element);
 }
+/* Decorators, such as @theorem. */
 .tok-mark {
   font-weight: 650;
-  color: var(--violet);
+  color: var(--tok-mark);
 }
-.tok-word {
+.tok-keyword {
   font-weight: 650;
+  color: var(--tok-keyword);
+}
+/* The name of a new function or class. */
+.tok-definition {
+  font-weight: 650;
+  color: var(--tok-definition);
+}
+.tok-call {
+  color: var(--tok-call);
+}
+/* Python's own functions, such as abs and sum. */
+.tok-builtin {
+  color: var(--tok-builtin);
+}
+/* A word that Totum gives a program, such as molecule or quantity. */
+.tok-word {
+  color: var(--tok-word);
+}
+/* An element, such as C or H. */
+.tok-element {
+  font-weight: 650;
+  color: var(--tok-element);
+}
+/* A common molecule that Totum gives a program, such as water. */
+.tok-molecule {
+  color: var(--tok-molecule);
+}
+.tok-operator {
+  color: var(--tok-operator);
+}
+.tok-punctuation {
+  color: var(--muted-foreground);
 }
 
 @media (prefers-reduced-motion: reduce) {
