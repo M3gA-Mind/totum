@@ -489,7 +489,6 @@ time, unless they kept only a number from it outside the claim.
 - A world knows no events, such as a collision, other than what its rules do at each tick.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
   or a 101st plus a 103rd. They would be too slow.
-- `log` of an unknown is refused where `x > 0` is not shown, and an `exp` or `log` of an unknown cannot be put in for another name, used by another theorem, or followed by `reaches`.
 - An `integral` is only for polynomials, its antiderivative uses only the parameter and names fixed along it, and it cannot be put in for another name.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
   diborane, or handedness other than at an atom with four neighbours or three and a lone pair.
