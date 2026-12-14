@@ -57,6 +57,7 @@ from chemlean.molecules import *
 from chemlean.orbits import arrival, reaches
 from chemlean.prover import (
     Unknown,
+    abs_wave_integral,
     angle,
     by_parts,
     change,
@@ -122,6 +123,7 @@ __all__ = [
     "Vector",
     "Verdict",
     "World",
+    "abs_wave_integral",
     "agrees",
     "amount",
     "amplitude",

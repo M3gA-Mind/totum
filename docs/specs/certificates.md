@@ -97,6 +97,7 @@ number.
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
 | `integral`, atom, fact | for an integral by parts with a changing unknown: the same, with a fact that the ends differ |
+| `window`, inner, outer, orders | that an integral of a factor not below zero times the size of a wave, over the inner ends, is at most that over the outer ends, from three facts that the ends are in order |
 | `exp`, atom | that e to a power has a value, as the power has, and is above 0 |
 | `exp_zero`, atom | that e to the power 0 is 1 |
 | `exp_add`, atom, atom, atom | that e to a sum is the product of the e's of its parts |
@@ -143,6 +144,18 @@ uses the exact angle-level sine and cosine values. At a symbolic ordinary angle,
 must already be an atom before the integral, with exactly the required kind and angle. There is no serialized
 integral value or auxiliary endpoint wave value to trust. A changed end therefore gives a newly computed
 value, not the old one.
+
+**The size of a wave.** An integral atom with `"wave": "sin"` or `"cos"`, and a `"factor"`, is the
+integral of `factor * |wave|`. The checker reads `of` as `factor` times the sine or cosine of the parameter,
+and checks the antiderivative changes at `of`. With both ends a half number of pi, it sums over the stretches
+between the quarters, the sign read off the exact wave values at their ends, which have one zero and one
+unit. Otherwise it needs the antiderivative to be zero where the wave is, and then the value is
+`|wave| R` at the ends, for the root atom of the genuine wave at each symbolic end. A constant that
+makes `|wave| R` jump is refused. With `"opaque": true` there is no antiderivative and no value: only
+`window` gives a fact about it, and its `integral` step, its change in a motion, and its putting in for
+another atom are all refused. `window` checks that the two integrals have the same wave, parameter,
+integrand, and a factor of nonnegative numbers times even powers of waves, and that each of the three
+facts is the difference of the ends it names, at least zero.
 
 The value is a formula in the state; it moves with any name in that formula that moves in the surrounding
 motion, including by the wave chain rule. See [definite integrals](integrals.md). An integral cannot be put
