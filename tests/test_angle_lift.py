@@ -301,7 +301,7 @@ def _follow(turns: int = 3, steps: int = 40000) -> float:
     def field(s: tuple[float, ...]) -> tuple[float, ...]:
         x, z, p, q, th = s
         d = x * x + z * z
-        return (p, q, -omega**2 * x + 0.3 * math.sin(th), -omega**2 * z, (x * q - z * p) / d)
+        return (p, q, -(omega**2) * x + 0.3 * math.sin(th), -(omega**2) * z, (x * q - z * p) / d)
 
     state = (2.0, 0.5, 0.0, 2.0 * omega, math.atan2(0.5, 2.0))
     worst = 0.0
