@@ -346,11 +346,21 @@ def taylor_bound(
         rate is `bound - sign * f^(order + 1)`, and that is left to be shown.
         """
         runner_here = _fresh(runner, f"{name.text}_{level}")
-        shape = room(level, runner_here) - sign * remainder(level, runner_here)
-        helpers: list[object] = list(using)
-        if level < order:
-            helpers.append(chain(level + 1, sign, runner_here))
-        return Increasing(shape, runner_here, low, place, helpers)
+        # To write the formulas at the runner, what is divided by has to be above zero there. It is
+        # taken so for the writing only, for a runner between the ends, which is where the claim
+        # is about. The proof of the claim shows it, as the proof of the rate has these two facts
+        # and what is given outside, and it is not a fact that the checker is given.
+        held = _now.given[:]
+        _now.given.append(Claim(runner_here - low, ">="))
+        _now.given.append(Claim(place - runner_here, ">="))
+        try:
+            shape = room(level, runner_here) - sign * remainder(level, runner_here)
+            helpers: list[object] = list(using)
+            if level < order:
+                helpers.append(chain(level + 1, sign, runner_here))
+            return Increasing(shape, runner_here, low, place, helpers)
+        finally:
+            _now.given[:] = held
 
     claims = []
     for sign in (1, -1):
