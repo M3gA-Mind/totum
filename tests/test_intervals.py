@@ -917,7 +917,9 @@ def test_an_end_that_is_a_sum_of_angles_is_refused_by_the_prover_for_a_wave() ->
 
 def test_one_over_a_zero_constant_at_an_end_is_refused_not_a_crash() -> None:
     """A forged formula with a zero that is written as a term must be refused cleanly."""
-    atoms = [certificates.Atom("unknown", "u"), certificates.Atom("inverse", "", {(): Fraction(0)})]
-    atoms[1].of = {(): Fraction(0)}
+    atoms = [
+        certificates.Atom("unknown", "u"),
+        certificates.Atom("inverse", "i", of={((0, 1),): Fraction(1)}),
+    ]
     with pytest.raises(certificates.Refused):
-        certificates._at(atoms, {((1, 1),): Fraction(1)}, 0, {})
+        certificates._at(atoms, {((1, 1),): Fraction(1)}, 0, {(): Fraction(0)})
