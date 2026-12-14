@@ -2859,7 +2859,7 @@ def _vanishing_part(top: Polynomial, sine: int, cosine: int, kind: str) -> Polyn
     c is exactly if every term has a cosine.
     """
     if kind == "cos":
-        found: Polynomial = {}
+        found: dict[Monomial, Fraction] = {}
         for monomial, number in top.items():
             powers = dict(monomial)
             if not powers.get(cosine):
@@ -2890,7 +2890,7 @@ def _vanishing_part(top: Polynomial, sine: int, cosine: int, kind: str) -> Polyn
     if even.get(0) or even.get(1):
         return None
     root: Polynomial = {((sine, 1),): Fraction(1)}
-    result = dict(odd)
+    result: Polynomial = dict(odd)
     for degree, part in quotient.items():
         shape: Polynomial = {((cosine, degree),): Fraction(1)} if degree else {(): Fraction(1)}
         result = add(result, _multiply(_multiply(root, shape), part), -1)
@@ -3002,10 +3002,8 @@ def abs_wave_integral(
     changing = _rates(rates)
     if set(changing) != {name.number} or not _is_rate_one(changing[name.number]):
         raise ChemError(f"the only rate is that the parameter {name.text} changes at the rate 1")
-    for value, word in ((first, "start"), (last, "end")):
-        if value.dimension != _PLAIN or not (
-            _is_wave_end(value, name) or _pi_units(value) is not None
-        ):
+    for one, word in ((first, "start"), (last, "end")):
+        if one.dimension != _PLAIN or not (_is_wave_end(one, name) or _pi_units(one) is not None):
             raise ChemError(
                 f"the {word} of this integral has to be 0, one fixed angle, whole_turn(k), "
                 "or a half number of pi"
@@ -3109,8 +3107,8 @@ def _window_facts(names: Sequence[_Name], facts: Sequence[_Fact]) -> list[_Fact]
                     break
                 premises.append(one)
             else:
-                larger = {((outer.number, 1),): Fraction(1)}
-                smaller = {((inner.number, 1),): Fraction(1)}
+                larger: Polynomial = {((outer.number, 1),): Fraction(1)}
+                smaller: Polynomial = {((inner.number, 1),): Fraction(1)}
                 found.append(
                     _Fact(
                         add(larger, smaller, -1), False, FromWindow(inner, outer, tuple(premises))

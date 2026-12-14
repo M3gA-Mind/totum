@@ -352,7 +352,7 @@ class _Writer:
                 found.add(atom)
                 one = self.table.atoms[atom]
                 if one.kind == "integral":
-                    waiting += _atoms_in(one.value) + (_window_parts(one) if one.opaque else [])
+                    waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
                 else:
                     waiting += _atoms_in(one.of)
         return found
@@ -851,7 +851,7 @@ def _rate_of(
             seen.add(atom)
             one = table.atoms[atom]
             if one.kind == "integral":
-                waiting += _atoms_in(one.value) + (_window_parts(one) if one.opaque else [])
+                waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
             else:
                 waiting += _atoms_in(one.of)
             if one.kind in ("sin", "cos"):
