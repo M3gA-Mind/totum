@@ -44,7 +44,7 @@ Json = Any
 
 FORMAT = 1
 _OPAQUE = ("unknown", "exp", "log")
-"""Atoms that `_vanishes` does not take out: nothing about what they are made of makes two formulas equal."""
+"""Atoms that `_vanishes` leaves alone: what they are made of does not make two formulas equal."""
 _KINDS = (">", ">=", "==", "!=")
 _NUMBERS = ("numbers", "cases")
 _OPPOSITE = {">": ">=", ">=": ">"}
@@ -130,7 +130,7 @@ def _atoms_in(a: Polynomial) -> set[int]:
 
 @dataclass(frozen=True)
 class Atom:
-    """An unknown, the root of `of`, one over `of`, e to the power `of`, its logarithm, or an integral.
+    """An unknown, a root, one over, e to a power, a log, or an integral. `of` is what it is of.
 
     A `log` atom has a value only where `of` is above zero. Like a root, it is only used where
     that was shown, or where a theorem takes it for true with a value.
@@ -281,13 +281,14 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
 
     - Let i be one over D. Times a power of D, which is not zero, each power of i is one of D.
     - Let r be the root of p. Then r^2 is p, so what is left is A + B r. It is zero if A and B are.
-    - What is left is a polynomial in unknowns, and in e's and logs, each of which is only a name here.
+    - What is left is a polynomial in unknowns, and in e's and logs, which are only names here.
       It is zero if it has no terms. That e^x e^y and e^(x + y) are one is not seen: a "no" is safe.
     """
     while a:
         last = max(_atoms_in(a), default=None)
         if last is None or atoms[last].kind in _OPAQUE:
-            # All that are left are unknowns, e, and logs, which are only themselves. Each other atom
+            # All that are left are unknowns, e, and logs, which are only themselves. Each other
+            # atom
             # comes after one that it is made of, so one of those may still be below them.
             others = [atom for atom in _atoms_in(a) if atoms[atom].kind not in _OPAQUE]
             if not others:
@@ -463,7 +464,7 @@ class Run:
         self.facts.append((">", _add(_atom(atom), _number(bound), -1)))
 
     def _exists(self, atom: Json, why: Json) -> None:
-        """The root of what is not below zero, one over what is not zero, or the log of what is above it.
+        """The root of what is not below zero, one over what is not zero, or a log of what is above.
 
         A root is not below zero. For one over something, this adds that it is not zero. A log
         is only given a value by `>`, so there is no log of zero or of a number below it. It adds
@@ -513,7 +514,7 @@ class Run:
         self.facts.append(("==", _add(_atom(atom), both, -1)))
 
     def _exp_log(self, atom: Json, log: Json) -> None:
-        """e to the power of a log is what the log is of. That is above zero, as the log has a value."""
+        """e to the power of a log is what the log is of, which is above zero as the log has a value."""
         one, other = self._exp_atom(atom), self._exp_atom(log, "log")
         _ask(self.same(one.of, _atom(log)), "e is not to the power of that log")
         self.facts.append(("==", _add(_atom(atom), other.of, -1)))
