@@ -33,18 +33,6 @@ def _mine(word: str, value: object) -> Unknown:
     return found
 
 
-def _apart(made: Sequence[Unknown], given: dict[str, Unknown]) -> None:
-    """Ask that nothing the caller gave is one of the unknowns that these words make.
-
-    Each call of `unknown` makes a new one, even with the same name, so this cannot happen by a
-    name. It can if the caller was handed one, and no word here hands one out. This is a guard.
-    """
-    numbers = {name.number for one in made if (name := _alone(one)) is not None}
-    for word, value in given.items():
-        if _mentions(value, numbers):
-            raise ChemError(f"`{word}` is '{value}', which has an unknown in it that this made")
-
-
 def _example(example: Sequence[object], starts: Sequence[tuple[Unknown, Unknown]]) -> list[object]:
     """The example of the caller, and the numbers of the state at the start, for what this made.
 
@@ -63,8 +51,7 @@ def _example(example: Sequence[object], starts: Sequence[tuple[Unknown, Unknown]
         name, alone = names[0], ((names[0].number, 1),)
         if set(one.top) - {ONE, alone}:
             raise ChemError(f"an example names one number at a time, as in x == 2, not {claim!r}")
-        value = -one.top.get(ONE, Fraction(0)) / one.top[alone]
-        number = _formula(value)
+        number = _formula(-one.top.get(ONE, Fraction(0)) / one.top[alone])
         assert number is not None
         known[name.number] = number
     found: list[object] = list(example)
@@ -107,7 +94,6 @@ def geometric_sum(
     """
     r, a = _mine("ratio", ratio), _mine("first", first)
     total, term = unknown("geometric_sum_so_far"), unknown("geometric_next_term")
-    _apart([total, term], {"ratio": r, "first": a})
     return _repeats(
         sys._getframe(1).f_code,
         [(total, total + term), (term, r * term)],
@@ -175,20 +161,7 @@ def power_series_tail(
         raise ChemError("`coefficient` is one unknown, such as unknown('a')")
     d, w, t = unknown("series_tail"), unknown("series_tail_bound"), unknown("series_term_bound")
     g, p, z = unknown("series_majorant"), unknown("series_power_size"), unknown("series_power")
-    made = [d, w, t, g, p, z]
     zero = _mine("zero", 0)
-    _apart(
-        made,
-        {
-            "point": x,
-            "size": s,
-            "shrink": q,
-            "majorant": m,
-            "power": z0,
-            "power_size": p0,
-            "coefficient": coefficient,
-        },
-    )
     for word, value in (
         ("point", x),
         ("size", s),
