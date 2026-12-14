@@ -2577,6 +2577,7 @@ def _lasts(
         *weak,
         *nature,
         *follows,
+        *helpers,
         *_now.given,
         *(claim for one in jumps for claim in one.when),
     ]
