@@ -650,6 +650,7 @@ def _at(atoms: Sequence[Atom], a: Polynomial, by: int, end: Polynomial) -> Polyn
         if exact is not None:
             found = _number(exact)
         elif one.kind == "inverse" and set(of) == {()}:
+            _ask(of[()] != 0, "one over zero has no value at an end")
             found = _number(1 / of[()])
         elif one.kind == "root" and (_square := _exact_square_root(of)) is not None:
             found = _number(_square)
