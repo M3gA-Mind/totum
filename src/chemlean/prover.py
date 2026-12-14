@@ -907,10 +907,10 @@ def _shown(
         return _plainly(goal, strict)
     if len(goal) > 1 and _fails_somewhere(goal):
         return None  # Nothing can show it, and a search that fails takes the longest.
-    if not (split or quick) and _least_alone(goal) is not None:
+    if not split and _least_alone(goal) is not None:
         # `least + rest` is above zero just where each member plus `rest` is. So if one is not
         # shown there is nothing more to look for, and the search for the least itself is slow.
-        return _by_least(goal, strict, hints)
+        return _by_least(goal, strict, hints, quick)
     found: PolynomialProof | None = _found(goal, strict, hints, split, quick)
     if found or split or quick:
         return found
@@ -949,7 +949,9 @@ def _least_alone(goal: Polynomial) -> tuple[_Name, Polynomial] | None:
     return None
 
 
-def _by_least(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> ByLeast | None:
+def _by_least(
+    goal: Polynomial, strict: bool, hints: Sequence[Polynomial], quick: bool = False
+) -> ByLeast | None:
     """A goal `least + rest`, with each member of the least plus `rest` shown, if that can be.
 
     The least has to be alone in the goal, with the number 1, and `rest` has to be without it.
@@ -963,7 +965,7 @@ def _by_least(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> By
     assert name.least is not None
     shown = []
     for member in name.least:
-        one = _shown(add(member, rest), strict, hints)
+        one = _shown(add(member, rest), strict, hints, quick=quick)
         if one is None:
             return None
         shown.append(one)
