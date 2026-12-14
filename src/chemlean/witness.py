@@ -98,6 +98,13 @@ class _Table:
             return self.integral(name)
         if name.inverse is not None:
             return self.inverse(name.inverse, name.squared)
+        if name.exp is not None or name.log is not None:
+            if name.number not in self._names:
+                # What it is made of comes first, as the checker reads the atoms in order.
+                inside = self.polynomial(name.exp if name.exp is not None else name.log or {})
+                kind = "exp" if name.exp is not None else "log"
+                self._names[name.number] = self._new(Atom(kind, of=inside), name)
+            return self._names[name.number]
         if name.number not in self._names:
             if name.square is not None:
                 atom = self._new(Atom("root", of=self.polynomial(name.square)), name)
@@ -273,6 +280,11 @@ class _Writer:
             return True
         if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
             return False
+        if one.kind == "exp":
+            # e to a power has a value wherever the power does, and is above zero there.
+            self.signs[atom, "exp"] = self.add("exp", atom)
+            self.exist.add(atom)
+            return True
         why = self.why_it_exists(atom, given)
         if why is None and atom in self._closed(self.moves):
             self.steps.append(["moving"])
@@ -284,6 +296,8 @@ class _Writer:
         self.exist.add(atom)
         if one.kind == "root":
             self.signs[atom, "root"] = fact
+        if one.kind == "log":
+            self.signs[atom, "log"] = fact
         return True
 
     def _closed(self, atoms: set[int]) -> set[int]:
@@ -303,6 +317,11 @@ class _Writer:
         """A fact that gives an atom its value: what is under a root, or is divided by."""
         given = self.without(atom, given)
         made_of = self.table.made_of[atom]
+        if self.table.atoms[atom].kind == "log":
+            # A log has a value where what it is the log of is above zero.
+            with self.within(given):
+                found = _shown(made_of.log, True)
+            return self.polynomial_proof(found, given) if found else None
         if self.table.atoms[atom].kind == "root":
             with self.within(given):
                 found = _shown(made_of.square, False, made_of.squares)
@@ -462,6 +481,12 @@ class _Writer:
             return self.add("sum", ">=", _data(formula), [[number, [same], []]])
         if why.says in ("one", "one turned"):
             return self.add("sum", ">=", _data(formula), [])
+        if why.name.exp is not None:
+            if why.says == "sign":
+                return self.signs[atom, "exp"]
+            return self.add("exp_bound", atom)
+        if why.name.log is not None:
+            return self.add("log_bound", atom)
         if why.name.inverse is not None:
             [found] = self.above_zero(atom, 1, given)
             return found
@@ -779,6 +804,9 @@ def _rate_of(
             if one.kind == "root":
                 # What the change of a root is divided by.
                 table.inverse({((table.made_of[atom].number, 1),): Fraction(1)})
+            if one.kind == "log":
+                # What the change of a log is divided by.
+                table.inverse(table.made_of[atom].log)
     needed: set[int] = set()
     return _change(table.atoms, formula, rates, needed), needed
 
