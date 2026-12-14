@@ -285,8 +285,8 @@ def _step(
         )
         for one in rates
     )
-    if h * most >= 1:
-        return None
+    if h * most > Fraction(1, 8):
+        return None  # The checker takes up to 1, but a box from a longer step is too wide.
     end = _end_of_step(rates, second, place, box, speed, h)
     if end is None:
         return None
