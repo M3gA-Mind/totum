@@ -728,8 +728,8 @@ def test_the_second_checker_refuses_a_reciprocal_shown_from_a_fact_about_the_run
     atoms: list[Any] = [{"name": "u"}, {"inverse": [["1", [[0, 1]]]]}]
     inside = [
         ["import", 0],
-        ["nonzero", [["1", [[0, 1]]]], [["1", []]], 3],
-        ["exists", 1, 4],
+        ["nonzero", [["1", [[0, 1]]]], [["1", []]], 2],
+        ["exists", 1, 3],
         ["sum", ">=", [["1", [[1, 2]]]], [["1", [], []]]],
     ]
     data = {
@@ -748,7 +748,7 @@ def test_the_second_checker_refuses_a_reciprocal_shown_from_a_fact_about_the_run
                     ]
                 ],
                 "given": [[">", [["1", [[0, 1]]]]]],
-                "always": [],
+                "always": [[">=", [["-2", []]]]],
                 "start": [],
                 "throughout": [],
                 "goal": [],
