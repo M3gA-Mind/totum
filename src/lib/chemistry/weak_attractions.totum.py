@@ -616,6 +616,8 @@ _water = thing(
     volume=measured("1.501(1)e-30 m^3", "NIST CCCBDB, water, 1997Oln/Can"),
     dipole=measured("1.857(1)", "NIST CCCBDB, water, 1991Sho/Ebe") * _debye,
 )
+# The dipole of a water molecule in the gas, for programs that build on this one.
+water_dipole = _water.dipole
 _sulfide = thing(
     "hydrogen sulfide",
     ionization=measured("10.457(12) eV", "NIST WebBook, hydrogen sulfide, IE evaluated"),

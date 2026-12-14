@@ -153,7 +153,8 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains, rings, and any other links; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
 | `flat_molecules` | flat molecules as atoms and links, all shapes at once | bounds on how many levels lie above 1, between -1 and 1, or at zero, from the number of links or double bonds | one piece, and for four of the six at most three links for each atom; theorems about the model of `conjugation`, and as rough as that about real molecules | `conjugation` | defined |
 | `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
-| `titrations` | an acid with one to three protons, a strong acid or base added, and salts in water | the charge balance with the balances of mass, of each proton, and of water, solved as an enclosure of H+; titration curves and their equivalence points; the pH of phosphate and carbonate buffers; activity coefficients by the extended law of Debye and Hueckel and by Davies | 25 C; ions of single charge up to 0.1 mol/kg (extended) or 0.2 mol/kg (Davies); H+ from pH -1 to 15; one acid, no complexes or ion pairs; neutral molecules have activity 1 | `acids`, `solutions` | defined |
+| `titrations` | an acid with one to three protons, or several acids in one flask, a strong acid or base added, and salts in water | the charge balance with the balances of mass, of each proton, and of water, solved as an enclosure of H+; titration curves and their equivalence points; the pH of phosphate and carbonate buffers; the one charge balance of a mixture of acids; activity coefficients by the extended law of Debye and Hueckel and by Davies | 25 C; ions of single charge up to 0.1 mol/kg (extended) or 0.2 mol/kg (Davies); H+ from pH -1 to 15; no complexes or ion pairs (those are in `ion_pairs`); neutral molecules have activity 1 | `acids`, `solutions` | defined |
+| `ion_pairs` | magnesium sulfate in water, sodium alkyl sulfates in water, and the water dimer | Bjerrum's distance and integral for the constant of an ion pair, with a bound; the share of ions that pair and the coefficient of the whole salt, by Davies' law on the free ions; the critical micelle concentration of sodium alkyl sulfates (Klevens) and the tension above it; two dipoles for a hydrogen bond | 25 C; charge two on both ions and 0.25 to 0.5 mol/kg of salt, held for MgSO4 only, two measured coefficients; the contact distance is fitted to the measured constant, not predicted; chains of 8 to 14 carbon atoms, even, with no salt added; the tension is one preprint's plateau; the dimer is electrostatics only, without repulsion, induction, dispersion, or zero-point energy | `titrations`, `solutions`, `surfaces`, `weak_attractions`, `calculus` | defined |
 | `kinetics` | reactions with a rate | rate laws; half-life; the Arrhenius equation | the mechanism does not change with temperature | `statistical_mechanics` | defined |
 | `equilibrium` | reversible reactions and concentrations | the reaction quotient; mass action | dilute mixtures | `thermodynamics` | defined |
 | `electrochemistry` | electrodes, cells, and charge passed | Faraday's law of electrolysis; cell energy; the Nernst equation | no side reactions | `thermodynamics` | defined |
@@ -395,8 +396,14 @@ and proposes an order for filling the gaps:
   Zuber's number), heat carried by flow
   through a pipe, the rate of heat in bubbling boiling (Rohsenow), and the edges of Nukiyama's
   regimes, which are quoted.
-- **Chemistry in water and on surfaces.** Salts whose ions pair (such as MgSO4), solutions stronger than
-  0.2 mol/kg, mixtures of several acids, reactions on metals, soaps, and the strength of a hydrogen bond
+- **Chemistry in water and on surfaces.** Ion pairs are covered for magnesium sulfate only (`ion_pairs`), at
+  0.25 and 0.5 mol/kg; other salts that pair, and any salt stronger than 0.2 mol/kg that does not pair
+  (sodium chloride past 0.5 mol/kg), are missing. Mixtures of acids are covered in `titrations`, but no
+  measured mixture was held against it. Soaps are covered for the sodium alkyl sulfates in pure water: the
+  critical micelle concentration and the tension above it, and not the size or shape of the micelle, the
+  Krafft point, salt, or other heads. The strength of a hydrogen bond is covered for the water dimer by two
+  dipoles, which miss the measured binding by a fifth; its repulsion, induction, and dispersion are missing.
+  Reactions on metals
   are missing. So are the swings of molecules with more than
   two atoms.
 - **Organic reactions.** Named kinds of reactions are covered, and which product wins where that was
