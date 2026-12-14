@@ -107,6 +107,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | --- | --- | --- | --- | --- | --- |
 | `isotopes` | nuclei, as protons, neutrons, and atomic mass | mass number; average atomic weight from abundance | always | `nuclides` | defined |
 | `binding` | the energy that holds a nucleus together | mass defect; the semi-empirical mass formula; energy of fission and fusion | the formula suits nuclei of 40 nucleons and more, to 2% | `isotopes` | defined |
+| `nuclear_force` | a neutron and a proton in a flat well, with the reach of the pion | the pion's reach, hbar / (m c); a well that binds the deuteron, and one that leaves two nucleons of opposite spin unbound; scattering length, effective range, and the binding energy they imply | slow nucleons in an s-wave; the range 2.1 fm and the depths were fitted, so the effective ranges are checks that are off by 2% and 15% | `schrodinger`, `scattering` | defined |
 | `nuclear_matter` | protons and neutrons with the same density everywhere, from soft to stiff | energy and pressure from five numbers measured on nuclei; neutrons alone never hold together; the share of protons; sound is slower than light | slow nucleons; measured near the density of nuclei, and a guess far above it | `binding`, `identical_particles` | defined |
 | `fission` | heavy nuclei that a neutron splits | the parts, and the energy at once and later; how many neutrons come out, and when; how likely nuclei of a reactor are to catch, split, or bounce one; the chance that a chain dies out | slow neutrons for the chances to hit; a few common ways to split | `binding` | defined |
 | `nuclides` | all 3340 known kinds of nuclei, with mass, half-life, spin, and decays | spins of paired nuclei; which elements have a stable form | as measured up to 2020 | - | defined |
@@ -347,8 +348,11 @@ and proposes an order for filling the gaps:
   electrons, and molecules with atoms heavier than oxygen. Heavy atoms would also need relativity.
 - **Many atoms that sway together.** The weak attraction is added up over pairs of atoms, and over
   three. In a large molecule or a crystal all sway at once, and that is not worked out here.
-- **Nuclear forces.** The shell model, the mass formula, and a formula for even matter that was fitted
-  to nuclei stand in for them.
+- **Nuclear forces.** A flat well and the reach of the pion bind the deuteron and leave the singlet pair
+  unbound, but the well was fitted, and its effective ranges are 2% and 15% off. Missing: the tensor force,
+  so the quadrupole moment of the deuteron; the repulsion at short range; forces between three nucleons;
+  and the force from the quarks. The shell model, the mass formula, and a formula for even matter that was
+  fitted to nuclei still stand in for the force in larger nuclei.
 - **Magnets.** Magnets that remember, domains, and neighbours that point in opposite ways are missing.
   Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs
   a field that carries momentum, and no field is followed in time.
