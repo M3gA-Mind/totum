@@ -878,3 +878,28 @@ def test_a_joined_theorem_refuses_a_wave_only_in_a_link_proof(
     result = check(base + middle + outer.format(other="v"), "waves.chem.py")
     assert not result.ok
     assert "angle of a wave" in result.problems[0].message
+
+
+@pytest.mark.parametrize("field", ["rates", "bounds", "given", "throughout", "start"])
+def test_every_proof_field_of_a_link_is_read_for_wave_angles(field: str) -> None:
+    """A future field of `Link` is read through its dataclass fields, not a list of names."""
+    u, v = angle("u"), angle("v")
+    wave = sin(u)
+    proof = Proof(Claim(wave, ">="), ())
+    fields: dict[str, object] = {
+        "shown": Shown("joined", given=()),
+        "by": {},
+        "rates": {},
+        "bounds": {},
+        "given": (),
+        "throughout": (),
+        "start": (),
+        "always": (),
+        "goal": (),
+    }
+    fields[field] = {u.number: proof} if field in ("rates", "bounds") else (proof,)
+    link = Link(**fields)  # type: ignore[arg-type]
+    angles = _wave_angles_in(link)
+    assert u.number in angles
+    with pytest.raises(ChemError, match="angle of a wave"):
+        _refuse_wave_placement({u.number: v}, angles, "where")
