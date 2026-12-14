@@ -659,7 +659,12 @@ class _Writer:
         atoms = [self.table.name(one) for one in why.names]
         formula = self.table.polynomial(fact.of)
         self.let_exist(_atoms_in(formula), given)
-        steps = {"exp add": "exp_add", "exp log": "exp_log", "log exp": "log_exp"}
+        steps = {
+            "exp add": "exp_add",
+            "exp zero": "exp_zero",
+            "exp log": "exp_log",
+            "log exp": "log_exp",
+        }
         if why.says in ("exp mono", "log mono"):
             assert why.fact is not None
             return self.add(why.says.replace(" ", "_"), *atoms, self.fact(why.fact, given))
