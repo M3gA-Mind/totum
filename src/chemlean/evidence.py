@@ -53,6 +53,9 @@ class Evidence:
     steps: bool = False
     """A world was followed in steps of time, whose error has no bound."""
 
+    trig: bool = False
+    """A wave of a symbolic angle was used, which rests on the exact trig-circle rule."""
+
     sorry: list[Sorry] = field(default_factory=list)
     """Steps that were left out, here or in a theorem that this claim uses."""
 
@@ -69,6 +72,7 @@ class Evidence:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
         relied += ["steps in time"] * self.steps
+        relied += ["the trig circle"] * self.trig
         relied += ["sorry"] * bool(self.sorry)
         relied += ["assumptions"] * bool(self.assumed)
         text = f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
@@ -132,6 +136,7 @@ def note(
     agreement: bool = False,
     reduction: bool = False,
     steps: bool = False,
+    trig: bool = False,
 ) -> None:
     """Record what a step relied on, if a claim is being checked."""
     # Only the innermost claim is credited: an outer one does not rest on what an inner one tried.
@@ -141,6 +146,7 @@ def note(
         evidence.agreement |= agreement
         evidence.reduction |= reduction
         evidence.steps |= steps
+        evidence.trig |= trig
 
 
 @contextmanager
@@ -221,6 +227,7 @@ def rest_on(other: Evidence, assumed: bool = True) -> None:
         agreement=other.agreement,
         reduction=other.reduction,
         steps=other.steps,
+        trig=other.trig,
     )
     if _open:
         _add(other.sorry, _open[-1].evidence.sorry)

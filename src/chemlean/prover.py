@@ -17,15 +17,15 @@ import sys
 import threading
 from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, is_dataclass
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
-from math import isqrt
+from math import comb, isqrt
 from types import CodeType, FrameType
-from typing import Protocol
+from typing import Protocol, cast
 
 from chemlean.errors import ChemError
-from chemlean.evidence import Evidence, Limit, assume, keep_shown, settle, use_theorem
+from chemlean.evidence import Evidence, Limit, assume, keep_shown, note, settle, use_theorem
 from chemlean.polynomials import (
     ONE,
     Monomial,
@@ -64,12 +64,36 @@ class _Name:
     """What that polynomial is the square of, if it is only above zero for being one."""
     integral: "_Integral | None" = None
     """For a definite integral: its integrand, antiderivative, rates, parameter, and ends."""
+    trig: str | None = None
+    """For a wave: "sin" or "cos". The name is the exact value at a symbolic angle."""
+    wave_angle: "Unknown | None" = None
+    """For a wave: the angle whose sine or cosine this name is."""
+    partner: int | None = None
+    """For a wave: the number of the other one, the cosine of the same angle for a sine."""
+    pi_symbol: bool = False
+    """For the exact angle pi, which is a number and not the inexact `pi` quantity."""
+    whole: bool = False
+    """For a number that is a whole number, such as one used in a whole turn."""
+    whole_turn: bool = False
+    """For the angle `2 * pi * k`, with `whole_turn_of` the whole number k."""
+    whole_turn_of: Polynomial | None = None
 
 
 _names: list[_Name] = []
 _roots: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _inverses: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+_waves: dict[tuple[object, ...], tuple[_Name, _Name]] = {}
+"""The sine and cosine names for a base angle and a share of it."""
+_wave_angles: dict[tuple[object, ...], "Unknown"] = {}
+"""The wave of a sum of angles, by a key that is that same sum."""
+_opaque_forms: dict[tuple[object, ...], "Unknown"] = {}
+"""An angle that is not a sum of single names, kept so that its wave can be worked out again."""
+_any_waves = False
+"""That a wave has been made, so that formulas have to be looked at for the circle."""
+_whole_turn_names: dict[int, _Name] = {}
+"""The whole turn `2 pi k` for each whole number named k, made once."""
 _new_names = threading.Lock()
+_new_waves = threading.Lock()
 
 
 class _Now(threading.local):
@@ -164,6 +188,47 @@ def _times(a: _Pieces, b: _Pieces) -> _Pieces:
     return total
 
 
+def _has_waves(a: Polynomial) -> bool:
+    """Whether a polynomial holds a sine or cosine of a symbolic angle."""
+    return _any_waves and any(_names[atom].trig is not None for one in a for atom, _ in one)
+
+
+def _reduce_waves(a: Polynomial) -> Polynomial:
+    """Replace every `sin(t)^2` by `1 - cos(t)^2`, so that the circle is already a fact.
+
+    This is the only rule of the waves that changes a polynomial. A sine left alone has power
+    zero or one. The cosine is kept as it is, and the two names of one angle point at each other.
+    """
+    current = dict(a)
+    while True:
+        change = False
+        total: dict[Monomial, Fraction] = {}
+        for monomial, number in current.items():
+            powers: dict[int, int] = dict(monomial)
+            for atom, power in monomial:
+                one = _names[atom]
+                if one.trig == "sin" and power >= 2 and one.partner is not None:
+                    rest = dict(powers)
+                    rest.pop(atom)
+                    for taken in range(power // 2 + 1):
+                        made: dict[int, int] = dict(rest)
+                        if power % 2:
+                            made[atom] = 1
+                        if taken:
+                            made[one.partner] = made.get(one.partner, 0) + 2 * taken
+                        key: Monomial = tuple(sorted(made.items()))
+                        size = number * comb(power // 2, taken) * (-1) ** taken
+                        total[key] = total.get(key, Fraction(0)) + size
+                    change = True
+                    break
+            else:
+                total[monomial] = total.get(monomial, Fraction(0)) + number
+        if not change:
+            return total
+        note(trig=True)
+        current = {monomial: number for monomial, number in total.items() if number}
+
+
 class Unknown(OwnArithmetic):
     """A formula in unknown numbers: one polynomial over a product of others.
 
@@ -201,11 +266,16 @@ class Unknown(OwnArithmetic):
         root may be left only in what the formula is divided by.
         """
         self.top, self.below, self.dimension = top, below, dimension
+        if _has_waves(top):
+            # A sine squared is one less a cosine squared. Do it here, so that every formula,
+            # and every proof about one, already holds the circle at a symbolic angle.
+            self.top = _reduce_waves(top)
+            pieces = None
         self.never_negative = never_negative
         self.everywhere = everywhere and self._has_sure_roots()
         # The same formula as the sum that it was written as, which shows a search what belongs
         # together: 1 / a - 1 / b rather than (b - a) / (a b).
-        self.pieces: _Pieces = {frozenset(below.items()): top} if pieces is None else pieces
+        self.pieces: _Pieces = {frozenset(below.items()): self.top} if pieces is None else pieces
         self.made_of: tuple[Unknown, int] | None = None  # What it was made a power of.
         self.shape: Shape | None = None
         """How it was written, as a guide for `monotone.py`. A formula's meaning is its top and
@@ -413,7 +483,9 @@ class Unknown(OwnArithmetic):
         total = Unknown({}, {}, _PLAIN)
         for name in _names_in(self.top, *(key.base for key in self.below)):
             rate = rates.get(name.number)
-            if name.square is not None:
+            if name.trig is not None:
+                rate = _wave_change(name, rates)
+            elif name.square is not None:
                 square = Unknown(name.square, {}, tuple(2 * d for d in name.dimension))
                 root = Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension)
                 rate = square.change(rates)
@@ -486,9 +558,9 @@ class _Integral:
     """A definite integral formed from an exhibited antiderivative, on its own rates.
 
     `of` is the integrand, which is how fast `antiderivative` changes along `rates`. The parameter
-    `by` changes at the rate 1. `at_from` and `at_to` hold only the value of `by` at the two ends;
-    every other name in the antiderivative is fixed along the integral. `value` is the
-    antiderivative at the end, less it at the start.
+    `by` changes at the rate 1. `at_from` and `at_to` hold only the value of `by` at the two ends.
+    The conservative wave path also rebuilds sin(by) and cos(by) semantically at those ends. `value`
+    is the antiderivative at the end, less it at the start.
     """
 
     of: Polynomial
@@ -557,7 +629,119 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                     waiting.append(name.integral.value)
                 else:
                     waiting += [a for a in (name.square, name.inverse) if a is not None]
+                if name.whole_turn_of is not None:
+                    waiting.append(name.whole_turn_of)
+                if name.wave_angle is not None:
+                    waiting.append(name.wave_angle.top)
+                    waiting += [key.base for key in name.wave_angle.below]
+                if name.partner is not None:
+                    waiting.append({((name.partner, 1),): Fraction(1)})
     return list(found.values())
+
+
+def _wave_angles_in_names(names: Iterable[_Name]) -> set[int]:
+    """Every name that makes up the angle of a wave among these names."""
+    found: set[int] = set()
+    for name in names:
+        angle = name.wave_angle
+        if name.trig is not None and angle is not None:
+            found |= {
+                one.number for one in _all_names_in(angle.top, *(key.base for key in angle.below))
+            }
+    return found
+
+
+def _wave_angles_of(formulas: Iterable[Unknown]) -> set[int]:
+    """Every name that makes up the angle of a wave in these formulas."""
+    found: set[int] = set()
+    for formula in formulas:
+        found |= _wave_angles_in_names(
+            _all_names_in(formula.top, *(key.base for key in formula.below))
+        )
+    return found
+
+
+def _wave_angles_in_terms(key: object) -> set[int]:
+    """Every name that makes up the angle of a wave in a polynomial's monomial."""
+    if not isinstance(key, tuple) or any(
+        not (
+            isinstance(one, tuple)
+            and len(one) == 2
+            and isinstance(one[0], int)
+            and isinstance(one[1], int)
+        )
+        for one in key
+    ):
+        return set()
+    return _wave_angles_in_names(_all_names_in({cast(Monomial, key): Fraction(1)}))
+
+
+def _wave_angles_in(*roots: object) -> set[int]:
+    """Every angle of a wave in these statements and proofs.
+
+    It follows the fields of each statement and proof, so a field added later is read without
+    another list to keep in step. A formula is read where it is made, and a proof through its
+    claim, what it is given, and the parts and facts of its polynomial proof.
+    """
+    found: set[int] = set()
+    seen: set[int] = set()
+    pending = list(roots)
+    while pending:
+        value = pending.pop()
+        if isinstance(value, Unknown):
+            found |= _wave_angles_of((value,))
+        elif isinstance(value, _Name):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            found |= _wave_angles_in_names((value,))
+            pending += [value.wave_angle, value.square, value.inverse, value.whole_turn_of]
+        elif isinstance(value, Claim):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            pending += [value.of, value.sides, value.shown_by, value.same_as]
+        elif isinstance(value, Use):
+            # The theorem it uses is checked where it is placed. What is written here is what
+            # this theorem puts in, and the proofs that it fits.
+            if id(value) not in seen:
+                seen.add(id(value))
+                pending += [value.by, value.needs, value.bounds]
+        elif isinstance(value, Kept):
+            if id(value) not in seen:
+                seen.add(id(value))
+                pending += list(value.needs)
+        elif is_dataclass(value) and not isinstance(value, type):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            pending += [getattr(value, one.name) for one in fields(value)]
+        elif isinstance(value, Mapping):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            for key, item in value.items():
+                found |= _wave_angles_in_terms(key)
+                pending.append(item)
+        elif isinstance(value, tuple | list | set | frozenset):
+            pending += list(value)
+    return found
+
+
+def _refuse_wave_placement(by: Mapping[int, Unknown], angles: Container[int], word: str) -> None:
+    """Refuse to replace an angle whose wave these statements and proofs use.
+
+    The checker reads a wave from the angle that it was written with, so a proof that changed the
+    angle of a wave could not be written down and checked. Refusing it here keeps the prover and
+    the checker about the same theorems.
+    """
+    for number, value in by.items():
+        name = _names[number]
+        if number in angles and (value.below or value.top != {((number, 1),): Fraction(1)}):
+            raise ChemError(
+                f"`{word}` cannot put a formula in for {name.text}: it is the angle of a wave "
+                "that is used"
+            )
 
 
 def _text(a: Polynomial) -> str:
@@ -652,6 +836,15 @@ class FromName:
 
 
 @dataclass(frozen=True, eq=False)
+class FromCircle:
+    """The circle at a symbolic angle: the squares of its sine and cosine are one, or on the other
+    side, one less them is zero."""
+
+    sine: _Name
+    cosine: _Name
+
+
+@dataclass(frozen=True, eq=False)
 class Sum:
     """The goal is the sum of these parts. With `against`, they add up to 0 > 0 instead.
 
@@ -678,7 +871,7 @@ class ByRoot:
 
 
 PolynomialProof = Sum | ByRoot
-_Why = FromClaim | FromName | Sum | None
+_Why = FromClaim | FromName | FromCircle | Sum | None
 
 
 @dataclass(frozen=True, eq=False)
@@ -804,9 +997,35 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
     facts = []
     for claim in _now.given:
         facts += claim.facts(split)
-    for name in _all_names_in(*about, *(fact.of for fact in facts)):
+    names = _all_names_in(*about, *(fact.of for fact in facts))
+    circled: set[frozenset[int]] = set()
+    for name in names:
         alone: Polynomial = {((name.number, 1),): Fraction(1)}
-        if name.square is not None:
+        if name.trig is not None and name.partner is not None:
+            # Either wave of the angle may be the one that a claim is about, so the circle is
+            # offered from both, and once for the pair.
+            other = _names[name.partner]
+            pair = frozenset((name.number, other.number))
+            if pair not in circled:
+                circled.add(pair)
+                sine, cosine = (name, other) if name.trig == "sin" else (other, name)
+                circle = add(
+                    {((sine.number, 2),): Fraction(1), ((cosine.number, 2),): Fraction(1)},
+                    constant(1),
+                    -1,
+                )
+                facts.append(_Fact(circle, False, FromCircle(sine, cosine)))
+                # The other side of the circle is what meets a claim that has only one wave,
+                # such as 1 - cos^2 >= 0, which is 1 - sin^2 - cos^2 plus sin^2.
+                facts.append(_Fact(add({}, circle, -1), False, FromCircle(sine, cosine)))
+                # A square is not below zero, so either wave may be used to meet a circle
+                # claim that is written with only the other one, such as 1 - cos^2 >= 0.
+                for wave in (sine, cosine):
+                    squared: Polynomial = {((wave.number, 2),): Fraction(1)}
+                    alone_wave: Polynomial = {((wave.number, 1),): Fraction(1)}
+                    part: _Part = (Fraction(1), (), (alone_wave,))
+                    facts.append(_Fact(squared, False, Sum(squared, False, [part])))
+        elif name.square is not None:
             facts.append(_Fact(alone, False, FromName(name, "sign")))
         elif name.inverse is not None:
             facts.append(_Fact(alone, True, FromName(name, "sign")))
@@ -1436,6 +1655,11 @@ class Claim:
 
     def proof(self, hints: Sequence[Polynomial] = (), quickly: bool = False) -> Proof | None:
         """A proof that covers every case, if one was found."""
+        if any(
+            name.trig is not None or name.pi_symbol or name.whole_turn
+            for name in _all_names_in(self.of.top, *(key.base for key in self.of.below))
+        ):
+            note(trig=True)
         if not _is_defined(self.of):
             raise ChemError(
                 f"'{self}' divides by what could be zero, or takes a root of what could be below "
@@ -1513,6 +1737,9 @@ _SIZES += [1 / n for n in _SIZES[1:]]
 
 def _value(formula: Unknown, case: _Case) -> Quantity:
     """The formula in one case, in base units and without a name for its unit."""
+    from chemlean.functions import cos as wave_cos
+    from chemlean.functions import pi as wave_pi
+    from chemlean.functions import sin as wave_sin
     from chemlean.functions import sqrt  # It builds on this module.
 
     def of(a: Polynomial) -> Quantity:
@@ -1520,15 +1747,28 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
         for monomial, number in a.items():
             part = Quantity(number)
             for x, n in monomial:
-                square = _names[x].square
-                inverse = _names[x].inverse
-                integral = _names[x].integral
-                if integral is not None:
-                    one = of(integral.value)
-                elif inverse is not None:
-                    one = 1 / of(inverse)
+                one_name = _names[x]
+                if one_name.integral is not None:
+                    one = of(one_name.integral.value)
+                elif one_name.trig is not None:
+                    wave_angle = one_name.wave_angle
+                    assert wave_angle is not None
+                    angle = of(wave_angle.top)
+                    for key, power in wave_angle.below.items():
+                        angle = angle / of(key.base) ** power
+                    one = wave_sin(angle) if one_name.trig == "sin" else wave_cos(angle)
+                elif one_name.pi_symbol:
+                    one = wave_pi
+                elif one_name.whole_turn:
+                    count = of(one_name.whole_turn_of or {})
+                    one = 2 * wave_pi * count
                 else:
-                    one = Quantity(case[x]) if square is None else sqrt(of(square))
+                    square = one_name.square
+                    inverse = one_name.inverse
+                    if inverse is not None:
+                        one = 1 / of(inverse)
+                    else:
+                        one = Quantity(case[x]) if square is None else sqrt(of(square))
                 part = part * one**n
             total = total + part
         return total
@@ -1563,17 +1803,37 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
     Each name is drawn from a few sizes. If that finds nothing, some more tries read the claims:
     a name that they hold between two numbers is taken from there, and one that an equality
     settles is worked out from the others. `_is_met` judges each case, however it was made.
+
+    A wave of a symbolic angle is not drawn as a number on its own, as it must obey the circle.
+    Its angle is drawn instead, and the wave is worked out from it, so every case is one that an
+    angle could give. A wave of an angle with `pi` or a whole turn in it is left out, as a number
+    cannot tell that angle from one very near it.
     """
+    for claim in claims:
+        for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
+            angle = name.wave_angle
+            if name.trig is None or angle is None:
+                continue
+            inside = _all_names_in(angle.top, *(key.base for key in angle.below))
+            if any(one.pi_symbol or one.whole_turn for one in inside):
+                return None
     names = [
         name
         for name in _all_names_in(
             *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below)))
         )
-        if name.square is None and name.inverse is None and name.integral is None
+        if name.square is None
+        and name.inverse is None
+        and name.integral is None
+        and name.trig is None
+        and not name.pi_symbol
+        and not name.whole_turn
     ]
     chance = random.Random(0)
 
     def drawn(name: _Name) -> Fraction:
+        if name.whole:
+            return Fraction(chance.randint(-3, 3))
         low = None if name.number in _now.moving else name.above
         size = chance.choice(_SIZES)
         if low is None:
@@ -1596,9 +1856,18 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
         for x, by, rest in settled:
             if share := _at(by, case):
                 case[x] = -_at(rest, case) / share
-        if all(_in_bounds(name, case[name.number]) for name in names) and _is_met(claims, case):
+        if (
+            all(_in_bounds(name, case[name.number]) for name in names)
+            and _keeps_whole(case)
+            and _is_met(claims, case)
+        ):
             return case
     return None
+
+
+def _keeps_whole(case: _Case) -> bool:
+    """Whether every number that is whole has a whole number in this case."""
+    return all(not _names[x].whole or value.denominator == 1 for x, value in case.items())
 
 
 def _in_bounds(name: _Name, value: Fraction) -> bool:
@@ -1710,6 +1979,259 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
     cases = _now.cases
     made = cases.name(name, size.dimension, least) if cases else _named(name, size.dimension, least)
     return Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
+
+
+def _term_key(formula: Unknown) -> tuple[object, ...]:
+    """Every part of a formula that is not an angle term, so that two are kept apart."""
+    return ("expr", _key(formula.top), frozenset(formula.below.items()))
+
+
+def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ...]:
+    """An angle as a sum of single terms, when it is one, or as one opaque term.
+
+    A term is one of these keys, with a share of it:
+
+    - `("pi",)` is the exact angle pi.
+    - `("whole_turn", n)` is the angle 2 pi k, where k is the whole number named n.
+    - `("name", n)` is an unknown angle named n.
+    - `("const", c)` is the plain angle c.
+    - `("expr", ...)` is anything else, kept whole.
+
+    Only the exact angle pi and a whole turn are given values. A sum of these terms is what the
+    addition laws can take apart.
+    """
+    if formula.below:
+        opaque = _term_key(formula)
+        _opaque_forms[opaque] = formula
+        return ((opaque, Fraction(1)),)
+    terms: dict[tuple[object, ...], Fraction] = {}
+    for monomial, number in formula.top.items():
+        if not number:
+            continue
+        if not monomial:
+            terms[("const",)] = terms.get(("const",), 0) + number
+        elif len(monomial) == 1 and monomial[0][1] == 1:
+            name = _names[monomial[0][0]]
+            if name.trig is not None or name.square is not None or name.inverse is not None:
+                opaque = _term_key(formula)
+                _opaque_forms[opaque] = formula
+                return ((opaque, Fraction(1)),)
+            key: tuple[object, ...]
+            if name.pi_symbol:
+                key = ("pi",)
+            elif name.whole_turn:
+                key = ("whole_turn", name.number)
+            elif name.whole:
+                key = ("whole_name", name.number)
+            else:
+                key = ("name", name.number)
+            terms[key] = terms.get(key, 0) + number
+        elif len(monomial) == 2:
+            powers = dict(monomial)
+            is_pi = [x for x, power in powers.items() if power == 1 and _names[x].pi_symbol]
+            is_whole = [x for x, power in powers.items() if power == 1 and _names[x].whole]
+            if len(powers) == 2 and len(is_pi) == len(is_whole) == 1:
+                # `2 pi k` is a whole turn. A half of one stays an atom, as its cosine depends
+                # on whether k is even.
+                turn = _whole_turn_name(_names[is_whole[0]])
+                key = ("whole_turn", turn.number)
+                terms[key] = terms.get(key, 0) + number / 2
+            else:
+                opaque = _term_key(formula)
+                _opaque_forms[opaque] = formula
+                return ((opaque, Fraction(1)),)
+        else:
+            opaque = _term_key(formula)
+            _opaque_forms[opaque] = formula
+            return ((opaque, Fraction(1)),)
+    return tuple(sorted((key, share) for key, share in terms.items() if share))
+
+
+def _term_unknown(key: tuple[object, ...], share: Fraction) -> Unknown:
+    """The formula that one term of an angle stands for."""
+    kind = key[0]
+    if kind == "pi":
+        return pi_angle * share
+    if kind in ("whole_turn", "name", "whole_name"):
+        number = key[1]
+        assert isinstance(number, int)
+        return Unknown({((number, 1),): Fraction(1)}, {}, _PLAIN) * share
+    if kind == "const":
+        return Unknown(constant(share), {}, _PLAIN)
+    return _opaque_forms[key]
+
+
+def _term_text(key: tuple[object, ...], share: Fraction) -> str:
+    """A term of an angle as a program would write it."""
+    if key[0] == "pi":
+        return "pi" if share == 1 else f"{share} * pi"
+    if key[0] == "whole_turn":
+        number = key[1]
+        assert isinstance(number, int)
+        text = _names[number].text
+        return text if share == 1 else f"{share} * {text}"
+    if key[0] == "const":
+        return str(share)
+    if key[0] in ("name", "whole_name"):
+        number = key[1]
+        assert isinstance(number, int)
+        text = _names[number].text
+    else:
+        text = "an angle"
+    return text if share == 1 else f"{share} * {text}"
+
+
+def _exact_wave(kind: str, key: tuple[object, ...], share: Fraction) -> Fraction | None:
+    """The exact sine or cosine of a term, when it is one, or `None`."""
+    if key[0] == "pi":
+        # Only multiples of a half turn have an exact value here. A fifth of a turn does not.
+        if share.denominator not in (1, 2):
+            return None
+        quarter = share % 2
+        if quarter == 0:
+            return Fraction(0 if kind == "sin" else 1)
+        if quarter == 1:
+            return Fraction(0 if kind == "sin" else -1)
+        if quarter == Fraction(1, 2):
+            return Fraction(1 if kind == "sin" else 0)
+        if quarter == Fraction(3, 2):
+            return Fraction(-1 if kind == "sin" else 0)
+        return None
+    if key[0] == "whole_turn" and share.denominator == 1:
+        return Fraction(0 if kind == "sin" else 1)
+    return None
+
+
+def _whole_turn_name(k: _Name) -> _Name:
+    """The exact angle `2 pi k` for a whole number named k, made once."""
+    with _new_waves:
+        found = _whole_turn_names.get(k.number)
+        if found is None:
+            found = _named(f"2 pi * {k.text}", _PLAIN)
+            found.whole_turn = True
+            found.whole_turn_of = {((k.number, 1),): Fraction(1)}
+            _whole_turn_names[k.number] = found
+        return found
+
+
+def _wave_atoms(key: tuple[object, ...], share: Fraction) -> tuple[Unknown, Unknown]:
+    """The sine and cosine of a base angle, as exact names, made once."""
+    cache = (key, share)
+    with _new_waves:
+        found = _waves.get(cache)
+        if found is None:
+            text = _term_text(key, share)
+            sine = _named(f"sin({text})", _PLAIN)
+            cosine = _named(f"cos({text})", _PLAIN)
+            angle = _term_unknown(key, share)
+            for one, kind, other in ((sine, "sin", cosine), (cosine, "cos", sine)):
+                one.trig = kind
+                one.partner = other.number
+                one.wave_angle = angle
+            found = (sine, cosine)
+            _waves[cache] = found
+            global _any_waves
+            _any_waves = True
+        sine, cosine = found
+    return (
+        Unknown({((sine.number, 1),): Fraction(1)}, {}, _PLAIN),
+        Unknown({((cosine.number, 1),): Fraction(1)}, {}, _PLAIN),
+    )
+
+
+def _wave_terms(kind: str, terms: tuple[tuple[tuple[object, ...], Fraction], ...]) -> Unknown:
+    """The exact sine or cosine of a sum of terms, with the addition law taken apart."""
+    if not terms:
+        return Unknown(constant(1 if kind == "cos" else 0), {}, _PLAIN)
+    cache = (kind, terms)
+    found = _wave_angles.get(cache)
+    if found is not None:
+        return found
+    (key, share), rest = terms[0], terms[1:]
+    exact = _exact_wave("sin", key, share)
+    if exact is not None:
+        sine = Unknown(constant(exact), {}, _PLAIN)
+        cosine = Unknown(constant(_exact_wave("cos", key, share) or 0), {}, _PLAIN)
+    else:
+        sine, cosine = _wave_atoms(key, share)
+    other_sine = _wave_terms("sin", rest)
+    other_cosine = _wave_terms("cos", rest)
+    if kind == "sin":
+        total = sine * other_cosine + cosine * other_sine
+    else:
+        total = cosine * other_cosine - sine * other_sine
+    _wave_angles[cache] = total
+    return total
+
+
+def wave(value: object, kind: str) -> Unknown | None:
+    """The exact sine or cosine of a symbolic angle, or `None` if it is not one."""
+    formula = _formula(value)
+    if formula is None:
+        return None
+    if formula.dimension != _PLAIN:
+        raise ChemError(f"cannot take {kind} of {value}: an angle has no unit")
+    note(trig=True)
+    return _wave_terms(kind, _angle_of(formula))
+
+
+def _wave_change(name: _Name, rates: Mapping[int, Unknown]) -> Unknown | None:
+    """How fast a sine or cosine changes, by the chain rule at its angle."""
+    if name.wave_angle is None:
+        return None
+    rate = name.wave_angle.change(rates)
+    if not rate.top and not rate.below:
+        return None
+    assert name.partner is not None
+    other = Unknown({((name.partner, 1),): Fraction(1)}, {}, _PLAIN)
+    return other * rate if name.trig == "sin" else -(other * rate)
+
+
+def angle(name: str) -> Unknown:
+    """An unknown angle in radians, for the exact waves `sin` and `cos`."""
+    return unknown(name)
+
+
+def integer(name: str) -> Unknown:
+    """A number that is a whole number, for a whole turn such as `whole_turn(k)`."""
+    if not isinstance(name, str) or not name.strip():
+        raise ChemError('give a whole number a name to print, as in integer("k")')
+    made = _named(name, _PLAIN)
+    made.whole = True
+    return Unknown({((made.number, 1),): Fraction(1)}, {}, _PLAIN)
+
+
+def whole_turn(k: object) -> Unknown:
+    """The exact angle `2 * pi * k`, where k is a whole number or an `integer`.
+
+    The waves of this angle are exact: `sin(whole_turn(k))` is 0 and `cos(whole_turn(k))` is 1.
+    """
+    if isinstance(k, bool):
+        raise ChemError(f"a whole turn needs a whole number, not {k!r}")
+    made = _named("2 pi", _PLAIN)
+    made.whole_turn = True
+    if isinstance(k, int):
+        made.whole_turn_of = constant(k)
+        made.text = f"2 pi * {k}"
+    elif isinstance(k, Unknown):
+        name = _alone(k)
+        if name is None or not name.whole:
+            raise ChemError(f"a whole turn needs a whole number, not {k}")
+        made = _whole_turn_name(name)
+    else:
+        raise ChemError(f"a whole turn needs a whole number, not {k!r}")
+    return Unknown({((made.number, 1),): Fraction(1)}, {}, _PLAIN)
+
+
+def _pi_angle() -> Unknown:
+    """The exact angle pi, for the waves of a symbolic angle."""
+    made = _named("pi", _PLAIN)
+    made.pi_symbol = True
+    return Unknown({((made.number, 1),): Fraction(1)}, {}, _PLAIN)
+
+
+pi_angle: Unknown = _pi_angle()
+"""The exact angle pi, which may be used with `sin` and `cos` and is not the inexact `pi`."""
 
 
 def _listed(values: object, word: str, what: str) -> list[object]:
@@ -1837,11 +2359,23 @@ def _has_a_case(example: list[Claim]) -> bool:
         alone = ((names[0].number, 1),)
         if set(claim.of.top) - {alone, ONE}:
             raise ChemError(f"an example names one number at a time, as in x == 2, not '{claim}'")
-        case[names[0].number] = -claim.of.top.get(ONE, Fraction(0)) / claim.of.top[alone]
+        value = -claim.of.top.get(ONE, Fraction(0)) / claim.of.top[alone]
+        if names[0].whole and value.denominator != 1:
+            raise ChemError(
+                f"the example gives {names[0].text} the value {value}, which is not a whole number"
+            )
+        case[names[0].number] = value
     for name in _all_names_in(
         *(a for c in _now.given for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
-        if name.square is None and name.number not in case:
+        if (
+            name.square is None
+            and name.integral is None
+            and name.trig is None
+            and not name.pi_symbol
+            and not name.whole_turn
+            and name.number not in case
+        ):
             raise ChemError(f"the example gives no number for {name.text}")
     above = (None if x in _now.moving else _names[x].above for x in case)
     if not all(low is None or value > low for low, value in zip(above, case.values(), strict=True)):
@@ -1926,6 +2460,12 @@ def _rates(rates: object) -> dict[int, Unknown]:
         name = _alone(one)
         if rate is None or name is None:
             raise ChemError(f"only a single unknown has a rate of its own, and not {one}")
+        if name.trig is not None:
+            raise ChemError(
+                f"give the rate of the angle whose wave {one} is, and not of the wave itself"
+            )
+        if name.pi_symbol or name.whole or name.whole_turn:
+            raise ChemError(f"{one} is a fixed number, and has no rate")
         if name.number in found:
             raise ChemError(f"{one} has two rates")
         if not _is_plain_zero(rate):
@@ -1974,7 +2514,13 @@ def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
     return [
         one
         for one in _all_names_in(*parts)
-        if one.square is None and one.inverse is None and one.integral is None
+        if one.square is None
+        and one.inverse is None
+        and one.integral is None
+        and one.trig is None
+        and not one.pi_symbol
+        and not one.whole
+        and not one.whole_turn
     ]
 
 
@@ -1991,11 +2537,17 @@ def change(formula: object, rates: object) -> Unknown:
 
 
 def _is_plain(formula: Unknown) -> bool:
-    """Whether it is a polynomial in unknowns, with no root, inverse, or integral in it."""
+    """Whether it is a polynomial in unknowns, with no other kind of atom in it."""
     if formula.below:
         return False
     return all(
-        name.square is None and name.inverse is None and name.integral is None
+        name.square is None
+        and name.inverse is None
+        and name.integral is None
+        and name.trig is None
+        and not name.pi_symbol
+        and not name.whole
+        and not name.whole_turn
         for name in _all_names_in(formula.top)
     )
 
@@ -2003,6 +2555,51 @@ def _is_plain(formula: Unknown) -> bool:
 def _is_rate_one(rate: Unknown) -> bool:
     """Whether a formula is exactly the number 1."""
     return not rate.below and rate.top == {ONE: Fraction(1)}
+
+
+def _is_ordinary_name(name: _Name) -> bool:
+    """Whether this is an ordinary unknown, rather than a compound or exact-angle atom."""
+    return (
+        name.square is None
+        and name.inverse is None
+        and name.integral is None
+        and name.trig is None
+        and not name.pi_symbol
+        and not name.whole
+        and not name.whole_turn
+    )
+
+
+def _has_wave(formula: Unknown) -> bool:
+    """Whether a formula directly contains an exact symbolic wave."""
+    return any(name.trig is not None for name in _names_in(formula.top))
+
+
+def _is_wave_polynomial(formula: Unknown, by: _Name) -> bool:
+    """Whether this is a polynomial in t, sin(t), cos(t), and fixed ordinary unknowns."""
+    if formula.below:
+        return False
+    parameter = {((by.number, 1),): Fraction(1)}
+    for name in _names_in(formula.top):
+        if name.trig is not None:
+            angle = name.wave_angle
+            if angle is None or angle.below or angle.top != parameter:
+                return False
+        elif not _is_ordinary_name(name):
+            return False
+    return True
+
+
+def _is_wave_end(formula: Unknown, by: _Name) -> bool:
+    """Whether an end is zero, one fixed ordinary angle, or one direct whole turn."""
+    if formula.below:
+        return False
+    if not formula.top:
+        return True
+    name = _alone(formula)
+    if name is None or name.number == by.number:
+        return False
+    return _is_ordinary_name(name) or name.whole_turn
 
 
 _integrals: dict[tuple[object, ...], _Name] = {}
@@ -2021,17 +2618,15 @@ def integral(
 
         integral_a^b F' du = F(b) - F(a).
 
-    `by` is the parameter and changes at the rate 1. The antiderivative may depend only on `by` and
-    on names that do not change along the integral. Every other name is held fixed, so there is no
-    path to choose. The value is `F(end) - F(start)`, with those fixed names left as they are.
+    `by` is the parameter and changes at the rate 1. The value is `F(end) - F(start)`. The original
+    path takes polynomials in the parameter and fixed ordinary names. A separate path takes only
+    polynomials in `t`, `sin(t)`, `cos(t)`, and fixed ordinary coefficients, on exactly the rate map
+    `t' = 1`, with zero, fixed ordinary-angle, or direct whole-turn ends.
 
-    An integral is only accepted for polynomials in unknowns, on rates that are polynomials, and at
-    ends that are polynomials. Roots and fractions would need a proof that they are continuous on
-    the whole interval, which the language cannot state. A name that changes along the integral may
-    not be in the antiderivative: its path would change the value. A name fixed along the integral
-    may move in the surrounding motion, and then the integral moves with it, at the rate of the
-    value. An integral can be compared with other formulas, and the fundamental theorem gives its
-    value wherever it is used. It cannot yet be put in for another name, or used by another theorem.
+    That wave path rebuilds every endpoint wave semantically. It takes no other angle or rate, and
+    neither path takes roots, fractions, or nested integrals. A name in the value may move in the
+    surrounding motion, and then the integral moves at the rate of that value. An integral cannot
+    yet be put in for another name, or used by another theorem.
     """
     formula = _formula(antiderivative)
     parameter = _formula(by)
@@ -2047,12 +2642,19 @@ def integral(
         or name.integral is not None
     ):
         raise ChemError(f"the integral is over one unknown, such as u, and not {parameter}")
-    if not _is_plain(formula):
+    wave_aware = _has_wave(formula)
+    if wave_aware:
+        if not _is_wave_polynomial(formula, name):
+            raise ChemError(
+                "a wave integral antiderivative has to be a polynomial in unknowns and "
+                "sin(t), cos(t) of its parameter t"
+            )
+    elif not _is_plain(formula):
         raise ChemError(
             "the antiderivative has to be a polynomial in unknowns, with no root, fraction, "
             "or integral"
         )
-    if not _is_plain(first) or not _is_plain(last):
+    if not wave_aware and (not _is_plain(first) or not _is_plain(last)):
         raise ChemError("the start and end of an integral have to be polynomials in unknowns")
     changing = _rates(rates)
     for atom in changing:
@@ -2063,33 +2665,53 @@ def integral(
             )
     if name.number not in changing or not _is_rate_one(changing[name.number]):
         raise ChemError(f"the parameter {name.text} has to change at the rate 1")
+    if wave_aware and set(changing) != {name.number}:
+        raise ChemError("a wave integral has exactly one rate: its parameter changes at the rate 1")
     for rate in changing.values():
         if not _is_plain(rate):
             raise ChemError("a rate in an integral has to be a polynomial in unknowns")
     if first.dimension != name.dimension or last.dimension != name.dimension:
         raise ChemError(f"the ends of the integral have another unit than {name.text}")
-    # A name that changes along the integral would make the value depend on its path.
-    for inner in _all_names_in(formula.top):
-        if inner.number != name.number and inner.number in changing and changing[inner.number].top:
-            raise ChemError(
-                f"the antiderivative may depend only on {name.text} and names fixed along the "
-                f"integral, not {inner.text}"
-            )
-    # The ends of the parameter are fixed along the integral, and may not be the parameter itself.
-    for value, word in ((first, "start"), (last, "end")):
-        for inner in _all_names_in(value.top):
-            if inner.number in changing and changing[inner.number].top:
+    if wave_aware:
+        for value, word in ((first, "start"), (last, "end")):
+            if not _is_wave_end(value, name):
                 raise ChemError(
-                    f"the {word} of an integral has to be a value that does not change, "
-                    f"not {inner.text}"
+                    f"the {word} of a wave integral has to be 0, one fixed ordinary angle, "
+                    "or whole_turn(k)"
                 )
+    else:
+        # A name that changes along the integral would make the value depend on its path.
+        for inner in _all_names_in(formula.top):
+            if (
+                inner.number != name.number
+                and inner.number in changing
+                and changing[inner.number].top
+            ):
+                raise ChemError(
+                    f"the antiderivative may depend only on {name.text} and names fixed along the "
+                    f"integral, not {inner.text}"
+                )
+        # The ends are fixed along the integral, and may not be the parameter itself.
+        for value, word in ((first, "start"), (last, "end")):
+            for inner in _all_names_in(value.top):
+                if inner.number in changing and changing[inner.number].top:
+                    raise ChemError(
+                        f"the {word} of an integral has to be a value that does not change, "
+                        f"not {inner.text}"
+                    )
     from_end = {name.number: first}
     to_end = {name.number: last}
     integrand = formula.change(changing)
-    if not _is_plain(integrand):
+    if wave_aware:
+        if not _is_wave_polynomial(integrand, name):
+            raise ChemError("the wave integrand is not a polynomial in t, sin(t), and cos(t)")
+    elif not _is_plain(integrand):
         raise ChemError("the integrand is not a polynomial in unknowns")
     value = _replaced(formula, to_end) - _replaced(formula, from_end)
-    if not _is_plain(value):
+    if wave_aware:
+        if value.below:
+            raise ChemError("the value of a wave integral is not a polynomial")
+    elif not _is_plain(value):
         raise ChemError("the value of the integral is not a polynomial in unknowns")
     key = (
         _key(formula.top),
@@ -2264,6 +2886,18 @@ def _lasts(
     starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
     starts += [f"at every moment: '{claim}'" for claim in nature]
     jumps = _events(events, changing)
+    event_claims = [
+        *strict,
+        *weak,
+        *nature,
+        *follows,
+        *helpers,
+        *_now.given,
+        *(claim for one in jumps for claim in one.when),
+    ]
+    event_angles = _wave_angles_in(*event_claims, *(one.steps for one in jumps))
+    for one in jumps:
+        _refuse_wave_placement(one.steps, event_angles, "events")
     starts += [f"just before the event '{one}': '{claim}'" for one in jumps for claim in one.when]
     followed = [claim.of for claim in [*strict, *weak]]
     # What an event makes, and what holds just before it, is about one moment, as `throughout` is.
@@ -3376,8 +4010,24 @@ def _all_that_fit(
     return found
 
 
+def _check_placement(placed: Placed, shown: Shown) -> None:
+    """Refuse to put a formula in for what is not a free number.
+
+    A sine, a cosine, pi, and a whole turn are not free: what is shown of one rests on what it is.
+    Neither is an angle whose wave the statement uses, as putting a number in for it would make a
+    wave stand for one that it was not shown of.
+    """
+    angles = _wave_angles_in(shown)
+    for number in placed.by:
+        name = _names[number]
+        if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
+            raise ChemError(f"cannot put a formula in for {name.text}: it is not a free number")
+    _refuse_wave_placement(placed.by, angles, "where")
+
+
 def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
     """What a statement about numbers says here. All that it was given has to be shown here."""
+    _check_placement(placed, shown)
     names = _unknowns_in(claim.of for claim in (*shown.given, *shown.always))
     bounds = _check_formulas(placed, names)
     needs = tuple(
@@ -3517,6 +4167,11 @@ def repeats(
     kept, true = _as_claims(keeps, "keeps"), _as_claims(each, "each")
     if not kept:
         raise ChemError("say what each step keeps, as in keeps=[x >= 0]")
+    wave_angles = _wave_angles_in(*kept, *true, *_now.given)
+    _refuse_wave_placement(after, wave_angles, "steps")
+    _refuse_wave_placement(first, wave_angles, "start")
+    if any(name.number in wave_angles for name in fresh):
+        raise ChemError("a wave's angle cannot be another number at each step")
     for formula in (*first.values(), *(claim.of for claim in kept)):
         for name in fresh:
             if _mentions(formula, {name.number}):
@@ -3684,6 +4339,8 @@ def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
         name, value = _alone(pair[0]), _formula(pair[1])
         if name is None or value is None:
             raise ChemError(f"`{word}` takes only a single unknown for each formula, not {pair[0]}")
+        if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
+            raise ChemError(f"`{word}` cannot put a formula in for {name.text}: it is not free")
         if name.number in found:
             raise ChemError(f"{name.text} has two {word}")
         found[name.number] = value
@@ -3748,6 +4405,12 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown]) -> Unknown:
     if name.number in by:
         one = by[name.number]
         return Unknown(one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere)
+    if name.trig is not None and name.wave_angle is not None:
+        angle = name.wave_angle
+        if _mentions(angle, by):
+            put = wave(_replaced(angle, by), name.trig)
+            assert put is not None
+            return put
     alone = Unknown(
         {((name.number, 1),): Fraction(1)}, {}, _PLAIN, name.square is not None, None, name.sure
     )

@@ -12,16 +12,20 @@ import pytest
 
 from chemlean import (
     ChemError,
+    angle,
     change,
     exact,
     given,
     happens,
+    integer,
     integral,
     lasts,
+    pi_angle,
     prover,
     quantity,
     repeats,
     show,
+    sin,
     sqrt,
     unknown,
     use,
@@ -1264,6 +1268,9 @@ def test_an_integral_is_only_of_plain_polynomials() -> None:
         integral(1 / u, [(u, 1)], by=u, start=1, end=2)
     with given(u >= 0), pytest.raises(ChemError, match="no root, fraction"):
         integral(sqrt(u), [(u, 1)], by=u, start=0, end=1)
+    for fixed in (sin(angle("theta")), pi_angle, integer("k")):
+        with pytest.raises(ChemError, match="polynomial in unknowns"):
+            integral(fixed * u, [(u, 1)], by=u, start=0, end=1)
 
 
 def test_an_integral_is_not_over_another_integral() -> None:
