@@ -106,3 +106,11 @@ def test_a_change_in_the_start_codon_is_not_called_a_substitution(base: str) -> 
     gene = dna("ATGGGGTAA")
     assert mutations.protein_change(gene, 1, base, code.standard) == ("start changed", "p.Met1?")
     assert mutations.protein_change(gene, 3, "A", code.standard) == ("start changed", "p.Met1?")
+
+
+@pytest.mark.parametrize("strand", [rna("GCGCGCGC"), protein("MAL"), "GCGCGCGC"])
+def test_only_dna_is_melted_by_these_parameters(strand: object) -> None:
+    with pytest.raises(ChemError, match="these parameters were measured for DNA"):
+        melting.melting_temperature(strand, quantity("0.0001 mol/L"))
+    with pytest.raises(ChemError, match="these parameters were measured for DNA"):
+        melting.enthalpy_and_entropy(strand)
