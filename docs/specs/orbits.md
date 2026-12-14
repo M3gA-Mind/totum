@@ -54,7 +54,7 @@ and from here on an energy keeps it in.
 
 It also shows that no motion in the box ends before the goal, as at a collision.
 
-[`follow_an_orbit.chem.py`](../../examples/follow_an_orbit.chem.py) follows a hundredth of a unit of speeds of a planet to
+[`follow_an_orbit.totum.py`](../../examples/follow_an_orbit.totum.py) follows a hundredth of a unit of speeds of a planet to
 the far ends of their orbits, and three bodies from a row to a triangle.
 
 ## How it works

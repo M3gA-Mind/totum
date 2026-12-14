@@ -81,7 +81,7 @@ def test_prover_differentiates_the_semantic_wave_value_of_an_integral() -> None:
 
 def _written(body: str) -> dict[str, Any]:
     """Serialize one proved wave integral, then read the certificate back as JSON."""
-    result = check("from totum import *\n" + body, "wave_integrals.chem.py")
+    result = check("from totum import *\n" + body, "wave_integrals.totum.py")
     assert result.ok, result.problems
     book = Book()
     for theorem in result.theorems:

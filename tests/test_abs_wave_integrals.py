@@ -236,7 +236,7 @@ def bound():
 
 
 def test_a_subinterval_integral_is_at_most_four_once_all_three_orders_are_given() -> None:
-    result = check(_subinterval_program(_SUBINTERVAL), "windows.chem.py")
+    result = check(_subinterval_program(_SUBINTERVAL), "windows.totum.py")
     assert result.ok, result.problems
 
 
@@ -246,13 +246,13 @@ def test_a_subinterval_integral_is_at_most_four_once_all_three_orders_are_given(
 )
 def test_a_missing_or_shifted_order_gives_no_bound(givens: str) -> None:
     body = _SUBINTERVAL.replace("a >= 0, b >= a, b <= turn", givens)
-    result = check(_subinterval_program(body), "windows.chem.py")
+    result = check(_subinterval_program(body), "windows.totum.py")
     assert not result.ok
 
 
 def test_a_window_whose_ends_are_the_other_way_round_has_no_bound() -> None:
     body = _SUBINTERVAL.replace("b >= a", "a >= b")
-    assert not check(_subinterval_program(body), "windows.chem.py").ok
+    assert not check(_subinterval_program(body), "windows.totum.py").ok
 
 
 def test_a_window_whose_integrand_may_be_below_zero_has_no_bound() -> None:
@@ -268,7 +268,7 @@ def bound():
     with given(a >= 0, b >= a, b <= turn):
         return show(part <= whole)
 """
-    assert not check(_subinterval_program(body), "windows.chem.py").ok
+    assert not check(_subinterval_program(body), "windows.totum.py").ok
 
 
 def test_a_window_of_a_different_integrand_is_not_compared() -> None:
@@ -281,7 +281,7 @@ def bound():
     with given(a >= 0, b >= a, b <= turn):
         return show(part <= whole)
 """
-    assert not check(_subinterval_program(body), "windows.chem.py").ok
+    assert not check(_subinterval_program(body), "windows.totum.py").ok
 
 
 def test_a_window_of_the_cosine_is_not_compared_with_one_of_the_sine() -> None:
@@ -294,7 +294,7 @@ def bound():
     with given(a >= 0, b >= a, b <= turn):
         return show(part <= whole)
 """
-    assert not check(_subinterval_program(body), "windows.chem.py").ok
+    assert not check(_subinterval_program(body), "windows.totum.py").ok
 
 
 def test_a_window_has_no_value_of_its_own_and_cannot_move() -> None:
@@ -322,7 +322,7 @@ T = angle("t")
 w = abs_wave_integral(None, [(T, 1)], by=T, wave=sin(T), start=0, end=pi_angle, factor=x)
 show(change(w, [(x, 1)]) == 0)
 """
-    assert not check("from totum import *\n" + body, "moving.chem.py").ok
+    assert not check("from totum import *\n" + body, "moving.totum.py").ok
 
 
 def test_an_antiderivative_not_zero_where_the_sine_is_is_refused_at_every_degree() -> None:
@@ -343,7 +343,7 @@ def test_an_antiderivative_not_zero_where_the_sine_is_is_refused_at_every_degree
 
 
 def _written(body: str) -> dict[str, Any]:
-    result = check("from totum import *\n" + body, "abs_waves.chem.py")
+    result = check("from totum import *\n" + body, "abs_waves.totum.py")
     assert result.ok, result.problems
     book = Book()
     for theorem in result.theorems:

@@ -180,7 +180,7 @@ export default function Home() {
                   uv
                 </a>
                 , nothing has to be installed first. Programs are Python files
-                whose names end in .chem.py. Checking one runs it, so only check
+                whose names end in .totum.py. Checking one runs it, so only check
                 programs you trust.
               </p>
               <p>
@@ -193,11 +193,11 @@ export default function Home() {
             </>
           }
         >
-          <Code>{"uvx totum water.chem.py"}</Code>
+          <Code>{"uvx totum water.totum.py"}</Code>
           <div className="mt-4">
             <Code>
               {
-                "2 H2 + O2 -> 2 H2O\nwater.chem.py: ok (1 assertions, 0 theorems)"
+                "2 H2 + O2 -> 2 H2O\nwater.totum.py: ok (1 assertions, 0 theorems)"
               }
             </Code>
           </div>

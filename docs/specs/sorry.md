@@ -29,11 +29,11 @@ def methane_burns_the_most_oxygen():
     return carbon_holds_few_hydrogens() and all(1 + (2 + 2 / n) / 4 <= 2 for n in range(1, 100))
 ```
 
-`totum --sorries plan.chem.py` prints:
+`totum --sorries plan.totum.py` prints:
 
 ```text
-plan.chem.py: not finished (2 theorems; resting 2 on sorry)
-  plan.chem.py:10: theorem 'carbon_holds_few_hydrogens'
+plan.totum.py: not finished (2 theorems; resting 2 on sorry)
+  plan.totum.py:10: theorem 'carbon_holds_few_hydrogens'
     to show: one more carbon makes room for at most two more hydrogens
     waiting for it: theorem 'methane_burns_the_most_oxygen'
 ```

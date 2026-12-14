@@ -22,7 +22,7 @@ a, b, m = unknown("a"), unknown("b"), unknown("m")
 
 
 def results(body: str) -> Any:
-    return check(dedent(HEAD) + dedent(body), "intervals.chem.py")
+    return check(dedent(HEAD) + dedent(body), "intervals.totum.py")
 
 
 def written(body: str) -> dict[str, Any]:

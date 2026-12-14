@@ -4,7 +4,7 @@
 
 ## Programs
 
-A program is a Python file named `*.chem.py` that starts with `from totum import *`. `totum FILE...` runs
+A program is a Python file named `*.totum.py` that starts with `from totum import *`. `totum FILE...` runs
 each one and reports problems as `file:line: error: message`. It exits with 1 if there were any. Given a folder,
 it checks every program inside.
 
@@ -254,14 +254,14 @@ Run the file with `totum`. Every false line is reported, not only the first, wit
 after the comma if you gave one:
 
 ```text
-water.chem.py:8: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
+water.totum.py:8: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
 ```
 
 Use `@theorem` instead when a claim needs a name or takes several steps.
 
 An `assert` outside a function must be `True` or `False`, like a theorem. Python alone would
 also accept `assert mass(water)`, because a number counts as true, but Totum does not.
-[`examples/common_molecules.chem.py`](https://github.com/tinyhumansai/totum/blob/main/examples/common_molecules.chem.py)
+[`examples/common_molecules.totum.py`](https://github.com/tinyhumansai/totum/blob/main/examples/common_molecules.totum.py)
 is a longer example.
 
 ## Quantities
@@ -339,7 +339,7 @@ assert left * left + right * right == 0
 Not every claim that passes is equally strong, so `totum` counts those that rest on more than the numbers in the program:
 
 ```text
-decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreement)
+decay.totum.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreement)
 ```
 
 - **On measurements:** the claim looked at a number that came from `measured`, however far
@@ -385,7 +385,7 @@ def newton_kinetic(energy, mass, speed):
     return energy == mass * speed**2 / 2
 ```
 
-`use("gases")` looks for `gases.chem.py` beside your program first, then in every folder of
+`use("gases")` looks for `gases.totum.py` beside your program first, then in every folder of
 the library. Names that start with `_` stay private. The
 [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
 lists every program in the library, what it claims, and where it holds.

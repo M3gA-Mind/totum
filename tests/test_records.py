@@ -374,7 +374,7 @@ def test_a_record_lies_beside_its_program() -> None:
 
 
 def test_the_command_shows_what_is_left(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    path = tmp_path / "search.chem.py"
+    path = tmp_path / "search.totum.py"
     path.write_text(PROGRAM)
     for _ in range(2):  # The second run finds the same, and writes nothing.
         assert main(["--records", str(path)]) == 0
@@ -392,14 +392,14 @@ def test_the_command_shows_what_is_left(tmp_path: Path, capsys: pytest.CaptureFi
 def test_a_program_with_a_wrong_record_does_not_start(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    path = tmp_path / "search.chem.py"
+    path = tmp_path / "search.totum.py"
     path.write_text(PROGRAM)
     kept(tmp_path, {"claim": "total <= 2 * count", "fate": "holds"})
     assert main([str(path)]) == 1
     shown = capsys.readouterr()
     assert shown.out == ""
     assert (
-        "search.chem.py:8: error: the record sums.jsonl is wrong: total <= 2 * count" in shown.err
+        "search.totum.py:8: error: the record sums.jsonl is wrong: total <= 2 * count" in shown.err
     )
     assert "take out that line, or try the claim again" in shown.err
     # Trying it again at the top of the program corrects the record.
@@ -411,7 +411,7 @@ def test_a_wrong_record_is_found_wherever_it_is_opened(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Also inside `@main`, where no name of the program leads to it."""
-    path = tmp_path / "search.chem.py"
+    path = tmp_path / "search.totum.py"
     opened_inside = PROGRAM.replace('tried = record(sums, "sums.jsonl")\n', "").replace(
         "def search():\n", 'def search():\n    tried = record(sums, "sums.jsonl")\n'
     )
@@ -422,7 +422,7 @@ def test_a_wrong_record_is_found_wherever_it_is_opened(
 
 
 def test_a_claim_about_a_question_rests_on_its_numbers(tmp_path: Path) -> None:
-    path = tmp_path / "search.chem.py"
+    path = tmp_path / "search.totum.py"
     path.write_text(
         "from totum import *\n"
         "heavy = measured('2.0(1) g', 'a scale')\n"
@@ -451,7 +451,7 @@ def test_numbers_measured_before_the_question_still_count() -> None:
 def test_a_frozen_record_must_already_say_everything(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    path, file = tmp_path / "search.chem.py", tmp_path / "sums.jsonl"
+    path, file = tmp_path / "search.totum.py", tmp_path / "sums.jsonl"
     path.write_text(PROGRAM)
     assert main(["--frozen", str(path)]) == 1
     assert "the record sums.jsonl would change" in capsys.readouterr().err
@@ -466,7 +466,7 @@ def test_a_frozen_run_does_not_correct_a_wrong_record(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Trying the claim again would hide from CI that the file in the repository is wrong."""
-    path = tmp_path / "search.chem.py"
+    path = tmp_path / "search.totum.py"
     path.write_text(PROGRAM.replace("@main", 'tried.try_claim("total <= 2 * count")\n\n@main'))
     file = kept(tmp_path, {"claim": "total <= 2 * count", "fate": "holds"})
     before = file.read_text()
@@ -479,7 +479,7 @@ def test_a_program_without_a_file_keeps_its_record_in_memory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    for filename in ("<chem>", "nowhere.chem.py"):
+    for filename in ("<totum>", "nowhere.totum.py"):
         result = check(PROGRAM, filename)
         assert result.problems == run(result) == []
         assert capsys.readouterr().out == "3 claims tried: 1 rejected, 0 undecided, 2 hold\n"

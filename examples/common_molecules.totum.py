@@ -1,6 +1,6 @@
 """Unit tests for common molecules, one claim per line.
 
-Run them with `uv run totum examples/common_molecules.chem.py`. Every false line is reported.
+Run them with `uv run totum examples/common_molecules.totum.py`. Every false line is reported.
 """
 
 from totum import *
