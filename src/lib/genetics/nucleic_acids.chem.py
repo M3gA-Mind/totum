@@ -83,9 +83,7 @@ def chargaff(strand):
 @theorem
 def each_nucleotide_has_the_formula_pubchem_gives():
     """Each drawing has the atoms of the formula that PubChem writes for it."""
-    return all(
-        formula(drawn) == formula(molecule(atoms)) for drawn, atoms in nucleotides.values()
-    )
+    return all(formula(drawn) == formula(molecule(atoms)) for drawn, atoms in nucleotides.values())
 
 
 @theorem
