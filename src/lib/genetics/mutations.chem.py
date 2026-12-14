@@ -56,8 +56,15 @@ def codon_change(codon, place, base, number, table):
 
 
 def protein_change(gene, place, base, table):
-    """What a change of one base, at `place` of the gene, does to the protein it spells."""
+    """What a change of one base, at `place` of the gene, does to the protein it spells.
+
+    A change in the first codon is "start changed", written p.Met1? as HGVS writes it. The cell
+    reads a gene's first codon as a start, not as an amino acid, and whether it still starts the
+    protein at a changed codon, or at a later one, is not something the code can tell.
+    """
     changed(gene, place, base)
+    if place <= 3:
+        return "start changed", "p.Met1?"
     number = (place - 1) // 3 + 1
     codon = dna(_code.codons(gene)[number - 1])
     return codon_change(codon, (place - 1) % 3 + 1, base, number, table)
