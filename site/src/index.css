@@ -160,10 +160,10 @@
    pale one once what it claims holds. */
 .hero-program {
   color-scheme: dark;
-  overflow-x: auto;
   font-size: 0.8125rem;
   line-height: 1.6;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 
   .hero[data-clear="true"] & {
     color-scheme: light;
