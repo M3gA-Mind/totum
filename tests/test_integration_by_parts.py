@@ -107,8 +107,11 @@ def test_the_boundary_term_is_worked_out_exactly_with_sin_of_a_whole_turn() -> N
         at_start=[(e, ea)],
         at_end=[(e, eb)],
     )
-    # sin(0) = 0 and sin(2 pi k) = 0, so the whole boundary term is zero, without any given.
-    assert show(first + second == 0)
+    # sin(0) = 0 and sin(2 pi k) = 0, so the whole boundary term is zero, for any ea, eb, e0.
+    with pytest.raises(ChemError):
+        show(first + second == 0)  # the ends are not known to differ yet
+    with given(whole_turn(k) > 0):
+        assert show(first + second == 0)
 
 
 def test_the_boundary_term_is_not_assumed_to_vanish() -> None:
