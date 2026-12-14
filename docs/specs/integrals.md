@@ -46,39 +46,66 @@ assert area == t
 The atom is a certificate, not an axiom. The checker reads all of these:
 
 - `by` is one unknown, and its rate is exactly 1. The integral is along that parameter.
-- `F` depends only on `by` and on names that do not change along the integral. A name that changes
-  along the integral may not be in `F`: its path would change the value.
+- On the polynomial path, `F` depends only on `by` and on ordinary names that do not change along
+  the integral. A name that changes along the integral may not be in `F`: its path would change
+  the value.
+- On the wave-aware path, the complete rate map is exactly `by' = 1`. Every wave in `F` and in its
+  derivative is a sine or cosine of exactly `by`, not of a scaled, shifted, or nested angle. Every
+  other atom is a fixed ordinary unknown coefficient.
 - The only end values in the atom are the parameter's. There is no arbitrary value for another name.
-- The start and end are values that do not change along the integral.
-- The antiderivative, the integrand, the rates, and the ends are polynomials in unknowns. There is no
-  root, fraction, or other integral among them.
-- The rate of the antiderivative along `rates` is the integrand. Since only `by` in `F` changes, this
-  is its derivative by `by`.
-- The value is `F(end) - F(start)`, with the fixed names left as they are.
+- Polynomial ends do not change along the integral. Wave-aware ends are only zero, one fixed
+  ordinary unknown angle, or a direct `whole_turn(k)` for a whole `k`.
+- Neither path takes a root, inverse, nested integral, or nested wave. The wave path is not generic
+  substitution.
+- The rate of the antiderivative along `rates` is the integrand, including the chain rule for the
+  sine and cosine pair.
+- The value is `F(end) - F(start)`, with fixed names left as they are. Substitution replaces the
+  parameter and every wave together: `sin(t)` becomes `sin(end)`, never an independent value and
+  never a sine of the old angle.
+
+At zero and whole turns, the checker evaluates endpoint sine and cosine exactly at the angle. At a
+symbolic ordinary angle, the required `sin(end)` or `cos(end)` atom must already occur before the
+integral atom, with exactly that kind and angle. Otherwise the certificate is rejected. The witness
+writes those genuine atoms before the integral. No auxiliary endpoint wave value is serialized or
+trusted.
+
+For example, this signed K7 combination has value one whole turn:
+
+```python
+from chemlean import *
+
+u, a, b = angle("u"), unknown("a"), unknown("b")
+k = integer("k")
+turn = whole_turn(k)
+area = integral(u + a * sin(u) - b * cos(u), [(u, 1)], by=u, start=0, end=turn)
+assert area == turn
+```
 
 The checker recomputes all of this from the atom. A changed antiderivative or rate is accepted only
 if the derivative identity still holds. A changed parameter end gives another value; it does not
 reuse the old one. The tests break each of these: a wrong antiderivative, a wrong rate, a missing or
-non-fixed parameter end, an auxiliary end value, and a wrong step are refused.
+non-fixed parameter end, an auxiliary end value, a missing or wrong-angle endpoint wave, and a wrong
+step are refused.
 
 ## The five nearest parents
 
-The full-turn integrals that `i01a`, `i06a`, `i07a`, `i08a`, and `i11a` need are
+The full-turn integrals that `i01a`, `i06a`, `i07a`, `i08a`, and `i11a` need include
 
 ```text
 integral from 0 to 2 pi of (1 + a cos u + b sin u) du = 2 pi.
 ```
 
-That integral cannot be taken by this rule yet. Its antiderivative contains `st = sin u` and
-`ct = cos u`, which change along the integral, and this sound rule refuses a changing name in the
-antiderivative. The parents stay blocked until A15 can compose semantic waves soundly, so that a
-trigonometric term can be substituted into the integral without an unverified path. There is no
-`at_start` or `at_end` escape for this.
+The wave-aware path can check this identity, including its sign, and the quadratic and cubic
+antiderivatives used by the K7 work. That alone does not close any parent theorem. Their other
+proof obligations and joins remain separate. There is no `at_start` or `at_end` escape for them.
 
 ## What it does not do
 
-- **It does not take a changing name in the antiderivative.** That is the A15 boundary above.
-- **It does not add intervals, change variables, or integrate by parts.** There is no rule for those.
+- **It does not admit an arbitrary changing name or wave.** Only the listed sine and cosine pair of
+  the parameter itself can change in the antiderivative. A fixed wave used as a coefficient is also
+  outside this fragment.
+- **It does not add intervals, change variables, integrate by parts, or perform generic substitution.**
+  Those would need separate rules.
 - **It does not take a rational function or a root as an integrand.** Those would need a proof that they
   are continuous on the whole interval, which the language cannot state.
 - **It does not put an integral in for another name, or use it in another theorem.** A formula may compare
@@ -86,5 +113,6 @@ trigonometric term can be substituted into the integral without an unverified pa
 
 ## Where it lives
 
-The atom and the `integral` step are in [the certificate file](certificates.md#what-is-in-the-file). The
-decision, and what was decided against, is [ADR 33](../adr/0033-definite-integrals-and-ftc.md).
+The atom and the `integral` step are in [the certificate file](certificates.md#what-is-in-the-file).
+The original polynomial rule is [ADR 33](../adr/0033-definite-integrals-and-ftc.md). The conservative
+wave composition is [ADR 35](../adr/0035-wave-aware-ftc-composition.md).
