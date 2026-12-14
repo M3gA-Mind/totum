@@ -20,6 +20,7 @@ from chemlean import (
     pi_angle,
     show,
     sin,
+    unknown,
     whole_turn,
 )
 from chemlean.checker import check
@@ -298,6 +299,37 @@ def test_a_window_has_no_value_of_its_own_and_cannot_move() -> None:
         show(part == 0)
     with pytest.raises(ChemError):
         show(part >= 0)  # Not even its sign, without the order of its ends.
+
+
+def test_a_window_cannot_move_with_the_unknowns_of_its_factor() -> None:
+    x = unknown("x")
+    part = window(0, pi_angle, factor=x)
+    with pytest.raises(ChemError, match="no value"):
+        change(part, [(x, 1)])
+
+
+def test_a_program_that_moves_a_windows_factor_is_refused() -> None:
+    body = """
+x = unknown("x")
+T = angle("t")
+w = abs_wave_integral(None, [(T, 1)], by=T, wave=sin(T), start=0, end=pi_angle, factor=x)
+show(change(w, [(x, 1)]) == 0)
+"""
+    assert not check("from chemlean import *\n" + body, "moving.chem.py").ok
+
+
+def test_an_antiderivative_not_zero_where_the_sine_is_is_refused_at_every_degree() -> None:
+    th = angle("th")
+    # F0 = c^4 does not vanish where s does, so no closed form follows from it.
+    with pytest.raises(ChemError, match="zero where the sin is"):
+        abs_wave_integral(
+            cos(T) ** 4, RATES, by=T, wave=sin(T), start=th, end=0, factor=-4 * cos(T) ** 3
+        )
+    # The one that does vanish, c^4 - 1, is taken.
+    area = abs_wave_integral(
+        cos(T) ** 4 - 1, RATES, by=T, wave=sin(T), start=th, end=0, factor=-4 * cos(T) ** 3
+    )
+    assert area is not None
 
 
 # --- The checker, with forged certificates. ---
