@@ -281,11 +281,10 @@ def test_checker_requires_the_genuine_symbolic_endpoint_wave(forgery: str) -> No
 
 @pytest.mark.parametrize("angle_kind", ["other", "scaled", "shifted", "nested"])
 def test_checker_refuses_an_antiderivative_wave_at_another_angle(angle_kind: str) -> None:
-    data = _symbolic_sine_certificate()
+    data = _coefficient_sine_certificate()
     statement, n, one = _parts(data)
     by = one["by"]
-    endpoint = one["at_to"][0][1]
-    a = endpoint[0][1][0][0]
+    a = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("name") == "a")
     sine = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("sin") == _atom(by))
     cosine = next(i for i, atom in enumerate(statement["atoms"][:n]) if atom.get("cos") == _atom(by))
     angles = {
