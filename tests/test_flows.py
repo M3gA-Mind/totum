@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import certificates, enclosure, unknown
+from chemlean import ChemError, certificates, cos, enclosure, sin, unknown
 from chemlean.checker import Result, check
 from chemlean.witness import Book
 
@@ -464,3 +464,12 @@ def test_nothing_that_is_accepted_after_a_change_is_false(law: str) -> None:
             taken += 1
             assert _true_of(statement(found)), json.dumps(found)
     assert taken > 0
+
+
+@pytest.mark.parametrize("wave", [sin, cos])
+def test_a_wave_in_a_rate_or_a_claim_is_refused_with_a_reason(wave: Any) -> None:
+    """Only plain unknowns are followed, so a sine or cosine is an error, not a raw KeyError."""
+    with pytest.raises(ChemError, match="polynomial"):
+        enclosure([(x, wave(x))], start=[x == 0], time=1)
+    with pytest.raises(ChemError, match="polynomial"):
+        enclosure([(x, 1)], start=[x == 0], time=1, goal=[wave(x) > 0])
