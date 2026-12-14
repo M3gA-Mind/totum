@@ -32,7 +32,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import product
-from math import comb
+from math import comb, isqrt
 from pathlib import Path
 from typing import Any
 
@@ -613,6 +613,19 @@ def _is_smooth(atoms: Sequence[Atom], a: Polynomial) -> bool:
     return True
 
 
+def _exact_square_root(a: Polynomial) -> Fraction | None:
+    """The root that is not below zero of a number that is the square of a fraction, or `None`."""
+    if set(a) != {()} or a[()] < 0:
+        return None
+    number = a[()]
+    top, bottom = isqrt(number.numerator), isqrt(number.denominator)
+    return (
+        Fraction(top, bottom)
+        if top * top == number.numerator and bottom**2 == number.denominator
+        else None
+    )
+
+
 def _at(atoms: Sequence[Atom], a: Polynomial, by: int, end: Polynomial) -> Polynomial:
     """A formula where the unknown `by` is the formula `end`, and each atom is rebuilt with it.
 
@@ -638,6 +651,10 @@ def _at(atoms: Sequence[Atom], a: Polynomial, by: int, end: Polynomial) -> Polyn
             found = _number(exact)
         elif one.kind == "inverse" and set(of) == {()}:
             found = _number(1 / of[()])
+        elif one.kind == "root" and (_square := _exact_square_root(of)) is not None:
+            found = _number(_square)
+        elif one.kind == "root" and not of:
+            found = _number(0)
         else:
             same = next((n for n, b in enumerate(atoms) if b.kind == one.kind and b.of == of), None)
             _ask(same is not None, "an atom at an end is not in the list of atoms")
