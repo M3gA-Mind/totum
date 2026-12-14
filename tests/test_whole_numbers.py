@@ -11,7 +11,20 @@ import pytest
 from chemlean import certificates
 from chemlean.certificates import Checked
 
-from .test_certificates import by_hand, why
+
+
+def by_hand(rule: str = "numbers", **parts: Any) -> dict[str, Any]:
+    """A file with one statement, for proofs that the prover would never write."""
+    theorem = {"name": "it", "file": "", "shows": [0]}
+    return {"format": 1, "theorems": [theorem], "statements": [{"rule": rule, **parts}]}
+
+
+def why(data: dict[str, Any]) -> str:
+    """Why a file is refused."""
+    problems = certificates.check(data).problems
+    assert problems, "it was accepted"
+    return problems[0]
+
 
 N = [["1", [[0, 1]]]]
 """The first atom, as a polynomial."""
