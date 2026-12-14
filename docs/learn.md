@@ -417,7 +417,7 @@ def ten_carbons_hold_at_most_22():
 
 ```text
 carbon.totum.py: not finished (2 theorems; resting 2 on sorry)
-  carbon.totum.py:10: theorem 'carbon_holds_few_hydrogens'
+  carbon.totum.py:8: theorem 'carbon_holds_few_hydrogens'
     to show: one more carbon makes room for at most two more hydrogens
     waiting for it: theorem 'ten_carbons_hold_at_most_22'
 ```

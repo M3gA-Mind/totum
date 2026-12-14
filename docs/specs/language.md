@@ -253,7 +253,7 @@ Run the file with `totum`. Every false line is reported, not only the first, wit
 after the comma if you gave one:
 
 ```text
-water.totum.py:8: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
+water.totum.py:6: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
 ```
 
 Use `@theorem` instead when a claim needs a name or takes several steps.
