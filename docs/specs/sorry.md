@@ -87,9 +87,9 @@ CI checks the library and the examples with `--no-sorry`, so neither can hold an
 
 ## What it does not do
 
-- It cannot tell whether a gap was filled well. A theorem is checked by computing it, so replacing
-  `sorry("true for every n")` with a test of ten cases passes, and the file says `ok`. Totum has no way to check
-  an argument about every case. Read what replaced a `sorry` as carefully as any proof, or prove that piece in Lean
-  and say where.
+- It cannot tell whether a gap was filled well. A theorem about chosen numbers is checked by computing
+  it, so replacing `sorry("true for every n")` with a test of ten cases passes, and the file says `ok`.
+  To claim every case, write the piece with unknowns, so that it needs a proof
+  ([Proofs for every case](every-case.md)). Read what replaced a `sorry` as carefully as any proof.
 - It does not know whether the pieces together imply the goal. `a() and b()` says that the author thinks so.
 - A law is a test and not a claim, so `sorry` in one is an error.

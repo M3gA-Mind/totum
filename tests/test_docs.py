@@ -12,9 +12,7 @@ from totum.cli import main
 DOCS = Path(__file__).parent.parent / "docs"
 README = (DOCS.parent / "README.md").read_text(encoding="utf-8")
 # The tour, and its second part on proofs, which the first one leads to.
-LEARN = "\n".join(
-    (DOCS / name).read_text(encoding="utf-8") for name in ("learn.md", "prove.md")
-)
+LEARN = "\n".join((DOCS / name).read_text(encoding="utf-8") for name in ("learn.md", "prove.md"))
 # The title of each section, whether its program is marked as failing, and the program.
 PROGRAMS = re.findall(
     r"^## ([^\n]+)\n(?:(?!^## ).)*?^```python totum( fails)?\n(.*?)^```", LEARN, re.M | re.S
