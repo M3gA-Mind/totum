@@ -12,6 +12,7 @@ is computed in whole numbers of steps of 2^-128, and each table comes with one b
 error of all its entries. Lengths are in Bohr radii and energies in hartrees.
 """
 
+import math as _math
 from copy import copy as _copied
 from functools import lru_cache as _remembered
 from itertools import product as _product
@@ -20,11 +21,23 @@ from operator import itemgetter as _itemgetter
 
 _variation = use("variation")
 
+
+def _summed(first, second):
+    """The sum of the products of whole numbers, two by two, where Python has no `sumprod`."""
+    return sum(map(int.__mul__, first, second))
+
+
+# Exact for whole numbers, and faster, since Python 3.12.
+_sumprod = getattr(_math, "sumprod", _summed)
+
 # Tables hold whole numbers of steps of 2^-128.
 _BITS, _ONE = _variation.BITS, _variation.ONE
 
 # Exponents are whole numbers of 10^-10, places of 10^-6, and weights of 2^-40.
 FINE, GRID, WEIGHT = 10**10, 10**6, 1 << 40
+
+# An exponent times a distance squared is in steps of this, and a step of the tables squared.
+_AREA, _SQUARE = FINE * GRID**2, _ONE * _ONE
 
 # --- The function of Boys ---------------------------------------------------------------------
 
@@ -101,11 +114,14 @@ def _boys(t, top):
     # Going back by `away` from there: the k-th term of F_m is
     # F_(m+k) away^k / k!, as each slope of F is minus the next F.
     away = (j << _BITS - 4) - t
+    if not away:
+        # Right on the step, as at T = 0: every term but the first is 0, and the first is F_m.
+        return row[: top + 1]
     powers, power = [_ONE], _ONE
     for k in range(1, _TERMS):
         power = (power * away >> _BITS) // k
         powers.append(power)
-    return [sum(map(int.__mul__, row[m : m + _TERMS], powers)) >> _BITS for m in range(top + 1)]
+    return [_sumprod(row[m : m + _TERMS], powers) >> _BITS for m in range(top + 1)]
 
 
 def boys(m, t):
@@ -180,6 +196,17 @@ _SLOPES = sorted(
 _INDEX = {slope: i for i, slope in enumerate(_SLOPES)}
 _COUNTS = [sum(1 for s in _SLOPES if sum(s) <= top) for top in range(_TOP + 1)]
 
+# Whether each slope has an odd number in all, and for each slope, the place
+# of it plus each other slope, for as many as keep within the highest order.
+_ODD = [sum(slope) % 2 for slope in _SLOPES]
+_ADDED = [
+    [
+        _INDEX[tuple(x + y for x, y in zip(base, slope, strict=True))]
+        for slope in _SLOPES[: _COUNTS[_TOP - sum(base)]]
+    ]
+    for base in _SLOPES
+]
+
 
 def _step(slope):
     """How one more slope follows: along which axis, from which one, and from which other."""
@@ -194,6 +221,9 @@ def _step(slope):
 # The step for each slope; the first, (0, 0, 0), has none.
 _STEPS = [None] + [_step(slope) for slope in _SLOPES[1:]]
 
+# The steps that make every slope after the first, up to each order.
+_RUNS = [_STEPS[1:count] for count in _COUNTS]
+
 
 def _push(scaled, offset):
     """How two round charges push each other at this offset, and every slope of it.
@@ -203,15 +233,18 @@ def _push(scaled, offset):
     """
     # Start from the deepest change, which has only slope (0, 0, 0). Each
     # pass goes one change up, and gives one more order of slopes, built
-    # from those of the pass before.
+    # from those of the pass before. Where `times` is 0 there is no slope
+    # two below, and the term it multiplies adds nothing.
     top = len(scaled) - 1
     values = [scaled[top]]
     for n in range(top - 1, -1, -1):
-        new = [scaled[n]]
-        for axis, below, times, lower in _STEPS[1 : _COUNTS[top - n]]:
-            value = offset[axis] * values[below] >> _BITS
-            new.append(value + times * values[lower] if times else value)
-        values = new
+        values = [
+            scaled[n],
+            *[
+                (offset[axis] * values[below] >> _BITS) + times * values[lower]
+                for axis, below, times, lower in _RUNS[top - n]
+            ],
+        ]
     return values
 
 
@@ -318,25 +351,28 @@ class _Pair:
         """
         return sum(x * far**k for k, x in enumerate(self.weights)) >> _MORE - _BITS
 
-    def gather(self, count, start):
-        """For each two functions, which slopes to add up when the other charge has `start`."""
-        key = count, start
-        if key not in self._kept:
-            base = _SLOPES[start]
+    def gather(self, count, wide):
+        """Which slopes to add up for each two functions, when the other charge has each slope.
+
+        They come slope by slope of the other charge, the first `wide` of them, and for each, in
+        the order of the functions.
+        """
+        key = count, wide
+        kept = self._kept.get(key)
+        if kept is None:
             kept = []
-            for part in self.parts:
-                places = [
-                    k * count + _INDEX[tuple(x + y for x, y in zip(base, _SLOPES[i], strict=True))]
-                    for k, i, _ in part
-                ]
+            for start in range(wide):
+                added = _ADDED[start]
+                for part in self.parts:
+                    places = [k * count + added[i] for k, i, _ in part]
 
-                # Moving the second charge is moving the first one back.
-                values = [-v if sum(_SLOPES[i]) % 2 else v for _, i, v in part]
+                    # Moving the second charge is moving the first one back.
+                    values = [-v if _ODD[i] else v for _, i, v in part]
 
-                # With two places or more, the getter always returns a list.
-                kept.append((_itemgetter(*places, 0), [*values, 0]))
+                    # With two places or more, the getter always returns a list.
+                    kept.append((_itemgetter(*places, 0), [*values, 0]))
             self._kept[key] = kept
-        return self._kept[key]
+        return kept
 
 
 def _finer(x):
@@ -663,11 +699,13 @@ class Integrals:
     def _double(self, bra, spots, ket, others):
         """Write the push between every two functions and every two others into the table."""
         rows, error = _pushes(bra, ket)
+        pair, pushes = self.pair, self.pushes
+        columns = [(pair[m][n], pushes[pair[m][n]]) for m, n in others]
         for values, (i, j) in zip(rows, spots, strict=True):
-            row = self.pushes[self.pair[i][j]]
-            for value, (m, n) in zip(values, others, strict=True):
-                row[self.pair[m][n]] = value
-                self.pushes[self.pair[m][n]][self.pair[i][j]] = value
+            mine = pair[i][j]
+            row = pushes[mine]
+            for value, (column, mirrored) in zip(values, columns, strict=True):
+                row[column] = mirrored[mine] = value
         self.off = max(self.off, error)
 
 
@@ -691,9 +729,8 @@ def _pushes(bra, ket, /):
     # slope of the first pair, the second pair's slopes are gathered onto it.
     top = bra.order + ket.order
     count, wide = _COUNTS[top], _COUNTS[bra.order]
-    columns = [[] for _ in ket.functions]
-    gathers = [ket.gather(count, start) for start in range(wide)]
-    furthest = 0
+    gathered = ket.gather(count, wide)
+    table, furthest = [], 0
     for p, middle in bra.charges:
         values = []
 
@@ -702,28 +739,32 @@ def _pushes(bra, ket, /):
         for q, other in ket.charges:
             both, product = p + q, p * q
             offset = [x * q - y * p for x, y in zip(middle, other, strict=True)]
-            far = sum(x * x for x in offset)
-            t = far * _ONE // (product * both * FINE * GRID**2) if far else 0
+            far = _sumprod(offset, offset)
+            t = far * _ONE // (product * both * _AREA) if far else 0
             steps = [x * _ONE // (product * GRID) for x in offset]
-            factor = _PUSH * _ONE // _isqrt(both * _ONE * _ONE // FINE)
+            factor = _PUSH * _ONE // _isqrt(both * _SQUARE // FINE)
+            twice, shared = 2 * product, both * FINE
             scaled = []
             for value in _boys(t, top):
                 scaled.append(value * factor >> _BITS)
-                factor = -factor * 2 * product // (both * FINE)
+                factor = -factor * twice // shared
             values += _push(scaled, steps)
             furthest = max(furthest, *map(abs, steps))
 
         # The second pair's functions, for each slope of the first charge.
-        for gather in gathers:
-            for column, (getter, weights) in zip(columns, gather, strict=True):
-                column.append(sum(map(int.__mul__, getter(values), weights)) >> _MORE)
+        table += [_sumprod(getter(values), weights) >> _MORE for getter, weights in gathered]
+
+    # The table holds, for each charge of the first pair and each of its slopes, a value for
+    # each two functions of the second. Each column is one of those two functions.
+    size = len(ket.functions)
+    columns = [table[f::size] for f in range(size)]
 
     # Then the first pair's functions, from those slopes.
     rows = []
     for part in bra.parts:
         getter = _itemgetter(*[k * wide + slope for k, slope, _ in part], 0)
         weights = [*(v for _, _, v in part), 0]
-        rows.append([sum(map(int.__mul__, getter(column), weights)) >> _MORE for column in columns])
+        rows.append([_sumprod(getter(column), weights) >> _MORE for column in columns])
 
     # Last, 2 pi^(5/2) / sqrt(p + q), where 2 pi^(5/2) is below 35.
     far = furthest // _ONE + 1 + top
