@@ -3126,7 +3126,7 @@ def lift_angle(
     `z'` the changes of `x` and `z`. If `theta` matches `(x, z)` exactly at the start, so that
     `x = e cos(theta)` and `z = e sin(theta)` with `e = sqrt(x^2 + z^2)`, then it matches at every
     later moment, and `e > 0`. So `theta` is a continuous angle of the point, as the point goes
-    round the origin any number of times. This is the lift of a path in the plane without the origin.
+    round the origin any number of times. This is the lift of a path in the plane that has no origin.
 
     `throughout` has to show that `x^2 + z^2` is above 0: say `x^2 + z^2 >= c` with `c > 0`
     given. **It is assumed, and not shown**, as in `lasts`. Nothing says when or whether it holds.
