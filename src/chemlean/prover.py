@@ -2786,7 +2786,7 @@ def _refuse_moving_window(name: _Name, rates: Mapping[int, Unknown]) -> None:
     if inner.factor is not None:
         ends.append(inner.factor)
     for end in _all_names_in(*ends):
-        if end.number == inner.by:
+        if end.number == inner.by.number:
             continue
         rate = rates.get(end.number)
         if rate is not None and (rate.top or rate.below):
