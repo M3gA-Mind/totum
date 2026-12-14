@@ -254,8 +254,8 @@ def _step(
         speed = {n: _interval_of(rates[n], box) for n in rates}
         image = {
             n: (
-                place[n][0] + h * min(0, speed[n][0]),
-                place[n][1] + h * max(0, speed[n][1]),
+                place[n][0] + h * min(Fraction(0), speed[n][0]),
+                place[n][1] + h * max(Fraction(0), speed[n][1]),
             )
             for n in rates
         }

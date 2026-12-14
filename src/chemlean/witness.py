@@ -1039,7 +1039,7 @@ def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     path = shown.path
     if not isinstance(path, Enclosure):
         raise NotWritten("an enclosure does not say in which boxes the motion is")
-    rates, data = _motion(table, shown)
+    data = _motion(table, shown)[1]
     atoms = {number: table.name(_names[number]) for number in shown.rates or {}}
     # The checker reads the box of each unknown that moves in the order of its atom.
     order = [number for number, _ in sorted(atoms.items(), key=lambda pair: pair[1])]

@@ -1771,8 +1771,8 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
             low, high = place[atom]
             _ask(box[atom][0] <= low and high <= box[atom][1], "a step does not begin in its box")
             _ask(
-                low + h * min(0, rates[atom][0]) >= box[atom][0]
-                and high + h * max(0, rates[atom][1]) <= box[atom][1],
+                low + h * min(Fraction(0), rates[atom][0]) >= box[atom][0]
+                and high + h * max(Fraction(0), rates[atom][1]) <= box[atom][1],
                 "a path may leave the box in a step",
             )
         most = max(
