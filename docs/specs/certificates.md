@@ -51,9 +51,27 @@ builds only on those before it.
 | `{"root": P}` | the square root of the polynomial P |
 | `{"inverse": P}` | one over P |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
+| `{"whole": "k"}` | a whole number |
+| `{"pi": []}` | the exact angle pi |
+| `{"whole_turn": P}` | the exact angle `2 pi` times a whole number P, which has only whole atoms and whole numbers |
+| `{"sin": P}`, `{"cos": P}` | the exact sine or cosine of the angle P, made of earlier atoms |
 
 A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2", [[0, 2], [1, 1]]]]` is
 `-(1/2) x^2 y`. A claim is `[">", P]`, which says that P is above zero. The others are `>=`, `==`, and `!=`.
+
+**The waves.** A sine and a cosine of the same angle are the two waves of that angle. Their
+squares add to one, and at a whole turn they are 0 and 1. A wave of a whole or half multiple of
+pi is also known: 0 and 1, or 0 and -1, or 1 and 0, or -1 and 0. No other share of pi has a
+value here, and nothing says that every point of the circle is a wave of some angle. A sine
+squared is one less the cosine squared, which both the prover and the checker write; a sine left
+alone has power zero or one. The checker settles a formula with the circle and the known values
+before it decides whether it is zero. It reads the rate of a wave by the chain rule: the sine
+changes at the cosine times the rate of its angle, and the cosine at minus the sine times that
+rate. A whole turn and pi do not change. The addition law is not a step either: the prover
+expands `sin(a + b)` into waves of `a` and `b` when it makes the formula, so the checker only
+sees the result. A theorem with one of these atoms may be placed only with that same atom, and
+not with another formula of the same kind. An angle whose wave the theorem uses may not be
+replaced either, as the wave would then stand for one that was not shown.
 
 **Steps.** A proof is a list of steps. Each adds one fact, apart from `moving`, and can use the facts before it by
 number.
@@ -76,15 +94,25 @@ number.
 
 **A definite integral.** An integral atom is not an axiom. Its declaration carries the exhibited
 antiderivative, the parameter, and the rate of every name that changes. The integral is over the parameter
-alone. The checker asks that the parameter changes at the rate 1, that the rates and ends are polynomials in
-unknowns, that the rate of the antiderivative along the rates is the integrand `of`, and that every name in
-the antiderivative is the parameter or a name that does not change along the integral. The only ends in the
-atom are the parameter's, and they are values of names that do not change. The checker computes the
-antiderivative at the end, less at the start, and the `integral` step puts that value in for the atom. The
-value is a formula in the state; it moves with any name in that formula that moves in the surrounding
-motion. There is no unverified path: every name in the antiderivative except the parameter is held fixed.
-See [definite integrals](integrals.md). An integral cannot be put in for another atom or used by another
-theorem yet.
+alone. The checker asks that the parameter changes at the rate 1 and that the rate of the antiderivative
+along the rates is the integrand `of`. The only ends in the atom are the parameter's. The checker computes
+the antiderivative at the end, less at the start, and the `integral` step puts that value in for the atom.
+
+There are two conservative fragments. The original one has polynomials in the parameter and ordinary names
+that do not change along it. The wave-aware one has exactly the rate map `t' = 1` and polynomials in `t`,
+`sin(t)`, `cos(t)`, and fixed ordinary unknown coefficients. Its ends are only zero, one fixed ordinary
+unknown angle, or a direct `whole_turn(k)`. Roots, inverses, nested integrals and waves, other angles, and
+other rates are refused.
+
+Endpoint substitution replaces the parameter and every wave together. At zero and whole turns the checker
+uses the exact angle-level sine and cosine values. At a symbolic ordinary angle, each endpoint wave it needs
+must already be an atom before the integral, with exactly the required kind and angle. There is no serialized
+integral value or auxiliary endpoint wave value to trust. A changed end therefore gives a newly computed
+value, not the old one.
+
+The value is a formula in the state; it moves with any name in that formula that moves in the surrounding
+motion, including by the wave chain rule. See [definite integrals](integrals.md). An integral cannot be put
+in for another atom or used by another theorem yet.
 
 **Boxes.** An `encloses` statement has `rates`, `fixed`, `start` (one `==` for each unknown), `goal`, `always`, a `time`,
 and `steps`. Each step has a `time`, a `box`, and an `end`, as lists of `[low, high]` for the unknowns that have a
@@ -194,4 +222,6 @@ authors.
 - If what is given can never be true, anything follows. The prover looks for a case, and the checker does not.
 - Nor does it look for a state in which an event can happen, or from which a flight can follow it. An event
   that never happens keeps any claim, and the prover refuses one for which it finds no such state.
+- A `reaches` statement has only unknown atoms, roots, and one over something. It refuses a whole
+  number, an exact angle, or a wave, as its tubes are checked for those three only.
 - A file says what follows from a law, and not that nature obeys it.
