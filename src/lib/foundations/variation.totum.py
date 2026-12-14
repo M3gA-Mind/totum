@@ -124,6 +124,145 @@ def _turned(a, rounds=12):
     return [a[i][i] for i in range(n)], turns
 
 
+# Jacobi alone goes over every pair of functions up to ten times, and each turn changes two whole
+# rows and columns. For more than a few functions it is quicker to bring the table down to three
+# diagonals first, and to clear those: for 50 functions, about 0.1 s against 0.4 s. That search
+# works with this many more bits than the guesses, so that small numbers in its middle still keep
+# enough digits to say which way to turn.
+_GUARD = 64
+
+
+def _narrowed(a, bits):
+    """The table with nothing left but its diagonal and the entries beside it (Householder).
+
+    Each step mirrors what is below the diagonal in one column onto the entry just below it, and
+    the same on the other side. It returns that diagonal, the entries just below it, and the
+    columns of the product of every mirror. The numbers are whole numbers of steps of 2^-bits.
+    """
+    n, one = len(a), 1 << bits
+
+    # The table as its lower half gives it, so
+    # that it is exactly the same on both sides.
+    t = [[a[i][j] if j <= i else a[j][i] for j in range(n)] for i in range(n)]
+    mirrors = [[one if i == j else 0 for j in range(n)] for i in range(n)]
+    diagonal, beside = [0] * n, [0] * n
+    for k in range(n - 2):
+        column = [row[k] for row in t[k + 1 :]]
+        diagonal[k], beside[k] = t[k][k], column[0]
+        if not any(column[1:]):
+            continue
+
+        # The mirror that sends the column to its length, on its first entry, with the sign that
+        # keeps digits. It is the plane at right angles to `way`, a list of size 1. The length is
+        # found with `bits` more digits, so that a column of small numbers loses none.
+        length = _isqrt(_sumprod(column, column) << 2 * bits)
+        length = -length if column[0] >= 0 else length
+        beside[k] = length >> bits
+        way = [x << bits for x in column]
+        way[0] -= length
+        size = _isqrt(_sumprod(way, way))
+        way = [x * one // size for x in way]
+
+        # Mirror the rest of the table on both sides. With p = T u and
+        # w = 2 (p - (u . p) u), T becomes T - u w^T - w u^T.
+        rest = [row[k + 1 :] for row in t[k + 1 :]]
+        pushed = [_sumprod(row, way) >> bits for row in rest]
+        along = _sumprod(way, pushed) >> bits
+        other = [2 * (p - (along * u >> bits)) for p, u in zip(pushed, way, strict=True)]
+        for row, old, u, w in zip(t[k + 1 :], rest, way, other, strict=True):
+            row[k + 1 :] = [
+                x - (u * y + w * z >> bits) for x, z, y in zip(old, way, other, strict=True)
+            ]
+
+        # Keep the product of the mirrors, whose columns turn states back.
+        for row in mirrors:
+            part = 2 * (_sumprod(row[k + 1 :], way) >> bits)
+            row[k + 1 :] = [x - (part * u >> bits) for x, u in zip(row[k + 1 :], way, strict=True)]
+
+    # The last two columns have nothing to mirror.
+    for k in range(max(n - 2, 0), n):
+        diagonal[k] = t[k][k]
+        beside[k] = t[k + 1][k] if k + 1 < n else 0
+    return diagonal, beside, [list(column) for column in zip(*mirrors, strict=True)]
+
+
+def _settled(diagonal, beside, columns, bits, tries=30):
+    """Turn neighbouring states until nothing is left beside the diagonal (QL, with shifts).
+
+    `diagonal` and `beside` are as `_narrowed` gives them, and are used up. Each turn of two
+    neighbours is also made to `columns`, which are returned. An entry beside the diagonal is
+    dropped once it is under 2^-116 times the sizes of the two levels it joins, added to 1. Each
+    try is shifted by a level of the two by two corner at the top (Wilkinson), so that the top
+    level settles in two or three tries. If one does not settle in `tries`, `_solved` finds out.
+    """
+    d, e, one = diagonal, beside, 1 << bits
+    for low in range(len(d)):
+        for _ in range(tries):
+            # The first entry beside the diagonal, from `low` on, small enough to
+            # drop. The levels from `low` to `high` are then a table by themselves.
+            high = low
+            while high + 1 < len(d) and abs(e[high]) > abs(d[high]) + abs(d[high + 1]) + one >> 116:
+                high += 1
+            if high == low:
+                break
+
+            # The shift: of the two levels of the corner, the one nearer d[low].
+            g = (d[low + 1] - d[low]) * one // (2 * e[low])
+            r = _isqrt(g * g + one * one)
+            g = d[high] - d[low] + e[low] * one // (g + (r if g >= 0 else -r))
+
+            # Turn each pair, from the bottom up, chasing what the shift puts out of place.
+            # Sine and cosine are found with `bits` more digits, so that each turn keeps
+            # lengths even when the numbers it is made from are small.
+            sine, cosine, moved = one, one, 0
+            for i in reversed(range(low, high)):
+                f, b = sine * e[i] >> bits, cosine * e[i] >> bits
+                r = _isqrt(f * f + g * g << 2 * bits)
+                e[i + 1] = r >> bits
+                if not r:
+                    # Two tables apart after all: start again from `low`.
+                    d[i + 1] -= moved
+                    e[high] = 0
+                    break
+                sine, cosine = f * one * one // r, g * one * one // r
+                g = d[i + 1] - moved
+                r = ((d[i] - g) * sine >> bits) + (2 * cosine * b >> bits)
+                moved = sine * r >> bits
+                d[i + 1] = g + moved
+                g = (cosine * r >> bits) - b
+                x, y = columns[i], columns[i + 1]
+                columns[i + 1] = [sine * u + cosine * w >> bits for u, w in zip(x, y, strict=True)]
+                columns[i] = [cosine * u - sine * w >> bits for u, w in zip(x, y, strict=True)]
+            else:
+                d[low] -= moved
+                e[low] = g
+                e[high] = 0
+    return columns
+
+
+def _solved(a):
+    """The levels of a symmetric table, and a table whose columns are their states.
+
+    They pass the test that ends `_turned`: turned into the basis of those states, the table has
+    under 2^-100 off its diagonal, all added up. That is checked here, by `_turned` itself.
+    """
+    # A few functions are as quick to turn one pair at a time.
+    if len(a) <= 3:
+        return _turned(a)
+
+    # Three diagonals, cleared, with more digits than the guesses keep.
+    bits = BITS + _GUARD
+    wide = [[x << _GUARD for x in row] for row in a]
+    columns = _settled(*_narrowed(wide, bits), bits)
+    columns = [[x >> _GUARD for x in column] for column in columns]
+
+    # Then the table in the basis found. `_turned` stops at once if it passes the test,
+    # and only otherwise turns it further. The levels are the diagonal of that table.
+    rows = [list(row) for row in zip(*columns, strict=True)]
+    levels, turns = _turned(_product(_product(columns, a), rows))
+    return levels, _product(rows, turns)
+
+
 def states(h, s):
     """Every state that keeps its energy, lowest first, as (energy, list). Only a guess.
 
@@ -136,7 +275,7 @@ def states(h, s):
         back = _factor([[s[i][j] for j in some] for i in some])
         across = [list(row) for row in zip(*back, strict=True)]
         near = [[h[i][j] for j in some] for i in some]
-        levels, turns = _turned(_product(_product(back, near), across))
+        levels, turns = _solved(_product(_product(back, near), across))
 
         # Turn each state back into amounts of the
         # functions, and put it in place in the whole list.
