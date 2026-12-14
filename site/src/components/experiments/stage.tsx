@@ -66,10 +66,15 @@ export function useCanvas(
     const pen = element.getContext("2d")!
     let stop: (() => void) | void
     let seen = false
+    let drawn = { width: 0, height: 0 }
 
+    // The size is read from the layout, not from `getBoundingClientRect`, which counts
+    // transforms: a picture on a card that is turning would be measured edge-on.
     function start() {
       const scale = Math.min(window.devicePixelRatio, 2)
-      const { width, height } = element.getBoundingClientRect()
+      const width = element.clientWidth
+      const height = element.clientHeight
+      drawn = { width, height }
       element.width = width * scale
       element.height = height * scale
       pen.setTransform(scale, 0, 0, scale, 0, 0)
@@ -77,14 +82,28 @@ export function useCanvas(
       stop = latest.current({ pen, width, height })
     }
 
-    const observer = new IntersectionObserver(([entry]) => {
+    const seeing = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting || seen) return
       seen = true
       start()
     })
-    observer.observe(element)
+    // A canvas that changes size is drawn again from scratch, as stretching the old drawing
+    // would turn its circles into ovals.
+    const sizing = new ResizeObserver(() => {
+      if (!seen) return
+      if (
+        element.clientWidth === drawn.width &&
+        element.clientHeight === drawn.height
+      )
+        return
+      stop?.()
+      start()
+    })
+    seeing.observe(element)
+    sizing.observe(element)
     return () => {
-      observer.disconnect()
+      seeing.disconnect()
+      sizing.disconnect()
       stop?.()
     }
   }, [key])
