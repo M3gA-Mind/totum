@@ -64,6 +64,18 @@ class _Name:
     """What that polynomial is the square of, if it is only above zero for being one."""
     integral: "_Integral | None" = None
     """For a definite integral: its integrand, antiderivative, rates, parameter, and ends."""
+    least: tuple[Polynomial, ...] | None = None
+    """For the least of some polynomials in unknowns: those polynomials, without repeats."""
+
+    @property
+    def free(self) -> bool:
+        """Whether this is an unknown that nobody has chosen, and not made of other names."""
+        return (
+            self.square is None
+            and self.inverse is None
+            and self.integral is None
+            and self.least is None
+        )
 
 
 _names: list[_Name] = []
@@ -421,6 +433,11 @@ class Unknown(OwnArithmetic):
             elif name.integral is not None:
                 value = Unknown(name.integral.value, {}, name.dimension)
                 rate = value.change(rates)
+            elif name.least is not None:
+                raise ChemError(
+                    f"{name.text} has no rate: the least of some numbers is for claims about "
+                    "numbers, and does not change smoothly"
+                )
             if rate is not None:
                 total = total + self._partly(name) * rate
         return total
@@ -507,11 +524,19 @@ def _named(
     square: Polynomial | None = None,
     inverse: Polynomial | None = None,
     integral: _Integral | None = None,
+    least: tuple[Polynomial, ...] | None = None,
 ) -> _Name:
     """A name with a number that no other has, whichever thread asks."""
     with _new_names:
         name = _Name(
-            len(_names), text, dimension, above, square, inverse=inverse, integral=integral
+            len(_names),
+            text,
+            dimension,
+            above,
+            square,
+            inverse=inverse,
+            integral=integral,
+            least=least,
         )
         _names.append(name)
         return name
@@ -555,6 +580,8 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                 if name.integral is not None:
                     # Only the value is a formula in the state; the rest is how it was checked.
                     waiting.append(name.integral.value)
+                elif name.least is not None:
+                    waiting += list(name.least)
                 else:
                     waiting += [a for a in (name.square, name.inverse) if a is not None]
     return list(found.values())
@@ -644,11 +671,16 @@ class FromName:
     """A fact that a name says of itself.
 
     `says` is "bound" for what it is above, "sign" for that it is not below zero, and "one" or
-    "one turned" for that one over a thing, times that thing, is 1.
+    "one turned" for that one over a thing, times that thing, is 1. For the least of some
+    formulas it is "least" with the `index` of one of them, for that the least is not above it,
+    or with their number, for that the product of the gaps is 0, and "least turned" for the other
+    side of that.
     """
 
     name: _Name
     says: str
+    index: int = 0
+    """For "least" and "least turned": which member it is not above, or the number of them."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -818,6 +850,17 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             gap = add(alone, name.integral.value, -1)
             facts.append(_Fact(gap, False, FromName(name, "integral")))
             facts.append(_Fact(add({}, gap, -1), False, FromName(name, "integral turned")))
+        elif name.least is not None:
+            # The least is not above any member, and it is one of them: the product is zero.
+            product = constant(1)
+            for index, member in enumerate(name.least):
+                gap = add(member, alone, -1)
+                facts.append(_Fact(gap, False, FromName(name, "least", index)))
+                product = _multiply(product, gap)
+            facts.append(_Fact(product, False, FromName(name, "least", len(name.least))))
+            facts.append(
+                _Fact(add({}, product, -1), False, FromName(name, "least turned", len(name.least)))
+            )
         elif name.above is not None and name.number not in _now.moving:
             over_bound = add(alone, constant(name.above), -1)
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))
@@ -1523,7 +1566,10 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
                 square = _names[x].square
                 inverse = _names[x].inverse
                 integral = _names[x].integral
-                if integral is not None:
+                members = _names[x].least
+                if members is not None:
+                    one = min((of(member) for member in members), key=lambda q: q.value)
+                elif integral is not None:
                     one = of(integral.value)
                 elif inverse is not None:
                     one = 1 / of(inverse)
@@ -1569,7 +1615,7 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
         for name in _all_names_in(
             *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below)))
         )
-        if name.square is None and name.inverse is None and name.integral is None
+        if name.free
     ]
     chance = random.Random(0)
 
@@ -1905,7 +1951,7 @@ def _help_from(using: Sequence[object], caller: CodeType) -> list[Polynomial]:
 def _alone(one: Unknown) -> _Name | None:
     """The name, if this is a single unknown and nothing else."""
     names = _names_in(one.top)
-    if len(names) != 1 or names[0].square or one.below:
+    if len(names) != 1 or names[0].square or names[0].least is not None or one.below:
         return None
     return names[0] if dict(one.top) == {((names[0].number, 1),): Fraction(1)} else None
 
@@ -1974,7 +2020,7 @@ def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
     return [
         one
         for one in _all_names_in(*parts)
-        if one.square is None and one.inverse is None and one.integral is None
+        if one.free
     ]
 
 
@@ -1994,10 +2040,7 @@ def _is_plain(formula: Unknown) -> bool:
     """Whether it is a polynomial in unknowns, with no root, inverse, or integral in it."""
     if formula.below:
         return False
-    return all(
-        name.square is None and name.inverse is None and name.integral is None
-        for name in _all_names_in(formula.top)
-    )
+    return all(name.free for name in _all_names_in(formula.top))
 
 
 def _is_rate_one(rate: Unknown) -> bool:
@@ -3125,7 +3168,8 @@ def _large_from_some_n(
         value = claim.of
         names = _all_names_in(value.top)
         if value.below or any(
-            name.square is not None or name.inverse is not None for name in names
+            name.square is not None or name.inverse is not None or name.least is not None
+            for name in names
         ):
             raise ChemError(f"'{claim}' has to be sums and products of unknowns, with no division")
         slope: dict[Monomial, Fraction] = {}
@@ -3638,7 +3682,7 @@ def _misfit(
     formulas = [*steps.first.values(), *steps.after.values()]
     formulas += [claim.of for claim in (*shown.given, *shown.always, *shown.throughout)]
     for formula in formulas:
-        if formula.below or any(name.square is not None for name in _all_names_in(formula.top)):
+        if formula.below or any(not name.free for name in _all_names_in(formula.top)):
             return f"'{formula}' has a root or divides by an unknown, which is not yet allowed"
     for number, value in steps.after.items():
         text = _names[number].text
@@ -3719,10 +3763,10 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
     if not _mentions(formula, by):
         return formula
     if any(
-        name.integral is not None
+        name.integral is not None or name.least is not None
         for name in _all_names_in(formula.top, *(key.base for key in formula.below))
     ):
-        raise ChemError("an integral cannot be put in for another name yet")
+        raise ChemError("an integral or a least cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
     for under, top in formula.pieces.items():
