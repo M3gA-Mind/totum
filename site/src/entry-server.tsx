@@ -56,10 +56,12 @@ function cardOf(route: Route) {
   const [, section, name] = path.split("/")
   return {
     heading:
-      path === "/" ? "A programming language to understand our world" : title,
+      path === "/"
+        ? "A programming language to understand our entire world"
+        : title,
     about:
       path === "/"
-        ? "Write down chemistry, physics, or quantum mechanics, and Totum checks whether it holds."
+        ? "The laws of nature are built in. Write down what you believe about the world, and Totum checks whether it holds."
         : aboutOf(route),
     section: name ? SECTIONS[section] : undefined,
     art: ART[layerOf(path) ?? ""] ?? "molecules",
