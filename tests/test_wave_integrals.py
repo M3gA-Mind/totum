@@ -20,9 +20,7 @@ from chemlean.checker import check
 from chemlean.witness import Book
 
 
-def _sine_and_cosine_cases() -> list[
-    tuple[Callable[[Any], Any], str, str, Callable[[Any], Any]]
-]:
+def _sine_and_cosine_cases() -> list[tuple[Callable[[Any], Any], str, str, Callable[[Any], Any]]]:
     return [
         (lambda t: sin(t), "sin(t)", "a", lambda a: sin(a)),
         (lambda t: -cos(t), "-cos(t)", "a", lambda a: 1 - cos(a)),
@@ -137,7 +135,9 @@ def it():
     assert not certificates.check(data).problems
     [statement] = data["statements"]
     atoms = statement["atoms"]
-    n, integral_atom = next((n, atom["integral"]) for n, atom in enumerate(atoms) if "integral" in atom)
+    n, integral_atom = next(
+        (n, atom["integral"]) for n, atom in enumerate(atoms) if "integral" in atom
+    )
     endpoint = integral_atom["at_to"][0][1]
     assert any(atom.get("sin") == endpoint for atom in atoms[:n])
     assert all("integral" not in atom for atom in atoms[:n])
