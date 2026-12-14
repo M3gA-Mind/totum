@@ -34,7 +34,34 @@ def _entry(x: object) -> Any:
         raise ChemError(
             f"cannot use {x!r} as an entry: it is not a real exact number, quantity, or formula"
         )
+    if isinstance(x, Quantity) and not _real_value(x):
+        raise ChemError(f"cannot use {x!r} as an entry: its value is not a real number")
     return x
+
+
+def _real_value(q: Quantity) -> bool:
+    """Whether a quantity holds a plain rational, and not a complex amplitude inside it."""
+    exact = q._exact
+    return isinstance(exact, int | Fraction) and not isinstance(exact, bool)
+
+
+def _real_vector(u: object, action: str) -> "Vector":
+    """A vector whose every entry is still real, checked again by each operation."""
+    if not isinstance(u, Vector):
+        raise ChemError(f"{action} takes a vector")
+    for x in u.entries:
+        _entry(x)
+    return u
+
+
+def _real_matrix(m: object, action: str) -> "Matrix":
+    """A matrix whose every entry is still real, checked again by each operation."""
+    if not isinstance(m, Matrix):
+        raise ChemError(f"{action} takes a matrix")
+    for row in m.rows:
+        for x in row:
+            _entry(x)
+    return m
 
 
 def _is_scalar(x: object) -> bool:
@@ -93,10 +120,12 @@ class Vector:
 
     def __add__(self, other: object) -> "Vector":
         o = self._same_size(other, "add")
+        _real_vector(self, "add")
         return Vector(a + b for a, b in zip(self.entries, o.entries, strict=True))
 
     def __sub__(self, other: object) -> "Vector":
         o = self._same_size(other, "subtract")
+        _real_vector(self, "subtract")
         return Vector(a - b for a, b in zip(self.entries, o.entries, strict=True))
 
     def __neg__(self) -> "Vector":
@@ -105,6 +134,8 @@ class Vector:
     def __mul__(self, other: object) -> "Vector":
         if not _is_scalar(other):
             raise ChemError("a vector is scaled by a number: use dot(u, v) or cross(u, v)")
+        _entry(other) if isinstance(other, Quantity) else None
+        _real_vector(self, "scale")
         return Vector(a * other for a in self.entries)
 
     def __rmul__(self, other: object) -> "Vector":
@@ -200,6 +231,11 @@ class Matrix:
 
     def __matmul__(self, other: object) -> "Matrix | Vector":
         """A matrix times a vector, which is a vector, or times a matrix, which is a matrix."""
+        _real_matrix(self, "multiply")
+        if isinstance(other, Vector):
+            _real_vector(other, "multiply")
+        elif isinstance(other, Matrix):
+            _real_matrix(other, "multiply")
         if isinstance(other, Vector):
             if len(other) != self.shape[1]:
                 raise ChemError(
@@ -245,6 +281,8 @@ def dot(u: Vector, v: Vector) -> Any:
     """The dot product: the sum of the products of the entries."""
     if not isinstance(u, Vector) or not isinstance(v, Vector):
         raise ChemError("dot takes two vectors")
+    _real_vector(u, "dot")
+    _real_vector(v, "dot")
     u._same_size(v, "take the dot product of")
     return _sum(a * b for a, b in zip(u.entries, v.entries, strict=True))
 
@@ -253,6 +291,8 @@ def cross(u: Vector, v: Vector) -> Vector:
     """The cross product of two vectors of size 3, and of no other size."""
     if not isinstance(u, Vector) or not isinstance(v, Vector):
         raise ChemError("cross takes two vectors")
+    _real_vector(u, "cross")
+    _real_vector(v, "cross")
     if len(u) != 3 or len(v) != 3:
         raise ChemError(f"cross is only for vectors of size 3, not {len(u)} and {len(v)}")
     (a, b, c), (d, e, f) = u.entries, v.entries
@@ -266,8 +306,7 @@ def norm_squared(u: Vector) -> Any:
 
 def transpose(m: Matrix) -> Matrix:
     """The rows as columns."""
-    if not isinstance(m, Matrix):
-        raise ChemError("transpose takes a matrix")
+    _real_matrix(m, "transpose")
     return Matrix(zip(*m.rows, strict=True))
 
 
@@ -285,8 +324,7 @@ def _cofactor_sum(rows: tuple[tuple[Any, ...], ...]) -> Any:
 
 def det(m: Matrix) -> Any:
     """The determinant of a square matrix of size up to 6, by cofactors along the first row."""
-    if not isinstance(m, Matrix):
-        raise ChemError("det takes a matrix")
+    _real_matrix(m, "det")
     n, columns = m.shape
     if n != columns:
         raise ChemError(f"det is only for square matrices, not {n} by {columns}")
