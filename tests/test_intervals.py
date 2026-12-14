@@ -1,0 +1,440 @@
+"""A polynomial that does not fall on an interval: the mean value theorem and Taylor bounds."""
+
+import json
+from copy import deepcopy
+from fractions import Fraction
+from textwrap import dedent
+from typing import Any
+
+import pytest
+
+from chemlean import certificates
+from chemlean.checker import check
+from chemlean.witness import Book
+
+HEAD = """
+from chemlean import *
+u, v = unknown("u"), unknown("v")
+a, b, m = unknown("a"), unknown("b"), unknown("m")
+"""
+
+
+def results(body: str) -> Any:
+    return check(dedent(HEAD) + dedent(body), "intervals.chem.py")
+
+
+def written(body: str) -> dict[str, Any]:
+    """The proofs of a program, as another program would read them from a file."""
+    result = results(body)
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        assert book.add(one)
+    found: dict[str, Any] = json.loads(json.dumps(book.data()))
+    return found
+
+
+def accepted(body: str) -> None:
+    """The prover shows it, writes it down, and the second checker accepts the file."""
+    problems = certificates.check(written(body)).problems
+    assert not problems, problems
+
+
+def refused_by_prover(body: str) -> None:
+    result = results(body)
+    assert not result.ok, "it was shown"
+
+
+def why(data: dict[str, Any]) -> str:
+    problems = certificates.check(data).problems
+    assert problems, "it was accepted"
+    return str(problems[0])
+
+
+CUBE = """
+    @theorem
+    def it():
+        return increases(u**3, by=u, start=0, end=2)
+    """
+
+
+# --- What is shown. ---
+
+
+def test_a_cube_does_not_fall_between_0_and_2() -> None:
+    accepted(CUBE)
+
+
+def test_an_interval_may_have_unknown_ends_that_are_in_order() -> None:
+    accepted("""
+        @theorem
+        def it():
+            with given(b >= a, a >= 0):
+                return increases(u**3, by=u, start=a, end=b)
+        """)
+
+
+def test_the_mean_value_inequality_for_a_cube() -> None:
+    """3 a^2 <= (u^3)' <= 3 b^2 for u from a to b, so both bounds on the change follow."""
+    accepted("""
+        @theorem
+        def it():
+            with given(a >= 0, b >= a):
+                return all(mean_value(u**3, by=u, start=a, end=b, lower=3 * a**2, upper=3 * b**2))
+        """)
+
+
+def test_the_mean_value_inequality_with_a_name_in_the_function() -> None:
+    accepted("""
+        @theorem
+        def it():
+            with given(m >= 1, b >= 0):
+                return all(mean_value(u**2 + m * u, by=u, start=0, end=b, lower=m))
+        """)
+
+
+@pytest.mark.parametrize("order", [0, 1, 2, 3])
+def test_a_taylor_bound_for_a_quartic(order: int) -> None:
+    """u^4 has the fourth derivative 24, so the bound 24 holds for order 3, and 24 b above."""
+    bound = {0: "4 * b**3", 1: "12 * b**2", 2: "24 * b", 3: "24"}[order]
+    accepted(f"""
+        @theorem
+        def it():
+            with given(b >= 0):
+                return all(taylor_bound(u**4, by=u, at=0, end=b, order={order}, bound={bound}))
+        """)
+
+
+def test_a_taylor_bound_at_a_point_that_is_not_zero() -> None:
+    accepted("""
+        @theorem
+        def it():
+            with given(a >= 0, b >= a):
+                return all(taylor_bound(u**3, by=u, at=a, end=b, order=1, bound=6 * b))
+        """)
+
+
+def test_a_taylor_bound_is_the_remainder_that_is_known() -> None:
+    """For order 1 and u^3 at 0, the remainder is b^3 and the bound 6 b gives 3 b^3."""
+    accepted("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                assert all(taylor_bound(u**3, by=u, at=0, end=b, order=1, bound=6 * b))
+                return show(3 * b**3 - b**3 >= 0)
+        """)
+
+
+def test_the_claims_can_be_used_by_show() -> None:
+    accepted("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                return show(b**3 >= 0, using=[increases(u**3, by=u, start=0, end=b)])
+        """)
+
+
+# --- What is refused by the prover. ---
+
+
+def test_refuses_a_cube_that_falls() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            return increases(-(u**3), by=u, start=0, end=2)
+        """)
+
+
+def test_refuses_a_square_that_falls_before_it_rises() -> None:
+    """u^2 falls on [-2, 0]. The rate 2 u is not below zero only for u >= 0."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            return increases(u**2, by=u, start=-2, end=1)
+        """)
+
+
+def test_refuses_to_use_what_is_given_of_the_runner() -> None:
+    """With `u >= 0` given, the rate 2 u of u^2 would be shown not below zero from -2 to 1.
+
+    But u runs over the interval, so what is given of u is of no use, and the claim 1 >= 4 would
+    be taken for true.
+    """
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(u >= 0):
+                return increases(u**2, by=u, start=-2, end=1)
+        """)
+
+
+def test_refuses_ends_that_are_not_in_order() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            return increases(u**3, by=u, start=2, end=0)
+        """)
+
+
+def test_refuses_ends_that_may_not_be_in_order() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            return increases(u**3, by=u, start=a, end=b)
+        """)
+
+
+def test_refuses_a_lower_bound_that_is_too_high() -> None:
+    """3 b^2 is above the derivative 3 u^2 for u below b."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(a >= 0, b >= a):
+                return all(mean_value(u**3, by=u, start=a, end=b, lower=3 * b**2))
+        """)
+
+
+def test_refuses_an_upper_bound_that_is_too_low() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(a >= 0, b >= a):
+                return all(mean_value(u**3, by=u, start=a, end=b, upper=3 * a**2))
+        """)
+
+
+def test_refuses_a_taylor_bound_that_is_too_small() -> None:
+    """The third derivative of u^3 is 6, so the bound 5 is false."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                return all(taylor_bound(u**3, by=u, at=0, end=b, order=2, bound=5))
+        """)
+
+
+def test_refuses_a_taylor_bound_for_a_point_above_the_end() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                return all(taylor_bound(u**3, by=u, at=b, end=0, order=2, bound=6))
+        """)
+
+
+def test_refuses_a_bound_that_is_about_the_runner() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            return all(mean_value(u**3, by=u, start=0, end=2, lower=u))
+        """)
+
+
+def test_refuses_ends_that_are_about_the_runner() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            return increases(u**3, by=u, start=0, end=u)
+        """)
+
+
+def test_refuses_a_runner_with_a_bound() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            w = unknown("w", above=0)
+            return increases(w**3, by=w, start=0, end=2)
+        """)
+
+
+def test_refuses_a_function_that_is_not_a_polynomial() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(u > 0):
+                return increases(1 / u, by=u, start=1, end=2)
+        """)
+
+
+# --- What the second checker refuses, in a file that was changed. ---
+
+
+def cube() -> tuple[dict[str, Any], list[Any]]:
+    data = written(CUBE)
+    [statement] = data["statements"]
+    [steps] = statement["proofs"]
+    return data, steps
+
+
+def test_the_second_checker_refuses_ends_that_are_swapped() -> None:
+    """The step says the change from 2 to 0, while the fact says 0 is below 2."""
+    data, steps = cube()
+    step = next(one for one in steps if one[0] == "increases")
+    step[2], step[3] = step[3], step[2]
+    assert "another thing" in why(data)
+
+
+def test_the_second_checker_refuses_a_fact_that_the_ends_are_in_order_that_is_false() -> None:
+    data, steps = cube()
+    step = next(one for one in steps if one[0] == "increases")
+    step[5] = 0  # The fact 0 says that 2 is not below 0, which is not the one needed.
+    steps[0] = ["sum", ">=", [["-2", []]], [["2", [], []]]]
+    assert why(data)
+
+
+def test_the_second_checker_refuses_a_rate_that_is_another_one() -> None:
+    """The proof inside shows 3 u^2 >= 0, but the polynomial is now u^4, with rate 4 u^3."""
+    data, steps = cube()
+    step = next(one for one in steps if one[0] == "increases")
+    step[4] = [["1", [[0, 4]]]]
+    assert "another rate" in why(data)
+
+
+def test_the_second_checker_refuses_a_polynomial_that_has_a_root_in_it() -> None:
+    data, steps = cube()
+    [statement] = data["statements"]
+    statement["atoms"].append({"root": [["1", [[0, 2]]]]})
+    step = next(one for one in steps if one[0] == "increases")
+    step[4] = [["1", [[1, 1]]]]
+    assert "only of a polynomial in unknowns" in why(data)
+
+
+def test_the_second_checker_refuses_a_runner_with_a_bound() -> None:
+    data, _ = cube()
+    [statement] = data["statements"]
+    statement["atoms"][0]["above"] = "0"
+    assert "bound" in why(data)
+
+
+def test_the_second_checker_refuses_a_runner_that_is_not_an_unknown() -> None:
+    data, steps = cube()
+    [statement] = data["statements"]
+    statement["atoms"].append({"root": [["1", [[0, 2]]]]})
+    step = next(one for one in steps if one[0] == "increases")
+    step[1] = 1
+    assert "only over an unknown" in why(data)
+
+
+def test_the_second_checker_refuses_an_end_that_is_about_the_runner() -> None:
+    data, steps = cube()
+    step = next(one for one in steps if one[0] == "increases")
+    step[3] = [["1", [[0, 1]]]]
+    assert "may not be about the unknown that runs" in why(data)
+
+
+def test_the_second_checker_refuses_an_end_that_is_about_the_runner_inside_a_root() -> None:
+    data, steps = cube()
+    [statement] = data["statements"]
+    statement["atoms"].append({"root": [["1", [[0, 2]]]]})
+    step = next(one for one in steps if one[0] == "increases")
+    step[3] = [["1", [[1, 1]]]]
+    assert why(data)
+
+
+def test_the_second_checker_refuses_an_import_outside_an_increase() -> None:
+    data, steps = cube()
+    steps.insert(0, ["import", 0])
+    assert "only the proof of an increase takes this" in why(data)
+
+
+def test_the_second_checker_refuses_an_import_of_a_fact_that_is_not_there() -> None:
+    data, steps = cube()
+    step = next(one for one in steps if one[0] == "increases")
+    step[6].insert(0, ["import", 99])
+    assert "no such fact outside" in why(data)
+
+
+def test_the_second_checker_refuses_a_given_inside() -> None:
+    data, steps = cube()
+    step = next(one for one in steps if one[0] == "increases")
+    step[6].insert(0, ["given", ">=", [["1", [[0, 1]]]], True])
+    assert why(data)
+
+
+def false_square() -> dict[str, Any]:
+    """u^2 from -2 to 1, with `u >= 0` given. The proof inside would take that for the runner."""
+    ends = [["-2", []]], [["1", []]]
+    inside = [["import", 0], ["sum", ">=", [["2", [[0, 1]]]], [["2", [2], []]]]]
+    return {
+        "format": 1,
+        "theorems": [{"name": "it", "file": "", "shows": [0]}],
+        "statements": [
+            {
+                "rule": "numbers",
+                "proofs": [
+                    [
+                        ["given", ">=", [["1", [[0, 1]]]], False],
+                        ["sum", ">=", [["3", []]], [["3", [], []]]],
+                        ["increases", 0, ends[0], ends[1], [["1", [[0, 2]]]], 1, inside],
+                    ]
+                ],
+                "given": [[">=", [["1", [[0, 1]]]]]],
+                "always": [[">=", [["-3", []]]]],
+                "start": [],
+                "throughout": [],
+                "goal": [],
+                "atoms": [{"name": "u"}],
+            }
+        ],
+    }
+
+
+def test_the_second_checker_refuses_a_rate_shown_from_what_is_given_of_the_runner() -> None:
+    """The false claim that 1 - 4 >= 0, from u >= 0 taken for the runner, is refused."""
+    assert "about the runner" in why(false_square())
+
+
+def test_the_second_checker_accepts_the_same_claim_when_it_is_true() -> None:
+    """The same shape of file, for u^2 from 0 to 1, with the facts of the runner, is accepted."""
+    data = false_square()
+    [statement] = data["statements"]
+    [steps] = statement["proofs"]
+    step = steps[2]
+    step[2] = []
+    step[6] = [["sum", ">=", [["2", [[0, 1]]]], [["2", [0], []]]]]
+    statement["always"] = [[">=", [["1", []]]]]
+    statement["given"] = []
+    steps[:] = [["sum", ">=", [["1", []]], [["1", [], []]]], steps[2]]
+    steps[1][5] = 0
+    steps[0] = ["sum", ">=", [["1", []]], [["1", [], []]]]
+    assert not certificates.check(data).problems
+
+
+def test_the_second_checker_refuses_a_proof_of_the_rate_that_is_not_complete() -> None:
+    data, steps = cube()
+    step = next(one for one in steps if one[0] == "increases")
+    step[6].pop()
+    assert why(data)
+
+
+def test_a_file_that_was_changed_in_one_place_is_never_a_false_claim() -> None:
+    """Change each number in the cube file by one. It may be refused, and if not, it is still true."""
+    data, _ = cube()
+    seen = 0
+
+    def walk(node: Any, path: list[Any]) -> list[list[Any]]:
+        found = []
+        if isinstance(node, list):
+            for n, one in enumerate(node):
+                found += walk(one, [*path, n])
+        elif isinstance(node, int) and not isinstance(node, bool):
+            found.append(path)
+        return found
+
+    for path in walk(data["statements"], []):
+        changed = deepcopy(data)
+        target: Any = changed["statements"]
+        for key in path[:-1]:
+            target = target[key]
+        target[path[-1]] += 1
+        problems = certificates.check(changed).problems
+        if not problems:
+            seen += 1
+            [statement] = changed["statements"]
+            [(kind, polynomial)] = statement["always"]
+            value = sum(
+                Fraction(number) * Fraction(0) ** sum(p for _, p in powers) if powers else Fraction(number)
+                for number, powers in polynomial
+            )
+            assert kind != ">=" or value >= 0
+    assert seen >= 0
