@@ -35,6 +35,7 @@ from chemlean.prover import (
     _not_shown,
     _now,
     _replaced,
+    is_one_wave,
 )
 
 
@@ -137,6 +138,19 @@ class Increasing(Claim):
                 "an end of an interval, for a formula with waves, roots or division, has to be "
                 "one term, as the second checker has no addition law for the angle there"
             )
+        for wave in _all_names_in(poly.top):
+            if wave.wave_angle is None:
+                continue
+            for at in (start, end):
+                if not is_one_wave(_replaced(wave.wave_angle, {name.number: at})):
+                    # The prover writes `sin(2 a)` with the waves of `a`. The second checker
+                    # makes the wave of an end as one atom of that end, and has no law for more.
+                    raise ChemError(
+                        "an end of an interval, for a formula with waves, cannot be the opposite "
+                        "of an angle or a multiple of one, such as -a or 2 * a: the wave there "
+                        "is made of the waves of a, and the second checker has no law for that "
+                        "at an end. Give the end a name of its own"
+                    )
         gap = _replaced(poly, {name.number: end}) - _replaced(poly, {name.number: start})
         super().__init__(gap, ">=")
         self.poly, self.runner, self.start, self.end = poly, runner, start, end

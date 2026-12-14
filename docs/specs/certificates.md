@@ -74,7 +74,10 @@ before it decides whether it is zero. It reads the rate of a wave by the chain r
 changes at the cosine times the rate of its angle, and the cosine at minus the sine times that
 rate. A whole turn and pi do not change. The addition law is not a step either: the prover
 expands `sin(a + b)` into waves of `a` and `b` when it makes the formula, so the checker only
-sees the result. A theorem with one of these atoms may be placed only with that same atom, and
+sees the result. A wave of the opposite angle or of a whole multiple is made in the same way, so
+`sin(2 u)` is in the file as `2 sin(u) cos(u)`, and its bound `sin(2 u) <= 1` as two squares that
+add up by the circle of `u`
+([ADR 51](../adr/0051-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). A theorem with one of these atoms may be placed only with that same atom, and
 not with another formula of the same kind. An angle whose wave the theorem uses may not be
 replaced either, as the wave would then stand for one that was not shown.
 
@@ -307,7 +310,7 @@ authors.
 ## Limits
 
 - **What was simplified before is not seen.** Chemlean writes `x - x` as 0 when a formula is made, and
-  `exp(x - x)` as 1 and `log` of 1 as 0. So a theorem
+  `exp(x - x)` as 1 and `log` of 1 as 0, and `sin(2 * u)` as `2 * sin(u) * cos(u)`. So a theorem
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.

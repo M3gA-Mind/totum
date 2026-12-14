@@ -185,6 +185,13 @@ a root, or a denominator, the checker rebuilds it at the end itself, as the atom
 end, which has to be in the list, as the exact value of a wave at a known angle, or as the inverse of a number. It asks
 that each atom of the result has a value outside, as the ends are not points that the proof inside spoke of.
 
+So an end has to be one whose wave is one wave. A number, a name, and one part of a name are: `2`, `a`, and
+`a / 2`. A sum is not, and neither is the opposite of a name or a multiple of one: the prover writes `sin(-a)` as
+`-sin(a)` and `sin(2 * a)` as `2 * sin(a) * cos(a)`, and the checker has no law for that at an end
+([ADR 51](../adr/0051-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). The prover refuses such an
+end when the interval is made. Give the end a name of its own. What counts is the angle of each wave at the end,
+so `sin(u / 2)` may end at `2 * a`.
+
 ## Where it lives
 
 `intervals.py` has `increases`, `mean_value`, and `taylor_bound`. The step and its proof are in

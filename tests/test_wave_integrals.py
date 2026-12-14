@@ -196,7 +196,7 @@ def it():
     "make",
     [
         lambda t, a: sin(a),
-        lambda t, a: sin(2 * t),
+        lambda t, a: sin(t / 2),
         lambda t, a: sin(t + a),
         lambda t, a: sin(sin(t)),
         lambda t, a: t * sin(a),
@@ -208,6 +208,23 @@ def test_prover_refuses_waves_outside_the_exact_parameter_angle(
     t, a = angle("t"), angle("a")
     with pytest.raises(ChemError, match="wave integral antiderivative"):
         integral(make(t, a), [(t, 1)], by=t, start=0, end=a)
+
+
+def test_a_wave_of_a_multiple_of_the_parameter_is_a_polynomial_in_its_waves() -> None:
+    """`sin(2 t)` is `2 sin(t) cos(t)` when it is made, so it is in what an integral takes."""
+    t, a = angle("t"), angle("a")
+    area = integral(-cos(2 * t) / 2, [(t, 1)], by=t, start=0, end=a)
+    assert show(area == sin(a) ** 2)
+    data = _written(
+        """
+t, a = angle("t"), angle("a")
+
+@theorem
+def the_sine_of_a_double_angle_adds_up_to_a_square():
+    return show(integral(-cos(2 * t) / 2, [(t, 1)], by=t, start=0, end=a) == sin(a) ** 2)
+"""
+    )
+    assert not certificates.check(data).problems
 
 
 def test_prover_wave_integrals_refuse_compound_terms_and_hidden_wave_ends() -> None:

@@ -1177,6 +1177,8 @@ def _adds_up(
     """Whether the parts show the goal. This is the step that a proof rests on.
 
     With `times` as (g, p), they show that the goal is at least g times p, as `_found_but_for` asks.
+    The two sides are compared as formulas are made: with each sine squared written as one less
+    the cosine squared. `certificates.py` compares them so too.
     """
     total = _written_out(_multiply(*times))
     above = False
@@ -1185,6 +1187,8 @@ def _adds_up(
             return False
         total = add(total, _expanded((number, facts, squares)))
         above |= not squares and all(fact.strict for fact in facts)
+    if total != goal and (_has_waves(total) or _has_waves(goal)):
+        total, goal = _reduce_waves(total), _reduce_waves(goal)
     return total == goal and (above or not strict)
 
 
@@ -1464,9 +1468,21 @@ def _found(
     if set(goal) <= {ONE}:
         return _plainly(goal, strict)
     known = _with_signs(_known(goal, *hints, split=split))
-    parts = _searched(goal, strict, hints, known, sorted(goal), quick=True)
+    # A goal of high degree that has waves is a wave of a multiple, or a product of waves. Even
+    # the quick search is long for it, so the bounds of the waves that it is a sum of come first.
+    high = _degree(goal) >= _HIGH_DEGREE
+    bounds = _bounds_of_harmonics(goal) if high and _has_waves(goal) else []
+    parts = _by_bounds(goal, strict, bounds) if bounds else None
+    if parts is None:
+        parts = _searched(goal, strict, hints, known, sorted(goal), quick=True)
     if parts is None:
         parts = _beside_squares(goal, strict, hints, known)
+    if parts is None and _has_waves(goal):
+        bounds = bounds or _bounds_of_harmonics(goal)
+        parts = None if high or not bounds else _by_bounds(goal, strict, bounds)
+        if parts is None and bounds:
+            known = [*known, *bounds]
+            parts = _searched(goal, strict, hints, known, sorted(goal), quick=True)
     if parts is not None:
         return Sum(goal, strict, parts)
     # Suppose that it is not so. If what is known then adds up to 0 > 0, it is.
@@ -1485,6 +1501,123 @@ def _found(
         if parts is not None:
             return Sum(goal, strict, parts, against)
     return _found_by_products(goal, strict, hints, known, against)
+
+
+_HARMONICS = 16
+"""The most angles whose waves are given bounds for one search."""
+
+_Harmonic = tuple[tuple[int, int], ...]
+"""An angle as whole multiples of the angles of some sines: `((s, 2), (t, -1))` is `2 a - b`."""
+_Waves = dict[_Harmonic, tuple[Fraction, Fraction]]
+"""A sum of waves: for each angle, how much of its cosine there is, and how much of its sine."""
+
+
+def _harmonics(goal: Polynomial) -> list[_Harmonic]:
+    """The angles whose waves add up to the goal, as a product of waves is a sum of waves.
+
+    `cos a cos b` is half of `cos(a - b) + cos(a + b)`, and so on, so a goal that is made of the
+    waves of `u` is a sum of the waves of `u`, `2 u`, and so on, each times a number. This finds
+    which of them it has, and writes the goal in no other way: the angles are for choosing facts.
+    """
+    sums: dict[Monomial, _Waves] = {}
+    for monomial, number in goal.items():
+        waves: _Waves = {(): (number, Fraction(0))}
+        for atom, power in monomial:
+            name = _names[atom]
+            if name.trig is None or name.partner is None:
+                continue
+            for _ in range(power):
+                waves = _times_a_wave(
+                    waves, atom if name.trig == "sin" else name.partner, name.trig
+                )
+        rest = tuple(one for one in monomial if _names[one[0]].trig is None)
+        total = sums.setdefault(rest, {})
+        for angle, (cosine, sine) in waves.items():
+            was = total.get(angle, (Fraction(0), Fraction(0)))
+            total[angle] = (was[0] + cosine, was[1] + sine)
+    found = {
+        angle for total in sums.values() for angle, much in total.items() if angle and any(much)
+    }
+    return sorted(found, key=lambda angle: (sum(abs(count) for _, count in angle), angle))[
+        :_HARMONICS
+    ]
+
+
+def _times_a_wave(waves: _Waves, sine: int, kind: str) -> _Waves:
+    """A sum of waves times the sine or the cosine of one more angle, named by its sine.
+
+    With h for an angle of the sum and t for the new one: `cos h cos t` is half of
+    `cos(h + t) + cos(h - t)`, `sin h cos t` is half of `sin(h + t) + sin(h - t)`, `cos h sin t`
+    is half of `sin(h + t) - sin(h - t)`, and `sin h sin t` is half of `cos(h - t) - cos(h + t)`.
+    """
+    made: _Waves = {}
+    half = Fraction(1, 2)
+    for angle, (cosine, sine_of) in waves.items():
+        for by in (1, -1):
+            counts = dict(angle)
+            counts[sine] = counts.get(sine, 0) + by
+            kept = sorted((one, count) for one, count in counts.items() if count)
+            # An angle is kept with its first count above zero. The cosine of its opposite is
+            # the same, and the sine is turned.
+            sign = -1 if kept and kept[0][1] < 0 else 1
+            turned = tuple((one, sign * count) for one, count in kept)
+            if kind == "cos":
+                more = (half * cosine, half * sign * sine_of)
+            else:
+                more = (-half * by * sine_of, half * by * sign * cosine)
+            was = made.get(turned, (Fraction(0), Fraction(0)))
+            made[turned] = (was[0] + more[0], was[1] + more[1])
+    return made
+
+
+def _bounds_of_harmonics(goal: Polynomial) -> list[_Fact]:
+    """What the circle says of each wave that the goal is a sum of, as facts.
+
+    A wave of `2 u` is written as a polynomial in the waves of `u`, so it has no circle of its
+    own for the search to use. With S and C for the sine and cosine of an angle that the goal
+    has a wave of, `S^2 + C^2` is still 1, by the circles of the angles that it is made of. So
+    `1 - S` is `(1 - S)^2 / 2 + C^2 / 2`. Each fact here has those two squares as its proof, and
+    is only made if they add up to it.
+    """
+    made: list[_Fact] = []
+    one, half = constant(1), Fraction(1, 2)
+    for angle in _harmonics(goal):
+        sine: Polynomial = {}
+        cosine: Polynomial = one
+        for atom, count in angle:
+            partner = _names[atom].partner
+            assert partner is not None
+            step_sine: Polynomial = {((atom, 1),): Fraction(1 if count > 0 else -1)}
+            step_cosine: Polynomial = {((partner, 1),): Fraction(1)}
+            for _ in range(abs(count)):
+                sine, cosine = (
+                    _reduce_waves(add(_multiply(sine, step_cosine), _multiply(cosine, step_sine))),
+                    _reduce_waves(
+                        add(_multiply(cosine, step_cosine), _multiply(sine, step_sine), -1)
+                    ),
+                )
+        for wave, other in ((sine, cosine), (cosine, sine)):
+            for sign in (1, -1):
+                of = _written_out(add(one, wave, -sign))
+                parts: list[_Part] = [(half, (), (of,)), (half, (), (other,))]
+                if of and _adds_up(of, False, parts, []):
+                    made.append(_Fact(of, False, Sum(of, False, parts)))
+    return made
+
+
+def _by_bounds(goal: Polynomial, strict: bool, bounds: list[_Fact]) -> list[_Part] | None:
+    """Some of each bound, and a number, that add up to the goal, if there are such.
+
+    This multiplies nothing, so it is quick for a goal of any degree.
+    """
+    parts: list[_Part] = [(Fraction(1), (fact,), ()) for fact in bounds]
+    parts.append((Fraction(1), (), ()))
+    asked = [False] * len(bounds) + [strict]
+    shares = _shares([_expanded(part) for part in parts], goal, asked)
+    if shares is None:
+        return None
+    proof = [(share, part[1], part[2]) for share, part in zip(shares, parts, strict=True) if share]
+    return proof if _adds_up(goal, strict, proof, bounds) else None
 
 
 _PRODUCTS = 160
@@ -2037,8 +2170,12 @@ class Claim:
                 "it. If that was ruled out in a `with given(...):` block, ask for the proof inside "
                 "the block, as in `return show(...)`"
             )
-        if self.of.top and _a_case([*_now.given, self.opposite()], 20) is not None:
-            return None  # Before the squares of roots are written out, which can take long.
+        # Before the squares of roots are written out, which can take long. Even the quick search
+        # is long for a goal of high degree, as a wave of a multiple is, so that gets every try now.
+        every = _degree(self.of.top) >= _HIGH_DEGREE
+        tries = 400 if every else 20
+        if self.of.top and _a_case([*_now.given, self.opposite()], tries) is not None:
+            return None
         given = tuple(_now.given)
         top = _written_out(self.of.top)
         if self.kind == "!=":
@@ -2047,7 +2184,7 @@ class Claim:
         if self.kind == "==":
             if not top:
                 return Proof(self, given)
-            if not quickly and _a_case([*_now.given, self.opposite()]) is not None:
+            if not quickly and not every and _a_case([*_now.given, self.opposite()]) is not None:
                 return None
             above = _shown(top, False, hints)
             below = _shown(add({}, top, -1), False, hints) if above else None
@@ -2060,7 +2197,7 @@ class Claim:
             # A goal that divides by nothing seldom needs a name for one over what is given.
             forms.append((self.parts(), True))
         for quick in (True,) if quickly else (True, False):
-            if not quick and _a_case([*_now.given, self.opposite()]) is not None:
+            if not quick and not every and _a_case([*_now.given, self.opposite()]) is not None:
                 return None  # A long search would end the same way, much later.
             for form, split in forms:
                 found = _shown(form, strict, hints, split, quick)
@@ -2102,6 +2239,8 @@ def _not_shown(claim: Claim) -> ChemError:
 # --- Single cases, to see that something can be true. ---
 
 _Case = dict[int, Fraction]
+_HIGH_DEGREE = 4
+"""The degree from which even the quick search is long, so that what is quicker goes first."""
 _SIZES = [Fraction(n) for n in (1, 2, 3, 5, 10, 100, 1000)]
 _SIZES += [1 / n for n in _SIZES[1:]]
 
@@ -2390,12 +2529,27 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
 
 
 _MAX_WAVE_TERMS = 10
-"""The most angles in a sum whose sine or cosine is taken apart by the addition laws."""
+"""The most angles in a sum whose sine or cosine is taken apart by the addition laws.
+
+A multiple counts as that many: `2 u + 3 v` is five.
+"""
 
 
 def _term_key(formula: Unknown) -> tuple[object, ...]:
     """Every part of a formula that is not an angle term, so that two are kept apart."""
     return ("expr", _key(formula.top), frozenset(formula.below.items()))
+
+
+def _kept_whole(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ...]:
+    """An angle that is not taken apart, as a share of the angle whose first number is 1.
+
+    So an angle, its opposite, and its double are shares of one angle, as they are for a name.
+    """
+    lead = formula.top[min(formula.top)] if formula.top else Fraction(1)
+    base = formula if lead == 1 else formula / lead
+    opaque = _term_key(base)
+    _opaque_forms[opaque] = base
+    return ((opaque, lead),)
 
 
 def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ...]:
@@ -2413,9 +2567,7 @@ def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ..
     addition laws can take apart.
     """
     if formula.below:
-        opaque = _term_key(formula)
-        _opaque_forms[opaque] = formula
-        return ((opaque, Fraction(1)),)
+        return _kept_whole(formula)
     terms: dict[tuple[object, ...], Fraction] = {}
     for monomial, number in formula.top.items():
         if not number:
@@ -2425,9 +2577,7 @@ def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ..
         elif len(monomial) == 1 and monomial[0][1] == 1:
             name = _names[monomial[0][0]]
             if name.trig is not None or name.square is not None or name.inverse is not None:
-                opaque = _term_key(formula)
-                _opaque_forms[opaque] = formula
-                return ((opaque, Fraction(1)),)
+                return _kept_whole(formula)
             key: tuple[object, ...]
             if name.pi_symbol:
                 key = ("pi",)
@@ -2449,20 +2599,14 @@ def _angle_of(formula: Unknown) -> tuple[tuple[tuple[object, ...], Fraction], ..
                 key = ("whole_turn", turn.number)
                 terms[key] = terms.get(key, 0) + number / 2
             else:
-                opaque = _term_key(formula)
-                _opaque_forms[opaque] = formula
-                return ((opaque, Fraction(1)),)
+                return _kept_whole(formula)
         else:
-            opaque = _term_key(formula)
-            _opaque_forms[opaque] = formula
-            return ((opaque, Fraction(1)),)
+            return _kept_whole(formula)
     found = tuple(sorted((key, share) for key, share in terms.items() if share))
     if sum(_exact_wave("sin", key, share) is None for key, share in found) > _MAX_WAVE_TERMS:
         # The addition laws double the terms of each wave with every angle in the sum, so a long
         # one stays a single angle. That is sound: it only loses the laws of the sum.
-        opaque = _term_key(formula)
-        _opaque_forms[opaque] = formula
-        return ((opaque, Fraction(1)),)
+        return _kept_whole(formula)
     return found
 
 
@@ -2477,7 +2621,7 @@ def _term_unknown(key: tuple[object, ...], share: Fraction) -> Unknown:
         return Unknown({((number, 1),): Fraction(1)}, {}, _PLAIN) * share
     if kind == "const":
         return Unknown(constant(share), {}, _PLAIN)
-    return _opaque_forms[key]
+    return _opaque_forms[key] * share
 
 
 def _term_text(key: tuple[object, ...], share: Fraction) -> str:
@@ -2558,11 +2702,45 @@ def _wave_atoms(key: tuple[object, ...], share: Fraction) -> tuple[Unknown, Unkn
     )
 
 
-def _wave_terms(kind: str, terms: tuple[tuple[tuple[object, ...], Fraction], ...]) -> Unknown:
-    """The exact sine or cosine of a sum of terms, with the addition law taken apart."""
+def _wave_of_share(
+    key: tuple[object, ...], share: Fraction, apart: bool, /
+) -> tuple[Unknown, Unknown]:
+    """The sine and cosine of a share of an angle, from those of the smallest part of it.
+
+    The sine of the opposite angle is the sine turned, and its cosine is the same. A whole
+    multiple of a part is that many of it added up, by the addition law, if it is taken `apart`.
+    If not, it is one wave of its own. That is sound: it only loses the laws of the sum.
+
+    A plain number is no share of a name, and its wave stays one wave: `sin(2)` and `sin(-2)`.
+    The second checker makes the wave of an end of an interval as one atom of that end, and an
+    end is often a number.
+    """
+    if key == ("const",):
+        return _wave_atoms(key, share)
+    size = abs(share)
+    if size.numerator == 1 or not apart:
+        sine, cosine = _wave_atoms(key, size)
+    else:
+        of_part = _wave_atoms(key, Fraction(1, size.denominator))
+        sine, cosine = of_part
+        for _ in range(size.numerator - 1):
+            sine, cosine = (
+                sine * of_part[1] + cosine * of_part[0],
+                cosine * of_part[1] - sine * of_part[0],
+            )
+    return (-sine if share < 0 else sine), cosine
+
+
+def _wave_terms(
+    kind: str, terms: tuple[tuple[tuple[object, ...], Fraction], ...], apart: bool, /
+) -> Unknown:
+    """The exact sine or cosine of a sum of terms, with the addition law taken apart.
+
+    A multiple of an angle is taken apart too, if `apart`.
+    """
     if not terms:
         return Unknown(constant(1 if kind == "cos" else 0), {}, _PLAIN)
-    cache = (kind, terms)
+    cache = (kind, terms, apart)
     found = _wave_angles.get(cache)
     if found is not None:
         return found
@@ -2572,9 +2750,9 @@ def _wave_terms(kind: str, terms: tuple[tuple[tuple[object, ...], Fraction], ...
         sine = Unknown(constant(exact), {}, _PLAIN)
         cosine = Unknown(constant(_exact_wave("cos", key, share) or 0), {}, _PLAIN)
     else:
-        sine, cosine = _wave_atoms(key, share)
-    other_sine = _wave_terms("sin", rest)
-    other_cosine = _wave_terms("cos", rest)
+        sine, cosine = _wave_of_share(key, share, apart)
+    other_sine = _wave_terms("sin", rest, apart)
+    other_cosine = _wave_terms("cos", rest, apart)
     if kind == "sin":
         total = sine * other_cosine + cosine * other_sine
     else:
@@ -2591,7 +2769,36 @@ def wave(value: object, kind: str) -> Unknown | None:
     if formula.dimension != _PLAIN:
         raise ChemError(f"cannot take {kind} of {value}: an angle has no unit")
     note(trig=True)
-    return _wave_terms(kind, _angle_of(formula))
+    terms = _angle_of(formula)
+    # The terms of a wave multiply with each angle in the sum, and a multiple is a sum of its own.
+    parts = sum(
+        1 if key == ("const",) else abs(share).numerator
+        for key, share in terms
+        if _exact_wave("sin", key, share) is None
+    )
+    return _wave_terms(kind, terms, parts <= _MAX_WAVE_TERMS)
+
+
+def is_one_wave(angle: Unknown) -> bool:
+    """Whether the sine of this angle is a number, or one wave of this very angle.
+
+    It is not if the wave is made of others: of the parts of a sum, of the angle that this is
+    the opposite of, or of the one that it is a multiple of. The second checker makes a wave at
+    the end of an interval as one atom of the angle there, so the two agree only where this is so.
+    """
+    sine = wave(angle, "sin")
+    assert sine is not None
+    if not _has_waves(sine.top):
+        return True
+    if len(sine.top) != 1:
+        return False
+    ((monomial, number),) = sine.top.items()
+    if number != 1 or len(monomial) != 1 or monomial[0][1] != 1:
+        return False
+    of = _names[monomial[0][0]].wave_angle
+    assert of is not None
+    gap = of - angle
+    return not gap.top and not gap.below
 
 
 def _wave_change(name: _Name, rates: Mapping[int, Unknown]) -> Unknown | None:

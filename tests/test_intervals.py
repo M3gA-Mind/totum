@@ -923,3 +923,37 @@ def test_one_over_a_zero_constant_at_an_end_is_refused_not_a_crash() -> None:
     ]
     with pytest.raises(certificates.Refused):
         certificates._at(atoms, {((1, 1),): Fraction(1)}, 0, {(): Fraction(0)})
+
+
+@pytest.mark.parametrize(("start", "end"), [("0", "2 * a"), ("0", "3 * a / 2"), ("-a", "a")])
+def test_an_end_that_is_the_opposite_or_a_multiple_of_an_angle_is_refused_for_a_wave(
+    start: str, end: str
+) -> None:
+    """The prover writes `sin(2 a)` with the waves of `a`, and the second checker makes the wave
+    of an end as one atom of that end. So the prover must not claim what the file cannot show."""
+    result = results(f"""
+        @theorem
+        def it():
+            with given(a >= 0):
+                return show(increases(sin(u) + 2 * u, by=u, start={start}, end={end}))
+        """)
+    assert not result.ok
+    assert "cannot be the opposite of an angle or a multiple of one" in str(result.problems[0])
+
+
+def test_an_end_whose_wave_is_one_wave_is_taken() -> None:
+    """A number, a name, and one part of a name. What counts is the angle of the wave at the end,
+    so half of the runner may end at twice a name, and twice the runner at a name."""
+    for formula, end in (
+        ("sin(u) + 2 * u", "2"),
+        ("sin(u) + 2 * u", "a"),
+        ("sin(u) + 2 * u", "a / 2"),
+        ("2 * sin(u / 2) + 2 * u", "2 * a"),
+        ("sin(2 * u) + 4 * u", "a"),
+    ):
+        accepted(f"""
+            @theorem
+            def it():
+                with given(a >= 0):
+                    return show(increases({formula}, by=u, start=0, end={end}))
+            """)

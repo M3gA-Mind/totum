@@ -1,6 +1,9 @@
 """Exact waves of a symbolic angle: the trig circle, with no error and no float."""
 
 import json
+import math
+import random
+from collections.abc import Mapping
 from fractions import Fraction
 from typing import Any, cast
 
@@ -18,6 +21,7 @@ from chemlean import (
     integral,
     pi,
     pi_angle,
+    prover,
     show,
     sin,
     sqrt,
@@ -32,6 +36,12 @@ from chemlean.prover import (
     Proof,
     Shown,
     Unknown,
+    _a_case,
+    _adds_up,
+    _bounds_of_harmonics,
+    _by_bounds,
+    _harmonics,
+    _names,
     _now,
     _one_over,
     _refuse_wave_placement,
@@ -1175,3 +1185,363 @@ def test_the_prover_refuses_what_the_checker_would_refuse_to_place(body: str, me
     )
     assert not result.ok
     assert message in result.problems[0].message
+
+
+def test_a_wave_of_the_opposite_angle_is_the_wave_turned() -> None:
+    u, v = angle("u"), angle("v")
+    assert show(sin(-u) == -sin(u))
+    assert show(cos(-u) == cos(u))
+    assert show(sin(u - v) == sin(u) * cos(v) - cos(u) * sin(v))
+    assert show(cos(u - v) == cos(u) * cos(v) + sin(u) * sin(v))
+    assert show(sin(-u) ** 2 + cos(-u) ** 2 == 1)
+
+
+def test_a_wave_of_a_multiple_is_made_of_the_waves_of_the_angle() -> None:
+    u = angle("u")
+    assert show(sin(2 * u) == 2 * sin(u) * cos(u))
+    assert show(cos(2 * u) == 1 - 2 * sin(u) ** 2)
+    assert show(sin(3 * u) == 3 * sin(u) - 4 * sin(u) ** 3)
+    assert show(cos(3 * u) == 4 * cos(u) ** 3 - 3 * cos(u))
+    assert show(sin(-2 * u) == -2 * sin(u) * cos(u))
+    assert show(sin(2 * u) ** 2 + cos(2 * u) ** 2 == 1)
+    assert show(sin(2 * u) <= 1)
+    # Each wave is still the wave of its own angle, so a law of the sum sees the multiple.
+    assert show(sin(2 * u + u) == sin(3 * u))
+
+
+def test_a_false_claim_about_a_multiple_is_refuted_by_an_angle() -> None:
+    u = angle("u")
+    with pytest.raises(ChemError, match=r"fails for u = "):
+        show(sin(2 * u) == 2 * sin(u))
+    with pytest.raises(ChemError, match=r"fails for u = "):
+        show(cos(-u) == -cos(u))
+
+
+def test_a_share_of_an_angle_is_built_from_its_smallest_part() -> None:
+    u = angle("u")
+    half = u / 2
+    assert show(sin(-half) == -sin(half))
+    assert show(sin(3 * half) == 3 * sin(half) - 4 * sin(half) ** 3)
+    # A half of an angle is not tied to the whole of it: that is the half-angle law, which is
+    # not here. So this is true, and not shown.
+    with pytest.raises(ChemError, match="may still be true"):
+        show(sin(u) == 2 * sin(half) * cos(half))
+
+
+def test_a_multiple_that_is_too_large_stays_one_wave_and_still_turns() -> None:
+    u = angle("u")
+    assert len(sin(40 * u).top) == 1  # Taken apart, it would have 20 terms of degree 40.
+    assert show(sin(-40 * u) == -sin(40 * u))
+    assert show(sin(40 * u) ** 2 + cos(40 * u) ** 2 == 1)
+    # Many multiples in one sum are not taken apart either, as the terms multiply.
+    v, w = angle("v"), angle("w")
+    assert len(sin(4 * u + 4 * v + 4 * w).top) < 30
+
+
+def test_a_wave_of_a_multiple_changes_by_the_chain_rule() -> None:
+    u = angle("u")
+    assert show(change(sin(2 * u), [(u, 1)]) == 2 * cos(2 * u))
+    assert show(change(cos(3 * u), [(u, 1)]) == -3 * sin(3 * u))
+    assert show(change(sin(-u), [(u, 1)]) == -cos(u))
+
+
+def test_an_angle_that_is_kept_whole_turns_and_doubles_too() -> None:
+    x, y = unknown("x"), unknown("y")
+    assert show(sin(-x * y) == -sin(x * y))
+    assert show(cos(-x * y) == cos(x * y))
+    assert show(sin(2 * x * y) == 2 * sin(x * y) * cos(x * y))
+    part = x / (y**2 + 1)
+    assert show(sin(-part) == -sin(part))
+    assert show(cos(2 * part) == 2 * cos(part) ** 2 - 1)
+    # A wave of a share of such an angle is the wave of that share, and changes as it does.
+    assert show(change(sin(x * y / 2), [(x, 1)]) == y / 2 * cos(x * y / 2))
+    assert show(change(cos(40 * x * y), [(x, 1)]) == -40 * y * sin(40 * x * y))
+    with pytest.raises(ChemError, match=r"fails for"):
+        show(sin(x * y / 2) == sin(x * y))
+
+
+def test_a_half_of_a_whole_turn_is_still_left_open_when_it_is_turned() -> None:
+    k = integer("k")
+    # sin(-pi k) is 0 too, and nothing here knows it. It is the sine of pi k, turned.
+    assert show(sin(-pi_angle * k) == -sin(pi_angle * k))
+    with pytest.raises(ChemError, match="may still be true"):
+        show(sin(-pi_angle * k) == 0)
+
+
+def test_the_written_proof_about_a_multiple_is_checked_without_the_prover() -> None:
+    data = written(
+        """
+u = angle("u")
+
+@theorem
+def a_double_angle_is_bounded():
+    return show(sin(2 * u) <= 1)
+
+@theorem
+def the_opposite_angle_turns_the_sine():
+    with given(sin(u) > 0):
+        return show(sin(-u) < 0)
+
+@theorem
+def a_double_angle_that_rises():
+    rise, keeps = [cos(2 * u) >= 0], [sin(2 * u) >= 0]
+    return lasts([(u, 1)], always=[], never_falls=keeps, throughout=rise, example=[u == 0])
+"""
+    )
+    assert not certificates.check(data).problems
+    # Every wave in the file is of the angle itself: the checker never meets a multiple.
+    for statement in data["statements"]:
+        for atom in statement["atoms"]:
+            for kind in ("sin", "cos"):
+                if kind in atom:
+                    assert atom[kind] == [["1", [[0, 1]]]]
+    # A sine that is not above zero no longer makes the turned one fall below it.
+    turned = data["statements"][1]
+    turned["given"] = []
+    assert certificates.check(data).problems
+
+
+def _as_a_float(top: Mapping[Any, Fraction], at: Mapping[int, float]) -> float:
+    """A formula with a number for each name, and each wave worked out from its own angle."""
+
+    def of(number: int) -> float:
+        name = _names[number]
+        if name.wave_angle is None:
+            return at[number]
+        angle_now = _as_a_float(name.wave_angle.top, at)
+        return math.sin(angle_now) if name.trig == "sin" else math.cos(angle_now)
+
+    total = 0.0
+    for monomial, share in top.items():
+        term = float(share)
+        for number, power in monomial:
+            term *= of(number) ** power
+        total += term
+    return total
+
+
+def test_random_shares_of_angles_give_the_waves_that_floats_give() -> None:
+    """What a wave is written as when it is made is not seen by the checker, so it is held here
+    against the sine and cosine of the standard library, at angles that nobody chose."""
+    draw = random.Random(34)
+    names = [angle(f"r{n}") for n in range(3)]
+    numbers = [next(iter(next(iter(one.top))))[0] for one in names]
+    apart = whole = 0
+    for _ in range(400):
+        shares = [
+            Fraction(draw.randint(-7, 7), draw.choice((1, 1, 2, 3)))
+            for _ in range(draw.randint(1, 3))
+        ]
+        turned = sum(
+            (share * name for share, name in zip(shares, names, strict=False)), 0 * names[0]
+        )
+        turned = turned + Fraction(draw.randint(-2, 2), 2)
+        if not turned.top:
+            continue
+        for kind, wave, real in (("sin", sin(turned), math.sin), ("cos", cos(turned), math.cos)):
+            for _ in range(3):
+                at = {number: draw.uniform(-4, 4) for number in numbers}
+                expected = real(_as_a_float(turned.top, at))
+                assert abs(_as_a_float(wave.top, at) - expected) < 1e-9, (kind, shares)
+        apart += len(sin(turned).top) > 1
+        whole += len(sin(turned).top) == 1
+    assert apart > 100 and whole > 10  # Both were tried: taken apart, and left as one wave.
+
+
+def test_random_false_claims_about_multiples_are_never_shown() -> None:
+    draw = random.Random(35)
+    u, v = angle("u"), angle("v")
+    refused = 0
+    for _ in range(40):
+        a, b = draw.randint(-4, 4), draw.randint(-4, 4)
+        c, d = draw.randint(-4, 4), draw.randint(-4, 4)
+        if (a, b) == (c, d):
+            continue
+        left = draw.choice((sin, cos))(a * u + b * v)
+        right = draw.choice((sin, cos))(c * u + d * v)
+        try:
+            true = left.top == right.top or bool(show(left == right))
+        except ChemError:
+            refused += 1
+            continue
+        # What was shown has to be so: the two are the same at every angle that is tried.
+        assert true
+        for _ in range(5):
+            at = {n: draw.uniform(-4, 4) for n in (*_wave_angles_in(left), *_wave_angles_in(right))}
+            assert abs(_as_a_float(left.top, at) - _as_a_float(right.top, at)) < 1e-9
+    assert refused > 20
+
+
+def test_a_wave_of_a_multiple_is_still_between_minus_one_and_one() -> None:
+    """Taken apart, `sin(5 u)` is a polynomial of degree 5 in the waves of `u`, and no longer a wave
+    with a circle of its own. What its circle gave is offered to the search as facts instead."""
+    u = angle("u")
+    for count in (2, 3, 4, 5, 7):
+        assert show(sin(count * u) <= 1)
+        assert show(sin(count * u) >= -1)
+        assert show(cos(count * u) <= 1)
+        assert show(cos(count * u) >= -1)
+    assert show(2 * sin(3 * u) * cos(3 * u) <= 1)
+    assert show(sin(2 * u) * sin(3 * u) <= 1)
+    assert show(sin(3 * u) + cos(2 * u) <= 2)
+    assert show(3 + 2 * sin(4 * u) - cos(3 * u) >= 0)
+    with pytest.raises(ChemError, match=r"fails for u = "):
+        show(sin(3 * u) + cos(2 * u) <= 1)
+
+
+def test_a_product_of_waves_is_bounded_as_the_waves_that_it_adds_up_to() -> None:
+    """`cos(2 u)^4` is a sum of the waves of `4 u` and `8 u`, and each of those is at most 1."""
+    u, v = angle("u"), angle("v")
+    assert show(cos(2 * u) ** 4 <= 1)
+    assert show(sin(4 * u) * cos(2 * v) * cos(4 * u) <= 1)
+    assert show(sin(5 * u) * cos(5 * u) * sin(5 * v) <= 1)
+    assert show(sin(u + v) * cos(u - v) <= 1)
+    assert show(sin(u) * cos(v) * cos(u) >= -1)
+
+
+def test_the_angles_whose_waves_a_goal_is_a_sum_of() -> None:
+    u, v = angle("u"), angle("v")
+    s, t = (next(iter(next(iter(sin(one).top))))[0] for one in (u, v))
+    assert _harmonics((cos(u) ** 2).top) == [((s, 2),)]
+    assert _harmonics((sin(u) * cos(u) ** 3).top) == [((s, 2),), ((s, 4),)]
+    assert _harmonics((sin(u) * cos(v)).top) == [((s, 1), (t, -1)), ((s, 1), (t, 1))]
+    assert _harmonics((1 + u * v).top) == []
+    # A wave of a multiple is many terms, and one wave: what is not there has left.
+    assert len(sin(5 * u).top) == 3
+    assert _harmonics(sin(5 * u).top) == [((s, 5),)]
+    assert _harmonics((sin(5 * u) * cos(5 * u) * sin(5 * v)).top) == [
+        ((s, 10), (t, -5)),
+        ((s, 10), (t, 5)),
+    ]
+    # What a wave is times is kept apart, so that no wave is lost against another.
+    assert _harmonics((u * sin(2 * u) - v * sin(2 * u) + cos(3 * v)).top) == [((s, 2),), ((t, 3),)]
+    assert _harmonics((u * sin(2 * u) - u * sin(2 * u) + cos(3 * v)).top) == [((t, 3),)]
+    # No more than sixteen angles get bounds for one search.
+    assert len(_harmonics((cos(u) ** 12 * cos(v) ** 12).top)) == 16
+
+
+def test_parts_add_up_by_the_circle_and_by_nothing_else() -> None:
+    """The prover compares the two sides as the second checker does: with each sine squared
+    written as one less the cosine squared. That is the one thing that it writes out."""
+    u = angle("u")
+    sine, cosine = sin(3 * u).top, cos(3 * u).top
+    half = Fraction(1, 2)
+    beside = (1 - sin(3 * u)).top
+    assert _adds_up(beside, False, [(half, (), (beside,)), (half, (), (cosine,))], [])
+    assert not _adds_up(beside, False, [(half, (), (beside,)), (half, (), (sine,))], [])
+    assert not _adds_up(beside, False, [(half, (), (beside,))], [])
+    assert not _adds_up(beside, True, [(half, (), (beside,)), (half, (), (cosine,))], [])
+
+
+def test_the_written_bound_of_a_multiple_is_checked_without_the_prover() -> None:
+    data = written(
+        """
+u = angle("u")
+
+@theorem
+def a_wave_of_five_times_an_angle_is_at_most_one():
+    return show(sin(5 * u) <= 1)
+
+@theorem
+def two_waves_of_multiples_multiply_to_at_most_one():
+    return show(sin(2 * u) * sin(3 * u) <= 1)
+"""
+    )
+    assert not certificates.check(data).problems
+    # The proof is two squares that add up by the circle of the angle itself.
+    first = data["statements"][0]
+    [steps] = first["proofs"]
+    kind, _, _, parts = steps[0]
+    assert kind == "sum"
+    assert [share for share, _, _ in parts] == ["1/2", "1/2"]
+    assert all(not facts and len(squares) == 1 for _, facts, squares in parts)
+    # With the square of 1 in place of the square of the cosine, they add up to something else.
+    parts[1][2][0] = [["1", []]]
+    problems = certificates.check(data).problems
+    assert problems
+    assert "the parts do not add up to the goal" in problems[0]
+
+
+def test_a_false_claim_of_high_degree_meets_its_case_before_any_search(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Taken apart, a product of waves of multiples has a high degree, and even the quick search
+    for a proof of it is long. So every case is tried first, where a few were tried before."""
+    first, second = angle("first angle"), angle("second angle")
+    claim = -sin(2 * first + second) * sin(2 * first) * sin(-first) <= Fraction(1, 2)
+    assert _a_case([claim.opposite()], 20) is None
+    assert _a_case([claim.opposite()]) is not None
+
+    def searched(*_: object, **__: object) -> None:
+        raise AssertionError("a search was started for a claim that a case refutes")
+
+    monkeypatch.setattr(prover, "_found", searched)
+    with pytest.raises(ChemError, match=r"it fails for ") as refused:
+        show(claim)
+    assert "first angle = 2" in str(refused.value)
+    assert "second angle = 0" in str(refused.value)
+    # A goal of low degree is searched after a few tries, as before.
+    with pytest.raises(AssertionError, match="a search was started"):
+        show(sin(first) * cos(second) <= 1)
+
+
+def test_a_claim_that_main_showed_with_the_circle_of_a_multiple_needs_its_squares_named() -> None:
+    """What is lost: `sin(3 u)` and `cos(3 u)` no longer share a circle that the search sees, so
+    a bound that needs it, and is below what each wave gives alone, is left open. Naming the
+    squares brings it back."""
+    u = angle("u")
+    claim = 2 * cos(5 * u) * sin(3 * u) - 3 * cos(3 * u) <= Fraction(9, 2)
+    assert show(claim, using=[cos(5 * u) - sin(3 * u), sin(5 * u), 2 * cos(3 * u) + 3])
+    assert show(2 * cos(5 * u) * sin(3 * u) - 3 * cos(3 * u) <= 5)
+
+
+def test_bounds_add_up_to_a_strict_claim_only_with_something_to_spare() -> None:
+    u = angle("u")
+    assert show(sin(5 * u) < 2)
+    assert show(2 * sin(5 * u) - 3 * cos(4 * u) > -6)
+    # `sin(5 u)` is 1 at a tenth of pi, so it is not below 1 everywhere, and no bound says so.
+    goal = (1 - sin(5 * u)).top
+    bounds = _bounds_of_harmonics(goal)
+    assert [fact.strict for fact in bounds] == [False] * 4
+    assert _by_bounds(goal, False, bounds) is not None
+    assert _by_bounds(goal, True, bounds) is None
+    # Nor do they add up to a bound that is too low.
+    assert _by_bounds((Fraction(1, 2) - sin(5 * u)).top, False, bounds) is None
+
+
+def test_the_bounds_of_a_goal_of_high_degree_come_before_any_search(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The quick search took 13 seconds to fail for a goal like the first one here, and it ran
+    twice before the bounds. They add up at once, so from degree 4 on they go first."""
+    u, v = angle("u"), angle("v")
+
+    def searched(*_: object, **__: object) -> None:
+        raise AssertionError("a search was started")
+
+    monkeypatch.setattr(prover, "_searched", searched)
+    assert show(-sin(2 * u + v) * sin(2 * u) * sin(-u) <= 1)
+    assert show(sin(5 * u) <= 1)
+    assert show(sin(2 * u - 3 * v) >= -1)
+    assert show(cos(3 * v - 2 * u) + sin(2 * u - 3 * v) <= 2)
+    # A goal of low degree is searched first, so that what was found before is found as before.
+    with pytest.raises(AssertionError, match="a search was started"):
+        show(sin(u) * cos(v) <= 1)
+
+
+def test_a_wave_of_a_number_stays_one_wave() -> None:
+    """A number is no share of a name. The second checker makes the wave of an end of an interval
+    as one atom of that angle, and an end is often a number, so the prover keeps it one too."""
+    u, x = angle("u"), unknown("x")
+
+    def atoms(formula: Unknown) -> set[str]:
+        return {_names[atom].text for monomial in formula.top for atom, _ in monomial}
+
+    assert atoms(sin(x - x + 2)) == {"sin(2)"}
+    assert atoms(sin(x - x - 2)) == {"sin(-2)"}
+    assert atoms(cos(u - 3)) == {"sin(u)", "cos(u)", "sin(-3)", "cos(-3)"}
+    # However large it is, it counts as one angle of a sum, so the rest is still taken apart.
+    assert atoms(sin(2 * u + 100)) == {"sin(u)", "cos(u)", "sin(100)", "cos(100)"}
+    assert show(
+        sin(2 * u + 100) == 2 * sin(u) * cos(u) * cos(x - x + 100) + cos(2 * u) * sin(x - x + 100)
+    )
