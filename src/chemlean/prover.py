@@ -3880,10 +3880,10 @@ def repeats(
     kept, true = _as_claims(keeps, "keeps"), _as_claims(each, "each")
     if not kept:
         raise ChemError("say what each step keeps, as in keeps=[x >= 0]")
-    wave_claims = [*kept, *true, *_now.given]
-    _refuse_wave_placement(after, wave_claims, "steps")
-    _refuse_wave_placement(first, wave_claims, "start")
-    if any(name.number in _wave_angles_of(wave_claims) for name in fresh):
+    wave_formulas = [claim.of for claim in (*kept, *true, *_now.given)]
+    _refuse_wave_placement(after, wave_formulas, "steps")
+    _refuse_wave_placement(first, wave_formulas, "start")
+    if any(name.number in _wave_angles_of(wave_formulas) for name in fresh):
         raise ChemError("a wave's angle cannot be another number at each step")
     for formula in (*first.values(), *(claim.of for claim in kept)):
         for name in fresh:
