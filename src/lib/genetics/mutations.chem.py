@@ -21,18 +21,27 @@ _PURINES, _PYRIMIDINES = set("AG"), set("CT")
 
 def changed(gene, place, base):
     """The gene with the base at `place` (counted from 1, as in c.20) changed to `base`."""
+    if not isinstance(gene, Sequence) or gene.kind != "DNA":
+        raise ChemError(f"a gene is changed as DNA, written dna(...), not {gene!r}")
     letters = str(gene)
     if isinstance(place, bool) or not isinstance(place, int) or not 1 <= place <= len(letters):
         raise ChemError(f"place {place!r} is not one of the bases 1 to {len(letters)} of the gene")
-    if base not in "ACGT" or len(base) != 1:
-        raise ChemError(f"a base of DNA is A, C, G, or T, not {base!r}")
+    _base(base)
     if letters[place - 1] == base:
         raise ChemError(f"base {place} is already {base}, so nothing changes")
     return dna(letters[: place - 1] + base + letters[place:])
 
 
+def _base(base):
+    """Refuse anything but one base of DNA."""
+    if not isinstance(base, str) or len(base) != 1 or base not in "ACGT":
+        raise ChemError(f"a base of DNA is A, C, G, or T, not {base!r}")
+
+
 def transition(before, after):
     """Whether a change keeps the kind of base: purine to purine, or pyrimidine to pyrimidine."""
+    _base(before)
+    _base(after)
     pair = {before, after}
     return pair <= _PURINES or pair <= _PYRIMIDINES
 

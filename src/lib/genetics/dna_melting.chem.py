@@ -63,14 +63,25 @@ def _stack(two):
     return _energy(_STACKS[str(dna(two).reverse_complement())])
 
 
+def _dna(strand):
+    """The strand, if it is DNA; RNA pairs with other energies, which are not these."""
+    if not isinstance(strand, Sequence) or strand.kind != "DNA":
+        raise ChemError(
+            f"these parameters were measured for DNA, so the strand is written dna(...), not "
+            f"{strand!r}"
+        )
+    return strand
+
+
 def pairs_with_itself(strand):
     """Whether a strand is its own partner, as GCATGC is."""
+    strand = _dna(strand)
     return strand == strand.reverse_complement()
 
 
 def enthalpy_and_entropy(strand):
     """The H and S of a strand winding with its partner, summed over its nearest neighbours."""
-    letters = str(strand)
+    letters = str(_dna(strand))
     if len(letters) < 2:
         raise ChemError("a double strand needs at least two pairs to stack")
     enthalpy, entropy = quantity("0 kcal/mol"), quantity("0 cal/K/mol")
