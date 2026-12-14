@@ -124,7 +124,7 @@ def test_counts_copies_on_either_reference_genome() -> None:
     ],
 )
 def test_refuses_a_variant_the_file_cannot_answer(
-    build: str, rows: dict[str, tuple[str, int, tuple[str, ...]]], rsid: str, why: str
+    build: str, rows: dict[str, tuple[str, int, tuple[str, ...] | None]], rsid: str, why: str
 ) -> None:
     genome = _genome(build, rows)
     assert not variants.carries.applies(genome, _listed(rsid))
