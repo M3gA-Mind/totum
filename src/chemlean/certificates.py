@@ -444,8 +444,9 @@ def _vanishing_part(
         rest = {tuple(sorted((x, n) for x, n in powers.items() if n)): number}
         even[degree] = _add(even.get(degree, {}), rest)
     quotient: dict[int, Polynomial] = {}
-    for degree in sorted(even, reverse=True):
-        if degree >= 2 and even[degree]:
+    # Dividing by 1 - c^2 pushes a remainder down by two degrees, so go down every degree.
+    for degree in range(max(even, default=0), 1, -1):
+        if even.get(degree):
             quotient[degree - 2] = even[degree]
             even[degree - 2] = _add(even.get(degree - 2, {}), even[degree])
             even[degree] = {}
@@ -786,8 +787,11 @@ def _change(
             rate = rates.get(atom, {})
         elif one.kind == "integral" and one.opaque:
             # A window has no value to differentiate, so none of its ends may move.
-            for end in (*one.at_from.values(), *one.at_to.values()):
-                _ask(not _change(atoms, end, rates, needed), "a window cannot move with its ends")
+            for end in (*one.at_from.values(), *one.at_to.values(), one.factor):
+                _ask(
+                    not _change(atoms, end, rates, needed),
+                    "a window cannot move with its ends or its factor",
+                )
             rate = {}
         elif one.kind == "integral":
             # Its value may still depend on names that move in this motion.

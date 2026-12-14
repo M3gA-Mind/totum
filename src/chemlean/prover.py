@@ -2783,7 +2783,11 @@ def _refuse_moving_window(name: _Name, rates: Mapping[int, Unknown]) -> None:
     inner = name.integral
     assert inner is not None
     ends = [one.top for one in (*inner.at_from.values(), *inner.at_to.values())]
+    if inner.factor is not None:
+        ends.append(inner.factor)
     for end in _all_names_in(*ends):
+        if end.number == inner.by:
+            continue
         rate = rates.get(end.number)
         if rate is not None and (rate.top or rate.below):
             raise ChemError(
@@ -2882,8 +2886,9 @@ def _vanishing_part(top: Polynomial, sine: int, cosine: int, kind: str) -> Polyn
         made = tuple(sorted((x, n) for x, n in powers.items() if n))
         even[degree] = add(even.get(degree, {}), {made: number})
     quotient: dict[int, Polynomial] = {}
-    for degree in sorted(even, reverse=True):
-        if degree >= 2 and even[degree]:
+    # Dividing by 1 - c^2 pushes a remainder down by two degrees, so go down every degree.
+    for degree in range(max(even, default=0), 1, -1):
+        if even.get(degree):
             quotient[degree - 2] = even[degree]
             even[degree - 2] = add(even.get(degree - 2, {}), even[degree])
             even[degree] = {}
