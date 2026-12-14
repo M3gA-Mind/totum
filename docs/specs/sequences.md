@@ -22,7 +22,7 @@ assert gene[3:6] == dna("GCC")
 | Write | Meaning |
 | --- | --- |
 | `dna("ATG")`, `rna("AUG")` | a strand, from its start (the 5' end) to its end, in the letters A, C, G, and T, or U for RNA |
-| `protein("MAL")` | a protein, from its first amino acid to its last, in the one-letter codes of the 20 that the genetic code gives; `*` may end it, for a stop |
+| `protein("MAL")` | a protein, from its first amino acid to its last, in the one-letter codes of the 20 that the genetic code gives; `*` may end it, for a stop, and a piece cut from its end may be the stop alone |
 | `s[0]`, `s[3:6]`, `s + t`, `len(s)` | one letter, a stretch, two joined, and the length, as with text; each part keeps its kind |
 | `s.complement()` | the bases that pair with these, each across from its partner |
 | `s.reverse_complement()` | the other strand of a double strand, read from its own start |
