@@ -744,16 +744,8 @@ class Placed:
                 continue
             if atom.kind in _FIXED_ATOMS:
                 value = run.read(entry)
-                _ask(len(value) == 1, f"a {_in_words(atom.kind)} may stand only for itself")
-                [(monomial, number)] = value.items()
                 _ask(
-                    number == 1 and len(monomial) == 1 and monomial[0][1] == 1,
-                    f"a {_in_words(atom.kind)} may stand only for itself",
-                )
-                here = monomial[0][0]
-                _ask(
-                    run.atoms[here].kind == atom.kind
-                    and _atom_key(run.atoms, here) == _atom_key(self.other.atoms, there),
+                    _same_atom(run, other, there, value),
                     f"a {_in_words(atom.kind)} may stand only for itself",
                 )
             elif atom.kind == "root":
@@ -766,6 +758,13 @@ class Placed:
                     one = _times(value, self.put(atom.of))
                     _ask(run.same(one, _number(1)), "it is one over something else")
             self.by.append(value)
+        for atom in _wave_angle_atoms(other.atoms):
+            value = self.by[atom]
+            if value is not None:
+                _ask(
+                    _same_atom(run, other, atom, value),
+                    "an angle of a wave may stand only for itself",
+                )
 
     def put(self, formula: Polynomial) -> Polynomial:
         """A formula from there, in terms of what is here."""
