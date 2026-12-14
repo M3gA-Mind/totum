@@ -508,9 +508,9 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     a = _settle_waves(atoms, a)
     while a:
         last = max(_atoms_in(a), default=None)
-        if last is None or atoms[last].kind in _OPAQUE:
+        if last is None or _is_opaque(atoms[last]):
             # All that are left are unknowns, as each other atom comes after one that it is made of.
-            others = [atom for atom in _atoms_in(a) if atoms[atom].kind not in _OPAQUE]
+            others = [atom for atom in _atoms_in(a) if not _is_opaque(atoms[atom])]
             if not others:
                 return False
             last = max(others)
@@ -538,6 +538,12 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
 
 
 _OPAQUE = frozenset(("unknown", "pi", "whole", "whole_turn", "sin", "cos", "open"))
+
+
+def _is_opaque(one: Atom) -> bool:
+    """Whether an atom is left as it is. An integral by parts is, as it has its value only once its
+    ends are shown to differ, and that is a fact of a step and not a rewrite."""
+    return one.kind in _OPAQUE or (one.kind == "integral" and one.against is not None)
 
 
 def _exact_angle_wave(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Fraction | None:
@@ -638,10 +644,10 @@ def _wave_partner(atoms: Sequence[Atom], atom: int) -> int | None:
 
 
 def _open_free(atoms: Sequence[Atom], one: Atom) -> set[int]:
-    """The atoms that an open integral depends on: all but those that it binds."""
+    """The atoms that an open integral, or one that closes it, depends on: all but those it binds."""
     assert one.by is not None
     bound = {one.by, *one.rates, *(atom for rate in one.rates.values() for atom in _atoms_in(rate))}
-    found = _atoms_in(one.of)
+    found = _atoms_in(one.of) | _atoms_in(one.antiderivative)
     for ends in (one.at_from, one.at_to):
         found |= {atom for end in ends.values() for atom in _atoms_in(end)}
     return {atom for atom in found - bound if atoms[atom].kind not in ("sin", "cos")}
@@ -675,10 +681,10 @@ def _change(
                 needed.add(partner)
         elif one.kind == "unknown":
             rate = rates.get(atom, {})
-        elif one.kind == "integral":
+        elif one.kind == "integral" and one.against is None:
             # Its value may still depend on names that move in this motion.
             rate = _change(atoms, one.value, rates, needed)
-        elif one.kind == "open":
+        elif one.kind in ("open", "integral"):
             # Nothing is known of how it changes, so it may only be in a motion that leaves it be.
             _ask(
                 all(not rates.get(free) for free in _open_free(atoms, one)),
