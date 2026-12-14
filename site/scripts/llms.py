@@ -1,24 +1,29 @@
-"""Writes `llms.txt` and `llms-full.txt`, which tell an agent how to write and check a program.
+"""Makes `llms.txt` and `llms-full.txt`, which tell an agent how to write and check a program.
 
-`llms.txt` is a short map of links, in the form of https://llmstxt.org. `llms-full.txt` holds the
-text of the core documents and an index of every library program with its laws and theorems, so
-that an agent can read all of it at once. The command prints the second one: `totum --llms`.
+`llms.txt` is a short map of links, in the form of https://llmstxt.org. It lists documents and not
+programs, so it changes rarely, and it is checked in. `llms-full.txt` holds the text of the core
+documents and an index of every library program with its laws and theorems, so that an agent can
+read all of it at once. It changes with every program, so it is never checked in: the site build
+and the build of the wheel make it fresh (`hatch_build.py`), and `totum --llms` prints it.
 
 Everything is made from the documents, the docstrings of the library, and the addresses in
-`site/package.json` and `pyproject.toml`, so a page that changes is repeated here. Run
-this after changing any of them: `uv run python site/scripts/llms.py`. A test checks that nothing
-is out of date. The site build copies both files to its root.
+`site/package.json` and `pyproject.toml`. The script uses only the standard library.
+
+    python3 site/scripts/llms.py          write llms.txt after a page it links to changed
+    python3 site/scripts/llms.py full     print llms-full.txt
+
+A test checks that the checked-in `llms.txt` is not out of date.
 """
 
 import ast
 import json
 import re
+import sys
 import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent.parent
 SHORT = ROOT / "llms.txt"
-FULL = ROOT / "src/totum/llms-full.txt"
 
 SITE = json.loads((ROOT / "site/package.json").read_text(encoding="utf-8"))["homepage"]
 REPOSITORY = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"][
@@ -276,5 +281,9 @@ def full() -> str:
 
 
 if __name__ == "__main__":
-    SHORT.write_text(short(), encoding="utf-8")
-    FULL.write_text(full(), encoding="utf-8")
+    if sys.argv[1:] == ["full"]:
+        sys.stdout.write(full())
+    elif sys.argv[1:] == []:
+        SHORT.write_text(short(), encoding="utf-8")
+    else:
+        sys.exit("usage: llms.py [full]")
