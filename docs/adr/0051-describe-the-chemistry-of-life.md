@@ -23,7 +23,7 @@ can be checked:
   ([Davidi & Milo 2017](https://weizmann.elsevierpure.com/ws/files/111308597/rm_COBIOT_LessonsonEnzymeKinetics_AM2017.pdf)).
 - **What a genome does to a body is mostly unknown.** 53.4% of the variants in ClinVar are of
   uncertain significance ([Li et al. 2026](https://minerva-access.unimelb.edu.au/server/api/core/bitstreams/200dc514-36da-46e6-ab36-ba201421d52e/content)),
-  and only about 2% of the variants that change an amino acid have been interpreted at all
+  and only about 2% of the variants that change an amino acid have been clinically interpreted
   ([Sinnott-Armstrong et al. 2024](https://doi.org/10.7554/elife.88231)).
   [Disease mechanism](../research/biology/disease-mechanism.md) has the rest.
 
