@@ -129,7 +129,7 @@ turn = 2 * pi_angle
 sine = abs_wave_integral(-cos(u), [(u, 1)], by=u, wave=sin(u), start=0, end=turn)
 cosine = abs_wave_integral(sin(u), [(u, 1)], by=u, wave=cos(u), start=0, end=turn)
 squared = abs_wave_integral(
-    -cos(u) ** 3 / 3, [(u, 1)], by=u, wave=sin(u), start=0, end=turn, factor=cos(u) ** 2
+    -(cos(u) ** 3) / 3, [(u, 1)], by=u, wave=sin(u), start=0, end=turn, factor=cos(u) ** 2
 )
 assert sine == 4
 assert cosine == 4
