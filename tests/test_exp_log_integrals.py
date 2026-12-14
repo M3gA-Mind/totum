@@ -187,6 +187,10 @@ def test_an_integral_of_e_has_only_the_rate_of_its_parameter() -> None:
             "the start and end of an integral have to be polynomials in unknowns",
         ),
         (
+            "integral(-exp(-x), [(x, 1)], by=x, start=0, end=exact_log(2))",
+            "the start and end of an integral have to be polynomials in unknowns",
+        ),
+        (
             "integral(-exp(-x) * (sin(x) + cos(x)) / 2, [(x, 1)], by=x, start=0, end=b)",
             "a wave integral antiderivative has to be a polynomial in unknowns and sin(t), cos(t)",
         ),
@@ -322,6 +326,18 @@ def test_e_over_a_fixed_rate_is_an_integral_that_divides() -> None:
                 F = -exp(-k * x) / k
                 area = integral(F, [(x, 1)], by=x, start=0, end=b)
                 return show(area == (1 - exp(-k * b)) / k)
+        """)
+
+
+def test_the_exact_log_of_a_number_in_an_antiderivative_is_a_log_as_any_other() -> None:
+    accepted("""
+        @theorem
+        def it():
+            with given(b >= 1):
+                with given(x >= 1, x <= b):
+                    F = log(x) / exact_log(2)
+                area = integral(F, [(x, 1)], by=x, start=1, end=b)
+                return show(area == log(b) / exact_log(2))
         """)
 
 

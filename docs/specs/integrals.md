@@ -271,8 +271,8 @@ negative on part of a turn. Nor does a window have a value or move with its ends
   as it makes `|wave| * R` jump at a zero. The checker refuses it.
 - **It does not mix waves with e to a power, logs, division, or roots.** `exp(-t) * sin(t)` has no path
   yet. Nor does `abs_wave_integral` or `by_parts` take any of them.
-- **An end is a polynomial in unknowns.** `end=exp(k)` and `end=log(2) / k` are refused, so a half-life
-  is not yet an end. No end is at infinity.
+- **An end is a polynomial in unknowns.** `end=exp(k)` and `end=exact_log(2) / k` are refused, so an
+  integral does not end at a half-life yet. No end is at infinity.
 - **It does not put an integral in for another name, or use it in another theorem.** A formula may compare
   an integral with other formulas, and the fundamental theorem gives its value wherever it is used.
 

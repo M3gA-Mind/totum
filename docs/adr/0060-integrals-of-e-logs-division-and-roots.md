@@ -148,8 +148,9 @@ of its parts.
 
 ## Left for later
 
-- An end that is not a polynomial, such as `log(2) / k` for a half-life. The exact log of a number would be an
-  atom at an end, and `_at` finds it as written.
+- An end that is not a polynomial, such as `exact_log(2) / k` for a half-life. The exact log of a number
+  ([ADR 56](0056-a-word-for-the-exact-log-of-a-number.md)) is an atom, and `_at` would find it at an end as
+  written. Inside `F` it is taken already, as a log is.
 - A power that is not a whole number, `x ** k` as `exp(k log(x))`. Its integral would be a `between` integral,
   with no further change to the checker. Whichever lands second should test it.
 - A root or a log at an end where it has a value and no rate, and improper integrals.
