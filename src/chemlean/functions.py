@@ -19,11 +19,15 @@ that they are easy to check by hand:
 from fractions import Fraction
 from functools import cache, lru_cache
 from math import isqrt
+from typing import TYPE_CHECKING, overload
 
 from chemlean import balls
 from chemlean.balls import Ball, precision
 from chemlean.errors import ChemError
 from chemlean.units import OwnArithmetic, Quantity, as_quantity
+
+if TYPE_CHECKING:
+    from chemlean.prover import Unknown
 
 _GUARD = 48
 _LOST = 2**20
@@ -132,13 +136,13 @@ def _wave(top: int, bottom: int, kept: int) -> tuple[int, int, int, int]:
     return cosine, sine, _LOST + 4 * abs(turns), bits
 
 
-def _sine_or_cosine(x: object, name: str) -> Quantity:
+def _sine_or_cosine(x: object, name: str) -> "Quantity | Unknown":
     if isinstance(x, OwnArithmetic) and as_quantity(x) is None:
         from chemlean.prover import wave
 
         exact = wave(x, name)
         if exact is not None:
-            return exact  # type: ignore[return-value]  # It stands in for one everywhere.
+            return exact
     angle = _plain(x, name)
     top, bottom = _ratio(angle)
     if not top and angle.ball is None:
@@ -163,13 +167,25 @@ def cosine_of_turn(top: int, bottom: int, bits: int) -> int:
     return (cosine + (1 << (_GUARD - 1))) >> _GUARD
 
 
-def cos(x: object) -> Quantity:
-    """The cosine of an angle in radians."""
+@overload
+def cos(x: "Unknown") -> "Unknown": ...
+@overload
+def cos(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def cos(x: object) -> "Quantity | Unknown": ...
+def cos(x: object) -> "Quantity | Unknown":
+    """The cosine of an angle in radians. For a symbolic angle, it is exact, and an `Unknown`."""
     return _sine_or_cosine(x, "cos")
 
 
-def sin(x: object) -> Quantity:
-    """The sine of an angle in radians."""
+@overload
+def sin(x: "Unknown") -> "Unknown": ...
+@overload
+def sin(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def sin(x: object) -> "Quantity | Unknown": ...
+def sin(x: object) -> "Quantity | Unknown":
+    """The sine of an angle in radians. For a symbolic angle, it is exact, and an `Unknown`."""
     return _sine_or_cosine(x, "sin")
 
 
