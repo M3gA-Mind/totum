@@ -88,6 +88,7 @@ Every option goes with any other, and before or after the paths.
 | `--sorries` | each missing step of a proof, and the claims that wait for it |
 | `--no-sorry` | an error for each missing step; the program is then not started |
 | `--proofs FILE` | writes each proof about every case to `FILE`, and checks them all again from that file |
+| `--llms` | prints the guide for an agent, and checks nothing; give it no path |
 
 The first three and `--sorries` only say more. `--frozen`, `--no-sorry`, and `--proofs` can make the command
 exit with 1. CI holds them in its tests: it checks `src/lib` with `--no-sorry --proofs`, and runs each
@@ -139,6 +140,13 @@ proofs.json: ok (1 theorems about every case, checked again)
 
 A theorem about every case whose proof cannot be written down is an error. Theorems that only work with
 numbers have no proof to write, and are not counted.
+
+`--llms` prints one text file that ships inside the package: how to write and check a program, the
+language reference, the command, the tour, a list of the decisions, and an index of the library with its
+laws. An agent that was given the package and no network can read it with `totum --llms`. The same text is
+[`llms-full.txt`](https://tinyhumansai.github.io/totum/llms-full.txt) on the site, next to a short
+[`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt) of links. Both are made from these pages by
+`site/scripts/llms.py`, and a test keeps them current. It exits with 0, and refuses no input.
 
 ## Python in a program
 
