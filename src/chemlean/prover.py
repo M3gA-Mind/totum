@@ -608,11 +608,11 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
     return list(found.values())
 
 
-def _wave_angles_of(claims: Iterable["Claim"]) -> set[int]:
-    """Every name that makes up the angle of a wave in these claims."""
+def _wave_angles_of(formulas: Iterable[Unknown]) -> set[int]:
+    """Every name that makes up the angle of a wave in these formulas."""
     found: set[int] = set()
-    for claim in claims:
-        for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
+    for formula in formulas:
+        for name in _all_names_in(formula.top, *(key.base for key in formula.below)):
             angle = name.wave_angle
             if name.trig is not None and angle is not None:
                 found |= {
@@ -622,14 +622,14 @@ def _wave_angles_of(claims: Iterable["Claim"]) -> set[int]:
     return found
 
 
-def _refuse_wave_placement(by: Mapping[int, Unknown], claims: Iterable["Claim"], word: str) -> None:
-    """Refuse to replace an angle whose wave these claims use.
+def _refuse_wave_placement(by: Mapping[int, Unknown], formulas: Iterable[Unknown], word: str) -> None:
+    """Refuse to replace an angle whose wave these formulas use.
 
     The checker reads a wave from the angle that it was written with, so a proof that changed the
     angle of a wave could not be written down and checked. Refusing it here keeps the prover and
     the checker about the same theorems.
     """
-    angles = _wave_angles_of(claims)
+    angles = _wave_angles_of(formulas)
     for number, value in by.items():
         name = _names[number]
         if number in angles and (value.below or value.top != {((number, 1),): Fraction(1)}):
