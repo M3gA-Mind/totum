@@ -608,6 +608,41 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
     return list(found.values())
 
 
+def _wave_angles_of(claims: Iterable[Claim]) -> set[int]:
+    """Every name that makes up the angle of a wave in these claims."""
+    found: set[int] = set()
+    for claim in claims:
+        for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
+            angle = name.wave_angle
+            if name.trig is not None and angle is not None:
+                found |= {
+                    one.number
+                    for one in _all_names_in(angle.top, *(key.base for key in angle.below))
+                }
+    return found
+
+
+def _refuse_wave_placement(
+    by: Mapping[int, Unknown], claims: Iterable[Claim], word: str
+) -> None:
+    """Refuse to replace an angle whose wave these claims use.
+
+    The checker reads a wave from the angle that it was written with, so a proof that changed the
+    angle of a wave could not be written down and checked. Refusing it here keeps the prover and
+    the checker about the same theorems.
+    """
+    angles = _wave_angles_of(claims)
+    for number, value in by.items():
+        name = _names[number]
+        if number in angles and (
+            value.below or value.top != {((number, 1),): Fraction(1)}
+        ):
+            raise ChemError(
+                f"`{word}` cannot put a formula in for {name.text}: it is the angle of a wave "
+                "that is used"
+            )
+
+
 def _text(a: Polynomial) -> str:
     parts = []
     for monomial, number in sorted(a.items()):
