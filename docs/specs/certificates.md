@@ -259,6 +259,11 @@ earlier statement whose steps and claims are polynomials in unknowns can be kept
 **Gronwall.** `gronwall` has no rule of its own. It writes a `lasts` with the rates `E' = K E` and `W' = c E`, so the
 checker works out their changes, and prints them: `E changes at the rate E * K`. [How it is built](growth.md).
 
+**Lifting an angle.** `lift_angle` has no rule of its own either. It writes a `lasts` in which the angle changes at
+`(x z' - z x') / (x^2 + z^2)`, and `never_falls` has both sides of `cos(a - theta) - 1` and `sin(a - theta)` as
+formulas of the point and the waves of the angle. The checker works out their change itself, as 0, and asks for the
+circle and the square of the root. See [the angle of a point](angle-lift.md).
+
 ## Using another prover
 
 Nothing in the file is special to Chemlean or to Python, so a program in another language can check it. The step

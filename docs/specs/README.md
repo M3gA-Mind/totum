@@ -27,6 +27,7 @@ step of a proof open. [`every-case.md`](every-case.md) says how to prove somethi
 [`mechanisms.md`](mechanisms.md) says how to describe a kind of reaction.
 [`growth.md`](growth.md) says how to bound how far two nearby motions drift apart.
 [`integrals.md`](integrals.md) says how a definite integral is taken from the fundamental theorem.
+[`angle-lift.md`](angle-lift.md) says how a point that goes round the origin has an angle that moves with it.
 [`exp-log.md`](exp-log.md) says how `exp` and `log` of an unknown are proved, and when a log is refused.
 [`finite-sets.md`](finite-sets.md) says how the least and the greatest of finitely many numbers are shown.
 [`intervals.md`](intervals.md) says how the mean value theorem and Taylor bounds are shown for a polynomial.
