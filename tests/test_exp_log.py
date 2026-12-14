@@ -370,9 +370,10 @@ def test_refuses_to_put_e_to_a_power_in_for_another_value() -> None:
     assert "not put in for another value yet" in why(data)
 
 
-def test_a_motion_with_e_to_a_power_is_not_followed_in_tubes_yet() -> None:
-    """`reaches` has tubes for roots and fractions only, so an exp atom in it is refused."""
-    problems = certificates.check(
-        by_hand("reaches", atoms=[*UNKNOWNS[:1], {"exp": X}], rates=[[0, ONE]], goal=[[">=", X]])
-    ).problems
-    assert problems
+@pytest.mark.parametrize("kind", ["exp", "log"])
+def test_a_tube_is_not_made_for_e_to_a_power_or_a_log_yet(kind: str) -> None:
+    """`reaches` has tubes for roots and fractions only, so an atom of these kinds is refused."""
+    tube = certificates.Tube({(0,): 1}, 0, 1)
+    what = certificates.Atom(kind, of={((0, 1),): certificates.Fraction(1)})
+    with pytest.raises(certificates.Refused, match="only for a root, or one over something"):
+        certificates._solves(what, tube, [tube], [1, 1, 1])
