@@ -50,6 +50,7 @@ builds only on those before it.
 | `{"name": "x"}`, `{"name": "w", "above": "0"}` | an unknown number, perhaps above a bound |
 | `{"root": P}` | the square root of the polynomial P |
 | `{"inverse": P}` | one over P |
+| `{"least": [P, ...]}` | the least of one or more polynomials in unknowns: one of them, and not above any |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
 
 A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2", [[0, 2], [1, 1]]]]` is
@@ -73,6 +74,8 @@ number.
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
+| `least`, atom, which | with `which` below the number of members, that the member is not below the least. With `which` equal to it, that the product of each member less the least is 0, so that the least is one of them |
+| `lower`, kind, P, atom, facts | P, which is the least and a rest without it. A fact for each member says that it plus the rest is `>` or `>=` 0, and then so is P |
 
 **A definite integral.** An integral atom is not an axiom. Its declaration carries the exhibited
 antiderivative, the parameter, and the rate of every name that changes. The integral is over the parameter
@@ -85,6 +88,12 @@ value is a formula in the state; it moves with any name in that formula that mov
 motion. There is no unverified path: every name in the antiderivative except the parameter is held fixed.
 See [definite integrals](integrals.md). An integral cannot be put in for another atom or used by another
 theorem yet.
+
+**The least of some numbers.** A `least` atom is a number like an unknown for every identity: `_vanishes` takes it for one
+that nobody has chosen. It has a value in each state, and it is one of its members and not above any of them. Its
+members are polynomials in unknowns, at least one. It has no rate, so a statement with one is refused unless its rule
+is `numbers` or `cases`, and it cannot be put in for another atom or used by another theorem. See
+[finite sets](finite-sets.md).
 
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
