@@ -466,3 +466,20 @@ def test_checker_refuses_malformed_or_indirect_whole_turn_endpoints(
     else:
         statement["atoms"][turn] = {"whole_turn": [["2", [[whole, 1]]]]}
     assert message in _why(data)
+
+
+def test_an_integral_whose_ends_cancel_still_writes_the_waves_that_the_checker_reads() -> None:
+    """At start == end the value is 0, but the checker still rebuilds the wave at each end."""
+    data = _written(
+        """
+u, a = angle("u"), angle("a")
+area = integral(-cos(u), [(u, 1)], by=u, start=a, end=a)
+
+@theorem
+def it():
+    return show(area == 0)
+"""
+    )
+    assert not certificates.check(data).problems
+    statement, _, _ = _parts(data)
+    assert [kind for atom in statement["atoms"] for kind in atom].count("cos") == 1

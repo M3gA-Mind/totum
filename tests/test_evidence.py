@@ -190,3 +190,15 @@ def test_claims_compared_with_published_tables_say_they_rest_on_measurements(
     assert result.problems == []
     evidence = {theorem.name: theorem.evidence for theorem in result.theorems}
     assert [name for name in names if not evidence[name].measured] == []
+
+
+def test_the_summary_counts_the_claims_that_rest_on_the_trig_circle(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "circle.chem.py"
+    program.write_text(
+        "from chemlean import *\n\n@theorem\ndef the_circle():\n    u = angle('u')\n"
+        "    return show(sin(u)**2 + cos(u)**2 == 1)\n"
+    )
+    assert main([str(program)]) == 0
+    assert f"{program}: ok (1 theorems; resting 1 on the trig circle)\n" == capsys.readouterr().out
