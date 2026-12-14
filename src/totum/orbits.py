@@ -366,16 +366,17 @@ def _follow(
     others = [one for one in wanted if one[0] != "=="]
     time, long, longest = Fraction(0), motion.within / 16, Fraction(0)
     missed = ""
+    apart, unsure, outgrown = False, "", ""
     while time < motion.within:
         if len(path.steps) == motion.steps:
-            raise _out_of_steps(motion, time, missed)
-        left = motion.within - time
-        long = min(_short(long), left)
+            raise _out_of_steps(motion, time, missed + outgrown)
+        rest = motion.within - time
+        long = min(_short(long), rest)
         step = _step(guess, tubes, long)
         # Towards a moment at which something has no value, the steps get shorter without an end.
         # How short is too short is told from the motion, and not from how long one looks. A step
         # that ends with the time is as short as what was left, which says nothing of the motion.
-        if step is None or (step.time < left and step.time * _MUCH_SHORTER < longest):
+        if step is None or (step.time < rest and step.time * _MUCH_SHORTER < longest):
             raise _lost(time, missed)
         step = replace(step, turned=back)
         scale = scale or [max(1, tube.size()) for tube in step.start]
@@ -386,7 +387,7 @@ def _follow(
                 path.steps.append(step)
                 return path, _bounds(guess, formulas, ready)
         else:
-            when, sooner = _crossing(guess, tubes, step, crossed)
+            when, sooner, near = _crossing(guess, tubes, step, crossed)
             if when:
                 there = [tube.when(when, guess.most) for tube in step.tubes()]
                 if all(_is_shown(kind, _value(of, there, guess.most)) for kind, of in others):
@@ -394,6 +395,10 @@ def _follow(
                     return replace(path, when=when), _bounds(guess, formulas, there)
                 before = _about(time + step.time)
                 missed = f" The equality came true before {before}, but the rest was not shown."
+            elif near and apart and not unsure:
+                unsure = _about(time)
+            # A motion may begin where the equality holds. It has to leave before it can come there.
+            apart = apart or not near
         long = step.time if sooner else step.time * 5 / 4
         step = replace(sooner, turned=back) if sooner else step
         path.steps.append(step)
@@ -402,14 +407,33 @@ def _follow(
         turned = _turn(guess, [tube.at(1) for tube in step.tubes()], scale)
         if turned is None:
             raise _lost(time, missed)
-        tubes, back = turned
-    raise ChemError(
-        f"the goal was not met by all of the motions at one moment within the time.{missed} "
-        "Look at `arrival(...)` for what can be shown, begin in a smaller box, or raise `within`"
-        if missed or crossed is None
-        else "the equality in the goal did not surely come true within the time; raise `within`, "
-        "begin in a smaller box, or check the goal"
-    )
+        tubes, back, out = turned
+        if out and not outgrown:
+            # If track is lost, that says so already. Else the steps get short, or the goal is
+            # missed, and neither says why.
+            outgrown = (
+                f" From {_about(time)} on, an error was too wide for the box of the errors, and "
+                "grew faster than the motions do. More digits keep it in for longer, and so does a "
+                "start in a smaller box."
+            )
+    if missed or crossed is None:
+        told = (
+            f"the goal was not met by all of the motions at one moment within the time.{missed} "
+            "Look at `arrival(...)` for what can be shown, begin in a smaller box, or raise "
+            "`within`"
+        )
+    elif unsure:
+        told = (
+            f"the equality in the goal may have come true after {unsure} of the time in `rates`, "
+            "but the tube of the motions was too wide to show when for all of them; ask for more "
+            "digits, begin in a smaller box, or raise `within`"
+        )
+    else:
+        told = (
+            "the equality in the goal did not surely come true within the time; raise `within`, "
+            "begin in a smaller box, or check the goal"
+        )
+    raise ChemError(told + outgrown)
 
 
 def _lost(time: Fraction, missed: str) -> ChemError:
@@ -774,12 +798,51 @@ _FINE = 1 << 80
 
 def _turn(
     guess: _Guess, old: Sequence[Tube], scale: Sequence[int]
-) -> tuple[list[Tube], list[list[int]]] | None:
+) -> tuple[list[Tube], list[list[int]], bool] | None:
     """New tubes that hold the old ones, with all errors in a box that lies along them.
 
     See `_turned` in `certificates.py` for why that is enough. `scale` has a usual size of each
     atom, so that metres and kilograms can be compared. It gives nothing if a root or something that
-    is divided by has come too close to zero.
+    is divided by has come too close to zero. With the tubes come the numbers for the checker, and
+    whether an error was too wide for the box.
+
+    **How wide the box is.** Let g be the gap of each atom that moves: what it is off from the part
+    of its tube that has no error. A gap has a number g[p] for each old error p, and its `off`. A
+    new error lies along a direction q. It is the sum of q g / s over the atoms, with their scales
+    s, divided by its width w. The checker gets this as whole numbers C = q `one`^3 // (`_FINE` s
+    w), in `back`. For the error to be from -1 to 1, it asks that
+
+        the sum over p of |the sum of C g[p]|, and the sum of |C| `off`, are at most `one`^2 in all.
+
+    Were nothing rounded, the left side would be S `one`^2 / (`_FINE` w), where S is the sum over p
+    of |the sum of q g[p] `one` / s|, and the sum of |q| `off` `one` / s. So w = S / `_FINE` would
+    do, which is how far the gaps go along q. Three things are rounded, each by less than 1:
+
+    - Each q g[p] `one` // s in `sums`, down. So for each p, the true sum is less than `size` more
+      than what was found.
+    - Each |q| `off` `one` // s in `sums`, down. For that, 1 is added to it.
+    - Each C, down. With numbers that are off by less than 1, the left side is off by less than
+      the sizes of all gaps and their `off`, which is `missing`.
+
+    So the left side is at most R `one`^2 / (`_FINE` w) + `missing`, where R is the sum of `sums`
+    and `size` for each p. This is at most `one`^2 for w = R `one`^2 / (`_FINE` (`one`^2 -
+    `missing`)), rounded up, and that is the width. The first two are not a unit together, as
+    `_FINE` is large. The third is a share of the width, `missing` / `one`^2, which is how wide the
+    errors are over `one`. With 12 digits `one` is 2^73 at least, so errors that add up to 1 make
+    the box wider by one part in 2^73. So the box is a unit or two wider than the gaps along it, and
+    how many steps there are does not matter.
+
+    A width has 20 bits at least, so that `times` has some digits. What is rounded in `times`, and
+    what the directions are off from a right angle, needs no room in the box. It is `missed`, which
+    is found as the checker finds it, and is the `off` of the new tube.
+
+    **Out of the box.** The numbers C are about `one`^2 over the gap. For a gap of more than
+    `one`^2 they would be less than 1, so whole numbers cannot say them. An atom whose gap is more
+    than `one`^2 / (2 `size`) is `outside`: its C are 0, no new error is in its tube, and its gap is
+    the `off` of that. Its error then grows as fast as a bound without a direction does. The others
+    keep their box, and their `missing` is at most half of `one`^2, so no width is more than twice
+    what the gaps are along it. With 12 digits, such a gap is an error of about 10^21, as of a
+    number that has grown from 1 to 10^32.
     """
     one, first = guess.one, 1 + guess.many
     moving = sorted(guess.moving)
@@ -789,9 +852,12 @@ def _turn(
         Tube({p: n for p, n in old[atom].terms.items() if any(p[first:])}, old[atom].off, one)
         for atom in moving
     ]
-    places = sorted({powers for gap in gaps for powers in gap.terms})
+    outside = [2 * size * (gap.size() + gap.off) > one * one for gap in gaps]
+    inner = [Tube({}, 0, one) if out else gap for gap, out in zip(gaps, outside, strict=True)]
+    missing = sum(gap.size() + gap.off for gap in inner)
+    places = sorted({powers for gap in inner for powers in gap.terms})
     columns = [
-        [gap.terms.get(p, 0) * _FINE // scale[a] for a, gap in zip(moving, gaps, strict=True)]
+        [gap.terms.get(p, 0) * _FINE // scale[a] for a, gap in zip(moving, inner, strict=True)]
         for p in places
     ]
     along = _directions(columns, size)
@@ -802,24 +868,30 @@ def _turn(
             abs(
                 sum(
                     q * gap.terms.get(p, 0) * one // scale[a]
-                    for q, a, gap in zip(row, moving, gaps, strict=True)
+                    for q, a, gap in zip(row, moving, inner, strict=True)
                 )
             )
             for p in places
         ]
         sums += [
             abs(q) * gap.off * one // scale[a] + 1
-            for q, a, gap in zip(row, moving, gaps, strict=True)
+            for q, a, gap in zip(row, moving, inner, strict=True)
         ]
-        # A little more for what is rounded here, and enough to have some digits.
-        wide.append(max(sum(sums) // _FINE * 1001 // 1000 + 2, 1 << 20))
+        most = (sum(sums) + len(places) * size) * one * one
+        wide.append(max(-(-most // (_FINE * (one * one - missing))), 1 << 20))
     back = [
-        [q * one * one * one // (_FINE * scale[a] * w) for q, a in zip(row, moving, strict=True)]
+        [
+            0 if out else q * one**3 // (_FINE * scale[a] * w)
+            for q, a, out in zip(row, moving, outside, strict=True)
+        ]
         for row, w in zip(along, wide, strict=True)
     ]
     times = [
-        [row[at] * w * scale[a] // (_FINE * one) for row, w in zip(along, wide, strict=True)]
-        for at, a in enumerate(moving)
+        [
+            0 if out else row[at] * w * scale[a] // (_FINE * one)
+            for row, w in zip(along, wide, strict=True)
+        ]
+        for at, (a, out) in enumerate(zip(moving, outside, strict=True))
     ]
     tubes: dict[int, Tube] = {}
     for atom, (kind, _) in enumerate(guess.kinds):
@@ -845,7 +917,7 @@ def _turn(
             if found is None:
                 return None
             tubes[atom] = found
-    return _in_order(tubes, len(guess.kinds), guess), back
+    return _in_order(tubes, len(guess.kinds), guess), back, any(outside)
 
 
 def _directions(columns: Sequence[Sequence[int]], size: int) -> list[list[int]]:
@@ -877,18 +949,18 @@ def _of_length_one(column: Sequence[int]) -> list[int]:
 
 def _crossing(
     guess: _Guess, tubes: Sequence[Tube], step: Stride, of: Polynomial
-) -> tuple[Tube | None, Stride | None]:
+) -> tuple[Tube | None, Stride | None, bool]:
     """When a formula passes through zero in a step, from 0 to 1, for each place in the box.
 
     If only some of the motions have passed by its end, this gives a shorter step to go on with, so
-    that all of them pass in the next.
+    that all of them pass in the next. The last says whether it may be zero in this step at all.
     """
     one, most = guess.one, guess.most
     value = _value(of, step.tubes(), most)
     nothing = Tube({}, 0, one)
     side = 1 if value.at(0).least() > 0 else -1
     if nothing.plus(value.at(0), side).least() <= 0:
-        return None, None  # It begins there, so wait until it has left.
+        return None, None, True  # It begins there, so wait until it has left.
     cells = 64
     passed = next(
         (
@@ -899,15 +971,15 @@ def _crossing(
         None,
     )
     if passed is None:
-        return None, None
+        return None, None, False
     when = _moment(guess, value, side)
     if when:
-        return when, None
+        return when, None, True
     # Stop well before the first one passes, so that the next step has room on both sides.
     stop = (passed - 1) * 3 // 4
     if not stop:
-        return None, None
-    return None, _step_of(guess, tubes, step.time * Fraction(stop, cells))
+        return None, None, True
+    return None, _step_of(guess, tubes, step.time * Fraction(stop, cells)), True
 
 
 def _moment(guess: _Guess, value: Tube, side: int) -> Tube | None:

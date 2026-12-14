@@ -31,12 +31,20 @@ export default function Agents({ path }: { path: string }) {
         <CopyButton text={PROMPT} label="Copy prompt" />
         <h2 id="what-it-reads">What it reads</h2>
         <p>
-          The reference, the map of the library, and every example are in one
-          plain-text file,{" "}
           <a className="link" href={to("/llms.txt")}>
             llms.txt
-          </a>
-          .
+          </a>{" "}
+          is a short list of links to the reference, the map of the library, and
+          the examples.{" "}
+          <a className="link" href={to("/llms-full.txt")}>
+            llms-full.txt
+          </a>{" "}
+          holds the text of the core pages and an index of the library in one
+          file. With the package installed,{" "}
+          <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.88em]">
+            totum --llms
+          </code>{" "}
+          prints it.
         </p>
         <h2 id="what-it-gets-back">What it gets back</h2>
         <p>
