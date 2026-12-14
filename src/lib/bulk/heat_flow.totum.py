@@ -371,7 +371,12 @@ def convection_onset(churning, gap, width, drop, expansion, viscosity, rate):
     "Exactly" is for plates that hold the fluid still at both faces (rigid, no slip): that gives
     the published number 1708 (Koschmieder, quoted by Wikipedia, "Rayleigh-Benard convection").
     A free surface, as on an open pan, holds the fluid less, and the number is lower there, so
-    this is not for it; the program has no value for it.
+    this is not for it; `convection` works that number out (27 pi^4 / 4, about 657.5).
+
+    The number is quoted here, not worked out. `convection` bounds it from above with a Ritz
+    calculation in exact fractions: the least Rayleigh number is at most 1707.7627, so every layer
+    above 1708 does churn. The other side is the published 1707.762, which is below 1708 by 0.014%:
+    a layer between the two churns, and this law says it does not.
     """
     return churning == (rayleigh(gap, drop, expansion, viscosity, rate) > _CRITICAL)
 

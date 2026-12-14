@@ -1,0 +1,561 @@
+"""Heat that a moving fluid carries: a layer that churns, a body cooled by a flow, and boiling.
+
+A layer of fluid warmed from below stays still until buoyancy beats viscosity and the spreading of
+heat, which is the Rayleigh number passing a critical value. For two free surfaces that value is
+worked out here, exactly: 27 pi^4 / 4. For two rigid plates it is bounded from above by a Ritz
+calculation in exact fractions, and its lower side is still the published number. A body in a flow
+loses heat at a rate set by a heat-transfer coefficient, which a Nusselt correlation gives
+(Newton's law of cooling, with the coefficient found and not given). Boiling takes the latent heat
+of `phases`, passes through the regimes of Nukiyama's curve, and has a largest heat flux, which
+Zuber's hydrodynamic argument gives.
+
+What this program does not do: the correlations for the Nusselt number (Pohlhausen) and the
+critical heat flux (Zuber) are not derived here, and neither is compared with a measured value,
+because no measured number could be checked at its source when this was written. Both are called
+approximate, and the program says so.
+"""
+
+from totum.units import middle
+
+_constants = use("constants")
+_heat = use("heat_flow")
+_phases = use("phases")
+_simulation = use("simulation")
+_surfaces = use("surfaces")
+
+# ---------------------------------------------------------------------------------------------
+# When a warmed layer churns
+# ---------------------------------------------------------------------------------------------
+
+
+def free_surface_rayleigh(wavenumber_squared):
+    """The Rayleigh number at which a layer between two free surfaces just churns, in waves with
+    this squared wavenumber (in units of the depth): (pi^2 + k^2)^3 / k^2 (Rayleigh, 1916).
+
+    A wave of this squared wavenumber grows when the layer's Rayleigh number is above this number.
+    The layer first churns at the wave where this is least.
+    """
+    if not wavenumber_squared > 0:
+        raise ChemError(f"the squared wavenumber must be above zero: it is {wavenumber_squared}")
+    return (pi**2 + wavenumber_squared) ** 3 / wavenumber_squared
+
+
+# The wave in which a layer between free surfaces first churns: k^2 = pi^2 / 2, where the
+# derivative of the number above is zero (shown below for every case).
+free_surface_wave_squared = pi**2 / 2
+
+# The least Rayleigh number at which such a layer churns, 27 pi^4 / 4, about 657.5.
+free_surface_critical_rayleigh = 27 * pi**4 / 4
+
+
+def _polynomial_times(one, other):
+    """The product of two polynomials, each a list of coefficients from the constant term up."""
+    out = [exact(0)] * (len(one) + len(other) - 1)
+    for i, a in enumerate(one):
+        for j, b in enumerate(other):
+            out[i + j] += a * b
+    return out
+
+
+def _polynomial_plus(one, other):
+    """The sum of two polynomials, as coefficient lists."""
+    size = max(len(one), len(other))
+    one, other = one + [exact(0)] * (size - len(one)), other + [exact(0)] * (size - len(other))
+    return [a + b for a, b in zip(one, other, strict=True)]
+
+
+def _scaled(polynomial, factor):
+    """A polynomial times a number."""
+    return [factor * a for a in polynomial]
+
+
+def _derivative(polynomial):
+    """The derivative of a polynomial, as a coefficient list."""
+    return [i * a for i, a in enumerate(polynomial)][1:] or [exact(0)]
+
+
+def _integral_to_one(polynomial):
+    """The integral from 0 to 1 of a polynomial: the sum of a / (n + 1)."""
+    return sum((a / (i + 1) for i, a in enumerate(polynomial)), exact(0))
+
+
+def _power_of_offset(count):
+    """(z - 1/2) to the power `count`, as a coefficient list in z."""
+    out = [exact(1)]
+    for _ in range(count):
+        out = _polynomial_times(out, [exact("-1/2"), exact(1)])
+    return out
+
+
+# z (1 - z), and its square: the shapes that are zero at both plates, and for the second
+# also flat there, as a fluid held still by a rigid plate is.
+_PINNED = [exact(0), exact(1), exact(-1)]
+_FLAT = _polynomial_times(_PINNED, _PINNED)
+
+
+def _combination(prefix, coefficients):
+    """The sum of coefficient * prefix * (z - 1/2)^(2 i), a shape between the plates."""
+    total = [exact(0)]
+    for i, c in enumerate(coefficients):
+        total = _polynomial_plus(
+            total, _scaled(_polynomial_times(prefix, _power_of_offset(2 * i)), c)
+        )
+    return total
+
+
+# The shapes of the up-and-down speed W and the temperature change T that were tried, as
+# coefficients of 1, (z - 1/2)^2, (z - 1/2)^4 times the shape that holds them at the plates.
+# They came from a search that was kept out of this program: any numbers would be valid here, and
+# these happen to be close to the best ones.
+_SPEED = [exact(1), exact("0.07"), exact("0.18")]
+_TEMPERATURE = [exact(1), exact("-1.83"), exact("2.23")]
+
+
+def rigid_rayleigh_bound(wavenumber_squared, speed=_SPEED, temperature=_TEMPERATURE):
+    """A number that the least Rayleigh number of a layer between rigid plates cannot exceed.
+
+    For a wave of squared wavenumber k^2 (in units of the depth), and any up-and-down speed W
+    that is zero at both plates with zero slope, and any temperature change T that is zero at
+    both, the Rayleigh number of the layer's wave is at most
+    k^-2 times ||W'' - k^2 W||^2 ||T'||^2 + k^2 ||T||^2 over <W, T>^2.
+    The sums are over the depth (Chandrasekhar, Hydrodynamic and Hydromagnetic Stability, chapter
+    2: the Rayleigh number of the wave is the least of this over every W and T). The numbers are
+    worked out in exact fractions, so the answer is exact for the shapes tried. That the least
+    over every shape is the Rayleigh number is the principle that this bound rests on, and it is
+    not proved here. The layer first churns at its least value over waves, so a bound for one
+    wave is a bound for that least value.
+    """
+    if not wavenumber_squared > 0:
+        raise ChemError(f"the squared wavenumber must be above zero: it is {wavenumber_squared}")
+    w = _combination(_FLAT, speed)
+    t = _combination(_PINNED, temperature)
+    # W'' - k^2 W, squared and added up; T' squared plus k^2 T squared; and W times T.
+    lw = _polynomial_plus(_derivative(_derivative(w)), _scaled(w, -wavenumber_squared))
+    bending = _integral_to_one(_polynomial_times(lw, lw))
+    dt = _derivative(t)
+    energy = _integral_to_one(_polynomial_times(dt, dt)) + wavenumber_squared * _integral_to_one(
+        _polynomial_times(t, t)
+    )
+    together = _integral_to_one(_polynomial_times(w, t))
+    return bending * energy / (wavenumber_squared * together**2)
+
+
+# A squared wavenumber near where a layer between rigid plates first churns: (3.117)^2.
+_RIGID_WAVE_SQUARED = exact("9.715689")
+
+# The published number (Koschmieder; Wikipedia, "Rayleigh-Benard convection"): 1707.762.
+rigid_published_rayleigh = exact("1707.762")
+
+
+@theorem
+def free_surfaces_first_churn_at_27_pi_4_over_4():
+    """For every positive pi^2 (a) and k^2 (u), (a + u)^3 / u is at least 27 a^2 / 4, and equal
+    only at u = a / 2.
+
+    That is the whole of Rayleigh's number: 4 (a + u)^3 - 27 a^2 u = (2 u - a)^2 (u + 4 a), which
+    is not below zero, and zero only at u = a / 2. Put a = pi^2.
+    """
+    a, u = unknown("a", "", above=0), unknown("u", "", above=0)
+    square = (2 * u - a) ** 2
+    at_least = show(4 * (a + u) ** 3 >= 27 * a**2 * u, using=[square * u >= 0, square * a >= 0])
+    with given(2 * u != a):
+        only_there = show(4 * (a + u) ** 3 > 27 * a**2 * u)
+    # The bound is met at the wave k^2 = pi^2 / 2, and the value there is 27 pi^4 / 4.
+    return (
+        at_least
+        and only_there
+        and agrees(free_surface_rayleigh(free_surface_wave_squared), free_surface_critical_rayleigh)
+        and abs(free_surface_critical_rayleigh - exact("657.5114")) < exact("0.001")
+        # Waves a little longer or shorter need more.
+        and free_surface_rayleigh(free_surface_wave_squared * exact("0.9"))
+        > free_surface_critical_rayleigh
+        and free_surface_rayleigh(free_surface_wave_squared * exact("1.1"))
+        > free_surface_critical_rayleigh
+    )
+
+
+@theorem
+def rigid_plates_need_no_more_than_1707_7627_which_is_the_published_number():
+    """Exact fractions, for a wave of 3.117 depths: at most 1707.7627, so at most 1708 for sure.
+
+    The published number is 1707.762, which is 0.0007 below. So every layer between rigid plates
+    with a Rayleigh number above 1708 churns, and so does one above 1707.7627: the number that
+    `heat_flow` uses, 1708, is the published one rounded up to a whole number, and is above the
+    true one by 0.014%. A layer of Rayleigh number between 1707.762 and 1708 churns, though
+    `heat_flow.convection_onset` says it does not. This program can bound the number from above and
+    cannot bound it from below, so the lower side is the published value, still.
+    """
+    bound = rigid_rayleigh_bound(_RIGID_WAVE_SQUARED)
+    flat_shapes = rigid_rayleigh_bound(_RIGID_WAVE_SQUARED, [exact(1), 0, 0], [exact(1), 0, 0])
+    return (
+        bound < exact("1707.7627")
+        and bound < 1708
+        and bound - rigid_published_rayleigh < exact("0.001")
+        # A bound is never below the true value, so below the published one it would be a lie.
+        and bound > rigid_published_rayleigh
+        # Shapes that are worse give a larger bound: this is a bound and not a fit.
+        and flat_shapes > exact("1749")
+        # A different wave gives a bound too, and a larger one near here.
+        and rigid_rayleigh_bound(exact("16")) > bound
+        and rigid_rayleigh_bound(exact("4")) > bound
+        # Two rigid plates hold the fluid more than two free surfaces do.
+        and bound > free_surface_critical_rayleigh
+    )
+
+
+# ---------------------------------------------------------------------------------------------
+# A body in a flow
+# ---------------------------------------------------------------------------------------------
+
+
+def _range_of_plate(nusselt, reynolds, prandtl):
+    """The flow stays smooth along the plate: a Reynolds number below 500,000 (from the length),
+    and motion spreads in the fluid at least 0.6 times as fast as heat does: a Prandtl number of
+    at least 0.6.
+    """
+    return 0 < reynolds < 500000 and prandtl >= exact("0.6")
+
+
+@law(when=_range_of_plate)
+def laminar_plate(nusselt, reynolds, prandtl):
+    """The average Nusselt number of a smooth flat plate, held at one temperature, is
+    0.664 Re^(1/2) Pr^(1/3) (Pohlhausen, 1921; see Incropera, Fundamentals of Heat and Mass
+    Transfer, chapter 7).
+
+    The Nusselt number is the heat-transfer coefficient times the length over the conductivity.
+    Approximate: this is the result of a boundary-layer calculation, not worked out here, and it
+    was not compared with a measured value in this program. It needs a smooth, laminar boundary
+    layer, which ends near a Reynolds number of 500,000 for a plate with a sharp front.
+    """
+    predicted = exact("0.664") * sqrt(reynolds) * exp(log(prandtl) / 3)
+    return agrees(nusselt, predicted)
+
+
+def reynolds_number(density, speed, length, viscosity):
+    """The speed times the length, over the kinematic viscosity: the fluid's density times speed
+    times length over its (dynamic) viscosity."""
+    return density * speed * length / viscosity
+
+
+def prandtl_number(heat_capacity, viscosity, conductivity):
+    """How fast motion spreads in a fluid, against how fast heat does: c mu / k."""
+    return heat_capacity * viscosity / conductivity
+
+
+def plate_nusselt(reynolds, prandtl):
+    """The Nusselt number that `laminar_plate` says, for a flow in its range."""
+    if not laminar_plate.applies(exact("0.664") * sqrt(reynolds), reynolds, prandtl):
+        raise ChemError(
+            f"a laminar plate needs a Reynolds number below 500,000 and a Prandtl number of "
+            f"at least 0.6: they are {reynolds} and {prandtl}"
+        )
+    return exact("0.664") * sqrt(reynolds) * exp(log(prandtl) / 3)
+
+
+def transfer_coefficient(nusselt, conductivity, length):
+    """The heat-transfer coefficient, in watts per square metre per kelvin: Nu k / L."""
+    if not (conductivity > 0 * conductivity and length > 0 * length):
+        raise ChemError("the conductivity and the length must be above zero")
+    return nusselt * conductivity / length
+
+
+def cooling_time_constant(heat_capacity, coefficient, area):
+    """The time that a body of this heat capacity takes to lose a share 1 - 1/e of its excess
+    temperature, if it loses heat only as `coefficient` times `area` times the excess: C / (h A).
+    """
+    if not (heat_capacity > 0 * heat_capacity and coefficient > 0 * coefficient):
+        raise ChemError("the heat capacity and the coefficient must be above zero")
+    return heat_capacity / (coefficient * area)
+
+
+# Liquid water at 20 C, from Wikipedia, "Water (data page)", the 20 C row, as in `heat_flow`:
+# volume 1.0018 dm^3/kg, heat capacity 4.183 kJ/(kg K), conductivity 598.4 mW/(m K), viscosity
+# 1001 uPa s. One unit in the last digit each.
+_WATER = "Wikipedia, Water (data page), 20 C row"
+_water_density = 1 / measured("1.0018(1)e-3 m^3/kg", _WATER)
+_water_capacity = measured("4183(1) J kg^-1 K^-1", _WATER)
+_water_conductivity = measured("0.5984(1) W m^-1 K^-1", _WATER)
+_water_viscosity = measured("1001(1)e-6 Pa s", _WATER)
+
+
+def _a_slab_in_a_flow(amplitude, half, conductivity, heat_per_volume, coefficient, time):
+    """Cut half of a slab into 6 cells, from its middle to a face that loses heat to a flow.
+
+    The middle is shut off. A cell passes heat to its neighbours, in proportion to the
+    conductivity. The face loses `coefficient` times how much warmer it is than the flow, which
+    is at 0. The mean over the cells is read after the time.
+    """
+    cells = 6
+    width = half / cells
+    pass_on = conductivity / (heat_per_volume * width**2)
+    lose = coefficient / (heat_per_volume * width)
+
+    def rule(state):
+        """How fast each cell cools: by what its neighbours have more than it, and
+        at the face by the flow."""
+        ghosts = (state[0], *state, state[-1])
+        slopes = [pass_on * (ghosts[i] - 2 * ghosts[i + 1] + ghosts[i + 2]) for i in range(cells)]
+        # The face cell has no neighbour outside: the flow takes heat there instead.
+        slopes[-1] = pass_on * (state[-2] - state[-1]) - lose * state[-1]
+        return tuple(slopes)
+
+    count = 2 + int(middle(2 * time * pass_on).value)
+    final = _simulation.follow(rule, [amplitude] * cells, time / count, count)[-1]
+    return sum(final[1:], final[0]) / cells
+
+
+def _thin_enough(amplitude, half, conductivity, heat_per_volume, coefficient, time):
+    """The Biot number, h times the half thickness over k, is at most 1/10: the inside of the
+    body is nearly as warm as its face, and the time is from nothing up to 2 time constants. The
+    half thickness, the conductivity, the heat per volume, and the coefficient are above zero.
+    """
+    if not (
+        half > 0 * half
+        and conductivity > 0 * conductivity
+        and heat_per_volume > 0 * heat_per_volume
+        and coefficient > 0 * coefficient
+        and time >= 0 * time
+    ):
+        return False
+    return (
+        10 * coefficient * half <= conductivity and time * coefficient <= 2 * heat_per_volume * half
+    )
+
+
+@reduction(
+    of=_a_slab_in_a_flow,
+    when=_thin_enough,
+    tried=[
+        (
+            quantity("10 K"),
+            quantity("5 mm"),
+            quantity("237 W m^-1 K^-1"),
+            quantity("2.4e6 J m^-3 K^-1"),
+            quantity("400 W m^-2 K^-1"),
+            quantity("30 s"),
+        ),
+        (
+            quantity("10 K"),
+            quantity("5 mm"),
+            quantity("20 W m^-1 K^-1"),
+            quantity("2.4e6 J m^-3 K^-1"),
+            quantity("400 W m^-2 K^-1"),
+            quantity("30 s"),
+        ),
+        (
+            quantity("10 K"),
+            quantity("5 mm"),
+            quantity("20 W m^-1 K^-1"),
+            quantity("2.4e6 J m^-3 K^-1"),
+            quantity("400 W m^-2 K^-1"),
+            quantity("60 s"),
+        ),
+    ],
+    within=exact("0.05"),
+)
+def lumped_cooling(amplitude, half, conductivity, heat_per_volume, coefficient, time):
+    """A body in a flow, if it is thin or conducts well, fades at the pace h / (rho c L), as
+    one lump: Newton's law of cooling, e^(-t / tau), with tau = rho c L / h.
+
+    Approximate: the middle stays a little warmer than the face, which slows the true cooling.
+    The slowest wave of the slab fades at a rate that is lower than this one by about a third of
+    the Biot number, so the exponent is off by a thirtieth at the edge of the range, and the
+    mean excess is off by that share of the exponent (the gap was 7.2% at three time constants,
+    so the range stops at two).
+    """
+    return amplitude * exp(-coefficient * time / (heat_per_volume * half))
+
+
+@theorem
+def a_plate_in_a_water_flow_cools_with_a_coefficient_that_the_flow_sets():
+    """Water at 20 C at 0.5 m/s along a copper plate 10 cm long: Re ~ 5e4, Pr ~ 7, Nu ~ 280,
+    h ~ 1700 W/(m^2 K). The plate is 2 mm thick and cools with a time constant of about 2 s.
+
+    All numbers of the water are those of the table above.
+    """
+    length = quantity("0.1 m")
+    re = reynolds_number(_water_density, quantity("0.5 m/s"), length, _water_viscosity)
+    pr = prandtl_number(_water_capacity, _water_viscosity, _water_conductivity)
+    nu = plate_nusselt(re, pr)
+    h = transfer_coefficient(nu, _water_conductivity, length)
+    # Two faces of a copper plate, 2 mm thick, per square metre: 8960 kg/m^3 times 385 J/(kg K).
+    capacity = quantity("0.002 m^3") * quantity("8960 kg/m^3") * quantity("385 J kg^-1 K^-1")
+    tau = cooling_time_constant(capacity, h, 2 * quantity("1 m^2"))
+    return (
+        laminar_plate(nu, re, pr)
+        and abs(re - exact("49800")) < exact("500")
+        and abs(pr - exact("7.0")) < exact("0.1")
+        and abs(h - quantity("1700 W m^-2 K^-1")) < quantity("30 W m^-2 K^-1")
+        and quantity("1.9 s") < tau < quantity("2.2 s")
+        # Four times the speed doubles the Reynolds number's root, so the coefficient.
+        and agrees(plate_nusselt(4 * re, pr), 2 * nu)
+        # A flow that is too fast, or a fluid that is too conducting, is outside the law.
+        and not laminar_plate.applies(nu, exact("600000"), pr)
+        and not laminar_plate.applies(nu, re, exact("0.01"))
+    )
+
+
+@theorem
+def a_flat_plate_has_a_biot_number_below_a_tenth_if_it_is_thin_or_copper():
+    """Copper (k = 401 W/(m K)) in this flow: a plate of 2 mm has Bi = h L / k of about 0.004,
+    so one lump is the right picture, and Newton's cooling, with the coefficient above, fades the
+    excess as `heat_flow.newton_cooling` says. A plate of glass is not."""
+    h = quantity("1700 W m^-2 K^-1")
+    half = quantity("1 mm")
+    copper, glass = quantity("401 W m^-1 K^-1"), quantity("1 W m^-1 K^-1")
+    c = quantity("3.45e6 J m^-3 K^-1")
+    near = (quantity("5 K"), half, copper, c, h, quantity("1 s"))
+    far = (quantity("5 K"), half, glass, c, h, quantity("1 s"))
+    # The time constant of one lump, rho c L / h, and the excess after a second.
+    tau = c * half / h
+    surroundings = quantity("300 K")
+    now = surroundings + lumped_cooling(*near)
+    return (
+        lumped_cooling.applies(*near)
+        and not lumped_cooling.applies(*far)
+        and _heat.newton_cooling(now, quantity("305 K"), surroundings, tau, quantity("1 s"))
+    )
+
+
+# ---------------------------------------------------------------------------------------------
+# Boiling
+# ---------------------------------------------------------------------------------------------
+
+# Saturated water at 0.1 MPa (372.76 K), from the NIST Chemistry WebBook, fluid properties
+# (IAPWS-95 formulation), row at 0.10000 MPa. One unit in the last digit. 1 atm is 1.3% more
+# pressure, which raises the vapour density by 1.3% and the critical flux by under 1%.
+_NIST = "NIST Chemistry WebBook, saturated water, 0.10000 MPa row"
+liquid_density_at_boiling = measured("958.63(1) kg/m^3", _NIST)
+vapour_density_at_boiling = measured("0.59034(1) kg/m^3", _NIST)
+tension_at_boiling = measured("0.058988(1) N/m", _NIST)
+# The heat of boiling in the NIST table is 2257.4 kJ/kg. `phases` gives it from OpenStax,
+# 40.656 kJ/mol, over the molar mass: a second value to compare, and the one used.
+
+
+def latent_heat_per_mass(substance):
+    """The heat that boiling takes for each kilogram: the heat per mole of `phases`, over the
+    mass of a mole."""
+    return _phases.points(substance).boiling_heat / (mass(substance) * quantity("1 g/mol"))
+
+
+def heat_to_boil(substance, boiled):
+    """The heat that boils this mass of a substance, which stays at its boiling point."""
+    return boiled * latent_heat_per_mass(substance)
+
+
+def boiling_regime(excess):
+    """The regime of Nukiyama's curve for water at 1 atm, from how far a hot surface is above 100 C.
+
+    Below about 5 K the water only churns by buoyancy (natural convection). Up to about 30 K bubbles
+    form and rise, which carries heat better than anything else (nucleate boiling), up to the
+    critical heat flux. Above it, patches of vapour film come and go (transition boiling), until a
+    steady film of vapour covers the surface above about 120 K (film boiling), which insulates it.
+    These bounds are approximate, read from Incropera, Fundamentals of Heat and Mass Transfer,
+    chapter 10, for water at 1 atm. They are quoted, and not worked out, and they move with the
+    surface and the pressure.
+    """
+    if excess <= 0 * excess:
+        raise ChemError(f"the surface is not above the boiling point: it is {excess} above it")
+    for name, upper in (
+        ("natural convection", quantity("5 K")),
+        ("nucleate boiling", quantity("30 K")),
+        ("transition boiling", quantity("120 K")),
+    ):
+        if excess < upper:
+            return name
+    return "film boiling"
+
+
+def _large_surface(flux, latent, vapour, liquid, tension, size):
+    """The surface is at least ten times as wide as the capillary length, so the vapour leaves by
+    waves and not by one bubble. The heat of boiling, the densities, and the tension are above
+    zero, and the liquid is denser than its vapour.
+
+    That the pool is at its boiling point, and not colder, is not checked: the numbers are those of
+    the saturated liquid and its vapour, and the law says nothing for a pool that is subcooled.
+    """
+    if not (
+        latent > 0 * latent
+        and vapour > 0 * vapour
+        and tension > 0 * tension
+        and liquid > vapour
+        and size > 0 * size
+    ):
+        return False
+    return size >= 10 * _surfaces.capillary_length(tension, liquid - vapour)
+
+
+@law(when=_large_surface)
+def zuber(flux, latent, vapour, liquid, tension, size):
+    """The largest heat flux that a boiling surface can pass is 0.131 h_fg sqrt(rho_v)
+    (sigma g (rho_l - rho_v))^(1/4) (Zuber, 1959): above it vapour leaves too slowly for liquid to
+    come back.
+
+    Approximate: the constant 0.131 is Zuber's theoretical one, for a surface that is large;
+    Lienhard and Dhir (1973) found 0.149 for a large flat plate, 14% more. This law was not
+    compared with a measured value here, so it is a prediction that nobody has tested in this
+    library. Small heaters, and ones with a rough or a coated face, can pass more.
+    It is written with the fourth power on both sides, which keeps it exact.
+    """
+    return agrees(flux**4, zuber_flux_to_the_fourth(latent, vapour, liquid, tension))
+
+
+def zuber_flux_to_the_fourth(latent, vapour, liquid, tension):
+    """The fourth power of the flux that `zuber` says.
+
+    It is 0.131^4 h_fg^4 rho_v^2 sigma g (rho_l - rho_v).
+
+    The flux itself is a fourth root, which is not exact, so claims are made about this.
+    """
+    return (
+        exact("0.131") ** 4
+        * latent**4
+        * vapour**2
+        * tension
+        * _constants.standard_gravity
+        * (liquid - vapour)
+    )
+
+
+@theorem
+def water_boiling_at_one_atmosphere_cannot_pass_much_more_than_1_1_megawatts_per_square_metre():
+    """Zuber's flux for saturated water at 0.1 MPa is between 1.10 and 1.12 MW/m^2.
+
+    The heat of boiling is 2257 kJ/kg, from `phases` (OpenStax: 40.656 kJ/mol over 18.015 g/mol),
+    and the NIST table gives 2257.4. The flux is a prediction, not a measurement. It matches what
+    Wikipedia ("Critical heat flux") calls "approximately 1000 kW/m^2" for 1 atm, which is also a
+    computation and not a measurement.
+    """
+    latent = latent_heat_per_mass(water)
+    args = (latent, vapour_density_at_boiling, liquid_density_at_boiling, tension_at_boiling)
+    fourth = zuber_flux_to_the_fourth(*args)
+    # The fourth power has a unit that is a square of a square, so it has a root of a root.
+    flux = sqrt(sqrt(fourth))
+    size = quantity("0.1 m")
+    return (
+        abs(latent - quantity("2257.4 kJ/kg")) < quantity("1 kJ/kg")
+        and quantity("1.10 MW/m^2") < flux < quantity("1.12 MW/m^2")
+        # The law accepts that flux, and not twice it, and not a heater of 1 mm.
+        and zuber(flux, *args, size)
+        and not zuber(2 * flux, *args, size)
+        and not zuber.applies(flux, *args, quantity("1 mm"))
+        # Four times the vapour density multiplies the fourth power by 16 (15.97, as the liquid is
+        # less dense by the extra vapour): the flux doubles.
+        and abs(zuber_flux_to_the_fourth(latent, 4 * args[1], *args[2:]) - 16 * fourth)
+        < fourth / 20
+    )
+
+
+@theorem
+def a_surface_goes_through_the_regimes_of_the_boiling_curve_as_it_gets_hotter():
+    """Nukiyama's curve for water at 1 atm: convection, bubbles, a patchy film, a film of vapour."""
+    return [
+        boiling_regime(quantity(x)) for x in ("2 K", "10 K", "29 K", "50 K", "119 K", "130 K")
+    ] == [
+        "natural convection",
+        "nucleate boiling",
+        "nucleate boiling",
+        "transition boiling",
+        "transition boiling",
+        "film boiling",
+    ]
