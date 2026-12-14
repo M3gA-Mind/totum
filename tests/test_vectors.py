@@ -20,6 +20,7 @@ from chemlean import (
     norm_squared,
     sqrt,
     transpose,
+    turn,
     unknown,
     vector,
 )
