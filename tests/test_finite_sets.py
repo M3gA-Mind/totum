@@ -532,8 +532,8 @@ def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> 
             )
             members.append(_plus(level, gap, sign))
         if chance.random() < 0.5:
-            at = chance.randrange(len(members))
-            members[at] = _plus(members[at], ({n: 0 for n in _NAMES}, 3), -sign)
+            lowered = chance.randrange(len(members))
+            members[lowered] = _plus(members[lowered], ({n: 0 for n in _NAMES}, 3), -sign)
         kind = chance.choice([">", ">="])
         formula = f"{word}({', '.join(map(_text, members))})"
         claim = f"{formula} - ({_text(level)}) {kind} 0"

@@ -615,7 +615,7 @@ class Run:
         The goal is the least, and only that atom, with the number 1, and a formula without it.
         Each member of the least plus that formula has to be shown, in order, to be above zero for
         `>`, and not below it for `>=`. The least is one of its members, and has a value, so the
-        least plus the formula is so too. A member that is shown only not below zero cannot give `>`.
+        least plus the formula is so too. A member shown only not below zero cannot give `>`.
         """
         goal = self.read(data)
         _ask(kind in _OPPOSITE, "only > and >= can be shown from the members of a least")
