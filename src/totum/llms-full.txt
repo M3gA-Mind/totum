@@ -2236,6 +2236,12 @@ How a qubit is protected, although it cannot be copied and must not be looked at
 - law `can_mend`: Any two errors look different to the checks, or the same repair serves for both.
 - theorems: three_qubits_mend_a_flip_and_not_a_sign, four_codes_mend_any_error_on_one_qubit, none_of_them_mends_two, five_qubits_have_no_room_to_spare, a_small_turn_becomes_a_whole_flip_or_none, no_single_qubit_knows_what_is_kept, three_are_worse_than_one_if_flips_are_likely, the_kept_qubit_is_spread_and_not_copied
 
+### faulty_mending
+
+Mending when the mending goes wrong: faulty readings, rounds, and how large a code must be.
+
+- theorems: with_no_faulty_reading_the_sum_is_the_one_of_majority, a_longer_line_loses_less_if_the_readings_are_read_together, mending_each_round_makes_a_longer_line_worse, with_perfect_readings_mending_each_round_works, mending_from_all_readings_is_never_worse_than_each_round, more_rounds_lose_more, below_the_threshold_each_step_of_two_helps_more_and_more, a_gate_fault_costs_more_than_a_wrong_reading, the_circuit_loses_less_with_a_longer_line_at_low_chance, a_qubit_that_is_not_mended_loses_more_than_a_line_below_a_half, a_target_asks_for_a_distance_that_the_form_gives, closer_to_the_threshold_needs_far_more_qubits, the_form_asks_for_a_threshold_that_the_search_must_stay_below, the_form_gives_the_loss_of_the_big_chip_of_google, the_first_chip_was_at_the_edge_of_helping, a_case_that_cannot_be_summed_is_refused
+
 ### nonlocality
 
 What no plan made in advance can explain, and what entanglement still cannot do.
@@ -2280,7 +2286,7 @@ Many qubits described by a short table instead of by every amplitude.
 
 ## nuclei
 
-Isotopes, binding, decay, fission, and fusion.
+Isotopes, binding, the force between nucleons, decay, fission, and fusion.
 
 ### alpha_tunnelling
 
@@ -2426,7 +2432,7 @@ Atoms with two electrons: helium, its relatives, and the hydride ion.
 
 ## chemistry
 
-Bonds, molecules, equilibrium, acids, kinetics, and electrochemistry.
+Bonds, molecules, equilibrium, acids, titration curves, kinetics, and electrochemistry.
 
 ### acids
 
@@ -2603,7 +2609,7 @@ What temperature and pressure do to a balance, and to the heat of a reaction.
 
 - law `van_t_hoff`: ln K changes by the heat over R times the change in 1/T, if the heat is held fixed.
 - law `ideal_mixture_balance`: A mixture of gases is at its balance if its partial pressures give mass action.
-- theorems: the_fits_reproduce_the_table_of_nist, a_fit_refuses_a_temperature_it_does_not_cover, a_shomate_fit_gives_heat_and_entropy_by_integrating_cp, the_heat_follows_the_change_in_heat_capacity, the_haber_heat_grows_with_temperature, the_gibbs_helmholtz_equation_for_any_reaction_with_a_heat_capacity, heat_that_goes_out_makes_the_balance_fall_as_it_warms, haber_yield_falls_as_it_warms, a_heat_held_fixed_matches_the_same_reaction_near_room_temperature, a_wrong_constant_is_refused_by_van_t_hoff, a_fixed_heat_is_refused_far_from_the_start, the_haber_balance_from_298_k_data_matches_measurements_at_1000_k, the_bound_of_the_heat_of_formation_covers_most_of_the_distance, the_haber_balance_stays_within_the_scatter_of_jost, a_heat_that_stays_at_its_value_in_298_k_data_fails_at_1000_k, pressure_pushes_towards_fewer_moles_of_gas, a_reaction_with_as_many_moles_of_gas_does_not_shift_with_pressure, the_fractions_from_the_constant_balance_by_mass_action, more_pressure_gives_more_ammonia_as_it_was_measured, ideal_gas_fractions_match_the_measured_ones_to_100_atm, at_300_atm_ideal_gases_give_too_little_ammonia, a_balance_that_is_not_there_is_refused, helmholtz_energy_gives_pressure_and_entropy_of_an_ideal_gas, maxwells_relation_holds_for_an_ideal_gas, maxwells_relation_holds_for_a_van_der_waals_gas, the_heat_of_an_ideal_gas_does_not_depend_on_pressure, an_isothermal_expansion_lowers_helmholtz_by_the_most_work_it_can_give, a_debye_solid_loses_all_its_entropy_at_zero_kelvin
+- theorems: the_fits_reproduce_the_table_of_nist, a_fit_refuses_a_temperature_it_does_not_cover, a_shomate_fit_gives_heat_and_entropy_by_integrating_cp, the_heat_follows_the_change_in_heat_capacity, the_haber_heat_grows_with_temperature, the_gibbs_helmholtz_equation_for_any_reaction_with_a_heat_capacity, heat_that_goes_out_makes_the_balance_fall_as_it_warms, haber_yield_falls_as_it_warms, a_heat_held_fixed_matches_the_same_reaction_near_room_temperature, a_wrong_constant_is_refused_by_van_t_hoff, a_fixed_heat_is_refused_far_from_the_start, the_haber_balance_from_298_k_data_agrees_with_4_of_5_of_haber_and_le_rossignol, the_haber_balance_does_not_agree_with_jost, a_heat_that_stays_at_its_value_in_298_k_data_disagrees_with_every_measurement, pressure_pushes_towards_fewer_moles_of_gas, a_reaction_with_as_many_moles_of_gas_does_not_shift_with_pressure, the_fractions_from_the_constant_balance_by_mass_action, more_pressure_gives_more_ammonia_as_it_was_measured, ideal_gas_fractions_agree_with_the_measured_ones_to_100_atm, at_300_atm_ideal_gases_give_too_little_ammonia, a_balance_that_is_not_there_is_refused, helmholtz_energy_gives_pressure_and_entropy_of_an_ideal_gas, maxwells_relation_holds_for_an_ideal_gas, maxwells_relation_holds_for_a_van_der_waals_gas, the_heat_of_an_ideal_gas_does_not_depend_on_pressure, an_isothermal_expansion_lowers_helmholtz_by_the_most_work_it_can_give, a_debye_solid_loses_all_its_entropy_at_zero_kelvin
 
 ### ionic_crystals
 
@@ -2683,6 +2689,12 @@ Molecules that find their own length and swing, with nothing to hold them but el
 
 - theorems: lengths_come_out_within_6_percent, bonds_swing_10_to_35_percent_too_fast, heavy_hydrogen_swings_slower_by_the_measured_factor, dodging_slows_the_swing_to_within_5_percent, lengths_come_out_within_2_percent_when_electrons_dodge, shared_pairs_pull_atoms_together, two_hydrogens_are_not_the_sum_of_their_sizes, no_bond_is_fourfold_here, oxygen_is_left_out_of_the_swings, air_is_too_cold_to_swing
 
+### normal_modes
+
+How molecules of any shape swing, one symmetry at a time.
+
+- theorems: a_molecule_of_n_nuclei_has_3n_minus_6_swings_or_3n_minus_5_if_it_is_straight, only_a_straight_molecule_has_one_turn_that_moves_no_nucleus, every_swing_has_the_symmetry_that_was_measured, every_swing_is_5_to_60_percent_too_fast_and_bends_of_straight_molecules_are_the_worst, eigenvalues_lie_where_the_counting_says_and_the_ranges_are_narrow, turning_costs_under_1_percent_of_the_slowest_swing, the_table_obeys_the_symmetry_to_within_0_3_percent_of_its_largest_entry, the_two_bends_of_a_straight_molecule_agree_though_they_are_solved_apart, a_place_of_rest_found_from_a_rough_start_is_the_place_given_above, water_swings_as_in_molecule_vibrations_with_the_symmetries_of_a_bent_molecule
+
 ### oxidation
 
 Oxidation numbers, half-reactions, and standard potentials.
@@ -2729,6 +2741,12 @@ Things dissolved in water: Henry, Raoult, solubility products, and the colligati
 - law `common_ion_effect`: A salt dissolves less in water that already holds one of its ions.
 - law `debye_hueckel`: Ions in a very dilute solution are less active than their concentration says.
 - theorems: a_solute_lowers_the_vapour_pressure_by_its_share, the_count_of_arrangements_has_the_ratio_the_reductions_use, solute_below_zero_and_a_solvent_fraction_above_one_are_refused, water_boils_half_a_degree_higher_per_mole_per_kilogram, freezing_constants_follow_from_the_heat_of_fusion, seawater_freezes_a_tenth_less_than_ideal, sugar_water_follows_van_t_hoff_when_dilute_and_then_departs, oxygen_in_water_follows_henry_and_dalton, thermochemistry_gives_the_solubility_products_to_within_their_bounds, saturated_silver_chloride_obeys_its_product_and_lead_chloride_is_too_strong, a_salt_in_the_water_sets_the_range_of_the_solubility_product, salt_already_in_the_water_cuts_the_solubility, ions_in_dilute_salts_follow_the_limiting_law
+
+### swaying_together
+
+Many atoms that sway together: the weak attraction when every atom feels all the others at once.
+
+- theorems: two_argon_atoms_pull_by_the_published_c6_and_nine_in_ten_thousand_more, to_second_order_all_atoms_sway_as_the_sum_of_pairs, to_third_order_all_atoms_sway_as_the_triples_of_axilrod_teller, the_triple_dipole_energy_is_that_of_weak_attractions, the_series_in_the_coupling_adds_up_to_the_energy_of_the_eigenvalues, triples_leave_a_quarter_of_three_atoms_in_a_line_and_a_tenth_of_a_triangle, a_needle_of_atoms_pulls_and_a_plane_pushes_as_gatica_and_others_find, six_atoms_in_a_line_have_more_than_the_triples_say, pairs_and_triples_hold_only_where_the_coupling_is_weak, what_cannot_sway_is_refused
 
 ### titrations
 
@@ -2815,7 +2833,7 @@ A short list of variants in the human genome, each with what it was measured to 
 
 ## bulk
 
-Gases, fluids, solids, phases, thermodynamics, and statistical mechanics.
+Gases, fluids, solids, phases, thermodynamics, statistical mechanics, convection, magnets, and polymers.
 
 ### bands
 
@@ -2863,7 +2881,7 @@ Heat that a moving fluid carries: a layer that churns, a body cooled by a flow, 
 
 - law `laminar_plate`: The average Nusselt number of a smooth flat plate, held at one temperature, is 0.664 Re^(1/2) Pr^(1/3) (Pohlhausen, 1921; see Incropera, Fundamentals of Heat and Mass Transfer, chapter 7).
 - law `zuber`: The largest heat flux that a boiling surface can pass is 0.131 h_fg sqrt(rho_v) (sigma g (rho_l - rho_v))^(1/4) (Zuber, 1959): above it vapour leaves too slowly for liquid to come back.
-- theorems: free_surfaces_first_churn_at_27_pi_4_over_4, rigid_plates_need_no_more_than_1707_7627_which_is_the_published_number, a_plate_in_a_water_flow_cools_with_a_coefficient_that_the_flow_sets, a_flat_plate_has_a_biot_number_below_a_tenth_if_it_is_thin_or_copper, water_boiling_at_one_atmosphere_cannot_pass_much_more_than_1_1_megawatts_per_square_metre, a_surface_goes_through_the_regimes_of_the_boiling_curve_as_it_gets_hotter
+- theorems: free_surfaces_first_churn_at_27_pi_4_over_4, rigid_plates_need_no_more_than_1707_7627_which_is_the_published_number, six_cells_are_as_good_as_twelve_at_the_edge, a_plate_in_a_water_flow_cools_with_a_coefficient_that_the_flow_sets, a_flat_plate_has_a_biot_number_below_a_tenth_if_it_is_thin_or_copper, water_boiling_at_one_atmosphere_cannot_pass_much_more_than_1_1_megawatts_per_square_metre, a_measured_heater_of_water_passes_more_than_zuber_says_and_is_closer_to_lienhard_and_dhir, a_surface_goes_through_the_regimes_of_the_boiling_curve_as_it_gets_hotter
 
 ### diffusion
 
@@ -2954,7 +2972,7 @@ Neighbours that point in opposite ways (antiferromagnets), and the magnetism of 
 - law `curie_weiss_antiferromagnet`: Spins that prefer opposite neighbours give C / (T + theta), with theta above zero (Neel).
 - law `pauli_paramagnetism`: Electrons that do not push each other have chi = mu0 mu_B^2 g(E_F) = 3 mu0 mu_B^2 n / 2 E_F.
 - law `landau_diamagnetism_of_free_electrons`: The orbits of the electrons give -1/3 of the Pauli value (Landau, 1930), for the free mass.
-- theorems: a_sheet_of_unlike_neighbours_orders_where_a_sheet_of_like_ones_does, mean_field_puts_the_neel_point_far_too_high, counted_spins_that_prefer_opposite_neighbours_follow_curie_weiss_with_a_plus, below_the_neel_point_a_powder_has_two_thirds_of_its_peak, manganese_oxide_and_fluoride_have_a_larger_theta_than_their_neel_point, a_sheet_of_free_electrons_follows_the_split_spheres, free_electrons_in_sodium_and_potassium_fall_short_of_what_is_measured, the_spin_of_the_electrons_of_sodium_is_near_one_and_a_half_times_the_free_value, free_electrons_have_a_third_as_much_diamagnetism_as_paramagnetism
+- theorems: a_sheet_of_unlike_neighbours_orders_where_a_sheet_of_like_ones_does, mean_field_puts_the_neel_point_far_too_high, counted_spins_that_prefer_opposite_neighbours_follow_curie_weiss_with_a_plus, below_the_neel_point_a_powder_has_two_thirds_of_its_peak, manganese_oxide_and_fluoride_have_a_larger_theta_than_their_neel_point, a_sheet_of_free_electrons_follows_the_split_spheres, free_electrons_in_sodium_and_potassium_fall_short_of_what_is_measured, the_spin_of_the_electrons_of_sodium_is_over_one_and_a_half_times_the_free_value, free_electrons_have_a_third_as_much_diamagnetism_as_paramagnetism
 
 ### phases
 
@@ -3201,7 +3219,7 @@ A charge that speeds up, slows down, or turns sheds energy as light.
 
 ## motion
 
-Newton's laws, orbits, oscillations, least action, and relativistic energy.
+Newton's laws, orbits, oscillations, friction, least action, and relativistic energy.
 
 ### chaos
 
@@ -3278,7 +3296,7 @@ Rubbing, and swings that lose energy or are pushed: friction, damping, and reson
 - law `static_friction`: Surfaces that do not slide can be held by a friction up to mu times the force that presses them together.
 - law `kinetic_friction`: Surfaces that slide are held back by a friction of mu times the force that presses them together, whatever the speed.
 - law `resonance_peak`: A pushed swing is widest at sqrt(k / m - (b / m)^2 / 2), not at the natural frequency.
-- theorems: a_steel_block_stays_at_30_degrees_and_slides_at_40, a_block_sliding_down_a_slope_obeys_newton, friction_takes_all_the_energy_of_a_slide, static_friction_holds_up_to_a_limit_and_kinetic_is_steady, the_friction_laws_refuse_what_they_do_not_cover, three_kinds_of_damping_by_the_critical_value, the_natural_frequency_is_that_of_oscillations, a_swing_loses_two_pi_over_q_of_its_energy_each_round, a_swing_at_q_two_keeps_a_fifth_of_its_energy_at_each_turn, a_pushed_swing_at_the_natural_frequency_is_q_times_the_push_over_k, a_slow_push_moves_the_swing_as_a_static_force_does, the_swing_is_widest_just_below_the_natural_frequency, a_swing_with_a_lot_of_drag_has_no_peak, the_push_lags_a_quarter_turn_at_resonance, the_power_curve_is_omega_zero_over_q_wide, a_pushed_swing_that_has_settled_loses_what_the_push_gives, the_shortcuts_refuse_swings_they_were_not_compared_with
+- theorems: a_steel_block_stays_at_30_degrees_and_slides_at_40, other_tables_of_steel_on_steel_are_not_all_inside_the_bound_taken_here, a_steel_block_holds_at_30_degrees_and_slides_at_40_in_three_of_four_tables, a_block_sliding_down_a_slope_obeys_newton, friction_takes_all_the_energy_of_a_slide, static_friction_holds_up_to_a_limit_and_kinetic_is_steady, the_friction_laws_refuse_what_they_do_not_cover, three_kinds_of_damping_by_the_critical_value, the_natural_frequency_is_that_of_oscillations, a_swing_loses_two_pi_over_q_of_its_energy_each_round, a_swing_at_q_two_keeps_a_fifth_of_its_energy_at_each_turn, a_pushed_swing_at_the_natural_frequency_is_q_times_the_push_over_k, a_slow_push_moves_the_swing_as_a_static_force_does, the_swing_is_widest_just_below_the_natural_frequency, a_swing_with_a_lot_of_drag_has_no_peak, the_push_lags_a_quarter_turn_at_resonance, the_power_curve_is_omega_zero_over_q_wide, a_pushed_swing_that_has_settled_loses_what_the_push_gives, the_shortcuts_refuse_swings_they_were_not_compared_with
 
 ### turning_bodies
 
@@ -3349,6 +3367,13 @@ Neutron stars whose neutrons also pull and push each other, as nucleons in a nuc
 
 - theorems: finer_shells_change_less_than_a_thousandth, without_the_force_the_star_is_the_one_of_free_neutrons, the_force_more_than_doubles_what_neutrons_can_hold, a_heavy_pulsar_rules_out_the_softest_matter, a_heavier_pulsar_asks_for_still_stiffer_matter, a_pulsar_nearby_has_the_size_that_nuclei_foretell, a_heavier_neutron_star_is_not_larger, its_middle_is_denser_than_any_nucleus, a_middle_where_sound_outruns_light_is_refused
 
+### small_stars
+
+Stars lighter than the Sun: red dwarfs that boil all through, and the mass where fusion stops.
+
+- law `a_boiling_star_is_lit_by_protons`: A star that boils all through shines as much as its protons give, for its mass and size.
+- theorems: a_ball_of_index_3_over_2_has_the_published_size, a_boiling_star_is_six_times_denser_in_the_middle_than_on_average, the_middle_of_cm_draconis_is_at_7_million_kelvin_and_nearly_degenerate, the_two_stars_of_cm_draconis_are_under_the_edge_and_the_others_over_it, cm_draconis_shines_as_much_as_protons_give, a_star_of_0_6_suns_is_outside_the_range_of_the_law, burning_gives_cm_draconis_a_a_radius_of_0_25_to_0_28_suns_and_it_has_0_2534, burning_gives_the_other_red_dwarfs_a_size_up_to_0_4_suns_and_not_beyond, burning_is_a_thermostat_that_gives_radius_as_mass_to_the_power_0_7_and_it_is_0_85, the_heat_in_the_middle_of_a_star_with_cold_electrons_peaks_and_then_falls, burning_by_protons_cannot_supply_the_surface_below_about_0_07_to_0_083_suns, a_cold_brown_dwarf_is_smaller_than_any_measured_star_at_the_edge, red_dwarfs_outlive_the_universe_many_times_over, a_star_with_no_mass_or_size_is_refused, fast_electrons_are_left_to_compact_stars
+
 ### solar_system
 
 The Sun, its eight planets, and the large moons: where they are, what they weigh, and how they pull on each other.
@@ -3388,6 +3413,13 @@ Stars: how bright, how hot, how long they last, and what they leave behind.
 - law `star_is_a_blackbody`: A star shines about as a black surface of its size and temperature would.
 - law `white_dwarfs_stay_below_the_limit`: A white dwarf of helium, carbon, or oxygen is lighter than about 1.46 suns.
 - theorems: the_sun_shines_as_a_blackbody, sirius_is_about_25_times_brighter, the_sun_is_brightest_in_green_light, sunlight_brings_1361_watts_per_square_metre, without_its_air_the_earth_would_be_frozen, fusing_hydrogen_frees_26_73_megaelectronvolts, the_sun_lasts_about_ten_billion_years, white_dwarfs_end_at_about_1_46_suns, a_star_twice_as_bright_would_be_hotter_or_larger
+
+### tidal_friction
+
+Tidal friction: how long tides take, and what the delay does to a moon and its planet.
+
+- law `lagging_tide_moves_a_moon_out`: A moon moves out at `3 k2/Q (m/M) (R/a)^5 n a`, because the bulge of its planet lags.
+- theorems: the_pace_falls_as_the_distance_to_the_11_halves, the_earth_has_a_q_of_12_when_its_k2_is_0_3, the_acceleration_of_the_moon_gives_the_same_recession, the_lag_that_gives_the_recession_gives_the_day_2_point_1_ms_longer_each_century, the_same_torque_stops_the_moon_and_speeds_the_orbit, the_pair_keeps_its_turning_and_loses_energy, the_pair_gives_the_same_day_as_the_formula_in_a_century, the_lagging_tide_law_holds_for_the_moon_and_is_refused_close_in, at_the_friction_of_today_the_moon_was_at_the_earth_1_5_billion_years_ago, the_moon_is_older_than_that_so_the_friction_of_today_is_not_that_of_all_time, rock_alone_would_give_one_twentieth_of_the_friction_of_today, the_day_grows_by_less_than_the_tides_give_and_the_rest_is_not_tidal, the_moon_locked_to_the_earth_within_a_tenth_of_its_age, the_formula_for_the_distance_is_refused_once_the_moon_would_be_inside_the_earth
 
 ### tides
 
