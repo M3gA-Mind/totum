@@ -3,7 +3,8 @@
 @import "@fontsource-variable/schibsted-grotesk";
 @import "@fontsource-variable/sometype-mono";
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* Dark unless the visitor turns the lights on: see components/theme.tsx. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --font-sans: "Schibsted Grotesk Variable", sans-serif;
@@ -28,7 +29,7 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   /* Permanganate is violet in solution and clears as it reacts. Here, what does not hold is
      violet, and it clears once it does. */
   --solution: #4f1263;
@@ -45,6 +46,10 @@
   --border: light-dark(#e2dae8, #3d2b48);
   --ring: #a14fbd;
   --radius: 0.5rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @layer base {

@@ -96,13 +96,12 @@ export function Choices({
   choose(name: string): void
 }) {
   return (
-    // A grid rather than a row, so that the buttons line up in columns however many there are.
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] gap-2">
+    <ul className="flex flex-wrap gap-2">
       {names.map((name) => (
         <li key={name}>
           <button
             className={cn(
-              "w-full rounded-full border px-3.5 py-1.5 text-left text-sm transition-colors",
+              "rounded-full border px-3 py-1 text-sm transition-colors",
               name === shown
                 ? "border-primary bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:border-foreground/40 hover:text-foreground"
