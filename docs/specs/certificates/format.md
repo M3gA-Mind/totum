@@ -22,7 +22,6 @@ Each statement has a table of atoms. An atom is one of these, and is made of ear
 | `{"least": [P, ...]}` | the least of one or more polynomials in unknowns: one of them, and not above any |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
 | `{"open_integral": {"of": P, "by": n, "rates": [...], "at_from": [...], "at_to": [...]}}` | an integral left open: a number with no value worked out, over a motion of the parameter and unknowns that change at one other unknown each, with the value of each at the ends |
-| `{"whole": "k"}` | a whole number |
 | `{"pi": []}` | the exact angle pi |
 | `{"whole_turn": P}` | the exact angle `2 pi` times a whole number P, which has only whole atoms and whole numbers |
 | `{"sin": P}`, `{"cos": P}` | the exact sine or cosine of the angle P, made of earlier atoms |

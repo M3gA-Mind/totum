@@ -20,9 +20,9 @@ description: What the language does not do, and where each word stops.
 - `increases`, `mean_value`, and `taylor_bound` are for polynomials, waves, roots, quotients, `exp`, and `log`, where the proof shows that each denominator, each root, and each log has a value between the ends. They give an inequality and no point `c`, and no strict form. A root is refused at a point where it is zero. `show` does not look for the formula whose rate gives a claim: you write it.
 - An `integral` is for polynomials and e to a power of them, with a separate path only for polynomials in `t`, `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and whole-turn ends. With a log, a division, or a root, an integral has its value only between ends in a known order, where each of them has a value, and it does not move in a motion. Waves do not mix with any of these, no end is at infinity, there is no generic substitution, and an integral cannot be put in for another name. `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic end a value only for an antiderivative that is zero where the wave is. `by_parts` is the only rule that lets an unknown change along an integral, and it leaves one of its two integrals open.
 - `exact_log(2)` has no digits, so it is not compared with a decimal, and bounds on it are shown by hand. A
-  time cannot be given as equal to it: see [the log of a number](../exp-log.md#the-log-of-a-number).
+  time cannot be given as equal to it: see [the log of a number](../exp-log/exact-log.md).
 - A power of an unknown that is not a whole number or a half is `exp` of a `log`, so its base has to be shown above
-  zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint: see [a power that is not a whole number](../exp-log.md#a-power-that-is-not-a-whole-number).
+  zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint: see [a power that is not a whole number](../exp-log/powers.md).
 - `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no
   index range with a symbolic length, and no change of a least; it cannot be put in for another name.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
