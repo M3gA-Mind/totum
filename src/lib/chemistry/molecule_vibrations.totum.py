@@ -187,20 +187,25 @@ def _at_rest(centre, neighbours, charge=0, orbitals="few", start=None):
     # The cache can only remember tuples, so a `start` given as lists is turned
     # into tuples.
     start = None if start is None else tuple(tuple(row) for row in start)
-    return _settled(centre, neighbours, charge, orbitals, start)
+
+    # Remembered by where `bond_angles` let the neighbours rest, and not by the `start` that took
+    # them there. Starts that end in the same places, such as none and the one `bond_angles` takes
+    # when given none, are then settled here once.
+    rested = tuple(_angles.settled(centre, neighbours, charge, start))
+    return _settled(centre, neighbours, charge, orbitals, rested)
 
 
 @_cache
-def _settled(centre, neighbours, charge, orbitals, start, /):
+def _settled(centre, neighbours, charge, orbitals, rested, /):
     """The places of rest and the table of `_felt` there, remembered for each
     molecule.
 
-    It starts from the shape that `bond_angles` finds, and steps toward rest up
-    to eight times."""
+    It starts from the places of the neighbours that `bond_angles` finds, and
+    steps toward rest up to eight times."""
     # The centre sits at the origin, and the neighbours where `bond_angles` let
     # them rest.
     atoms = (centre, *neighbours)
-    places = [_CENTRE, *_angles.settled(centre, neighbours, charge, start)]
+    places = [_CENTRE, *rested]
 
     # Each pass feels the slopes again with these electrons, and steps to where
     # they vanish.
