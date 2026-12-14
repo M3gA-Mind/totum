@@ -102,6 +102,8 @@ in the file.
 - **Waves of a sum of angles at an end.** `sin(a + b)` is written by the prover as a sum of products of single waves.
   The checker does not know that law. An end whose wave is not an atom in the list is refused, as 3 says. Write the
   end as an angle that is one term, or use `pi_angle / 2`.
+  The prover now refuses it too, when the formula has a wave, a root or a division: an end of more than one term is
+  refused when the interval is made, so the prover and the checker agree (found in review: the prover alone accepted it).
 - **Putting a given about the runner into the proof.** It would be true of the one value only.
 
 ## Left for later
