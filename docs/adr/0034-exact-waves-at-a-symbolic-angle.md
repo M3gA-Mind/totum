@@ -107,7 +107,7 @@ exact wave with an inexact number is an error, as any other exact and inexact co
 
 - **Clause (U).** Nothing shows that every point of the unit circle is a wave of some angle.
 - **A double angle or a multiple.** `sin(2 * u)` was a new atom, and so was `sin(-u)`. Since
-  [ADR 51](0051-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md) a wave of the opposite
+  [ADR 53](0053-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md) a wave of the opposite
   angle or of a whole multiple is made of the waves of the angle itself. A half angle is still
   not related to the angle.
 - **Other exact shares of `pi`.** `sin(pi_angle / 6)` is an atom, not `1 / 2`. Only whole and

@@ -1,4 +1,4 @@
-# 51. A wave of a multiple is made of the waves of the angle
+# 53. A wave of a multiple is made of the waves of the angle
 
 - **Status:** Accepted
 - **Date:** 2026-12-14

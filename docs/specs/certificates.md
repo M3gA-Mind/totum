@@ -78,7 +78,7 @@ sees the result. A wave of the opposite angle or of a whole multiple is made in 
 `sin(2 u)` is in the file as `2 sin(u) cos(u)`, and its bound `sin(2 u) <= 1` as two squares that
 add up by the circle of `u`. The one place where the checker makes a wave itself is the end of an
 interval, and there it has these laws, as the step `increases` says below
-([ADR 51](../adr/0051-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). A theorem with one of these atoms may be placed only with that same atom, and
+([ADR 53](../adr/0053-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). A theorem with one of these atoms may be placed only with that same atom, and
 not with another formula of the same kind. An angle whose wave the theorem uses may not be
 replaced either, as the wave would then stand for one that was not shown.
 
@@ -211,7 +211,7 @@ angle added up. So at the end `2 a + b` the sine of the unknown is made from the
 at `3 a / 2` from the two waves of `a / 2`. Each law holds for every angle, so the wave that is made is the wave
 of the end, however the prover wrote it, and the two are the same up to the circle. Every wave that a law needs
 has to be in the list, or the step is refused
-([ADR 51](../adr/0051-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). A floor, a whole number, a whole turn, a least, and an integral are
+([ADR 53](../adr/0053-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). A floor, a whole number, a whole turn, a least, and an integral are
 refused.
 **Boxes.** An `encloses` statement has `rates`, `fixed`, `start` (one `==` for each unknown), `goal`, `always`, a `time`,
 and `steps`. Each step has a `time`, a `box`, and an `end`, as lists of `[low, high]` for the unknowns that have a
