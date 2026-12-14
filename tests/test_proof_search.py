@@ -36,7 +36,7 @@ m = unknown("m", "kg", above=0)
 
 def checked(body: str) -> list[str]:
     """What is wrong with a program, to the checker or to the second checker of its proofs."""
-    result = check(dedent(HEAD) + dedent(body), "proofs.chem.py")
+    result = check(dedent(HEAD) + dedent(body), "proofs.totum.py")
     if not result.ok:
         return [problem.message for problem in result.problems]
     book = Book()
@@ -398,7 +398,7 @@ def test_the_second_checker_refuses_a_square_of_what_may_be_zero() -> None:
     result = check(
         dedent(HEAD)
         + "@theorem\ndef it():\n    with given(x != 0):\n        return show(x**2 > 0)\n",
-        "proofs.chem.py",
+        "proofs.totum.py",
     )
     book = Book()
     assert result.ok and book.add(result.theorems[0])

@@ -36,7 +36,7 @@ PySCF measures
 [how far it is from settled](https://github.com/pyscf/pyscf/blob/fa7a19080e779dd9f0a6d9e325211e094861738d/pyscf/scf/hf.py#L1216).
 
 **Totum now raises an error too.** Until December 2026 only `coupled_clusters` did. `Molecule` in
-[`molecular_orbitals`](../../../src/lib/chemistry/molecular_orbitals.chem.py) ran 60 rounds and answered.
+[`molecular_orbitals`](../../../src/lib/chemistry/molecular_orbitals.totum.py) ran 60 rounds and answered.
 For carbon monoxide with its atoms 5 bohr apart, the search flipped between two clouds for good, and the answer was about
 8 hartree too high. Now a search that has not settled after 200 rounds is an error, and so it is in `many_electrons` and
 `electron_correlation`. The search itself is better too. It takes the steps of Cancès and Le Bris while it is far from
@@ -75,11 +75,11 @@ of two matrices before it multiplies them, and ITensor gives
 A system of two and three states then cannot be taken for one of three and two. If only the total size is compared, both
 are six, and the answer looks fine.
 
-**Totum had this fault.** [`mixed_states`](../../../src/lib/quantum/mixed_states.chem.py) takes one part of a system out of
+**Totum had this fault.** [`mixed_states`](../../../src/lib/quantum/mixed_states.totum.py) takes one part of a system out of
 the whole with `part(rho, sizes, keep)`, and used to compare only the total. A state with chances 1/3 and 2/3, put together with
 one of 1/2, 3/8, and 1/8, gives both back for the sizes `(2, 3)`. Asked with `(3, 2)`, it gave 7/24, 3/8, 1/3 and 11/24,
 13/24, which `is_state` accepts and which are wrong. Now a matrix made by `together` in
-[`matrices`](../../../src/lib/foundations/matrices.chem.py) remembers where each part ends. `part` refuses other sizes, and
+[`matrices`](../../../src/lib/foundations/matrices.totum.py) remembers where each part ends. `part` refuses other sizes, and
 matrices that disagree cannot be added or multiplied. A matrix written by hand has no such memory, so for it only the total is
 compared, where QuTiP would ask for the sizes.
 

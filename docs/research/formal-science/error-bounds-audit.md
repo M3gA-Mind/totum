@@ -99,7 +99,7 @@ old and unavoidable without symbols. Today:
 - `x - x` for `G = measured("6.67430(15)e-11 ...")` is `0 ± 9.1e-15`, not zero; the spec says
   so ([language.md](../../specs/language.md#error-bounds)).
 - `G / G` gives `1 ± 1.3e-4`: twice the relative 3σ error of G, where the truth is exactly 1.
-- In `hydrogen.chem.py`, `_reduced_mass` computes `me·M / (me + M)` with `me` on both sides,
+- In `hydrogen.totum.py`, `_reduced_mass` computes `me·M / (me + M)` with `me` on both sides,
   so its error is overcounted. The library still checks clean, so the overcount is harmless
   there today.
 - The 200-step chain above grew the radius from 10⁻⁴⁹ to 10⁻¹⁶, a factor of about 1.45 per
@@ -125,7 +125,7 @@ The literature's answers, in order of cost:
 
 `agrees(a, b)` is true when the balls overlap, so a wider ball passes more easily. The library
 has 131 calls to `agrees` in `src/lib/` and `examples/`, including laws such as
-`local_limit` in `spin.chem.py` (`agrees(abs(total), 2) or abs(total) < 2`). Widening never
+`local_limit` in `spin.totum.py` (`agrees(abs(total), 2) or abs(total) < 2`). Widening never
 makes such a theorem fail; it makes it vacuous. The language spec warns about this; the checker
 does not show which theorems rest on `agrees`.
 
@@ -168,7 +168,7 @@ The checker rejects float **literals** before running a program
 `/` on two `int`s returns a `float`, and so does `int ** negative int`. Neither involves a
 literal, and neither reaches `Quantity`. A plain `Fraction` (which `mass` returns) also
 silently becomes a `float` when multiplied by one. Reproduction, run with
-`uv run totum floats.chem.py` on commit `677b4fb`:
+`uv run totum floats.totum.py` on commit `677b4fb`:
 
 ```python
 from totum import *
@@ -181,8 +181,8 @@ assert 10**-1 + 2 * 10**-1 != 3 * 10**-1  # fails: false for rationals
 Output:
 
 ```text
-floats.chem.py:4: error: this is false: mass(water) * (1 / 1000) > mass(water) / 1000
-floats.chem.py:5: error: this is false: 10 ** -1 + 2 * 10 ** -1 != 3 * 10 ** -1
+floats.totum.py:4: error: this is false: mass(water) * (1 / 1000) > mass(water) / 1000
+floats.totum.py:5: error: this is false: 10 ** -1 + 2 * 10 ** -1 != 3 * 10 ** -1
 ```
 
 The first line is the bug: a false statement about rational numbers is accepted as true. The

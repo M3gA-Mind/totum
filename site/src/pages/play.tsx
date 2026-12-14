@@ -24,7 +24,7 @@ def burn_hydrogen():
 `
 
 const GROUPS = [
-  { title: "Examples", folder: /^examples\/\w+\.chem\.py$/ },
+  { title: "Examples", folder: /^examples\/\w+\.totum\.py$/ },
   { title: "Experiments", folder: /^examples\/experiments\// },
   { title: "Library", folder: /^src\/lib\// },
 ].map(({ title, folder }) => ({

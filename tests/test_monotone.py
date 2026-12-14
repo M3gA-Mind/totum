@@ -32,7 +32,7 @@ UP = "a >= 0, a <= b, c >= 0, c <= d, e >= 0, e <= f"
 def proofs(known: str, claim: str) -> dict[str, Any]:
     """The written proofs of a program with one theorem, after the checker has taken them."""
     source = f"@theorem\ndef it():\n    with given({known}):\n        return {claim}\n"
-    result = check(dedent(HEAD) + source, "monotone.chem.py")
+    result = check(dedent(HEAD) + source, "monotone.totum.py")
     assert result.ok, [problem.message for problem in result.problems]
     book = Book()
     assert book.add(result.theorems[0])
@@ -133,7 +133,7 @@ FALSE = [
 @pytest.mark.parametrize(("known", "claim"), FALSE)
 def test_a_claim_that_is_not_larger_part_by_part_is_refused(known: str, claim: str) -> None:
     source = f"@theorem\ndef it():\n    with given({known}):\n        return show({claim})\n"
-    result = check(dedent(HEAD) + source, "monotone.chem.py")
+    result = check(dedent(HEAD) + source, "monotone.totum.py")
     assert not result.ok
     assert "does not hold in every case" in result.problems[0].message or (
         "cannot show" in result.problems[0].message

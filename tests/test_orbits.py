@@ -37,7 +37,7 @@ SPRING = [(x, v), (v, -x)]
 def ran(claim: str, known: str = "", more: str = "") -> Result:
     inside = f"with given({known}):\n        return {claim}" if known else f"return {claim}"
     program = dedent(HEAD) + dedent(more) + f"\n@theorem\ndef it():\n    {inside}\n"
-    return check(program, "orbit.chem.py")
+    return check(program, "orbit.totum.py")
 
 
 def problem(claim: str, known: str = "") -> str:
@@ -184,7 +184,7 @@ def so_it_does():
 
 
 def test_others_can_build_on_it() -> None:
-    result = check(dedent(HEAD) + JOINED.replace("FROM", "1"), "joined.chem.py")
+    result = check(dedent(HEAD) + JOINED.replace("FROM", "1"), "joined.totum.py")
     report = certificates.check(written(result))
     assert not report.problems
     # The joined theorem itself is checked, and its goal is reached, not only the two it joins.
@@ -194,7 +194,7 @@ def test_others_can_build_on_it() -> None:
 
 
 def test_it_is_only_of_use_for_what_starts_in_its_box() -> None:
-    result = check(dedent(HEAD) + JOINED.replace("FROM", "3"), "joined.chem.py")
+    result = check(dedent(HEAD) + JOINED.replace("FROM", "3"), "joined.totum.py")
     [found] = result.problems
     assert "'gets_there' does not fit here: cannot show '2 - x >= 0'" in found.message
 

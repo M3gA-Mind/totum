@@ -293,7 +293,7 @@ def test_a_claim_about_a_world_that_moved_says_so(claim: str, expected: bool) ->
 def test_the_command_counts_claims_that_rest_on_steps(
     tmp_path: Any, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    file = tmp_path / "grow.chem.py"
+    file = tmp_path / "grow.totum.py"
     file.write_text(f"{HEAD}assert start.after(quantity('1 s')).plant.height > quantity('1 m')\n")
     assert main([str(file)]) == 0
     assert "resting 1 on steps in time" in capsys.readouterr().out

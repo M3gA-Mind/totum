@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from totum.checker import SUFFIX, Result, check_file
+from totum.checker import OLD_SUFFIX, SUFFIX, Result, check_file
 from totum.errors import ChemError
 
 _HERE = Path(__file__).parent
@@ -59,12 +59,13 @@ def forget() -> None:
 def use(name: str) -> SimpleNamespace:
     """Check another program and return what it defines.
 
-    `use("gases")` looks for `gases.chem.py` beside the program that calls it, and then
+    `use("gases")` looks for `gases.totum.py` beside the program that calls it, and then
     in the library. A program with any problem cannot be used.
     """
     caller = sys._getframe(1).f_globals.get("__file__")
     folders = [Path(caller).resolve().parent] if caller else []
-    candidates = [folder / f"{name}{SUFFIX}" for folder in folders]
+    # A program beside it with the old suffix is found, and refused with the name to give it.
+    candidates = [folder / f"{name}{end}" for folder in folders for end in (SUFFIX, OLD_SUFFIX)]
     # The library is sorted into folders, and each name in it is unique.
     candidates += (path for path in sorted(LIBRARY.rglob(f"*{SUFFIX}")) if _name(path) == name)
     path = next((path.resolve() for path in candidates if path.is_file()), None)

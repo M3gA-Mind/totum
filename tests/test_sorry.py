@@ -161,11 +161,11 @@ def test_a_claim_that_remembers_its_answer_is_refused() -> None:
 def test_a_claim_that_remembers_its_answer_cannot_be_used_elsewhere(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (tmp_path / "e.chem.py").write_text(
+    (tmp_path / "e.totum.py").write_text(
         "from functools import lru_cache\n" + HEADER + "@lru_cache\ndef lemma():\n"
         "    return sorry('never')\ntheorem(lemma)\n"
     )
-    user = tmp_path / "user.chem.py"
+    user = tmp_path / "user.totum.py"
     user.write_text(HEADER + "e = use('e')\n@theorem\ndef it():\n    return e.lemma()\n")
     assert main(["--no-sorry", str(user)]) == 1
     assert PLAIN in capsys.readouterr().err
@@ -179,11 +179,11 @@ def test_a_claim_with_some_of_its_inputs_filled_in_is_refused() -> None:
 def test_a_cached_gap_in_another_program_is_refused(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (tmp_path / "d.chem.py").write_text(
+    (tmp_path / "d.totum.py").write_text(
         "from functools import lru_cache\n" + HEADER + "@lru_cache\ndef helper():\n"
         "    return sorry('never')\n"
     )
-    user = tmp_path / "user.chem.py"
+    user = tmp_path / "user.totum.py"
     user.write_text(HEADER + "d = use('d')\n@theorem\ndef it():\n    return d.helper()\n")
     assert main(["--no-sorry", str(user)]) == 1
     assert HELPER in capsys.readouterr().err
@@ -221,7 +221,7 @@ def test_a_claim_made_inside_another_passes_its_gaps_on() -> None:
 def test_a_program_used_inside_a_claim_keeps_its_gaps_to_itself(plan: Path) -> None:
     """Only its first use runs it, so what a claim rests on cannot come from that."""
     body = "@theorem\ndef {}():\n    return use('plan').one_is_one()\n"
-    result = check(HEADER + body.format("a") + body.format("b"), str(plan.parent / "u.chem.py"))
+    result = check(HEADER + body.format("a") + body.format("b"), str(plan.parent / "u.totum.py"))
     assert result.problems == []
     assert [theorem.evidence.sorry for theorem in result.theorems] == [[], []]
 
@@ -229,7 +229,7 @@ def test_a_program_used_inside_a_claim_keeps_its_gaps_to_itself(plan: Path) -> N
 def test_a_program_with_a_gap_is_not_started_when_gaps_are_refused(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    path = tmp_path / "start.chem.py"
+    path = tmp_path / "start.totum.py"
     path.write_text(HEADER + PLAN + "\n@main\ndef start():\n    print('started')\n")
     assert main(["--no-sorry", str(path)]) == 1
     assert capsys.readouterr().out == ""
@@ -287,7 +287,7 @@ def test_a_question_cannot_judge_with_a_gap() -> None:
 
 @pytest.fixture
 def plan(tmp_path: Path) -> Path:
-    path = tmp_path / "plan.chem.py"
+    path = tmp_path / "plan.totum.py"
     path.write_text(HEADER + PLAN)
     return path
 
@@ -329,7 +329,7 @@ def test_the_command_can_refuse_what_is_not_finished(
 def test_a_gap_in_another_program_is_found_where_it_is_relied_on(
     plan: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    user = plan.parent / "user.chem.py"
+    user = plan.parent / "user.totum.py"
     user.write_text(
         HEADER + 'plan = use("plan")\n\n\n@theorem\ndef it_follows():\n'
         "    return plan.staying_together_can_be_proved()\n"

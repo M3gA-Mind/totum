@@ -48,7 +48,7 @@ def _inside_a_claim(request: pytest.FixtureRequest) -> Iterator[None]:
 
 def written(body: str) -> dict[str, Any]:
     """The proofs of a program, as another program would read them from a file."""
-    result = check(dedent(HEAD) + dedent(body), "proofs.chem.py")
+    result = check(dedent(HEAD) + dedent(body), "proofs.totum.py")
     assert result.ok, result.problems
     book = Book()
     for one in result.theorems:

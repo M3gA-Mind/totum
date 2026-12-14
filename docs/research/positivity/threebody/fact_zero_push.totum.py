@@ -1,7 +1,7 @@
 """Three bodies with energy 0: one number, P, never falls.
 
-A part of `what_is_left_at_zero_energy` in `fact_what_is_left.chem.py`. The two files that build on
-it are `fact_zero_all_part.chem.py` and `fact_zero_one_leaves.chem.py`.
+A part of `what_is_left_at_zero_energy` in `fact_what_is_left.totum.py`. The two files that build on
+it are `fact_zero_all_part.totum.py` and `fact_zero_one_leaves.totum.py`.
 
 The common centre is at rest at the place 0. M is the mass of all three. Four numbers say enough:
 

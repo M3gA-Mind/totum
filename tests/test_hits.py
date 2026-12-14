@@ -176,7 +176,7 @@ def test_a_join_that_asks_for_more_than_was_shown_is_refused(
 
 
 def written(program: str = PROGRAM, theorem: str = "it_hits_in_time") -> dict[str, Any]:
-    result = check(dedent(program), "hits.chem.py")
+    result = check(dedent(program), "hits.totum.py")
     assert result.ok, result.problems
     book = Book()
     for one in result.theorems:

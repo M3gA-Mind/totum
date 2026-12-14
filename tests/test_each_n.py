@@ -29,7 +29,7 @@ def what_is_below_each_margin_is_not_above_zero():
 
 def theorem(body: str) -> Any:
     """The result of checking a program that begins with the usual names."""
-    return check(dedent(HEAD) + dedent(body), "each_n.chem.py")
+    return check(dedent(HEAD) + dedent(body), "each_n.totum.py")
 
 
 def problem(body: str) -> str:

@@ -4,19 +4,19 @@ Planets and their moons, here and at other stars, and stars, what they leave beh
 
 | Program | What it claims |
 | --- | --- |
-| [`accretion`](accretion.chem.py) | Gas that falls onto a black hole: how bright it may shine, how hot its disc is, and how fast the hole grows. |
-| [`ageing_stars`](ageing_stars.chem.py) | A star from its mass and its gas, and what time does to it. With one number set by the size of the Sun, the Sun shines at 94% of its real power, was 30% fainter when young, and gains 10% in the next billion years. |
-| [`compact_stars`](compact_stars.chem.py) | Dead stars, built from cold fermions: white dwarfs and neutron stars, and the mass above which nothing holds. |
-| [`distances`](distances.chem.py) | How far away things are: parallax, stars that pulse, exploding stars, and light in a universe that grows. |
-| [`exoplanets`](exoplanets.chem.py) | Planets of other stars, from how their star comes and goes and how its light dips: mass, size, and warmth. |
-| [`neutron_stars`](neutron_stars.chem.py) | Neutron stars with the force between neutrons, taken from nuclei: how heavy and how large they are, next to pulsars. |
-| [`solar_system`](solar_system.chem.py) | The Sun, its eight planets, and the large moons: where they are, what they weigh, and how they pull on each other. |
-| [`star_fusion`](star_fusion.chem.py) | How stars burn: nuclei that tunnel together, the power that frees, and the neutrinos that reach us. |
-| [`star_interiors`](star_interiors.chem.py) | The inside of a star, built shell by shell: the squeeze and heat in its middle, and the energy that binds it. |
-| [`star_opacity`](star_opacity.chem.py) | How much the hot gas inside a star stands in the way of its light, from published tables. |
-| [`starlight`](starlight.chem.py) | What light tells: brightness in magnitudes, colour, and which lines show at which heat. |
-| [`stars`](stars.chem.py) | Stars: brightness, temperature, lifetime, and what they leave behind; white dwarfs stay below the limit. |
-| [`tides`](tides.chem.py) | Tides: the sea, comets and moons that break up, places of balance, and days that grow longer. |
+| [`accretion`](accretion.totum.py) | Gas that falls onto a black hole: how bright it may shine, how hot its disc is, and how fast the hole grows. |
+| [`ageing_stars`](ageing_stars.totum.py) | A star from its mass and its gas, and what time does to it. With one number set by the size of the Sun, the Sun shines at 94% of its real power, was 30% fainter when young, and gains 10% in the next billion years. |
+| [`compact_stars`](compact_stars.totum.py) | Dead stars, built from cold fermions: white dwarfs and neutron stars, and the mass above which nothing holds. |
+| [`distances`](distances.totum.py) | How far away things are: parallax, stars that pulse, exploding stars, and light in a universe that grows. |
+| [`exoplanets`](exoplanets.totum.py) | Planets of other stars, from how their star comes and goes and how its light dips: mass, size, and warmth. |
+| [`neutron_stars`](neutron_stars.totum.py) | Neutron stars with the force between neutrons, taken from nuclei: how heavy and how large they are, next to pulsars. |
+| [`solar_system`](solar_system.totum.py) | The Sun, its eight planets, and the large moons: where they are, what they weigh, and how they pull on each other. |
+| [`star_fusion`](star_fusion.totum.py) | How stars burn: nuclei that tunnel together, the power that frees, and the neutrinos that reach us. |
+| [`star_interiors`](star_interiors.totum.py) | The inside of a star, built shell by shell: the squeeze and heat in its middle, and the energy that binds it. |
+| [`star_opacity`](star_opacity.totum.py) | How much the hot gas inside a star stands in the way of its light, from published tables. |
+| [`starlight`](starlight.totum.py) | What light tells: brightness in magnitudes, colour, and which lines show at which heat. |
+| [`stars`](stars.totum.py) | Stars: brightness, temperature, lifetime, and what they leave behind; white dwarfs stay below the limit. |
+| [`tides`](tides.totum.py) | Tides: the sea, comets and moons that break up, places of balance, and days that grow longer. |
 
 Gravity itself, black holes, and the universe as a whole are in [`cosmos`](../cosmos/README.md).
 

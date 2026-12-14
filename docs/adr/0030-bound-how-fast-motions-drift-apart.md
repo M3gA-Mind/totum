@@ -8,7 +8,7 @@
 To show that a named start stays for ever, such as a periodic orbit of three bodies, one has to bound how far a
 motion can go from another that is near it. That is Gronwall's inequality: if `g' <= K g + c` along a motion, with `K`
 and `c` fixed, then `g(t) <= g(0) e^(K t) + (c / K) (e^(K t) - 1)`. Lean has it as `gronwallBound`. Totum had
-nothing for it. The research on three bodies, in `fact_a_motion_exists.chem.py`, did a special case by hand: with
+nothing for it. The research on three bodies, in `fact_a_motion_exists.totum.py`, did a special case by hand: with
 `repeats`, and with `h (1 + L) <= 1/2` in place of an exponential, it shows that two polygons stay close.
 
 The prover has no exponential of an unknown ([ADR 18](0018-prove-every-case-in-python.md)). `functions.py` has
@@ -48,7 +48,7 @@ chosen.
 
 ## Consequences
 
-- `nearby_motions_drift_apart.chem.py` bounds the gap of two paths of `u' = u - u^3`, one of them pushed by `d` with
+- `nearby_motions_drift_apart.totum.py` bounds the gap of two paths of `u' = u - u^3`, one of them pushed by `d` with
   `d^2 <= s`, which is a polygon or an error of measure. Then `K = 3` and `c = s`. It uses `lasts` for `E <= 2` and
   `W <= 2 s t`, and `joined` puts three theorems together: the gap stays below `2 a + 2 s t` until `t = 1/6`.
 - The hand proof of `two_polygons_stay_close` can be written with it, as one `gronwall` and one `lasts`, in place of
