@@ -1,3 +1,7 @@
+---
+description: Write an if inside a theorem about unknown numbers, and have each way through it proved by itself.
+---
+
 # Taking cases
 
 In a proof [for every case](every-case.md), asking whether a comparison of unknowns is true is an error if it is

@@ -1,6 +1,8 @@
-# Values
+---
+description: What kind of value each word of the language gives back, what it holds, and what you can do with it.
+---
 
-- **Status:** Implemented
+# Values
 
 Every word of [the language](language.md) gives back a value. This page says what kind each value is, what it
 holds, and what can be done with it. A program rarely writes the name of a kind. An error message does, and so

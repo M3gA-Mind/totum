@@ -13,6 +13,31 @@ export function slug(text: string): string {
 
 export type Heading = { title: string; id: string; level: number }
 
+/**
+ * A document split into what it says about itself and its text. What it says about itself is a
+ * block of `name: value` lines between two lines of `---` at its very top, as GitBook and GitHub
+ * read them. Only `description` is used: one sentence on what the page is for, which the page
+ * shows under its title and search engines show under its link.
+ */
+export function frontOf(source: string): {
+  description?: string
+  body: string
+} {
+  const block = /^---\n([\s\S]*?)\n---\n+/.exec(source)
+  if (!block) return { body: source }
+  const fields = new Map(
+    block[1]
+      .split("\n")
+      .map((line) => /^(\w+):\s*(.*)$/.exec(line))
+      .filter((field) => field !== null)
+      .map(([, name, value]) => [name, value.replace(/^(["'])(.*)\1$/, "$2")])
+  )
+  return {
+    description: fields.get("description"),
+    body: source.slice(block[0].length),
+  }
+}
+
 export function headings(source: string): Heading[] {
   const prose = source.replace(/^```[\s\S]*?^```/gm, "")
   return [...prose.matchAll(/^(#{2,3}) (.+)$/gm)].map((match) => {

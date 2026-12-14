@@ -1,3 +1,7 @@
+---
+description: Let Totum look for what a motion never changes, and for the reason that something stays true for ever.
+---
+
 # Finding what lasts
 
 [`lasts`](every-case.md) shows that something stays true for ever, if you say why. These words look for the reason.

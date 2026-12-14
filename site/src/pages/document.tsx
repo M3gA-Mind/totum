@@ -2,7 +2,7 @@ import { useMemo } from "react"
 
 import { Docs } from "@/components/docs"
 import { Document } from "@/components/markdown"
-import { headings } from "@/lib/markdown"
+import { frontOf, headings } from "@/lib/markdown"
 import { GITHUB } from "@/lib/site"
 
 export default function DocumentPage({
@@ -16,15 +16,17 @@ export default function DocumentPage({
   file: string
   source: string
 }) {
-  const parts = useMemo(() => headings(source), [source])
+  const { description, body } = useMemo(() => frontOf(source), [source])
+  const parts = useMemo(() => headings(body), [body])
   return (
     <Docs
       path={path}
       title={title}
+      description={description}
       headings={parts}
       source={`${GITHUB}/edit/main/${file}`}
     >
-      <Document source={source} file={file} />
+      <Document source={body} file={file} />
     </Docs>
   )
 }

@@ -1,6 +1,8 @@
-# Kinds of reactions
+---
+description: Describe a kind of reaction by its atoms and electron moves, and get every reaction of that kind that some molecules can have.
+---
 
-- **Status:** Implemented
+# Kinds of reactions
 
 A `mechanism` says which atoms take part in a kind of reaction, and where their electrons go. Give it
 molecules, and it answers with every reaction of that kind that they can have. You never write the

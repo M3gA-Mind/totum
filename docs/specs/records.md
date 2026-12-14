@@ -1,6 +1,8 @@
-# Records of a search
+---
+description: Keep every guess of a search and what became of it in a file, and judge the guesses again against known answers.
+---
 
-- **Status:** Implemented
+# Records of a search
 
 A program that looks for something makes many guesses. Most are wrong, some cannot be decided, and the
 few that are left may be known for a century. This page specifies how Totum keeps all of them:

@@ -1,7 +1,5 @@
 # Vectors and small matrices
 
-- **Status:** Implemented
-
 A vector is a fixed list of numbers or formulas. A matrix is a fixed grid of them. Every operation on one
 is worked out at once, entry by entry, with the scalar arithmetic that the language already has. The
 result is an ordinary formula, or a list of them.
