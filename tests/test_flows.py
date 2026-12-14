@@ -477,4 +477,5 @@ def test_a_wave_in_a_rate_or_a_claim_is_refused_with_a_reason(wave: Any) -> None
 
 @pytest.mark.parametrize("wave", ["sin", "cos"])
 def test_a_wave_in_a_claim_of_encloses_is_refused_with_a_reason(wave: str) -> None:
-    assert "polynomial" in problem(f"encloses([(x, 1)], start=[x == 0], time=1, goal=[{wave}(x) > 0])")
+    claim = f"encloses([(x, 1)], start=[x == 0], time=1, goal=[{wave}(x) > 0])"
+    assert "polynomial" in problem(claim)
