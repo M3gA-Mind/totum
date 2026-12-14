@@ -17,6 +17,7 @@ from pathlib import Path
 from chemlean.errors import ChemError
 from chemlean.sequences import beside_caller, read_lines
 
+_GENOMES = ("NCBI36", "GRCh37", "GRCh38")
 _BUILDS = {"36": "NCBI36", "37": "GRCh37", "38": "GRCh38", "18": "NCBI36", "19": "GRCh37"}
 # A file names its reference genome as NCBI's build ("build 37", "NCBI36", "GRCh37.p13") or as
 # UCSC's ("hg18", "hg19", "hg38"). Every spelling is read, so that `build=` cannot silently
@@ -107,9 +108,9 @@ def _build(comments: list[str], stated: str | None, name: str) -> str:
     found = {_BUILDS[a or b] for line in comments for a, b in _BUILD.findall(line)}
     if len(found) > 1:
         raise ChemError(f"{name} names several reference genomes: {', '.join(sorted(found))}")
-    if stated is not None and stated not in _BUILDS.values():
+    if stated is not None and stated not in _GENOMES:
         raise ChemError(
-            f"a reference genome is one of {', '.join(_BUILDS.values())}, not {stated!r}"
+            f"a reference genome is one of {', '.join(_GENOMES)}, not {stated!r}"
         )
     if found and stated is not None and stated not in found:
         raise ChemError(f"{name} says its positions are on {found.pop()}, not {stated}")
