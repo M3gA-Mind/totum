@@ -49,6 +49,7 @@ from chemlean.language import (
     theorem,
     thing,
 )
+from chemlean.intervals import increases, mean_value, taylor_bound
 from chemlean.library import use
 from chemlean.mechanisms import Mechanism, arrow, mechanism, site
 from chemlean.molecules import *
@@ -125,6 +126,7 @@ __all__ = [
     "given",
     "gronwall",
     "happens",
+    "increases",
     "integral",
     "ion",
     "joined",

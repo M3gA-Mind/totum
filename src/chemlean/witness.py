@@ -702,7 +702,6 @@ class _Inside(_Writer):
             self.claims[id(claim)] = self.count
             self.count += 1
             self.keep.append(claim)
-        self.steps_before = 0
 
     def claim(self, claim: Claim, given: Sequence[Claim]) -> int:
         """A seed, or what is outside and says nothing of the runner (imported), or what is shown."""
