@@ -79,7 +79,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
 | Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains` | critical points in three dimensions, most exponents, why unlike materials share them |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
-| Solids | Part | `solids`, `bands`, `waves_of_atoms`, `electron_gas`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
+| Solids | Part | `solids`, `bands`, `waves_of_atoms`, `crystal_bands`, `electron_gas`, `conduction`, `superconductivity` | bands from a potential that is worked out and not fitted, other crystals, tight binding, the fractional Hall effect, transistors, bending and breaking |
 | Soft matter | Part | `polymers` | liquid crystals, gels, glasses, foams |
 | Plasma | Part | `plasma`, `starlight`, `star_fusion` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
 | Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `starlight`, `compact_stars`, `neutron_stars`, `accretion`, `galaxies`, `distances`, `expansion` | giants, how stars make elements past helium, the crust of a neutron star, the shape of the dark matter around a galaxy |
