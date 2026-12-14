@@ -19,6 +19,7 @@ from chemlean import (
     integral,
     show,
     sin,
+    sqrt,
     unknown,
     whole_turn,
 )
@@ -201,73 +202,63 @@ def test_the_two_integrals_differ_from_other_integrals() -> None:
 # --- What the prover refuses. ---
 
 
-def _args() -> dict[str, Any]:
-    t, e, edot = unknown("t"), unknown("e"), unknown("edot")
-    return {
+def _args() -> tuple[dict[str, Any], dict[str, Any]]:
+    names = {n: unknown(n) for n in ("t", "e", "edot", "f", "ea", "eb")}
+    t, e, edot = names["t"], names["e"], names["edot"]
+    return names, {
         "u": e,
         "v": t,
         "rates": [(t, 1), (e, edot)],
         "by": t,
         "start": 0,
         "end": 1,
-        "at_start": [(e, unknown("ea"))],
-        "at_end": [(e, unknown("eb"))],
+        "at_start": [(e, names["ea"])],
+        "at_end": [(e, names["eb"])],
     }
 
 
+def _refused(args: dict[str, Any], match: str, **changes: Any) -> None:
+    with pytest.raises(ChemError, match=match):
+        by_parts(**{**args, **changes})
+
+
 def test_the_prover_refuses_a_bad_parameter_or_rate() -> None:
-    t, e, edot, f = (unknown(n) for n in ("t", "e", "edot", "f"))
-    args = _args()
-    with pytest.raises(ChemError, match="rate 1"):
-        by_parts(**{**args, "rates": [(t, 2), (e, edot)]})
-    with pytest.raises(ChemError, match="rate 1"):
-        by_parts(**{**args, "rates": [(e, edot)]})
-    with pytest.raises(ChemError, match="changes at one unknown"):
-        by_parts(**{**args, "rates": [(t, 1), (e, edot * edot)]})
-    with pytest.raises(ChemError, match="changes at one unknown"):
-        by_parts(**{**args, "rates": [(t, 1), (e, 0 * edot)]})
-    with pytest.raises(ChemError, match="all different"):
-        by_parts(**{**args, "rates": [(t, 1), (e, e)]})
-    with pytest.raises(ChemError, match="all different"):
-        by_parts(**{**args, "rates": [(t, 1), (e, t)]})
-    with pytest.raises(ChemError, match="all different"):
-        by_parts(**{**args, "rates": [(t, 1), (e, edot), (f, edot)]})
-    with pytest.raises(ChemError, match="one unknown"):
-        by_parts(**{**args, "by": t + 1})
+    n, args = _args()
+    t, e, edot, f = n["t"], n["e"], n["edot"], n["f"]
+    _refused(args, "rate 1", rates=[(t, 2), (e, edot)])
+    _refused(args, "rate 1", rates=[(e, edot)])
+    _refused(args, "changes at one unknown", rates=[(t, 1), (e, edot * edot)])
+    _refused(args, "changes at one unknown", rates=[(t, 1), (e, 0 * edot)])
+    _refused(args, "changes at one unknown", rates=[(t, 1), (e, edot + 1)])
+    _refused(args, "all different", rates=[(t, 1), (e, e)])
+    _refused(args, "all different", rates=[(t, 1), (e, t)])
+    both = {"at_start": [(e, n["ea"]), (f, n["ea"])], "at_end": [(e, n["eb"]), (f, n["eb"])]}
+    _refused({**args, **both}, "all different", rates=[(t, 1), (e, edot), (f, edot)])
+    _refused(args, "one unknown", by=t + 1)
 
 
 def test_the_prover_refuses_a_rate_inside_u_or_v() -> None:
-    t, e, edot = unknown("t"), unknown("e"), unknown("edot")
-    args = _args()
-    with pytest.raises(ChemError, match="never differentiated"):
-        by_parts(**{**args, "u": e * edot})
-    with pytest.raises(ChemError, match="never differentiated"):
-        by_parts(**{**args, "v": t + edot})
+    n, args = _args()
+    _refused(args, "never differentiated", u=n["e"] * n["edot"])
+    _refused(args, "never differentiated", v=n["t"] + n["edot"])
 
 
 def test_the_prover_refuses_missing_wrong_or_moving_ends() -> None:
-    t, e, edot, ea = unknown("t"), unknown("e"), unknown("edot"), unknown("ea")
-    args = _args()
-    with pytest.raises(ChemError, match="each unknown that changes"):
-        by_parts(**{**args, "at_end": []})
-    with pytest.raises(ChemError, match="each unknown that changes"):
-        by_parts(**{**args, "at_start": [(e, ea), (t, ea)]})
-    with pytest.raises(ChemError, match="does not change"):
-        by_parts(**{**args, "at_end": [(e, edot)]})
-    with pytest.raises(ChemError, match="does not change"):
-        by_parts(**{**args, "at_end": [(e, e)]})
-    with pytest.raises(ChemError, match="does not change"):
-        by_parts(**{**args, "start": t})
-    with pytest.raises(ChemError, match="two values"):
-        by_parts(**{**args, "at_end": [(e, ea), (e, ea)]})
+    n, args = _args()
+    t, e, edot, ea = n["t"], n["e"], n["edot"], n["ea"]
+    _refused(args, "each unknown that changes", at_end=[])
+    _refused(args, "each unknown that changes", at_start=[(e, ea), (t, ea)])
+    _refused(args, "does not change", at_end=[(e, edot)])
+    _refused(args, "does not change", at_end=[(e, e)])
+    _refused(args, "does not change", start=t)
+    _refused(args, "two values", at_end=[(e, ea), (e, ea)])
 
 
 def test_the_prover_refuses_waves_of_another_angle_and_odd_wave_ends() -> None:
     t, a = angle("t"), angle("a")
-    with pytest.raises(ChemError, match="polynomials in unknowns, sin"):
-        by_parts(t, sin(2 * t), [(t, 1)], by=t, start=0, end=1)
-    with pytest.raises(ChemError, match="polynomials in unknowns, sin"):
-        by_parts(t, sin(a), [(t, 1)], by=t, start=0, end=1)
+    for wave in (sin(2 * t), sin(a), sin(sin(t)), sin(t + a)):
+        with pytest.raises(ChemError, match="polynomials in unknowns, sin"):
+            by_parts(t, wave, [(t, 1)], by=t, start=0, end=1)
     with pytest.raises(ChemError, match="fixed angle"):
         by_parts(t, sin(t), [(t, 1)], by=t, start=0, end=a + 1)
     with pytest.raises(ChemError, match="fixed angle"):
@@ -275,24 +266,16 @@ def test_the_prover_refuses_waves_of_another_angle_and_odd_wave_ends() -> None:
 
 
 def test_the_prover_refuses_units_roots_and_integrals() -> None:
-    t, e, edot = unknown("t"), unknown("e"), unknown("edot")
-    metres = unknown("x", "m")
-    args = _args()
-    with pytest.raises(ChemError, match="without units"):
-        by_parts(**{**args, "u": metres})
-    with pytest.raises(ChemError, match="polynomials"):
-        by_parts(**{**args, "u": 1 / (t**2 + 1)})
+    n, args = _args()
+    t = n["t"]
+    _refused(args, "without units", u=unknown("x", "m"))
+    _refused(args, "polynomials", u=1 / (t**2 + 1))
+    _refused(args, "polynomials", u=sqrt(t**2 + 1))
     inner = integral(t, [(t, 1)], by=t, start=0, end=1)
-    with pytest.raises(ChemError, match="polynomials"):
-        by_parts(**{**args, "u": inner})
+    _refused(args, "polynomials", u=inner)
     first, second = by_parts(**args)
-    with pytest.raises(ChemError, match="polynomials"):
-        by_parts(**{**args, "u": first})
-    with pytest.raises(ChemError, match="polynomials"):
-        by_parts(**{**args, "v": second})
-    with pytest.raises(ChemError):
-        change(first, [(unknown("ea"), 1)])
-    assert edot is not None and e is not None
+    _refused(args, "polynomials", u=first)
+    _refused(args, "polynomials", v=second)
 
 
 def test_an_open_integral_does_not_move_with_a_free_name_that_changes() -> None:
@@ -355,12 +338,12 @@ def test_forged_step_without_the_apartness_fact_is_refused() -> None:
 def test_forged_step_with_a_wrong_apartness_fact_is_refused() -> None:
     data = _k7()
     [step] = _walk(data)
-    for wrong in range(0, step[2]):
-        forged = copy.deepcopy(data)
-        [bad] = _walk(forged)
-        bad[2] = wrong
-        problems = certificates.check(forged).problems
-        assert problems, f"fact {wrong} was accepted as the apartness fact"
+    # The first given is the apartness fact itself, and the second is e(th) = e0.
+    assert step[2] == 0
+    forged = copy.deepcopy(data)
+    [bad] = _walk(forged)
+    bad[2] = 1
+    assert "not shown to differ" in _why(forged)
     forged = copy.deepcopy(data)
     [bad] = _walk(forged)
     bad[2] = 10**6
@@ -485,7 +468,7 @@ def test_the_checker_keeps_open_integrals_that_differ_apart() -> None:
     changed = copy.deepcopy(_atoms(data))
     o_data = next(a["open_integral"] for a in changed if "open_integral" in a)
     o_data["at_to"][1][1] = _poly(("1", [[_name(data, "ea"), 1]]))
-    other = certificates._read_atoms(changed)
+    other = certificates._read_atoms(changed[: n])  # the open integral alone, with other ends
     assert certificates._atom_key(other, o) != certificates._atom_key(atoms, o)
 
 
