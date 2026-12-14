@@ -1,0 +1,229 @@
+# Values
+
+- **Status:** Implemented
+
+Every word of [the language](language.md) gives back a value. This page says what kind each value is, what it
+holds, and what can be done with it. A program rarely writes the name of a kind. An error message does, and so
+does a test such as `isinstance(x, Quantity)`.
+
+## The kinds
+
+| Kind | Made by | What it is |
+| --- | --- | --- |
+| `int`, `Fraction` | a whole number, `1 / 3`, `exact`, `mass`, `count`, `charge` | an exact number |
+| `Quantity` | `quantity`, `measured`, `sqrt`, `exp`, `log`, `sin`, `cos`, `pi` | a number of SI units, with a bound on its error |
+| `Algebraic` | `turn` | an exact number made of turns, which may be complex |
+| `Amplitude` | `amplitude`, `phase` | a complex number whose two parts are quantities |
+| `Unknown` | `unknown`, `angle`, `integer`, and arithmetic with them | a formula in numbers that nobody has chosen |
+| `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list, or grid, of numbers or formulas |
+| `Structure` | `H * 2 + O` | a formula: which atoms, and not how they are joined |
+| `Species` | `molecule`, `ion`, `read_smiles`, `read_inchi`, `water` | one substance |
+| `Mixture` | `2 * hydrogen + oxygen` | whole amounts of substances |
+| `Reaction` | `>>`, `reaction`, `balance` | one mixture that turns into another |
+| `Mechanism` | `mechanism` | a kind of reaction |
+| `Sequence` | `dna`, `rna`, `protein`, `read_fasta` | a strand of DNA or RNA, or a protein, as letters |
+| `Genotypes`, `Genotype` | `read_genotypes` | a person's genotypes from a raw file, and one row of them |
+| `Theorem`, `Law`, `Reduction`, `Main` | `@theorem`, `@law`, `@reduction`, `@main` | what a marked function becomes |
+| `Thing`, `World`, `Rule` | `thing`, `world`, `@rule` | what exists, when, and how it changes |
+| `Question`, `Verdict`, `Record` | `@question`, `judge`, `record` | the cases of a search, and the fate of a guess |
+| `ChemError`, `TheoremError` | any word, and the checker | what is wrong with a program |
+
+Two kinds have no name to import. A drawing, such as `H - O - H`, becomes a `Species` when `molecule` or `ion`
+takes it. A comparison of unknowns, such as `x > 0`, is a claim: [asking whether it is true](every-case.md) asks
+for a proof.
+
+No value can be changed after it is made: each word gives another one. The one exception is a `Record`,
+which grows as claims are tried.
+
+## Numbers
+
+```python
+from fractions import Fraction
+
+from chemlean import *
+
+gas_constant = quantity("8.314 J/mol/K")
+electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
+
+assert isinstance(mass(water), Fraction) and isinstance(1 / 3, Fraction)
+assert gas_constant.error == 0 and gas_constant.to("kJ/mol/K") == exact("0.008314")
+assert gas_constant.dimension == (1, 2, -2, 0, -1, -1, 0)
+assert electron_mass.measured and not gas_constant.measured
+assert electron_mass.least < electron_mass.value < electron_mass.most
+assert electron_mass.most - electron_mass.value == electron_mass.error
+assert isinstance(sqrt(2), Quantity) and sqrt(2).error > 0
+assert isinstance(turn(1 / 4), Algebraic) and turn(1 / 4).im == 1
+assert isinstance(phase(1), Amplitude) and isinstance(phase(1).re, Quantity)
+```
+
+**Exact numbers** are Python's whole numbers and fractions. [A program divides exactly](command.md#python-in-a-program),
+so `1 / 3` is a `Fraction`. All of Python's arithmetic works on them.
+
+**A `Quantity`** is a number of SI base units. What it holds is exact, even when the number is not: the bounds
+are fractions.
+
+| Read | Gives |
+| --- | --- |
+| `q.value`, `q.error` | the middle of the bounds, and how far the true value can be from it, in SI base units |
+| `q.least`, `q.most` | the lowest and the highest that the true value can be |
+| `q.measured` | whether a number from `measured` went into it |
+| `q.dimension` | the power of each base unit, in the order kg, m, s, A, K, mol, cd |
+| `q.to("kJ/mol")` | the exact number of that unit; an error if `q` is inexact, or the unit is of another kind |
+| `q.show("kJ/mol")` | prints it in that unit, with its error if it has one |
+| `q.re`, `q.im`, `q.conjugate`, `q.probability` | itself, zero, itself, and its square, so that it can stand where an amplitude does |
+
+`+`, `-`, `*`, `/`, `**`, `abs`, and the comparisons work on quantities, and with exact numbers. [Error
+bounds](language.md#error-bounds) says when a comparison of inexact ones is an error.
+
+**An `Algebraic`** is what `turn` gives, and arithmetic on it stays exact. It has `.re`, `.im`, `.conjugate`,
+and `.probability`, which are exact too. `.is_real` says whether it has no imaginary part. `.fraction` is the
+number as a fraction, or `None` if it is not one. `.rounded()` is a `Quantity` or an `Amplitude` with a bound.
+[Exact amplitudes](language.md#exact-amplitudes) says what they are for.
+
+**An `Amplitude`** has `.re` and `.im`, which are quantities, and `.conjugate` and `.probability`. It adds,
+subtracts, multiplies, and divides. It has no order, so `<` is an error.
+
+**An `Unknown`** is a formula. Arithmetic on it gives another formula, and nothing is worked out until a claim
+is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, and `change` take one and give one. It prints as it would
+be written: `x**2 + 1` prints as `1 + x^2`.
+
+## Chemistry
+
+```python
+from chemlean import *
+
+burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
+short = methane + oxygen >> carbon_dioxide + water
+
+assert isinstance(H * 2 + O, Structure) and isinstance(water, Species)
+assert isinstance(2 * water, Mixture) and isinstance(short, Reaction)
+assert water.mass == mass(water) and water.charge == 0
+assert water.atoms == (H * 2 + O).atoms
+assert burn.reactants == methane + 2 * oxygen
+assert burn.reverse().products == burn.reactants
+assert burn.imbalances == []
+assert short.imbalances == ["H: 4 on the left, 2 on the right", "O: 2 on the left, 3 on the right"]
+assert burn.fire(methane + 3 * oxygen) == oxygen + carbon_dioxide + 2 * water
+assert burn.fire(methane + oxygen) is None
+```
+
+| Kind | Read | Gives |
+| --- | --- | --- |
+| `Structure`, `Species`, `Mixture` | `x.atoms` | how many atoms of each element it has |
+| `Species`, `Mixture` | `x.mass`, `x.charge` | the molar mass in g/mol, or the grams of a mixture read as moles; and the net charge |
+| `Reaction` | `r.reactants`, `r.products` | the two mixtures |
+| `Reaction` | `r.reverse()` | the reaction the other way |
+| `Reaction` | `r.imbalances` | what it fails to conserve, in words; empty if it is balanced |
+| `Reaction` | `r.fire(mixture)` | the mixture after the reaction ran once, or `None` if a reactant is short |
+
+`>>` makes a reaction whether it is balanced or not. `reaction` refuses one that is not, and `balance` finds
+its coefficients. `mass`, `charge`, and `count` are the words for the first rows, and take a formula or a
+drawing too. Printing any of these gives the usual formula, such as `2 H2 + O2 -> 2 H2O`.
+
+A `Mechanism` is called with molecules, and gives every way that it happens to them.
+[Kinds of reactions](mechanisms.md) is its page.
+
+## Sequences and genomes
+
+| Kind | Read | Gives |
+| --- | --- | --- |
+| `Sequence` | `s.kind`, `s.letters`, `len(s)`, `s[i]`, `s[i:j]`, `s + t` | `"DNA"`, `"RNA"`, or `"protein"`; the letters; how many; one letter or a stretch, as a sequence; the two joined |
+| `Sequence` | `s.complement()`, `s.reverse_complement()`, `s.transcribed()` | the bases that pair with each; those read the other way; the RNA a strand of DNA is copied into |
+| `Genotypes` | `g.source`, `g.build`, `len(g)`, `"rs671" in g`, `g.called("rs671")` | the company, the reference genome, the rows, whether it has a row, and whether that row has a genotype |
+| `Genotypes` | `g["rs671"]` | a `Genotype`: `.rsid`, `.chromosome`, `.position`, `.build`, `.alleles` |
+
+Printing a `Genotypes` or a `Genotype` never shows a genotype. [Sequences and genomes](sequences.md)
+is their page, with what each refuses.
+
+## Vectors
+
+A `Vector` has a length, `len(v)`, and its entries are `v[0]`, `v[1]`, and so on. A `Matrix` has `m.shape`,
+the number of its rows and of its columns, and `m.rows`. Both add, subtract, and take a number as a factor,
+and `m @ v` multiplies. [Vectors](vectors.md) has the words that take them.
+
+## Claims
+
+```python
+from chemlean import *
+
+
+def slow(energy, mass, speed):
+    """The speed is below a tenth of the speed of light."""
+    return speed * 10 < quantity("299792458 m/s")
+
+
+@law(when=slow)
+def newton_kinetic(energy, mass, speed):
+    """The energy of motion is half the mass times the speed squared."""
+    return energy == mass * speed**2 / 2
+
+
+@theorem
+def a_thrown_ball():
+    """A ball of 1 kg at 2 m/s has 2 J."""
+    return newton_kinetic(quantity("2 J"), quantity("1 kg"), quantity("2 m/s"))
+
+
+fast = (quantity("2 J"), quantity("1 kg"), quantity("100000 km/s"))
+
+assert isinstance(newton_kinetic, Law) and isinstance(a_thrown_ball, Theorem)
+assert a_thrown_ball.name == "a_thrown_ball"
+assert a_thrown_ball.statement == "A ball of 1 kg at 2 m/s has 2 J."
+assert a_thrown_ball()
+assert not newton_kinetic(quantity("3 J"), quantity("1 kg"), quantity("2 m/s"))
+assert not newton_kinetic.applies(*fast)
+```
+
+A marked function is no longer a function. Each kind has `.name` and `.statement`, which is its docstring.
+
+| Kind | Calling it | It also has |
+| --- | --- | --- |
+| `Theorem` | gives `True`, and only inside another theorem or an `assert`, which then rests on what it rests on | `.evidence`, which says [what it rests on](language.md#what-a-result-rests-on) |
+| `Law` | tests a case, and gives `True` or `False`; outside its range it is an error | `.applies(case)`, which says whether a case is in its range |
+| `Reduction` | uses the formula; outside its range it is an error | `.raw(case)`, `.gap(case)`, `.within`, `.trials`, `.speedup`, as [Reductions](language.md#reductions) says |
+| `Main` | is not called by a program: [the command](command.md) starts it | nothing more |
+
+`newton_kinetic(*fast)` is this error, and not `False`:
+
+```text
+law 'newton_kinetic' does not cover this case; it holds when: The speed is below a tenth of the speed of light.
+```
+
+## Things, worlds, and searches
+
+A `Thing` has a `.name`, and each of its properties is read as `photon.spin`. Reading one that it does not
+have is an error that lists those it has: `photon has no 'colour' on record, only: charge, spin`.
+
+A `World` and its `Rule`s are in [Worlds](worlds.md), with all that a world can be asked. A `Question`, the
+`Verdict` on a claim, and a `Record` of them are in [Records of a search](records.md).
+
+## Errors
+
+A `ChemError` is anything wrong with a program that Chemlean found: a reaction that is not balanced, units that
+do not add, a law outside its range, a comparison that the bounds do not settle. A `TheoremError` is a
+`ChemError` for a theorem or an `assert` that is false. [The command](command.md#what-it-prints) prints each
+with its line.
+
+A program may catch one, as any Python error. Then the claim that caught it says nothing about why:
+
+```python
+from chemlean import *
+
+try:
+    reaction(methane + oxygen >> carbon_dioxide + water)
+    refused = False
+except ChemError as error:
+    refused = str(error).startswith("not balanced: CH4 + O2 -> CO2 + H2O")
+
+assert refused
+```
+
+## Limits
+
+- This page lists what a program may read. Anything whose name starts with `_`, and any method that is not
+  listed here or on the page of its kind, may change without notice.
+- `isinstance` is the only use for most of these names. `Quantity(...)`, `Species(...)`, and the others are not
+  meant to be called: use the words, which check what they are given.
+- A drawing and a claim have no name to import, so `isinstance` cannot ask for them.
+- `Fraction` is Python's. It is the one name here that `from chemlean import *` does not give, so a program
+  that needs it writes `from fractions import Fraction`.

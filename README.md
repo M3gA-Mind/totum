@@ -145,7 +145,7 @@ checker says so and does not guess.
 
 [`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical
 world in the language itself. There is a folder each for particles, quantum mechanics, nuclei,
-atoms, chemistry, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one
+atoms, chemistry, the chemistry of life, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one
 program by name:
 
 ```python
@@ -422,30 +422,38 @@ leave the young universe with the helium that is seen, and with three times too 
 [Experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
 draw a black hole, find a planet of another star, and see in the galaxies of 1929 that space grows.
 
-### Genes and genomes
+### The chemistry of life
 
-DNA, RNA, and proteins are written as letters, with `dna(...)`, `rna(...)`, and `protein(...)`.
-The [`genetics`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/genetics) programs read
-genes with the genetic code, weigh proteins, and say what a change of one base does:
+[`biochemistry`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/biochemistry) has the
+molecules of metabolism, the ten steps of glycolysis, and the energy eQuilibrator measured for them:
 
 ```python
 from chemlean import *
 
-code = use("genetic_code")
-mutations = use("mutations")
+pathways, energy = use("pathways"), use("bioenergetics")
+assert pathways.made(use("metabolites").atp, pathways.glycolysis) == 2  # two ATP per glucose
+assert energy.atp_split_at_millimolar < energy.atp_split  # more in a cell than at 1 M
+```
 
-# The haemoglobin gene, from RefSeq, spells the protein that UniProt sequenced.
-assert code.translate(code.haemoglobin_beta_gene, code.standard) == code.haemoglobin_beta
+### Genes and genomes
 
-# Base 20 changed from A to T turns amino acid 7, glutamate, into valine: haemoglobin S.
-change = mutations.protein_change(code.haemoglobin_beta_gene, 20, "T", code.standard)
-assert change == ("missense", "p.Glu7Val")
+DNA, RNA, and proteins are written as letters, and anything else is refused. The
+[`genetics`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/genetics) programs read genes
+with the genetic code, weigh proteins, and say what a change of one base does:
+
+```python
+from chemlean import *
+
+code, mutations = use("genetic_code"), use("mutations")
+gene = code.haemoglobin_beta_gene  # from RefSeq; UniProt sequenced the protein
+assert code.translate(gene, code.standard) == code.haemoglobin_beta
+assert mutations.protein_change(gene, 20, "T", code.standard) == ("missense", "p.Glu7Val")
 ```
 
 `read_genotypes` reads the raw file of 23andMe or AncestryDNA on your own computer, and
 [`variants`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/genetics/variants.chem.py)
-says how many copies of five cited variants it shows, with what was measured about each molecule.
-It never says anything about health; see
+says how many copies of five cited variants it shows, and what was measured about each molecule,
+never anything about health. See
 [`reading_a_genome.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/reading_a_genome.chem.py).
 
 ## Famous experiments
@@ -537,10 +545,10 @@ uv run chemlean examples/combustion.chem.py   # one program
 ```
 
 The [language reference](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/language.md)
-lists everything a program can say, and
-[`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) has complete programs.
-[CONTRIBUTING.md](https://github.com/tinyhumansai/chemlean/blob/main/CONTRIBUTING.md) explains how to
-send a change.
+lists everything a program can say, [values](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/values.md)
+what each word gives back, and [the command](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/command.md)
+every option. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) has complete programs.
+[CONTRIBUTING.md](https://github.com/tinyhumansai/chemlean/blob/main/CONTRIBUTING.md) explains how to send a change.
 
 ## License
 

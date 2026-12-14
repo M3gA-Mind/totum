@@ -29,7 +29,8 @@ docs/
   executable, with what Chemlean should take from each. Its recommendations are
   proposals; only `specs/` says what the language does today.
 
-The language itself is specified in [`specs/language.md`](specs/language.md), and what its
+The language itself is specified in [`specs/language.md`](specs/language.md), with the kinds of value in
+[`specs/values.md`](specs/values.md) and the command in [`specs/command.md`](specs/command.md), and what its
 library covers in [`specs/world.md`](specs/world.md), with the ranges it checks in
 [`specs/ranges.md`](specs/ranges.md).
 

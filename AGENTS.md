@@ -206,6 +206,8 @@ someone who has never seen the code can read what it does, how to use it, and wh
 | When you change | Update |
 | --- | --- |
 | a word of the language, or what one does | `docs/specs/language.md`: its row under Vocabulary, its section, and Limits |
+| a kind of value, or what can be read from one | `docs/specs/values.md`; a test holds it to every class that `chemlean` gives |
+| an option of the command, what it prints, or the Python that a program may use | `docs/specs/command.md`; a test holds it to `chemlean --help` |
 | a program in `src/lib/` | its docstrings, which are its page on the site, its row in `docs/specs/world.md`, and its ranges and reductions in `docs/specs/ranges.md` |
 | something a newcomer should meet early | a section with a program in `docs/learn.md` |
 | what the project can do | `README.md`, with a short example, and `ROADMAP.md` |

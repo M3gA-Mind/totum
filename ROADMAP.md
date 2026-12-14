@@ -74,6 +74,10 @@
   read and written, and InChI read
 - heats of a few reactions worked out from electrons, 4 to 14 kJ/mol off in five of them
 - molecular shapes and bond energies; states of matter; rates and equilibria
+- the chemistry of life: the molecules of glycolysis drawn as the ions they are in a cell, its ten steps
+  adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
+- DNA, RNA, and proteins written as letters, read from FASTA files, and a person's genotypes read
+  from the raw file of 23andMe or AncestryDNA, never showing a genotype
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
   one base does, amino acids and the mass of a protein, and when two strands of DNA melt
 - a person's genome, from the raw file of 23andMe or AncestryDNA, read against five cited variants
@@ -89,8 +93,7 @@
 - the rest of astronomy: how galaxies turn, and the first minutes of the universe
 - proofs for every case that need three or more given things multiplied, and exponentials and logarithms of
   an unknown, which rates, equilibria, and decay are written with
-- biochemistry and genetics ([ADR 51](docs/adr/0051-describe-the-chemistry-of-life.md)): metabolites,
-  pathways and their energy in ATP, enzymes, DNA and proteins as sequences, the genetic code, and a
+- genetics ([ADR 51](docs/adr/0051-describe-the-chemistry-of-life.md)): the genetic code, and a
   person's genome read for a short list of variants with a measured effect on a molecule
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
