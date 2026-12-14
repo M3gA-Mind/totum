@@ -14,6 +14,7 @@ One file per area. Tests are deterministic and offline.
 | `test_experiments.py` | What the raw sums in the experiments must get right beyond the cases that the programs show. |
 | `test_events.py` | Motion with events, such as a ball that bounces: what lasts through flights and jumps, and what is refused. |
 | `test_evidence.py` | What passing claims rest on, and when agreement is too weak to count. |
+| `test_finite_sets.py` | The least and greatest of finitely many numbers: what is shown, what is refused, forged proof files, and random claims against the true least. |
 | `test_functions.py` | Roots, exponentials, logarithms, and waves, against published digits. |
 | `test_graphs.py` | Telling graphs apart, where symmetry or size makes it hard. |
 | `test_language.py` | The vocabulary of the language: elements, units, theorems, laws. |

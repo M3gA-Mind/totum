@@ -29,6 +29,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `event(steps, when=[...])` | a sudden change, such as a bounce, for `lasts` to take in `events=[...]` |
 | `reasons(rates, always=[...], start=[...])` | [looks for](discovery.md) what `lasts` needs in `never_falls` |
 | `reaches(rates, start=[...], goal=[...], within=2)` | [follows](orbits.md) every motion from a box, in steps with a bound on each error |
+| `encloses(rates, start=[...], time=1, always=[...])` | [holds](flows.md) the one motion from an exact start in boxes, for a stretch of time |
 | `happens(goal, rates, counts_down=..., by=...)` | the goal comes true in the end, if the motion goes on |
 | `hits(level, rates, rising_by=..., clock=..., deadline=...)` | [a first hit](first-hits.md): what starts below zero comes to zero, and by when |
 | `settles(formula, rates, at=w, within=e, never_below=...)` | what never rises and has a floor comes as near as you like to one number `w` |
@@ -496,7 +497,7 @@ said to hold at every moment or step or just before an event, and what is taken 
     taken as fixed, having no rate: G M, c, start, w
 ```
 
-So that nothing goes missing, `given`, `lasts`, `happens`, `settles`, `joined`, `repeats`, and `reaches` have to be in the
+So that nothing goes missing, `given`, `lasts`, `happens`, `settles`, `joined`, `repeats`, `reaches`, and `encloses` have to be in the
 theorem or `assert`
 itself, and not in a helper outside it. An `event` assumes nothing until `lasts` takes it, so it can be made anywhere.
 `given` cannot be in a generator either. What a number is `above` is part of what
@@ -553,7 +554,10 @@ the number is, and is not listed, but for a number that is new at each step.
   logarithms of an unknown, but for the growth `E' = K E` that [`gronwall`](growth.md) makes. Its only limits are those of `settles`, of what goes one way. It cannot show that a
   swing which dies down settles, nor which number something settles at, nor that a row of paths has a path as its
   limit. [ADR 25](../adr/0025-prove-that-something-settles.md) says what each of these would take.
-- `lasts` takes for granted that the motion goes on, and that what moves does so without a jump, but for the
+  Sums of any length have a bound, but no value: [`geometric_sum` and `power_series_tail`](series.md) show
+  a bound after any number of steps, not a limit, and no claim for a given n.
+- That a solution of an ODE exists on an interval, and where it is, is shown only by [`encloses`](flows.md), for one
+  exact start, and `reaches`, for a box and one moment. `lasts` takes for granted that the motion goes on, and that what moves does so without a jump, but for the
   events that it is given. It does not find what a collision does: that has to be given as an event.
 - Nothing shows that an event happens, and `happens` knows no events. So that a ball does come down
   again is not shown. [`hits`](first-hits.md) shows that a level comes to zero, and by when, but not that an event
@@ -561,10 +565,13 @@ the number is, and is not listed, but for a number that is new at each step.
   `repeats` has.
 - A motion needs something to show. `lasts` with no claim in `always` and none in `never_falls` is refused.
 - Numbers have to be exact, so `pi` and measured numbers are refused.
+- The mean value theorem and Taylor bounds are for polynomials, as an inequality, with no strict form. See [intervals](intervals.md).
 - Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
 - The search stops at products of two given things, and at squares that completing the square finds.
 - `joined` takes theorems about one motion, or about numbers. It does not take what `repeats` showed, so joining a
   sum within a sum is still up to the reader. Nor does it know that a program computes the formulas in a theorem.
+- It has no sets. The least and greatest of numbers that are written out are [words](finite-sets.md), but a family with
+  a symbolic length, and an induction on the number of its members, are not.
 - It shows what follows from a law, and not that nature obeys it.
 - **Whole numbers are in the checker, and not yet in the prover.** [ADR 39](../adr/0039-whole-numbers-floors-and-divisors.md)
   adds `whole` unknowns, floors, and `multiple` to the file. The prover does not write them, and the

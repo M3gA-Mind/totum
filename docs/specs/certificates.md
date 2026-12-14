@@ -52,6 +52,7 @@ builds only on those before it.
 | `{"floor": P}` | the floor of the polynomial P: the greatest whole number not above it |
 | `{"root": P}` | the square root of the polynomial P |
 | `{"inverse": P}` | one over P |
+| `{"least": [P, ...]}` | the least of one or more polynomials in unknowns: one of them, and not above any |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
 | `{"whole": "k"}` | a whole number |
 | `{"pi": []}` | the exact angle pi |
@@ -93,6 +94,10 @@ number.
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
+| `least`, atom, which | with `which` below the number of members, that the member is not below the least. With `which` equal to it, that the product of each member less the least is 0, so that the least is one of them |
+| `lower`, kind, P, atom, facts | P, which is the least and a rest without it. A fact for each member says that it plus the rest is `>` or `>=` 0, and then so is P |
+| `increases`, atom, start, end, P, fact, steps | that the polynomial P at `end`, less at `start`, is not below zero. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends. `fact` is that `start` is not above `end` |
+| `import`, fact | only inside `steps` of `increases`: a fact of the proof around it that says nothing of the unknown that runs |
 | `floor`, atom, `below` or `above` | that `P - f >= 0`, or that `f + 1 - P > 0`, for the floor `f` of P, where P has a value |
 | `whole`, P, fact | that `P - 1 >= 0`, from the fact that `P > 0`, where P is a whole number |
 | `multiple`, a, b, k, fact, fact | that `b - a >= 0`, from `a > 0` and `b > 0`, where `b` is `a * k` and all three are whole numbers |
@@ -130,6 +135,24 @@ The value is a formula in the state; it moves with any name in that formula that
 motion, including by the wave chain rule. See [definite integrals](integrals.md). An integral cannot be put
 in for another atom or used by another theorem yet.
 
+**The least of some numbers.** A `least` atom is a number like an unknown for every identity: `_vanishes` takes it for one
+that nobody has chosen. It has a value in each state, and it is one of its members and not above any of them. Its
+members are polynomials in unknowns, at least one. It has no rate, so a statement with one is refused unless its rule
+is `numbers` or `cases`, and it cannot be put in for another atom or used by another theorem. See
+[finite sets](finite-sets.md).
+**An increase.** The step `increases` is the mean value theorem for a polynomial. The checker works out the
+change of P by the unknown, and asks the proof inside for a run of its own. It starts with two facts: the unknown is
+not below `start` and not above `end`. It may take, with `import`, only the facts around it that say nothing of the
+unknown, also inside a root, below a line, or in the value of an integral. It may not use `given`, and the unknown
+may have no bound. A fact about the unknown itself could be true only at its one value, and the proof is for each value
+between the ends. See [intervals](intervals.md).
+**Boxes.** An `encloses` statement has `rates`, `fixed`, `start` (one `==` for each unknown), `goal`, `always`, a `time`,
+and `steps`. Each step has a `time`, a `box`, and an `end`, as lists of `[low, high]` for the unknowns that have a
+rate, in the order of their atoms. All numbers are strings that hold a whole number or a fraction. The checker works
+out the interval of every rate over the box, and asks that the box holds the start and is mapped into itself, that
+`time` times the size of the slopes is below 1, and that the `end` holds what a step of the first and of the second
+order gives. Then it shows each claim from intervals. See [boxes](flows.md).
+
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
 `(-e) (m - 1)^2 / 4`, which add up to `e m`. So neither needs a step of its own.
@@ -148,13 +171,14 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
 | `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
+| `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. See [boxes](flows.md) |
 
 The checker works out the other side of `on` itself: of `>` it is `<=`, of `>=` it is `<`, and `==` and `!=` are
 each the other's. A number is on one side or the other, so the two are every case. The file does not say which
 paths a theorem took at an `if`. It has what each path showed, with the sides of the path given.
 
 The reason why each is enough is in [proofs for every case](every-case.md), for `cases` in [taking cases](cases.md),
-and for the last in [following motions](orbits.md).
+and for `reaches` in [following motions](orbits.md), and for `encloses` in [boxes](flows.md).
 
 `reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which powers
 are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a tube for each
@@ -185,6 +209,9 @@ step, and that what is fixed there is fixed here. Then it works out the claim at
 All of those have to come before the first `kept` fact of the proof, so that none rests on what is kept. Only an
 earlier statement whose steps and claims are polynomials in unknowns can be kept. See
 [one induction that rests on others](every-case.md#one-induction-that-rests-on-others).
+
+**Sums of any length.** `geometric_sum` and `power_series_tail` have no rule of their own either. They write a
+`repeats`, with the steps and the claims named, and the checker takes it as that. [How they are built](series.md).
 
 **Gronwall.** `gronwall` has no rule of its own. It writes a `lasts` with the rates `E' = K E` and `W' = c E`, so the
 checker works out their changes, and prints them: `E changes at the rate E * K`. [How it is built](growth.md).

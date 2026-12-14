@@ -196,6 +196,27 @@ year = orbits.two_body_period(*stars)
 assert orbits.two_body_period.gap(*stars) < exact("0.0001")
 ```
 
+A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes
+for a whole time. `encloses` follows it in steps, and the checker works every box out again.
+
+```python
+from chemlean import *
+
+x, v = unknown("x"), unknown("v")
+
+
+@theorem
+def the_spring_after_one_unit():
+    return encloses(
+        [(x, v), (v, -x)],
+        start=[x == 1, v == 0],
+        time=1,
+        steps=100,
+        goal=[x > exact("0.5402"), x < exact("0.5404")],
+        always=[x > 0, x < 2],
+    )
+```
+
 ### Let time run
 
 Some things have no formula. Put them into a world, say which rules act on them, and go to any

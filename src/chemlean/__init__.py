@@ -16,8 +16,10 @@ from chemlean.atoms import *
 from chemlean.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, electron
 from chemlean.errors import ChemError, TheoremError
+from chemlean.flows import encloses, enclosure
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
 from chemlean.inchi import read_inchi
+from chemlean.intervals import increases, mean_value, taylor_bound
 from chemlean.joins import joined
 from chemlean.language import (
     Law,
@@ -60,12 +62,14 @@ from chemlean.prover import (
     event,
     for_each_n,
     given,
+    greatest,
     gronwall,
     happens,
     hits,
     integer,
     integral,
     lasts,
+    least,
     pi_angle,
     repeats,
     settles,
@@ -76,6 +80,7 @@ from chemlean.prover import (
 from chemlean.questions import Question, Verdict, question
 from chemlean.records import Record, record
 from chemlean.reductions import Reduction, reduction
+from chemlean.series import geometric_sum, power_series_tail
 from chemlean.smiles import read_smiles, write_smiles
 from chemlean.turns import Algebraic, turn
 from chemlean.units import Quantity, agrees, digits, measured, quantity
@@ -139,15 +144,20 @@ __all__ = [
     "dot",
     "double",
     "electron",
+    "encloses",
+    "enclosure",
     "event",
     "exact",
     "exp",
     "for_each_n",
     "formula",
+    "geometric_sum",
     "given",
+    "greatest",
     "gronwall",
     "happens",
     "hits",
+    "increases",
     "integer",
     "integral",
     "ion",
@@ -155,10 +165,12 @@ __all__ = [
     "kept",
     "lasts",
     "law",
+    "least",
     "log",
     "main",
     "mass",
     "matrix",
+    "mean_value",
     "measured",
     "mechanism",
     "molecule",
@@ -166,6 +178,7 @@ __all__ = [
     "phase",
     "pi",
     "pi_angle",
+    "power_series_tail",
     "quantity",
     "question",
     "reaches",
@@ -189,6 +202,7 @@ __all__ = [
     "site",
     "sorry",
     "sqrt",
+    "taylor_bound",
     "theorem",
     "thing",
     "transpose",
