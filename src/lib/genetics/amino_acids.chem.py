@@ -184,7 +184,7 @@ ubiquitin = protein("MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDY
 
 ubiquitin_weighed = measured(
     "8565.4(16) g/mol",
-    "Enzo Life Sciences, data sheet of BML-UW8555, bovine ubiquitin by electrospray mass spectrometry",
+    "Enzo Life Sciences, data sheet of BML-UW8555, bovine ubiquitin, electrospray",
 )
 """Ubiquitin as a mass spectrometer weighed it: 8565.4 +- 1.6 Da.
 
