@@ -373,7 +373,7 @@ class _Writer:
 
     def __init__(
         self,
-        book: "Book",
+        book: Book,
         table: _Table,
         whole: Callable[[Claim], bool],
         moving: frozenset[int] = frozenset(),

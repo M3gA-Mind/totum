@@ -139,7 +139,7 @@ def _atoms_in(a: Polynomial) -> set[int]:
     return {atom for monomial in a for atom, _ in monomial}
 
 
-def _whole_valued(atoms: Sequence["Atom"], a: Polynomial) -> bool:
+def _whole_valued(atoms: Sequence[Atom], a: Polynomial) -> bool:
     """Whether a formula is a whole number wherever its atoms have a value.
 
     It is, if each number in it is whole, and each atom in it is a whole unknown or a floor. The
@@ -1424,7 +1424,7 @@ class Run:
     """
 
     def __init__(
-        self, atoms: list[Atom], statements: "Sequence[Statement]", moves: Iterable[int] = ()
+        self, atoms: list[Atom], statements: Sequence[Statement], moves: Iterable[int] = ()
     ) -> None:
         """Begin with nothing. `moves` are the atoms in the rates of a motion, if this is in one."""
         self.atoms, self.statements = atoms, statements
@@ -1477,7 +1477,7 @@ class Run:
                 break
             waiting = left
 
-    def go(self, steps: Json) -> "Run":
+    def go(self, steps: Json) -> Run:
         """Take every step, or refuse."""
         for step in steps:
             word, *rest = step
@@ -1867,7 +1867,7 @@ class Run:
         self._waves_follow()
         self.facts.append(("==", _add(_atom(atom), one.value, -1)))
 
-    def _between(self, by: int, low: Polynomial, high: Polynomial, steps: Json) -> "Run":
+    def _between(self, by: int, low: Polynomial, high: Polynomial, steps: Json) -> Run:
         """A proof for any one number of `by` from `low` to `high`, gone through.
 
         It is a run of its own. It begins with two facts, that `by` is not below `low` and not
@@ -2266,7 +2266,7 @@ def _formula_key(atoms: Sequence[Atom], a: Polynomial, known: dict[int, Key] | N
     return tuple(terms)
 
 
-def _same_atom(run: "Run", other: "Statement", there: int, value: Polynomial) -> bool:
+def _same_atom(run: Run, other: Statement, there: int, value: Polynomial) -> bool:
     """Whether a formula here is exactly the atom that another statement has there."""
     if len(value) != 1:
         return False
@@ -2312,7 +2312,7 @@ class Placed:
     wave is made of be replaced, as the wave would then no longer be the one that was shown.
     """
 
-    def __init__(self, run: Run, other: "Statement", into: Json) -> None:
+    def __init__(self, run: Run, other: Statement, into: Json) -> None:
         """Check that each formula may stand for its atom."""
         self.run, self.other = run, other
         _ask(len(into) == len(other.atoms), "each atom needs an entry")
@@ -3053,14 +3053,14 @@ class Tube:
     off: int
     one: int
 
-    def plus(self, other: "Tube", scale: int = 1) -> "Tube":
+    def plus(self, other: Tube, scale: int = 1) -> Tube:
         """The sum, with the other taken a whole number of times."""
         total = dict(self.terms)
         for powers, number in other.terms.items():
             total[powers] = total.get(powers, 0) + scale * number
         return Tube(total, self.off + abs(scale) * other.off, self.one)
 
-    def times(self, other: "Tube", most: Sequence[int]) -> "Tube":
+    def times(self, other: Tube, most: Sequence[int]) -> Tube:
         """The product. `most` has the highest power of time, and the highest degree of a term.
 
         Its third number is how many of s1, s2, ... count once for each power. Those after them are
@@ -3076,7 +3076,7 @@ class Tube:
                     continue
                 for one, p in some:
                     for two, q in others:
-                        powers = tuple(map(int.__add__, one, two))
+                        powers = tuple(map(int.__add__, one, two, strict=True))
                         exact[powers] = exact.get(powers, 0) + p * q
         # Each is rounded down, which leaves out less than 1.
         terms = {powers: number // self.one for powers, number in exact.items()}
@@ -3108,7 +3108,7 @@ class Tube:
             low += 0 if even and number > 0 and any(powers) else number if even else -abs(number)
         return low
 
-    def at(self, time: int) -> "Tube":
+    def at(self, time: int) -> Tube:
         """The same at the start of the step, or at its end."""
         total: dict[tuple[int, ...], int] = {}
         for powers, number in self.terms.items():
@@ -3117,7 +3117,7 @@ class Tube:
                 total[rest] = total.get(rest, 0) + number
         return Tube(total, self.off, self.one)
 
-    def when(self, time: "Tube", most: Sequence[int]) -> "Tube":
+    def when(self, time: Tube, most: Sequence[int]) -> Tube:
         """The same at a time that depends on s1, s2, ..., and is from 0 to 1 for all of them."""
         powers_of: dict[int, dict[tuple[int, ...], int]] = {}
         for powers, number in self.terms.items():
@@ -3127,7 +3127,7 @@ class Tube:
             total = total.times(time, most).plus(Tube(powers_of.get(power, {}), 0, self.one))
         return Tube(total.terms, total.off + self.off, self.one)
 
-    def slope(self) -> "Tube":
+    def slope(self) -> Tube:
         """How fast the polynomial changes with time, without `off`."""
         terms = {(p[0] - 1, *p[1:]): p[0] * number for p, number in self.terms.items() if p[0]}
         return Tube(terms, 0, self.one)

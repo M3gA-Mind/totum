@@ -114,7 +114,7 @@ class OwnArithmetic:
 
     __slots__ = ()
 
-    def as_quantity(self) -> "Quantity | None":
+    def as_quantity(self) -> Quantity | None:
         """The same number as a quantity, with a bound on its error, or `None` if it is not one."""
         raise NotImplementedError
 
@@ -122,15 +122,15 @@ class OwnArithmetic:
         """Whether two exact numbers are equal, or `None` if only their bounds can be compared."""
         raise NotImplementedError
 
-    def square_root(self) -> "OwnArithmetic | None":
+    def square_root(self) -> OwnArithmetic | None:
         """The root as a number of the same kind, or `None` if that of `as_quantity` will do."""
         return None
 
-    def exponential(self) -> "OwnArithmetic | None":
+    def exponential(self) -> OwnArithmetic | None:
         """e to this power as a number of the same kind, or `None` if `as_quantity` will do."""
         return None
 
-    def logarithm(self) -> "OwnArithmetic | None":
+    def logarithm(self) -> OwnArithmetic | None:
         """The natural log as a number of the same kind, or `None` if `as_quantity` will do."""
         return None
 
@@ -176,14 +176,14 @@ class Quantity:
             )
 
     @classmethod
-    def bounded(cls, value: Fraction, dimension: Dimension, error: Fraction) -> "Quantity":
+    def bounded(cls, value: Fraction, dimension: Dimension, error: Fraction) -> Quantity:
         """Build a quantity, rounding it if it is inexact and counting that as error."""
         return cls(value, dimension, error)
 
     @classmethod
     def from_ball(
         cls, ball: Ball, dimension: Dimension = _NONE, measured: bool = False
-    ) -> "Quantity":
+    ) -> Quantity:
         """Build an inexact quantity from a ball that holds its true value."""
         result = cls.__new__(cls)
         result._dimension, result._exact, result._ball = dimension, _ZERO, ball
@@ -233,22 +233,22 @@ class Quantity:
     # amplitudes can be asked the same questions, whether or not it came out real.
 
     @property
-    def re(self) -> "Quantity":
+    def re(self) -> Quantity:
         """The real part, which is all of it."""
         return self
 
     @property
-    def im(self) -> "Quantity":
+    def im(self) -> Quantity:
         """The imaginary part, which is zero."""
         return self * 0
 
     @property
-    def conjugate(self) -> "Quantity":
+    def conjugate(self) -> Quantity:
         """The same number, as it has no phase to reverse."""
         return self
 
     @property
-    def probability(self) -> "Quantity":
+    def probability(self) -> Quantity:
         """The square: the chance of the outcome that this amplitude is for (Born rule)."""
         return self**2
 
@@ -270,7 +270,7 @@ class Quantity:
         size = self._matching(parse_unit(unit), f"express in '{unit}'").value
         return f"{_number(self.value / size, self.error / size)} {unit}".rstrip()
 
-    def _matching(self, other: object, action: str) -> "Quantity":
+    def _matching(self, other: object, action: str) -> Quantity:
         """Read `other` as a quantity of the same kind as this one."""
         value = as_quantity(other)
         if value is None:
@@ -280,7 +280,7 @@ class Quantity:
             raise ChemError(f"cannot {action}: the units are {kinds}")
         return value
 
-    def __add__(self, other: object) -> "Quantity":
+    def __add__(self, other: object) -> Quantity:
         if _has_own_sum(other):
             return NotImplemented
         value = self._matching(other, "add")
@@ -297,29 +297,29 @@ class Quantity:
         found = balls.add_fraction(a, exact.numerator, exact.denominator)
         return Quantity.from_ball(found, self._dimension, measured)
 
-    def __radd__(self, other: object) -> "Quantity":
+    def __radd__(self, other: object) -> Quantity:
         # `sum` starts from a plain 0, which adds nothing to any kind of quantity.
         return self if isinstance(other, int) and other == 0 else self + other
 
-    def __sub__(self, other: object) -> "Quantity":
+    def __sub__(self, other: object) -> Quantity:
         if _has_own_sum(other):
             return NotImplemented
         return self + -self._matching(other, "subtract")
 
-    def __rsub__(self, other: object) -> "Quantity":
+    def __rsub__(self, other: object) -> Quantity:
         return -self + other
 
-    def __neg__(self) -> "Quantity":
+    def __neg__(self) -> Quantity:
         if self._ball is None:
             return Quantity(-self._exact, self._dimension, measured=self._measured)
         middle, radius, exponent = self._ball
         return Quantity.from_ball((-middle, radius, exponent), self._dimension, self._measured)
 
-    def __abs__(self) -> "Quantity":
+    def __abs__(self) -> Quantity:
         negative = (self._exact.numerator if self._ball is None else self._ball[0]) < 0
         return -self if negative else self
 
-    def __mul__(self, other: object) -> "Quantity":
+    def __mul__(self, other: object) -> Quantity:
         value = _operand(other)
         if value is None:
             return NotImplemented
@@ -340,17 +340,17 @@ class Quantity:
 
     __rmul__ = __mul__
 
-    def __pow__(self, power: object) -> "Quantity":
+    def __pow__(self, power: object) -> Quantity:
         if isinstance(power, int):
             return self._to_whole(power)
         exponent = None if isinstance(power, OwnArithmetic) else as_quantity(power)
         return NotImplemented if exponent is None else exponent._as_power_of(self)
 
-    def __rpow__(self, base: object) -> "Quantity":
+    def __rpow__(self, base: object) -> Quantity:
         value = None if isinstance(base, OwnArithmetic) else as_quantity(base)
         return NotImplemented if value is None else self._as_power_of(value)
 
-    def _as_power_of(self, base: "Quantity") -> "Quantity":
+    def _as_power_of(self, base: Quantity) -> Quantity:
         """`base` to this power, which has to come to a whole number and have no unit.
 
         No other power of a number is exact, and this does not make digits of one: `sqrt`, and
@@ -370,7 +370,7 @@ class Quantity:
             f"{base} to the power {power} is not exact; use sqrt(x), or exp(y * log(x)) for x ** y"
         )
 
-    def _to_whole(self, power: int) -> "Quantity":
+    def _to_whole(self, power: int) -> Quantity:
         if power < 0:
             return self._inverse()._to_whole(-power)
         dimension = tuple(d * power for d in self._dimension)
@@ -378,7 +378,7 @@ class Quantity:
             return Quantity(self._exact**power, dimension, measured=self._measured)
         return Quantity.from_ball(balls.power(self._ball, power), dimension, self._measured)
 
-    def _inverse(self) -> "Quantity":
+    def _inverse(self) -> Quantity:
         dimension = tuple(-d for d in self._dimension)
         if self._ball is None:
             if not self._exact:
@@ -388,11 +388,11 @@ class Quantity:
             raise ChemError(f"division by {self}, which could be zero")
         return Quantity.from_ball(balls.inverse(self._ball), dimension, self._measured)
 
-    def __truediv__(self, other: object) -> "Quantity":
+    def __truediv__(self, other: object) -> Quantity:
         value = _operand(other)
         return NotImplemented if value is None else self * value._inverse()
 
-    def __rtruediv__(self, other: object) -> "Quantity":
+    def __rtruediv__(self, other: object) -> Quantity:
         value = as_quantity(other)
         return NotImplemented if value is None else value * self._inverse()
 
@@ -403,7 +403,7 @@ class Quantity:
         middle, radius, exponent = self._ball
         return middle + side * radius, 1, exponent
 
-    def _gaps(self, other: "Quantity") -> tuple[int, int]:
+    def _gaps(self, other: Quantity) -> tuple[int, int]:
         """Signs that say how the highest of this compares to the lowest of `other`, and back.
 
         Every comparison comes through here, so this is where a claim learns what it rests on.
@@ -412,7 +412,7 @@ class Quantity:
             note(measured=True)
         return balls.order(self._end(1), other._end(-1)), balls.order(self._end(-1), other._end(1))
 
-    def _undecided(self, other: "Quantity") -> ChemError:
+    def _undecided(self, other: Quantity) -> ChemError:
         return ChemError(
             f"cannot tell {self} from {other}: their bounds overlap; "
             "use agrees(a, b) to ask whether they are consistent"

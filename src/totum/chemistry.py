@@ -32,7 +32,7 @@ class Structure:
     cannot react, because `H * 2 + O * 2` could not be told from hydrogen and oxygen.
     """
 
-    parts: tuple[tuple["Element | Structure", int], ...]
+    parts: tuple[tuple[Element | Structure, int], ...]
 
     @cached_property
     def atoms(self) -> Mapping[Element, int]:
@@ -62,7 +62,7 @@ class Structure:
 
     def __call__(
         self,
-        *branches: "Structure | Fragment | Link",
+        *branches: Structure | Fragment | Link,
         charge: int = 0,
         unpaired: int = 0,
         turn: Turn | None = None,
@@ -87,17 +87,17 @@ class Structure:
             element = element.of_mass(isotope)
         return centre(element, hanging, charge, unpaired, turn)
 
-    def __sub__(self, other: "Structure | Fragment | Order") -> Fragment:
+    def __sub__(self, other: Structure | Fragment | Order) -> Fragment:
         if isinstance(other, Structure):
             return self._drawn_once() - other._drawn_once()
         return self._drawn_once() - other
 
-    def __rsub__(self, other: "Fragment | Order") -> Fragment:
+    def __rsub__(self, other: Fragment | Order) -> Fragment:
         if not isinstance(other, Fragment | Order):
             return NotImplemented
         return other - self._drawn_once()
 
-    def __add__(self, other: "Structure") -> "Structure":
+    def __add__(self, other: Structure) -> Structure:
         if isinstance(other, Species | Mixture):
             raise _unfinished(self)
         if isinstance(other, Fragment):
@@ -112,7 +112,7 @@ class Structure:
             return Structure((*left[:-1], joined, *right[1:]))
         return Structure(left + right)
 
-    def __mul__(self, count: int) -> "Structure":
+    def __mul__(self, count: int) -> Structure:
         if not isinstance(count, int):
             return NotImplemented
         _whole(count, "the number of atoms")
@@ -122,7 +122,7 @@ class Structure:
 
     __rmul__ = __mul__
 
-    def __rshift__(self, products: object) -> "Reaction":
+    def __rshift__(self, products: object) -> Reaction:
         raise _unfinished(self)
 
     def __eq__(self, other: object) -> bool:
@@ -168,7 +168,7 @@ class Species:
     """How its atoms are joined, if that is known."""
 
     @classmethod
-    def drawn(cls, graph: Graph) -> "Species":
+    def drawn(cls, graph: Graph) -> Species:
         """The substance in a drawing."""
         formula = Structure(tuple(graph.elements.items()))
         # One atom has no bonds to know, so it is the same either way.
@@ -230,15 +230,15 @@ class Species:
         size = "" if abs(self.charge) == 1 else abs(self.charge)
         return f"{formula}^{size}{'+' if self.charge > 0 else '-'}"
 
-    def __add__(self, other: "Species | Mixture") -> "Mixture":
+    def __add__(self, other: Species | Mixture) -> Mixture:
         return _as_mixture(self) + other
 
-    def __mul__(self, amount: int) -> "Mixture":
+    def __mul__(self, amount: int) -> Mixture:
         return _as_mixture(self) * amount
 
     __rmul__ = __mul__
 
-    def __rshift__(self, products: "Species | Mixture") -> "Reaction":
+    def __rshift__(self, products: Species | Mixture) -> Reaction:
         return _as_mixture(self) >> products
 
 
@@ -253,7 +253,7 @@ class Mixture:
     amounts: Mapping[Species, int]
 
     @classmethod
-    def of(cls, entries: Iterable[tuple[Species, int]]) -> "Mixture":
+    def of(cls, entries: Iterable[tuple[Species, int]]) -> Mixture:
         """Build a mixture, merging repeated species and dropping zero amounts."""
         amounts: dict[Species, int] = {}
         for species, amount in entries:
@@ -281,14 +281,14 @@ class Mixture:
         """The mass in grams, reading amounts as moles."""
         return sum((amount * s.mass for s, amount in self.amounts.items()), Fraction(0))
 
-    def __add__(self, other: "Species | Mixture") -> "Mixture":
+    def __add__(self, other: Species | Mixture) -> Mixture:
         if isinstance(other, Structure | Fragment):
             raise _unfinished(other)
         if not isinstance(other, Species | Mixture):
             return NotImplemented
         return Mixture.of([*self.amounts.items(), *_as_mixture(other).amounts.items()])
 
-    def __mul__(self, amount: int) -> "Mixture":
+    def __mul__(self, amount: int) -> Mixture:
         if not isinstance(amount, int):
             return NotImplemented
         _whole(amount, "a coefficient")
@@ -296,7 +296,7 @@ class Mixture:
 
     __rmul__ = __mul__
 
-    def __rshift__(self, products: "Species | Mixture") -> "Reaction":
+    def __rshift__(self, products: Species | Mixture) -> Reaction:
         if isinstance(products, Structure | Fragment):
             raise _unfinished(products)
         if not isinstance(products, Species | Mixture):
@@ -333,7 +333,7 @@ class Reaction:
         """What the reaction fails to conserve. Empty exactly when it is balanced."""
         return differences(self.reactants, self.products)
 
-    def reverse(self) -> "Reaction":
+    def reverse(self) -> Reaction:
         """Swap the two sides."""
         return Reaction(self.products, self.reactants)
 

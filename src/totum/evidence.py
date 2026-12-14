@@ -11,7 +11,6 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from types import CodeType, FunctionType
-from typing import TypeVar
 
 from totum.errors import ChemError
 
@@ -62,7 +61,7 @@ class Evidence:
     assumed: list[str] = field(default_factory=list)
     """What a proof for every case takes for true, so that it holds only where that is so."""
 
-    limits: dict[int, "Limit"] = field(default_factory=dict)
+    limits: dict[int, Limit] = field(default_factory=dict)
     """The unknowns that stand for where something settles, by their numbers in the prover."""
 
     paths: list[str] = field(default_factory=list)
@@ -92,8 +91,6 @@ class _Claim:
     shown: list[object] = field(default_factory=list)
     """What proofs for every case showed here, each in full, for other claims to build on."""
 
-
-_T = TypeVar("_T")
 
 _open: list[_Claim] = []
 _left_out: list[list[Sorry]] = []
@@ -289,5 +286,5 @@ def _inside(code: CodeType, body: CodeType) -> bool:
     )
 
 
-def _add(some: list[_T], to: list[_T]) -> None:
+def _add[T](some: list[T], to: list[T]) -> None:
     to += [one for one in some if one not in to]

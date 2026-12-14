@@ -42,23 +42,23 @@ class Rule:
 
     name: str
     statement: str
-    rates: Callable[["World"], Mapping[str, Mapping[str, Any]]]
+    rates: Callable[[World], Mapping[str, Mapping[str, Any]]]
     reverses: bool = False
     """Whether the present settles the past, so that the rule can be followed backwards."""
 
 
 @overload
-def rule(rates: Callable[["World"], Mapping[str, Mapping[str, Any]]], /) -> Rule: ...
+def rule(rates: Callable[[World], Mapping[str, Mapping[str, Any]]], /) -> Rule: ...
 @overload
 def rule(
     *, reverses: bool
-) -> Callable[[Callable[["World"], Mapping[str, Mapping[str, Any]]]], Rule]: ...
+) -> Callable[[Callable[[World], Mapping[str, Mapping[str, Any]]]], Rule]: ...
 def rule(
-    rates: Callable[["World"], Mapping[str, Mapping[str, Any]]] | None = None,
+    rates: Callable[[World], Mapping[str, Mapping[str, Any]]] | None = None,
     /,
     *,
     reverses: bool = False,
-) -> Rule | Callable[[Callable[["World"], Mapping[str, Mapping[str, Any]]]], Rule]:
+) -> Rule | Callable[[Callable[[World], Mapping[str, Mapping[str, Any]]]], Rule]:
     """State how fast things change. The docstring says what the rule claims, as for a law.
 
     It takes the world and returns a rate for each property that it changes:
@@ -72,7 +72,7 @@ def rule(
     not: they lead from many different pasts to the same present.
     """
 
-    def state(rates: Callable[["World"], Mapping[str, Mapping[str, Any]]]) -> Rule:
+    def state(rates: Callable[[World], Mapping[str, Mapping[str, Any]]]) -> Rule:
         statement = (rates.__doc__ or "").strip()
         if not statement:
             raise ChemError(f"rule '{rates.__name__}' needs a docstring saying what it claims")
@@ -95,7 +95,7 @@ class _Stretch:
     """The tick at which this stretch starts, counted from time zero."""
     stepped: bool
     """Whether the start itself came out of steps in time."""
-    earlier: "World | None"
+    earlier: World | None
     """The world just before it was changed by hand, if it had a past."""
     known: dict[int, Things] = field(default_factory=dict)
 
@@ -155,7 +155,7 @@ class World:
     def __str__(self) -> str:
         return f"world at {self.time}: {', '.join(self._things) or 'empty'}"
 
-    def add(self, name: str, what: Thing) -> "World":
+    def add(self, name: str, what: Thing) -> World:
         """Put something into the world, under a name of its own."""
         if not name.isidentifier() or name.startswith("_") or hasattr(World, name):
             raise ChemError(f"'{name}' cannot name a thing in a world; choose another name")
@@ -165,7 +165,7 @@ class World:
             raise ChemError(f"'{name}' must be a thing, such as thing('ball', ...), not {what!r}")
         return self._changed({**self._things, name: what}, self.rules)
 
-    def let(self, *rules: Rule) -> "World":
+    def let(self, *rules: Rule) -> World:
         """Let these rules act from now on, together with those that already do."""
         every = list(self.rules)
         for one in rules:
@@ -176,13 +176,13 @@ class World:
             every.append(one)
         return self._changed(self._things, tuple(every))
 
-    def finer(self, parts: int) -> "World":
+    def finer(self, parts: int) -> World:
         """The same world with each tick cut into equal parts, to see whether an answer settles."""
         if not isinstance(parts, int) or parts < 1:
             raise ChemError(f"a tick can be cut into 1, 2, 3, ... parts, not {parts!r}")
         return self._changed(self._things, self.rules, parts)
 
-    def _changed(self, things: Things, rules: tuple[Rule, ...], parts: int = 1) -> "World":
+    def _changed(self, things: Things, rules: tuple[Rule, ...], parts: int = 1) -> World:
         """This moment, changed by hand. The past stays as it was."""
         old, now = self._stretch, int(self._ticks)
         untouched = now == old.start
@@ -196,11 +196,11 @@ class World:
         new.known[new.start] = things
         return World(new, new.start, things)
 
-    def after(self, time: Quantity) -> "World":
+    def after(self, time: Quantity) -> World:
         """The world this much later."""
         return self._at(self._ticks + self._count(time, longer_than_none=True))
 
-    def before(self, time: Quantity) -> "World":
+    def before(self, time: Quantity) -> World:
         """The world this much earlier.
 
         If it has been there, that is exactly what it was. Before its start, the rules are followed
@@ -208,7 +208,7 @@ class World:
         """
         return self._at(self._ticks - self._count(time, longer_than_none=True))
 
-    def at(self, time: Quantity) -> "World":
+    def at(self, time: Quantity) -> World:
         """The world at this time on its clock."""
         return self._at(self._count(time))
 
@@ -231,7 +231,7 @@ class World:
             )
         return ticks.numerator
 
-    def _at(self, target: int | Fraction) -> "World":
+    def _at(self, target: int | Fraction) -> World:
         stretch, target = self._stretch, int(target)
         if target < stretch.start and stretch.earlier is not None:
             return stretch.earlier.at(self.tick * target)

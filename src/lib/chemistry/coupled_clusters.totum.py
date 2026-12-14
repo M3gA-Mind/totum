@@ -130,12 +130,12 @@ class Clusters:
             if rest == "new":
                 some = _sums("ai, ix -> ax", self.singles, rows.part(slice(full), slice(None)))
                 entries = rows.entries[: full * width] + list(
-                    map(int.__sub__, rows.entries[full * width :], some.entries)
+                    map(int.__sub__, rows.entries[full * width :], some.entries, strict=True)
                 )
             else:
                 some = _sums("ia, ax -> ix", out, rows.part(slice(full, None), slice(None)))
                 entries = (
-                    list(map(int.__add__, rows.entries[: full * width], some.entries))
+                    list(map(int.__add__, rows.entries[: full * width], some.entries, strict=True))
                     + rows.entries[full * width :]
                 )
             rows = _sums("px -> xp", _Table((n, width), entries))
@@ -232,7 +232,7 @@ class Clusters:
             # Keep the last 6 tries and their changes, and go on from the best
             # mixture of them.
             now = self.singles.entries + self.doubles.entries
-            tried = [*tried, list(map(int.__add__, now, step))][-6:]
+            tried = [*tried, list(map(int.__add__, now, step, strict=True))][-6:]
             changes = [*changes, step][-6:]
             found = _best(tried, changes)
             some = len(gaps)
@@ -262,11 +262,11 @@ class Clusters:
         # of moves, two single ones at once among them, through the pushes.
         field = self._levels.part(*self._ranges("ov"))
         singles = _sums("ai -> ia", self.singles)
-        total += 2 * sum(map(int.__mul__, field.entries, singles.entries))
+        total += 2 * sum(map(int.__mul__, field.entries, singles.entries, strict=True))
         push = _swapped(self._push.part(*self._ranges("ovov")), "iajb", "ibja")
         pairs = self.doubles + _sums("ai, bj -> aibj", self.singles, self.singles)
         pairs = _sums("aibj -> iajb", pairs)
-        total += sum(map(int.__mul__, push.entries, pairs.entries))
+        total += sum(map(int.__mul__, push.entries, pairs.entries, strict=True))
 
         # An entry of `push` counts up to three times for each two electron pairs and for each
         # amount, and one of `field` holds three for each pair. Amounts were rounded by 2 steps.
@@ -360,7 +360,7 @@ def _best(tried, changes):
     """The mixture of tries whose changes cancel as well as possible."""
     # How much each change goes along each other one.
     size = range(len(tried))
-    products = [[sum(map(int.__mul__, x, y)) for y in changes] for x in changes]
+    products = [[sum(map(int.__mul__, x, y, strict=True)) for y in changes] for x in changes]
 
     # A little more for using each, which also helps where two are alike.
     rows = [

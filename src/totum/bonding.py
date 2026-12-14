@@ -33,21 +33,21 @@ class Order:
     same_side: bool | None = None
 
     @property
-    def cis(self) -> "Order":
+    def cis(self) -> Order:
         """A double bond with the atoms written before and after it on the same side."""
         return self._sided(True)
 
     @property
-    def trans(self) -> "Order":
+    def trans(self) -> Order:
         """A double bond with the atoms written before and after it on opposite sides."""
         return self._sided(False)
 
-    def _sided(self, same: bool) -> "Order":
+    def _sided(self, same: bool) -> Order:
         if self.pairs != 2:
             raise ChemError(f"only a double bond has sides, not a {self.name} one")
         return replace(self, same_side=same)
 
-    def __sub__(self, other: object) -> "Fragment":
+    def __sub__(self, other: object) -> Fragment:
         if not isinstance(other, Fragment):
             return NotImplemented
         if other.lead is not None:
@@ -99,7 +99,7 @@ class Fragment:
     trail: Order | None = None
     closed: frozenset[Link] = frozenset()
 
-    def __sub__(self, other: object) -> "Fragment":
+    def __sub__(self, other: object) -> Fragment:
         if isinstance(other, Order):
             if self.trail is not None:
                 raise ChemError("two bonds follow each other with no atom between them")
@@ -110,7 +110,7 @@ class Fragment:
         joined = self.join(other, len(self.atoms) + other.tail)
         return replace(joined, chained=joined.chained | {here})
 
-    def join(self, other: "Fragment", tail: int) -> "Fragment":
+    def join(self, other: Fragment, tail: int) -> Fragment:
         """Join the last atom of this to the first of `other`."""
         if self.trail is not None and other.lead is not None:
             raise ChemError("two bonds follow each other with no atom between them")
@@ -143,7 +143,7 @@ class Fragment:
         )
         return joined.close_links()
 
-    def hang(self, branch: "Fragment | Link") -> "Fragment":
+    def hang(self, branch: Fragment | Link) -> Fragment:
         """Hang a group, or one end of a link, from the last atom."""
         if isinstance(branch, Fragment):
             if branch.trail is not None:
@@ -153,7 +153,7 @@ class Fragment:
         slots[self.tail] = (*slots[self.tail], branch)
         return replace(self, slots=tuple(slots)).close_links()
 
-    def close_links(self) -> "Fragment":
+    def close_links(self) -> Fragment:
         """Join each two atoms that the same link hangs from."""
         ends: dict[Link, list[int]] = {}
         for i, slots in enumerate(self.slots):
@@ -168,7 +168,7 @@ class Fragment:
                 result = result._close(link, *found)
         return result
 
-    def _close(self, link: Link, i: int, j: int) -> "Fragment":
+    def _close(self, link: Link, i: int, j: int) -> Fragment:
         if i == j or frozenset((i, j)) in self.orders:
             raise ChemError(f"cannot join {self.atoms[i].element} to itself, or to an atom twice")
         slots = list(self.slots)

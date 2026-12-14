@@ -16,7 +16,7 @@ class Amplitude:
     im: Quantity
 
     @property
-    def conjugate(self) -> "Amplitude":
+    def conjugate(self) -> Amplitude:
         """The same amplitude with its phase reversed."""
         return Amplitude(self.re, -self.im)
 
@@ -25,7 +25,7 @@ class Amplitude:
         """The squared size: the chance of the outcome this amplitude is for (Born rule)."""
         return self.re**2 + self.im**2
 
-    def __add__(self, other: object) -> "Amplitude":
+    def __add__(self, other: object) -> Amplitude:
         if isinstance(other, OwnArithmetic):
             return NotImplemented
         value = _as_amplitude(other)
@@ -33,23 +33,23 @@ class Amplitude:
             return NotImplemented
         return Amplitude(self.re + value.re, self.im + value.im)
 
-    def __radd__(self, other: object) -> "Amplitude":
+    def __radd__(self, other: object) -> Amplitude:
         # `sum` starts from a plain 0, which adds nothing to any kind of amplitude.
         return self if isinstance(other, int) and other == 0 else self + other
 
-    def __neg__(self) -> "Amplitude":
+    def __neg__(self) -> Amplitude:
         return Amplitude(-self.re, -self.im)
 
-    def __sub__(self, other: object) -> "Amplitude":
+    def __sub__(self, other: object) -> Amplitude:
         if isinstance(other, OwnArithmetic):
             return NotImplemented
         value = _as_amplitude(other)
         return NotImplemented if value is None else self + -value
 
-    def __rsub__(self, other: object) -> "Amplitude":
+    def __rsub__(self, other: object) -> Amplitude:
         return -self + other
 
-    def __mul__(self, other: object) -> "Amplitude":
+    def __mul__(self, other: object) -> Amplitude:
         if isinstance(other, OwnArithmetic):
             return NotImplemented
         value = _as_amplitude(other)
@@ -61,7 +61,7 @@ class Amplitude:
 
     __rmul__ = __mul__
 
-    def __truediv__(self, other: object) -> "Amplitude":
+    def __truediv__(self, other: object) -> Amplitude:
         if isinstance(other, OwnArithmetic):
             return NotImplemented
         if isinstance(other, Amplitude):
@@ -69,7 +69,7 @@ class Amplitude:
         size = as_quantity(other)
         return NotImplemented if size is None else Amplitude(self.re / size, self.im / size)
 
-    def __rtruediv__(self, other: object) -> "Amplitude":
+    def __rtruediv__(self, other: object) -> Amplitude:
         value = _as_amplitude(other)
         return NotImplemented if value is None else value / self
 

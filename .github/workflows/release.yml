@@ -12,9 +12,35 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Check and build
+  # The tests check the whole library and run every example, as CI does. The build runs beside them.
+  check:
+    name: Check
     runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.14"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        run: pipx install uv
+
+      - run: uv sync --locked
+
+      - run: uv run ruff format --check .
+
+      - run: uv run ruff check .
+
+      - run: uv run mypy
+
+      - run: uv run pytest -n auto --dist loadgroup --cov=totum
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.14"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,24 +57,15 @@ jobs:
             exit 1
           fi
 
-      - run: uv sync --locked
-
-      - run: uv run ruff format --check .
-
-      - run: uv run ruff check .
-
-      - run: uv run mypy
-
-      - run: uv run pytest -n auto --dist loadgroup --cov=totum
-
-      - run: uv run totum --no-sorry src/lib examples
-
       # The wheel is built from the source archive, so this tests both.
       - run: uv build
 
-      - name: Check the examples with the built package, away from the source
+      # The tests have run every example from the source. This shows that the wheel works on its
+      # own, and that the library is in it: heating_water uses three of its programs.
+      - name: Check two examples with the built package, away from the source
         run: |
-          cp -r examples "$RUNNER_TEMP/examples"
+          mkdir "$RUNNER_TEMP/examples"
+          cp examples/combustion.totum.py examples/heating_water.totum.py "$RUNNER_TEMP/examples"
           wheel="$(realpath dist/*.whl)"
           cd "$RUNNER_TEMP"
           uvx --from "$wheel" totum examples
@@ -61,7 +78,7 @@ jobs:
 
   publish:
     name: Publish to PyPI
-    needs: build
+    needs: [check, build]
     runs-on: ubuntu-latest
     environment:
       name: pypi

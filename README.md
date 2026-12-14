@@ -1,6 +1,6 @@
 # Totum
 
-A simple programming language to understand our entire world, with the laws of nature built in.
+**A formal programming language to understand our entire world, with the laws of nature built in.**
 
 In Totum you write down something you believe about the world, and the computer checks it. You can
 say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
@@ -83,7 +83,7 @@ Common molecules, these four included, are already defined, so the examples belo
 
 ```sh
 uv tool install totum   # the `totum` command, on its own
-pip install totum       # or into a Python 3.11 or later environment
+pip install totum       # or into a Python 3.14 or later environment
 ```
 
 It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename

@@ -53,8 +53,8 @@ class Increase(Proof):
     of: Unknown | None = None
     ordered: Proof | None = None
     inner: Proof | None = None
-    seeds: "tuple[Claim, Claim] | None" = None
-    outside: "tuple[Claim, ...]" = ()
+    seeds: tuple[Claim, Claim] | None = None
+    outside: tuple[Claim, ...] = ()
 
 
 def _is_smooth(formula: Unknown) -> bool:
