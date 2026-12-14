@@ -141,6 +141,9 @@ All of those have to come before the first `kept` fact of the proof, so that non
 earlier statement whose steps and claims are polynomials in unknowns can be kept. See
 [one induction that rests on others](every-case.md#one-induction-that-rests-on-others).
 
+**Sums of any length.** `geometric_sum` and `power_series_tail` have no rule of their own either. They write a
+`repeats`, with the steps and the claims named, and the checker takes it as that. [How they are built](series.md).
+
 **Gronwall.** `gronwall` has no rule of its own. It writes a `lasts` with the rates `E' = K E` and `W' = c E`, so the
 checker works out their changes, and prints them: `E changes at the rate E * K`. [How it is built](growth.md).
 
