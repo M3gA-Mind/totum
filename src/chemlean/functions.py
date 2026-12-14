@@ -133,6 +133,12 @@ def _wave(top: int, bottom: int, kept: int) -> tuple[int, int, int, int]:
 
 
 def _sine_or_cosine(x: object, name: str) -> Quantity:
+    if isinstance(x, OwnArithmetic) and as_quantity(x) is None:
+        from chemlean.prover import wave
+
+        exact = wave(x, name)
+        if exact is not None:
+            return exact  # type: ignore[return-value]  # It stands in for one everywhere.
     angle = _plain(x, name)
     top, bottom = _ratio(angle)
     if not top and angle.ball is None:
