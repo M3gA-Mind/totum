@@ -987,17 +987,17 @@ def test_an_integral_is_not_over_a_fixed_number_or_a_wave(parameter: str) -> Non
         "sin(v)": sin(v),
     }
     fixed = choices[parameter]
-    with pytest.raises(ChemError, match="has no rate|not of the wave|polynomial in unknowns"):
+    with pytest.raises(ChemError, match=r"has no rate|not of the wave|polynomial in unknowns"):
         integral(fixed * u, [(u, 1), (fixed, 1)], by=fixed, start=0, end=1)
-    with pytest.raises(ChemError, match="has no rate|not of the wave"):
+    with pytest.raises(ChemError, match=r"has no rate|not of the wave"):
         integral(u * u, [(u, 1), (fixed, 1)], by=fixed, start=0, end=1)
 
 
 def test_an_integral_is_not_of_a_wave() -> None:
     u, v = unknown("u"), angle("v")
-    with pytest.raises(ChemError, match="no root, fraction|polynomial in unknowns and sin"):
+    with pytest.raises(ChemError, match=r"no root, fraction|polynomial in unknowns and sin"):
         integral(sin(v) * u, [(u, 1)], by=u, start=0, end=1)
-    with pytest.raises(ChemError, match="no root, fraction|polynomial in unknowns and sin"):
+    with pytest.raises(ChemError, match=r"no root, fraction|polynomial in unknowns and sin"):
         integral(u * pi_angle, [(u, 1)], by=u, start=0, end=1)
 
 
