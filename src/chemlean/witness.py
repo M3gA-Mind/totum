@@ -916,6 +916,29 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**data, "counts": [_data(count), _data(rate)], "proofs": proofs}
 
 
+def _write_hits(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """That the rise is above zero, that the level rises that fast, and that it has a value."""
+    rates, data = _motion(table, shown)
+    assert shown.counts is not None
+    level, rise = (table.formula(one) for one in shown.counts)
+    _, needed = _rate_of(table, level, rates)
+    clocked = None
+    deadline: Polynomial = {}
+    if shown.clocked is not None:
+        clock, deadline = (table.formula(one) for one in shown.clocked)
+        clocked = [_data(clock), _data(deadline)]
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, atoms)
+        for proof, atoms in zip(
+            _proofs(shown),
+            (set(), needed, _atoms_in(level) | _atoms_in(deadline)),
+            strict=True,
+        )
+    ]
+    return {**data, "counts": [_data(level), _data(rise)], "clocked": clocked, "proofs": proofs}
+
+
 def _write_settles(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     """That the formula never passes its bound, and that it never turns back."""
     rates, data = _motion(table, shown)
@@ -1089,6 +1112,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "each_n": _write_each_n,
     "lasts": _write_lasts,
     "happens": _write_happens,
+    "hits": _write_hits,
     "settles": _write_settles,
     "repeats": _write_repeats,
     "joined": _write_joined,
