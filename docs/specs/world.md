@@ -389,7 +389,8 @@ The library cannot define these, and does not guess:
 - **More matter than antimatter:** how the early universe came to be lopsided.
 - **Neutrino masses:** their values. Only the differences between their squares are measured.
 - **Genotype to phenotype:** which trait, or which disease, a given genome produces. Over half of
-  the human variants on record have no known effect, and the methods that estimate a causal effect
+  the variants in ClinVar are of uncertain clinical significance, even where an effect on a
+  molecule is measured, and the methods that estimate a causal effect
   from genetics rest on assumptions that no data can test.
 - **Enzyme rates:** the turnover number of most enzymes. Even in *E. coli*, the best-studied
   organism, about nine in ten pairs of an enzyme and its reaction have never been measured.

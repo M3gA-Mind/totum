@@ -1,0 +1,188 @@
+# The command
+
+- **Status:** Implemented
+
+`chemlean` checks programs. It runs each one, says what is false or wrong in it and on which line, and then
+starts it from its `@main`. This page is about the command and its options, and about how the Python in a
+program differs from Python elsewhere.
+
+```sh
+chemlean burn.chem.py
+```
+
+```text
+CH4 + 2 O2 -> CO2 + 2 H2O
+burn.chem.py: ok (1 assertions, 1 theorems)
+```
+
+The first line is what the program printed from its `@main`. The second is what the command says of it.
+`python -m chemlean` is the same command, and `uvx chemlean` runs it without installing anything.
+
+## What it does
+
+`chemlean PATH...` takes programs and folders. A folder stands for every `*.chem.py` file in it, at any depth,
+in the order of their names. For each program:
+
+1. It reads the file. A rounded number in it, or a misplaced `@main`, stops here, before anything runs.
+2. It runs the statements from the top. Every `assert` and `@theorem` that is false is reported, and the
+   program goes on. Any other error stops the program at that line, since what comes after may need what
+   failed.
+3. If nothing was wrong, it starts the function marked `@main`, if there is one.
+4. It prints one line for the program.
+
+A program that another one brings in with `use` is checked the same way, and only once in a run.
+
+**Checking a program runs it,** as Python, with everything your account may do. Check only programs that you
+trust.
+
+## What it prints
+
+A program with nothing wrong gets one line, on standard output:
+
+```text
+rests.chem.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
+```
+
+In the brackets are the laws, reductions, questions, assertions, and theorems that it defines. A count of zero
+is left out, except for theorems. After the semicolon is how many of its claims
+[rest on more than their own numbers](language.md#what-a-result-rests-on). It says `not finished` instead of
+`ok` if a step of a proof is [still missing](sorry.md).
+
+Each problem gets one line, on standard error, as `file:line: error: message`:
+
+```text
+wrong.chem.py:3: error: this is false: mass(water) == 18
+wrong.chem.py:4: error: this is false: charge(water) == 1 (water has no charge)
+wrong.chem.py:5: error: NameError: name 'watr' is not defined
+```
+
+Here two assertions were false, and then line 5 stopped the program. An assertion on line 6 was never tried.
+A message of Chemlean's own stands alone. Any other error of Python has its name in front, as `NameError`
+does.
+
+| Exit code | When |
+| --- | --- |
+| 0 | every program was `ok` or `not finished` |
+| 1 | a program had a problem, a folder had no programs, or an option below refused something |
+| 2 | the command itself was wrong, such as no path or an unknown option |
+
+A path that is not a program is a problem too: `notes.py:1: error: the name of a program must end in
+'.chem.py'`, or `empty: error: no *.chem.py programs here` for a folder.
+
+## Options
+
+Every option goes with any other, and before or after the paths.
+
+| Option | What it adds |
+| --- | --- |
+| `--evidence` | under each program, what each assertion and theorem rests on |
+| `--reductions` | how far each formula was from the raw physics, and how much time it saves |
+| `--records` | each record of a search, with the claims that no case broke |
+| `--frozen` | an error if a search would change the file of its record |
+| `--sorries` | each missing step of a proof, and the claims that wait for it |
+| `--no-sorry` | an error for each missing step; the program is then not started |
+| `--proofs FILE` | writes each proof about every case to `FILE`, and checks them all again from that file |
+
+The first three and `--sorries` only say more. `--frozen`, `--no-sorry`, and `--proofs` can make the command
+exit with 1. CI runs `chemlean --no-sorry --proofs proofs.json src/lib examples`.
+
+`--evidence` lists every claim, with those that rest on nothing more:
+
+```text
+rests.chem.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
+  assert electron_mass < quantity("1e-30 kg"): rests on measurements
+  theorem 'a_number_above_one_is_below_its_square': rests on assumptions
+    given: '- 1 + x > 0'
+```
+
+`--reductions` goes with [reductions](language.md#reductions):
+
+```text
+fall.chem.py: ok (1 reductions, 0 theorems)
+  reduction 'fall_time': 2 cases tried, off by at most 0.00016, about 500 times faster
+```
+
+`--records` and `--frozen` go with [records of a search](records.md). Without `--frozen`, a program that tries
+a new claim writes it to the file of its record, and the command says so: `2 entries written to
+hydrocarbons.jsonl`. With it, nothing is written, and a claim that the file lacks is an error. Use it where the
+file must not change, as in CI.
+
+```text
+search.chem.py: ok (1 question, 0 theorems)
+  record 'hydrocarbons': 2 claims tried: 1 rejected, 0 undecided, 1 holds
+    hydrogen <= 2 + 2 * carbon: holds in all 4 cases
+    known, but never tried: hydrogen <= 4 * carbon
+```
+
+`--sorries` and `--no-sorry` go with [unfinished proofs](sorry.md):
+
+```text
+plan.chem.py: not finished (1 theorems; resting 1 on sorry)
+  plan.chem.py:10: theorem 'carbon_holds_few_hydrogens'
+    to show: one more carbon makes room for at most two more hydrogens
+```
+
+`--proofs FILE` goes with [written proofs](certificates.md). It writes one file for all the programs of the
+run. Then it reads the file back and checks each proof with a checker that shares no code with what found
+them, and adds a line:
+
+```text
+proofs.json: ok (1 theorems about every case, checked again)
+```
+
+A theorem about every case whose proof cannot be written down is an error. Theorems that only work with
+numbers have no proof to write, and are not counted.
+
+## Python in a program
+
+A program is Python, so functions, loops, classes, and the standard library all work. Chemlean changes what
+would let a rounded number decide a claim:
+
+```python
+from chemlean import *
+
+assert 1 / 10 + 2 / 10 == 3 / 10
+assert 10**-1 == 1 / 10
+assert 7 // 2 == 3 and 7 % 2 == 1
+
+share = 6
+share /= 4
+assert share == 3 / 2
+```
+
+In Python alone the first line is false, because `1 / 10` is rounded there.
+
+| Write | What happens |
+| --- | --- |
+| `18.015`, `1e-3` | refused before anything runs: `18.015 is a rounded float; write exact("18.015") instead` |
+| `2j` | refused the same way: write `amplitude(0, 2)` |
+| `a / b` of whole numbers | an exact fraction; by zero it is the error `division by zero` |
+| `a ** b` of whole numbers | exact, also when `b` is negative |
+| `2 ** (1 / 2)` | an error: `2 to the power 1/2 is not exact; use sqrt(x), or exp(y * log(x)) for x ** y` |
+| `x /= y`, `x **= y` | exact as well, and only on a plain name; write `box.size = box.size / 4` in full |
+| `math.sqrt(2)` | gives a float, as in Python; printing it is fine |
+| `==`, `<`, `in` with such a float | an error, also if it is inside a list, tuple, set, or dictionary |
+| `assert` outside a function | must be `True` or `False`; every false one is reported, with its reason after the comma |
+| `assert` inside a function | Python's own: the first false one stops the program with `AssertionError` |
+| `@main` | once, outside any function or class, and with no `assert` inside it |
+
+A float that reaches a comparison gets this message, whichever way it was made:
+
+```text
+2.0000000000000004 is a rounded float, so it cannot be compared; use exact(...), or the functions that come with Chemlean
+```
+
+`sqrt`, `exp`, `log`, `sin`, `cos`, and `pi` come with Chemlean. Each gives a quantity with a bound on its
+error, and never a float. [Error bounds](language.md#error-bounds) says how those compare.
+
+## Limits
+
+- There is no option that checks a program without running it, and none that keeps it from reading or writing
+  files.
+- Only the program is changed. A Python module that it imports divides as Python does, so a float can be made
+  there. It is caught only where the program compares it.
+- A float that is never compared is not caught. `math.floor(math.pi) == 3` passes, since `floor` gives a
+  whole number, and `if x:` does not compare `x`.
+- Problems in a program stop it from being started, so its `@main` prints nothing then.
+- `--frozen` guards the files of records only. A program can still write any other file.
+- The command has no option for one theorem or one line. It checks whole programs.
