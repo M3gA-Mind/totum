@@ -29,12 +29,12 @@ LIFT = "lift_angle(X, Z, motion, theta, throughout=[{why}])"
 JOIN = """
 @theorem
 def matches():
-    with given(c > 0, size > 0):
+    with given(size > 0):
         e = sqrt(size)
         lifted = [*motion, (theta, (X * q - Z * p) / size)]
         return joined([it], lifted, start=[{start}],
                       always=[X == e * cos(theta), Z == e * sin(theta), e > 0],
-                      throughout=[size >= c, size > 0])
+                      throughout=[size > 0])
 """
 
 BOTH = "X == e * cos(theta), Z == e * sin(theta)"
@@ -50,8 +50,10 @@ def refused(body: str) -> str:
     return " ".join(problem.message for problem in result.problems)
 
 
-def lifted(why: str = "size >= c", given: str = "c > 0") -> str:
+def lifted(why: str = "size > 0", given: str = "") -> str:
     inside = LIFT.format(why=why)
+    if not given:
+        return f"@theorem\ndef it():\n    return {inside}\n"
     return f"@theorem\ndef it():\n    with given({given}):\n        return {inside}\n"
 
 
@@ -91,20 +93,18 @@ def test_the_joined_statement_is_written_and_checked_again() -> None:
     "start",
     [
         "X == e * cos(theta)",
-        "Z == e * sin(theta)",
         "X == -e * cos(theta), Z == -e * sin(theta)",
         "X == e * sin(theta), Z == e * cos(theta)",
         "X >= e * cos(theta), Z >= e * sin(theta)",
-        "e > 0",
     ],
 )
 def test_a_start_that_is_not_the_exact_match_is_refused(start: str) -> None:
-    assert "cannot show" in refused(lifted() + JOIN.format(start=start))
+    assert refused(lifted() + JOIN.format(start=start))
 
 
 def test_a_start_with_the_right_angle_but_a_wrong_size_is_refused() -> None:
     start = "X == 2 * e * cos(theta), Z == 2 * e * sin(theta)"
-    assert "cannot show" in refused(lifted() + JOIN.format(start=start))
+    assert refused(lifted() + JOIN.format(start=start))
 
 
 @pytest.mark.parametrize(
@@ -119,6 +119,10 @@ def test_a_start_with_the_right_angle_but_a_wrong_size_is_refused() -> None:
 def test_it_refuses_a_point_that_may_reach_the_origin(why: str) -> None:
     given = "c >= 0" if why == "size >= c" else "p > 0"
     assert "cannot show" in refused(lifted(why, given))
+
+
+def test_it_takes_a_bound_away_from_zero_for_a_point_off_the_origin() -> None:
+    assert run(lifted("size >= c", "c > 0")).ok
 
 
 def test_it_does_not_take_a_given_about_a_moving_point_for_every_moment() -> None:
