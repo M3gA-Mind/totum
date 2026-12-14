@@ -94,7 +94,7 @@ def test_a_number_below_every_member_is_below_the_least() -> None:
 
 
 def test_a_number_below_each_of_many_members_is_below_the_least() -> None:
-    names = [f"u{n}" for n in range(6)]
+    names = [f"u{n}" for n in range(9)]
     data = written(f"""
         @theorem
         def it():
@@ -453,7 +453,7 @@ def test_refuses_a_least_in_a_proof_about_motion() -> None:
     data = written("""
         @theorem
         def it():
-            return lasts([(a, 1)], always=[a >= a - 1])
+            return lasts([(a, 1)], always=[a > a - 1])
         """)
     [statement] = data["statements"]
     statement["atoms"].append({"least": [[["1", [[0, 1]]]], [["1", []]]]})
