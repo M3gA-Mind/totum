@@ -90,13 +90,21 @@ def test_a_protein_may_end_with_a_stop() -> None:
         (dna, "ATGQ", "written only with A, C, G, T"),
         (dna, "", "at least one letter"),
         (protein, "M*AL", r"stop, '\*', which may only end"),
-        (protein, "*", r"stop, '\*'"),
+        (protein, "**", r"letter 1 of protein.*stop, '\*', which may only end"),
         (protein, "MXL", "not one of the 20 amino acids"),
     ],
 )
 def test_refuses_letters_it_cannot_read_exactly(make: object, letters: str, message: str) -> None:
     with pytest.raises(ChemError, match=message):
         make(letters)  # type: ignore[operator]
+
+
+def test_a_protein_that_ends_in_a_stop_can_be_walked_indexed_and_cut() -> None:
+    chain = protein("MAL*")
+    assert [str(letter) for letter in chain] == ["M", "A", "L", "*"]
+    assert chain[3] == protein("*")
+    assert chain[2:] == protein("L*")
+    assert chain[:3] + chain[3:] == chain
 
 
 def test_refuses_what_a_kind_cannot_do() -> None:
