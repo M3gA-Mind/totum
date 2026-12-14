@@ -31,4 +31,5 @@ step of a proof open. [`every-case.md`](every-case.md) says how to prove somethi
 [`series.md`](series.md) says how to bound a sum of any length, and the tail of a power series, with `repeats`.
 [`flows.md`](flows.md) says how one motion from an exact start is held in boxes, with its existence and uniqueness checked.
 [`first-hits.md`](first-hits.md) says how to show that something first comes to zero, and by when.
+[`vectors.md`](vectors.md) says how a vector or a small matrix is written out as scalar formulas, so that every claim about one is an ordinary claim.
 

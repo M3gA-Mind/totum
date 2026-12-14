@@ -160,6 +160,9 @@ class Quantity:
         `measured` says that the error is only as good as a measurement, and passes to every
         quantity worked out from this one.
         """
+        if isinstance(value, bool) or not isinstance(value, int | Fraction):
+            # A complex amplitude here would let `.value` hand back a non-real number.
+            raise ChemError(f"a quantity is a real number, so it cannot hold {value!r}")
         self._dimension = dimension
         self._measured = measured
         self._exact, self._ball = value, None
