@@ -28,6 +28,7 @@ from chemlean.evidence import Evidence, body_of, gather, leave_out, shown_here, 
 from chemlean.flows import encloses as encloses
 from chemlean.flows import enclosure as enclosure
 from chemlean.graphs import match, without_marks
+from chemlean.intervals import along_segment as along_segment
 from chemlean.intervals import increases as increases
 from chemlean.intervals import mean_value as mean_value
 from chemlean.intervals import taylor_bound as taylor_bound

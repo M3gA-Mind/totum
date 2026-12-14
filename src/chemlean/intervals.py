@@ -31,6 +31,7 @@ from chemlean.prover import (
     _is_ordinary_name,
     _is_plain_zero,
     _mentions,
+    _Name,
     _named,
     _not_shown,
     _now,
@@ -368,4 +369,54 @@ def taylor_bound(
     return claims
 
 
-__all__ = ["Increase", "Increasing", "increases", "mean_value", "taylor_bound"]
+def along_segment(f: object, start: Mapping[object, object], end: Mapping[object, object], by: object) -> Unknown:
+    """The formula `f` at the point `start + by * (end - start)`, as a formula of `by`.
+
+    `start` and `end` give a value for each unknown of `f`, as `{x: a1, y: a2}`: the two points.
+    Then `mean_value`, `increases`, and `taylor_bound` with this formula, from 0 to 1, are the mean
+    value theorem and the Taylor bounds of `f` between the two points. That is how a function of
+    several unknowns is bounded by a bound on its rate along the segment, which is a function of
+    one.
+
+    What `f` divides by, and what it takes a root of, has to be above zero where it is put in. So
+    for the writing of the formula only, `0 <= by <= 1` is taken for true. The claim that is then
+    made about the formula shows it for each `by` from 0 to 1 itself: see `increases`.
+    """
+    runner = _runner(by)
+    formula = _formula(f)
+    if formula is None or not _is_smooth(formula):
+        raise ChemError("the function has to be made of unknowns, pi, waves, roots, and division")
+    if set(map(id, start)) and len(start) != len(end):
+        raise ChemError("the two points have to give a value for the same unknowns")
+    name = _alone(runner)
+    assert name is not None
+    put: dict[int, Unknown] = {}
+    for key, first in start.items():
+        one = _formula(key)
+        which = None if one is None else _alone(one)
+        if which is None or which.above is not None or which.number == name.number:
+            raise ChemError(f"a point is given for unknowns without a bound, not for {key}")
+        other = next((value for k, value in end.items() if _same_name(k, which)), None)
+        low, high = _formula(first), _formula(other)
+        if low is None or high is None or other is None:
+            raise ChemError(f"the two points have to give a value for {which.text}")
+        for value in (low, high):
+            if not _is_constant_formula(value) or _mentions(value, {name.number}):
+                raise ChemError("the points are polynomials in unknowns, not about the parameter")
+        put[which.number] = low + runner * (high - low)
+    held = _now.given[:]
+    _now.given.append(Claim(runner, ">="))
+    _now.given.append(Claim(1 - runner, ">="))
+    try:
+        return _replaced(formula, put)
+    finally:
+        _now.given[:] = held
+
+
+def _same_name(key: object, name: _Name) -> bool:
+    one = _formula(key)
+    other = None if one is None else _alone(one)
+    return other is not None and other.number == name.number
+
+
+__all__ = ["Increase", "Increasing", "along_segment", "increases", "mean_value", "taylor_bound"]
