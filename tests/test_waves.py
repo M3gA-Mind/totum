@@ -663,3 +663,62 @@ def a_whole_turn():
 """
     )
     assert not certificates.check(data).problems
+
+
+def test_a_joined_theorem_refuses_to_replace_a_wave_angle() -> None:
+    """The checker can only certify the wave that the angle it was written with gives."""
+    result = check(
+        "from chemlean import *\n"
+        'u, v = angle("u"), angle("v")\n'
+        "s, c = sin(u), cos(u)\n"
+        "sv, cv = sin(v), cos(v)\n"
+        "\n"
+        "@theorem\n"
+        "def source():\n"
+        "    return lasts([(u, 1)], always=[], never_falls=[s >= 0], throughout=[c >= 0],\n"
+        "                 example=[u == 0])\n"
+        "\n"
+        "@theorem\n"
+        "def use_consistently():\n"
+        "    return joined([source.where([(u, v)])], [(v, 1)],\n"
+        "                  start=[sv >= 0], throughout=[cv >= 0], always=[sv >= 0],\n"
+        "                  example=[v == 0])\n",
+        "waves.chem.py",
+    )
+    assert not result.ok
+    assert "angle of a wave" in result.problems[0].message
+
+
+def test_a_repeat_refuses_to_replace_a_wave_angle() -> None:
+    result = check(
+        "from chemlean import *\n"
+        'u = angle("u")\n'
+        "s, c = sin(u), cos(u)\n"
+        "p = pi_angle\n"
+        "\n"
+        "@theorem\n"
+        "def circle_kept():\n"
+        "    return repeats([(u, u + 2 * p)], start=[(u, 0)], keeps=[s >= 0, c >= 0])\n",
+        "waves.chem.py",
+    )
+    assert not result.ok
+    assert "angle of a wave" in result.problems[0].message
+
+
+def test_an_event_refuses_to_replace_a_wave_angle() -> None:
+    result = check(
+        "from chemlean import *\n"
+        'u = angle("u")\n'
+        "s, c = sin(u), cos(u)\n"
+        "p = pi_angle\n"
+        "turn = event([(u, u + 2 * p)])\n"
+        "\n"
+        "@theorem\n"
+        "def kept():\n"
+        "    with given(s >= 0, c >= 0):\n"
+        "        return lasts([(u, 0)], [], never_falls=[s >= 0, c >= 0], events=[turn],\n"
+        "                     example=[u == 0])\n",
+        "waves.chem.py",
+    )
+    assert not result.ok
+    assert "angle of a wave" in result.problems[0].message
