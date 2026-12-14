@@ -8,7 +8,8 @@ nothing. It can run by itself:
 
 **What a formula is here.** A polynomial with exact fractions, in *atoms*. An atom is an unknown, or
 the root of a polynomial in earlier atoms, or one over such a polynomial, or a definite integral,
-which is its antiderivative at the end less at the start, by the fundamental theorem. So
+which is its antiderivative at the end less at the start, by the fundamental theorem, or the least
+of finitely many polynomials in unknowns, which is one of them and not above any. So
 `1 / x + sqrt(y)` is the sum of two atoms. A polynomial is `[[number, [[atom, power], ...]], ...]`,
 and a claim is `[kind, polynomial]`, which says that the polynomial is `>`, `>=`, `==`, or `!=`
 zero.
@@ -19,12 +20,13 @@ goal. `_vanishes` decides whether two formulas are the same, wherever they have 
 
 **What has to be trusted.** This file: about a dozen kinds of steps, and the rules at the end
 for motion and for steps, which the docstrings of `lasts`, `happens`, `settles`, `repeats`, and
-`joined` argue, and here those of `_check_reaches` and `_turned`.
+`joined` argue, and here those of `_check_reaches`, `_turned`, and `_check_encloses`.
 And that the formulas written down are those of the program, which is up to `witness.py`. A claim
 says nothing of units, as the prover has checked those.
 """
 
 import json
+import re
 import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
@@ -44,7 +46,7 @@ FORMAT = 1
 _KINDS = (">", ">=", "==", "!=")
 _NUMBERS = ("numbers", "cases")
 _OPPOSITE = {">": ">=", ">=": ">"}
-_MOTIONS = ("lasts", "happens", "settles", "joined", "reaches")
+_MOTIONS = ("lasts", "happens", "hits", "settles", "joined", "reaches")
 
 
 class Refused(Exception):
@@ -121,12 +123,30 @@ def _atoms_in(a: Polynomial) -> set[int]:
     return {atom for monomial in a for atom, _ in monomial}
 
 
+def _whole_valued(atoms: Sequence["Atom"], a: Polynomial) -> bool:
+    """Whether a formula is a whole number wherever its atoms have a value.
+
+    It is, if each number in it is whole, and each atom in it is a whole unknown or a floor. The
+    whole numbers are closed under sums and products, so this is all that has to be asked.
+    """
+    return all(number.denominator == 1 for number in a.values()) and all(
+        atoms[atom].kind in ("whole", "floor") for atom in _atoms_in(a)
+    )
+
+
 # --- Atoms. ---
 
 
 @dataclass(frozen=True)
 class Atom:
-    """An unknown, the root of `of`, one over `of`, or a definite integral.
+    """An unknown, a whole unknown, a floor, a root, one over `of`, an integral, or a least.
+
+    A whole unknown (`whole`) is one of ..., -1, 0, 1, ...; it has no bound and never moves. A
+    floor is the greatest whole number not above `of`, and has a value where `of` does.
+
+    A least is the least of `members`, finitely many polynomials in unknowns, at least one. In each
+    state it is one of them and not above any. Nothing else is known of it, so for a proof it is a
+    number like an unknown, with the facts that its `least` step adds. It has no rate.
 
     An integral is `of` integrated by the parameter `by` from the value `at_from[by]` to
     `at_to[by]`. Only the parameter's end values are kept. `value` is what the fundamental theorem
@@ -144,6 +164,7 @@ class Atom:
     rates: dict[int, Polynomial] = field(default_factory=dict)
     at_from: dict[int, Polynomial] = field(default_factory=dict)
     at_to: dict[int, Polynomial] = field(default_factory=dict)
+    members: tuple[Polynomial, ...] = ()
 
 
 def _read_atoms(data: Json) -> list[Atom]:
@@ -156,13 +177,19 @@ def _read_atoms(data: Json) -> list[Atom]:
             _ask(above is None or isinstance(above, str), "a bound is inexact")
             names.add(name)
             atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
-        elif "integral" in one:
-            atoms.append(_read_integral(one["integral"], atoms))
+        elif "least" in one:
+            atoms.append(_read_least(one["least"], atoms))
         elif "whole" in one:
+            _ask(len(one) == 1, "a whole unknown has only a name")
             name = one["whole"]
             _ask(isinstance(name, str) and name not in names, "two unknowns have the same name")
             names.add(name)
             atoms.append(Atom("whole", name))
+        elif "floor" in one:
+            _ask(len(one) == 1, "a floor has only what it is the floor of")
+            atoms.append(Atom("floor", of=_polynomial(one["floor"], len(atoms))))
+        elif "integral" in one:
+            atoms.append(_read_integral(one["integral"], atoms))
         else:
             [(kind, of)] = one.items()
             _ask(
@@ -328,6 +355,25 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     )
 
 
+def _read_least(data: Json, atoms: Sequence[Atom]) -> Atom:
+    """Read the least of finitely many polynomials in unknowns.
+
+    There is at least one member, so that the set is not empty and has a least. Each member is a
+    polynomial in unknowns, so that it has a value in every state and there is nothing to ask of
+    it: finitely many numbers have a least, and it is one of them. A member may not be another
+    least, a root, one over something, or an integral.
+    """
+    _ask(isinstance(data, list) and bool(data), "a least is of at least one formula")
+    n = len(atoms)
+    members = tuple(_polynomial(one, n) for one in data)
+    for one in members:
+        _ask(
+            all(atoms[atom].kind == "unknown" for atom in _atoms_in(one)),
+            "a least is only of polynomials in unknowns",
+        )
+    return Atom("least", members=members)
+
+
 def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
     """Every unknown in some formulas, also in a root, below a line, or in an integral's value."""
     found, waiting = set(), [atom for one in formulas for atom in _atoms_in(one)]
@@ -338,6 +384,8 @@ def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
             if atoms[atom].kind == "integral":
                 # Only the value is a formula in the state; the rest is how it was checked.
                 waiting += _atoms_in(atoms[atom].value)
+            elif atoms[atom].kind == "least":
+                waiting += [a for one in atoms[atom].members for a in _atoms_in(one)]
             else:
                 waiting += _atoms_in(atoms[atom].of)
     return {atom for atom in found if atoms[atom].kind == "unknown"}
@@ -351,7 +399,8 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     - Let i be one over D. Times a power of D, which is not zero, each power of i is one of D.
     - Let r be the root of p. Then r^2 is p, so what is left is A + B r. It is zero if A and B are.
     - A sine squared and its cosine squared are one, and a wave of a whole turn is known.
-    - What is left is a polynomial in unknowns, which is zero if it has no terms.
+    - What is left is a polynomial in unknowns, which is zero if it has no terms. A least is taken
+      for an unknown here: a formula that is zero for any number in its place is zero for it.
     """
     a = _settle_waves(atoms, a)
     while a:
@@ -385,7 +434,7 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
     return True
 
 
-_OPAQUE = frozenset(("unknown", "pi", "whole", "whole_turn", "sin", "cos"))
+_OPAQUE = frozenset(("unknown", "least", "pi", "whole", "whole_turn", "sin", "cos", "floor"))
 
 
 def _exact_angle_wave(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Fraction | None:
@@ -499,6 +548,7 @@ def _change(
     total: Polynomial = {}
     for atom in _atoms_in(a):
         one = atoms[atom]
+        _ask(one.kind != "floor", "a floor does not move")
         if one.kind in ("pi", "whole", "whole_turn"):
             continue
         if one.kind in ("sin", "cos"):
@@ -513,6 +563,8 @@ def _change(
                 needed.add(partner)
         elif one.kind == "unknown":
             rate = rates.get(atom, {})
+        elif one.kind == "least":
+            raise Refused("the least of some numbers has no rate")
         elif one.kind == "integral":
             # Its value may still depend on names that move in this motion.
             rate = _change(atoms, one.value, rates, needed)
@@ -584,6 +636,12 @@ class Run:
         """For "repeats": "start" for a proof about the start, or "step" for one about a step."""
         self.first_kept: int | None = None
         """The first fact that an earlier induction keeps. What that one needs comes before it."""
+        self.outer: list[Claim] | None = None
+        """For the proof inside `increases`: the facts of the proof around it, as they were."""
+        self.outer_exist: set[int] = set()
+        """For the proof inside `increases`: the atoms that had a value around it."""
+        self.free: int | None = None
+        """For the proof inside `increases`: the unknown that runs over the interval."""
 
     def go(self, steps: Json) -> "Run":
         """Take every step, or refuse."""
@@ -633,6 +691,8 @@ class Run:
             if one.kind == "integral":
                 # What it is in the state is its value, not how that value was checked.
                 self._let_exist(_atoms_in(one.value))
+            elif one.kind == "least":
+                self._let_exist({a for member in one.members for a in _atoms_in(member)})
             else:
                 self._let_exist(_atoms_in(one.of))
 
@@ -662,6 +722,52 @@ class Run:
         _ask(one.kind in ("root", "inverse") and kind in allowed, "that does not give it a value")
         self.exist.add(atom)
         self.facts.append((">=" if one.kind == "root" else "!=", _atom(atom)))
+
+    def _floor(self, atom: Json, side: Json) -> None:
+        """The floor `f` of P is not above P, and P is below f + 1. Both need P to have a value.
+
+        That is what the greatest whole number not above P is. `below` adds `P - f >= 0`, and
+        `above` adds `f + 1 - P > 0`.
+        """
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == "floor", "only a floor has this step")
+        _ask(_atoms_in(one.of) <= self.exist, "a floor is of what may have no value")
+        _ask(side in ("below", "above"), "a floor is below or above what it is of")
+        self.exist.add(atom)
+        if side == "below":
+            self.facts.append((">=", _add(one.of, _atom(atom), -1)))
+        else:
+            self.facts.append((">", _add(_add(_atom(atom), _number(1)), one.of, -1)))
+
+    def _whole(self, data: Json, why: Json) -> None:
+        """What is a whole number and above zero is not below 1.
+
+        The formula has to have whole numbers only, and whole unknowns and floors only. Then it
+        is a whole number, and no whole number lies above 0 and below 1. This adds `P - 1 >= 0`.
+        """
+        goal, (kind, shown) = self.read(data), self.fact(why)
+        _ask(_whole_valued(self.atoms, goal), "that may not be a whole number")
+        _ask(kind == ">" and self.same(shown, goal), "a whole number is shown above zero first")
+        self.facts.append((">=", _add(goal, _number(1), -1)))
+
+    def _multiple(self, small: Json, big: Json, by: Json, why_small: Json, why_big: Json) -> None:
+        """A positive whole number that divides a positive one is not above it.
+
+        `by` is the witness: a whole number k with big = small * k, as formulas. With small and
+        big above zero, k is above zero, as small * k is, and k is whole, so k is not below 1.
+        Then big - small = small * (k - 1) is not below zero. This adds `big - small >= 0`.
+        """
+        a, b, k = self.read(small), self.read(big), self.read(by)
+        _ask(
+            all(_whole_valued(self.atoms, one) for one in (a, b, k)),
+            "a divisor, a multiple and a witness are whole numbers",
+        )
+        _ask(self.same(_times(a, k), b), "the witness does not make the multiple")
+        (first, shown_a), (second, shown_b) = self.fact(why_small), self.fact(why_big)
+        _ask(first == second == ">", "both are shown above zero first")
+        _ask(self.same(shown_a, a) and self.same(shown_b, b), "another formula")
+        self.facts.append((">=", _add(b, a, -1)))
 
     def _sum(self, kind: Json, data: Json, parts: Json) -> None:
         """The goal is a sum of parts: a number, times known facts, times squares.
@@ -756,6 +862,129 @@ class Run:
         _ask(_atoms_in(one.value) <= self.exist, "the value of an integral may have no value")
         self.exist.add(atom)
         self.facts.append(("==", _add(_atom(atom), one.value, -1)))
+
+    def _least(self, atom: Json, which: Json) -> None:
+        """What a least is: not above a member, or one of them.
+
+        With `which` below the number of members, it adds that the member is not below the least.
+        With `which` the number of members, it adds that the product of the gaps, each member less
+        the least, is zero. That is so as the least is one of the members, and a gap is zero. Every
+        member has a value, as it is a polynomial in unknowns, and so has the least.
+        """
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == "least", "only a least has this step")
+        _ask(type(which) is int and 0 <= which <= len(one.members), "it has no such member")
+        for member in one.members:
+            _ask(_atoms_in(member) <= self.exist, "a member of a least may have no value")
+        self.exist.add(atom)
+        gaps = [_add(member, _atom(atom), -1) for member in one.members]
+        if which < len(gaps):
+            self.facts.append((">=", gaps[which]))
+            return
+        total = _number(1)
+        for gap in gaps:
+            total = _times(total, gap)
+        self.facts.append(("==", total))
+
+    def _lower(self, kind: Json, data: Json, atom: Json, whys: Json) -> None:
+        """The goal is the least plus a rest: each member plus the rest is so, so the least is.
+
+        The goal is the least, and only that atom, with the number 1, and a formula without it.
+        Each member of the least plus that formula has to be shown, in order, to be above zero for
+        `>`, and not below it for `>=`. The least is one of its members, and has a value, so the
+        least plus the formula is so too. A member shown only not below zero cannot give `>`.
+        """
+        goal = self.read(data)
+        _ask(kind in _OPPOSITE, "only > and >= can be shown from the members of a least")
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind == "least", "only a least has members")
+        _ask(atom in self.exist, "a least may have no value")
+        rest = _add(goal, _atom(atom), -1)
+        _ask(atom not in _atoms_in(rest), "the rest of the goal is made of the least")
+        _ask(isinstance(whys, list) and len(whys) == len(one.members), "each member needs a fact")
+        for member, why in zip(one.members, whys, strict=True):
+            known, shown = self.fact(why)
+            good = known == kind or (known, kind) == (">", ">=")
+            _ask(good and self.same(shown, _add(member, rest)), "a member is not shown")
+        self.facts.append((kind, goal))
+
+    def _import(self, number: Json) -> None:
+        """A fact of the proof around this one, if it says nothing of the unknown that runs.
+
+        This is only in the proof inside `increases`. What it takes was so for the numbers around
+        it. Where only the unknown that runs is another number, it is still so, as it is not
+        about that unknown, not even inside a root, below a line, or in the value of an integral.
+        """
+        outer, free = self.outer, self.free
+        _ask(outer is not None and free is not None, "only the proof of an increase takes this")
+        assert outer is not None and free is not None
+        _ask(type(number) is int and 0 <= number < len(outer), "there is no such fact outside")
+        kind, shown = outer[number]
+        _ask(_atoms_in(shown) <= self.outer_exist, "a fact outside is about what has no value")
+        _ask(free not in _unknowns(self.atoms, shown), "a fact outside is about the runner")
+        self._let_exist(_atoms_in(shown))
+        self.facts.append((kind, shown))
+
+    def _increases(
+        self, by: Json, start: Json, end: Json, of: Json, ordered: Json, steps: Json
+    ) -> None:
+        """A polynomial does not fall as its unknown `by` runs from `start` to `end`, if its rate
+        is not below zero at each point between.
+
+        `of` is a polynomial in unknowns. The rate is worked out here: the change of `of` by `by`
+        at the rate 1. The proof `steps` is for any one number between the two ends. It begins
+        with two facts, that `by` is not below `start` and that it is not above `end`, and it may
+        `import` facts of the proof around it that say nothing of `by`. It has to end with that
+        the rate is not below zero. Then this adds that `of` at `end`, less `of` at `start`, is not
+        below zero, if `ordered` is the fact that `start` is not above `end`.
+
+        Why that is enough: fix every number but `by`. Then `of` is a polynomial in one number,
+        and its derivative is the rate. For each number from `start` to `end`, the proof shows
+        that the rate is not below zero there, from what is said of that number and from facts
+        that do not change with `by`. A polynomial whose derivative is not below zero on an
+        interval is not lower at its end than at its start (the mean value theorem). The ends do
+        not change with `by`, so the interval is the same for each number, and what is added is
+        not about `by`.
+
+        Inside there is no `given`, as it could take for true what is about `by`. And `by` has no
+        bound, as it has to be any number from `start` to `end`.
+        """
+        n = len(self.atoms)
+        _ask(type(by) is int and 0 <= by < n, "an increase is over no such atom")
+        _ask(self.atoms[by].kind == "unknown", "an increase is only over an unknown")
+        _ask(self.atoms[by].above is None, "an unknown with a bound may not run")
+        low, high, poly = self.read(start), self.read(end), _polynomial(of, n)
+        _ask(
+            by not in _unknowns(self.atoms, low, high),
+            "the ends of an increase may not be about the unknown that runs",
+        )
+        _ask(
+            all(self.atoms[atom].kind == "unknown" for atom in _atoms_in(poly)),
+            "an increase is only of a polynomial in unknowns",
+        )
+        kind, shown = self.fact(ordered)
+        _ask(kind in (">", ">=", "=="), "that the start is not above the end is not shown")
+        _ask(self.same(shown, _add(high, low, -1)), "what is shown of the ends is another thing")
+        rate = _change(self.atoms, poly, {by: _number(1)}, set())
+        inside = Run(self.atoms, self.statements)
+        inside.outer, inside.outer_exist, inside.free = list(self.facts), set(self.exist), by
+        inside._let_exist(_atoms_in(low) | _atoms_in(high))
+        inside.facts = [
+            (">=", _add(_atom(by), low, -1)),
+            (">=", _add(high, _atom(by), -1)),
+        ]
+        inside.go(steps)
+        _ask(not inside.whole and not inside.taken, "an increase takes nothing for true inside")
+        found, last = inside.last()
+        _ask(found == ">=" and inside.same(last, rate), "the proof inside shows another rate")
+        _ask(_atoms_in(rate) <= inside.exist, "the rate may have no value")
+        self.bounds |= inside.bounds
+        gap = _add(
+            _put_atoms(poly, {by: high}, keep=True), _put_atoms(poly, {by: low}, keep=True), -1
+        )
+        self.facts.append((">=", gap))
 
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
         """What another statement about numbers says, for other formulas."""
@@ -883,7 +1112,8 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
 
 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
-_STEPS |= {"square", "integral", "use", "kept"}
+_STEPS |= {"square", "integral", "least", "lower", "use", "kept"}
+_STEPS |= {"import", "increases", "floor", "whole", "multiple"}
 
 _FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
 _KIND_WORDS = {
@@ -982,17 +1212,30 @@ class Placed:
         self.run, self.other = run, other
         _ask(len(into) == len(other.atoms), "each atom needs an entry")
         self.by: list[Polynomial | None] = []
+        # A whole number that a whole turn counts may stand only for itself, as the turn is fixed.
+        turn_counts = {
+            n for one in other.atoms if one.kind == "whole_turn" for n in _atoms_in(one.of)
+        }
         for there, (atom, entry) in enumerate(zip(other.atoms, into, strict=True)):
             if entry is None:
                 self.by.append(None)
                 continue
-            _ask(atom.kind != "integral", "an integral is not put in for another value yet")
-            if atom.kind in _FIXED_ATOMS:
+            _ask(
+                atom.kind not in ("integral", "least"),
+                "an integral or a least is not put in for another value yet",
+            )
+            _ask(atom.kind != "floor", "a floor is not put in for another value yet")
+            if atom.kind in _FIXED_ATOMS and not (
+                atom.kind == "whole" and there not in turn_counts
+            ):
                 value = run.read(entry)
                 _ask(
                     _same_atom(run, other, there, value),
                     f"a {_in_words(atom.kind)} may stand only for itself",
                 )
+            elif atom.kind == "whole":
+                value = run.read(entry)
+                _ask(_whole_valued(run.atoms, value), "a whole number is only for a whole number")
             elif atom.kind == "root":
                 value, why = run.read(entry[0]), run.fact(entry[1])
                 _ask(why[0] in (">", ">=") and run.same(why[1], value), "a root may be below zero")
@@ -1069,6 +1312,10 @@ class Statement:
       `always` are about no unknown in `varies`. Each claim in `large` is `grows * a + b >= 0`,
       with `a` above 0 by `given`, so it is true for large `grows`.
     - "reaches": the same as "happens", for motions that start in a box and are followed there.
+    - "encloses": `start` says exactly where each unknown begins, and `rates` are polynomials. Then
+      the motion exists and is the only one from the start, for the whole `time`. At every moment
+      from 0 to `time`, all of `always` is true, and at the moment `time`, all of `goal` is. Each
+      claim is `>` or `>=`.
     - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
       is true at each step.
 
@@ -1103,6 +1350,8 @@ class Statement:
     """For "each_n": the unknowns that are other numbers for each n."""
     grows: int | None = None
     """For "each_n": the unknown among them that is as large as you like."""
+    time: Fraction | None = None
+    """For "encloses": how long the motion is followed, from the start."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -1114,6 +1363,10 @@ def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
 def _read_statement(data: Json) -> Statement:
     atoms = _read_atoms(data["atoms"])
     n = len(atoms)
+    _ask(
+        data["rule"] in _NUMBERS or all(atom.kind not in ("whole", "floor") for atom in atoms),
+        "whole numbers and floors are only for what is about numbers",
+    )
 
     def claims(word: str) -> list[Claim]:
         found = [(kind, _polynomial(of, n)) for kind, of in data.get(word, [])]
@@ -1122,6 +1375,10 @@ def _read_statement(data: Json) -> Statement:
 
     rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
     fixed = set(data.get("fixed", []))
+    _ask(
+        data["rule"] in _NUMBERS or all(one.kind != "least" for one in atoms),
+        "a least is only for claims about numbers, as it has no rate",
+    )
     _ask_unknowns(atoms, {*rates, *fixed})
     _ask(not fixed & rates.keys(), "an unknown cannot be fixed and have a rate")
     at_once = data.get("at_once", False)
@@ -1137,6 +1394,12 @@ def _read_statement(data: Json) -> Statement:
         _ask(
             atom not in in_rates and atom in fixed, "a limit is a number that the rates are without"
         )
+    time = None
+    if data["rule"] == "encloses":
+        time = _fraction(data.get("time"), "the time is not an exact number")
+        _ask(time > 0, "the time is not above zero")
+    else:
+        _ask("time" not in data, "only what is enclosed has a time")
     each, large = claims("each"), claims("large")
     varies = data.get("varies", [])
     grows = data.get("grows")
@@ -1165,6 +1428,7 @@ def _read_statement(data: Json) -> Statement:
         large=large,
         varies=set(varies),
         grows=grows if data["rule"] == "each_n" else None,
+        time=time,
     )
 
 
@@ -1176,10 +1440,12 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "each_n": _check_each_n,
         "lasts": _check_lasts,
         "happens": _check_happens,
+        "hits": _check_hits,
         "settles": _check_settles,
         "repeats": _check_repeats,
         "joined": _check_joined,
         "reaches": _check_reaches,
+        "encloses": _check_encloses,
     }
     _ask(statement.rule in rules, f"there is no rule {statement.rule}")
     rules[statement.rule](statement, data, before)
@@ -1438,6 +1704,70 @@ def _check_happens(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         _allow(run, [*s.given, *s.throughout], [opposite])
         _shows(run, wanted, of, needed if of is falls else _atoms_in(count))
     _check_fixed(s, count, rate)
+
+
+def _check_hits(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """A first hit: what starts below zero, and rises at a fixed rate, comes to zero.
+
+    Three things are shown. While `level` is below zero, the rise is above zero, and `level`
+    rises at least so fast. And `level` has a value at every moment, without taking it that it is
+    below zero, so that it has no jump where it first is not. Then, if the motion goes on for
+    `-level / rise` from the start, `level` is not below zero by then. The first moment at which it
+    is not has `level` at zero, as it was below zero just before, and has no jump.
+
+    With a clock, whose rate is exactly 1, and a deadline that never changes, `start` also has
+    `level + rise * (deadline - clock) >= 0`. That makes `-level / rise` at most the time to the
+    deadline, so `deadline - clock >= 0` is true at that moment too. The statement is made here
+    from `counts` and `clocked`, and has to be the one that the file has.
+    """
+    n = len(s.atoms)
+    _ask(
+        bool(s.rates) and not s.always,
+        "a first hit is about a motion, and it says nothing from then on",
+    )
+    level, rise = (_polynomial(one, n) for one in data["counts"])
+    _ask(not _unknowns(s.atoms, rise) & s.rates.keys(), "the rate has to be fixed")
+    unmet: Claim = (">", _add({}, level, -1))
+    starts: list[Claim] = [unmet]
+    goals: list[Claim] = [("==", level)]
+    deadline: Polynomial = {}
+    clocked = data["clocked"]
+    if clocked is not None:
+        _ask(type(clocked) is list and len(clocked) == 2, "a clock has a deadline")
+        clock, deadline = (_polynomial(one, n) for one in clocked)
+        ticks = _atoms_in(clock)
+        _ask(len(ticks) == 1 and clock == _atom(next(iter(ticks))), "a clock is one unknown")
+        (tick,) = ticks
+        _ask(tick in s.rates, "a clock has a rate")
+        _ask(_vanishes(s.atoms, _add(s.rates[tick], _number(1), -1)), "a clock has the rate 1")
+        _ask(not _unknowns(s.atoms, deadline) & s.rates.keys(), "the deadline has to be fixed")
+        left = _add(deadline, clock, -1)
+        starts.append((">=", _add(level, _times(rise, left))))
+        goals.append((">=", left))
+    for said, shown in ((s.start, starts), (s.goal, goals)):
+        _ask(
+            len(said) == len(shown)
+            and all(
+                a[0] == b[0] and _vanishes(s.atoms, _add(a[1], b[1], -1))
+                for a, b in zip(said, shown, strict=True)
+            ),
+            "a first hit says something else than it shows",
+        )
+    _ask(len(data["proofs"]) == 3, "three things have to be shown")
+    needed: set[int] = set()
+    rises = _add(_change(s.atoms, level, s.rates, needed), rise, -1)
+    # The last proof may not take it for true that `level` is below zero: it has to hold at the hit.
+    for steps, (wanted, of), taken, more in zip(
+        data["proofs"],
+        ((">", rise), (">=", rises), (">=", _times(level, level))),
+        ([unmet], [unmet], []),
+        (set(), needed, _atoms_in(level) | _atoms_in(deadline)),
+        strict=True,
+    ):
+        run = _run(s, steps, before)
+        _allow(run, [*s.given, *s.throughout], taken)
+        _shows(run, wanted, of, more)
+    _check_fixed(s, level, rise, deadline)
 
 
 def _check_settles(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -1977,6 +2307,217 @@ def _starts_at(
     return True
 
 
+# --- A motion enclosed in boxes. ---
+
+_MOST_POWER = 64
+Interval = tuple[Fraction, Fraction]
+
+
+def _fraction(text: Json, why: str) -> Fraction:
+    """An exact number, written as a whole number or a fraction of two. Nothing else is read."""
+    _ask(isinstance(text, str) and re.fullmatch(r"-?[0-9]+(/[0-9]+)?", text) is not None, why)
+    _ask(not text.endswith("/0"), why)
+    return Fraction(text)
+
+
+def _scaled(a: Interval, number: Fraction) -> Interval:
+    one, two = a[0] * number, a[1] * number
+    return (min(one, two), max(one, two))
+
+
+def _times_interval(a: Interval, b: Interval) -> Interval:
+    products = [x * y for x in a for y in b]
+    return (min(products), max(products))
+
+
+def _power_interval(a: Interval, power: int) -> Interval:
+    """All powers that a number in the interval may have, as tight as an interval can be."""
+    low, high = a[0] ** power, a[1] ** power
+    if power % 2 == 0 and a[0] < 0 < a[1]:
+        return (Fraction(0), max(low, high))
+    if power % 2 == 0 and a[1] <= 0:
+        return (high, low)
+    return (low, high)
+
+
+def _interval_of(a: Polynomial, box: dict[int, Interval]) -> Interval:
+    """An interval that holds the formula at every point of the box. It may be wider than needed."""
+    low = high = Fraction(0)
+    for monomial, number in a.items():
+        part: Interval = (Fraction(1), Fraction(1))
+        for atom, power in monomial:
+            _ask(power <= _MOST_POWER, "a power is too high to be followed")
+            part = _times_interval(part, _power_interval(box[atom], power))
+        part = _scaled(part, number)
+        low, high = low + part[0], high + part[1]
+    return (low, high)
+
+
+def _derivative(a: Polynomial, atom: int) -> Polynomial:
+    found: Polynomial = {}
+    for monomial, number in a.items():
+        powers = dict(monomial)
+        power = powers.get(atom, 0)
+        if power:
+            powers[atom] = power - 1
+            rest = tuple(sorted((n, p) for n, p in powers.items() if p))
+            found[rest] = found.get(rest, Fraction(0)) + number * power
+    return {monomial: number for monomial, number in found.items() if number}
+
+
+def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """A motion from an exact start, in boxes that are shown to hold it: Picard and Lindelof.
+
+    Every unknown is a plain unknown. It has a rate that is a polynomial, or never changes, and
+    begins at one exact number. Each step has a time h above 0 and a box B, with a part for each
+    unknown that changes. Let S be where the step begins: the start at the first step, and the end
+    of the step before after that. Let F hold each rate at every point of B, and L be the greatest,
+    over the unknowns, of the sum over the unknowns that change of the largest size of the slope of
+    its rate in that one, as far as B goes. All of it is worked out here, with whole numbers, by
+    intervals. The checker asks:
+
+    1. S is in B.
+    2. For each unknown, S plus h times F, and S itself, are in B. So the map that takes a path x
+       in B to `y + integral of the rates of x`, from 0 to t, takes it to a path in B, for each
+       place y in S and each t from 0 to h.
+    3. h L is below 1. A rate is a polynomial and B is a box, so by the mean value theorem it
+       changes by at most L times the largest change of a place. So that map shrinks the distance
+       between paths, in the largest distance of a place, by h L, and by Banach it has one fixed
+       path. That path is a solution from y that is in B for all of the step.
+    4. A polynomial is smooth, so two solutions that meet are one from there on, and no other
+       solution begins at y. The solutions of the steps join, as the end of one is in the S of the
+       next. So there is one solution from the start, for the sum of the times, which has to be
+       the `time` that is said. At the end of a step it is in S plus h F, and in B: that is its end.
+
+    `goal` is each claim true of the last end, and `always` each claim true of all of the boxes
+    together, each as far as an interval for its formula shows. Nothing is said of the time
+    between, or of the place at it, but that it is in the box of its step. `_MOTIONS` has no
+    "encloses", so `joined` does not take it.
+    """
+    _ask(not (s.given or s.throughout or s.limits or s.each or s.large or s.varies), "not for this")
+    _ask(all(a.kind == "unknown" and a.above is None for a in s.atoms), "only plain unknowns")
+    moving = sorted(s.rates)
+    _ask(bool(moving), "nothing moves")
+    _ask(set(range(len(s.atoms))) == s.fixed | s.rates.keys(), "an unknown has no rate or start")
+    value = _starts(s)
+    for polynomial in [*s.rates.values(), *(of for _, of in [*s.goal, *s.always])]:
+        _ask(all(p <= _MOST_POWER for m in polynomial for _, p in m), "a power is too high")
+    _ask(all(kind in (">", ">=") for kind, _ in [*s.goal, *s.always]), "a claim is not a bound")
+    steps = data["steps"]
+    _ask(isinstance(steps, list) and bool(steps), "there are no steps")
+    second = _second_changes(s.rates)
+    place: dict[int, Interval] = {atom: (value[atom], value[atom]) for atom in value}
+    hull = dict(place)
+    elapsed = Fraction(0)
+    for step in steps:
+        h = _fraction(step["time"], "a time is not an exact number")
+        _ask(h > 0, "a step does not take time")
+        corners = step["box"]
+        _ask(isinstance(corners, list) and len(corners) == len(moving), "a box is of other size")
+        box = dict(place)
+        for atom, pair in zip(moving, corners, strict=True):
+            _ask(isinstance(pair, list) and len(pair) == 2, "a part of a box is not two numbers")
+            low = _fraction(pair[0], "a bound is not an exact number")
+            high = _fraction(pair[1], "a bound is not an exact number")
+            _ask(low <= high, "a box has its ends the wrong way round")
+            box[atom] = (low, high)
+        rates = {atom: _interval_of(s.rates[atom], box) for atom in moving}
+        for atom in moving:
+            low, high = place[atom]
+            _ask(box[atom][0] <= low and high <= box[atom][1], "a step does not begin in its box")
+            _ask(
+                low + h * min(Fraction(0), rates[atom][0]) >= box[atom][0]
+                and high + h * max(Fraction(0), rates[atom][1]) <= box[atom][1],
+                "a path may leave the box in a step",
+            )
+        most = max(
+            sum(
+                max(abs(end) for end in _interval_of(_derivative(s.rates[one], other), box))
+                for other in moving
+            )
+            for one in moving
+        )
+        _ask(h * most < 1, "the step is too long for the law to be followed with the box")
+        worked = _end_of_step(s.rates, second, place, box, rates, h)
+        _ask(worked is not None, "a step ends in no place")
+        assert worked is not None
+        ends = step["end"]
+        _ask(isinstance(ends, list) and len(ends) == len(moving), "an end is of other size")
+        end = dict(place)
+        for atom, pair in zip(moving, ends, strict=True):
+            _ask(isinstance(pair, list) and len(pair) == 2, "a part of an end is not two numbers")
+            low = _fraction(pair[0], "a bound is not an exact number")
+            high = _fraction(pair[1], "a bound is not an exact number")
+            _ask(low <= worked[atom][0] and worked[atom][1] <= high, "an end is too narrow")
+            end[atom] = (low, high)
+        for atom in moving:
+            hull[atom] = (min(hull[atom][0], box[atom][0]), max(hull[atom][1], box[atom][1]))
+        place, elapsed = end, elapsed + h
+    _ask(elapsed == s.time, "the steps take another time than the one that is said")
+    for claims, where in ((s.goal, place), (s.always, hull)):
+        for kind, of in claims:
+            low = _interval_of(of, where)[0]
+            _ask(low > 0 or (kind == ">=" and low >= 0), "a claim is not shown by the boxes")
+
+
+def _second_changes(rates: dict[int, Polynomial]) -> dict[int, Polynomial]:
+    """How fast each rate changes along the motion: the sum of its slopes times the other rates."""
+    found: Polynomial
+    changes: dict[int, Polynomial] = {}
+    for atom, rate in rates.items():
+        found = {}
+        for other, speed in rates.items():
+            found = _add(found, _times(_derivative(rate, other), speed))
+        changes[atom] = found
+    return changes
+
+
+def _end_of_step(
+    rates: dict[int, Polynomial],
+    second: dict[int, Polynomial],
+    place: dict[int, Interval],
+    box: dict[int, Interval],
+    speeds: dict[int, Interval],
+    h: Fraction,
+) -> dict[int, Interval] | None:
+    """Where a step ends, if it begins in `place` and the path is in `box`. None if nowhere.
+
+    Say x is the path and y its place at the start, in `place`. Then x(h) is y plus h times what x
+    changes by, on average. That is in y plus h times `speeds`, which hold the rates in all of
+    `box`. And x(h) is y + h x'(0) + (the integral from 0 to h of (h - s) x''(s) ds) by Taylor,
+    where x'(0) is the rate at y, and x'' is the change of the rate along the path, which is in
+    `box` as well. The integral of h - s is h^2 / 2. So x(h) is in y + h (the rate at y) + h^2 / 2
+    times the change. Each is shown by an interval, and x(h) is in all of them and in `box`.
+    """
+    end = dict(place)
+    for atom in rates:
+        low = max(box[atom][0], place[atom][0] + h * speeds[atom][0])
+        high = min(box[atom][1], place[atom][1] + h * speeds[atom][1])
+        here = _interval_of(rates[atom], place)
+        bend = _interval_of(second[atom], box)
+        low = max(low, place[atom][0] + h * here[0] + h * h / 2 * bend[0])
+        high = min(high, place[atom][1] + h * here[1] + h * h / 2 * bend[1])
+        if low > high:
+            return None
+        end[atom] = (low, high)
+    return end
+
+
+def _starts(s: Statement) -> dict[int, Fraction]:
+    """The number at which each unknown begins. All of `start` has to say that, and nothing more."""
+    found: dict[int, Fraction] = {}
+    for kind, of in s.start:
+        atoms = _atoms_in(of)
+        _ask(kind == "==" and len(atoms) == 1, "the start is not one number for each unknown")
+        [atom] = atoms
+        alone = ((atom, 1),)
+        _ask(set(of) <= {(), alone}, "the start is not one number for each unknown")
+        _ask(atom not in found, "an unknown begins at two numbers")
+        found[atom] = -of.get((), Fraction(0)) / of[alone]
+    _ask(found.keys() == set(range(len(s.atoms))), "an unknown has no start")
+    return found
+
+
 # --- In words. ---
 
 
@@ -1988,6 +2529,8 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
         inside = _formula_in_words(atoms, one.of)
         if one.kind == "integral":
             word = f"integral({inside})"
+        elif one.kind == "least":
+            word = "least(" + ", ".join(_formula_in_words(atoms, m) for m in one.members) + ")"
         elif one.kind == "pi":
             word = "pi"
         elif one.kind == "whole":
@@ -1997,9 +2540,13 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
         elif one.kind in ("sin", "cos"):
             word = f"{one.kind}({inside})"
         else:
-            word = {"unknown": one.name, "root": f"sqrt({inside})", "inverse": f"(1 / ({inside}))"}[
-                one.kind
-            ]
+            word = {
+                "unknown": one.name,
+                "whole": one.name,
+                "floor": f"floor({inside})",
+                "root": f"sqrt({inside})",
+                "inverse": f"(1 / ({inside}))",
+            }[one.kind]
         return word + (f"**{power}" if power > 1 else "")
 
     text = ""
@@ -2023,7 +2570,14 @@ def in_words(s: Statement) -> list[str]:
     def names(found: Iterable[int]) -> str:
         return ", ".join(s.atoms[atom].name for atom in sorted(found))
 
-    lines = [
+    lines = []
+    whole = [one.name for one in s.atoms if one.kind == "whole"]
+    if whole:
+        # Without this line a claim about a whole number reads as a claim about every real number.
+        lines.append(
+            f"{', '.join(whole)} {'is a whole number' if len(whole) == 1 else 'are whole numbers'}"
+        )
+    lines += [
         f"{s.atoms[atom].name} changes at the rate {_formula_in_words(s.atoms, rate)}"
         for atom, rate in sorted(s.rates.items())
     ]
@@ -2062,16 +2616,28 @@ def in_words(s: Statement) -> list[str]:
         "repeats": "so, after any number of steps",
         "lasts": "so, from then on",
         "happens": "so, at some later moment",
+        "hits": "so",
         "settles": "so, from some moment on",
         "reaches": "so",
+        "encloses": "so",
         "joined": "so, from some moment on" if s.goal and not s.at_once else "so, from then on",
     }
+    encloses = s.rule == "encloses"
+    if encloses:
+        lines.append(f"there is one motion from the start, and it goes on for the time {s.time}")
     for word, found in (
         ("given", [*s.given, *above]),
         ("at every step" if s.rule == "repeats" else "at every moment", s.throughout),
         ("at first", s.start),
-        ("so, at that moment too" if s.at_once else "so, at some later moment", s.goal),
-        (words[s.rule], s.always),
+        (
+            f"so, at the moment {s.time}"
+            if encloses
+            else "so, at that moment too"
+            if s.at_once
+            else "so, at some later moment",
+            s.goal,
+        ),
+        (f"so, at every moment up to {s.time}" if encloses else words[s.rule], s.always),
     ):
         if found:
             lines.append(f"{word}: {claims(found)}")

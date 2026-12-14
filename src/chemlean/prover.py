@@ -41,6 +41,8 @@ from chemlean.polynomials import (
 from chemlean.units import Dimension, OwnArithmetic, Quantity, as_quantity, parse_unit
 
 _PLAIN: Dimension = parse_unit("").dimension
+_ATTAINED = 6
+"""The most members that a least has, for the search to be given that it is one of them."""
 _COLUMNS = 600
 """The most products that one search looks at. More would take minutes and seldom help."""
 
@@ -64,6 +66,9 @@ class _Name:
     """What that polynomial is the square of, if it is only above zero for being one."""
     integral: "_Integral | None" = None
     """For a definite integral: its integrand, antiderivative, rates, parameter, and ends."""
+    least: tuple[Polynomial, ...] | None = None
+    """For the least of some polynomials in unknowns: those polynomials, without repeats."""
+
     trig: str | None = None
     """For a wave: "sin" or "cos". The name is the exact value at a symbolic angle."""
     wave_angle: "Unknown | None" = None
@@ -493,6 +498,11 @@ class Unknown(OwnArithmetic):
             elif name.integral is not None:
                 value = Unknown(name.integral.value, {}, name.dimension)
                 rate = value.change(rates)
+            elif name.least is not None:
+                raise ChemError(
+                    f"{name.text} has no rate: the least of some numbers is for claims about "
+                    "numbers, and does not change smoothly"
+                )
             if rate is not None:
                 total = total + self._partly(name) * rate
         return total
@@ -579,11 +589,19 @@ def _named(
     square: Polynomial | None = None,
     inverse: Polynomial | None = None,
     integral: _Integral | None = None,
+    least: tuple[Polynomial, ...] | None = None,
 ) -> _Name:
     """A name with a number that no other has, whichever thread asks."""
     with _new_names:
         name = _Name(
-            len(_names), text, dimension, above, square, inverse=inverse, integral=integral
+            len(_names),
+            text,
+            dimension,
+            above,
+            square,
+            inverse=inverse,
+            integral=integral,
+            least=least,
         )
         _names.append(name)
         return name
@@ -627,6 +645,8 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                 if name.integral is not None:
                     # Only the value is a formula in the state; the rest is how it was checked.
                     waiting.append(name.integral.value)
+                elif name.least is not None:
+                    waiting += list(name.least)
                 else:
                     waiting += [a for a in (name.square, name.inverse) if a is not None]
                 if name.whole_turn_of is not None:
@@ -828,11 +848,16 @@ class FromName:
     """A fact that a name says of itself.
 
     `says` is "bound" for what it is above, "sign" for that it is not below zero, and "one" or
-    "one turned" for that one over a thing, times that thing, is 1.
+    "one turned" for that one over a thing, times that thing, is 1. For the least of some
+    formulas it is "least" with the `index` of one of them, for that the least is not above it,
+    or with their number, for that the product of the gaps is 0, and "least turned" for the other
+    side of that.
     """
 
     name: _Name
     says: str
+    index: int = 0
+    """For "least" and "least turned": which member it is not above, or the number of them."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -870,7 +895,22 @@ class ByRoot:
     gap: "PolynomialProof"
 
 
-PolynomialProof = Sum | ByRoot
+@dataclass(frozen=True, eq=False)
+class ByLeast:
+    """The goal is `least + rest`, for the least of some members: each member plus `rest` is so.
+
+    `members` has a proof for each member of the least, in order, that it plus `rest` is above
+    zero, or not below it. The least is one of its members, so it plus `rest` is so too.
+    """
+
+    goal: Polynomial
+    strict: bool
+    name: _Name
+    rest: Polynomial
+    members: "tuple[PolynomialProof, ...]"
+
+
+PolynomialProof = Sum | ByRoot | ByLeast
 _Why = FromClaim | FromName | FromCircle | Sum | None
 
 
@@ -1037,6 +1077,21 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             gap = add(alone, name.integral.value, -1)
             facts.append(_Fact(gap, False, FromName(name, "integral")))
             facts.append(_Fact(add({}, gap, -1), False, FromName(name, "integral turned")))
+        elif name.least is not None:
+            # The least is not above any member, and it is one of them: the product is zero.
+            product = constant(1)
+            for index, member in enumerate(name.least):
+                gap = add(member, alone, -1)
+                facts.append(_Fact(gap, False, FromName(name, "least", index)))
+                product = _multiply(product, gap)
+            if len(name.least) <= _ATTAINED:
+                # The product of many gaps has too many terms for a search to be of use.
+                facts.append(_Fact(product, False, FromName(name, "least", len(name.least))))
+                facts.append(
+                    _Fact(
+                        add({}, product, -1), False, FromName(name, "least turned", len(name.least))
+                    )
+                )
         elif name.above is not None and name.number not in _now.moving:
             over_bound = add(alone, constant(name.above), -1)
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))
@@ -1062,6 +1117,10 @@ def _shown(
         return _plainly(goal, strict)
     if len(goal) > 1 and _fails_somewhere(goal):
         return None  # Nothing can show it, and a search that fails takes the longest.
+    if not split and _least_alone(goal) is not None:
+        # `least + rest` is above zero just where each member plus `rest` is. So if one is not
+        # shown there is nothing more to look for, and the search for the least itself is slow.
+        return _by_least(goal, strict, hints, quick)
     found: PolynomialProof | None = _found(goal, strict, hints, split, quick)
     if found or split or quick:
         return found
@@ -1087,6 +1146,40 @@ def _plainly(goal: Polynomial, strict: bool) -> Sum | None:
     if number > 0:
         return Sum(goal, strict, [(number, (), ())])
     return None if number or strict else Sum(goal, strict, [])
+
+
+def _least_alone(goal: Polynomial) -> tuple[_Name, Polynomial] | None:
+    """The least that is alone in the goal with the number 1, and the rest, if there is one."""
+    for name in _names_in(goal):
+        if name.least is None:
+            continue
+        part = {m: number for m, number in goal.items() if name.number in dict(m)}
+        if part == {((name.number, 1),): Fraction(1)}:
+            return name, add(goal, part, -1)
+    return None
+
+
+def _by_least(
+    goal: Polynomial, strict: bool, hints: Sequence[Polynomial], quick: bool = False
+) -> ByLeast | None:
+    """A goal `least + rest`, with each member of the least plus `rest` shown, if that can be.
+
+    The least has to be alone in the goal, with the number 1, and `rest` has to be without it.
+    That the least is one of its members is all that this uses: a number that is one of some
+    numbers, each of which is above zero when `rest` is added, is so itself.
+    """
+    found = _least_alone(goal)
+    if found is None:
+        return None
+    name, rest = found
+    assert name.least is not None
+    shown = []
+    for member in name.least:
+        one = _shown(add(member, rest), strict, hints, quick=quick)
+        if one is None:
+            return None
+        shown.append(one)
+    return ByLeast(goal, strict, name, rest, tuple(shown))
 
 
 def _found(
@@ -1748,7 +1841,10 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
             part = Quantity(number)
             for x, n in monomial:
                 one_name = _names[x]
-                if one_name.integral is not None:
+                members = one_name.least
+                if members is not None:
+                    one = min((of(member) for member in members), key=lambda q: q.value)
+                elif one_name.integral is not None:
                     one = of(one_name.integral.value)
                 elif one_name.trig is not None:
                     wave_angle = one_name.wave_angle
@@ -1823,6 +1919,7 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
             *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below)))
         )
         if name.square is None
+        and name.least is None
         and name.inverse is None
         and name.integral is None
         and name.trig is None
@@ -1953,6 +2050,13 @@ def _spoken(case: _Case) -> str:
 
 
 # --- What a program uses. ---
+
+
+def unknown_like(name: str, like: Unknown) -> Unknown:
+    """An unknown with no value chosen, and the dimension of `like`: for words that make state."""
+    cases = _now.cases
+    made = cases.name(name, like.dimension, None) if cases else _named(name, like.dimension, None)
+    return Unknown({((made.number, 1),): Fraction(1)}, {}, like.dimension)
 
 
 def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
@@ -2439,7 +2543,7 @@ def _help_from(using: Sequence[object], caller: CodeType) -> list[Polynomial]:
 def _alone(one: Unknown) -> _Name | None:
     """The name, if this is a single unknown and nothing else."""
     names = _names_in(one.top)
-    if len(names) != 1 or names[0].square or one.below:
+    if len(names) != 1 or names[0].square or names[0].least is not None or one.below:
         return None
     return names[0] if dict(one.top) == {((names[0].number, 1),): Fraction(1)} else None
 
@@ -2515,6 +2619,7 @@ def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
         one
         for one in _all_names_in(*parts)
         if one.square is None
+        and one.least is None
         and one.inverse is None
         and one.integral is None
         and one.trig is None
@@ -2542,6 +2647,7 @@ def _is_plain(formula: Unknown) -> bool:
         return False
     return all(
         name.square is None
+        and name.least is None
         and name.inverse is None
         and name.integral is None
         and name.trig is None
@@ -2737,6 +2843,69 @@ def integral(
         )
     found = _integrals[key]
     return Unknown({((found.number, 1),): Fraction(1)}, {}, formula.dimension)
+
+
+_leasts: dict[tuple[object, ...], _Name] = {}
+
+
+def _members(members: tuple[object, ...], word: str) -> list[Unknown]:
+    """The formulas to take the least or the greatest of: given one by one, or as one list."""
+    if len(members) == 1 and isinstance(members[0], list | tuple | set | frozenset):
+        members = tuple(members[0])
+    if not members:
+        raise ChemError(f"{word} of no numbers is nothing: a set has to have a member")
+    formulas = [_formula(one) for one in members]
+    found = [one for one in formulas if one is not None]
+    if len(found) != len(formulas):
+        raise ChemError(f"{word} takes formulas, such as unknowns and numbers")
+    for one in found:
+        if not _is_plain(one):
+            raise ChemError(
+                f"{word} takes polynomials in unknowns, with no root, fraction, integral, "
+                f"or another {word}, and not {one}"
+            )
+    units = {one.dimension for one in found if not _is_plain_zero(one)}
+    if len(units) > 1:
+        raise ChemError(f"{word} takes numbers with one unit, and these have several")
+    return found
+
+
+def least(*members: object) -> Unknown:
+    """The least of some formulas: one of them, and not above any of them.
+
+    The members are given one by one, `least(a, b, c)`, or as one list, `least([a, b, c])`. They
+    are polynomials in unknowns with one unit, and there is at least one. The least is a number
+    that is in every case one of them and not above any, and what is known of it is only this:
+
+        least(a, b) <= a,    least(a, b) <= b,    (a - least(a, b)) * (b - least(a, b)) == 0.
+
+    The product is 0 where the least is one of the members. So the least is attained at a member,
+    and bounds every member from below. A claim that rests on more than that has to be shown from
+    these. It has no rate, so it is only for claims about numbers, and it cannot be put in for
+    another name or used by another theorem yet.
+    """
+    forms = _members(members, "least")
+    unit = next((one.dimension for one in forms if not _is_plain_zero(one)), _PLAIN)
+    tops = {_key(one.top): one.top for one in forms}
+    chosen = tuple(top for _, top in sorted(tops.items(), key=lambda pair: sorted(pair[0])))
+    if len(chosen) == 1:
+        return Unknown(chosen[0], {}, unit)
+    key = tuple(_key(top) for top in chosen)
+    if key not in _leasts:
+        text = ", ".join(_text(top) for top in chosen)
+        _leasts[key] = _named(f"least({text})", unit, least=chosen)
+    found = _leasts[key]
+    return Unknown({((found.number, 1),): Fraction(1)}, {}, unit)
+
+
+def greatest(*members: object) -> Unknown:
+    """The greatest of some formulas: one of them, and not below any of them.
+
+    It is minus the least of their negatives, so it is attained at a member, and it bounds every
+    member from above. It is for claims about numbers, as the least is.
+    """
+    forms = _members(members, "greatest")
+    return -least([-one for one in forms])
 
 
 @dataclass(frozen=True, eq=False)
@@ -3562,6 +3731,138 @@ def happens(
     return True
 
 
+def hits(
+    level: object,
+    rates: object,
+    rising_by: object,
+    clock: object = None,
+    deadline: object = None,
+    throughout: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show that something below zero first comes to zero, and by when: a first hit.
+
+    `rates` says how the unknowns change. `level` is a formula that starts below zero, and
+    `rising_by` is a rate that does not change with time. This shows, for every state in which
+    `level` is below zero:
+
+    1. `rising_by` is above zero.
+    2. `level` rises at a rate of at least `rising_by`.
+    3. `level` has a value at every moment, also at one where it is not below zero.
+
+    **Why that is enough.** Take the first moment at which `level` is not below zero. Until then,
+    by 2, `level` has risen by at least `rising_by` times the time that went by, and by 1 that has
+    no end. So if the motion goes on for at least `-level / rising_by` from the start, that moment
+    comes. By 3, `level` has no jump, so at that moment it is not below zero, and it was below zero
+    just before, so it is exactly zero. (A goal that was a bare `level >= 0` could not say that.)
+
+    With `clock` and `deadline`, the theorem also says when. `clock` is an unknown whose rate is 1,
+    and `deadline` is a formula that does not change. If at the start `level + rising_by *
+    (deadline - clock) >= 0`, then `-level / rising_by` is at most `deadline - clock`, so at that
+    moment the `clock` is at most the `deadline`. Both are shown at the same moment. The first
+    claim of `goal` is `level == 0`, and the second is `deadline - clock >= 0`.
+
+    Both claims after "at the start" are taken from the start and are not assumed: a user of this
+    theorem, such as `joined`, has to show them at the moment where this one begins. As with
+    `happens`, the motion may end first, and what is in `throughout` is assumed, and not shown. It
+    is true at every moment, also at the first one at which `level` is zero, so that the proof can
+    rest on `level` having no jump there. This says nothing about what happens after that moment.
+    """
+    height, rise = _formula(level), _formula(rising_by)
+    if height is None or rise is None:
+        raise ChemError("`level` and `rising_by` take formulas or exact numbers")
+    changing = _rates(rates)
+    if _mentions(rise, changing):
+        raise ChemError(f"'{rise}' changes with time, and `rising_by` has to be a fixed rate")
+    if (clock is None) != (deadline is None):
+        raise ChemError("`clock` and `deadline` go together: say both, or neither")
+    timer, late = None, None
+    if clock is not None:
+        late, timer = _formula(deadline), clock if isinstance(clock, Unknown) else None
+        name = None if timer is None else _alone(timer)
+        if late is None or timer is None or name is None:
+            raise ChemError("`clock` is one unknown, and `deadline` a formula or an exact number")
+        ticks = changing.get(name.number)
+        if ticks is None or ticks.below or dict(ticks.top) != {ONE: Fraction(1)}:
+            raise ChemError(f"'{timer}' is a clock only if its rate is exactly 1")
+        if ticks.dimension != _PLAIN:
+            raise ChemError(f"the rate of the clock '{timer}' is a number without a unit")
+        if _mentions(late, changing):
+            raise ChemError(f"'{late}' changes with time, and `deadline` has to be fixed")
+        if late.dimension != timer.dimension:
+            raise ChemError(f"`deadline` has to have the unit of the clock '{timer}'")
+    nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
+    assumed = [f"at every moment until then: '{claim}'" for claim in nature]
+    followed = [height, rise] + ([late] if late is not None else [])
+    still = _taken_as_fixed(changing, followed, [height, *(claim.of for claim in nature)])
+    assumed += _said_of_fixed(still)
+    assume(assumed, sys._getframe(1).f_code)
+    before, was_moving = _now.given[:], _now.moving
+    fixed = [claim for claim in before if not _mentions(claim.of, changing)]
+    _now.given[:] = fixed
+    _now.moving = was_moving | changing.keys()
+    unmet = Claim(-height, ">")
+    try:
+        for _ in nature:  # One may divide by what another says is not zero.
+            _use_if_defined(nature)
+        for claim in nature:
+            if not _is_defined(claim.of):
+                raise ChemError(f"'{claim}' may divide by zero, so say in `throughout` why not")
+        if not _is_defined(height) or (late is not None and not _is_defined(late)):
+            raise ChemError(
+                f"'{height}' or its deadline may have no value at a moment, also one at which it "
+                "is zero or above, so say in `throughout` why it has"
+            )
+        # This is shown before `level < 0` is taken: it has to hold at the moment that it ends.
+        exists = _proof_with(Claim(height * height, ">="), helpers)
+        if not exists:
+            raise ChemError(f"cannot show that '{height}' has a value at every moment")
+        _use_if_defined([unmet])
+        if not _has_a_case(_as_claims(example, "example")):
+            raise ChemError(
+                "no state was found that meets all claims of `throughout` with the level below "
+                "zero. If there is one, name it with example=[x == 2, ...]"
+            )
+        rises = height.change(changing) if _is_defined(height) else None
+        fits = rises is None or rises.dimension == rise.dimension
+        if not fits and not any(_is_plain_zero(one) for one in (rises, rise) if one is not None):
+            raise ChemError(
+                f"`rising_by` has the wrong unit: it is how much '{height}' rises in each unit of "
+                f"time, so it has the unit of its change, which is '{rises}'"
+            )
+        steady = _proof_with(Claim(rise, ">"), helpers) if _is_defined(rise) else None
+        if not steady:
+            raise ChemError(f"cannot show that '{rise}' is above zero, and `rising_by` has to be")
+        if rises is None or not _is_defined(rises):
+            raise ChemError(f"'{height}' or its change may have no value before it is zero")
+        rising = _proof_with(Claim(rises - rise, ">="), helpers)
+        if not rising:
+            raise ChemError(f"'{height}' may rise more slowly than '{rise}': its change is {rises}")
+        starts, goals = [unmet], [Claim(height, "==")]
+        if late is not None and timer is not None:
+            left = late - timer
+            starts.append(Claim(height + rise * left, ">="))
+            goals.append(Claim(left, ">="))
+    finally:
+        _now.given[:], _now.moving = before, was_moving
+    keep_shown(
+        _about_motion(
+            "hits",
+            changing,
+            still,
+            fixed,
+            start=starts,
+            throughout=nature,
+            goal=goals,
+            proofs=[steady, rising, exists],
+            counts=(height, rise),
+            clocked=None if late is None or timer is None else (timer, late),
+        )
+    )
+    return True
+
+
 def settles(
     formula: object,
     rates: object,
@@ -3873,7 +4174,8 @@ def _large_from_some_n(
         value = claim.of
         names = _all_names_in(value.top)
         if value.below or any(
-            name.square is not None or name.inverse is not None for name in names
+            name.square is not None or name.inverse is not None or name.least is not None
+            for name in names
         ):
             raise ChemError(f"'{claim}' has to be sums and products of unknowns, with no division")
         slope: dict[Monomial, Fraction] = {}
@@ -3938,7 +4240,9 @@ class Shown:
     proofs: "tuple[Proof | InProportion, ...]" = ()
     """Of all that the rule asks for, in its order."""
     counts: tuple[Unknown, Unknown] | None = None
-    """What counts down to the goal, and by how much at least."""
+    """What counts down to the goal, and by how much at least. For "hits": level and rise."""
+    clocked: tuple[Unknown, Unknown] | None = None
+    """For "hits", if it says when: the clock, and the deadline that it is not past at the hit."""
     steps: "Steps | None" = None
     links: "tuple[Link, ...]" = ()
     path: object = None
@@ -4032,6 +4336,7 @@ def _about_motion(
     events: Iterable[Jump] = (),
     limits: Mapping[int, Unknown] | None = None,
     settling: Settling | None = None,
+    clocked: tuple[Unknown, Unknown] | None = None,
 ) -> Shown:
     return Shown(
         rule,
@@ -4049,6 +4354,7 @@ def _about_motion(
         events=tuple(events),
         limits=dict(limits or {}),
         settling=settling,
+        clocked=clocked,
     )
 
 
@@ -4096,6 +4402,11 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
         raise ChemError(
             f"theorem '{placed.of.name}' holds after any number of steps, and not for every "
             "number. Use it in `repeats` with the same steps, as in repeats(..., using=[it])"
+        )
+    if not numbers and all(one.rule == "encloses" for one in about):
+        raise ChemError(
+            f"theorem '{placed.of.name}' encloses one motion from one start, and nothing builds "
+            "on it yet: it can only be read as it is"
         )
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
@@ -4261,6 +4572,20 @@ def repeats(
     What it keeps holds in each of them, as long as its `each` held at every step before, and that
     is shown here at each step from what holds then.
     """
+    return _repeats(sys._getframe(1).f_code, steps, start, keeps, new, each, using, example)
+
+
+def _repeats(
+    caller: CodeType,
+    steps: Sequence[object],
+    start: Sequence[object],
+    keeps: Sequence[object],
+    new: Sequence[object] = (),
+    each: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """`repeats`, for the theorem whose code is `caller`, so that words built on it can use it."""
     after = _pairs(steps, "steps")
     first = _pairs(start, "start")
     fresh = _fresh(new, after)
@@ -4293,7 +4618,6 @@ def repeats(
                     f"{name.text} is another number at each step, so it cannot be in `start` or "
                     "`keeps`"
                 )
-    caller = sys._getframe(1).f_code
     earlier, using = _inductions(using, first, after, fresh, caller)
     assumed = [f"'{claim}'" for claim in true]
     assumed += [f"'{name.text} > {name.above}'" for name in fresh if name.above is not None]
@@ -4407,7 +4731,9 @@ def _misfit(
     formulas = [*steps.first.values(), *steps.after.values()]
     formulas += [claim.of for claim in (*shown.given, *shown.always, *shown.throughout)]
     for formula in formulas:
-        if formula.below or any(name.square is not None for name in _all_names_in(formula.top)):
+        if formula.below or any(
+            name.square is not None or name.least is not None for name in _all_names_in(formula.top)
+        ):
             return f"'{formula}' has a root or divides by an unknown, which is not yet allowed"
     for number, value in steps.after.items():
         text = _names[number].text
@@ -4490,10 +4816,10 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
     if not _mentions(formula, by):
         return formula
     if any(
-        name.integral is not None
+        name.integral is not None or name.least is not None
         for name in _all_names_in(formula.top, *(key.base for key in formula.below))
     ):
-        raise ChemError("an integral cannot be put in for another name yet")
+        raise ChemError("an integral or a least cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
     for under, top in formula.pieces.items():
