@@ -483,6 +483,9 @@ class _Writer:
             return self.add("sum", ">=", _data(formula), [])
         if why.name.exp is not None:
             if why.says == "sign":
+                if (atom, "exp") not in self.signs:
+                    # It has a value as the motion gives it one, and is above zero for all that.
+                    self.signs[atom, "exp"] = self.add("exp", atom)
                 return self.signs[atom, "exp"]
             return self.add("exp_bound", atom)
         if why.name.log is not None:
