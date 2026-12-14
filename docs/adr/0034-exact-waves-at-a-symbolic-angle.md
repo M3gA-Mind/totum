@@ -1,4 +1,4 @@
-# 33. Exact waves at a symbolic angle
+# 34. Exact waves at a symbolic angle
 
 - **Status:** Accepted
 - **Date:** 2026-12-13
