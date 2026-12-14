@@ -173,11 +173,16 @@ class _Motion:
 
 
 def _plain(formula: Unknown) -> bool:
-    """Whether a formula is of unknowns alone: no root, no one over something, no integral."""
+    """Whether a formula is of plain unknowns alone: no root, no one over something, no integral,
+    no wave, no pi, and no whole number."""
     return all(
         _names[number].square is None
         and _names[number].inverse is None
         and _names[number].integral is None
+        and _names[number].trig is None
+        and not _names[number].pi_symbol
+        and not _names[number].whole
+        and not _names[number].whole_turn
         for monomial in formula.top
         for number, _ in monomial
     )

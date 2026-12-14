@@ -472,4 +472,9 @@ def test_a_wave_in_a_rate_or_a_claim_is_refused_with_a_reason(wave: Any) -> None
     with pytest.raises(ChemError, match="polynomial"):
         enclosure([(x, wave(x))], start=[x == 0], time=1)
     with pytest.raises(ChemError, match="polynomial"):
-        enclosure([(x, 1)], start=[x == 0], time=1, goal=[wave(x) > 0])
+        enclosure([(x, 1)], start=[x == 0], time=1, of=[wave(x)])
+
+
+@pytest.mark.parametrize("wave", ["sin", "cos"])
+def test_a_wave_in_a_claim_of_encloses_is_refused_with_a_reason(wave: str) -> None:
+    assert "polynomial" in problem(f"encloses([(x, 1)], start=[x == 0], time=1, goal=[{wave}(x) > 0])")
