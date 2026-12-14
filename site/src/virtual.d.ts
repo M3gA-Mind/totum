@@ -17,3 +17,9 @@ declare module "virtual:claims" {
   }
   export default index
 }
+
+declare module "virtual:vocabulary" {
+  /** What `from totum import *` gives a program, from the `__all__` of each module. */
+  const vocabulary: { words: string[]; elements: string[]; molecules: string[] }
+  export default vocabulary
+}

@@ -1,23 +1,18 @@
 import type { ReactNode } from "react"
 
-const PYTHON =
-  /(?<comment>#.*)|(?<string>"""[\s\S]*?"""|f?"[^"\n]*")|(?<mark>^@\w+)|(?<word>\b(?:from|import|def|return|not|and|or|for|in|if|else|while|is|lambda|with|class|raise|assert|True|False|None)\b)|(?<number>\b\d[\d_]*\b)/gm
+import { stretches } from "@/lib/highlighting"
 
-/** Enough highlighting to read a program by. */
+/** A program, coloured as the playground colours it. */
 export function highlight(source: string): ReactNode[] {
-  const parts: ReactNode[] = []
-  let end = 0
-  for (const match of source.matchAll(PYTHON)) {
-    const kind = Object.entries(match.groups!).find(([, text]) => text)![0]
-    parts.push(
-      source.slice(end, match.index),
-      <span key={match.index} className={`tok-${kind}`}>
-        {match[0]}
+  return stretches(source).map(([text, className], index) =>
+    className ? (
+      <span key={index} className={className}>
+        {text}
       </span>
+    ) : (
+      text
     )
-    end = match.index + match[0].length
-  }
-  return [...parts, source.slice(end)]
+  )
 }
 
 export function Code({
