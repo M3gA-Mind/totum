@@ -6,6 +6,7 @@ import {
 } from "lucide-react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 
+import { highlight } from "@/components/code"
 import { Formula } from "@/components/formula"
 import { Button } from "@/components/ui/button"
 import {
@@ -33,8 +34,6 @@ type Play = {
   solve: string
   settle(holds: boolean): void
   program: string
-  /** The line of the program that the controls change. */
-  line: string
   says: string
 }
 
@@ -183,12 +182,15 @@ function useReaction(): Play {
     ),
     solve: "Balance it for me",
     settle: (holds) => set(holds ? BALANCED : UNBALANCED),
-    program: `from totum import *\n\n${line}\n`,
-    line,
+    program: `# Methane burns in oxygen, and gives carbon dioxide and water.
+# A reaction never makes or destroys an atom, so the checker refuses
+# one whose two sides do not have the same atoms.
+${line}
+`,
     says: balanced
       ? "burn.totum.py: ok (0 theorems)"
       : [
-          `burn.totum.py:3: error: not balanced: ${found.reaction}`,
+          `burn.totum.py:4: error: not balanced: ${found.reaction}`,
           ...found.problems,
         ].join("\n"),
   }
@@ -253,7 +255,6 @@ function useGlow(): Play {
     solve: "Make it red",
     settle: (holds) => (holds ? set(3, 2) : set(2, 1)),
     program,
-    line: program.split("\n").find((line) => line.startsWith("light ="))!,
     says,
   }
 }
@@ -295,7 +296,6 @@ function useOrbit(): Play {
     solve: "Put it in orbit",
     settle: (holds) => setSpeed(holds ? 9 : 5),
     program,
-    line: program.split("\n").find((line) => line.startsWith("speed ="))!,
     says,
   }
 }
@@ -318,7 +318,7 @@ const SCENES = [
 /** A claim to make true by hand. The solution is violet until it holds. */
 export function Hero({ children }: { children: ReactNode }) {
   const [at, setAt] = useState(0)
-  const { holds, picture, controls, solve, settle, program, line, says } = [
+  const { holds, picture, controls, solve, settle, program, says } = [
     useReaction(),
     useGlow(),
     useOrbit(),
@@ -375,7 +375,9 @@ export function Hero({ children }: { children: ReactNode }) {
       <div className="hero-says">
         <div className="mx-auto grid max-w-[80rem] gap-x-12 gap-y-2 px-5 py-5 font-mono text-sm leading-relaxed sm:px-8 lg:grid-cols-2">
           <div>
-            <p className="break-words opacity-75">{line}</p>
+            <pre className="hero-program">
+              <code>{highlight(program.trimEnd())}</code>
+            </pre>
             <a
               className="mt-2 inline-block font-sans underline decoration-current/40 underline-offset-4 hover:decoration-current"
               href={`${to("/play/")}#${encode(program)}`}

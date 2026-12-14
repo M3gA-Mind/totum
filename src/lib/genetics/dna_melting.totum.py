@@ -28,14 +28,17 @@ The model holds for two strands that match base for base, with no other salt. It
 of a mismatch, a strand that folds on itself, or magnesium.
 """
 
-from totum import *
-
+# The gas constant R, and the count of hydrogen bonds between paired bases.
 _R = use("constants").gas_constant
 _nucleic_acids = use("nucleic_acids")
 
+# The two papers that the numbers below come from, as each measurement names
+# them.
 _SANTALUCIA = "SantaLucia 1998, PNAS 95:1460, Table 2, 1 M NaCl"
 _BOMMARITO = "Bommarito, Peyret, and SantaLucia 2000, NAR 28:1929, Table 1, 1 M NaCl, 0.1 mM"
 
+# The standard concentration, 1 mol/L, which makes the C of R ln C a bare
+# number; and the salt the parameters hold in.
 one_molar = quantity("1 mol/L")
 
 # The enthalpy (kcal/mol) and entropy (cal/K/mol) of each two pairs in a row, read along the
@@ -52,18 +55,27 @@ _STACKS = {
     "GC": ("-9.8", "-24.4"),
     "GG": ("-8.0", "-19.9"),
 }
+
+# From the same table: the cost of starting a double strand at a G-C pair or at
+# an A-T pair, once for each end, and the entropy lost by a strand that pairs
+# with itself, whose two halves are alike.
 _START_AT_GC = ("0.1", "-2.8")
 _START_AT_AT = ("2.3", "4.1")
 _SYMMETRY = ("0", "-1.4")
 
 
 def _energy(pair):
+    """An (enthalpy, entropy) pair of the table, as quantities.
+
+    The enthalpy is in kcal/mol and the entropy in cal/K/mol.
+    """
     enthalpy, entropy = pair
     return quantity(f"{enthalpy} kcal/mol"), quantity(f"{entropy} cal/K/mol")
 
 
 def _stack(two):
     """A stack read along either strand: AA/TT is also TT/AA read from the other end."""
+    # The table lists each stack once, under one of its two readings.
     if two in _STACKS:
         return _energy(_STACKS[two])
     return _energy(_STACKS[str(dna(two).reverse_complement())])
@@ -91,9 +103,13 @@ def enthalpy_and_entropy(strand):
     if len(letters) < 2:
         raise ChemError("a double strand needs at least two pairs to stack")
     enthalpy, entropy = quantity("0 kcal/mol"), quantity("0 cal/K/mol")
+
+    # Each two bases in a row stack on each other: n pairs make n - 1 stacks.
     for i in range(len(letters) - 1):
         h, s = _stack(letters[i : i + 2])
         enthalpy, entropy = enthalpy + h, entropy + s
+
+    # Each end costs a start, which depends on whether its pair is G-C or A-T.
     for end in (letters[0], letters[-1]):
         h, s = _energy(_START_AT_GC if end in "GC" else _START_AT_AT)
         enthalpy, entropy = enthalpy + h, entropy + s
@@ -109,6 +125,9 @@ def melting_temperature(strand, total):
     quarter of it, as the paper says.
     """
     enthalpy, entropy = enthalpy_and_entropy(strand)
+
+    # C in mol/L, as a bare number: all the strands for one that pairs with
+    # itself, else a quarter.
     share = total / one_molar if pairs_with_itself(strand) else total / one_molar / 4
     return enthalpy / (entropy + _R * log(share))
 
@@ -128,12 +147,16 @@ def melts_within(strand, total, salt, measured_melting, gap):
     return abs(melting_temperature(strand, total) - measured_melting) < gap
 
 
+# The concentration of strands at which the table gives each Tm, 0.1 mM, and one
+# kelvin, the gap that the theorems ask for.
 _tenth_millimolar = quantity("0.0001 mol/L")
 _kelvin = quantity("1 K")
 
 
 def _measured(celsius):
     """A melting temperature that the table gives to a tenth of a degree, in kelvin."""
+    # (5) in the last place is +- 0.05 K: half of the tenth of a degree the
+    # table rounds to.
     return measured(f"{celsius}(5) K", _BOMMARITO)
 
 
@@ -162,6 +185,7 @@ def within_a_kelvin_of_two_older_ones_and_not_of_the_third():
     For GTAGCTAC the measured enthalpy is -51.6 kcal/mol and the model's is -56.4, so the model is
     wrong for this duplex by more than the measurement allows. Nature disagrees, and this says so.
     """
+    # GTAGCTAC misses by more than 3 K, but by less than 4 K.
     gtagctac = dna("GTAGCTAC")
     return (
         melts_within(dna("TGAGCTCA"), _tenth_millimolar, one_molar, _older["TGAGCTCA"], _kelvin)
@@ -182,6 +206,7 @@ def these_duplexes_pair_with_themselves():
 @theorem
 def more_strands_melt_higher():
     """Ten times the strands raise Tm: the strands find each other more easily."""
+    # The same duplex at 1 mM and at 0.1 mM of strands.
     strand = dna("ACAGCTGT")
     return melting_temperature(strand, 10 * _tenth_millimolar) > melting_temperature(
         strand, _tenth_millimolar
@@ -202,6 +227,8 @@ def g_c_pairs_hold_a_strand_together_longer():
 def other_salt_is_outside_the_model():
     """At 0.15 M, about the salt of blood, the parameters do not apply."""
     strand = dna("ACAGCTGT")
+
+    # The same duplex in the same amount: only the salt differs.
     return melts_within.applies(
         strand, _tenth_millimolar, one_molar, _new["ACAGCTGT"], _kelvin
     ) and not melts_within.applies(

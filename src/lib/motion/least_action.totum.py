@@ -5,8 +5,6 @@ motion minus the stored energy. The rule gives Newton's laws, and much more: eac
 the Lagrangian gives something that is conserved (Noether, 1918).
 """
 
-from totum import *
-
 _calculus = use("calculus")
 _mechanics = use("mechanics")
 _relativity = use("relativity")
@@ -31,12 +29,18 @@ def accelerations(lagrangian, places, speeds):
     in time of dL/dv is dL/dx. That is a set of equations for the accelerations, solved here.
     """
     n, at = len(places), (*places, *speeds)
+
+    # One equation per direction i: the sum over j of d2L/dv_i dv_j times a_j is
+    # dL/dx_i, less how dL/dv_i changes as the places move.
     rows = []
     for i in range(n):
         push = _slopes(lagrangian, at, i)
         drift = sum(_slopes(lagrangian, at, n + i, j) * speeds[j] for j in range(n))
         row = [_slopes(lagrangian, at, n + i, n + j) for j in range(n)]
         rows.append([*row, push - drift])
+
+    # Solve them by elimination: make each row 1 on the diagonal, and clear its
+    # column elsewhere.
     for i in range(n):
         rows[i] = [x / rows[i][i] for x in rows[i]]
         for k in range(n):
@@ -53,6 +57,7 @@ def momenta(lagrangian, places, speeds):
 
 def energy(lagrangian, places, speeds):
     """What stays the same because the rules do not change with time."""
+    # Momentum times speed, added up, less the Lagrangian.
     total = sum(p * v for p, v in zip(momenta(lagrangian, places, speeds), speeds, strict=True))
     return total - lagrangian(*places, *speeds)
 
@@ -60,6 +65,9 @@ def energy(lagrangian, places, speeds):
 def change_in_time(quantity_, lagrangian, places, speeds):
     """How fast any function of places and speeds changes along the true motion."""
     at, n = (*places, *speeds), len(places)
+
+    # Places change at the speeds, and speeds at the accelerations. Add each
+    # slope times its rate.
     rates = (*speeds, *accelerations(lagrangian, places, speeds))
     return sum(_slopes(quantity_, at, i) * rates[i] for i in range(2 * n))
 
@@ -77,8 +85,10 @@ def action(lagrangian, path, start, end):
     """
 
     def at(time):
+        """The Lagrangian at one moment along the path."""
         return lagrangian(path(time), path.speed(time))
 
+    # In 4 pieces, each summed from a series of 8 terms.
     return _calculus.integral(at, start, end, 4, 8)
 
 
@@ -99,6 +109,8 @@ class Throw:
         return (self.length - 2 * t) * self.pull / 2 + self.bend * (2 * self.length * t - 3 * t**2)
 
 
+# A mass of 2 and a gravity of 49/5, or 9.8, as plain numbers, so that
+# everything stays exact.
 _mass, _pull = exact(2), exact("49/5")
 
 
@@ -120,7 +132,11 @@ def planet(x, y, u, v):
 @theorem
 def newton_follows():
     """A stone falls at g whatever it weighs, and a spring pulls back by k x / m."""
+    # At the place 3 and the speed 4. The spring pulls back by 5 times 3, over
+    # the mass of 2.
     (fall,), (back,) = accelerations(falling, (3,), (4,)), accelerations(spring, (3,), (4,))
+
+    # The same in units: 15 N pulls 2 kg back at 7.5 m/s^2.
     stone = quantity("2 kg")
     pace = quantity("1 m s^-2")
     return (
@@ -133,6 +149,8 @@ def newton_follows():
 @theorem
 def a_thrown_stone_takes_the_path_of_least_action():
     """Any bend of the path, either way, raises the action."""
+    # A throw that lasts 2, then the same throw bent by 1/10, by -1/10, and by
+    # 1/2.
     true, *bent = (
         action(falling, Throw(_pull, exact(2), exact(b)), exact(0), exact(2))
         for b in ("0", "1/10", "-1/10", "1/2")
@@ -153,11 +171,15 @@ def because_rules_do_not_change_energy_is_conserved():
     at = ((exact(3), exact(4)), (exact("1/5"), exact("1/3")))
 
     def right(x, y, u, v):
+        """The energy of a planet: its energy of motion, less 1 / r."""
         return (u**2 + v**2) / 2 - 1 / _calculus.root(x**2 + y**2)
 
     def wrong(x, y, u, v):
+        """The same, with the sign of the stored part turned."""
         return (u**2 + v**2) / 2 + 1 / _calculus.root(x**2 + y**2)
 
+    # For the spring, the energy is 2 times 4^2 / 2 plus 5 times 3^2 / 2, which
+    # is 77/2.
     return (
         conserved(lambda x, v: _mass * v**2 / 2 + 5 * x**2 / 2, spring, (3,), (4,))
         and energy(spring, (3,), (4,)) == exact("77/2")
@@ -170,6 +192,8 @@ def because_rules_do_not_change_energy_is_conserved():
 def because_all_directions_are_alike_turning_is_conserved():
     """Angular momentum, for a planet. Along one direction its momentum does change."""
     at = ((exact(3), exact(4)), (exact("1/5"), exact("1/3")))
+
+    # Turning, x v - y u, stays the same. Momentum along x, u, does not.
     return conserved(lambda x, y, u, v: x * v - y * u, planet, *at) and not conserved(
         lambda x, y, u, v: u + 0 * x, planet, *at
     )
@@ -181,9 +205,15 @@ def an_ellipse_stays_where_it_is():
     at = ((exact(3), exact(4)), (exact("1/5"), exact("1/3")))
 
     def arrow(x, y, u, v):
+        """The part along x of an arrow that points from the centre to the
+        closest point.
+        """
         return v * (x * v - y * u) - x / _calculus.root(x**2 + y**2)
 
     def crowded(x, y, u, v):
+        """The planet with an extra stored energy as 1 / r^2, so the pull is no
+        longer 1 / r^2.
+        """
         return planet(x, y, u, v) + exact("1/10") / (x**2 + y**2)
 
     return conserved(arrow, planet, *at) and not conserved(arrow, crowded, *at)
@@ -194,9 +224,15 @@ def because_all_places_are_alike_momentum_is_conserved():
     """Two things that pull on each other, and on nothing else."""
 
     def pair(x, y, u, v):
+        """Masses 2 and 3 on a line, held by a stored energy that depends only
+        on their distance.
+        """
         return u**2 + 3 * v**2 / 2 - (x - y) ** 4
 
     at = ((exact(1), exact(3)), (exact(2), exact(-1)))
+
+    # The total momentum, 2 u + 3 v, stays the same. The momentum of the first
+    # alone does not.
     return conserved(lambda x, y, u, v: 2 * u + 3 * v + 0 * x, pair, *at) and not conserved(
         lambda x, y, u, v: 2 * u + 0 * x, pair, *at
     )
@@ -207,11 +243,17 @@ def einsteins_energy_follows_from_his_lagrangian():
     """L = -m sqrt(1 - v^2), with c = 1. At v = 3/5 the energy is 5/4 m and the momentum 3/4 m."""
 
     def free(x, v):
+        """A free body, with c = 1. Its place does not matter, though `0 * x`
+        names it.
+        """
         return -_mass * _root(1 - v**2) + 0 * x
 
     at = ((exact(0),), (exact("3/5"),))
     (push,) = momenta(free, *at)
     whole = energy(free, *at)
+
+    # The same energy from `relativity`, in kilograms and metres, as a share of
+    # m c^2.
     mass_, light = quantity("2 kg"), use("constants").speed_of_light
     direct = _relativity.energy(mass_, exact("3/5") * light) / (mass_ * light**2)
     return (
@@ -229,9 +271,13 @@ def quantum_paths_explain_the_rule():
     Small bends change the action by their square, so paths close by stay in step. Far from it,
     equal steps change the action more and more, and the amplitudes cancel.
     """
+    # The action of the throw, bent by 0, 1/10, 2/10, 3/10, and 4/10.
     values = [
         action(falling, Throw(_pull, exact(2), b * exact("1/10")), exact(0), exact(2))
         for b in range(5)
     ]
+
+    # If the action grows as the square of the bend, its steps grow as 1, 3, 5,
+    # 7.
     steps = [values[k + 1] - values[k] for k in range(4)]
     return all(agrees(steps[k], steps[0] * (2 * k + 1)) for k in range(4))

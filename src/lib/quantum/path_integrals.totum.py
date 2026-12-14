@@ -10,13 +10,14 @@ Lengths, times, and energies are such that hbar and the mass are 1.
 from itertools import pairwise as _pairwise
 from itertools import product as _product
 
-from totum import *
 from totum.units import middle
 
 _calculus = use("calculus")
 _m = use("matrices")
 _superposition = use("superposition")
 _wells = use("wells")
+
+# The plain number 1, as a quantity.
 _one = quantity("1")
 
 
@@ -29,6 +30,7 @@ def _short(x):
 
 
 def _must_be_slices(length):
+    """Refuse anything but a whole number of slices, zero or more."""
     if not isinstance(length, int) or isinstance(length, bool) or length < 0:
         raise ChemError(f"there is a whole number of slices, not {length}")
 
@@ -43,6 +45,9 @@ def every_way(steps, start, length):
     if len(steps) ** length > 100_000:
         raise ChemError(f"{len(steps)} steps in {length} slices make too many ways to add up")
     total = {}
+
+    # A way is one step for each slice. Its amplitude is the product of those of
+    # its steps, and the amplitudes of ways that end at one place add.
     for way in _product(steps, repeat=length):
         x = turn(0)
         for step in way:
@@ -90,6 +95,9 @@ def phase_stands_still(places, potential, slice_):
     """
     if len(places) < 3:
         raise ChemError("a path needs a place between its two ends")
+
+    # The places between the ends become unknowns, so that the action can be
+    # differentiated.
     inner = _calculus.variables(*places[1:-1], order=1)
     total = action([places[0], *inner, places[-1]], potential, slice_)
     return all(
@@ -101,6 +109,9 @@ def phase_stands_still(places, potential, slice_):
 def newton(start, next_, force, slice_, count_):
     """The places of a thing that a force moves, one for each moment."""
     places = [start, next_]
+
+    # With the mass 1, each move repeats the last one, plus the force times the
+    # slice squared.
     while len(places) < count_:
         a, b = places[-2:]
         places.append(2 * b - a + force(b) * slice_**2)
@@ -126,8 +137,12 @@ def _add_every_path(time, slices=400):
     error of up to 1e-4.
     """
     e = exact(time) / slices
+
     # One slice from the start, with the potential x^2 / 2 of half a slice at its end.
     a, square = 1 / (2 * e) - e / 4, 1 / (2 * pi * e)
+
+    # Integrate over the place at each moment in turn, with the integral of
+    # Fresnel above.
     for _ in range(slices - 1):
         whole = a - e / 4 + 1 / (2 * e)  # The other half, and the motion to the next place.
         if not whole > 0:
@@ -169,15 +184,25 @@ def energy_from_paths(potential, reach, slice_):
     """
     if not (reach > 0 and slice_ > 0):
         raise ChemError("the reach and the slice are above zero")
+
+    # 61 places, from -reach to reach, each a thirtieth of the reach from the
+    # next.
     most, gap = 30, _short(exact("1/30") * reach)
     if gap**2 > slice_:
         raise ChemError("the places are too far apart for this slice: take a smaller reach")
+
     # A move with a weight below e^-30 is left out.
     far = next(k for k in range(1, 2 * most + 2) if k > 2 * most or (k * gap) ** 2 > 60 * slice_)
+
+    # Moving k places in one slice weighs as for a free particle, and being at a
+    # place weighs by its potential.
     size = gap / sqrt(2 * pi * slice_)
     weight = [_short(exp(-potential(k * gap) * slice_)) for k in range(-most, most + 1)]
     move = [_short(size * exp(-((k * gap) ** 2) / (2 * slice_))) for k in range(far + 1)]
     now, grown, count_ = weight, exact(1), len(weight)
+
+    # Move and weigh, slice after slice, and scale so that the largest weight is
+    # 1 again.
     for _ in range(400):
         after = [
             here
@@ -226,6 +251,7 @@ def lowest_swing(strength):
     return strength / 2
 
 
+# Three steps, with amplitudes of different sizes and phases.
 _steps = {1: _m.root(1 / 2), -1: _m.root(1 / 2) * turn(1 / 4), 0: _m.root(1 / 3) * turn(1 / 3)}
 
 
@@ -241,6 +267,7 @@ def every_way_is_the_same_as_step_by_step():
 @theorem
 def ways_to_the_same_place_can_cancel():
     """One step out and back meets two steps out and back with the opposite sign: nobody returns."""
+    # A step of -2 has the opposite phase of the other steps.
     steps = {1: turn(0) / 2, -1: turn(0) / 2, 2: turn(0) / 2, -2: turn(1 / 2) / 2}
     without = {step: x for step, x in steps.items() if abs(step) == 1}
     return 0 not in every_way(steps, 0, 2) and every_way(without, 0, 2)[0] == 1 / 2
@@ -250,12 +277,17 @@ def ways_to_the_same_place_can_cancel():
 def newtons_path_is_where_the_phase_stands_still():
     """In a well of x^4 and for a thrown stone. A path that is bent a little does not pass."""
     slice_ = exact("1/10")
+
+    # The well x^4 with its force -4 x^3, and a stone in an even pull of 10.
+    # Each comes with its first two places.
     cases = (
         (lambda x: x**4, lambda x: -4 * x**3, exact(1), exact("4/5")),
         (lambda x: x * 10, lambda _: exact(-10), exact(0), exact("3/4")),
     )
     for potential, force, start, next_ in cases:
         places = newton(start, next_, force, slice_, 7)
+
+        # The same path, with its middle place moved by 1/20.
         bent = [x + (k == 3) * exact("1/20") for k, x in enumerate(places)]
         if not phase_stands_still(places, potential, slice_) or phase_stands_still(
             bent, potential, slice_

@@ -9,7 +9,6 @@ planets into a `world`, where everything pulls on everything, and lets time run.
 noon on 1 January 2000.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")
@@ -18,6 +17,8 @@ _curved = use("curved_spacetime")
 _moving = use("moving_bodies")
 _orbits = use("orbits")
 
+# The Sun, a day, and a century of 36525 days, and a degree and an arcsecond as
+# angles.
 _sun = _orbits.sun
 _day, _century = quantity("1 day"), quantity("36525 day")
 _degree = pi / 180
@@ -52,6 +53,9 @@ _moons = {"earth": (moon,), "jupiter": (io, europa, ganymede, callisto), "saturn
 def _planet(name, together, radius, year, tilt, longitude, closest, crossing):
     """A planet. `together` is its pull with that of its moons, and `pull` is without them."""
     angles = {"tilt": tilt, "longitude": longitude, "closest": closest, "crossing": crossing}
+
+    # The pull of the planet and its moons together. Taking the moons off gives
+    # the planet's own.
     whole = quantity(f"{together}e9 m^3 s^-2")
     return thing(
         "planet",
@@ -97,6 +101,8 @@ def surface_gravity(body):
 
 def _ways(planet):
     """Two directions in the plane of the orbit: to the closest point, and a quarter turn on."""
+    # Turn by the crossing, tip by the tilt, and turn along the orbit to its
+    # closest point.
     tilt, crossing = planet.tilt * _degree, planet.crossing * _degree
     along = (planet.closest - planet.crossing) * _degree
     c, s = cos(along), sin(along)
@@ -118,6 +124,7 @@ def _on_ellipse(planet, angle):
 
 
 def _pull_on(planet):
+    """The pull of the Sun and the planet with its moons: it sets the year."""
     return _sun.pull + planet.together
 
 
@@ -132,6 +139,9 @@ def place(planet, time):
     by 14.
     """
     size, e = planet.path.half_length, planet.path.eccentricity
+
+    # The mean pace around the orbit, by Kepler's third law, and how far round
+    # it has gone.
     pace = sqrt(_pull_on(planet) / size**3)
     gone = middle((planet.longitude - planet.closest) * _degree + pace * time)
     angle = gone
@@ -139,7 +149,11 @@ def place(planet, time):
         angle = middle(angle - (angle - e * sin(angle) - gone) / (1 - e * cos(angle)))
     (x, y), stay = _on_ellipse(planet, angle)
     near, side = _ways(planet)
+
+    # The velocity, from how fast the angle changes.
     u, v = -sin(angle) / stay, sqrt(1 - e**2) * cos(angle) / stay
+
+    # Both into the three directions, scaled by the orbit.
     return tuple(
         tuple(middle(scale * (a * n + b * s)) for n, s in zip(near, side, strict=True))
         for scale, a, b in ((size, x, y), (size * pace, u, v))
@@ -153,7 +167,9 @@ def sky(*names, tick=None):
     is enough for the Earth and what lies beyond it. Mercury needs half a day. The Sun starts at
     rest, and the planets then make it drift, so measure places from where it is.
     """
+    # The Sun starts at rest, in the middle.
     still = (0 * quantity("1 m"),) * 3, (0 * quantity("1 m/s"),) * 3
+
     # Weighing each body by its own pull makes the gravitational constant 1.
     made = world(4 * _day if tick is None else tick).let(
         _moving.moves, _moving.pushes(_bodies.gravity(1))
@@ -177,6 +193,9 @@ def _spread(planet, count):
     size = planet.path.half_length / quantity("1 au")
     near, side = _ways(planet)
     spread = []
+
+    # Places at equal steps of the angle seen from the middle of the ellipse,
+    # each weighed by how long the planet stays there.
     for k in range(count):
         (x, y), stay = _on_ellipse(planet, pi * (2 * k + 1) / count)
         x, y = middle(size * x).value, middle(size * y).value
@@ -201,28 +220,39 @@ def turned_by(planet, other, places=(16, 24)):
         raise ChemError(f"it takes at least 8 places along each orbit, not {places}")
     size, e = planet.path.half_length, planet.path.eccentricity
     near, side = _ways(planet)
+
+    # The other planet's mass, spread along its orbit as a ring.
     ring = _spread(other, places[1])
     total = exact(0)
     for spot, share, x, y in _spread(planet, places[0]):
+        # The pull of the whole ring at this place, per pull of the planet.
         pull = [exact(0)] * 3
         for there, weight, _, _ in ring:
             away = [b - a for a, b in zip(spot, there, strict=True)]
             square = sum(d**2 for d in away)
             strength = weight / middle(square * sqrt(square)).value
             pull = [p + strength * d for p, d in zip(pull, away, strict=True)]
+
+        # The pull along the two directions of the orbit, then outwards and
+        # onwards.
         along_x, along_y = (
             sum(p * w for p, w in zip(pull, way, strict=True)) for way in (near, side)
         )
         distance = middle(sqrt(x**2 + y**2)).value
         c, s = x / distance, y / distance
         outwards, onwards = along_x * c + along_y * s, along_y * c - along_x * s
+
+        # Gauss: how such a pull turns the closest point, averaged over time.
         width = size / quantity("1 au") * (1 - e**2)
         total += share * (onwards * (1 + distance / width) * s - outwards * c)
+
+    # Then made into an angle per time.
     pace = sqrt(_pull_on(planet) / size**3)
     return middle(sqrt(1 - e**2) / (pace * size * e) * other.together * total / quantity("1 au^2"))
 
 
 def _keplers_year(planet):
+    """The year that Kepler's third law gives, from the size of the orbit."""
     return _orbits.two_body_period(
         planet.path.half_length, planet.path.eccentricity, _sun.pull, planet.together
     )
@@ -260,6 +290,8 @@ def on_the_moon_a_hammer_falls_six_times_slower():
 @theorem
 def four_moons_agree_on_what_jupiter_weighs():
     """Each gives it from the size of its orbit and its month. A spacecraft found the same."""
+    # Kepler's third law gives the pull of Jupiter and the moon together. Taking
+    # the moon off leaves Jupiter.
     found = [
         4 * pi**2 * one.half_length**3 / one.month**2 - one.pull
         for one in (io, europa, ganymede, callisto)
@@ -270,6 +302,7 @@ def four_moons_agree_on_what_jupiter_weighs():
 @theorem
 def the_sun_pulls_harder_on_the_moon_than_the_earth_does():
     """Twice as hard. The Moon circles the Sun, and the Earth only makes its path wave."""
+    # The Sun's pull at 1 au, over the Earth's pull at the Moon's distance.
     by_sun = _sun.pull / quantity("1 au") ** 2
     return 2 < by_sun / (_orbits.earth.pull / moon.half_length**2) < exact("2.3")
 
@@ -284,9 +317,13 @@ def three_moons_of_jupiter_keep_in_step():
     """
 
     def left(moons, numbers):
+        """How much of the first pace is left when the paces times these numbers
+        are added up.
+        """
         paces = [n / one.month for n, one in zip(numbers, moons, strict=True)]
         return abs(sum(paces)) * moons[0].month
 
+    # Every three whole numbers up to 4 that add up to nothing, but not 0, 0, 0.
     upto = range(-4, 5)
     numbers = [(a, b, -a - b) for a in upto for b in upto if a + b in upto and (a, b) != (0, 0)]
     with_callisto = [(io, europa, callisto), (io, ganymede, callisto), (europa, ganymede, callisto)]
@@ -303,12 +340,14 @@ def those_three_moons_are_never_in_one_line():
     noon on 1 January 2000, in degrees (https://ssd.jpl.nasa.gov/sats/elem/, JUP365): for each, how
     far the moon is past its closest point, that point past the crossing, and the crossing.
     """
+    # The directions of Io, Europa, and Ganymede.
     first = exact("49.1") + exact("330.9") + 0
     second = exact("45.0") + exact("345.4") + exact("184.0")
     third = exact("198.3") + exact("324.8") + exact("58.5")
     return abs((first - 3 * second + 2 * third) % 360 - 180) < exact("0.5")
 
 
+# The Sun, Earth, Mars, and Jupiter, followed once for the theorem below.
 _followed = sky("earth", "mars", "jupiter")
 
 
@@ -321,12 +360,16 @@ def mars_came_closest_in_august_2003():
     a quarter as long change the time by 6 minutes and the distance by 110 km, so the steps are not
     what is left.
     """
+    # The tick, and the time of the closest approach after the start of 2000.
     side, seen = 4 * _day, quantity("1333.907 day")
+
+    # The step nearest to it, and one on each side.
     start = 333 * side
     before, at, after = (
         apart(now.earth, now.mars) ** 2
         for now in (_followed.after(start + k * side) for k in (-1, 0, 1))
     )
+
     # The square of the distance is nearly a parabola in time, and this is its lowest point.
     late = (before - after) / (before + after - 2 * at) / 2
     lowest = sqrt(at - (before - after) * late / 4)
@@ -341,9 +384,12 @@ def mars_came_closest_in_august_2003():
 @theorem
 def alone_with_the_sun_a_planet_keeps_to_its_ellipse():
     """Followed for over a year, Mars is where `place` says, to a millionth of its distance."""
+    # Mars with the Sun alone, against where `place` puts it.
     later = quantity("400 day")
     now = sky("mars").after(later)
     there, _ = place(planets["mars"], later)
+
+    # Places are measured from the Sun, which drifts.
     off = [m - s - x for m, s, x in zip(now.mars.place, now.sun.place, there, strict=True)]
     return all(abs(x) < quantity("1e-6 au") for x in off)
 
@@ -352,6 +398,8 @@ def alone_with_the_sun_a_planet_keeps_to_its_ellipse():
 def jupiter_moves_the_sun_by_more_than_its_own_radius():
     """Both circle a point between them, and that point lies outside the Sun."""
     jupiter = planets["jupiter"]
+
+    # The point that both circle lies this far from the Sun's middle.
     away = jupiter.path.half_length * jupiter.together / _pull_on(jupiter)
     return 1 < away / _sun.radius < exact("1.1")
 
@@ -369,14 +417,22 @@ def newton_leaves_42_arcseconds_of_mercury_unexplained():
     is a sum which has Einstein's 42.98 in it already, so it cannot show that something is missing.
     """
     mercury = planets["mercury"]
+
+    # How fast each other planet turns Mercury's orbit, in arcseconds per
+    # century.
     by = {
         name: turned_by(mercury, other) * _century / _arcsecond
         for name, other in planets.items()
         if name != "mercury"
     }
     clemence = "Clemence, Rev. Mod. Phys. 19, 361 (1947)"
+
+    # What is seen, less the turning of the Earth's axis, less what the planets
+    # do.
     turn = measured("5599.74(41)", clemence) - measured("5025.645(500)", clemence)
     left = turn - sum(by.values())
+
+    # What curved spacetime adds, per century.
     einstein = _curved.turn_per_orbit(_sun.pull, mercury.path) * _century / mercury.year
     return (
         max(by, key=lambda name: by[name].value) == "venus"
@@ -387,6 +443,7 @@ def newton_leaves_42_arcseconds_of_mercury_unexplained():
 
 @theorem
 def there_is_no_planet_x():
+    """A planet that does not exist, such as Vulcan, is refused."""
     try:
         sky("vulcan")
     except ChemError:

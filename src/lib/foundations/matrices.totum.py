@@ -11,7 +11,6 @@ from functools import lru_cache as _lru_cache
 from itertools import pairwise as _pairwise
 from math import isqrt as _isqrt
 
-from totum import *
 from totum.units import middle
 
 _LARGEST_PRIME = 257  # The root of a larger one needs more steps around the circle than fit.
@@ -29,6 +28,8 @@ def _primes(n):
             n, power = n // p, power + 1
         outside *= p ** (power // 2)
         left += [p] * (power % 2)
+
+    # What is left must be a square, or it holds a prime too large to try.
     rest = _isqrt(n)
     return (left if rest * rest == n else None), outside * rest
 
@@ -37,6 +38,7 @@ def _root_of_prime(p):
     """The square root of a prime, as a sum of turns (Gauss)."""
     if p == 2:
         return turn(1 / 8) + turn(-1 / 8)
+
     # Over a whole round, the steps at square distances add up to the root if p is one more than a
     # multiple of 4, and to i times the root if it is three more.
     total = sum(turn(exact(k * k) / p) for k in range(p))
@@ -53,6 +55,10 @@ def _found_root(x):
             f"the root of {x} has a prime over {_LARGEST_PRIME} in it, which is too slow to write "
             "exactly; use sqrt(x), which has a bound on its error"
         )
+
+    # The root of top / bottom is that of top * bottom,
+    # over bottom. Its square part comes out whole, and
+    # the root of each prime left over is a sum of turns.
     found = turn(0) * outside / bottom
     for p in primes:
         found *= _root_of_prime(p)
@@ -83,6 +89,9 @@ def best_root(x):
     primes = _primes(exact(plain).numerator * exact(plain).denominator)[0] if plain else []
     if primes is None:
         return sqrt(x)
+
+    # A rough measure of how long the exact root would
+    # take to write; past 64 a bound is quicker.
     size = 1
     for p in primes:
         size *= p - 1 or 4
@@ -149,6 +158,9 @@ class Matrix:
         return sum(self.rows[i][i] for i in range(len(self.rows)))
 
     def _with(self, other, combine):
+        """Combine two matrices of the same shape
+        entry by entry, keeping cuts that fit both.
+        """
         if not isinstance(other, Matrix) or other.shape != self.shape:
             raise ChemError("only matrices of the same shape can be added")
         pairs = zip(self.rows, other.rows, strict=True)
@@ -156,25 +168,36 @@ class Matrix:
         return Matrix(([combine(x, y) for x, y in zip(a, b, strict=True)] for a, b in pairs), cuts)
 
     def __add__(self, other):
+        """The sum, entry by entry."""
         return self._with(other, lambda x, y: x + y)
 
     def __sub__(self, other):
+        """The difference, entry by entry."""
         return self._with(other, lambda x, y: x - y)
 
     def __neg__(self):
+        """Minus every entry."""
         return Matrix(([-x for x in row] for row in self.rows), self.cuts)
 
     def __mul__(self, number):
+        """Every entry times a number."""
         return Matrix(([x * number for x in row] for row in self.rows), self.cuts)
 
     __rmul__ = __mul__
 
     def __truediv__(self, number):
+        """Every entry divided by a number."""
         return Matrix(([x / number for x in row] for row in self.rows), self.cuts)
 
     def __matmul__(self, other):
+        """The matrix product: each entry is a row
+        of this one times a column of the other.
+        """
         if self.shape[1] != other.shape[0]:
             raise ChemError(f"cannot multiply shapes {self.shape} and {other.shape}")
+
+        # The parts that this one's columns are made
+        # of must fit those of the other's rows.
         cuts_that_fit(self.cuts[1], other.cuts[0])
         columns = tuple(zip(*other.rows, strict=True))
         return Matrix(
@@ -184,7 +207,11 @@ class Matrix:
 
 
 def _dot(row, column):
+    """A row times a column: the sum of their
+    products, skipping those that are surely zero.
+    """
     products = [x * y for x, y in zip(row, column, strict=True) if not (is_zero(x) or is_zero(y))]
+
     # With every term zero, one product still has the right unit.
     return sum(products) if products else row[0] * column[0]
 
@@ -223,9 +250,17 @@ def together(a, b):
     """
 
     def joined(size, before, other, after):
+        """The cuts of the whole along one side.
+
+        They are the first system's cuts, its own size, and
+        the second's cuts times that size. Cuts at 1 and at
+        the whole size mark nothing, so they are dropped.
+        """
         found = {*before, size, *(size * cut for cut in after)}
         return tuple(sorted(found - {1, size * other}))
 
+    # Each entry is one of a times one of b:
+    # the rows of b run inside each row of a.
     return Matrix(
         ([x * y for x in row for y in other] for row in a.rows for other in b.rows),
         tuple(
@@ -242,6 +277,7 @@ def _size(x):
 
 
 def _may_be_zero(x):
+    """Whether `x` is a number with bounds that reach zero."""
     return isinstance(x, Quantity) and x.least <= 0 <= x.most
 
 
@@ -255,13 +291,19 @@ def same(a, b):
         return False
 
     def agree(x, y):
+        """Whether two numbers agree; within a billionth
+        of the largest entry if both may be 0.
+        """
         if _may_be_zero(x) and _may_be_zero(y) and x.error and y.error:
             largest = max(_size(z) for m in (a, b) for row in m.rows for z in row)
             return agrees(x, y, within=largest / 10**9)
         return agrees(x, y)
 
     def alike(x, y):
+        """Whether two entries agree, part by part if either is complex."""
         if isinstance(x, Amplitude | Algebraic) or isinstance(y, Amplitude | Algebraic):
+            # Make both complex, so that real and
+            # imaginary parts can be compared.
             x, y = x * amplitude(1), y * amplitude(1)
             return agree(x.re, y.re) and agree(x.im, y.im)
         return agree(x, y)
@@ -287,6 +329,7 @@ def unitary(a):
 
 
 def _must_be_observable(a):
+    """Refuse a matrix that is not equal to its own dagger."""
     if not observable(a):
         raise ChemError(
             "only a matrix equal to its own dagger can be measured, "
@@ -301,6 +344,9 @@ def average(a, state):
     has weakened, the result is that many times the average. Divide by the sum to undo it.
     """
     _must_be_observable(a)
+
+    # The average is the state's dagger, times
+    # a, times the state: <state| a |state>.
     ((found,),) = (state.dagger @ a @ state).rows
     return found.re if isinstance(found, Amplitude | Algebraic) else found
 
@@ -325,13 +371,20 @@ def levels_below(a, value):
 
 def _negative_pivots(a, value):
     """The same without checking the matrix, or `None` if a pivot is zero or may be."""
+    # Take the value off the diagonal, then eliminate below each pivot in turn.
     rows = [list(row) for row in (a - identity(a.shape[0]) * value).rows]
     negative = 0
     for k, pivot_row in enumerate(rows):
         pivot = pivot_row[k].re if isinstance(pivot_row[k], Amplitude) else pivot_row[k]
+
+        # A pivot that is zero, or whose bounds
+        # reach zero, has no sign to count.
         if is_zero(pivot) or (isinstance(pivot, Quantity) and pivot.least <= 0 <= pivot.most):
             return None
         negative += pivot < 0
+
+        # Take a multiple of the pivot row from
+        # each row below it, to clear its column.
         for row in rows[k + 1 :]:
             if not is_zero(row[k]):
                 factor = row[k] / pivot
@@ -349,6 +402,8 @@ def _parted(a, low, high):
     """
     rows = a.shape[0]
     for k in range(rows * (rows + 1) // 2 + 1):
+        # Try the middle first, then k / (2k + 1) of
+        # the way, which nears the middle as k grows.
         value = low + (high - low) * (exact(k) / (2 * k + 1) if k else exact("1/2"))
         count = _negative_pivots(a, value)
         if count is not None:
@@ -369,9 +424,13 @@ def eigenvalue(a, index, low, high, halvings=40):
             high = middle
         else:
             low = middle
+
+    # The eigenvalue is somewhere in the last range:
+    # its middle, give or take half its width.
     return (low + high) / 2 + (high - low) / 2 * Quantity.bounded(exact(0), (0,) * 7, exact(1))
 
 
+# The imaginary unit, i.
 _i = amplitude(0, 1)
 
 # The Pauli matrices. Half of each is a component of the spin of an electron, in units of hbar.
@@ -383,8 +442,16 @@ pauli = (pauli_x, pauli_y, pauli_z)
 
 @theorem
 def the_pauli_matrices_are_observables_with_values_one_and_minus_one():
+    """Each Pauli matrix can be measured, is unitary,
+    squares to 1, and has eigenvalues -1 and 1.
+
+    So the spin of an electron, measured along
+    any axis, gives only +hbar/2 or -hbar/2.
+    """
     one = identity(2)
     return all(observable(s) and unitary(s) and same(s @ s, one) for s in pauli) and all(
+        # One eigenvalue lies just around -1 and one
+        # just around 1, and none anywhere else.
         levels_below(s, exact("-1.01")) == 0
         and levels_below(s, exact("-0.99")) == 1
         and levels_below(s, exact("0.99")) == 1
@@ -404,6 +471,7 @@ def spins_along_two_axes_do_not_commute():
 
 @theorem
 def different_pauli_matrices_anticommute():
+    """Any two different Pauli matrices anticommute: AB = -BA."""
     x, y, z = pauli
     nothing = identity(2) * 0
     return all(same(anticommutator(a, b), nothing) for a, b in ((x, y), (y, z), (z, x)))
@@ -421,6 +489,8 @@ def roots_are_exact():
     """The root of 2 times itself is 2, and not only close to it."""
     tried = [exact(x) for x in ("0", "1", "2", "1/2", "3", "5/7", "12", "2/9", "30")]
     return all(root(x) ** 2 == x and agrees(root(x), sqrt(x)) for x in tried) and (
+        # best_root is exact when that is quick, and
+        # gives a bound otherwise, as for the prime 1009.
         best_root(1 / 2) == root(1 / 2)
         and agrees(best_root(exact(1009)) ** 2, 1009)
         and agrees(best_root(root(2)) ** 4, 2)
@@ -431,18 +501,29 @@ def roots_are_exact():
 def exact_matrices_need_no_agreement():
     """A state halfway between up and sideways is an eigenstate of the mean of z and x."""
     halfway = (pauli_z + pauli_x) * root(1 / 2)
+
+    # The amplitudes cos(pi/8) and sin(pi/8), read off a sixteenth of a turn.
     state = column((turn(1 / 16)).re, (turn(1 / 16)).im)
     return (halfway @ state - state).rows == column(0, 0).rows and unitary(halfway)
 
 
 @theorem
 def the_trace_does_not_depend_on_the_order():
+    """The trace of AB equals that of BA,
+    although AB and BA are different matrices.
+    """
     a, b = Matrix([[1, 2], [3, 4]]), Matrix([[0, 5], [6, 7]])
     return (a @ b).trace == (b @ a).trace == 5 * 3 + 2 * 6 + 4 * 7
 
 
 @theorem
 def a_definite_state_gives_a_definite_value():
+    """A state with a sure value is an eigenstate,
+    and in another state the value is not sure.
+
+    Up is sure to give 1 for z, and sideways for x. Sideways
+    gives 1 and -1 for z equally often, so its average is 0.
+    """
     up, sideways = column(exact(1), exact(0)), column(1 / sqrt(2), 1 / sqrt(2))
     return (
         is_eigenstate(pauli_z, up, 1)
@@ -454,6 +535,9 @@ def a_definite_state_gives_a_definite_value():
 
 @theorem
 def operators_on_different_particles_commute():
+    """Operators on different particles commute,
+    even X and Y, which do not on one particle.
+    """
     one = identity(2)
     first, second = together(pauli_x, one), together(one, pauli_y)
     return same(commutator(first, second), together(one, one) * 0)
@@ -461,6 +545,9 @@ def operators_on_different_particles_commute():
 
 @theorem
 def not_every_matrix_is_allowed():
+    """A raising matrix is neither observable nor
+    unitary, and a single row is not unitary.
+    """
     raising = Matrix([[0, 1], [0, 0]])
     one_row = Matrix([[1, 0]])  # Times its own dagger it is 1, but it forgets the second state.
     return not observable(raising) and not unitary(raising) and not unitary(one_row)

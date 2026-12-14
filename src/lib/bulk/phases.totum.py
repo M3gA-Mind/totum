@@ -1,17 +1,20 @@
 """Solids, liquids, and gases, and the heat it takes to turn one into another."""
 
-from totum import *
-
 _R = use("constants").gas_constant
 _matter = use("matter")
 _thermodynamics = use("thermodynamics")
 
+# The three states of matter, and the pressure and temperature that "at one
+# atmosphere" and "in a room" mean here: 1 atm, and 25 degrees Celsius.
 solid, liquid, gas = thing("solid"), thing("liquid"), thing("gas")
 _ATMOSPHERE = quantity("1 atm")
 _ROOM = quantity("298.15 K")
 
 
 def _points(melts, boils, boiling_heat=None):
+    """A substance's melting and boiling points, and its heat of boiling per
+    mole if known.
+    """
     known = {"melts": quantity(melts), "boils": quantity(boils)}
     if boiling_heat:
         known["boiling_heat"] = quantity(boiling_heat)
@@ -67,6 +70,9 @@ def state(substance, temperature=_ROOM):
 def vapour_pressure(temperature, substance):
     """The pressure at which a liquid boils at this temperature (Clausius-Clapeyron)."""
     known = points(substance)
+
+    # It boils at one atmosphere at its boiling point, and the pressure grows
+    # from there.
     return _ATMOSPHERE * exp(known.boiling_heat / _R * (1 / known.boils - 1 / temperature))
 
 
@@ -101,17 +107,22 @@ def latent_heat(heat, sample_mass, heat_per_mass):
 
 @theorem
 def water_is_liquid_in_a_room():
+    """In a room, water is a liquid, iron a solid, and oxygen a gas."""
     return state(H - O - H) == liquid and state(Fe) == solid and state(oxygen) == gas
 
 
 @theorem
 def mercury_and_bromine_are_the_liquid_elements():
+    """Of the elements listed here, only bromine and mercury are liquid in a
+    room.
+    """
     elements = (hydrogen, He, nitrogen, oxygen, chlorine, bromine, Na, Al, Fe, Cu, Au, Hg, Pb)
     return [str(x) for x in elements if state(x) == liquid] == ["Br2", "Hg"]
 
 
 @theorem
 def water_freezes_and_boils():
+    """Water is ice at -10 degrees Celsius and steam at 110."""
     cold, hot = quantity("263 K"), quantity("383 K")
     return state(water, cold) == solid and state(water, hot) == gas
 
@@ -119,6 +130,8 @@ def water_freezes_and_boils():
 @theorem
 def water_follows_clausius_clapeyron():
     """Measured vapour pressures, from OpenStax, Chemistry 2e, appendix E."""
+    # Degrees Celsius, and the pressure at which water boils at that
+    # temperature.
     table = {"85": "57808 Pa", "90": "70101 Pa", "95": "84513 Pa", "100": "101325 Pa"}
     return all(
         clausius_clapeyron(
@@ -130,6 +143,9 @@ def water_follows_clausius_clapeyron():
 
 @theorem
 def far_from_boiling_the_rule_does_not_apply():
+    """In a room, 75 degrees below its boiling point, water lies outside the
+    range of the rule.
+    """
     return not clausius_clapeyron.applies(quantity("3173 Pa"), _ROOM, water)
 
 
@@ -143,7 +159,13 @@ def water_boils_at_about_90_degrees_under_70_kilopascals():
 def liquid_and_vapour_are_in_balance_on_the_line():
     """On the line, `thermodynamics` finds that boiling changes no Gibbs energy."""
     warm, known = quantity("363 K"), points(water)
+
+    # At the boiling point, the heat of boiling over the temperature is the gain
+    # in entropy.
     entropy = known.boiling_heat / known.boils
+
+    # A vapour at less than one atmosphere is thinner, and has more entropy,
+    # by R ln(1 atm / p).
     thinner = _R * log(vapour_pressure(warm, water) / _ATMOSPHERE)
     return agrees(
         _thermodynamics.gibbs_change(known.boiling_heat, warm, entropy - thinner),
@@ -156,7 +178,13 @@ def boiling_takes_far_more_heat_than_warming():
     """Boil a kilogram of water, or warm it from freezing to boiling at 4.184 J/(g K)."""
     sample = quantity("1 kg")
     boil = points(water).boiling_heat * _matter.moles(water, sample)
+
+    # Warm it by 100 K, at the specific heat of water, 4.184 J per gram per
+    # kelvin.
     warm = sample * quantity("4.184 J g^-1 K^-1") * quantity("100 K")
+
+    # The heat of boiling per gram: 40.656 kJ per mole, over 18.015 g, the mass
+    # of a mole of water.
     return latent_heat(boil, sample, quantity("40656 J/mol") / quantity("18.015 g/mol")) and (
         5 * warm < boil < 6 * warm
     )

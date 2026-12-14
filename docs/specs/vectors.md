@@ -10,12 +10,12 @@ So there is nothing new for the prover to know and nothing new for the checker t
 vectors is a claim about formulas. It is proved as one, written in the certificate as one, and checked as
 one. See [ADR 42](../adr/0042-vectors-as-scalar-formulas.md).
 
-```python
-from totum import *
-
+```python totum
+# Two vectors in space, made of six numbers that nobody has chosen.
 a, b, c, d, e, f = (unknown(n) for n in "abcdef")
 u, v = vector(a, b, c), vector(d, e, f)
 
+# Cauchy and Schwarz, Lagrange's identity, and the triangle inequality.
 assert dot(u, v) ** 2 <= norm_squared(u) * norm_squared(v)
 assert norm_squared(cross(u, v)) == norm_squared(u) * norm_squared(v) - dot(u, v) ** 2
 assert sqrt(norm_squared(u + v)) <= sqrt(norm_squared(u)) + sqrt(norm_squared(v))

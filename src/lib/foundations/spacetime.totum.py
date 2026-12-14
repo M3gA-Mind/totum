@@ -4,8 +4,7 @@ A separation between two events is a pair: the time between them, and the distan
 line. Everything here is as seen from frames that move steadily along that line.
 """
 
-from totum import *
-
+# The speed of light, c.
 _c = use("constants").speed_of_light
 
 
@@ -55,11 +54,15 @@ def length_contraction(moving, at_rest, speed):
     return agrees(moving, at_rest / gamma(speed))
 
 
+# Three fifths of light speed, at which gamma is exactly 5/4.
 _three_fifths = _c * exact("3/5")
 
 
 @theorem
 def at_three_fifths_of_light_speed_time_stretches_by_a_quarter():
+    """At 3/5 of light speed, gamma is exactly 5/4:
+    a clock moving that fast shows 4 s in 5 s.
+    """
     return gamma(_three_fifths) == exact("5/4") and time_dilation(
         quantity("5 s"), quantity("4 s"), _three_fifths
     )
@@ -67,26 +70,41 @@ def at_three_fifths_of_light_speed_time_stretches_by_a_quarter():
 
 @theorem
 def the_interval_survives_a_change_of_frame():
+    """Events 1 us and 100 m apart have the same
+    interval for an observer moving at 2e8 m/s.
+    """
     separation = (quantity("1 us"), quantity("100 m"))
     return interval_is_the_same_in_every_frame(separation, quantity("2e8 m/s"))
 
 
 @theorem
 def simultaneous_events_need_not_be_simultaneous_for_others():
+    """Two events at once, 1 km apart, are not at
+    once for an observer moving towards the second.
+
+    For that observer the second event, the one ahead, happens first.
+    """
     time, _ = seen_from((quantity("0 s"), quantity("1 km")), _three_fifths)
     return time < quantity("0 s")
 
 
 @theorem
 def light_has_the_same_speed_in_every_frame():
+    """Light, seen from a frame moving at 3/5
+    of its speed, still moves at exactly c.
+    """
     return add_speeds(_c, _three_fifths) == _c
 
 
 @theorem
 def speeds_never_add_up_to_more_than_light():
+    """Two speeds of half that of light add up to 4/5 of it, not to all."""
     return add_speeds(_c / 2, _c / 2) == _c * exact("4/5")
 
 
 @theorem
 def a_moving_metre_is_shorter():
+    """A metre stick moving at 3/5 of light
+    speed is 0.8 m long along its motion.
+    """
     return length_contraction(quantity("0.8 m"), quantity("1 m"), _three_fifths)

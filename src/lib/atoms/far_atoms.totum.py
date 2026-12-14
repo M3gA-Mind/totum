@@ -29,8 +29,6 @@ from itertools import pairwise as _pairwise
 from itertools import product as _product
 from math import factorial as _factorial
 
-from totum import *
-
 _constants = use("constants")
 _hydrogen = use("hydrogen")
 _variation = use("variation")
@@ -72,6 +70,8 @@ def _raised(m):
 
 def _solve(rows, right):
     """The numbers x for which rows times x is right, exactly."""
+    # Gauss-Jordan elimination: scale each row to put 1 on the diagonal, then
+    # clear its column.
     rows = [[*row, y] for row, y in zip(rows, right, strict=True)]
     for k in range(len(rows)):
         rows[k] = [x / rows[k][k] for x in rows[k]]
@@ -100,6 +100,10 @@ def polarizability(terms=2):
 
 @_cache
 def _polarizability(terms, /):
+    """The polarizability with this many terms, remembered once found."""
+    # The best change of shape balances its cost against the pull of the field,
+    # z. In a field F the atom gains alpha F^2 / 2, so alpha is twice the gain
+    # for each F^2.
     size = _terms(terms)
     pull = [_together(m, 1) for m in size]
     shape = _solve([[_cost(m, n) for n in size] for m in size], pull)
@@ -107,6 +111,7 @@ def _polarizability(terms, /):
 
 
 def _times(x, y):
+    """The product of two numbers, for `map`."""
     return x * y
 
 
@@ -116,11 +121,17 @@ def _times(x, y):
 @_cache
 def _leaning_together(terms, /):
     """The best c_mn, in order, for each two powers m and n."""
+    # Each term is a pair of powers (m, n), one for each atom.
     both = list(_product(_terms(terms), repeat=2))
+
+    # The cost of changing both clouds at once: one atom pays, while the other
+    # keeps its shape.
     rows = [
         [_cost(m, k) * _together(n, j) + _together(m, k) * _cost(n, j) for k, j in both]
         for m, n in both
     ]
+
+    # The push between the two dipoles, z1 z2, measured on each term.
     pull = [_together(m, 1) * _together(n, 1) for m, n in both]
     return both, _solve(rows, pull), pull
 
@@ -148,14 +159,23 @@ def london_constant(terms=4):
 
 @_cache
 def _london_constant(terms, /):
+    """The two bounds on C with this many terms, remembered once found."""
     both, shape, pull = _leaning_together(terms)
+
+    # The gain from the best change of shape: the lower bound.
     least = sum(map(_times, shape, pull, strict=True))
+
+    # What is left of the equation, as a sum of z1 z2 r1^(m-1) r2^(n-1): first
+    # the push itself, then what the energy, less the ground state's, does to
+    # each term of the change.
     left = {(1, 1): exact(-1)}
     for (m, n), c in zip(both, shape, strict=True):
         for k, x in _raised(m):
             left[k, n] = left.get((k, n), 0) + c * x
         for k, x in _raised(n):
             left[m, k] = left.get((m, k), 0) + c * x
+
+    # The size of what is left, squared.
     square = sum(
         x * y * _together(m, k) * _together(n, j)
         for (m, n), x in left.items()
@@ -174,11 +194,15 @@ def pull(distance, terms=4):
     if not distance > 0 * _hydrogen.bohr_radius:
         raise ChemError(f"the distance must be above zero: it is {distance}")
     low, high = london_constant(terms)
+
+    # The constant is caught between its bounds; the error of the result spans
+    # that range.
     anywhere = Quantity.bounded(exact(0), (0,) * 7, exact(1))  # From -1 to 1.
     constant = (low + high) / 2 + (high - low) / 2 * anywhere
     return -constant * hartree * (_hydrogen.bohr_radius / distance) ** 6
 
 
+# The hartree, twice the Rydberg energy, about 27.2 eV.
 hartree = 2 * _hydrogen.rydberg_energy
 
 # --- Three atoms ------------------------------------------------------------------------------
@@ -196,6 +220,9 @@ def sways(terms):
 
 @_cache
 def _sways(terms, /):
+    """The sways found with this many terms, remembered once found."""
+    # The energies of the sways are those that the cost and overlap of the
+    # changes allow.
     size, one = _terms(terms), _variation.ONE
     found = _variation.states(
         [[_variation.whole(_cost(m, n)) for n in size] for m in size],
@@ -203,6 +230,7 @@ def _sways(terms, /):
     )
     swings = []
     for energy, shape in found:
+        # How far z takes the ground state to this sway.
         reach = sum(exact(c) / one * _together(m, 1) for m, c in zip(size, shape, strict=True))
         swings.append((exact(energy) / one, 2 * exact(energy) / one * reach**2))
     return tuple(swings)  # The same one is given to all who ask, so nobody may change it.
@@ -224,6 +252,8 @@ def _checked(*atoms):
 def constant_of_sways(first, second):
     """London's constant for two atoms, each a list of energies and strengths of its sways."""
     _checked(first, second)
+
+    # London's sum over every pair of sways, one from each atom.
     return exact("3/2") * sum(f * g / (v * w * (v + w)) for v, f in first for w, g in second)
 
 
@@ -234,6 +264,8 @@ def constant_of_three(first, second, third):
     Polder). Not a bound.
     """
     _checked(first, second, third)
+
+    # The Axilrod-Teller sum over one sway from each of the three atoms.
     return exact("3/2") * sum(
         f * g * h * (u + v + w) / (u * v * w * (u + v) * (v + w) * (w + u))
         for u, f in first
@@ -244,6 +276,7 @@ def constant_of_three(first, second, third):
 
 # --- Checks -----------------------------------------------------------------------------------
 
+# C for two hydrogen atoms, and the constant for three of them.
 # Yan, Babb, Dalgarno, and Drake, Phys. Rev. A 54, 2824 (1996), tables VI and IX. Calculations.
 _PUBLISHED = exact("6.49902670540583931313")
 _PUBLISHED_THREE = exact("21.64246451063597833811")
@@ -265,6 +298,7 @@ def hydrogen_leans_by_nine_halves():
 @theorem
 def two_hydrogen_atoms_pull_on_each_other():
     """Any change of shape gains something, so C is above zero: at least 6 with one term."""
+    # One term is the change z r^0 in each atom, and it already gives 6.
     return london_constant(1)[0] == 6
 
 
@@ -286,6 +320,9 @@ def more_terms_close_the_gap():
 def a_few_sways_stand_for_the_whole_atom():
     """Three charges on springs give the polarizability, and C just as the long way does."""
     some = sways(3)
+
+    # The sum of strength over energy squared is the polarizability, which must
+    # come to 9/2.
     leaning = sum(f / w**2 for w, f in some)
     return (
         abs(leaning - exact("9/2")) < exact("1e-30")
@@ -310,6 +347,8 @@ def three_atoms_have_a_constant_of_their_own():
 @theorem
 def one_sway_is_the_formula_of_london():
     """With one spring for each atom, C is 3/2 v w / (v + w) times both polarizabilities."""
+    # Two made-up atoms: one sway each, with energy 1/2 and strength 1, and 1/3
+    # and 3/4.
     first, second = [(exact("1/2"), exact(1))], [(exact("1/3"), exact("3/4"))]
     (v, f), (w, g) = first[0], second[0]
     return constant_of_sways(first, second) == (
@@ -321,6 +360,8 @@ def one_sway_is_the_formula_of_london():
 def the_pull_is_tiny_next_to_a_bond():
     """At 0.5 nm it is 0.25 meV, and at room temperature heat has a hundred times more."""
     here = -pull(quantity("0.5 nm"))
+
+    # kT at 300 K, the typical energy of heat at room temperature, about 26 meV.
     heat = _constants.boltzmann * quantity("300 K")
     return quantity("0.0002 eV") < here < quantity("0.0003 eV") and heat > 90 * here
 

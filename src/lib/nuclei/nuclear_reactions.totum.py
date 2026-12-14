@@ -1,11 +1,16 @@
 """Nuclei that meet: fusion in stars, fission in reactors, and neutrons slowing down."""
 
-from totum import *
-
+# Other programs of the library that this one builds on.
 _binding = use("binding")
 _constants = use("constants")
+
+# Boltzmann's constant, which turns a temperature into an energy; the speed of
+# light; and Planck's constant over 2 pi.
 _boltzmann, _c = _constants.boltzmann, _constants.speed_of_light
 _hbar = _constants.reduced_planck
+
+# The table of isotopes, the particles, and the wall that nuclei must tunnel
+# through.
 _isotopes = use("isotopes")
 _particles = use("particles")
 _tunnelling = use("alpha_tunnelling")
@@ -22,6 +27,7 @@ def energy_freed(before, after):
 @law
 def nucleons_are_kept(before, after):
     """Protons and neutrons together are never lost, and nor is charge. Use isotopes only."""
+    # Count the mass numbers on each side, and then the protons.
     return all(
         sum(getattr(i, number) for i in before) == sum(getattr(i, number) for i in after)
         for number in ("mass_number", "protons")
@@ -33,9 +39,14 @@ def threshold(beam, target, after):
 
     It is more than the energy taken in, because the products cannot all stand still.
     """
+    # The energy the reaction takes in. 0 * missing is zero, with its unit.
     missing = -energy_freed([beam, target], after)
     if not missing > 0 * missing:
         raise ChemError("this reaction gives off energy, so it has no threshold")
+
+    # The beam's momentum must still be carried after, so by relativity the
+    # least energy is the energy taken in times the sum of all the masses over
+    # twice the target's.
     total = beam.mass + target.mass + sum(x.mass for x in after)
     return missing * total / (2 * target.mass)
 
@@ -50,6 +61,8 @@ def gamow_energy(a, b):
 
     Nuclei that start far apart tunnel together with a chance near e^-sqrt(this / energy).
     """
+    # pi alpha Z1 Z2, where alpha is the fine-structure constant: how strongly
+    # the two charges repel.
     strength = pi * _constants.fine_structure * a.protons * b.protons
     return 2 * reduced_mass(a, b) * _c**2 * strength**2
 
@@ -60,16 +73,21 @@ def burning_energy(a, b, temperature):
     Few nuclei are much faster than average, and slow ones cannot tunnel. The product of the
     two chances peaks in between.
     """
+    # kT, the typical energy of a nucleus in a gas at this temperature. The peak
+    # is at (E_G / 4)^(1/3) (kT)^(2/3), where E_G is the Gamow energy.
     heat = _boltzmann * temperature
     return _cube_root(gamow_energy(a, b) / (4 * heat)) * heat
 
 
 def _cube_root(x):
+    """The cube root of x."""
     return exp(log(x) / 3)
 
 
 def slowing_per_hit(mass_number):
     """How much the logarithm of a neutron's energy falls, on average, with each collision."""
+    # Hydrogen is the limit of the formula: a proton weighs the same as the
+    # neutron, and can take all of its energy in one head-on hit.
     if mass_number == 1:
         return exact(1)
     a = mass_number
@@ -86,10 +104,14 @@ def neutrons_after(generations, factor):
     return factor**generations
 
 
+# One megaelectronvolt, and the light nuclei that burn in stars, as
+# neutral atoms.
 _MEV = quantity("1 MeV")
 _proton_atom, _deuterium = _isotopes.isotope(H, 1), _isotopes.isotope(H, 2)
 _tritium, _helium_3 = _isotopes.isotope(H, 3), _isotopes.isotope(He, 3)
 _helium = _isotopes.isotope(He, 4)
+
+# The temperature at the centre of the Sun: 15.7 million kelvin.
 _sun_core = quantity("15.7 MK")
 
 
@@ -100,10 +122,14 @@ def the_sun_frees_26_7_megaelectronvolts_for_each_helium():
     The first step is counted with neutral atoms, so it includes the positron finding an
     electron. It and the second each happen twice.
     """
+    # Two protons make deuterium; deuterium and a proton make helium-3; two
+    # helium-3 make helium-4 and give back two protons.
     first = energy_freed([_proton_atom] * 2, [_deuterium])
     second = energy_freed([_deuterium, _proton_atom], [_helium_3])
     third = energy_freed([_helium_3] * 2, [_helium, _proton_atom, _proton_atom])
     whole = energy_freed([_proton_atom] * 4, [_helium])
+
+    # 26.731 MeV in all, to within 1 keV.
     return agrees(2 * first + 2 * second + third, whole) and abs(
         whole - 26 * _MEV - quantity("731 keV")
     ) < quantity("1 keV")
@@ -115,6 +141,10 @@ def carbon_helps_hydrogen_burn_and_comes_back():
     carbon, n13, c13 = (_isotopes.isotope(*x) for x in ((C, 12), (N, 13), (C, 13)))
     n14, o15, n15 = (_isotopes.isotope(*x) for x in ((N, 14), (O, 15), (N, 15)))
     p = _proton_atom
+
+    # Each step catches a proton, or turns a proton into a neutron by beta-plus
+    # decay. The last gives back the carbon-12 that the first took in, with a
+    # helium-4 besides.
     steps = [
         ([carbon, p], [n13]),
         ([n13], [c13]),
@@ -131,6 +161,8 @@ def carbon_helps_hydrogen_burn_and_comes_back():
 def three_heliums_just_make_carbon():
     """Beryllium-8 falls apart, so three must meet almost at once. This frees 7.27 MeV."""
     beryllium, carbon = _isotopes.isotope(Be, 8), _isotopes.isotope(C, 12)
+
+    # Beryllium-8 frees energy by splitting into two heliums, so it falls apart.
     falls_apart = energy_freed([beryllium], [_helium] * 2)
     made = energy_freed([_helium] * 3, [carbon])
     return falls_apart > 0 * _MEV and abs(made - quantity("7.275 MeV")) < quantity("0.001 MeV")
@@ -139,6 +171,8 @@ def three_heliums_just_make_carbon():
 @theorem
 def the_sun_is_too_cold_to_fuse_without_tunnelling():
     """Protons would need 1 MeV or so to touch, and have about 1 keV. Most fusion is near 6 keV."""
+    # The typical energy in the Sun's core, against the electric wall between
+    # two protons at 1.7 fm, about where they touch.
     typical = _boltzmann * _sun_core
     touching = _tunnelling.coulomb_barrier(1, 1, quantity("1.7 fm"))
     peak = burning_energy(_proton_atom, _proton_atom, _sun_core)
@@ -154,8 +188,10 @@ def the_peak_is_where_the_two_chances_balance():
     peak = burning_energy(_proton_atom, _proton_atom, _sun_core)
 
     def exponent(energy):
+        """The product of the two chances is e to minus this."""
         return energy * (1 / heat) + calculus.root(scale / energy)
 
+    # The slope times kT has no unit, so it can be compared with zero.
     return agrees(calculus.slope(exponent, peak) * heat, 0)
 
 
@@ -181,6 +217,8 @@ def rutherford_needed_fast_alphas_to_change_nitrogen():
 def water_slows_neutrons_in_18_hits_and_carbon_in_115():
     """From 2 MeV, as in fission, to 0.025 eV, as in a gas at room temperature."""
     fast, slow = 2 * _MEV, quantity("0.025 eV")
+
+    # Hydrogen, with mass number 1, in water; carbon-12 in graphite.
     hydrogen, carbon = (hits_to_slow(a, fast, slow) for a in (1, 12))
     return 18 < hydrogen < 19 and 115 < carbon < 116
 
@@ -188,5 +226,6 @@ def water_slows_neutrons_in_18_hits_and_carbon_in_115():
 @theorem
 def a_chain_reaction_turns_on_one_number():
     """Just above 1 it grows without limit, just below it dies out."""
+    # Each neutron gives rise to 1% more, or 1% fewer, for 1000 generations.
     up, down = exact("1.01"), exact("0.99")
     return neutrons_after(1000, up) > 20_000 and neutrons_after(1000, down) < exact("0.0001")

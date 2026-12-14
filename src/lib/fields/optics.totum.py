@@ -4,8 +4,6 @@ Angles are measured from the line at right angles to the surface. An index says 
 times slower light moves in a material than in a vacuum.
 """
 
-from totum import *
-
 _constants = use("constants")
 _c = _constants.speed_of_light
 _electromagnetism = use("electromagnetism")
@@ -84,11 +82,13 @@ def sharpest_angle(wavelength, opening):
     return exact("1.22") * wavelength / opening
 
 
+# Green light of 550 nm, and air, whose index is taken to be 1.
 _green, _air = quantity("550 nm"), exact(1)
 
 
 @theorem
 def a_mirror_returns_the_angle():
+    """Light that meets a mirror at 30 degrees leaves it at 30, at no other."""
     return reflection(pi / 6, pi / 6) and not reflection(pi / 6, pi / 5)
 
 
@@ -97,6 +97,9 @@ def snell_keeps_the_waves_in_step():
     """Along the surface, the waves of `electromagnetism` on both sides must match."""
     angle = pi / 6
     sine = sine_after(_air, angle, glass_index)
+
+    # Inside the glass the wavelength is shorter by its index. Along the
+    # surface, the waves on both sides must still repeat alike.
     outside = _electromagnetism.plane_wave(quantity("1 V/m"), _green).wave_number
     inside = _electromagnetism.plane_wave(quantity("1 V/m"), _green / glass_index).wave_number
     return agrees(outside * sin(angle), inside * sine) and abs(sine - exact("0.329")) < exact(
@@ -108,9 +111,18 @@ def snell_keeps_the_waves_in_step():
 def window_glass_reflects_about_4_percent():
     """Both fields must match at the surface. Inside, the magnetic field is n times stronger."""
     incoming = quantity("1 V/m")
+
+    # The electric field that comes back and the one that goes in, for light
+    # that meets the glass head-on (Fresnel).
     back = incoming * (1 - glass_index) / (1 + glass_index)
     through = incoming * 2 / (1 + glass_index)
+
+    # The magnetic field is E / c in air and n E / c in glass; the one that
+    # comes back points the other way.
     magnetic = (incoming - back) / _c, glass_index * through / _c
+
+    # Energy is kept: the share reflected, plus what goes in weighted by n, is
+    # all of it.
     share = reflected_share(_air, glass_index)
     return (
         agrees(incoming + back, through)
@@ -124,12 +136,18 @@ def window_glass_reflects_about_4_percent():
 @theorem
 def light_cannot_leave_water_at_a_shallow_angle():
     """Beyond about 48.6 degrees, all of it is reflected."""
+    # Leaving water, the sine of the angle in air passes 1 between 48 and 49
+    # degrees.
     steep, shallow = 48 * pi / 180, 49 * pi / 180
     return sine_after(water_index, steep, _air) < 1 < sine_after(water_index, shallow, _air)
 
 
 @theorem
 def a_lens_forms_an_image():
+    """A 50 mm lens puts the image of a thing 2 m away 51.3 mm behind it.
+
+    The further away the thing, the closer its image comes to the focus.
+    """
     focal, away = quantity("50 mm"), quantity("2 m")
     image = image_distance(focal, away)
     return thin_lens(quantity("25 mm"), _green, focal, away, image) and (
@@ -139,6 +157,7 @@ def a_lens_forms_an_image():
 
 @theorem
 def rays_do_not_cover_a_narrow_slit():
+    """Rays and lenses fail behind a slit 1 um wide: under two wavelengths."""
     return not thin_lens.applies(quantity("1 um"), _green, _green, _green, _green)
 
 
@@ -157,6 +176,8 @@ def two_slits_are_bright_and_dark_where_paths_agree_or_cancel():
 @theorem
 def a_good_eye_can_tell_apart_headlights_at_7_kilometres():
     """Headlights 1.5 m apart, and a pupil 4 mm wide."""
+    # 1.5 m seen from 7 km is about 2.1e-4 radians. The eye tells apart
+    # 1.22 x 550 nm / 4 mm, about 1.7e-4.
     return quantity("1.5 m") / quantity("7 km") > sharpest_angle(_green, quantity("4 mm"))
 
 
@@ -168,5 +189,11 @@ def light_bends_towards_the_denser_side():
 
 @theorem
 def one_slit_fades_to_four_over_pi_squared_halfway_to_dark():
+    """A slit one wavelength wide gives 4 / pi^2 at 30 degrees of what it gives
+    straight ahead.
+
+    There the waves from its two edges are half a wave apart. The first dark
+    angle is where they are a whole wave apart.
+    """
     brightness = one_slit_brightness(_green, pi / 6, _green)
     return agrees(brightness, 4 / pi**2)

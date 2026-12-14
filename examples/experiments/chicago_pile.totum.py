@@ -12,8 +12,7 @@ Then the whole pile is run in time, with the few neutrons that come late. Sizes 
 growth are from Fermi's report (AECD-3269, 1942; Am. J. Phys. 20, 536, 1952).
 """
 
-from totum import *
-
+# The laws this experiment rests on, each a program in the library.
 constants = use("constants")
 decay = use("decay")
 fission = use("fission")
@@ -21,6 +20,8 @@ isotope = use("isotopes").isotope
 reactions = use("nuclear_reactions")
 simulation = use("simulation")
 
+# `middle` drops the error bound of an estimate. The dice start from 1942, so
+# every run throws the same numbers and prints the same.
 middle = simulation.middle
 dice = simulation.Dice(1942)
 
@@ -28,12 +29,19 @@ dice = simulation.Dice(1942)
 side = exact("8.25") * quantity("2.54 cm")
 lump_mass, lump_density = exact("4.72") * quantity("0.45359237 kg"), quantity("6.10 g/cm^3")
 graphite_density = quantity("1.62 g/cm^3")
+
+# The lump is taken as a ball of the same volume: its radius is the cube root of
+# 3 V / (4 pi).
 lump_volume = lump_mass / lump_density
 lump_radius = exp(log(3 * lump_volume / (4 * pi) / quantity("1 cm^3")) / 3) * quantity("1 cm")
 
+# A mole is 6.022e23 of anything, so this turns a mass in g/mol into the mass of
+# one molecule. Each molecule of UO2 holds one uranium atom.
 mole = quantity("1 g/mol") / constants.avogadro
 uranium_crowd = lump_density / (mass(U + O * 2) * mole)  # Atoms in each cubic metre.
 carbon_crowd = graphite_density / (mass(C) * mole)
+
+# The share of natural uranium that is uranium-235, about 1 atom in 139.
 share = fission.uranium_235.abundance
 
 # How often a slow neutron is stopped for each metre of its way, and by what.
@@ -41,6 +49,7 @@ in_lump = {
     "splits uranium-235": uranium_crowd * share * fission.split_area[fission.uranium_235],
     "stays in uranium-235": uranium_crowd * share * fission.capture_area[fission.uranium_235],
     "stays in uranium-238": uranium_crowd * (1 - share) * fission.capture_area[fission.uranium_238],
+    # UO2 has two oxygen atoms for each atom of uranium.
     "bounces": uranium_crowd * (fission.bounce_area[U] + 2 * fission.bounce_area[O]),
 }
 in_graphite = {
@@ -49,6 +58,8 @@ in_graphite = {
 }
 
 # Part one: slowing down.
+# A neutron is born with about 2 MeV, and it is slow at 0.025 eV, about the
+# energy of motion of the atoms around it at room temperature.
 fast, slow = quantity("2 MeV"), quantity("0.025 eV")
 
 
@@ -65,18 +76,24 @@ def slowed():
     return energies
 
 
+# Slow 300 neutrons down, and count the bounces that each one takes.
 paths = [slowed() for _ in range(300)]
 bounces, _ = simulation.average(len(path) - 1 for path in paths)
 
 # Uranium-238 swallows neutrons of certain energies, from 6.7 eV upwards. How much it takes depends
 # on how much surface the lump shows, because the inside is shaded. The area is measured, summed
 # over the logarithm of the energy (Hellstrand, J. Appl. Phys. 28, 1493, 1957).
+# The rule takes the lump's surface for each gram of it, in cm^2/g, and gives an
+# area in barns.
 surface = 4 * pi * lump_radius**2 / lump_mass / quantity("1 cm^2/g")
 swallowing = (exact("4.15") + exact("26.6") * sqrt(surface)) * fission.barn
+
+# How many atoms of uranium, and of carbon, one block holds.
 uranium_atoms, carbon_atoms = (
     uranium_crowd * lump_volume,
     carbon_crowd * (side**3 - lump_volume),
 )
+
 # The risk for each bounce off carbon, while the energy falls through the range of these traps.
 steps_per_bounce = reactions.slowing_per_hit(12)
 risk = uranium_atoms * swallowing / (carbon_atoms * fission.bounce_area[C] * steps_per_bounce)
@@ -85,11 +102,16 @@ risk = uranium_atoms * swallowing / (carbon_atoms * fission.bounce_area[C] * ste
 def escapes(path):
     """Whether a neutron passes the traps, which are spread here evenly from 5 eV to 10 keV."""
     top, bottom = quantity("10 keV"), quantity("5 eV")
+
+    # Each bounce that leaves the neutron with an energy among the traps is a
+    # chance to be caught.
     inside = sum(1 for energy in path if bottom < energy < top)
     chance = middle(risk * steps_per_bounce / log(top / bottom))
     return not any(dice.happens(chance) for _ in range(inside))
 
 
+# Each path is run past the traps ten times. This is the share of neutrons that
+# gets through.
 escaped = sum(escapes(path) for _ in range(10) for path in paths) / exact(10 * len(paths))
 
 # Part two: wandering. Flights have random directions and lengths. They are made as long as in
@@ -100,15 +122,21 @@ grid = 1_000_000  # The side of the block in whole steps, so that a million flig
 
 def flight():
     """One flight, as three whole numbers of steps."""
+    # Flights end at random, so their lengths spread out as exp(-rate x): this
+    # draws one of them.
     length = -log(dice.share()) / densest
     return tuple(round(middle(length * part / side).value * grid) for part in dice.direction())
 
 
+# 4096 flights, made once and then drawn from again and again, which saves time.
 flights = [flight() for _ in range(4096)]
 
 
 def endings(rates):
     """What may happen at the end of a flight, with the chances piled up as whole numbers."""
+    # Each chance is the rate of that ending over the rate in graphite, the
+    # highest. What is left over is "nothing": the flight goes on. That happens
+    # in the lump, which stops fewer neutrons.
     piled, total = [], exact(0)
     for what, rate in rates.items():
         total += middle(rate / densest).value
@@ -116,6 +144,8 @@ def endings(rates):
     return [*piled, (2**32, "nothing")]
 
 
+# The endings in each part, and `reach`: the lump's radius, squared, in steps. A
+# point closer to the middle than that is in the lump.
 lump_endings, graphite_endings = endings(in_lump), endings(in_graphite)
 reach = round((middle(lump_radius / side).value * grid) ** 2)
 
@@ -123,15 +153,21 @@ reach = round((middle(lump_radius / side).value * grid) ** 2)
 def wander():
     """Follow one slow neutron from somewhere in the graphite until a nucleus catches it."""
     while True:
+        # Start at a random place in the block, outside the lump, in the
+        # graphite that slows it.
         x, y, z = (dice.below(grid) - grid // 2 for _ in range(3))
         if x * x + y * y + z * z > reach:
             break
     flown = 0
     while True:
         a, b, c = flights[dice.below(4096)]
+
         # Leaving a block on one side is entering the next one on the other.
         x, y, z = ((p + grid // 2) % grid - grid // 2 for p in (x + a, y + b, z + c))
         flown += 1
+
+        # At the end of each flight, a throw of the dice decides what the
+        # nucleus there does.
         mark = dice.below(2**32)
         here = lump_endings if x * x + y * y + z * z <= reach else graphite_endings
         what = next(what for end, what in here if mark < end)
@@ -139,6 +175,8 @@ def wander():
             return what, flown
 
 
+# Follow 6000 slow neutrons, count how each one ends, and keep the share that
+# split uranium-235.
 fates = [wander() for _ in range(6000)]
 counted = {}
 for what, _ in fates:
@@ -149,7 +187,13 @@ splitting = exact(counted["splits uranium-235"]) / len(fates)
 late = sum(part for _, part in fission.late_neutrons)
 thrown_out = simulation.piled(fission.neutrons_at_once)
 born, _ = simulation.average(dice.pick(thrown_out) for _ in range(20_000))
+
+# The table counts the neutrons that come at once. The late ones add their share
+# on top of these.
 born = born / (1 - late)
+
+# The one number: how many new neutrons each neutron gives rise to. The blocks
+# repeat without end, so no neutron is lost through the border here.
 factor = escaped * splitting * born
 
 # How long a generation lasts: the way that a slow neutron flies, at its usual speed.
@@ -158,17 +202,22 @@ generation = middle(way / fission.slow_speed)
 
 # Part three: the pile as a whole, in time. With every strip out, Fermi saw the neutrons double each
 # minute. That fixes by how much the pile was above 1, once its borders had lost their share.
+# Doubling each minute is growing by a factor of e in 1 min / ln 2, about 87 s.
 growth = quantity("1 min") / log(2)
 
 
 def needed(late_neutrons):
     """The factor, above 1, with which the neutrons grow e-fold in this time (Nordheim, 1946)."""
+    # Each group of late neutrons adds its share, less the longer it waits
+    # compared with the growth.
     waits = sum(
         part / (1 + growth / decay.mean_life(half_life)) for half_life, part in late_neutrons
     )
     return 1 + middle(generation / growth + waits).value
 
 
+# What the factor of the whole pile must have been, to grow as fast as Fermi
+# saw.
 strips_out = needed(fission.late_neutrons)
 
 
@@ -178,6 +227,7 @@ def run(factor, late_neutrons, seconds):
     A part of the new neutrons does not come at once. It waits in nuclei that have yet to decay. The
     pile has been steady before, so as many wait as that takes.
     """
+    # Whole numbers, scaled by 2^64 and 2^40, keep the sums exact and fast.
     unit = 2**64
     fade = [middle(generation / decay.mean_life(half_life)).value for half_life, _ in late_neutrons]
     parts = [part for _, part in late_neutrons]
@@ -187,6 +237,10 @@ def run(factor, late_neutrons, seconds):
     at_once = round((1 - sum(parts)) * factor * 2**40)
     fades = [round(rate * 2**40) for rate in fade]
     per_second = round((quantity("1 s") / generation).value)
+
+    # In each generation, some of the waiting nuclei let their neutron go, and
+    # the new neutrons are split between those that come at once and those that
+    # join each group of waiting nuclei.
     for _ in range(seconds):
         for _ in range(per_second):
             freed = [w * rate >> 40 for w, rate in zip(waiting, fades, strict=True)]
@@ -199,6 +253,8 @@ def run(factor, late_neutrons, seconds):
     return history
 
 
+# Four minutes with the late neutrons, and ten seconds as if every neutron came
+# at once.
 history = run(strips_out, fission.late_neutrons, 240)
 all_at_once = run(strips_out, [], 10)
 
@@ -229,12 +285,16 @@ def each_neutron_gives_rise_to_slightly_more_than_one():
     The table of areas is for pure graphite, and his was not quite. The neutrons that fast ones
     knock out of uranium-238, about 3 in 100, are left out here.
     """
+    # 1.039 is Fermi's measurement. `factor` is what counting neutrons here
+    # predicts.
     return factor > 1 and abs(factor / exact("1.039") - 1) < exact("0.05")
 
 
 @theorem
 def the_pile_doubles_every_minute():
     """Once the start has settled. Fermi wrote: a factor of 2 every minute."""
+    # The measured doubling set `strips_out`. Run in time, the pile must show
+    # that doubling back.
     return all(
         abs(history[second + 60] / history[second] - 2) < exact("0.05")
         for second in range(120, 181, 20)
@@ -244,6 +304,8 @@ def the_pile_doubles_every_minute():
 @theorem
 def it_was_less_than_a_thousandth_above_one():
     """His estimate was 1.0006. Late neutrons were not known as well then."""
+    # The factor follows from the doubling that Fermi measured, and from the
+    # late neutrons.
     return exact("1.0005") < strips_out < exact("1.001")
 
 
@@ -253,6 +315,8 @@ def without_late_neutrons_nobody_could_have_steered_it():
 
     With no late ones, each generation simply multiplies the one before it.
     """
+    # Ten seconds of generations, each multiplying the neutrons by the same
+    # factor.
     generations = round((quantity("10 s") / generation).value)
     law = reactions.neutrons_after(generations, middle(strips_out))
     return (
@@ -285,6 +349,7 @@ def without_late_neutrons_nobody_could_have_steered_it():
 #
 @main
 def run_the_pile():
+    """Print the block, the bounces, the fates, and the pile in time."""
     print(f"one block: {side.show('cm')} wide, with a lump {(2 * lump_radius).show('cm')} across")
     print(
         f"bounces to slow down: {float(bounces):.0f}, and {float(escaped):.0%} get past the traps"

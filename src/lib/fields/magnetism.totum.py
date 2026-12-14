@@ -1,7 +1,5 @@
 """Steady currents and the magnetic fields around them. Directions are written as (x, y, z)."""
 
-from totum import *
-
 _constants = use("constants")
 _e, _mu = _constants.elementary_charge, _constants.vacuum_permeability
 _electromagnetism = use("electromagnetism")
@@ -30,6 +28,8 @@ def cross(a, b):
 
 def force_on_charge(charge_, velocity, electric, magnetic):
     """The force on a moving charge, in each direction (Lorentz)."""
+    # The magnetic push, v x B, is at right angles both to the motion and to
+    # the field.
     push = cross(velocity, magnetic)
     return tuple(charge_ * (e + p) for e, p in zip(electric, push, strict=True))
 
@@ -60,12 +60,14 @@ def induction(voltage, turns, flux_before, flux_after, time):
     return _electromagnetism.faraday_law(voltage / turns, (flux_after - flux_before) / time)
 
 
+# One ampere and one metre, the sizes most theorems below use.
 _ampere, _metre = quantity("1 A"), quantity("1 m")
 
 
 @theorem
 def the_field_of_a_wire_obeys_ampere():
     """Around a circle the field is the same everywhere."""
+    # The field 1 m from the wire, added up along a circle of that radius.
     around = field_of_wire(_ampere, _metre) * 2 * pi * _metre
     return _electromagnetism.ampere_maxwell_law(around, _ampere, quantity("0 V m/s"))
 
@@ -84,6 +86,9 @@ def magnetic_fields_do_no_work():
     magnetic = tuple(quantity(b) for b in ("1 T", "-2 T", "5 T"))
     still = (quantity("0 V/m"),) * 3
     force = force_on_charge(_e, velocity, still, magnetic)
+
+    # Power is force times velocity, so a push at right angles to the motion
+    # gives none.
     power = sum(f * v for f, v in zip(force, velocity, strict=True))
     return lorentz_force(force, _e, velocity, still, magnetic) and agrees(power, quantity("0 W"))
 
@@ -92,6 +97,10 @@ def magnetic_fields_do_no_work():
 def crossed_fields_let_one_speed_through():
     """J. J. Thomson used this to measure electrons."""
     nothing, speed = quantity("0 m/s"), quantity("1e6 m/s")
+
+    # An electron at 1e6 m/s along x, with an electric field along y and a
+    # magnetic one along z. Their pushes cancel when the speed is E / B, here
+    # 1e4 V/m over 0.01 T.
     force = force_on_charge(
         -_e,
         (speed, nothing, nothing),
@@ -105,6 +114,9 @@ def crossed_fields_let_one_speed_through():
 def a_turning_charge_obeys_newton():
     """In a circle, force is mass times speed squared over radius, as in `mechanics`."""
     speed, magnetic = quantity("1e6 m/s"), quantity("1 mT")
+
+    # An electron at 1e6 m/s in a field of 1 mT turns on a circle of radius
+    # m v / (e B).
     radius = circle_radius(_mechanics.momentum(_electron, speed), -_e, magnetic)
     return _mechanics.newton_second(_e * speed * magnetic, _electron, speed**2 / radius) and (
         abs(radius - quantity("5.69 mm")) < quantity("0.01 mm")
@@ -113,6 +125,10 @@ def a_turning_charge_obeys_newton():
 
 @theorem
 def a_coil_turns_motion_into_voltage():
+    """A flux growing from 0.02 to 0.03 Wb in 0.2 s drives -5 V round 100 turns.
+
+    Each turn gives -0.05 V, and the turns add up like batteries in a row.
+    """
     return induction(
         quantity("-5 V"), 100, quantity("0.02 Wb"), quantity("0.03 Wb"), quantity("0.2 s")
     )
@@ -120,5 +136,9 @@ def a_coil_turns_motion_into_voltage():
 
 @theorem
 def a_coil_with_1000_turns_per_metre_gives_over_a_millitesla():
+    """A long coil of 1000 turns a metre, carrying 1 A, has 1.257 mT inside.
+
+    That is the permeability of the vacuum times 1000 A/m.
+    """
     inside = field_in_coil(_ampere, quantity("1000 m^-1"))
     return quantity("1.25 mT") < inside < quantity("1.26 mT")

@@ -1,8 +1,9 @@
 """Electric and magnetic fields, as Maxwell's equations describe them."""
 
-from totum import *
-
 _constants = use("constants")
+
+# The vacuum permittivity and permeability say how strongly charges and
+# currents make fields.
 _eps, _mu = _constants.vacuum_permittivity, _constants.vacuum_permeability
 _c = _constants.speed_of_light
 
@@ -76,15 +77,19 @@ def light_pressure(intensity_):
     return intensity_ / _c
 
 
+# Green light, 500 nm long, with an electric field that peaks at 100 V/m.
 _wave = plane_wave(quantity("100 V/m"), quantity("500 nm"))
 
 
 @theorem
 def light_is_a_wave_in_these_fields():
     """The measured strengths of electricity and magnetism give the speed of light."""
+    # Cycles per second times the length of each cycle is the speed of the wave.
     cycles = _wave.turning / (2 * pi)
     return (
         wave_obeys_maxwell(_wave)
+        # Maxwell's equations give waves the speed 1 / sqrt(eps mu): the
+        # speed of light.
         and agrees(1 / sqrt(_eps * _mu), _c)
         and agrees(cycles * quantity("500 nm"), _c)
     )
@@ -92,6 +97,11 @@ def light_is_a_wave_in_these_fields():
 
 @theorem
 def a_wave_at_another_speed_breaks_maxwell():
+    """A wave that turns 1% slower than light breaks Maxwell's laws.
+
+    It is otherwise the same wave. So the laws allow light in a vacuum one
+    speed only.
+    """
     slow = thing(
         "slow wave",
         electric=_wave.electric,
@@ -105,12 +115,15 @@ def a_wave_at_another_speed_breaks_maxwell():
 @theorem
 def a_wave_carries_its_energy_at_the_speed_of_light():
     """The average of a squared cosine is one half."""
+    # Each second, a surface lets through the energy of a column as long as
+    # light goes in a second.
     average = energy_density(_wave.electric, _wave.magnetic) / 2
     return agrees(average * _c, intensity(_wave))
 
 
 @theorem
 def both_fields_hold_equal_energy():
+    """In light, the electric and magnetic fields each hold half the energy."""
     nothing = quantity("0 V/m"), quantity("0 T")
     return agrees(
         energy_density(_wave.electric, nothing[1]), energy_density(nothing[0], _wave.magnetic)
@@ -120,12 +133,19 @@ def both_fields_hold_equal_energy():
 @theorem
 def sunlight_pushes_with_under_5_micropascals():
     """Sunlight brings about 1361 W/m^2 to the Earth."""
+    # Light carries momentum: its energy over the speed of light.
     pressure = light_pressure(quantity("1361 W/m^2"))
     return abs(pressure - quantity("4.54e-6 Pa")) < quantity("1e-8 Pa")
 
 
 @theorem
 def a_growing_flux_drives_a_current_against_it():
+    """A flux that grows by 2 Wb each second drives -2 V around its loop.
+
+    The minus sign is why the current opposes the change. Any flux that enters a
+    closed surface leaves it again, so the net flux of 3 Wb in and 3 Wb out is
+    zero.
+    """
     return faraday_law(quantity("-2 V"), quantity("2 Wb/s")) and no_magnetic_charge(
         quantity("3 Wb") - quantity("3 Wb")
     )
@@ -135,7 +155,13 @@ def a_growing_flux_drives_a_current_against_it():
 def a_filling_capacitor_acts_like_a_current():
     """No charge crosses the gap, but its growing field makes the same magnetic field."""
     current, none = quantity("1 A"), quantity("0 A")
+
+    # The magnetic field round a wire, summed along a loop round it, is mu
+    # times the current.
     around = _mu * current
+
+    # Through a loop round the wire flows a current; through one round the gap,
+    # a growing flux.
     return ampere_maxwell_law(around, current, quantity("0 V m/s")) and ampere_maxwell_law(
         around, none, current / _eps
     )

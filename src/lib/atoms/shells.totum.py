@@ -4,8 +4,6 @@ A configuration is a dictionary from each subshell, written (n, l), to its elect
 letters s, p, d, and f stand for l = 0, 1, 2, and 3.
 """
 
-from totum import *
-
 _hydrogen = use("hydrogen")
 _identical = use("identical_particles")
 _isotopes = use("isotopes")
@@ -50,6 +48,9 @@ def capacity(angular):
 def filling_order(electrons):
     """The configuration that the filling rule predicts."""
     filled = {}
+
+    # Fill each subshell in turn, as full as it can be, until no electrons are
+    # left.
     for n, angular in _ORDER:
         if here := min(electrons, capacity(angular)):
             filled[n, angular] = here
@@ -60,6 +61,9 @@ def filling_order(electrons):
 def configuration(atom):
     """The configuration of an element, with the known exceptions."""
     filled = filling_order(_isotopes.atomic_number(atom))
+
+    # Move the electrons that nature puts in a different subshell than the rule
+    # does.
     if str(atom) in _MOVED:
         source, target, moved = _MOVED[str(atom)]
         filled[source] -= moved
@@ -72,17 +76,22 @@ def unpaired(number, angular):
 
     Hund's rule: electrons spread over the orbitals of a subshell before they pair up.
     """
+    # Each orbital takes one electron first; once all have one, each new one
+    # pairs up.
     orbitals = 2 * angular + 1
     return number if number <= orbitals else 2 * orbitals - number
 
 
 def unpaired_electrons(atom):
     """How many unpaired electrons an atom has. Any at all make it magnetic."""
+    # Full subshells have no unpaired electrons, so only partly filled ones
+    # count.
     return sum(unpaired(number, angular) for (_, angular), number in configuration(atom).items())
 
 
 def period(atom):
     """The row of the periodic table: the highest n in use."""
+    # Palladium, 4d10, uses no 5s at all, yet it sits in the fifth row.
     if str(atom) == "Pd":
         return 5
     return max(n for n, _ in configuration(atom))
@@ -90,6 +99,8 @@ def period(atom):
 
 def valence_electrons(atom):
     """The outer s and p electrons of a main-group element, which form its bonds."""
+    # The subshell filled last tells whether this is a main-group element: s or
+    # p, not d or f.
     filled = configuration(atom)
     last = max(filled, key=_ORDER.index)
     if last[1] > 1:
@@ -100,6 +111,8 @@ def valence_electrons(atom):
 
 def is_noble(atom):
     """Whether the outer shell is full, which leaves an element almost inert."""
+    # Helium's shell, 1s2, is full with two electrons; every other noble gas
+    # ends in s2 p6.
     return str(atom) == "He" or (
         (period(atom), 1) in configuration(atom) and valence_electrons(atom) == 8
     )
@@ -123,6 +136,8 @@ def filling_rule(atom):
 @theorem
 def capacities_come_from_exclusion():
     """One electron for each state that `hydrogen` lists, as `identical_particles` demands."""
+    # Count the states of level 4 for each l, and check that each holds at most
+    # one electron.
     in_level_4 = _hydrogen.states(4)
     counted = [sum(1 for state in in_level_4 if state[1] == angular) for angular in range(4)]
     return counted == [capacity(angular) for angular in range(4)] and all(
@@ -132,6 +147,12 @@ def capacities_come_from_exclusion():
 
 @theorem
 def iron_has_four_unpaired_electrons():
+    """Iron, 3d6 4s2, has four lone electrons in its d subshell, which is why it
+    is magnetic.
+
+    Hund's rule spreads its six d electrons over five orbitals: only one pair
+    forms.
+    """
     return (
         configuration(Fe)
         == {(1, 0): 2, (2, 0): 2, (2, 1): 6, (3, 0): 2, (3, 1): 6} | {(4, 0): 2, (3, 2): 6}
@@ -141,16 +162,27 @@ def iron_has_four_unpaired_electrons():
 
 @theorem
 def chromium_and_copper_break_the_rule():
+    """The filling rule predicts iron, but not chromium or copper, which take
+    one electron from 4s to make a d subshell half full or full.
+    """
     return filling_rule(Fe) and not filling_rule(Cr) and not filling_rule(Cu)
 
 
 @theorem
 def exceptions_still_respect_exclusion():
+    """Even where nature departs from the filling rule, no subshell is
+    overfull."""
     return all(respects_exclusion(configuration(atom)) for atom in (Cr, Cu, Pd, Gd, Au, Th, Cm))
 
 
 @theorem
 def noble_gases_have_full_shells():
+    """The six noble gases have full outer shells, which is why they barely
+    react.
+
+    Atoms that react readily, such as hydrogen, oxygen, chlorine, sodium, and
+    calcium, do not.
+    """
     return all(is_noble(a) for a in (He, Ne, Ar, Kr, Xe, Rn)) and not any(
         is_noble(a) for a in (H, O, Cl, Na, Ca)
     )
@@ -158,12 +190,18 @@ def noble_gases_have_full_shells():
 
 @theorem
 def carbon_has_four_outer_electrons_and_oxygen_six():
+    """Carbon has four outer electrons and oxygen six, which is why carbon makes
+    four bonds and oxygen two.
+    """
     return valence_electrons(C) == 4 and valence_electrons(O) == 6 and period(O) == 2
 
 
 def _written(atom):
     """The subshells outside the last noble gas, such as "3d5 4s1"."""
     filled = configuration(atom)
+
+    # The noble gas just before the atom: its subshells are left out of the
+    # written form.
     inner = [
         c for c in (Ar, Kr, Xe, Rn) if _isotopes.atomic_number(c) < _isotopes.atomic_number(atom)
     ][-1]

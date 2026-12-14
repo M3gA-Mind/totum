@@ -6,11 +6,12 @@ programs you trust.
 
 import ast
 from dataclasses import dataclass, field
-from functools import cached_property
+from functools import cache, cached_property
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import totum
 from totum.balls import PRECISION, Keeping
 from totum.branches import every_path
 from totum.errors import ChemError, TheoremError
@@ -27,6 +28,15 @@ SUFFIX = ".totum.py"
 
 OLD_SUFFIX = ".chem.py"
 """What programs ended with before Totum was named, which are refused with the new name to use."""
+
+
+@cache
+def _given() -> dict[str, Any]:
+    """Every name of Totum, which each program is given as if it began with `from totum import *`.
+
+    `totum` is read here, when a program is checked, as it is still loading when this module is.
+    """
+    return {name: getattr(totum, name) for name in totum.__all__}
 
 
 @dataclass(frozen=True)
@@ -123,7 +133,13 @@ def check(source: str, filename: str = "<totum>") -> Result:
         result.problems.append(Problem(error.lineno or 1, error.msg))
         return result
 
-    namespace = result.names = {"__name__": "__main__", "__file__": filename, **FUNCTIONS}
+    # Exactly what `from totum import *` would bring in, so a program may start with it or not.
+    namespace = result.names = {
+        "__name__": "__main__",
+        "__file__": filename,
+        **_given(),
+        **FUNCTIONS,
+    }
     # Others share what is found, so it must not depend on how many digits the first one wanted.
     with (
         Keeping(PRECISION),

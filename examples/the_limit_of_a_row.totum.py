@@ -12,11 +12,13 @@ within `2 p` of `other` for each n, and `p` is `first / 2^n`, then `one` is at m
 other than that it is above 0.
 """
 
-from totum import *
-
 _gap = unknown("G")  # A number that is at most c / 2^n, for each n.
+
+# The bound `c` that `G 2^n` stays under, the same for each n.
 _cap = unknown("c")
 _count = unknown("2^n", above=0)  # `2^n`, for n = 0, 1, 2, ...
+
+# Two numbers that may be the same, and the first margin, at n = 0.
 _one, _other = unknown("one"), unknown("other")
 _first = unknown("first", above=0)
 _room = unknown("p")  # `first / 2^n`, for each n.
@@ -68,8 +70,15 @@ def a_number_within_each_step_of_another_is_not_above_it():
 #     n = 2: 625/256, and the next is 2086721/16777216 above it, within 1/4
 @main
 def follow_the_polygons():
+    """Follow `x' = x` to time 1 in finer and finer steps. Each polygon is near
+    the next."""
     print("The polygons of x' = x from x = 1, in steps of 1 / 2^n, at time 1:")
+
+    # With 2^n steps of 1 / 2^n each, every step multiplies x by `1 + 1 / 2^n`.
     polygon = [(1 + exact("1") / 2**n) ** (2**n) for n in range(4)]
+
+    # How far each is from the next, beside the margin `1 / 2^n`. They close in
+    # on one number, e.
     for n in range(3):
         gap, room = polygon[n + 1] - polygon[n], exact("1") / 2**n
         print(f"n = {n}: {polygon[n]}, and the next is {gap} above it, within {room}")

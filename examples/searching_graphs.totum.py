@@ -9,11 +9,12 @@ Nothing that it finds is new, and it says so. It shows how to search without foo
 search that went on from here is `counting_levels`.
 """
 
-from totum import *
-
+# `conjugation` gives the levels of the shared electrons for a drawing of links,
+# and `flat_molecules` lists every such drawing up to a number of atoms.
 _electrons = use("conjugation")
 _flat = use("flat_molecules")
 
+# Every drawing with up to this many atoms is a case.
 _LARGEST = 6
 
 
@@ -23,6 +24,7 @@ def _numbers(count, links):
     return {
         "atoms": count,
         "links": len(links),
+        # An end is an atom with just one link.
         "ends": sum(sum(a in link for link in links) == 1 for a in range(count)),
         # How far all electrons lie below atoms on their own, with one electron for each atom.
         "energy": -_electrons.total_energy(levels, count),
@@ -48,6 +50,8 @@ def shared_electrons():
         for count, links in _flat.skeletons(_LARGEST)
         if links
     }
+
+    # One more case, with 14 atoms, chosen because it is difficult.
     cases["Heawood's graph"] = _numbers(*_flat.heawood)
     return cases
 
@@ -55,6 +59,9 @@ def shared_electrons():
 def guesses():
     """Every guess of a few simple shapes. They are written down before any is tried."""
     sizes = ("atoms", "links", "ends")
+
+    # The first is McClelland's bound. The rest are straight lines in one size,
+    # in halves.
     yield "energy**2 <= 2 * atoms * links"
     for a in range(1, 5):
         yield f"middle <= {a} / 2"
@@ -64,6 +71,7 @@ def guesses():
                 yield f"energy >= {a} / 2 * {size} + {b}"
 
 
+# Each guess, and what became of it, is kept in this file beside the program.
 tried = record(shared_electrons, "searching_graphs.jsonl")
 
 
@@ -74,6 +82,8 @@ def small_graphs_can_mislead():
     That one is the only exception among all graphs, which took until 2025 to prove:
     https://arxiv.org/abs/2502.13139
     """
+    # Every case but Heawood's graph has its middle at 1 or below, and the
+    # search says so too.
     small = [case for case in shared_electrons.cases if case != "Heawood's graph"]
     verdict = shared_electrons.judge("middle <= 1")
     largest = shared_electrons.cases["Heawood's graph"]["middle"]
@@ -108,6 +118,7 @@ def _is_tight(claim):
 #
 @main
 def search_and_say_what_is_left():
+    """Try every guess, and print what holds and what luck explains."""
     for guess in guesses():
         tried.try_claim(guess)
     tried.note(
@@ -116,7 +127,10 @@ def search_and_say_what_is_left():
         where="Caporossi and others 1999, https://doi.org/10.1021/ci9801419",
     )
     print(tried)
+
+    # The guesses that held in every case.
     left = [entry for entry in tried if entry.verdict.fate == "holds"]
+
     # One shuffle is one draw of luck, so look at several.
     lucky = []
     for seed in range(10):
@@ -126,6 +140,8 @@ def search_and_say_what_is_left():
     print()
     print("middle <= 1:", tried["middle <= 1"].verdict.why)
     print()
+
+    # A bound that some molecule meets exactly could not be made any tighter.
     print("These hold, and are exact for some molecule:")
     for entry in left:
         if _is_tight(entry.verdict.claim):

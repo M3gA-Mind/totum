@@ -18,22 +18,30 @@ Lengths are in Bohr radii, energies in hartrees, and masses in electron masses, 
 a unit.
 """
 
+# A store for answers that take long to work out, so each is found once.
 from functools import cache as _cache
 
-from totum import *
+# The middle of a bounded number, for estimates that say they are estimates.
 from totum.units import middle
 
+# Other programs of the library that this one builds on.
 _angles = use("bond_angles")
 _clusters = use("coupled_clusters")
 _constants = use("constants")
 _isotopes = use("isotopes")
 _orbitals = use("molecular_orbitals")
 _variation = use("variation")
+
+# The mass of an electron, the unit of mass here, and hbar over a hartree, the
+# unit of time.
 _electron = use("particles").electron.mass
 _moment = _constants.reduced_planck / _orbitals.hartree  # One unit of time.
 
+# The ways to treat the electrons that `orbitals` may name, and the centre
+# atom's place, which is always the origin.
 _ORBITALS = ("few", "rich", "dodging")
 _CENTRE = (exact(0),) * 3
+
 # How far nuclei are moved to feel how the energy rises, and how close to rest they have to be.
 _NUDGE, _AT_REST = exact("0.02"), exact("0.001")
 _SMALL = 1000  # Stiffness over mass is tiny, so tables hold this many times as much.
@@ -46,12 +54,21 @@ def _near(x):
 
 
 def _molecule(atoms, places, charge, orbitals="few"):
+    """The molecule of `molecular_orbitals` with these atoms at these places.
+
+    "few" gives each atom its small set of orbitals; "rich" and "dodging" give
+    it the larger set."""
     pairs = list(zip(atoms, places, strict=True))
     return _orbitals.Molecule(pairs, charge=charge, rich=orbitals != "few")
 
 
 def _energy(atoms, places, charge, orbitals="few"):
+    """The energy of the molecule with its nuclei held at these places, in
+    hartrees."""
     found = _molecule(atoms, places, charge, orbitals)
+
+    # With "dodging", `coupled_clusters` adds how the electrons keep out of each
+    # other's way.
     if orbitals == "dodging":
         return _clusters.estimate(_clusters.Clusters(found)).value
     return found.energy.value
@@ -63,14 +80,21 @@ def _felt(atoms, places, charge, orbitals):
     Only the neighbours are moved. Moving all nuclei together changes nothing, so the centre feels
     the opposite of what all the others feel.
     """
+    # Each number that places a neighbour: which neighbour, and which direction
+    # (x, y or z).
     free = [(a, k) for a in range(1, len(atoms)) for k in range(3)]
 
     def at(*moves):
+        """The energy with each named number nudged one way (1) or the other
+        (-1)."""
         moved = [list(place) for place in places]
         for (a, k), way in moves:
             moved[a][k] += way * _NUDGE
         return _energy(atoms, moved, charge, orbitals)
 
+    # How slopes change, from nudges to both sides: (up + down - 2 level) /
+    # nudge^2 for one number, and for two, what moving both at once adds to
+    # moving each alone.
     level, size = at(), range(len(free))
     up, down = ([at((one, way)) for one in free] for way in (1, -1))
     table = [[exact(0)] * len(free) for _ in size]
@@ -80,7 +104,14 @@ def _felt(atoms, places, charge, orbitals):
             both = at((free[i], 1), (free[j], 1)) + at((free[i], -1), (free[j], -1))
             alone = up[i] + down[i] + up[j] + down[j] - 2 * level
             table[i][j] = table[j][i] = (both - alone) / (2 * _NUDGE**2)
+
+    # The slope for each number: the energy a nudge up less a nudge down, over
+    # the distance.
     slopes = [(x - y) / (2 * _NUDGE) for x, y in zip(up, down, strict=True)]
+
+    # The centre's slopes, and its rows and columns of the table, are minus the
+    # sums of the neighbours', direction by direction, so that moving every
+    # nucleus at once costs nothing.
     rows = [[-sum(row[k::3]) for k in range(3)] + row for row in table]
     top = [[-sum(column) for column in zip(*rows[k::3], strict=True)] for k in range(3)]
     return [-sum(slopes[k::3]) for k in range(3)] + slopes, top + rows
@@ -92,12 +123,19 @@ def _steady(table, masses):
     Places are counted in lengths times the root of the mass. Then the motions are at right angles
     to each other, and each is one body on one spring. The stiffness is the square of its speed.
     """
+    # The root of the mass of each nucleus, once for each of its three
+    # directions.
     roots = [sqrt(m).value for m in masses for _ in range(3)]
     size = range(len(roots))
+
+    # The table in those places, as whole numbers for `variation`. Its states
+    # are the swings; s is the identity, as no two directions overlap.
     h = [
         [_variation.whole(_SMALL * table[i][j] / (roots[i] * roots[j])) for j in size] for i in size
     ]
     s = [[_variation.ONE if i == j else 0 for j in size] for i in size]
+
+    # Back to short fractions, and undo the factor _SMALL on the stiffness.
     return [
         (_variation.as_fraction(level, 80) / _SMALL, [_variation.as_fraction(x, 60) for x in way])
         for level, way in _variation.states(h, s)
@@ -110,10 +148,18 @@ def _inner(motions, places):
     It can fly in three directions and turn in three. A straight one turns in only two, as turning
     around its own line moves no nucleus.
     """
+    # Straight: every other neighbour lies more than 178 degrees round from the
+    # first.
     ends = places[1:]
     straight = all(_angles.between(ends[0], end) > 178 for end in ends[1:])
+
+    # The five or six cheapest motions are flying and turning; the rest are
+    # swings.
     by_cost = sorted(motions, key=lambda motion: abs(motion[0]))
     kept = sorted(by_cost[5 if straight else 6 :])
+
+    # A swing whose stiffness is zero or less means the energy falls that way:
+    # no place of rest.
     if kept[0][0] <= 0:
         raise ChemError("these nuclei rest on a ridge, and would roll off it instead of swinging")
     return kept
@@ -127,6 +173,9 @@ def _swings_only(motions, places):
     that is refused.
     """
     kept = _inner(motions, places)
+
+    # The dearest of the left-out motions must cost under a twentieth of the
+    # slowest swing.
     costs = sorted(abs(cost) for cost, _ in motions)
     if costs[-len(kept) - 1] * 20 > costs[-len(kept)]:
         raise ChemError("the slowest swing is so soft that it cannot be told from turning")
@@ -135,23 +184,41 @@ def _swings_only(motions, places):
 
 def _at_rest(centre, neighbours, charge=0, orbitals="few", start=None):
     """Where the nuclei rest, and how the energy rises around there."""
+    # The cache can only remember tuples, so a `start` given as lists is turned
+    # into tuples.
     start = None if start is None else tuple(tuple(row) for row in start)
     return _settled(centre, neighbours, charge, orbitals, start)
 
 
 @_cache
 def _settled(centre, neighbours, charge, orbitals, start, /):
+    """The places of rest and the table of `_felt` there, remembered for each
+    molecule.
+
+    It starts from the shape that `bond_angles` finds, and steps toward rest up
+    to eight times."""
+    # The centre sits at the origin, and the neighbours where `bond_angles` let
+    # them rest.
     atoms = (centre, *neighbours)
     places = [_CENTRE, *_angles.settled(centre, neighbours, charge, start)]
+
+    # Each pass feels the slopes again with these electrons, and steps to where
+    # they vanish.
     for _ in range(8):
         slopes, table = _felt(atoms, places, charge, orbitals)
+
         # On a spring of this stiffness, how far is it from here to where nothing pushes?
         step = [exact(0)] * len(slopes)
         for stiffness, way in _inner(_steady(table, [exact(1)] * len(atoms)), places):
             far = -sum(x * y for x, y in zip(way, slopes, strict=True)) / stiffness
             step = [x + far * y for x, y in zip(step, way, strict=True)]
+
+        # Close enough to rest: no number would move by as much as _AT_REST.
         if max(map(abs, step)) < _AT_REST:
             return places, table
+
+        # Take the step, then shift every nucleus so that the centre is at the
+        # origin again.
         moved = [
             [x + y for x, y in zip(place, step[3 * a :], strict=False)]
             for a, place in enumerate(places)
@@ -181,6 +248,9 @@ def _split(centre, neighbours, orbitals="few"):
             "this needs a centre with two to four neighbours; for two atoms, see `waves` in "
             "`moving_nuclei`"
         )
+
+    # The mass of a nucleus is that of its atom less its electrons, counted in
+    # electron masses.
     atoms = [_isotopes.isotope(*atom) for atom in (centre, *neighbours)]
     masses = [atom.mass / _electron - atom.protons for atom in atoms]
     return (centre[0], tuple(atom for atom, _ in neighbours)), masses
@@ -192,11 +262,18 @@ def motions(centre, neighbours, charge=0, orbitals="few", start=None):
     The second part lists a direction (x, y, z) for each nucleus, with the centre first.
     """
     kinds, masses = _split(centre, neighbours, orbitals)
+
+    # The orbitals hold electrons two by two, so an odd number of electrons is
+    # refused.
     electrons = sum(_isotopes.atomic_number(atom) for atom in (kinds[0], *kinds[1])) - charge
     if electrons % 2:
         raise ChemError(
             f"the {electrons} electrons here cannot all be in pairs; try another charge"
         )
+
+    # The root of a stiffness is an angular speed, per unit of time; over 2 pi c
+    # it is waves per length. Each direction is divided by the root of its
+    # nucleus's mass, back to plain lengths.
     places, table = _at_rest(*kinds, charge, orbitals, start)
     roots = [sqrt(m).value for m in masses]
     return [
@@ -260,10 +337,14 @@ def _when_it_turns(distances, step, turns):
 
     `distances` gives it at equal steps in time. A parabola through three says when it turned.
     """
+    # It turned where the change from one step to the next flips its sign.
     before, now = next(distances), next(distances)
     for passed, after in enumerate(distances, start=1):
         if (now - before) * (after - now) < 0:
             turns -= 1
+
+            # The top of the parabola through the last three, in steps, and then
+            # in time.
             if turns == 0:
                 return (passed + (before - after) / (before - 2 * now + after) / 2) * step * _moment
         before, now = now, after
@@ -276,10 +357,14 @@ def _follow_the_nuclei(centre, neighbours, turns):
     difference in energy is the push. The centre is pushed the other way.
     """
     kinds, masses = _split(centre, neighbours)
+
+    # A neighbour is nudged by half the pull to each side to feel its push.
     atoms, aside = (kinds[0], *kinds[1]), _PULL / 2
     rest, _ = _at_rest(*kinds)
 
     def rates(places):
+        """How fast each speed changes: the push on each nucleus over its
+        mass."""
         pushes = [[exact(0)] * 3 for _ in atoms]
         for a in range(1, len(atoms)):
             # Three nuclei lie in a plane, here that of x and z, and nothing pushes them out of it.
@@ -287,18 +372,27 @@ def _follow_the_nuclei(centre, neighbours, turns):
                 ahead, behind = ([list(place) for place in places] for _ in range(2))
                 ahead[a][k] += aside
                 behind[a][k] -= aside
+
+                # The push is the fall of the energy per length, and the centre
+                # feels it back.
                 push = (_energy(atoms, behind, 0) - _energy(atoms, ahead, 0)) / (2 * aside)
                 pushes[a][k] = push
                 pushes[0][k] -= push
         return [[_near(x / m) for x in push] for push, m in zip(pushes, masses, strict=True)]
 
     def after(old, changes, time):
+        """Each number moved on by its rate of change over this time."""
         return [
             [_near(x + time * y) for x, y in zip(p, q, strict=True)]
             for p, q in zip(old, changes, strict=True)
         ]
 
     def distances():
+        """How far apart the two hydrogens are at each step, from the moment
+        they are let go.
+
+        The speeds are kept half a step ahead of the places: the leapfrog way of
+        stepping."""
         places = _pulled(rest)
         yield _apart(places)
         speeds = after([[exact(0)] * 3] * len(atoms), rates(places), _STEP / 2)
@@ -339,8 +433,13 @@ def turning_time(centre, neighbours, turns):
     kinds, masses = _split(centre, neighbours)
     places, table = _at_rest(*kinds)
     roots = [sqrt(m).value for m in masses for _ in range(3)]
+
+    # The pull, as how far each number of each nucleus is moved from rest.
     flat = [x for place in places for x in place]
     start = [x - y for x, y in zip((x for p in _pulled(places) for x in p), flat, strict=True)]
+
+    # Share the pull among the steady swings: each keeps its speed and its part
+    # of the pull.
     parts = []
     for stiffness, way in _inner(_steady(table, masses), places):
         share = sum(x * y * root for x, y, root in zip(way, start, roots, strict=True))
@@ -349,9 +448,14 @@ def turning_time(centre, neighbours, turns):
         )
 
     def distances():
+        """How far apart the two hydrogens are at each step, as a sum of the
+        steady swings."""
         # What is no swing stays as it was put: nothing pushes on the molecule as a whole.
         still = [x + y for x, y in zip(flat, start, strict=True)]
         passed = 0
+
+        # Each swing starts at its full part of the pull, and after a time t is
+        # cos(speed t) of it.
         while True:
             now = still
             for speed, way in parts:
@@ -363,6 +467,7 @@ def turning_time(centre, neighbours, turns):
     return _when_it_turns(distances(), _STEP, turns)
 
 
+# Water and heavy water, each atom a pair of an element and its mass number.
 _WATER = (O, 16), ((H, 1), (H, 1))
 _HEAVY_WATER = (O, 16), ((H, 2), (H, 2))
 
@@ -373,6 +478,8 @@ _CCCBDB = "NIST CCCBDB, release 22"
 _TINY = [measured(text, _CCCBDB) for text in ("1649(1)", "3832(1)", "3943(1)")]
 _LIGHT = [measured(text, _CCCBDB) for text in ("1595(1)", "3657(1)", "3756(1)")]
 _HEAVY = [measured(text, _CCCBDB) for text in ("1178(1)", "2671(1)", "2788(1)")]
+
+# One wave per centimetre, the unit of the numbers above.
 _per_centimetre = quantity("100 m^-1")
 
 
@@ -382,6 +489,7 @@ def water_swings_in_three_ways_5_to_35_percent_too_fast():
 
     The bend is 32% too fast, and the two stretches 8 and 11%.
     """
+    # Each swing found, over the measured one for tiny swings, is 1.05 to 1.35.
     found = swings(*_WATER)
     return len(found) == 3 and all(
         exact("1.05") < speed / _per_centimetre / seen < exact("1.35")
@@ -392,6 +500,8 @@ def water_swings_in_three_ways_5_to_35_percent_too_fast():
 @theorem
 def heavy_water_swings_slower_by_the_measured_factors():
     """The same electrons, and nuclei twice as heavy. Most of the error above drops out."""
+    # Heavy water over water, found and measured; the two ratios must agree to
+    # 2%.
     ratios = [x / y for x, y in zip(swings(*_HEAVY_WATER), swings(*_WATER), strict=True)]
     seen = [x / y for x, y in zip(_HEAVY, _LIGHT, strict=True)]
     return all(abs(x / y - 1) < exact("0.02") for x, y in zip(ratios, seen, strict=True))
@@ -403,6 +513,8 @@ def water_bends_and_its_bonds_stretch_together_or_in_turn():
     places, _ = _at_rest(O, (H, H))
 
     def stretches(way):
+        """How much each bond grows in this motion: the move of its hydrogen
+        less the centre's, along the bond."""
         size = sqrt(sum(x**2 for x in places[1]))
         return [
             sum((x - y) * z for x, y, z in zip(way[a], way[0], places[a], strict=True)) / size
@@ -410,8 +522,11 @@ def water_bends_and_its_bonds_stretch_together_or_in_turn():
         ]
 
     def moved(way):
+        """How far the first hydrogen goes in this motion."""
         return sqrt(sum(x**2 for x in way[1]))
 
+    # The bend hardly stretches a bond; the even stretch grows both, and the odd
+    # one grows one bond as the other shrinks.
     bend, even, odd = (way for _, way in motions(*_WATER))
     (a, b), (c, d) = stretches(even), stretches(odd)
     along = max(abs(x) for x in stretches(bend))
@@ -427,6 +542,8 @@ def flying_and_turning_are_no_swings():
     nudges of 0.02 find the place of rest only to within a slope of about 0.0001. The limit here is
     the next round number, 0.1%.
     """
+    # All nine motions, with the masses of water: the six cheapest cost under a
+    # thousandth.
     _, table = _at_rest(O, (H, H))
     costs = sorted(abs(cost) for cost, _ in _steady(table, _split(*_WATER)[1]))
     return len(costs) == 9 and costs[5] < costs[6] / 1000
@@ -446,9 +563,13 @@ def carbon_dioxide_takes_in_light_only_when_it_is_lopsided():
     long, short = exact("2.3"), exact("2.2")
 
     def lopsided(one, other):
+        """The square of the dipole of carbon dioxide, with its oxygens at these
+        places."""
         dipole = _molecule((C, O, O), [_CENTRE, one, other], 0).dipole
         return sum(x**2 for x in dipole)
 
+    # Both bonds long; one long and one short; and both short, with the oxygens
+    # off the line.
     both = lopsided((0, 0, long), (0, 0, -long))
     turn = lopsided((0, 0, long), (0, 0, -short))
     bent = lopsided((exact("0.2"), 0, short), (exact("0.2"), 0, -short))
@@ -457,6 +578,8 @@ def carbon_dioxide_takes_in_light_only_when_it_is_lopsided():
 
 @theorem
 def only_water_is_followed_here():
+    """Ammonia, and a third turn of water, lie outside the range of
+    `turning_time`."""
     return not turning_time.applies((N, 14), ((H, 1),) * 3, 1) and not turning_time.applies(
         *_WATER, 3
     )

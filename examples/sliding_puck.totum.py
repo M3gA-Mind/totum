@@ -6,12 +6,16 @@ never goes below zero, so there is one number `w` that it comes as near to as yo
 is zero is up to the ice. If it is not, the puck gets past every mark, however far.
 """
 
-from totum import *
-
+# Where the puck is and how fast it goes. The drag `d` of the ice changes along
+# the way at `d'`, which may be anything.
 _place, _speed = unknown("x", "m"), unknown("v", "m/s")
 _drag, _roughening = unknown("d", "s^-1"), unknown("d'", "s^-2")
+
+# The place grows at the speed, and the speed falls at `d v`.
 _slide = [(_place, _speed), (_speed, -_drag * _speed), (_drag, _roughening)]
 
+# The speed `w` where it settles, a margin `e` around it, a mark on the ice, and
+# a speed of zero.
 _last, _margin = unknown("w", "m/s"), unknown("e", "m/s", above=0)
 _mark = unknown("mark", "m")
 _still = quantity("0 m/s")
@@ -77,6 +81,7 @@ def if_its_speed_does_not_settle_at_zero_it_passes_every_mark():
         )
 
 
+# Time in seconds, for the example of such ice below.
 _time = unknown("t", above=0)
 
 
@@ -92,6 +97,7 @@ def _speed_there(t):
 
 @theorem
 def that_is_how_a_puck_moves_there():
+    """In the example below, the speed falls at the drag times the speed."""
     return change(_speed_there(_time), [(_time, 1)]) == -_smoother_ice(_time) * _speed_there(_time)
 
 
@@ -106,6 +112,7 @@ def come_near_the_last_speed():
     """The smaller the margin, the later the moment. The speed is never 1 m/s itself."""
     print("on ice that gets smoother, from 2 m/s, the speed settles at 1 m/s:")
     for margin in [1 / 10, 1 / 100, 1 / 1000]:
+        # Count whole seconds until the speed is within the margin of 1 m/s.
         seconds = 0
         while _speed_there(seconds) > 1 + margin:
             seconds += 1

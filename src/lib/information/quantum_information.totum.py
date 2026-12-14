@@ -6,8 +6,6 @@ whoever listens to a key leaves traces. All of it follows from sums of amplitude
 
 from itertools import product as _product
 
-from totum import *
-
 _entanglement = use("entanglement")
 _m = use("matrices")
 _q = use("qubits")
@@ -19,6 +17,10 @@ def copied(circuit, state):
     """Whether a circuit on two qubits turns a state and a fresh 0 into two copies of the state."""
     if _q.count(state) != 1:
         raise ChemError("this copies the state of one qubit")
+
+    # Run the circuit on the state beside a fresh 0, and compare
+    # with two copies. An overlap whose square is 1 means the
+    # same state, up to a phase of the whole that nobody can see.
     made = _q.run(_q.beside(state, _q.start(1)), *circuit)
     alike = _superposition.overlap(_q.beside(state, state), made)
     return alike.probability == 1
@@ -50,12 +52,21 @@ def teleported(state):
     """
     size = _q.count(state)
     near, far = size, size + 1
+
+    # The state beside a pair. Its first qubit and the near half of
+    # the pair are then read in the Bell way: a controlled flip and
+    # a Hadamard, so that a plain measurement tells the four apart.
     whole = _q.beside(state, _entanglement.bell_states[0, 0])
     whole = _q.run(whole, _q.controlled_not(0, near), _q.hadamard(0))
     found = {}
     for (sign, other), (chance, after) in _q.measure(whole, 0, near).items():
+        # Each result has its repair: a flip if the
+        # second bit is 1, a sign flip if the first is.
         fixes = [_q.flip(far)] * other + [_q.sign_flip(far)] * sign
         after = _q.run(after, *fixes)
+
+        # Keep the far qubit, put first, and the rest of
+        # the state; drop the two that were measured.
         rest = {(bits[far], *bits[1:size]): x for bits, x in after.items()}
         found[sign, other] = chance, rest
     return found
@@ -65,6 +76,10 @@ def packed(first, second):
     """Two bits sent with one qubit, whose partner is there already (dense coding)."""
     if not {first, second} <= {0, 1}:
         raise ChemError(f"a bit is 0 or 1, unlike {first} and {second}")
+
+    # The sender changes only their own half of the pair: a flip for
+    # the second bit and a sign flip for the first. That turns it
+    # into one of the four Bell states, and reading both names it.
     pair = _entanglement.bell_states[0, 0]
     sent = _q.run(pair, *[_q.flip(0)] * second, *[_q.sign_flip(0)] * first)
     return _q.chances(_q.run(sent, _q.controlled_not(0, 1), _q.hadamard(0)))
@@ -84,8 +99,14 @@ def guess_at(share, turned_by):
     """Guess between 0 and a state turned by a share, by measuring along a tilted direction."""
 
     def result(state):
+        """The chances after turning back by `turned_by`,
+        so that 0 lies along the tilted axis.
+        """
         return _q.chances(_q.run(state, _q.turned(0, -turned_by)))
 
+    # The two states to tell apart: 0, and 0 turned by the
+    # share. Each is sent half of the time, and the guess
+    # is right when 0 reads 0 and the other reads 1.
     one, other = _q.start(1), _q.run(_q.start(1), _q.turned(0, share))
     return (result(one).get((0,), 0) + result(other).get((1,), 0)) / 2
 
@@ -107,6 +128,9 @@ def _prepared(bit, kind):
 
 
 def _read(state, kind):
+    """The chances of reading a qubit in one kind:
+    a Hadamard first, for the kind of mixtures.
+    """
     return _q.chances(_q.run(state, *[_q.hadamard(0)] * kind))
 
 
@@ -118,9 +142,18 @@ def _some_are_read(share):
 def _listen_on_the_way(share):
     """Send each bit in each kind, let somebody read it in either kind and send on what they saw."""
     wrong = exact(0)
+
+    # A quarter of the cases each: the bit, and the kind it is sent in.
+    # The receiver reads in the same kind, as only those bits are kept.
     for bit, kind in _product((0, 1), repeat=2):
         sent = _prepared(bit, kind)
+
+        # Not listened to, the bit only comes out wrong
+        # if the kind does not fit, which never happens.
         wrong += (1 - share) * _read(sent, kind).get((1 - bit,), 0)
+
+        # Listened to, in either kind with even chance:
+        # what the listener sees is sent on in their kind.
         for other in (0, 1):
             for (seen,), chance in _read(sent, other).items():
                 passed_on = _prepared(seen, other)
@@ -149,10 +182,16 @@ def secret_share(errors):
         raise ChemError(f"the share of errors is from 0 to 1/2, not {errors}")
     if errors == 0:
         return 1
+
+    # The doubt per bit, in bits: the entropy of a coin that
+    # comes up wrong with this chance. Making the key agree
+    # costs that much, and making it secret costs as much again.
     doubt = -(errors * log(errors) + (1 - errors) * log(1 - errors)) / log(2)
     return 1 - 2 * doubt
 
 
+# A controlled flip, which copies 0 and 1; and
+# a qubit that is neither, with exact chances.
 _copier = (_q.controlled_not(0, 1),)
 _tilted = _q.run(_q.start(1), _q.turned(0, 1 / 6), _q.eighth(0))
 
@@ -194,6 +233,9 @@ def without_the_two_bits_nothing_has_arrived():
     """Before the result is known, the far qubit looks the same whatever was sent."""
 
     def far(state):
+        """What the far qubit looks like after the
+        near side's gates, before any result is told.
+        """
         whole = _q.beside(state, _entanglement.bell_states[0, 0])
         whole = _q.run(whole, _q.controlled_not(0, 1), _q.hadamard(0))
         return _entanglement.seen_from(whole, 2)
@@ -203,6 +245,9 @@ def without_the_two_bits_nothing_has_arrived():
 
 @theorem
 def one_qubit_can_bring_two_bits():
+    """Each of the four pairs of bits arrives for
+    sure, in one qubit that is sent (dense coding).
+    """
     return all(
         packed(first, second) == {(first, second): 1}
         for first, second in _product((0, 1), repeat=2)
@@ -218,12 +263,16 @@ def states_that_overlap_cannot_be_told_apart_for_sure():
     """
 
     def apart(share):
+        """The square of the difference between
+        the matrices of 0 and 0 turned by a share.
+        """
         sent = [_entanglement.density(_q.run(_q.start(1), _q.turned(0, x))) for x in (0, share)]
         difference = sent[0] + sent[1] * -1
         return difference @ difference
 
     alike = _superposition.overlap(_q.start(1), _q.run(_q.start(1), _q.hadamard(0))).probability
     best = best_guess(alike)
+
     # The best direction lies as far to one side of both states as they leave room for.
     return (
         best == (1 + _m.root(1 / 2)) / 2
@@ -245,6 +294,8 @@ def listening_leaves_traces():
 def a_key_is_safe_below_eleven_percent_of_errors():
     """So somebody may have read up to 44% of the qubits, and a secret key can still be made."""
     return (
+        # At 11% the share of secret is still
+        # above 0, and at 11.01% it is below.
         secret_share(exact("0.110")) > 0 > secret_share(exact("0.1101"))
         and secret_share(errors_in_the_key(exact("0.43"))) > 0
         and secret_share(errors_in_the_key(exact("0.45"))) < 0

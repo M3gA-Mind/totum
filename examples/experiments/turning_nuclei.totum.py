@@ -12,8 +12,8 @@ same value within 0.1%, and its true size was known to 0.5%.
 
 from itertools import combinations
 
-from totum import *
-
+# The laws it builds on: magnets of nuclei, and spins turned by waves, as in
+# qubits.
 magnetic_moments = use("magnetic_moments")
 physical_qubits = use("physical_qubits")
 
@@ -30,6 +30,8 @@ table = {
     "F-19": "5.634 1407 4001, 5.634 1409 3998, 7.799 1949 4001, 7.799 1953 3992, 7.799 1952 3995, "
     "4.204 1053 3994, 4.204 1055 3986",
 }
+
+# Each row split into its three numbers, and the spin of each nucleus.
 readings = {name: [row.split() for row in rows.split(", ")] for name, rows in table.items()}
 spins = {"Li-6": exact(1), "Li-7": exact("3/2"), "F-19": exact("1/2")}
 
@@ -41,9 +43,12 @@ today = {
     "F-19": measured("2.628321(4)", "Stone, INDC(NDS)-0794"),
 }
 
+# A gauss is a ten-thousandth of a tesla.
 gauss, megahertz = quantity("1e-4 T"), quantity("1 MHz")
+
 # All fields may be off together by this factor, as they were found with the same coil.
 true_size = measured("1.000(5)", source)
+
 # And each may be off by this factor next to the others.
 set_again = measured("1.000(1)", source)
 
@@ -63,16 +68,20 @@ def fits_its_row(f, field, printed):
 
 
 def mean(numbers):
+    """The average of a list of numbers."""
     return sum(numbers) / len(numbers)
 
 
 def moment(name):
     """The size of the magnet, from a flip that takes the energy g * magneton * field."""
+    # The frequency that a g of 1 gives in 1 tesla. Frequency over field, in
+    # that unit, is g, and g times the spin is the moment in nuclear magnetons.
     unit = magnetic_moments.resonance(1, magnetic_moments.nuclear_magneton, quantity("1 T"))
     ratios = [ratio(f, field) for f, field, _ in readings[name]]
     return mean(ratios) * quantity("1 T") / unit * spins[name]
 
 
+# The magnet of each nucleus, from the beam of 1939.
 moments = {name: moment(name) for name in readings}
 
 
@@ -111,6 +120,7 @@ def three_magnets_were_weighed_within_half_a_percent():
 
     That all three are off alike points to the field, which they share.
     """
+    # How much smaller each is than the value of today, as a share.
     short = [1 - moments[name].value / today[name].value for name in readings]
     return all(0 < x < exact("0.005") for x in short) and all(
         agrees(moments[name] * true_size, today[name]) for name in readings
@@ -129,6 +139,8 @@ def isotopes_are_told_apart_by_their_magnets():
 
 field, wave, speed = 1000 * gauss, 10 * gauss, quantity("1000 m/s")
 unit = magnetic_moments.nuclear_magneton
+
+# How fast the wave turns a nucleus with g = 2, and the time for half a turn.
 rate = physical_qubits.turning_rate(2, unit, wave)
 needed = physical_qubits.pulse_time(1 / 2, rate)
 
@@ -136,6 +148,7 @@ needed = physical_qubits.pulse_time(1 / 2, rate)
 @theorem
 def a_few_centimetres_of_wave_flip_a_nucleus():
     """A pulse of half a turn takes 66 microseconds, or 6.6 cm of flight. It is a NOT gate."""
+    # How fast the wave turns it, next to how fast it circles the field.
     strength = rate / (2 * pi * magnetic_moments.resonance(2, unit, field))
     return (
         quantity("65 mm") < needed * speed < quantity("66 mm")
@@ -169,8 +182,13 @@ def the_real_dips_were_wider():
     the dip wider. The paper says that its simple model cannot give the widths, as the nuclei in a
     molecule disturb each other.
     """
+    # The field at half depth on each side, read from figure 4, and the width as
+    # a share of the field.
     low, high = measured("3370(1)", source), measured("3402(1)", source)
     seen = 2 * (high - low) / (high + low)
+
+    # The width that theory gives: 0.8 over the time in the 4 cm wave, as a
+    # share of the frequency.
     expected = exact("0.8") * speed / quantity("4 cm") / quantity("5.585 MHz")
     return exact("2.1") < seen / expected < exact("3.2") and abs(seen.value - 1 / 100) < exact(
         "0.001"
@@ -199,8 +217,12 @@ def the_real_dips_were_wider():
 #
 @main
 def turn_nuclei_over():
+    """Print each magnet beside today's, and draw the dip of the beam."""
     for name, found in moments.items():
         print(f"{name}: {float(found.value):.3f} magnetons, today {float(today[name].value):.3f}")
+
+    # How long the wave is, in centimetres, and the dip in steps of a quarter of
+    # a percent.
     length = float((needed * speed).value) * 100
     print(f"after {length:.1f} cm of wave, the share that did not flip, if the field is off by")
     for step in range(-6, 7):

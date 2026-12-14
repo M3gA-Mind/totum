@@ -7,17 +7,24 @@ each other (Smoluchowski). `kinetics` has the Arrhenius equation that these refi
 `statistical_mechanics` the counting that they use.
 """
 
-from totum import *
-
+# The gas constant R, Boltzmann's k, Planck's h, the speed
+# of light, and Avogadro's number (the 6.022e23 things in
+# a mole), as the `constants` program gives them.
 _constants = use("constants")
 _R, _k, _h = _constants.gas_constant, _constants.boltzmann, _constants.planck
 _c, _avogadro = _constants.speed_of_light, _constants.avogadro
+
+# Arrhenius and first-order decay, Boltzmann's ratio,
+# Stokes drag and spreading, the masses of isotopes, and
+# `middle`, which takes the middle of a bounded number.
 _kinetics = use("kinetics")
 _statistical = use("statistical_mechanics")
 _diffusion = use("diffusion")
 _isotopes = use("isotopes")
 _simulation = use("simulation")
 
+# The standard concentration, one mole per
+# litre, that Eyring's rate constants refer to.
 _STANDARD = quantity("1 mol/L")
 
 
@@ -48,7 +55,13 @@ def eyring_constant(barrier, temperature, molecularity=1):
     The temperature must be above zero.
     """
     _above_zero(temperature=temperature)
+
+    # kT/h is how often the top is crossed; the power
+    # of the standard concentration fixes the unit.
     scale = _k * temperature / _h * _STANDARD ** (1 - molecularity)
+
+    # The share of molecules at the top falls as
+    # exp(-G/RT) with the free energy G of the barrier.
     return scale * exp(-barrier / (_R * temperature))
 
 
@@ -62,9 +75,17 @@ def eyring_fit(cold, cold_constant, hot, hot_constant, molecularity=1):
         raise ChemError(
             f"the hot temperature must be above the cold one: they are {hot} and {cold}"
         )
+
+    # ln(k/T) falls along 1/T with a slope of enthalpy
+    # over R, so two points give the enthalpy.
     slope = log(hot_constant * cold / (cold_constant * hot)) / (1 / cold - 1 / hot)
+
+    # Eyring's formula, turned around, gives the
+    # free energy of the barrier at the cold end.
     scaled = cold_constant * _STANDARD ** (molecularity - 1)
     barrier = -_R * cold * log(scaled * _h / (_k * cold))
+
+    # The entropy is what the enthalpy and the free energy leave: G = H - T S.
     return _R * slope, (_R * slope - barrier) / cold
 
 
@@ -116,6 +137,9 @@ _iodide = {
     quantity("700 K"): measured("1.16(1)e-3 L/mol/s", _HI),
     quantity("781 K"): measured("3.95(1)e-2 L/mol/s", _HI),
 }
+
+# The coldest and hottest runs fix the enthalpy
+# and entropy of the barrier; two molecules meet.
 _cold, _hot = min(_iodide), max(_iodide)
 _enthalpy, _entropy = eyring_fit(_cold, _iodide[_cold], _hot, _iodide[_hot], 2)
 
@@ -140,9 +164,14 @@ def the_middle_rates_of_hydrogen_iodide_are_10_to_24_percent_under_the_eyring_fo
     enthalpy, entropy = _simulation.middle(_enthalpy), _simulation.middle(_entropy)
 
     def gap(t):
+        """How far above the measured rate at `t`
+        Eyring's formula is, as a share of it.
+        """
         barrier = barrier_energy(enthalpy, entropy, t)
         return eyring_constant(barrier, t, 2) / _simulation.middle(_iodide[t]) - 1
 
+    # Each of the three middle runs is within the law, and 5 to
+    # 25% under the formula; the fitted enthalpy is 180 kJ/mol.
     return all(
         eyring(_simulation.middle(_iodide[t]), enthalpy, entropy, t, 2)
         and exact("0.05") < gap(t) < exact("0.25")
@@ -156,6 +185,9 @@ def a_rate_ten_times_too_fast_is_refused_and_a_low_barrier_is_outside_the_range(
     """A barrier of 2 kJ/mol is under one thermal energy: nothing waits at the top."""
     t, low = quantity("645 K"), quantity("2 kJ/mol")
     nothing = quantity("0 J/mol/K")
+
+    # Ten and two times the measured rate are refused; the
+    # low barrier is out of range, the measured rate in it.
     return (
         not eyring(10 * _iodide[t], _enthalpy, _entropy, t, 2)
         and not eyring(2 * _iodide[t], _enthalpy, _entropy, t, 2)
@@ -171,7 +203,11 @@ def the_two_slopes_of_hydrogen_iodide_differ_by_rt():
     The two differ by R T1 T2 ln(T2/T1) / (T2 - T1), which is R times 655 K here.
     """
     energy = _kinetics.activation_energy(_cold, _iodide[_cold], _hot, _iodide[_hot])
+
+    # The temperature at which the two slopes differ by exactly one RT.
     meeting = _cold * _hot * log(_hot / _cold) / (_hot - _cold)
+
+    # One RT holds; two RT, or RT at three times that temperature, does not.
     return (
         arrhenius_from_eyring(energy, _enthalpy, meeting)
         and quantity("650 K") < meeting < quantity("660 K")
@@ -198,6 +234,9 @@ def joined_mass(first, second):
 def zero_point_energy(wavenumber):
     """The energy per mole that a bond keeps at absolute zero: half a quantum of its swing."""
     _not_below_zero(wavenumber=wavenumber)
+
+    # A quantum of a swing is h c times its wavenumber;
+    # a mole of bonds keeps half of one each.
     return _avogadro * _h * _c * wavenumber / 2
 
 
@@ -213,7 +252,12 @@ def isotope_ceiling(light, heavy, temperature):
             f"give the light bond first: it swings faster than the heavy one, but they are "
             f"{light} and {heavy}"
         )
+
+    # The light bond starts higher by this much per
+    # molecule, and has that much less to climb.
     gap = (zero_point_energy(light) - zero_point_energy(heavy)) / _avogadro
+
+    # So it is exp(gap / kT) times as likely to reach the top.
     return 1 / _statistical.boltzmann_ratio(gap, temperature)
 
 
@@ -243,9 +287,14 @@ def kinetic_isotope_ceiling(observed, light, heavy, temperature):
     return observed < isotope_ceiling(light, heavy, temperature)
 
 
+# The masses of light hydrogen, deuterium,
+# carbon-12, and chlorine-35, from `isotopes`.
 _h1, _d = _isotopes.isotope(H, 1).mass, _isotopes.isotope(H, 2).mass
 _c12, _cl = _isotopes.isotope(C, 12).mass, _isotopes.isotope(Cl, 35).mass
+
+# The swings of the diatomic CH and CD, from the sources above.
 _ch, _cd = measured("2860.751(1) cm^-1", _NIST), measured("2101.05(1) cm^-1", _CD)
+
 # An alkyl C-H stretch, for a bond in a bigger molecule: 2960 cm^-1, the highest of the peaks of a
 # methyl group, 2870 and 2960, from the table "Infrared spectroscopy correlation table" at
 # https://en.wikipedia.org/wiki/Infrared_spectroscopy_correlation_table (opened). The table
@@ -258,12 +307,17 @@ _ch, _cd = measured("2860.751(1) cm^-1", _NIST), measured("2101.05(1) cm^-1", _C
 _methyl = _simulation.middle(
     measured("2960(10) cm^-1", "Wikipedia, Infrared spectroscopy correlation table")
 )
+
+# The C-D partner: the C-H swing times the
+# root of the ratio of the masses that swing.
 _methyl_d = _methyl * _simulation.middle(sqrt(joined_mass(_c12, _h1) / joined_mass(_c12, _d)))
 
 
 @theorem
 def heavy_isotopes_swing_as_the_root_of_the_mass():
     """H2 and D2, HCl and DCl, and CH and CD, all measured."""
+    # Each pair: the light and the heavy wavenumber
+    # from NIST, and the masses that swing.
     swings = [
         ("4401.213", "3115.5", joined_mass(_h1, _h1), joined_mass(_d, _d)),
         ("2990.925", "2145.133", joined_mass(_h1, _cl), joined_mass(_d, _cl)),
@@ -279,10 +333,13 @@ def heavy_isotopes_swing_as_the_root_of_the_mass():
             for a, b, x, y in swings
         )
         and heavier_swings_slower(_ch, _cd, joined_mass(_c12, _h1), joined_mass(_c12, _d))
+        # The plain product of the masses, in
+        # place of the joined mass, is refused.
         and not heavier_swings_slower(_ch, _cd, _c12 * _h1, _c12 * _d)
     )
 
 
+# Room temperature (25 C), 40 C, and the melting point of ice (0 C), in kelvin.
 _room, _warm, _ice = quantity("298.15 K"), quantity("313.15 K"), quantity("273.15 K")
 
 
@@ -323,7 +380,11 @@ def two_isotope_effects_without_a_temperature_set_only_a_limit_on_it():
     says: it does not show that the ceiling holds. With the diatomic CH, which swings lower, the
     limit would have been about 45 C, and so a run at 50 C would have been refused wrongly.
     """
+    # 75 C, where the ceiling has fallen below 5.56.
     hot = quantity("348.15 K")
+
+    # The last line is the diatomic CH at 50 C,
+    # which wrongly refuses the ketone.
     return (
         kinetic_isotope_ceiling(_ketone, _methyl, _methyl_d, _room)
         and kinetic_isotope_ceiling(_toluene, _methyl, _methyl_d, _room)
@@ -352,6 +413,9 @@ def meeting_rate(rate_a, rate_b, radius_a, radius_b):
     """
     _not_below_zero(rate_a=rate_a, rate_b=rate_b)
     _above_zero(radius_a=radius_a, radius_b=radius_b)
+
+    # The flow into a sphere of the summed radius,
+    # for the summed spreading of the two.
     return 4 * pi * (rate_a + rate_b) * (radius_a + radius_b) * _avogadro
 
 
@@ -407,6 +471,9 @@ def hydroxyl_radicals_react_at_the_diffusion_limit_and_ten_times_that_is_refused
     """
     both = (_d_oh, _d_oh, _r_oh, _r_oh)
     limit = meeting_rate(*both)
+
+    # Both are neutral. The measured rate is in
+    # the law, ten times more or less is not.
     return (
         diffusion_limit(_k_oh_oh, *both, 0, 0)
         and not diffusion_limit(10 * _k_oh_oh, *both, 0, 0)
@@ -426,6 +493,9 @@ def a_hydrated_electron_finds_a_hydroxyl_as_fast_as_diffusion_allows():
     other leave the range, which is for pairs where one is neutral.
     """
     args = (_d_e, _d_oh, _r_e, _r_oh)
+
+    # The electron has a charge of -1 and the hydroxyl none. Four times more
+    # or less is refused, and against a charge of +1 the law does not apply.
     return (
         diffusion_limit(_k_e_oh, *args, -1, 0)
         and quantity("2.8e10 L/mol/s")
@@ -450,12 +520,16 @@ def stokes_einstein(radius, temperature, viscosity):
 @theorem
 def balls_meet_at_two_rt_over_three_viscosity_times_a_plus_b_squared_over_ab():
     """For balls of one size this is 8RT/3 viscosity, whatever the size."""
+    # Balls of two sizes, ten times apart, in water at 25 C.
     small, big = quantity("0.2 nm"), quantity("2 nm")
     spreads = {r: stokes_einstein(r, _room, _water) for r in (small, big)}
 
     def meet(a, b):
+        """How often balls of radius `a` and `b` meet, per mole and litre."""
         return meeting_rate(spreads[a], spreads[b], a, b)
 
+    # A bigger ball spreads more slowly but
+    # is easier to hit, and the two cancel.
     unit = 2 * _R * _room / (3 * _water)
     return (
         agrees(meet(small, big), unit * (small + big) ** 2 / (small * big))
@@ -474,6 +548,8 @@ def stokes_and_einstein_are_too_slow_for_a_small_radical():
     With it the meeting rate is 7.4e9, against the measured loss of hydroxyl, 1.1e10; the bounds
     do not separate the two, so that is not claimed.
     """
+    # A ball the size of a hydroxyl, in water at
+    # 25 C, against Buxton's measured spread.
     spread = stokes_einstein(_r_oh, _room, _water)
     return spread < _d_oh and exact("0.4") < _simulation.middle(spread / _d_oh) < exact("0.55")
 
@@ -487,11 +563,17 @@ def _step(state, flows, size):
     """One step of Runge and Kutta, for amounts that move as `flows` says."""
 
     def slope(at):
+        """How fast each amount changes at `at`:
+        each row lists (source, rate) pairs.
+        """
         return [sum(rate * at[i] for i, rate in row) for row in flows]
 
     def shift(by, k):
+        """The state moved on by `by` along the slopes `k`."""
         return [a + b * by for a, b in zip(state, k, strict=True)]
 
+    # Four slopes, at the start, twice in the
+    # middle, and at the end, averaged 1, 2, 2, 1.
     k1 = slope(state)
     k2 = slope(shift(size / 2, k1))
     k3 = slope(shift(size / 2, k2))
@@ -508,9 +590,15 @@ def _let_the_intermediate_come_and_go(first, back, second, time):
     Nothing is said of the intermediate staying small. Each step is a quarter of the time that
     the intermediate lives for, and the answer is the share that has become product.
     """
+    # The rates times the time, without units: the run goes from 0 to 1.
     a, b, c = (first * time).value, (back * time).value, (second * time).value
     steps = int(4 * max(a, b + c)) + 1
+
+    # The reactant goes to the intermediate at a and comes
+    # back at b; the intermediate goes on to the product at c.
     flows = [[(0, -a), (1, b)], [(0, a), (1, -b - c)], [(1, c)]]
+
+    # All reactant at the start, and no intermediate or product.
     state = [exact(1), exact(0), exact(0)]
     for _ in range(steps):
         state = _step(state, flows, exact(1) / steps)
@@ -521,11 +609,16 @@ def _steady(first, back, second, time):
     """The intermediate goes 50 times as fast as it comes, and the time is 200 times its life."""
     _not_below_zero(first=first, back=back, second=second)
     _above_zero(time=time)
+
+    # back + second is how fast the intermediate
+    # goes, and one over it is how long it lives.
     return 50 * first <= back + second and time * (back + second) >= 200
 
 
 @reduction(
     of=_let_the_intermediate_come_and_go,
+    # Three cases inside the range: the formula
+    # must match the raw run on each within 3%.
     tried=[
         (quantity("0.5 s^-1"), quantity("20 s^-1"), quantity("30 s^-1"), quantity("5 s")),
         (quantity("0.1 s^-1"), quantity("3 s^-1"), quantity("2 s^-1"), quantity("60 s")),
@@ -562,6 +655,8 @@ def _one_is_far_slower(first, second, time):
 
 @reduction(
     of=_let_two_steps_follow_each_other,
+    # Three cases inside the range, slow first
+    # or slow second, matched within 1%.
     tried=[
         (quantity("1 s^-1"), quantity("50 s^-1"), quantity("3 s")),
         (quantity("60 s^-1"), quantity("1 s^-1"), quantity("2 s")),
@@ -584,8 +679,14 @@ def slowest_step_product(first, second, time):
 @theorem
 def an_intermediate_that_piles_up_or_has_not_yet_formed_is_outside_the_steady_state():
     """Made ten times faster than it goes, or looked at too soon, the formula is far off."""
+    # Each case is (first, back, second, time). The first is
+    # made five times faster than it goes; the second is looked
+    # at after two of the intermediate's lives, not 200.
     piles = (quantity("10 s^-1"), quantity("1 s^-1"), quantity("1 s^-1"), quantity("0.3 s"))
     early = (quantity("0.5 s^-1"), quantity("4 s^-1"), quantity("6 s^-1"), quantity("0.2 s"))
+
+    # Both are out of range, and the formula is
+    # more than 0.3 off the raw run for both.
     return all(
         not steady_state_product.applies(*case) and steady_state_product.gap(*case) > exact("0.3")
         for case in (piles, early)
@@ -598,8 +699,12 @@ def equal_steps_are_outside_the_slowest_step_rule_and_a_slow_one_sets_the_pace()
 
     With one far slower, the formula is a first-order reaction of `kinetics` at its rate.
     """
+    # Each case is (first, second, time).
     equal = (quantity("1 s^-1"), quantity("1 s^-1"), quantity("1 s"))
     slow = (quantity("1 s^-1"), quantity("60 s^-1"), quantity("3 s"))
+
+    # Out of range and far off for equal steps;
+    # first-order decay at the slow rate otherwise.
     return (
         not slowest_step_product.applies(*equal)
         and slowest_step_product.gap(*equal) > exact("0.3")
@@ -616,10 +721,17 @@ def both_formulas_hold_within_their_limits_at_the_edge_of_their_ranges():
 
     The error is largest when the second step is very slow, so one case of that is included.
     """
+    # Steady state at the edge, 50 times faster out than in: once
+    # with a slow second step, and once with the two ways out equal.
     steady = (quantity("1 s^-1"), quantity("49.99 s^-1"), quantity("0.01 s^-1"), quantity("4 s"))
     middle_steady = (quantity("1 s^-1"), quantity("25 s^-1"), quantity("25 s^-1"), quantity("4 s"))
+
+    # One step exactly 50 times slower than the other, first or second.
     slow = (quantity("1 s^-1"), quantity("50 s^-1"), quantity("2 s"))
     slow_first = (quantity("50 s^-1"), quantity("1 s^-1"), quantity("2 s"))
+
+    # All four are in range, and each formula
+    # is within its `within` of the raw run.
     return (
         all(steady_state_product.applies(*c) for c in (steady, middle_steady))
         and all(slowest_step_product.applies(*c) for c in (slow, slow_first))

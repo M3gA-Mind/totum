@@ -12,13 +12,14 @@ Theirs were not perfect, so the case has to be made with fractions after all.
 
 from itertools import product
 
-from totum import *
-
+# The laws this experiment rests on, each a program in the library.
 entanglement = use("entanglement")
 errors = use("errors")
 m = use("matrices")
 mixed_states = use("mixed_states")
 
+# The four questions: x or y for each photon. Quantum mechanics is sure of the
+# product of each.
 questions = ("xyy", "yxy", "yyx", "xxx")
 expected = {"xyy": -1, "yxy": -1, "yyx": -1, "xxx": 1}
 
@@ -27,19 +28,28 @@ expected = {"xyy": -1, "yxy": -1, "yyx": -1, "xxx": 1}
 # add up to one should have the same error, and the paper does not say why these differ.
 source = "Pan and others, Nature 403, 515 (2000)"
 right, wrong = measured("0.85(4)", source), measured("0.15(2)", source)
+
+# The share of triples that answered xxx as quantum mechanics says, from the
+# same paper. This is the measurement that the theorems hold plans against.
 right_in_xxx = measured("0.87(4)", source)
 
+# Asking x or y is measuring along one of two directions, with the Pauli
+# matrices X and Y.
 letters = {"x": m.pauli[0], "y": m.pauli[1]}
 
 
 def ask(question, rho):
     """The average of the product of three answers."""
+    # One matrix for each photon, side by side, for the three answers
+    # multiplied.
     first, second, third = (letters[letter] for letter in question)
     return mixed_states.average(m.together(m.together(first, second), third), rho)
 
 
 # All three shake along one line, or all along the other.
 perfect = entanglement.density(entanglement.cat(3))
+
+# Pure noise: each of the 8 ways for three photons to answer is as likely.
 nothing = m.identity(8) / 8
 
 
@@ -65,6 +75,8 @@ def says(plan, question):
 @theorem
 def one_triple_would_be_enough():
     """The perfect state is sure of all four products, and none of the 64 plans has all four."""
+    # Quantum mechanics gives each product for sure. No plan does, as each y is
+    # used twice.
     return {q: ask(q, perfect) for q in questions} == expected and not any(
         all(says(plan, q) == expected[q] for q in questions) for plan in plans()
     )
@@ -77,6 +89,8 @@ def a_plan_pays_for_every_right_answer():
     So for any mixture of plans, the share that is right for xxx is at most the sum of the shares
     that are wrong for the others.
     """
+    # Counted as whole numbers: right for xxx is 1, and the others count each
+    # time they give +1.
     return all(
         (says(plan, "xxx") == 1) <= sum(says(plan, q) == 1 for q in questions[:3])
         for plan in plans()
@@ -93,6 +107,9 @@ def real_photons_had_no_plan():
 
     All of this assumes that the photons which were found are a fair sample, as most were lost.
     """
+    # The measured share right for xxx, less the most that plans allow: three
+    # times the share wrong. Then the spread of that gap: as two of the authors
+    # have it, and with every share good to 4%.
     gap = exact("0.87") - 3 * exact("0.15")
     theirs = errors.together(exact("0.04"), exact("0.03"))
     careful = errors.together(*[exact("0.04")] * 4)
@@ -109,6 +126,8 @@ def the_first_three_predict_the_fourth():
     The 71% that the authors give is what all four shares make on average, so it is not used here.
     """
     share = exact("0.85")
+
+    # A share right of (1 + v) / 2 is a visibility v = 2 share - 1: 70% here.
     rho = real_state(2 * share - 1)
     return (
         all(ask(q, rho) == expected[q] * exact("0.70") for q in questions)
@@ -126,8 +145,11 @@ def half_of_the_noise_would_have_been_too_much():
     """
 
     def total(answer):
+        """The first three averages less that of xxx, as a size."""
         return abs(answer("xyy") + answer("yxy") + answer("yyx") - answer("xxx"))
 
+    # The best that any of the 64 plans does, and what quantum mechanics gives
+    # through noise.
     best = max(total(lambda q, plan=plan: says(plan, q)) for plan in plans())
     return best == 2 and all(
         total(lambda q, v=v: ask(q, real_state(v))) == 4 * v for v in (1, 1 / 2, exact("0.71"))
@@ -144,7 +166,11 @@ def half_of_the_noise_would_have_been_too_much():
 #
 @main
 def ask_three_photons():
+    """Print how often xxx gives +1: for plans, predicted, and measured."""
     print("how often the three answers to xxx multiply to +1")
+
+    # Plans allow at most three times the share that the first three questions
+    # got wrong.
     for name, share in (
         ("any plan, at most", 3 * wrong),
         ("the other three questions", right),

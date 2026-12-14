@@ -11,8 +11,6 @@ and not from the model. The model gets the pattern right: how the orbitals split
 wins, and which moments follow. It does not say which ligands split the orbitals most.
 """
 
-from totum import *
-
 _constants = use("constants")
 _isotopes = use("isotopes")
 _magnetic = use("magnetic_moments")
@@ -29,6 +27,9 @@ _ORBITALS = {  # real d orbitals as {(a, b, c): factor of x^a y^b z^c}
     "z2": {(0, 0, 2): 2, (2, 0, 0): -1, (0, 2, 0): -1},
 }  # fmt: skip
 _NAMES = list(_ORBITALS)
+
+# An octahedron has a ligand at each end of the three axes; a tetrahedron at
+# four corners of a cube.
 _DIRECTIONS = {  # where the ligands are; the vectors need not have length one
     "octahedral": [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)],
     "tetrahedral": [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)],
@@ -64,11 +65,14 @@ def _not_below_zero(**values):
 
 
 def _skip(n):
+    """The double factorial n!! = n (n - 2) (n - 4) ..., and 1 for n <= 1."""
     return 1 if n <= 1 else n * _skip(n - 2)
 
 
 def _mean(poly):
     """The mean over a sphere: x^a y^b z^c gives (a-1)!! (b-1)!! (c-1)!! / (a+b+c+1)!!."""
+    # A term with an odd power is as often negative as positive on the sphere,
+    # so its mean is 0.
     return sum(
         (
             exact(_skip(a - 1) * _skip(b - 1) * _skip(c - 1)) / _skip(a + b + c + 1) * f
@@ -80,9 +84,11 @@ def _mean(poly):
 
 
 def _times(p, q):
+    """The product of two polynomials in x, y, and z, each {powers: factor}."""
     out = {}
     for e1, c1 in p.items():
         for e2, c2 in q.items():
+            # Multiplying two terms adds their powers of x, y, and z.
             e = tuple(x + y for x, y in zip(e1, e2, strict=True))
             out[e] = out.get(e, 0) + c1 * c2
     return out
@@ -90,22 +96,32 @@ def _times(p, q):
 
 def _legendre(order, direction):
     """P_2 or P_4 of the cosine between a point of the sphere and a direction, as a polynomial."""
+    # On a sphere of radius one, the cosine to the direction is the dot product
+    # over its length.
     line = dict(zip(((1, 0, 0), (0, 1, 0), (0, 0, 1)), direction, strict=True))
     cos2 = {e: c / sum(x * x for x in direction) for e, c in _times(line, line).items()}
+
+    # P_2 is (3 cos^2 - 1) / 2.
     if order == 2:
         return {e: c * exact("3/2") for e, c in cos2.items()} | {(0, 0, 0): exact("-1/2")}
+
+    # P_4 is (35 cos^4 - 30 cos^2 + 3) / 8.
     out = {e: c * exact("35/8") for e, c in _times(cos2, cos2).items()}
     for e, c in cos2.items():
         out[e] = out.get(e, 0) - c * exact("15/4")
     return out | {(0, 0, 0): out.get((0, 0, 0), 0) + exact("3/8")}
 
 
+# Pushes already worked out, so that each is added up only once.
 _pushes = {}
 
 
 def _push(geometry, order, a, b):
     """The l-th push of all ligands between orbitals a and b, per unit of the size of a."""
     if (geometry, order, a, b) not in _pushes:
+        # Average orbital a times orbital b times the Legendre term of each
+        # ligand, over the sphere, and divide by the average of a squared, the
+        # size of the orbital.
         both = _times(_ORBITALS[a], _ORBITALS[b])
         total = sum(
             (_mean(_times(both, _legendre(order, d))) for d in _DIRECTIONS[geometry]), exact(0)
@@ -115,6 +131,7 @@ def _push(geometry, order, a, b):
 
 
 def _k():
+    """Coulomb's constant times the electron's charge squared: k e^2."""
     return _constants.coulomb * _constants.elementary_charge**2
 
 
@@ -132,18 +149,27 @@ def _add_up_the_charges(geometry, ligand_charge, distance, r2, r4):
     _check_shape(ligand_charge, r2, r4)
     scale = _k() * ligand_charge / distance
     radial = {2: r2 / distance**2, 4: r4 / distance**4}
+
+    # The l = 0 term lifts every orbital alike, by one bare push per ligand.
     energy = {n: scale * len(_DIRECTIONS[geometry]) for n in _NAMES}
     for n in _NAMES:
         for order, share in radial.items():
             energy[n] += scale * share * _push(geometry, order, n, n)
+
+    # A push between two different orbitals would mix them, and then they are
+    # not levels.
     for i, a in enumerate(_NAMES):
         for b in _NAMES[i + 1 :]:
             if any(_push(geometry, order, a, b) != 0 for order in radial):
                 raise ChemError(f"{a} and {b} mix in this arrangement")
+
     # Equal orbitals differ only by the rounding of the bounds, which reaches 1e-9 of the sum when
     # the terms are large (r4 near distance^4). So the sizes are compared with a millionth of the
     # push of the bare charges, which the other terms cannot cancel, and not of t or e.
     tiny, whole = exact("1e-6"), abs(scale) * len(_DIRECTIONS[geometry])
+
+    # xy stands for the t-type set (xy, yz, zx), and z2 for the e-type set
+    # (x2-y2, z2).
     t, e = energy["xy"], energy["z2"]
     if (
         any(abs(energy[n] - t) > whole * tiny for n in ("yz", "zx"))
@@ -161,9 +187,14 @@ def _inside(geometry, ligand_charge, distance, r2, r4):
     """
     if isinstance(ligand_charge, Quantity) or not ligand_charge > 0:
         return False
+
+    # Cauchy-Schwarz on the left; the series in r / a on the right.
     return r2**2 <= r4 < distance**4
 
 
+# Each case is a shape, a ligand charge, a distance, <r^2>, and <r^4>. They are
+# sizes on the scale of a complex chosen to try the algebra, not measurements;
+# the last two put <r^4> just under a^4, where the terms are largest.
 @reduction(
     of=_add_up_the_charges,
     when=_inside,
@@ -193,6 +224,8 @@ def field_splitting(geometry, ligand_charge, distance, r2, r4):
     _above_zero(distance=distance)
     _not_below_zero(mean_r2=r2, mean_r4=r4)
     _check_shape(ligand_charge, r2, r4)
+
+    # -20/27 is -4/9 of 5/3.
     factor = exact("5/3") if geometry == "octahedral" else exact("-20/27")
     return factor * _k() * ligand_charge * r4 / distance**5
 
@@ -219,6 +252,9 @@ def _outer(atom):
     """The s and d electrons of a d-block atom, from its own shells: 3d and 4s, 4d and 5s, or
     5d and 6s. Anything else is refused."""
     number = _isotopes.atomic_number(atom)
+
+    # Find the row of the atom, and count its electrons in the d shell below and
+    # the s shell.
     for first, last, n in _ROWS:
         if first <= number <= last:
             filled = _shells.configuration(atom)
@@ -235,6 +271,8 @@ def d_count(atom, charge):
     Covered: Ca to Zn, Sr to Cd, and Hf to Hg. The charge is from 0 up and leaves 0 to 10 electrons,
     and a metal of group 12 keeps its full d shell, so its charge is at most 2.
     """
+    # An ion loses its s electrons first, so all the electrons it keeps count as
+    # d.
     count = _outer(atom) - charge
     if (
         not isinstance(charge, int)
@@ -243,12 +281,19 @@ def d_count(atom, charge):
         or not 0 <= count <= 10
     ):
         raise ChemError(f"{atom} with charge {charge} leaves {count} d electrons: use 0 to 10")
+
+    # Zinc, cadmium, and mercury: group 12.
     if _isotopes.atomic_number(atom) in (30, 48, 80) and charge > 2:
         raise ChemError(f"the charge of {atom} is at most 2, for it keeps a full d shell: {charge}")
     return count
 
 
 def _unpaired(orbitals, electrons):
+    """How many electrons stay unpaired in a set of equal orbitals.
+
+    Each orbital takes one electron before any takes two (Hund's rule). Up to
+    one per orbital all are unpaired; past that each new one pairs.
+    """
     if (
         not isinstance(electrons, int)
         or isinstance(electrons, bool)
@@ -272,11 +317,16 @@ def ground_filling(geometry, d, gap, pairing):
     _above_zero(gap=gap)
     _not_below_zero(pairing=pairing)
     few, down, many, up = _LEVELS[geometry]
+
+    # Try every way of sharing the d electrons between the two sets that fits in
+    # them. In each set, electrons beyond one per orbital must pair up.
     found = []
     for lower in range(max(0, d - 2 * many), min(d, 2 * few) + 1):
         upper = d - lower
         pairs = max(0, lower - few) + max(0, upper - many)
         found.append((gap * (lower * down + upper * up) + pairing * pairs, lower, upper))
+
+    # Keep the cheapest, and refuse if any other could cost as little.
     best = found[0]
     for item in found[1:]:
         if item[0] < best[0]:
@@ -290,6 +340,9 @@ def ground_filling(geometry, d, gap, pairing):
 def unpaired_electrons(geometry, d, gap, pairing):
     """How many electrons are unpaired in the lowest filling."""
     lower, upper = ground_filling(geometry, d, gap, pairing)
+
+    # Count each set by itself: index 0 of a level is how many orbitals are
+    # below, 2 above.
     return _unpaired(_LEVELS[geometry][0], lower) + _unpaired(_LEVELS[geometry][2], upper)
 
 
@@ -309,6 +362,9 @@ def _there_is_a_choice(geometry, d, gap, pairing, seen):
     and its gap is not within 10% of the pairing energy, which is no test."""
     if geometry != "octahedral" or not 4 <= d <= 7:
         return False
+
+    # The pairing energies are of free ions, so a gap this near to one cannot
+    # decide the spin.
     return abs(gap - pairing) > pairing / 10
 
 
@@ -351,12 +407,15 @@ def spin_only(low, high, seen):
     is half of the least step between neighbouring spin-only moments, so a moment seen with a
     wider spread says nothing about the count.
     """
+    # t_2g has three orbitals and e_g two.
     unpaired = _unpaired(3, low) + _unpaired(2, high)
     return agrees(spin_only_moment(unpaired), seen, within=_NEIGHBOURS)
 
 
 # Electrons around a metal, by the neutral method: a ligand gives what it has as a free atom or
 # molecule, and the charge is added or taken away at the end.
+# Carbon monoxide and water give a lone pair, the ring of cyclopentadienyl
+# its five pi electrons, and cyanide one.
 _GIVES = {"CO": 2, "C5H5": 5, "CN": 1, "H2O": 2}
 
 
@@ -373,12 +432,15 @@ def count_electrons(metal, ligands, charge=0, metal_bonds=0):
     if metal_bonds < 0:
         raise ChemError(f"metal_bonds cannot be below zero: it is {metal_bonds}")
     outer = _outer(metal)
+
+    # A positive charge means electrons have gone, so it is taken away.
     return outer + sum(map(_GIVES.get, ligands)) - charge + metal_bonds
 
 
 def _only_pi_acids(metal, ligands, charge, metal_bonds):
     """Every ligand is a pi acid, carbon monoxide, cyclopentadienyl, or cyanide, around a d-block
     metal: the rule is a tendency, and V(CO)6, ferrocenium and flat [Ni(CN)4]2- break it."""
+    # A metal outside the covered d block is outside the range, not an error.
     try:
         _outer(metal)
     except ChemError:
@@ -406,10 +468,14 @@ def eighteen_electrons(metal, ligands, charge, metal_bonds):
 # https://chem.libretexts.org/Bookshelves/Inorganic_Chemistry/Inorganic_Chemistry_(LibreTexts)/10%3A_Coordination_Chemistry_II_-_Bonding/10.03%3A_Ligand_Field_Theory/10.3.02%3A_Orbital_Splitting_and_Electron_Spin)
 # lists 7500 for [Mn(H2O)6]2+ where this one has 8500, so the real spread is larger than that.
 _SHRIVER = "Shriver, Atkins and Langford, via LibreTexts 5.6.04, table of splittings"
+
+# A wavenumber: how many waves of the light fit in a centimetre, the usual unit
+# of a splitting.
 _cm = quantity("1 cm^-1")
 
 
 def _cm_table(source, **numbers):
+    """Each number as a measured wavenumber, with the error of 100 cm^-1."""
     return {k: measured(f"{v}(100) cm^-1", source) for k, v in numbers.items()}
 
 
@@ -419,11 +485,13 @@ _RH = _cm_table(_SHRIVER, Cl=20400, H2O=27000, NH3=34000, CN=45500)  # [RhL6]
 _OTHER = _cm_table(  # [Fe(CN)6]4-, [CoF6]3-, tetrahedral [CoX4]2-, and [Ti(H2O)6]3+
     _SHRIVER, FeCN6=32800, CoF6=13000, CoCl4=3300, CoBr4=2900, CoI4=2700, TiH2O6=20300
 )
+
 # Pairing energies of free ions, cm^-1, the same rounding: Table 4 of
 # https://chem.libretexts.org/Bookshelves/Inorganic_Chemistry/Inorganic_Chemistry_(LibreTexts)/10%3A_Coordination_Chemistry_II_-_Bonding/10.03%3A_Ligand_Field_Theory/10.3.02%3A_Orbital_Splitting_and_Electron_Spin
 _PAIRING = _cm_table(
     "LibreTexts 10.3.02, pairing energies", Mn=25500, Fe=17600, Co=22500, Co3=21000
 )
+
 # Hydration enthalpies of M2+, kJ/mol: Lancashire, Table 3 of
 # https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_124A%3A_Fundamentals_of_Inorganic_Chemistry/09%3A_Crystal_Field_Theory/9.02%3A_Crystal_Field_Stabilization_Energy
 # Whole kJ/mol are given without errors, so 1 kJ/mol is taken as the standard uncertainty. Such
@@ -435,15 +503,23 @@ _HYDRATION = {
     ).items()
 }  # fmt: skip
 _ATOMS = {"Ca": Ca, "V": V, "Cr": Cr, "Mn": Mn, "Fe": Fe, "Co": Co, "Ni": Ni, "Zn": Zn}
+
+# h c N: turns a wavenumber into an energy per mole.
 _per_mole = _constants.planck * _constants.speed_of_light * _constants.avogadro
 
 
 @theorem
 def counts_and_sizes_that_make_no_sense_are_refused():
     """Eleven d electrons, a negative distance, or an unknown ligand were a lookup or a number."""
+    # Sizes that are fine by themselves, so that each request below fails for
+    # one reason only.
     nanometre = quantity("0.2 nm")
     r2, r4 = quantity("5e-21 m^2"), quantity("4e-41 m^4")
     gap, pairing = quantity("20000 m^-1"), quantity("15000 m^-1")
+
+    # Seven bad requests: too many or too few d electrons, a gap below zero, a
+    # distance below zero, an unknown shape, an unknown ligand, and seven
+    # electrons in three orbitals.
     refused = 0
     for ask in (
         lambda: ground_filling("octahedral", 11, gap, pairing),
@@ -472,6 +548,8 @@ def titanium_in_water_absorbs_where_the_gap_says():
     that light. The model explains the absorption; it does not predict the exact hue.
     """
     printed = quantity("20300 cm^-1")
+
+    # The wavelength of the band is one over its wavenumber.
     return (
         d_count(Ti, 3) == 1
         and abs(_per_mole * printed - quantity("243 kJ/mol")) < quantity("0.5 kJ/mol")
@@ -487,6 +565,9 @@ def ligands_rank_the_same_on_two_metals_but_cyanide_breaks_a_product_rule():
     and 9% higher for cyanide, beyond them, so a gap is not a metal factor times a ligand factor.
     """
     order = ("Cl", "H2O", "NH3", "CN")
+
+    # If each gap were a metal factor times a ligand factor, this ratio would be
+    # one number.
     ratio = {x: _RH[x] / _CR[x] for x in order}
     return (
         _CR["Cl"] < _CR["H2O"] < _CR["NH3"] < _CR["CN"]
@@ -505,6 +586,8 @@ def the_quadrupole_term_cancels_in_both_shapes():
     doubt is that of the constants.
     """
     a, r4 = quantity("0.2 nm"), quantity("4e-41 m^4")
+
+    # The raw sum for each shape, once with <r^2> and once without it.
     both = [
         (
             _add_up_the_charges(g, 1, a, quantity("5e-21 m^2"), r4),
@@ -519,6 +602,8 @@ def the_quadrupole_term_cancels_in_both_shapes():
 def the_formula_is_silent_when_the_electron_reaches_the_ligands():
     """If <r^4> is above a^4 the series does not hold, so the formula is not asked."""
     case = ("octahedral", 1, quantity("0.2 nm"), quantity("5e-21 m^2"))
+
+    # a^4 is 1.6e-39 m^4: 4e-41 is well inside it, and 2e-39 beyond it.
     return field_splitting.applies(*case, quantity("4e-41 m^4")) and not (
         field_splitting.applies(*case, quantity("2e-39 m^4"))
     )
@@ -530,6 +615,8 @@ def a_tetrahedron_splits_by_four_ninths_and_upside_down():
     args = (1, quantity("0.2 nm"), quantity("5e-21 m^2"), quantity("4e-41 m^4"))
     octa = field_splitting("octahedral", *args)
     tetra = field_splitting("tetrahedral", *args)
+
+    # The raw sums of point charges give the same ratio as the formula.
     raw = _add_up_the_charges("tetrahedral", *args) / _add_up_the_charges("octahedral", *args)
     return (
         tetrahedral_is_four_ninths(octa, tetra)
@@ -546,6 +633,8 @@ def tetrahedral_cobalt_is_high_spin_because_its_gap_is_small():
     order of the halides in the series, but with errors of 300 cm^-1 each, the table cannot
     tell bromide from iodide, so no order is claimed.
     """
+    # Co(II) is d7: four electrons fill the lower pair of orbitals and three sit
+    # alone above.
     d, pairing = d_count(Co, 2), _PAIRING["Co"]
     gaps = [_OTHER["CoCl4"], _OTHER["CoBr4"], _OTHER["CoI4"]]
     return {unpaired_electrons("tetrahedral", d, g, pairing) for g in gaps} == {3}
@@ -560,6 +649,9 @@ def water_leaves_iron_high_spin_and_cyanide_makes_it_low_spin():
     https://en.wikipedia.org/wiki/Ferrocyanide. A claim of 0 for the water ion is false.
     """
     d, pairing = d_count(Fe, 2), _PAIRING["Fe"]
+
+    # Water's gap is under the pairing energy, so electrons spread out;
+    # cyanide's is over it.
     return (
         spin_follows_the_gap("octahedral", d, _DELTA["Fe"], pairing, 4)
         and spin_follows_the_gap("octahedral", d, _OTHER["FeCN6"], pairing, 0)
@@ -576,6 +668,8 @@ def manganese_in_water_and_cobalt_fluoride_are_high_spin():
     13000 cm^-1 against P = 21000. No sourced low-spin Co(III) case is used: the one that has
     a gap and a pairing energy here, [Co(NH3)6]3+, is within 10% of P, which is no test.
     """
+    # Mn(II) is d5 and Co(III) is d6; both gaps lie well under their pairing
+    # energies.
     mn, co = d_count(Mn, 2), d_count(Co, 3)
     return (
         (mn, co) == (5, 6)
@@ -593,7 +687,11 @@ def the_levels_keep_their_centre_and_one_electron_drops_by_two_fifths_or_three_f
     tetrahedron (the barycentre rule), and the field energy of d1 is -2/5 of the gap in an
     octahedron and -3/5 in a tetrahedron, where the e set is lowest.
     """
+    # Any gap and pairing energy will do: the claims hold for all of them.
     gap, pairing = quantity("10000 cm^-1"), quantity("20000 cm^-1")
+
+    # For each shape: orbitals below times their level, plus orbitals above
+    # times theirs.
     centres = [sum((n * level for n, level in ((a, b), (c, d)))) for a, b, c, d in _LEVELS.values()]
     return (
         centres == [0, 0]
@@ -607,6 +705,9 @@ def the_spin_law_is_silent_where_there_is_no_choice():
     """A d3 ion can only fill t_2g, and tetrahedral cases are not covered; d6 octahedral is.
     A gap within 10% of the pairing energy is no test either."""
     gap, pairing = quantity("10000 cm^-1"), quantity("20000 cm^-1")
+
+    # The last two gaps are 5% and 20% above the pairing energy: inside and
+    # outside the 10%.
     return (
         not spin_follows_the_gap.applies("octahedral", 3, gap, pairing, 3)
         and not spin_follows_the_gap.applies("tetrahedral", 6, gap, pairing, 4)
@@ -649,6 +750,8 @@ def cobalt_two_and_iron_two_are_above_the_spin_only_value():
     4F ground term of Co2+, gives sqrt(4 S (S + 1) + L (L + 1)) = 5.20, above everything seen.
     """
     cobalt, iron = _SEEN["Co2+"][2], _SEEN["Fe2+"][2]
+
+    # S = 3/2 for three unpaired electrons, and L = 3, so L (L + 1) = 3 x 4.
     with_orbit = sqrt(4 * exact("3/2") * exact("5/2") + 3 * 4)
     return (
         not spin_only.applies(*_SEEN["Co2+"])
@@ -661,6 +764,8 @@ def cobalt_two_and_iron_two_are_above_the_spin_only_value():
 @theorem
 def a_wrong_count_of_unpaired_electrons_misses_the_moment():
     """Two unpaired electrons for Mn(II) gives 2.83, far under the 5.65 to 6.10 seen: false."""
+    # Swap the fillings of Mn(II), t_2g^3 e_g^2, and Ni(II), t_2g^6 e_g^2: each
+    # fails for the other.
     return (
         not spin_only(6, 2, _SEEN["Mn2+"][2])
         and spin_only(3, 2, _SEEN["Mn2+"][2])
@@ -674,6 +779,9 @@ def the_free_electron_g_changes_the_spin_only_moment_by_a_tenth_of_a_percent():
     """`magnetic_moments` has g = 2.0023, 0.12% over the 2 of the formula: far under the errors."""
     five = spin_only_moment(5)
     with_g = _magnetic.electron_g / 2 * five
+
+    # The change must also be under a twentieth of the error of the moment seen
+    # for Mn(II).
     return (
         with_g > five
         and with_g / five - 1 < exact("0.0012")
@@ -696,6 +804,9 @@ def eighteen_electrons_is_met_by_the_well_known_carbonyls_and_ferrocene():
     chromium carbonyl and nickel carbonyl as well-known examples. The last two are counted here
     in the usual way and are not on that page.
     """
+    # Cr has 6 electrons and six CO give 12; Fe 8 + 10; Ni 10 + 8; Fe with two
+    # rings 8 + 10; Mn+ 7 + 12 - 1; and each Mn of Mn2(CO)10 has 7 + 10 and one
+    # from its bond to the other.
     return (
         eighteen_electrons(Cr, ("CO",) * 6, 0, 0)
         and eighteen_electrons(Fe, ("CO",) * 5, 0, 0)
@@ -712,6 +823,8 @@ def the_rule_fails_for_vanadium_carbonyl_ferrocenium_and_flat_nickel_cyanide():
 
     The page says that low-spin d8 ions such as Ni(II) are square planar, which leaves 16.
     """
+    # V has 5 + 12; ferrocenium is ferrocene less one; Ni has 10, four cyanides
+    # 4, and -2 adds 2.
     return (
         not eighteen_electrons(V, ("CO",) * 6, 0, 0)
         and not eighteen_electrons(Fe, ("C5H5",) * 2, 1, 0)
@@ -734,6 +847,8 @@ def second_and_third_row_metals_are_counted_by_their_own_shells():
             ask()
         except ChemError:
             refused += 1
+
+    # W(6+) has lost all six of its 5d and 6s electrons.
     return (
         (d_count(Rh, 3), d_count(Pd, 2), d_count(W, 6)) == (6, 8, 0)
         and eighteen_electrons(Mo, ("CO",) * 6, 0, 0)
@@ -747,6 +862,7 @@ def second_and_third_row_metals_are_counted_by_their_own_shells():
 @theorem
 def aqua_ions_are_not_under_the_rule():
     """[Ti(H2O)6]3+ has 13 electrons and water is no pi acid, so the law is not asked."""
+    # Ti has 4, six waters give 12, and the charge of 3+ takes 3 away.
     return (
         not eighteen_electrons.applies(Ti, ("H2O",) * 6, 3, 0)
         and count_electrons(Ti, ("H2O",) * 6, 3) == 13
@@ -762,14 +878,20 @@ def _without_the_field(name):
     4 unpaired electrons, t_2g^3 e_g^1 (see `_SEEN`).
     """
     d = d_count(_ATOMS[name], 2)
+
+    # An empty or full d shell gains nothing from the field.
     if d in (0, 10):
         return _HYDRATION[name]
+
     gap = _DELTA[name]
     if name == "Cr":
         assert spin_only(*_SEEN["Cr2+"]) and d == 4
         field = filling_energy("octahedral", 3, 1, gap)
     else:
         field = field_energy("octahedral", d, gap, _PAIRING.get(name, 0 * _cm))
+
+    # The field energy is zero or below (zero for high-spin d5), so taking it
+    # out leaves the enthalpy less negative or as it was.
     return _HYDRATION[name] - _per_mole * field
 
 
@@ -791,6 +913,8 @@ def hydration_has_two_humps_that_the_field_energy_accounts_for():
     names = list(_ATOMS)
 
     def away(values):
+        """How far each metal lies from the line between calcium and zinc."""
+        # Zinc is ten places after calcium, which has atomic number 20.
         low, high = values["Ca"], values["Zn"]
         return {n: abs(values[n] - low - (high - low) * (number[n] - 20) / 10) for n in names}
 
@@ -798,6 +922,9 @@ def hydration_has_two_humps_that_the_field_energy_accounts_for():
     after = {n: _without_the_field(n) for n in names}
     off_before, off_after = away(before), away(after)
     series = [after[n] for n in names]
+
+    # The humps are there before; after, each metal is below the last; and V and
+    # Ni were farther from the line before than any metal is after.
     return (
         before["Mn"] > before["Cr"]
         and before["Mn"] > before["Fe"]

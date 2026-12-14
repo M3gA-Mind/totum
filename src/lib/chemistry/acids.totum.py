@@ -1,8 +1,11 @@
 """Acids, bases, and water, in dilute solutions."""
 
-from totum import *
-
+# The general law of mass action, which the theorem
+# about vinegar holds this program against.
 _equilibrium = use("equilibrium")
+
+# One mole per litre, a mole being 6.022e23 of anything. Concentrations
+# in pH and in the constants below are counted in this unit.
 _MOLAR = quantity("1 mol/L")
 
 # The ionization constant of water by temperature in degrees Celsius, from OpenStax,
@@ -13,12 +16,18 @@ _WATER = {
     60: exact("9.311e-14"),
     100: exact("56.23e-14"),
 }
+
 # Ionization constants at 25 degrees Celsius, from the same book, appendix H.
+# Acetic acid, CH3COOH, the acid of vinegar.
 acetic_constant = exact("1.8e-5")
+
+# Hydrofluoric acid, HF, from the same appendix. It is a weak acid too,
+# but splits more than acetic acid does.
 hydrofluoric_constant = exact("6.4e-4")
 
 
 def _log10(x):
+    """The logarithm of x in base 10, which pH is written in."""
     return log(x) / log(10)
 
 
@@ -53,6 +62,9 @@ def water_ionizes(hydrogen, hydroxide, celsius=25):
 def weak_acid_hydrogen(concentration, constant):
     """The H+ in a solution of a weak acid, from mass action. It leaves out water's own H+."""
     c = concentration / _MOLAR
+
+    # Mass action says x^2 / (c - x) = K for x of H+,
+    # so x is the positive root of x^2 + K x - K c = 0.
     return (sqrt(constant**2 + 4 * constant * c) - constant) / 2 * _MOLAR
 
 
@@ -70,6 +82,8 @@ def weak_acid(hydrogen, concentration, constant):
 def _enough_of_both(ph_, constant, acid, base):
     """Both forms are at least a hundred times more common than H+ and OH-."""
     hydrogen = hydrogen_at(ph_)
+
+    # OH- follows from H+, since their product is the constant of water.
     hydroxide = water_constant() * _MOLAR**2 / hydrogen
     return all(x > 100 * y for x in (acid, base) for y in (hydrogen, hydroxide))
 
@@ -85,21 +99,34 @@ def buffer(ph_, constant, acid, base):
     return agrees(ph_, buffer_ph(constant, acid, base))
 
 
+# A tenth of a mole per litre, the strength most theorems below use.
 _tenth = quantity("0.1 mol/L")
 
 
 @theorem
 def pure_water_has_a_ph_of_7_when_at_25_degrees():
+    """Pure water at 25 degrees has a pH within 0.01 of 7.
+
+    The familiar 7 follows from the measured constant of water alone.
+    """
     return abs(neutral_ph() - 7) < exact("0.01")
 
 
 @theorem
 def hot_water_is_neutral_at_a_lower_ph():
+    """At 60 degrees water splits more, so
+    neutral water has a pH of 6.515, not 7.
+
+    Neutral means equal H+ and OH-, and not pH 7, once the temperature changes.
+    """
     return abs(neutral_ph(60) - exact("6.515")) < exact("0.001")
 
 
 @theorem
 def water_stays_balanced_in_a_strong_acid():
+    """In 0.1 M strong acid, OH- falls to 0.991e-13 M,
+    and H+ times OH- is still the constant.
+    """
     return water_ionizes(_tenth, quantity("0.991e-13 mol/L"))
 
 
@@ -107,9 +134,17 @@ def water_stays_balanced_in_a_strong_acid():
 def mass_action_holds_in_vinegar():
     """The weak acid formula agrees with `equilibrium`."""
     hydrogen = weak_acid_hydrogen(_tenth, acetic_constant)
+
+    # Acetic acid, C2H4O2, splits into acetate, C2H3O2-, and a proton, H+.
     acid, base, proton = molecule(C * 2 + H * 4 + O * 2), ion(C * 2 + H * 3 + O * 2, -1), ion(H, 1)
+
+    # Each molecule that splits leaves one
+    # acetate and one H+, and one acid fewer.
     mixture = {acid: _tenth - hydrogen, base: hydrogen, proton: hydrogen}
     split = reaction(acid >> base + proton)
+
+    # The formula, the general law of mass
+    # action, and a pH of 2.875 must all agree.
     return (
         weak_acid(hydrogen, _tenth, acetic_constant)
         and _equilibrium.mass_action(split, mixture, acetic_constant)
@@ -119,6 +154,12 @@ def mass_action_holds_in_vinegar():
 
 @theorem
 def very_dilute_acid_is_outside_the_rule():
+    """At 1e-8 M, acetic acid makes too little H+
+    next to water's own for the rule to judge.
+
+    The weak acid formula leaves water out,
+    so its range refuses such a solution.
+    """
     dilute = quantity("1e-8 mol/L")
     return not weak_acid.applies(dilute, dilute, acetic_constant)
 
@@ -134,8 +175,13 @@ def a_very_dilute_buffer_is_outside_the_rule():
 def a_buffer_resists_acid():
     """The same acid that takes pure water to pH 2 moves this buffer by less than 0.1."""
     added = quantity("0.01 mol/L")
+
+    # Equal acid and acetate, then the strong acid
+    # turns 0.01 M of acetate into acetic acid.
     before = buffer_ph(acetic_constant, _tenth, _tenth)
     after = buffer_ph(acetic_constant, _tenth + added, _tenth - added)
+
+    # The last line is the same acid in pure water, which gives pH 2.
     return (
         buffer(after, acetic_constant, _tenth + added, _tenth - added)
         and before - after < exact("0.1")
@@ -147,6 +193,8 @@ def a_buffer_resists_acid():
 def ten_times_more_base_adds_one_to_the_ph():
     """At equal amounts, the pH is the pK of the acid, here 4.745."""
     equal = buffer_ph(acetic_constant, _tenth, _tenth)
+
+    # The pH moves by the log of the ratio of base to acid, and log10(10) is 1.
     return (
         agrees(buffer_ph(acetic_constant, _tenth, 10 * _tenth), equal + 1)
         and abs(equal - exact("4.745")) < exact("0.001")

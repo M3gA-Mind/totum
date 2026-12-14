@@ -15,11 +15,13 @@ from itertools import combinations as _combinations
 from itertools import compress as _compress
 from math import isqrt as _isqrt
 
-from totum import *
-
+# Many numbers at once, tables of numbers, and Gaussian functions.
 _columns = use("columns")
 _gaussians = use("gaussian_orbitals")
 _tensors = use("tensors")
+
+# Points are kept in steps of 2^-160, and values of functions in steps of
+# 2^-56; _SHIFT moves a number from the first to the second.
 FINE, _BITS = _columns.BITS, _tensors.BITS
 _ONE = 1 << FINE
 _SHIFT = FINE - _BITS
@@ -57,6 +59,7 @@ _BALLS = {
 
 
 def _fine(x):
+    """A number or a quantity without units, as the nearest step of 2^-160."""
     return round((x.value if isinstance(x, Quantity) else exact(x)) * _ONE)
 
 
@@ -66,8 +69,11 @@ def ball(count):
         raise ChemError(f"there are balls of {' and '.join(map(str, _BALLS))} points, not {count}")
     found = {}
     for row in _BALLS[count].strip().splitlines():
+        # Read the kind of point, its weight, and the x and y it leaves open.
         kind, weight, *open_ = row.split()
         x, y = ([exact(part) for part in open_] + [exact(0)] * 2)[:2]
+
+        # Build one point of the row; the last coordinate puts it on the ball.
         point = {
             "axes": lambda: (1, 0, 0),
             "edges": lambda: (sqrt(exact("1/2")),) * 2 + (0,),
@@ -76,6 +82,9 @@ def ball(count):
             "flat": lambda x=x: (x, sqrt(1 - x**2), 0),
             "any": lambda x=x, y=y: (x, y, sqrt(1 - x**2 - y**2)),
         }[kind]()
+
+        # Every order of the axes and every sign. A dictionary keeps each point
+        # once, as when a coordinate is 0 and its sign changes nothing.
         a, b, c = map(_fine, point)
         for spot in ((a, b, c), (a, c, b), (b, a, c), (b, c, a), (c, a, b), (c, b, a)):
             for signs in range(8):
@@ -94,6 +103,8 @@ def _radii(count):
     xs = [exact(2 * k + 1) / (2 * count) for k in range(count)]
     found = []
     for x in xs:
+        # The distance, and how fast it grows with x: its slope, which turns
+        # a step in x into a step in distance.
         far = -5 * log(1 - x**3)
         slope = 15 * x**2 / (1 - x**3)
         found.append((_fine(far), _fine(4 * pi * far**2 * slope / count)))
@@ -119,8 +130,13 @@ class Grid:
         if not isinstance(radii, int) or isinstance(radii, bool) or radii < 1:
             raise ChemError(f"`radii` is a whole number from 1 up, not {radii!r}")
         self.integrals = integrals
+
+        # Each nucleus once, moved from steps of 10^-6 to steps of 2^-160.
         places = list(dict.fromkeys(place for _, place in integrals.nuclei))
         self._places = [tuple((x << FINE) // _gaussians.GRID for x in p) for p in places]
+
+        # The axes along which a single mirror leaves the molecule as it was,
+        # and the mirrors that flip only those axes.
         turns = integrals.mirrors()
         single = [
             k for k in range(3) if tuple(int(k == j) for j in range(3)) in [t[0] for t in turns]
@@ -129,7 +145,14 @@ class Grid:
         self._turns = [
             turn[2] for turn in turns if all(k in self.flipped for k in range(3) if turn[0][k])
         ]
+
+        # Twice the middle of the molecule along each axis, where a mirror
+        # stands.
         ends = [min(xs) + max(xs) for xs in zip(*self._places, strict=True)]
+
+        # Balls of points around each atom, one for each distance. A point on
+        # the far side of a mirror is dropped, and one on the near side counts
+        # twice, for itself and for its image.
         self.points, self.weights, owners = [], [], []
         on_ball = ball(angles)
         for atom, place in enumerate(self._places):
@@ -139,12 +162,16 @@ class Grid:
                     times = 1
                     for k in self.flipped:
                         side = 2 * point[k] - ends[k]
+
                         # Points in the mirror itself stand only for themselves.
                         times *= 2 if side > 1024 else 0 if side < -1024 else 1
                     if times:
                         self.points.append(point)
                         self.weights.append(times * (area * weight >> FINE))
                         owners.append(atom)
+
+        # Work out the functions at each point, drop the empty points, then
+        # share the space between atoms.
         owners = self._fill(owners)
         self._share(owners)
 
@@ -156,6 +183,8 @@ class Grid:
         """
         if len(self._places) == 1:
             return
+
+        # The distance from every atom to every point.
         far = [
             [
                 _isqrt(sum((a - b) ** 2 for a, b in zip(point, place, strict=True)))
@@ -163,16 +192,25 @@ class Grid:
             ]
             for place in self._places
         ]
+
+        # Each atom starts with all of every point, and each other atom cuts
+        # its share down.
         shares = [[_ONE] * len(self.points) for _ in self._places]
         for a, b in _combinations(range(len(self._places)), 2):
             apart = _isqrt(
                 sum((x - y) ** 2 for x, y in zip(self._places[a], self._places[b], strict=True))
             )
             m = [(x - y << FINE) // apart for x, y in zip(far[a], far[b], strict=True)]
+
+            # f, three times over, makes the step from one atom to the other
+            # steep in the middle and flat near each nucleus.
             for _ in range(3):
                 m = [x * (3 * _ONE - (x * x >> FINE)) >> FINE + 1 for x in m]
             shares[a] = [x * (_ONE - y) >> FINE + 1 for x, y in zip(shares[a], m, strict=True)]
             shares[b] = [x * (_ONE + y) >> FINE + 1 for x, y in zip(shares[b], m, strict=True)]
+
+        # A point keeps the part of its weight that belongs to the atom whose
+        # ball it is on, so that the parts of all atoms add up to the whole.
         totals = [sum(some) for some in zip(*shares, strict=True)]
         self.weights = [
             weight * shares[owner][k] // totals[k]
@@ -187,16 +225,24 @@ class Grid:
         """
         values, slopes = [], ([], [], [])
         for shell in self.integrals.shells:
+            # x, y, and z of each point as seen from the nucleus of the shell,
+            # and the square of its distance.
             place = [(x << FINE) // _gaussians.GRID for x in shell.place]
             away = [[p[k] - place[k] for p in self.points] for k in range(3)]
             square = [
                 (x * x >> FINE) + (y * y >> FINE) + (z * z >> FINE)
                 for x, y, z in zip(*away, strict=True)
             ]
+
+            # e^(-k r^2) for each exponent k of the shell, at every point.
             falls = [
                 _columns.exp_steps([-k * t // _gaussians.FINE for t in square])
                 for k in shell.exponents
             ]
+
+            # The radial part depends only on the total power, so it is worked
+            # out once for s, once for p, and so on: the sum of w e^(-k r^2),
+            # and the sum of -2 w k e^(-k r^2), which gives its slope.
             sizes = {}
             for kind in shell.kinds:
                 order = sum(kind)
@@ -214,8 +260,13 @@ class Grid:
                         for some in (weights, steep)
                     ]
                 size, steep = sizes[order]
+
+                # The value: x^a y^b z^c times the radial part.
                 shape = self._product(kind, away)
                 values += [x * y >> FINE + _SHIFT for x, y in zip(shape, size, strict=True)]
+
+                # The slope along each axis, by the product rule: the radial
+                # part changes by x times its steep sum, and x^a by a x^(a-1).
                 for k in range(3):
                     line = [
                         (x * s >> FINE) * y >> FINE + _SHIFT
@@ -228,6 +279,8 @@ class Grid:
                             for x, s, y in zip(line, lower, size, strict=True)
                         ]
                     slopes[k].extend(line)
+
+        # Keep a point only if some function there reaches a millionth.
         n, width = self.integrals.count, len(self.points)
         small = _tensors.ONE // 10**6
         rows = [values[i * width : (i + 1) * width] for i in range(n)]
@@ -248,7 +301,12 @@ class Grid:
 
     def suits(self, clouds):
         """Whether these clouds, as tables between functions, look the same in the mirrors too."""
+        # Two entries count as the same if they differ by under 2^-30 of the
+        # largest entry.
         most = max(abs(x) for cloud in clouds for row in cloud for x in row) >> 30
+
+        # Each mirror takes each pair of functions to another pair, perhaps
+        # with a change of sign; the two entries must then agree.
         for cloud in clouds:
             pairs = [x for i, row in enumerate(cloud) for x in row[: i + 1]]
             for some in self._turns:
@@ -269,8 +327,11 @@ class Grid:
         """
         found = _tensors.sums("ip, jp -> ij", self.values, table)
         both = found + _tensors.sums("ij -> ji", found)
+
+        # Without a mirror in use, the points cover all of space already.
         if len(self._turns) == 1:
             return both
+
         # The other sides have the same sum, with functions swapped and signs changed.
         n = self.integrals.count
         pairs = [both.entries[i * n + j] for i in range(n) for j in range(i + 1)]
@@ -288,6 +349,8 @@ class Grid:
 def _average(points, powers):
     """The average over a ball of a product of powers of x, y, and z."""
     total = 0
+
+    # Each point adds its weight times x^a y^b z^c; the weights add up to 1.
     for spot, weight in points:
         for x, power in zip(spot, powers, strict=True):
             for _ in range(power):
@@ -300,6 +363,8 @@ def _known_average(powers):
     """Exactly: zero if a power is odd, and else a ratio of products of odd numbers."""
     if any(power % 2 for power in powers):
         return exact(0)
+
+    # (a-1)!! (b-1)!! (c-1)!! over (a+b+c+1)!!, where n!! is n (n-2) (n-4)...
     above, below = 1, 1
     for power in powers:
         for k in range(1, power, 2):
@@ -316,6 +381,9 @@ def balls_are_averaged_as_promised():
         points = ball(count)
         if len(points) != count:
             return False
+
+        # Every even a >= b >= c up to the promised total; the ball is the same
+        # under swaps of axes, so the other orders follow. Odd powers average 0.
         even = [
             (a, b, total - a - b)
             for total in range(0, top, 2)
@@ -324,12 +392,19 @@ def balls_are_averaged_as_promised():
             if b >= total - a - b
         ]
         good = all(abs(_average(points, p) - _known_average(p)) < exact("1e-14") for p in even)
+
+        # The next even power, x^(top + 1), must be missed: the promise is
+        # sharp.
         beyond = (top + 1, 0, 0)
         if not good or abs(_average(points, beyond) - _known_average(beyond)) < exact("1e-9"):
             return False
     return True
 
 
+# A molecule to try the grid on: a nucleus of charge 6 at the origin with s
+# and p functions, and one of charge 1 at (0, 1, 2) Bohr radii with d and s
+# functions. No source is named for the exponents and weights: they serve
+# only as a test, as the checks below compare with formulas, not with nature.
 _shells = [
     _gaussians.Shell((0, 0, 0), [exact(9), exact("0.8")], [exact("0.6"), exact("0.5")]),
     _gaussians.Shell((0, 0, 0), [exact("0.7")], p=[exact(1)]),
@@ -342,7 +417,10 @@ _grid = Grid(_table)
 
 def _largest_error(grid):
     """How far sums over points are from the overlaps of functions, which have a formula."""
+    # Overlaps are kept in steps of 2^-128; `steps_` turns them into 2^-56.
     n, steps_ = grid.integrals.count, 1 << 128 - _tensors.BITS
+
+    # Half of each function times the weight, since `between` adds both orders.
     half = [
         value * weight >> FINE + 1
         for row in range(n)
@@ -350,6 +428,8 @@ def _largest_error(grid):
             grid.values.part(slice(row, row + 1), slice(None)).entries, grid.weights, strict=True
         )
     ]
+
+    # The sum over points against the overlap from its formula, for every pair.
     found = grid.between(_tensors.Table(grid.values.sizes, half)).entries
     known = [x // steps_ for row in grid.integrals.overlaps for x in row]
     return max(abs(x - y) for x, y in zip(found, known, strict=True)) / exact(_tensors.ONE)
@@ -358,6 +438,7 @@ def _largest_error(grid):
 @theorem
 def sums_over_points_give_known_integrals():
     """Overlaps of s, p, and d functions on two atoms: to 0.001, or 0.00003 with more points."""
+    # 194 points on each ball, in place of 110.
     fine = _largest_error(Grid(_table, angles=194))
     return _largest_error(_grid) < exact("0.001") and fine < exact("0.00003")
 
@@ -366,6 +447,9 @@ def sums_over_points_give_known_integrals():
 def mirrors_save_points_and_change_nothing():
     """The two atoms look the same from both sides of a plane, so half of the points will do."""
     whole = Grid(_table, mirrors=False)
+
+    # Both nuclei lie at x = 0, so the plane x = 0 is a mirror. Points in the
+    # plane itself are kept, so a bit more than half are left.
     return (
         _grid.flipped == [0]
         and len(_grid.points) < exact("0.6") * len(whole.points)
@@ -376,10 +460,14 @@ def mirrors_save_points_and_change_nothing():
 @theorem
 def slopes_are_how_values_change():
     """For every function, between points a thousandth of a Bohr radius apart."""
+    # Every 97th point within 3 Bohr radii of the origin, to keep this quick.
     near = [k for k, p in enumerate(_grid.points) if sum(x * x for x in p) < 9 * _ONE**2][::97]
     n, width = _grid.values.sizes
     step = _ONE // 1000
     start = list(_grid.points)
+
+    # Move each point a step forward and a step back along each axis, and
+    # work the functions out again there.
     for axis in range(3):
         sides = []
         for sign in (1, -1):
@@ -391,6 +479,9 @@ def slopes_are_how_values_change():
             moved.weights = [_ONE] * len(near)
             moved._fill(near)
             sides.append(moved.values.entries)
+
+        # The change over two steps, times 500, is the change per Bohr radius;
+        # it must match the slope to 10^-4.
         for i in range(n):
             for place, p in enumerate(near):
                 up, down = (side[i * len(near) + place] for side in sides)

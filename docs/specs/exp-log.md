@@ -3,30 +3,32 @@
 `exp(x)` and `log(x)` work on an unknown, as they do on a number. `exp(x)` is e to the power `x`, for any
 `x`. `log(x)` is the natural log, and it is made only where the proof shows that `x` is above zero.
 
-```python
-from totum import *
-
+```python totum
 x, y = unknown("x"), unknown("y")
 
 
 @theorem
 def e_to_a_power_is_above_zero_and_above_one_more_than_the_power():
+    """e^x is above zero, and at least 1 + x, for every x."""
     return show(exp(x) > 0) and show(exp(x) >= 1 + x)
 
 
 @theorem
 def e_to_a_sum_is_a_product():
+    """e^(x + y) is e^x times e^y."""
     return show(exp(x + y) == exp(x) * exp(y))
 
 
 @theorem
 def a_log_is_below_the_number_less_one():
+    """For x above zero, log x is at most x - 1."""
     with given(x > 0):
         return show(log(x) <= x - 1)
 
 
 @theorem
 def a_power_that_is_larger_gives_a_larger_e():
+    """A larger power of e is a larger number."""
     with given(x > y):
         return show(exp(x) > exp(y))
 ```
@@ -60,26 +62,27 @@ section says.
 
 ## Names that the claim does not have
 
-```python
-from totum import *
-
+```python totum
 x, y, k, t = unknown("x"), unknown("y"), unknown("k"), unknown("t")
 
 
 @theorem
 def what_decays_is_never_more_than_there_was():
+    """What decays as e^(-k t) never grows past where it started."""
     with given(k > 0, t >= 0):
         return show(exp(-k * t) <= 1)
 
 
 @theorem
 def a_power_that_is_larger_by_what_follows_gives_a_larger_e():
+    """If y is at least x + 1, e^y is larger than e^x."""
     with given(x + 1 <= y):
         return show(exp(x) < exp(y))
 
 
 @theorem
 def the_log_of_a_product_is_the_sum_of_the_logs():
+    """log(x y) is log x + log y, and log(x^2) is 2 log x."""
     with given(x > 0, y > 0):
         return show(log(x * y) == log(x) + log(y)) and show(log(x**2) == 2 * log(x))
 ```
@@ -117,21 +120,22 @@ logs, `log(k) == log(x) + log(a) - log(y)` from `k * y == x * a`.
 `log(2)` is a number with digits and a bound on its error, and nothing is shown for every case with such a
 number. `exact_log(2)` is the log itself, with no digits, as a name that a proof can use.
 
-```python
-from totum import *
-
+```python totum
 k, n, x = unknown("k"), unknown("n"), unknown("x")
 
 
 @theorem
 def half_is_left_after_a_half_life_whatever_the_rate():
+    """At any rate of decay k, half of n is left after log(2) / k."""
     with given(k > 0):
+        # The time in which e^(-k t) halves.
         half_life = exact_log(2) / k
         return show(half_life > 0) and show(n * exp(-k * half_life) == n / 2)
 
 
 @theorem
 def an_eighth_is_left_after_three_half_lives():
+    """After three half-lives, an eighth is left."""
     with given(k > 0):
         half_life = exact_log(2) / k
         return show(n * exp(-k * 3 * half_life) == n / 8)
@@ -139,13 +143,17 @@ def an_eighth_is_left_after_three_half_lives():
 
 @theorem
 def ten_times_less_acid_is_one_more_on_the_scale_of_pH():
+    """pH is -log10 of the acid, so a tenth as much adds one."""
     with given(x > 0):
         return show(-log(x / 10) / exact_log(10) == -log(x) / exact_log(10) + 1)
 
 
 @theorem
 def the_log_of_two_is_between_a_half_and_five_sixths():
+    """log 2 is between 1/2 and 5/6, shown by hand, as it has no digits."""
+    # log 2 is log 4/3 + log 3/2, and each log is at most its number less one.
     split = exact_log(2) == exact_log(4 / 3) + exact_log(3 / 2)
+    # e^(-log 2), which is 1/2, is at least 1 - log 2.
     low = exp(-exact_log(2)) >= 1 - exact_log(2)
     return show(exact_log(2) <= 5 / 6, using=[split]) and show(exact_log(2) >= 1 / 2, using=[low])
 ```
@@ -174,21 +182,110 @@ polynomial 2, and the step `exists` with the step that 2 is above zero. It is th
 made of a formula that comes to a number, such as `log(x - x + 2)`. See
 [ADR 56](../adr/0056-a-word-for-the-exact-log-of-a-number.md).
 
-## Opposite powers
+## A power that is not a whole number
+
+`p ** 3` is `p * p * p`, for any `p`. A power that is not a whole number is no such product. So `p ** y` is e
+to `y` times the log of `p`, `exp(y * log(p))`, and it is made where the proof shows that `p` is above zero.
 
 ```python
 from totum import *
 
+p, y, z = unknown("p", above=0), unknown("y"), unknown("z")
+n = integer("n")
+
+
+@theorem
+def a_power_of_a_sum_is_a_product_of_powers():
+    return show(p ** (y + z) == p**y * p**z) and show(p**y > 0)
+
+
+@theorem
+def two_to_one_more_is_twice_as_much():
+    return show(2 ** (n + 1) == 2 * 2**n)
+
+
+@theorem
+def a_half_is_the_root_and_a_third_cubed_is_the_number():
+    return show(p ** exact("1/2") == sqrt(p)) and show((p ** exact("1/3")) ** 3 == p)
+
+
+@theorem
+def a_larger_power_of_a_base_above_one_is_larger():
+    with given(p > 1, y > z):
+        return show(p**y > p**z, using=[log(p) > 0])
+```
+
+All four pass. Before [ADR 61](../adr/0061-a-power-that-is-not-a-whole-number.md), `p ** y` was refused, and
+`2 ** n` was an error of Python. What `**` makes depends on the power:
+
+| The power | What `p ** power` is | The base |
+| --- | --- | --- |
+| a whole number, however it is written: `3`, `-2`, `exact("2")`, `4 / 2`, `y - y + 2` | the product, as before | any, with any unit |
+| a half: `exact("1/2")`, `exact("-3/2")` | `sqrt(p) ** k`, with the root that `sqrt` gives | shown not to be below zero; its unit is halved |
+| anything else: `y`, `integer("n")`, `exact("1/3")` | `exp(power * log(p))` | shown to be above zero; no unit |
+
+- **A number as the base is the same.** `2 ** n` is `exp(n * exact_log(2))`, with
+  [the exact log of 2](#the-log-of-a-number). `1 ** y` is 1.
+- **It is the formula that it is made of.** `p ** y` and `exp(y * log(p))` are one formula, which prints as
+  `exp(y log(p))`. `p ** exact("1/2")` and `sqrt(p)` are one formula too.
+- **A whole power is never e to a log.** `p ** 2` is `p * p`, also for a `p` that may be zero or below. Where
+  both are in a claim they meet: `p**2 == exp(2 * log(p))` and `p**2 * p**y == p ** (y + 2)` are shown.
+- **Shown with no hint,** in 0.2 s or less: the claims above, `p ** (-y) == 1 / p**y`, `p**y < 1` for
+  `p < 1` and `y > 0`, and `change(p**y, [(y, 1)]) == p**y * log(p)`.
+- **Shown with a hint.** The gap of two powers is then a product, such as `(y - z) * log(p)`, and the
+  search for the order of two powers finds only sums. Without the hint each is "cannot show", after 3 to 22 s.
+
+  | Law | Given | What helps |
+  | --- | --- | --- |
+  | `(p**y) ** z == p ** (y * z)` | | `log(p**y) == y * log(p)` |
+  | `(p * q) ** y == p**y * q**y` | | `log(p * q) == log(p) + log(q)` |
+  | `(p / q) ** y == p**y / q**y` | | `log(p / q) == log(p) - log(q)` |
+  | `p**y > p**z` | `p > 1, y > z` | `log(p) > 0` |
+  | `p**y >= 1` | `p >= 1, y >= 0` | `log(p) >= 0`, `y * log(p) >= 0` |
+  | `p**y > q**y` | `p > q, y > 0` | `log(p) > log(q)`, `y * log(p) > y * log(q)` |
+
+**What is refused:**
+
+- A base that is not shown to be above zero, for a power that is not whole or a half: "cannot raise x to the
+  power y: x is not shown to be above zero, and only a whole number as the power takes a base that may be
+  zero or below; say when it is, as in `with given(x > 0):`". `x >= 0` and `x != 0` are not enough. So are
+  `0 ** y` and `(-2) ** n` refused. `(-1) ** n` has a value for a whole `n`, and no name here is that value.
+- A half power of what could be below zero, a base with a unit for a power that is not whole or a half, a
+  power with a unit, and a number with a bound on its error as the base or the power.
+- A power that is made inside `with given(p > 0):` and used where that is no longer given, as a log is.
+- A false claim, with a case: `p**y >= 1` fails for `y = 3, p = 1/5`, `2**n >= n + 2` fails for `n = 0`,
+  and `(x**2) ** exact("1/2") == x` fails for an `x` below zero, as the left side is `abs(x)`.
+
+**Where it stops:**
+
+- **It has the limits of `exp` and `log`** that are [listed below](#what-it-does-not-do): a formula with such
+  a power is not put in for another name, and `repeats`, `for_each_n`, an event, and `reaches` refuse it.
+- **A half and a third are two rules.** `sqrt(p) == exp(log(p) / 2)` is shown, but takes over a minute, which
+  is why a half is the root. A quarter does not meet a root of a root: `sqrt(sqrt(p)) == p ** exact("1/4")`
+  was not shown in 95 s.
+- **`2 ** n >= n + 1` for a whole `n >= 0` is not shown,** and neither is Bernoulli's inequality,
+  `(1 + x) ** y >= 1 + y * x`, without five hints. ADR 61 has what each needs.
+- **A number to a number is as it was.** `2 ** (1 / 2)` is [an error that names `sqrt`](command.md#python-in-a-program).
+  A quantity takes a power that comes to a whole number, `quantity("3 m") ** exact("2")`, and no other.
+
+The second checker has nothing new for it. The file has e to a power and a log, as atoms, and a power in the
+file is still a whole number above zero, of an atom.
+
+## Opposite powers
+
+```python totum
 x = unknown("x")
 
 
 @theorem
 def e_to_a_power_times_e_to_the_opposite_power_is_one():
+    """e^x times e^(-x) is 1."""
     return show(exp(x) * exp(-x) == 1)
 
 
 @theorem
 def e_to_the_opposite_power_is_one_over_it():
+    """e^(-x) is 1 / e^x."""
     return show(exp(-x) == 1 / exp(x))
 ```
 
@@ -202,14 +299,13 @@ and `exp_zero`, that it is 1. It works for any two powers that add up to 0, such
 In a motion, `change(exp(u), rates)` is `exp(u)` times the change of `u`, and `change(log(u), rates)` is the
 change of `u` divided by `u`. The second needs `u > 0`, as the division does.
 
-```python
-from totum import *
-
+```python totum
 p = unknown("p")
 
 
 @theorem
 def a_growing_p_has_a_growing_log_and_e():
+    """As p grows from above zero, log p and e^(-1/p) never fall."""
     with given(p > 0):
         return lasts(
             [(p, 1)], always=[], never_falls=[log(p) >= 0, exp(-1 / p) >= 0], throughout=[p > 0]
@@ -222,23 +318,26 @@ def a_growing_p_has_a_growing_log_and_e():
 take them. A formula whose rate is not below zero between two ends is not lower at the far end. That shows
 what the facts above do not say:
 
-```python
-from totum import *
-
+```python totum
 u, x, y = unknown("u"), unknown("x"), unknown("y")
 
 
 @theorem
 def a_log_is_above_one_less_one_over_the_number():
+    """For x at least 1, log x is at least 1 - 1 / x."""
     with given(x >= 1):
         with given(u >= 1, u <= x):
+            # Only to write 1 / u, where u is between the ends.
             f = log(u) - 1 + 1 / u
         return show(increases(f, by=u, start=1, end=x))
 
 
 @theorem
 def e_is_convex():
+    """e at the middle of x and y is at most the mean of e^x and e^y."""
     with given(y >= x):
+        # How far the mean of e^x and e^u is above e at their middle.
+        # It is 0 where u = x.
         f = (exp(x) + exp(u)) / 2 - exp((x + u) / 2)
         return show(increases(f, by=u, start=x, end=y))
 ```

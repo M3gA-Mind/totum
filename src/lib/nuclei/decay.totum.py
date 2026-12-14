@@ -1,9 +1,13 @@
 """Radioactive decay. Nobody can say when one nucleus will decay, only how likely it is."""
 
-from totum import *
-
+# Other programs of the library that this one builds on.
 _constants = use("constants")
+
+# The energy that one dalton of mass is worth, by E = mc^2: about 931.5 MeV.
 _dalton_energy = _constants.dalton * _constants.speed_of_light**2
+
+# Which particles may turn into which, the table of isotopes, and the particles
+# themselves.
 _interactions = use("interactions")
 _isotopes = use("isotopes")
 _particles = use("particles")
@@ -35,6 +39,7 @@ def exponential_decay(at_start, left, time, half_life):
 
     This is an average. A real sample strays from it by about the square root of the number.
     """
+    # Agreement within the error bounds that the numbers carry.
     return agrees(left, at_start * chance_to_survive(time, half_life))
 
 
@@ -51,6 +56,9 @@ def beta_decay(isotope_):
 def alpha_energy(isotope_):
     """The energy that alpha decay releases. Decay needs it to be above zero."""
     helium = _isotopes.isotope(He, 4)
+
+    # The mass that goes missing, as energy. Neutral atoms on both sides keep
+    # the electrons even.
     return (isotope_.daltons - alpha_decay(isotope_).daltons - helium.daltons) * _dalton_energy
 
 
@@ -90,6 +98,9 @@ def double_beta_energy(isotope_):
     return (isotope_.daltons - after.daltons) * _dalton_energy
 
 
+# The energy released by each way to decay, by its name in the `nuclides` table:
+# B- is beta decay, B+ is positron decay or capture, EC is capture alone, e+ is
+# the positron alone, A is alpha decay, and 2B- is double beta decay.
 _ENERGY = {
     "B-": beta_energy,
     "B+": capture_energy,
@@ -104,6 +115,9 @@ def _recorded(isotope_, way):
     """This way to decay was measured, and so were the masses before and after."""
     if way not in isotope_.decays or way not in _ENERGY:
         return False
+
+    # Asking for a mass that was not measured raises an error, and then nothing
+    # can be checked.
     try:
         return _ENERGY[way](isotope_).error >= 0
     except ChemError:
@@ -114,6 +128,9 @@ def _recorded(isotope_, way):
 def decay_goes_downhill(isotope_, way):
     """Nothing decays by itself unless that releases energy."""
     energy = _ENERGY[way](isotope_)
+
+    # The masses carry errors; the law fails only if even the top of the range
+    # is not above zero.
     return energy.most > 0
 
 
@@ -122,21 +139,29 @@ def in_chain(time, first_half_life, second_half_life):
 
     The answer is a share of the number of nuclei at the start.
     """
+    # The chance per unit of time that one nucleus of each kind decays.
     first, second = log(2) / first_half_life, log(2) / second_half_life
     return first / (second - first) * (exp(-first * time) - exp(-second * time))
 
 
+# Carbon-14, made in the air by cosmic rays and used to date things that once
+# lived.
 _carbon = _isotopes.isotope(C, 14)
 
 
 @theorem
 def two_half_lives_leave_a_quarter():
+    """After two half-lives of carbon-14, 250 of 1000 nuclei are left.
+
+    That is the number expected; a real sample strays from it.
+    """
     life = _carbon.half_life
     return exponential_decay(1000, 250, 2 * life, life)
 
 
 @theorem
 def radium_turns_into_radon():
+    """Radium-226 throws out an alpha, becomes radon-222, and frees 4.87 MeV."""
     radium = _isotopes.isotope(Ra, 226)
     energy = alpha_energy(radium)
     return alpha_decay(radium).name == "Rn-222" and abs(energy - quantity("4.87 MeV")) < quantity(
@@ -146,6 +171,7 @@ def radium_turns_into_radon():
 
 @theorem
 def carbon_14_turns_into_nitrogen():
+    """Carbon-14 beta-decays to nitrogen-14, and frees 156.5 keV."""
     energy = beta_energy(_carbon)
     return beta_decay(_carbon).name == "N-14" and abs(energy - quantity("156.48 keV")) < quantity(
         "0.02 keV"
@@ -156,12 +182,19 @@ def carbon_14_turns_into_nitrogen():
 def beta_decay_is_a_neutron_decaying():
     """The same process that the `interactions` program allows for a free neutron."""
     p = _particles
+
+    # A proton, an electron and an antineutrino: charge, spin and lepton number
+    # all balance.
     after = [p.proton, p.electron, p.antiparticle(p.electron_neutrino)]
     return _interactions.can_decay(p.neutron, after)
 
 
 @theorem
 def wood_with_a_quarter_of_its_carbon_14_is_about_11400_years_old():
+    """A quarter left means two half-lives have passed, each about 5700 years.
+
+    This is how radiocarbon dating reads an age from what is left.
+    """
     found = age(exact("0.25"), _carbon.half_life)
     return abs(found - quantity("11400 yr")) < quantity("200 yr")
 
@@ -170,6 +203,9 @@ def wood_with_a_quarter_of_its_carbon_14_is_about_11400_years_old():
 def a_gram_of_radium_decays_about_37_billion_times_a_second():
     """This was the original definition of the curie."""
     radium = _isotopes.isotope(Ra, 226)
+
+    # A gram holds this many atoms. A becquerel (Bq) is one decay per second,
+    # and G is a billion.
     rate = activity(quantity("1 g") / radium.mass, radium.half_life)
     return abs(rate - quantity("36.6 GBq")) < quantity("0.6 GBq")
 
@@ -177,6 +213,7 @@ def a_gram_of_radium_decays_about_37_billion_times_a_second():
 @theorem
 def every_recorded_decay_goes_downhill():
     """All 2532 that can be checked against measured masses, without one exception."""
+    # Every isotope of every element, and every way each one is seen to decay.
     every = [i for x in _isotopes.elements.values() for i in _isotopes.isotopes_of(x)]
     cases = [(i, way) for i in every for way in i.decays if decay_goes_downhill.applies(i, way)]
     return len(cases) == 2532 and all(decay_goes_downhill(*case) for case in cases)
@@ -224,6 +261,8 @@ def germanium_76_can_only_decay_by_two_steps_at_once():
 @theorem
 def a_chain_settles_to_equal_activities():
     """Radium makes radon as fast as radon decays, after about a month."""
+    # Radium's half-life is 1600 years and radon's 3.8 days, so radon soon
+    # decays as it is made.
     radium, radon = (_isotopes.isotope(*x).half_life for x in ((Ra, 226), (Rn, 222)))
     month = quantity("40 day")
     made = activity(in_chain(month, radium, radon), radon)

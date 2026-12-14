@@ -170,9 +170,7 @@ literal, and neither reaches `Quantity`. A plain `Fraction` (which `mass` return
 silently becomes a `float` when multiplied by one. Reproduction, run with
 `uv run totum floats.totum.py` on commit `677b4fb`:
 
-```python
-from totum import *
-
+```python totum
 assert 1 / 10 + 2 / 10 > 3 / 10  # passes: false for rationals
 assert mass(water) * (1 / 1000) > mass(water) / 1000  # fails: true for rationals
 assert 10**-1 + 2 * 10**-1 != 3 * 10**-1  # fails: false for rationals

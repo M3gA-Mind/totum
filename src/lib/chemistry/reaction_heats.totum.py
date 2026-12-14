@@ -40,13 +40,17 @@ they keep the results from changing unnoticed, and do not predict anything.
 
 from functools import cache as _cache
 
-from totum import *
-
+# Other programs of the library: electrons that dodge each other with care
+# (coupled clusters), constants, molecules, orbitals of molecules, and what many
+# orbitals add (dodging pairs).
 _clusters = use("coupled_clusters")
 _constants = use("constants")
 _molecules = use("molecules")
 _orbitals = use("molecular_orbitals")
 _pairs = use("dodging_pairs")
+
+# Energies of electrons come in hartrees for one molecule; this turns one into
+# energy per mole.
 _PER_MOLE = _orbitals.hartree * _constants.avogadro
 
 
@@ -56,11 +60,13 @@ def _along(*places):
 
 
 def _steps(angstroms):
+    """A length in angstroms, in the Bohr radii that place nuclei."""
     return _orbitals.steps(angstroms * _orbitals.angstrom)
 
 
 def _bent(length, degrees):
     """Water: two hydrogens at an angle."""
+    # Each hydrogen is half the angle off the axis, one on either side.
     half = exact(degrees) * pi / 360
     side, up = (_steps(exact(length) * f(half)) for f in (sin, cos))
     return [(O, (0, 0, 0)), (H, (side, 0, up)), (H, (-side, 0, up))]
@@ -68,7 +74,12 @@ def _bent(length, degrees):
 
 def _pyramid(length, degrees):
     """Ammonia: three hydrogens, with the same angle between any two of them."""
+    # Two hydrogens are 2 L sin(angle / 2) apart. Three on a circle 120 degrees
+    # apart are root 3 times its radius apart, so that is how far out from the
+    # axis each one is.
     out = exact(length) * 2 * sin(exact(degrees) * pi / 360) / sqrt(3)
+
+    # Each sits high enough above the nitrogen for its bond to be L long.
     up = _steps(sqrt(exact(length) ** 2 - out**2))
     far, near, side = _steps(out), _steps(out / 2), _steps(out * sqrt(3) / 2)
     hydrogens = [(far, 0, up), (-near, side, up), (-near, -side, up)]
@@ -77,6 +88,8 @@ def _pyramid(length, degrees):
 
 def _tetrahedron(length):
     """Methane: four hydrogens at every other corner of a cube."""
+    # A corner (1, 1, 1) is root 3 from the centre, so a cube of half-side L /
+    # root 3 puts each at L.
     side = _steps(exact(length) / sqrt(3))
     corners = [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)]
     return [(C, (0, 0, 0)), *((H, tuple(side * x for x in corner)) for corner in corners)]
@@ -112,6 +125,8 @@ _MORE_ATOMS = {
     ammonia: [("3337(1)", 1), ("950(6)", 1), ("3444(1)", 2), ("1627(1)", 2)],
     methane: [("2917(1)", 1), ("1534(1)", 2), ("3019(1)", 3), ("1306(6)", 3)],
 }
+
+# The source that each speed of swinging above is marked with.
 _WEBBOOK = "NIST Chemistry WebBook"
 
 # Heats of formation at absolute zero, from CCCBDB too. Nothing above uses them. No error is
@@ -137,7 +152,12 @@ def _known(species):
 
 @_cache
 def _solved(species, wide, /):
+    """A molecule of a listed species, its electrons solved on average, in many
+    orbitals or few."""
     shape = _SHAPES[_known(species)]
+
+    # Many orbitals are 6-31+G(2df,p); few are the rich set with p functions on
+    # hydrogen, 6-31G**.
     if wide:
         return _orbitals.Molecule(shape, wide=True)
     return _orbitals.Molecule(shape, rich=True, leaning=True)
@@ -155,12 +175,19 @@ def still(species, dodging=True, wide=True):
 
 @_cache
 def _still(species, dodging, wide, /):
+    """The energy that `still` gives, in hartrees, worked out once for each case
+    and kept."""
+    # Electrons that feel each other only on average.
     if not dodging:
         return _solved(species, wide).energy
+
+    # Electrons that dodge, solved with care in few orbitals, to 1e-4 hartree.
     few = _solved(species, False)
     careful = _clusters.Clusters(few, close=exact("1e-4"))
     if not wide:
         return _clusters.estimate(careful)
+
+    # Then what the many orbitals add to that.
     return _pairs.with_more_orbitals(careful, few, _solved(species, True))
 
 
@@ -171,11 +198,18 @@ def swinging(species):
     H2 that would leave out 4%. If it were as much for the others, ammonia would lack 3 to 4 kJ/mol,
     and the heat of making two of it 7. The bound does not include this.
     """
+    # Two atoms: half the speed of a small swing, less a quarter of how much
+    # wide ones lag.
     if _known(species) in _TWO_ATOMS:
         small, lag = _TWO_ATOMS[species]
         waves = measured(small, _WEBBOOK) / 2 - exact(lag) / 4
+
+    # More atoms: half of each way to swing, times how many there are of it.
     else:
         waves = sum(n * measured(speed, _WEBBOOK) for speed, n in _MORE_ATOMS[species]) / 2
+
+    # One wave per centimetre as an energy: Planck's constant times the speed of
+    # light, per cm.
     quantum = _constants.planck * _constants.speed_of_light * quantity("100 m^-1")
     return waves * quantum * _constants.avogadro
 
@@ -183,8 +217,13 @@ def swinging(species):
 def _change(r, worth):
     """The worth of all products less that of all reactants."""
     sides = reaction(r)
+
+    # Refuse any species whose shape is not listed, before any work is done on
+    # electrons.
     for species in [*sides.reactants.amounts, *sides.products.amounts]:
         _known(species)
+
+    # Each species counted as many times as the balanced reaction has it.
     return sum(n * worth(s) for s, n in sides.products.amounts.items()) - sum(
         n * worth(s) for s, n in sides.reactants.amounts.items()
     )
@@ -214,6 +253,8 @@ def measured_heat(r):
     return _change(r, lambda species: _FORMATION[_known(species)])
 
 
+# Making ammonia from nitrogen and hydrogen: the reaction that the theorems
+# below look at.
 _make_ammonia = nitrogen + 3 * hydrogen >> 2 * ammonia
 
 
@@ -225,6 +266,9 @@ def few_orbitals_miss_most_of_the_heat_of_ammonia():
     even dodge come closer there. They leave out more physics, so that is luck.
     """
     seen = measured_heat(_make_ammonia)
+
+    # How far each model is from what was measured: few orbitals, then electrons
+    # that do not dodge.
     missing = heat(_make_ammonia, wide=False) - seen
     rough = heat(_make_ammonia, dodging=False, wide=False) - seen
     return quantity("45 kJ/mol") < missing < quantity("55 kJ/mol") and abs(rough) < missing / 2
@@ -246,6 +290,7 @@ def swings_hold_ammonia_back():
     """Ammonia has more bonds that swing. That takes back 81 of the 152 kJ/mol that the
     electrons give, and 71 are left. The swings may be up to about 7 too low (see `swinging`).
     """
+    # The heat with the swings, less the heat with nuclei that stand still.
     lost = heat(_make_ammonia) - heat_for_still_nuclei(_make_ammonia)
     return quantity("79 kJ/mol") < lost < quantity("82 kJ/mol")
 
@@ -253,7 +298,11 @@ def swings_hold_ammonia_back():
 @theorem
 def hydrogen_must_lean():
     """Without p functions on hydrogen, H2 is 35 kJ/mol higher, and reactions with it are off."""
+    # H2 in the rich orbitals, but without the p functions that let hydrogen's
+    # cloud lean.
     plain = _orbitals.Molecule(_SHAPES[hydrogen], rich=True)
+
+    # Its careful energy, less that with the p functions, per mole.
     raised = (_clusters.Clusters(plain, inner=0).energy - still(hydrogen, wide=False)) * _PER_MOLE
     return abs(raised - quantity("35 kJ/mol")) < quantity("1 kJ/mol")
 
@@ -261,6 +310,7 @@ def hydrogen_must_lean():
 @theorem
 def only_balanced_reactions_of_known_shapes():
     """Benzene is not listed, and hydrogen alone does not make ammonia."""
+    # Each must be refused; one that gives a heat makes the theorem false.
     for wrong in (3 * acetylene >> 1 * benzene, nitrogen + hydrogen >> 1 * ammonia):
         try:
             heat(wrong)

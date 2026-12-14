@@ -11,13 +11,15 @@ second keeps a budget: the way so far and what is left to go add up to the sum. 
 claim itself, would not hold up one bounce by itself, and rests on the two others.
 """
 
-from totum import *
-
+# Unknown numbers, so each theorem holds for every one of them. The ball is
+# dropped from `top`, which is above 0.
 _top = unknown("top", "m", above=0)
 _r = unknown("r")  # The share of its height that the ball rises to after a bounce.
 _rise = unknown("h", "m")  # How high the ball rises after the next bounce.
 _way = unknown("way", "m")  # How far it went so far, down and up.
 
+# One bounce: the way grows by the rise, up and down, and the next rise is r
+# times this one. After the drop, it went `top` and will rise to r top.
 _bounce = [(_rise, _r * _rise), (_way, _way + 2 * _rise)]
 _dropped = [(_rise, _r * _top), (_way, _top)]
 
@@ -25,6 +27,7 @@ _dropped = [(_rise, _r * _top), (_way, _top)]
 @theorem
 def the_next_rise_is_never_below_the_floor():
     """After any number of bounces the next rise is at least 0, as a share of a height is."""
+    # r is a share: from 0 up to, but not including, 1.
     with given(_r >= 0, _r < 1):
         return repeats(_bounce, start=_dropped, keeps=[_rise >= 0])
 
@@ -73,10 +76,15 @@ def the_way_never_goes_past_the_sum_of_the_series():
 #     never more than 80/3 m
 @main
 def add_up_the_bounces():
+    """Follow a ball for four bounces, and print the bound it never passes."""
     top, share = exact("16"), exact("1/4")
     print(f"Dropped from {top} m, rising to {share} of each height:")
+
+    # After the drop: the ball went `top`, and will rise to a quarter of it.
     rise, way = share * top, top
     for bounce in range(1, 5):
         way, rise = way + 2 * rise, share * rise
         print(f"after {bounce} bounce{'s' if bounce > 1 else ''} it went {way} m")
+
+    # The sum that the theorems prove: top (1 + r) / (1 - r).
     print(f"never more than {top * (1 + share) / (1 - share)} m")

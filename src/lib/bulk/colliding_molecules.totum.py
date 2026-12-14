@@ -15,8 +15,6 @@ are taken not to depend on the nudges, which is an assumption.
 from itertools import product as _product
 from random import Random as _Random
 
-from totum import *
-
 _mechanics = use("mechanics")
 
 # One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
@@ -32,6 +30,7 @@ def _nudged(numbers):
 
 
 def _dot(a, b):
+    """The dot product of two lists of three numbers."""
     return sum(x * y for x, y in zip(a, b, strict=True))
 
 
@@ -52,16 +51,26 @@ class Gas:
         """
         self.side, self.mass, self.mean_square = side, mass_, mean_square
         self.size = size / side
+
+        # The fewest rows that make a cubic grid with a place for every ball.
         rows = next(n for n in range(1, count_ + 1) if n**3 >= count_)
         if not self.size * rows < 1:
             raise ChemError("these molecules do not fit in the box")
+
+        # The seed fixes the random draw, so the same gas comes out every time.
         draw = _Random(seed)
         spots = list(_product(range(rows), repeat=3))[:count_]
         self.place = [[exact(2 * n + 1) / (2 * rows) * _ROUND for n in spot] for spot in spots]
+
+        # Random whole numbers for each velocity, then scaled so that the
+        # mean square speed is 1.
         picked = [[draw.randrange(-(10**9), 10**9) for _ in range(3)] for _ in spots]
         total = sum(_dot(v, v) for v in picked)
         scale = sqrt(exact(count_) / total)
         self.velocity = [[scale * n for n in v] for v in picked]
+
+        # `given` adds up the momentum handed to the walls, in units of mass
+        # and of the usual speed.
         self.time = self.given = exact(0) * _ROUND
         self.meetings = 0
         self._due = {}
@@ -71,6 +80,9 @@ class Gas:
     def _plan(self, one, others):
         """Work out when this ball meets its next wall, and when it meets each of the others."""
         place, velocity = self.place[one], self.velocity[one]
+
+        # In each direction, the time to reach the wall that the ball flies
+        # toward.
         walls = []
         for way, (x, v) in enumerate(zip(place, velocity, strict=True)):
             if v > 0:
@@ -80,6 +92,9 @@ class Gas:
         first = walls[0]
         for wall in walls[1:]:
             first = wall if wall[0] < first[0] else first
+
+        # A pair of the same ball twice stands for a wall, and `first[1]`
+        # says which direction it faces.
         self._due[one, one] = self.time + first[0], first[1]
         for other in others:
             pair = (max(one, other), min(one, other))
@@ -96,27 +111,40 @@ class Gas:
         closing = _dot(apart, speed)
         if closing >= 0:
             return None
+
+        # They touch when their distance is one width. That is a quadratic
+        # in the time.
         fast, gap = _dot(speed, speed), _dot(apart, apart) - self.size**2
         inside = closing**2 - fast * gap
+
+        # The earlier root, in a form that does not subtract two nearly
+        # equal numbers.
         return gap / (sqrt(inside) - closing) if inside > 0 else None
 
     def bounce(self):
         """Go on to the next bounce, and let it happen."""
+        # The earliest of all the planned bounces happens first.
         (one, other), (when, way) = (None, None), (None, None)
         for pair, (time, wall) in self._due.items():
             if when is None or time < when:
                 (one, other), (when, way) = pair, (time, wall)
         self.time, before = _nudged([when])[0], self.time
         wait = self.time - before
+
+        # Until then, every ball flies straight.
         for place, velocity in zip(self.place, self.velocity, strict=True):
             for k in range(3):
                 place[k] += velocity[k] * wait
+
+        # A ball that meets a wall turns back, and gives the wall twice its
+        # momentum that way.
         if way is not None:
             self.given += 2 * abs(self.velocity[one][way])
             self.velocity[one][way] = -self.velocity[one][way]
             self._nudge(one)
             self._plan(one, [k for k in range(len(self.place)) if k != one])
             return
+
         # Equal balls swap the part of their velocity that points from one to the other.
         self.meetings += 1
         line = [a - b for a, b in zip(self.place[one], self.place[other], strict=True)]
@@ -132,6 +160,7 @@ class Gas:
         self._due.pop((max(one, other), min(one, other)), None)
 
     def _nudge(self, one):
+        """Clear the doubt built up in the place and velocity of this ball."""
         self.place[one] = _nudged(self.place[one])
         self.velocity[one] = _nudged(self.velocity[one])
 
@@ -150,9 +179,14 @@ class Gas:
     @property
     def pressure(self):
         """What the walls were given so far, per unit of time and of area."""
+        # Momentum per time is force, spread over six walls of area side^2. The
+        # time counts in sides crossed at the usual speed, which gives one more
+        # side and one more mean square.
         return self.given / self.time / 6 * self.mass * self.mean_square / self.side**3
 
 
+# A test box, not a real gas: a 1 m cube of balls 10 cm wide, each of 1 kg, with
+# a mean square speed of 3 m^2/s^2.
 _box = quantity("1 m"), quantity("10 cm"), quantity("1 kg"), quantity("3 m^2 s^-2")
 
 
@@ -167,6 +201,7 @@ def collisions_keep_the_energy():
 
 @theorem
 def nobody_leaves_the_box():
+    """After 100 bounces, every ball is in the cube, within the nudges."""
     gas = Gas(12, *_box).run(100)
     edge = exact("1e-29")
     return all(-edge < x < 1 + edge for place in gas.place for x in place)
@@ -174,6 +209,7 @@ def nobody_leaves_the_box():
 
 @theorem
 def too_many_do_not_fit():
+    """A thousand balls 10 cm wide do not fit in a 1 m cube: `Gas` says so."""
     try:
         Gas(1000, *_box)
     except ChemError:

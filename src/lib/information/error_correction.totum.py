@@ -11,12 +11,13 @@ Words such as "XZI" are read by `stabilizers`.
 from itertools import combinations as _combinations
 from itertools import product as _product
 
-from totum import *
-
 _entanglement = use("entanglement")
 _q = use("qubits")
 _stabilizers = use("stabilizers")
 _superposition = use("superposition")
+
+# A word such as "XZI" read as a product of
+# Pauli matrices, one letter for each qubit.
 _pauli = _stabilizers.pauli
 
 
@@ -30,6 +31,10 @@ class Code:
         self.checks = tuple(_pauli(word) for word in checks)
         self.flip, self.sign_flip = _pauli(flip), _pauli(sign_flip)
         self.count = self.flip.count
+
+        # Every check must commute with every other and with the
+        # two kept products: then all checks can be sure at once,
+        # and measuring them disturbs nothing that is kept.
         both = (*self.checks, self.flip, self.sign_flip)
         if len({one.count for one in both}) != 1:
             raise ChemError("the checks of a code are all about the same number of qubits")
@@ -53,11 +58,21 @@ class Code:
         return _stabilizers.product_of(self.checks, error) is not None
 
 
+# Three copies: the checks compare neighbours, so a
+# flip of one qubit shows. A reversed sign does not.
 three_copies = Code(("ZZI", "IZZ"), "XXX", "ZII")
+
+# Five qubits, each check the same word moved one place along.
 five_qubits = Code(("XZZXI", "IXZZX", "XIXZZ", "ZXIXZ"), "XXXXX", "ZZZZZ")
+
+# Steane's seven qubits: the X checks and the
+# Z checks follow the same three patterns.
 steane = Code(
     ("IIIXXXX", "IXXIIXX", "XIXIXIX", "IIIZZZZ", "IZZIIZZ", "ZIZIZIZ"), "XXXXXXX", "ZZZZZZZ"
 )
+
+# Shor's nine qubits: three groups of three. The Z checks find a flip
+# inside a group, and the X checks compare the signs of the groups.
 shor = Code(
     (
         "ZZIIIIIII",
@@ -72,6 +87,7 @@ shor = Code(
     "ZZZZZZZZZ",
     "XXXXXXXXX",
 )
+
 # Nine qubits in a square, read row by row. Each check touches neighbours only, which makes it fit
 # for a chip. X along a row and Z along a column act on what is kept.
 surface = Code(
@@ -94,6 +110,9 @@ def errors_on(count, most, letters="XYZ"):
     """Every error on at most so many of the qubits, also none at all."""
     if not 0 <= most <= count:
         raise ChemError(f"there are errors on from 0 to {count} qubits, not {most}")
+
+    # Choose how many qubits go wrong, which ones,
+    # and which of the letters each one gets.
     for many in range(most + 1):
         for places in _combinations(range(count), many):
             for kinds in _product(letters, repeat=many):
@@ -110,6 +129,9 @@ def can_mend(code, errors):
     What a code can mend for these errors, it can mend for every sum of them, as a measurement of
     the checks leaves only one. The sum may be any small turn of a qubit (Knill and Laflamme).
     """
+    # Remember the first error seen for each result of the checks.
+    # A later error with the same result gets the same repair, so
+    # the two together must change nothing that is kept.
     seen = {}
     for error in errors:
         first = seen.setdefault(code.signs(error), error)
@@ -120,6 +142,7 @@ def can_mend(code, errors):
 
 def distance(code, most=4):
     """On how many qubits an error must be that no check sees and that changes what is kept."""
+    # The smallest error that no check sees and that still harms what is kept.
     for many in range(1, most + 1):
         for error in errors_on(code.count, many):
             if error.weight == many and not any(code.signs(error)) and not code.is_harmless(error):
@@ -129,6 +152,9 @@ def distance(code, most=4):
 
 def _table_of(code, bit):
     """The table of the state in which a code keeps 0 or 1."""
+    # The kept state is sure for every check, and for the sign
+    # flip of what is kept with the sign +1 for 0 and -1 for 1.
+    # Adding 2 to the power multiplies by i squared, which is -1.
     sign = _stabilizers.Pauli(
         code.count, code.sign_flip.x, code.sign_flip.z, code.sign_flip.power + 2 * bit
     )
@@ -139,6 +165,7 @@ def _table_of(code, bit):
 
 
 def _must_have(state, count):
+    """Refuses a state that is not about this many qubits."""
     if _q.count(state) != count:
         raise ChemError(f"this needs a state of {count} qubits, not {_q.count(state)}")
 
@@ -155,11 +182,17 @@ def looked_after(state):
     The answer has, for each result of the two, its chance and the state of the three after that.
     """
     _must_have(state, 3)
+
+    # Qubit 3 learns whether qubits 0 and 1 differ, and qubit 4
+    # whether 1 and 2 do. Which of the two disagree points at the one
+    # qubit that was flipped, without saying what any of them holds.
     compare = [_q.controlled_not(a, b) for a, b in ((0, 3), (1, 3), (1, 4), (2, 4))]
     wrong = {(0, 0): None, (1, 0): 0, (1, 1): 1, (0, 1): 2}
     found = {}
     results = _q.measure(_q.run(_q.beside(state, _q.start(2)), *compare), 3, 4)
     for result, (chance, after) in results.items():
+        # Drop the two helper qubits and flip back
+        # the qubit that the results point at.
         rest = {bits[:3]: x for bits, x in after.items()}
         repair = [] if wrong[result] is None else [_q.flip(wrong[result])]
         found[result] = chance, _q.run(rest, *repair)
@@ -178,6 +211,9 @@ def _is_a_chance(chance):
 
 def _flip_in_every_way(chance):
     """Flip the three qubits in each of the eight ways, look after them, and add up the failures."""
+    # A qubit with no special pattern, turned by a sixth and then by
+    # an eighth, so its chances are exact. Each of the eight ways to
+    # flip the three has its chance, which adds up to failure.
     kept = _q.run(_q.start(1), _q.turned(0, 1 / 6), _q.eighth(0))
     failed = exact(0)
     for which in _product((0, 1), repeat=3):
@@ -202,12 +238,15 @@ def three_fail(chance):
     return 3 * chance**2 * (1 - chance) + chance**3
 
 
+# The same qubit to keep, for the theorems below.
 _kept = _q.run(_q.start(1), _q.turned(0, 1 / 6), _q.eighth(0))
 
 
 @theorem
 def three_qubits_mend_a_flip_and_not_a_sign():
     """Against flips they work. A reversed sign on one of them goes unseen and does its harm."""
+    # The three errors that flip one qubit,
+    # and then all nine errors on one qubit.
     flips = list(errors_on(3, 1, "X"))
     return (
         can_mend(three_copies, flips)
@@ -271,6 +310,13 @@ def no_single_qubit_knows_what_is_kept():
 
 @theorem
 def three_are_worse_than_one_if_flips_are_likely():
+    """Below one flip in two, three copies fail less
+    often than one qubit; above it, more often.
+
+    A code only helps when errors are rare enough, here at
+    one in a hundred it fails three in ten thousand times.
+    A chance of 2 is no chance, so the formula refuses it.
+    """
     return (
         three_fail(1 / 100) < exact("0.0003")
         and three_fail(1 / 2) == 1 / 2
@@ -282,5 +328,8 @@ def three_are_worse_than_one_if_flips_are_likely():
 @theorem
 def the_kept_qubit_is_spread_and_not_copied():
     """If it were copied, each of the three would be the state itself. Each has lost its phase."""
+    # The upper right entry of the matrix holds the phase
+    # between 0 and 1. For one of the three qubits alone it
+    # is 0: that part of the state is spread over all three.
     alone = _entanglement.seen_from(spread(_kept), 0)
     return alone.rows[0][1] == 0 and not _entanglement.stands_alone(spread(_kept), 0)

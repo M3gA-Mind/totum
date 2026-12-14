@@ -15,8 +15,8 @@ The prover has no exponential of an unknown, so `gronwall` gives it as `E`, the 
 here. The last theorems keep `E` below 2 while `3 t <= 1/2`, with no exponential at all.
 """
 
-from totum import *
-
+# The two paths and the push on the second; the clock, E, and W; the bound a on
+# the squared gap at the start, and the bound s on the square of the push.
 _x, _y, _push = unknown("x"), unknown("y"), unknown("d")
 _clock, _growth, _added = unknown("t"), unknown("E"), unknown("W")
 _start, _small = unknown("a", above=0), unknown("s")
@@ -27,6 +27,9 @@ def _law(u):
     return u - u**3
 
 
+# How each unknown changes: x follows the law, y follows it with a push, and the
+# clock runs at 1. `_all` adds E, which grows as e^(3 t), and W, which grows at
+# s E.
 _paths = [(_x, _law(_x)), (_y, _law(_y) + _push), (_clock, 1)]
 _gap = (_x - _y) ** 2
 _a_push_is_small = _push**2 <= _small
@@ -50,6 +53,8 @@ def two_nearby_paths_drift_apart_at_most_like_e():
         growth=_growth,
         total=_added,
         throughout=[_a_push_is_small],
+        # Facts for the proof: a square is not below zero, and so the slope of f
+        # is never above 1.
         using=[
             (_x - _y + _push) ** 2 >= 0,
             (_x - _y) ** 2 * (_x**2 + _x * _y + _y**2) >= 0,
@@ -61,6 +66,8 @@ def two_nearby_paths_drift_apart_at_most_like_e():
 @theorem
 def the_growth_is_below_two_for_a_while():
     """While `3 t <= 1/2`, `E` is at most 2, as `E (1 - 3 t)` never rises above 1."""
+    # E (1 - 3 t) cannot rise while E grows as e^(3 t). So E <= 1 / (1 - 3 t),
+    # at most 2 to t = 1/6.
     soon = 1 - 3 * _clock
     return lasts(
         [(_clock, 1), (_growth, 3 * _growth)],
@@ -98,6 +105,8 @@ def two_nearby_paths_stay_close_for_a_sixth_of_a_second():
                 what_is_added_is_at_most_two_pushes_a_second,
             ],
             _all,
+            # Where each motion starts, and what the three theorems then show
+            # together.
             start=[_clock == 0, _growth == 1, _added == 0, _gap < _start],
             throughout=[_a_push_is_small, _clock <= exact("1/6")],
             always=[_gap < 2 * _start + 2 * _small * _clock],
@@ -113,6 +122,8 @@ def two_nearby_paths_stay_close_for_a_sixth_of_a_second():
 @main
 def how_far_apart_after_a_while():
     """The bound `a e^(3 t) + (s / 3) (e^(3 t) - 1)`, with e^(3 t) worked out with its error."""
+    # A small squared gap and a small push, made up to show the size of the
+    # bound.
     start, small = exact("101/1000000"), exact("1/10000")
     print(f"squared gap below a = {start} at the start, push d^2 <= s = {small}")
     for moment in [exact(0), exact("1/12"), exact("1/6")]:

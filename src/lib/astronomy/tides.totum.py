@@ -7,7 +7,6 @@ tears comets apart, keeps Saturn's rings from becoming a moon, and makes the Ear
 `pull` is a mass times the gravitational constant, as in `orbits`.
 """
 
-from totum import *
 from totum.units import middle
 
 _calculus = use("calculus")
@@ -17,6 +16,8 @@ _simulation = use("simulation")
 _system = use("solar_system")
 
 _gravity = _constants.gravitational
+
+# The Sun, the Earth, the Moon, Jupiter, and Saturn.
 _sun, _earth, _moon = _orbits.sun, _orbits.earth, _system.moon
 _jupiter, _saturn = _system.planets["jupiter"], _system.planets["saturn"]
 
@@ -28,9 +29,11 @@ def _side_of_cube(volume):
 
 def _pull_halves_apart(pull, radius, distance):
     """Cut a round body into small blocks, add up the pull on each half, and compare the two."""
+    # Each half is cut into 24 slices, and each slice into 24 rings.
     count = 24
 
     def half(side):
+        """The mean pull on the near half (side 1) or the far half (side -1)."""
         pulled, whole = 0 * pull / distance**2, exact(0)
         for i in range(count):
             # Slices across the line to the other body, and in each slice rings of equal area.
@@ -38,12 +41,15 @@ def _pull_halves_apart(pull, radius, distance):
             area = 1 - along**2
             for j in range(count):
                 beside = area * exact(2 * j + 1) / (2 * count)
+
+                # A point of this ring, and its distance from the other body.
                 gap = distance - side * along * radius
                 square = gap**2 + beside * radius**2
                 pulled += area * pull * gap / middle(square * sqrt(square))
                 whole += area
         return pulled / whole
 
+    # Half of the difference between the two halves is the stretch.
     return middle((half(1) - half(-1)) / 2)
 
 
@@ -70,10 +76,13 @@ def tidal_stretch(pull, radius, distance):
     """
     if not pull > 0 * pull:
         raise ChemError(f"the other body needs a pull above zero, not {pull}")
+
+    # Averaged over each half, the change in G M / d^2 is 3 G M r / (4 d^3).
     return 3 * pull * radius / (4 * distance**3)
 
 
 def _has_density(own):
+    """Refuse a body whose density is not above zero."""
     if not own > 0 * own:
         raise ChemError(f"a body needs a density above zero, not {own}")
 
@@ -86,6 +95,8 @@ def halves_part_at(pull, own):
     `own` is its density.
     """
     _has_density(own)
+
+    # The tide on a half, 3 G M r m / (8 d^3), is 3/16 of G m^2 / r^2 here.
     return _side_of_cube(3 * pull / (2 * pi * _gravity * own))
 
 
@@ -99,6 +110,7 @@ def _hold(b, c):
     totals = [exact(0)] * 3
     for k in range(1, parts + 1):
         square = exact(k) ** 2 / parts**2
+
         # The usual integral runs to infinity. With u = b^2 (1 / w^2 - 1), w runs from 0 to 1.
         ends = [axis * square + axes[1] * (1 - square) for axis in axes]
         share = exact(1 if k == parts else 4 if k % 2 else 2) / (3 * parts)  # Simpson's rule.
@@ -114,10 +126,14 @@ def _tide_held(c):
     `A1 - 3 m / 2 = A2 b^2 = (A3 + m / 2) c^2`. The first two give the tide for any width b, and
     the width is then found so that the last one holds too.
     """
+    # Halve the range of widths 24 times, until the surface is level.
     low, high = c, exact(1)
     for _ in range(24):
         b = (low + high) / 2
         along, across, up = _hold(b, c)
+
+        # The tide that levels the first two, and whether that is too much for
+        # the third.
         level = across * b**2
         tide = 2 * (along - level) / 3
         if tide > 2 * (level / c**2 - up):
@@ -129,13 +145,17 @@ def _tide_held(c):
 
 def _strongest_tide():
     """The most that any shape bears, from a parabola through three shapes next to the best."""
+    # Three thicknesses, 0.46, 0.48, and 0.50, around the best.
     step = exact("0.02")
     before, best, after = (_tide_held(exact("0.48") + k * step) for k in (-1, 0, 1))
     if not before < best > after:
         raise ChemError("the best shape is not between these")
+
+    # The top of the parabola through them.
     return best + (before - after) ** 2 / (8 * (2 * best - before - after))
 
 
+# The strongest tide that a fluid moon bears, found once.
 _strongest = _strongest_tide()
 
 
@@ -152,13 +172,17 @@ def breakup_distance(pull, own):
 
 def _balance_by_trying(heavy, light, distance, side):
     """Put a third body on the line, and move it until it keeps its distance from both."""
+    # The pair turns with this pace squared, about a middle this far from the
+    # heavier body.
     turning = (heavy + light) / distance**3
     centre = distance * light / (heavy + light)
 
     def drawn_in(gap):
+        """How much harder the pulls draw it in than circling needs."""
         out = distance + side * gap
         return middle(heavy / out**2 + side * light / gap**2 - turning * (out - centre))
 
+    # Halve the range 40 times, from a 10,000th of the distance to a quarter.
     low, high = distance / 10_000, distance / 4
     for _ in range(40):
         gap = middle((low + high) / 2)
@@ -213,10 +237,14 @@ _day = quantity("86164.0905 s")  # One turn of the Earth against the stars (the 
 
 def _turns(distance):
     """How many times the Earth turns per time, after the Moon has moved to this distance."""
+    # How much turning the Moon's orbit has now.
     both = _earth.pull + _moon.pull
     now = _earth.pull * _moon.pull / (_gravity * both) * sqrt(both * _moon.half_length)
+
     # The turning of a circling pair grows as the root of their distance.
     gained = now * (_calculus.root(distance / _moon.half_length) - 1)
+
+    # What the Moon gained, the Earth lost.
     return 1 / _day - gained / (2 * pi * _hard_to_turn)
 
 
@@ -233,15 +261,19 @@ def day_when_moon_is_at(distance):
 
 def energy_when_moon_is_at(distance):
     """The energy of the turning Earth and the circling Moon, with the turning shared the same."""
+    # The Earth's energy of turning, and the energy of the Moon's orbit.
     speed = 2 * pi * _turns(distance)
     return _hard_to_turn * speed**2 / 2 - _earth.pull * _moon.pull / (2 * _gravity * distance)
 
 
 def _locked_distance():
     """Where the Moon will be when the day is as long as the month."""
+    # Halve the range 40 times, between where the Moon is now and twice as far.
     low, high = _moon.half_length, 2 * _moon.half_length
     for _ in range(40):
         there = middle((low + high) / 2)
+
+        # The month there, as turns per time.
         months = 1 / _orbits.orbit_period(there, _earth.pull + _moon.pull)
         low, high = (there, high) if middle(_turns(there)) > middle(months) else (low, there)
     return there
@@ -265,24 +297,29 @@ def the_surface_of_the_sea_is_level():
     gives `pull x^2 / d^3` along the line to the Moon and takes half of that across it.
     """
     rise = sea_rise(_moon.pull, _moon.half_length, _earth.pull, _earth.radius)
+
+    # What the tide gives back, from the horizon to below the Moon.
     given = 3 * _moon.pull * _earth.radius**2 / (2 * _moon.half_length**3)
     return agrees(_earth.pull / _earth.radius**2 * rise, given)
 
 
 @theorem
 def tides_fall_off_as_the_cube_of_the_distance():
+    """Twice as far away, the tide is eight times weaker."""
     near, far = (tidal_stretch(_moon.pull, _earth.radius, k * _moon.half_length) for k in (1, 2))
     return agrees(near / far, 8)
 
 
 @theorem
 def close_by_the_simple_stretch_does_not_apply():
+    """At twice the radius of Jupiter the formula for the stretch is refused."""
     return not tidal_stretch.applies(_jupiter.pull, _jupiter.radius, 2 * _jupiter.radius)
 
 
 @theorem
 def halves_part_where_the_tide_equals_their_own_pull():
     """Each half has the mass m / 2 and is held by 3/16 of G m^2 / r^2."""
+    # A small body, half as dense as water and 1 km in radius.
     own, radius = quantity("0.5 g/cm^3"), quantity("1 km")
     mass_ = own * 4 * pi * radius**3 / 3
     held = 3 * _gravity * mass_**2 / (16 * radius**2)
@@ -298,6 +335,8 @@ def a_comet_that_passed_jupiter_had_to_break():
     et al., arXiv:1207.3386). Ice without gaps would have held.
     """
     passed = exact("1.33") * _orbits.jupiter.radius
+
+    # Loose stuff of a comet, and ice without gaps.
     loose, solid = quantity("400 kg/m^3"), quantity("1200 kg/m^3")
     return halves_part_at(_jupiter.pull, loose) > passed > halves_part_at(_jupiter.pull, solid)
 
@@ -315,6 +354,7 @@ def roche_found_2_46_radii():
 @theorem
 def a_round_body_pulls_alike_in_every_direction():
     """The three pulls always add up to 2, whatever the shape (Poisson)."""
+    # A ball, and an egg with axes 1, 0.51, and 0.48.
     ball, egg = _hold(exact(1), exact(1)), _hold(exact("0.51"), exact("0.48"))
     return all(abs(one - exact("2/3")) < exact("1e-9") for one in ball) and abs(
         sum(egg) - 2
@@ -343,6 +383,7 @@ def a_telescope_waits_1_5_million_kilometres_behind_the_earth():
 
 @theorem
 def two_equal_stars_have_no_small_balance():
+    """With two equal bodies the formula is refused: one must be lighter."""
     return not balance_point.applies(_sun.pull, _sun.pull, quantity("1 au"), 1)
 
 
@@ -355,17 +396,23 @@ def a_triangle_of_three_bodies_turns_as_one():
     """
 
     def balances(heavy, light):
+        """Whether the pulls on the light body are what keeps it circling."""
         # They stand at the corners of a triangle with sides of length 1, and circle `centre`.
         corners, rock = (
             [(exact(0), exact(0)), (exact(1), exact(0))],
             (exact("1/2"), sqrt(exact("3/4"))),
         )
         centre = light / (heavy + light), exact(0)
+
+        # The pull of both on the light body.
         pulls = [exact(0)] * 2
         for weight, corner in zip((heavy, light), corners, strict=True):
             away = [c - r for c, r in zip(corner, rock, strict=True)]
             gap = sqrt(sum(x**2 for x in away))
             pulls = [p + weight * x / gap**3 for p, x in zip(pulls, away, strict=True)]
+
+        # What circling `centre` needs: the pace squared, heavy + light, times
+        # the distance.
         needed = [(heavy + light) * (c - r) for c, r in zip(centre, rock, strict=True)]
         return all(agrees(p, n) for p, n in zip(pulls, needed, strict=True))
 
@@ -378,10 +425,12 @@ def _wanders(ratio, rounds=8, steps=64):
     The other two are 1 apart and circle once in 2 pi, and one weighs `ratio` times the other. The
     speck is followed as someone sees it who turns with them.
     """
+    # The share of the light body, and the third corner, as seen turning.
     light = 1 / (1 + exact(ratio))
     corner = exact("1/2") - light, middle(sqrt(exact("3/4"))).value
 
     def rule(state):
+        """How place and velocity change, as seen by someone who turns along."""
         x, y, u, v = state
         pulls = [x + 2 * v, y - 2 * u]  # What turning does: it throws outwards and sideways.
         for weight, at in ((1 - light, -light), (light, 1 - light)):
@@ -390,6 +439,7 @@ def _wanders(ratio, rounds=8, steps=64):
             pulls = [pulls[0] - hold * (x - at), pulls[1] - hold * y]
         return u, v, *pulls
 
+    # Nudged by a thousandth, and followed for this many rounds.
     start = corner[0] + exact("0.001"), corner[1], exact(0), exact(0)
     states = _simulation.follow(rule, start, middle(2 * pi / steps).value, rounds * steps)
     return max(middle(sqrt((x - corner[0]) ** 2 + (y - corner[1]) ** 2)) for x, y, _, _ in states)
@@ -414,6 +464,7 @@ def the_moon_makes_the_day_longer():
     century. The same model of the tides gives 2.395 with the tides of the Sun, which take turning
     away too (Williams and Boggs, Celest. Mech. Dyn. Astron. 126, 89, 2016).
     """
+    # How far the Moon moves away in a century.
     gone = measured("38.30(8) mm", "Williams and Boggs (2016)") * 100
     longer = day_when_moon_is_at(_moon.half_length + gone) - _day
     return quantity("2.0 ms") < longer < quantity("2.395 ms")
@@ -427,6 +478,8 @@ def in_the_end_the_day_is_as_long_as_the_month():
     why moons end up with one face to their planet. The lighter body gets there first, as ours has.
     """
     there = _locked_distance()
+
+    # The energy stops falling as the Moon moves out there, and falls now.
     slope = _calculus.slope(energy_when_moon_is_at, there)
     nearby = _calculus.slope(energy_when_moon_is_at, _moon.half_length)
     return (

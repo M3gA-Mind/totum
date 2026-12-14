@@ -21,7 +21,7 @@ def q() -> Any:
 
 def test_the_circuit_in_the_readme_runs() -> None:
     text = (LIBRARY / "information/README.md").read_text(encoding="utf-8")
-    found = re.search(r"```python\n(.*?)```", text, re.S)
+    found = re.search(r"```python totum\n(.*?)```", text, re.S)
     assert found
     assert not check(found[1]).problems
 

@@ -7,7 +7,6 @@ when they are longer than the Jeans length, lumps in a matter universe grow in s
 brighter galaxies spin faster (an observed tendency), and a mass bends light into a ring.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")
@@ -19,11 +18,15 @@ _orbits = use("orbits")
 _simulation = use("simulation")
 _stars = use("stars")
 
+# A kiloparsec, a thousand parsecs, and the Sun's mass.
 kiloparsec = 1000 * _expansion.parsec
 solar_mass = _stars.solar_mass
+
 # Planck 2018 VI, table 2 gives 0.3153 +- 0.0073 (the abstract: 0.315 +- 0.007). Only the middle is
 # used, as a parameter of the model, and its error is not carried through the lens distances.
 _PLANCK_MATTER = exact("0.315")
+
+# Units: a metre, a km/s, a kilogram, a density, and a pull (G times a mass).
 _m, _kms, _kg, _rho = (quantity(x) for x in ("1 m", "1 km/s", "1 kg", "1 kg m^-3"))
 _PULL = quantity("1 m^3 s^-2")
 
@@ -35,6 +38,7 @@ def _need_positive(unit, **named):
             raise ChemError(f"the {name.replace('_', ' ')} must be above zero: it is {value}")
 
 
+# Where the speeds and the light of galaxies come from: the SPARC catalogue.
 _SPARC = "Lelli, McGaugh, Schombert 2016, AJ 152, 157 (SPARC), astroweb.cwru.edu/SPARC"
 
 
@@ -70,6 +74,8 @@ def visible_speed(gas, disk, bulge):
     for the pull of a flat disk. `disk` and `bulge` are for one sun of mass per sun of light, and
     SPARC's fiducial values rescale them. The gas pull can be negative where gas lies outside.
     """
+    # Speeds squared add, as pulls do. 1/2 and 7/10 are the suns of mass per sun
+    # of light for disk and bulge. Gas with a negative speed pulls outwards.
     pull = gas * abs(gas) + exact("1/2") * disk**2 + exact("7/10") * bulge**2
     return sqrt(pull)
 
@@ -93,6 +99,8 @@ def virial_mass(spread, radius):
     """
     _need_positive(_kms, spread=spread)
     _need_positive(_m, radius=radius)
+
+    # In such a cloud a circular orbit has v^2 = 2 spread^2, and M = v^2 r / G.
     return 2 * spread**2 * radius / _G
 
 
@@ -109,6 +117,7 @@ def settled_cluster_weighs_what_its_galaxies_say(low, high, spread, radius):
 
 
 _BTFR = "McGaugh 2012, AJ 143, 40, eq. 9: Mb = A Vf^4, A = 47 +- 6 Msun km^-4 s^4"
+
 # 47 is a fit to data (+- 6, so 13%), so it is measured, with the bounds that `measured` gives it.
 tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s") ** 4
 
@@ -173,8 +182,10 @@ def comoving_distance(redshift, matter=_PLANCK_MATTER):
         raise ChemError(f"the share of matter must be above 0 and at most 1: it is {matter}")
 
     def slope(z):
+        """1 over the rate of expansion at redshift z, in units of today's."""
         return 1 / _calculus.root(matter * (1 + z) ** 3 + 1 - matter)
 
+    # Add up c dz / H from here to the redshift.
     return _calculus.integral(slope, exact(0), exact(redshift), pieces=2, order=8)
 
 
@@ -188,6 +199,8 @@ def distances(lens, source):
     """
     if not 0 <= exact(lens) < exact(source):
         raise ChemError(f"the lens must be nearer than the source: redshifts {lens} and {source}")
+
+    # Distances that light crossed, made into those by size, in metres.
     near, far = comoving_distance(lens), comoving_distance(source)
     scale = _c / middle(_expansion.hubble_constant)
     return (
@@ -201,6 +214,9 @@ def ring_pull(angle, d_lens, d_source, d_between):
     """G times the mass inside a ring of this angle."""
     _need_positive(quantity("1"), angle=angle)
     _need_positive(_m, d_lens=d_lens, d_source=d_source, d_between=d_between)
+
+    # The lens equation: the ring's angle squared is 4 G M d_between over c^2
+    # d_lens d_source.
     return _c**2 * angle**2 * d_lens * d_source / (4 * d_between)
 
 
@@ -219,6 +235,7 @@ def _small(angle, pull, d_lens, d_source, d_between):
 @law(when=_small)
 def einstein_ring(angle, pull, d_lens, d_source, d_between):
     """A mass turns light by just the angle that makes the source look like a ring."""
+    # The light passes the mass at the angle times the distance of the lens.
     turn = _curved.bend_of_light(pull, angle * d_lens)
     return agrees(turn * d_between, angle * d_source)
 
@@ -254,27 +271,39 @@ def _ripple_doubles(sound_speed, density, wavelength):
     length.
     """
     cells = 64
+
+    # The unit of time, and how stiff the gas is next to gravity, per cell.
     unit = 1 / sqrt(4 * pi * _G * density)
     stiff = middle(sound_speed * cells * unit / wavelength).value ** 2
 
     def rate(state):
+        """How density and flow change in each cell, by pressure and pull."""
         dens, flow = state[:cells], state[cells:]
+
+        # The mass to the left of each cell, with half of its own.
         total, below = exact(0), []
         for x in dens:
             below.append(total + x / 2)
             total += x
+
+        # Gauss's law: the pull comes from the mass to the left, less the mean.
         mean = sum(below) / cells
         return tuple(-(flow[(i + 1) % cells] - flow[i - 1]) / 2 for i in range(cells)) + tuple(
             -stiff * (dens[(i + 1) % cells] - dens[i - 1]) / 2 + mean - below[i]
             for i in range(cells)
         )
 
+    # The density starts as one cosine wave, at rest.
     waves = tuple(middle(cos(2 * pi * i / cells)).value for i in range(cells))
     state, step, count = waves + (exact(0),) * cells, exact("1/20"), 0
+
+    # Up to 160 steps, 8 units of time, until the peak doubles.
     while count < 160:
         later = _simulation.follow(rate, state, step, 1)[-1]
         count += 1
         if later[0] >= 2:
+            # The doubling lies within the last step, on a line between its
+            # ends.
             fraction = (2 - state[0]) / (later[0] - state[0])
             return (count - 1 + fraction) * step * unit
         state = later
@@ -311,6 +340,8 @@ def doubling_time(sound_speed, density, wavelength):
     is worse (with 32 cells 1.07% at 1.05 times), and the range is left at 1.1 times.
     """
     wave = 2 * pi / wavelength
+
+    # From rest it grows as cosh(t / T), which is 2 at t = T ln(2 + sqrt(3)).
     return log(2 + sqrt(3)) / sqrt(4 * pi * _G * density - (sound_speed * wave) ** 2)
 
 
@@ -321,9 +352,11 @@ def _shell_falls(density):
     x'' = -1/x^2 in units of sqrt(3/(4 pi G rho)). Steps shrink as x^(3/2), and it stops at a
     thousandth of the start. Nothing here knows the time for the whole fall.
     """
+    # The unit of time, sqrt(3 / (4 pi G rho)), and a start at rest at 1.
     unit = sqrt(3 / (4 * pi * _G * density))
     state, time = (exact(1), exact(0)), exact(0)
     while state[0] > exact("1/1000"):
+        # Steps shrink as it nears the middle and speeds up.
         step = middle(sqrt(state[0] ** 3)).value / 50
         state = _simulation.follow(lambda s: (s[1], -1 / s[0] ** 2), state, step, 1)[-1]
         time += step
@@ -364,12 +397,15 @@ def _grow(matter, first, last):
     """
 
     def rate(state):
+        """How size, contrast, and its slope change with the log of the size."""
         size, d, slope = state
         w = matter / (matter + (1 - matter) * size**3)
         return size, slope, -(2 - 3 * w / 2) * slope + 3 * w / 2 * d
 
+    # Start at a twentieth of `first`, with a contrast of 1, at rest.
     state, grown = (first / 20, exact(1), exact(0)), []
     for goal in (first, last):
+        # 100 equal steps in the log of the size, up to each goal.
         steps = 100
         dx = middle(log(goal / state[0])).value / steps
         state = _simulation.follow(rate, state, dx, steps)[-1]
@@ -427,6 +463,7 @@ _ROWS = {
 
 
 def _ngc7331(radius):
+    """The radius, the measured speed, and those of gas, disk, and bulge."""
     observed, gas, disk, bulge = _ROWS[radius]
     kms = quantity("1 km/s")
     return (
@@ -441,6 +478,7 @@ def _ngc7331(radius):
 @theorem
 def the_earth_circles_the_sun_as_a_round_mass_would_hold_it():
     """The year is 365.256 days (as in `orbits`, from JPL)."""
+    # The Earth's speed on an orbit of its size, once round in a year.
     path = _orbits.earth_orbit
     speed = 2 * pi * path.half_length / quantity("365.256 day")
     return (
@@ -459,6 +497,7 @@ def visible_matter_holds_only_the_inner_galaxy():
     the measured one, and the gap widens outward: that is the finding. The visible speed uses
     SPARC's fiducial mass-to-light ratios, whose uncertainty is not in these bounds.
     """
+    # Where visible matter agrees, and where it falls short.
     inner, outer = ("5.88",), ("8.55", "15.00", "24.57", "36.31")
     return all(visible_matter_sets_the_speed(*_ngc7331(r)[1:]) for r in inner) and not any(
         visible_matter_sets_the_speed(*_ngc7331(r)[1:]) for r in outer
@@ -473,6 +512,8 @@ def the_speed_of_ngc_7331_stays_flat_while_the_mass_inside_grows():
     visible matter (1.14 times) cannot give.
     """
     near, far = _ngc7331("15.00"), _ngc7331("36.31")
+
+    # The mass inside at both radii, from the visible and the measured speeds.
     seen_near, seen_far = visible_speed(*near[2:]), visible_speed(*far[2:])
     seen_growth = enclosed_pull(seen_far, far[0]) / enclosed_pull(seen_near, near[0])
     grown = enclosed_pull(far[1], far[0]) / enclosed_pull(near[1], near[0])
@@ -490,6 +531,8 @@ def coma_weighs_a_million_billion_suns_by_the_speeds_of_its_galaxies():
     1.2, so these bounds cannot tell it from the right one.
     """
     spread = measured("1015(59) km/s", "Colless and Dunn 1996, ApJ 458, 435, section 3.1")
+
+    # 2.5 Mpc, and the range of masses from X-rays.
     radius = exact("2.5") * 1000 * kiloparsec
     low, high = exact("0.6e15") * solar_mass, exact("1.2e15") * solar_mass
     return settled_cluster_weighs_what_its_galaxies_say(
@@ -510,6 +553,7 @@ _GALAXIES = [  # name, light (error) and HI mass in 1e9, flat speed (error) in k
     ("UGC06917", "6.832(120)", "2.023(1)", "108.7(35)"),
     ("UGC08550", "0.289(9)", "0.288(1)", "56.9(19)"),
 ]
+
 # The table gives no error for the HI mass, so it has one unit in its last digit.
 
 
@@ -534,6 +578,7 @@ def brighter_galaxies_spin_faster_by_a_fourth_power():
     errors of light and speed, and not that of the distance. A mass a millionth of the galaxy's,
     a tenfold mass, or a speed below the range, is refused.
     """
+    # The nine galaxies, each as a mass and a speed.
     found = [_galaxy(light, gas, speed) for _, light, gas, speed in _GALAXIES]
     return (
         all(tully_fisher(m, v) for m, v in found)
@@ -580,6 +625,8 @@ def stars_moving_in_a_galaxy_predict_its_ring_of_light():
         predicted = isothermal_ring_angle(sigma, d_source, d_between)
         if not _overlap(predicted, exact(ring) * _curved.arcsecond):
             return False
+
+    # The lens with the smallest bounds, at half the predicted angle.
     _, d_source, d_between = distances("0.1955", "0.6322")
     sigma = measured("279(14) km/s", "Bolton et al. 2008, ApJ 682, 964, table 4")
     half = isothermal_ring_angle(sigma, d_source, d_between) / 2
@@ -598,6 +645,8 @@ def the_mass_inside_a_ring_follows_from_its_angle_and_agrees_with_the_stars():
     angle = exact("1.53") * _curved.arcsecond
     pull = ring_pull(angle, d_lens, d_source, d_between)
     sigma = measured("279(14) km/s", "Bolton et al. 2008, ApJ 682, 964, table 4")
+
+    # The stars' G M inside the ring: pi spread^2 times the ring's radius.
     stars_say = pi * sigma**2 * angle * d_lens
     return (
         einstein_ring(angle, pull, d_lens, d_source, d_between)
@@ -613,6 +662,8 @@ def a_gas_cloud_collapses_only_beyond_the_jeans_length():
     """Followed on a grid: ripples at 1.5 and 1.1 Jeans lengths double, at 0.9 and 0.6 they ring."""
     speed, density = quantity("0.2 km/s"), quantity("1e-18 kg/m^3")
     jeans = jeans_length(speed, density)
+
+    # Ripples longer and shorter than the Jeans length, far from it and near.
     long_, short = exact("1.5") * jeans, exact("0.6") * jeans
     grows, rings = _ripple_doubles(speed, density, long_), _ripple_doubles(speed, density, short)
     near_long, near_short = exact("1.1") * jeans, exact("0.9") * jeans
@@ -640,7 +691,12 @@ def a_gas_cloud_collapses_only_beyond_the_jeans_length():
 def a_cloud_falls_in_as_half_of_a_degenerate_orbit():
     """A shell dropped from rest falls for half the period of an orbit of half its size."""
     density, start = quantity("1e-18 kg/m^3"), quantity("1 au")
+
+    # The mass inside the shell, as a pull.
     pull = _G * 4 * pi / 3 * density * start**3
+
+    # An orbit squeezed flat, from the start to the middle, is half its size.
+    # Half of its period is the fall.
     half_orbit = _orbits.orbit_period(start / 2, pull) / 2
     return agrees(free_fall_time(density), half_orbit) and not free_fall_time.applies(-density)
 
@@ -648,6 +704,7 @@ def a_cloud_falls_in_as_half_of_a_degenerate_orbit():
 @theorem
 def dark_energy_slows_the_growth_of_lumps_after_the_size_passes_a_half():
     """In matter alone lumps would double from size 1/2 to 1. With dark energy, less."""
+    # The raw steps, from a size of 1/2 to 1, where the formula is refused.
     grown = growth_factor.raw(exact("1/2"), exact(1))
     return (
         not growth_factor.applies(exact("1/2"), exact(1))
@@ -667,6 +724,9 @@ def dark_energy_slows_the_growth_of_lumps_after_the_size_passes_a_half():
 def the_share_of_matter_in_the_growth_equation_is_the_friedmann_one():
     """The share of matter, w, is the matter term over the squared rate of expansion."""
     size = exact("1/3")
+
+    # The rate at a size of 1/3, in units of today's, and w as the growth
+    # equation has it.
     rate = _expansion.expansion_rate(size, exact(1), _PLANCK_MATTER)
     w = _PLANCK_MATTER / (_PLANCK_MATTER + (1 - _PLANCK_MATTER) * size**3)
     return agrees(w, _PLANCK_MATTER / (size**3 * rate**2))

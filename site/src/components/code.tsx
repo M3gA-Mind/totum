@@ -1,23 +1,38 @@
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 
-const PYTHON =
-  /(?<comment>#.*)|(?<string>"""[\s\S]*?"""|f?"[^"\n]*")|(?<mark>^@\w+)|(?<word>\b(?:from|import|def|return|not|and|or|for|in|if|else|while|is|lambda|with|class|raise|assert|True|False|None)\b)|(?<number>\b\d[\d_]*\b)/gm
+import { indentOf, stretches } from "@/lib/highlighting"
 
-/** Enough highlighting to read a program by. */
+/**
+ * A program, coloured as the playground colours it. Each line is its own block, so that a long
+ * one wraps under its own indent rather than at the left edge.
+ */
 export function highlight(source: string): ReactNode[] {
-  const parts: ReactNode[] = []
-  let end = 0
-  for (const match of source.matchAll(PYTHON)) {
-    const kind = Object.entries(match.groups!).find(([, text]) => text)![0]
-    parts.push(
-      source.slice(end, match.index),
-      <span key={match.index} className={`tok-${kind}`}>
-        {match[0]}
-      </span>
-    )
-    end = match.index + match[0].length
-  }
-  return [...parts, source.slice(end)]
+  const lines: ReactNode[][] = [[]]
+  stretches(source).forEach(([text, className], index) =>
+    text.split("\n").forEach((part, at) => {
+      if (at > 0) lines.push([])
+      if (part)
+        lines.at(-1)!.push(
+          className ? (
+            <span key={`${index}.${at}`} className={className}>
+              {part}
+            </span>
+          ) : (
+            part
+          )
+        )
+    })
+  )
+  const texts = source.split("\n")
+  return lines.map((parts, line) => (
+    <span
+      key={line}
+      className="hanging"
+      style={{ "--indent": `${indentOf(texts[line])}ch` } as CSSProperties}
+    >
+      {parts}
+    </span>
+  ))
 }
 
 export function Code({

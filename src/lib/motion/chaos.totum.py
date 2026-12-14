@@ -13,13 +13,16 @@ weather is the same sum with no numbers: a doubt that keeps doubling is spent af
 better start buys only a little more time.
 """
 
-from totum import *
-
 _oscillations = use("oscillations")
 _constants = use("constants")
 
+# Both are followed in whole numbers: a number x stands for x / _S or x / _P.
+# That keeps every step exact, and the rounding is the only error, at the 60th
+# or 30th decimal.
 _S = 10**60  # The logistic map counts in units of 1 / _S, rounding down.
 _P = 10**30  # The pendulum counts in units of 1 / _P, rounding down.
+
+# Pi to 30 decimals, in units of 1 / _P.
 _PI = 3141592653589793238462643383279
 
 
@@ -33,6 +36,8 @@ def _fixed(x, scale=_S):
         raise ChemError(
             f"expected an exact number without units (a whole number or a fraction), not {x!r}"
         )
+
+    # Multiply before dividing, so that only the last unit is lost.
     return (x.numerator * scale) // x.denominator
 
 
@@ -43,7 +48,12 @@ def _step(r, x):
 
 def _isqrt(n):
     """The whole-number square root, rounded down, by Newton's method."""
+    # Start from a power of two at or above the root, so each guess comes down
+    # towards it.
     x = 1 << ((n.bit_length() + 1) // 2)
+
+    # Average the guess with n over the guess, until that stops making it
+    # smaller.
     while True:
         y = (x + n // x) // 2
         if y >= x:
@@ -53,6 +63,8 @@ def _isqrt(n):
 
 def _return_to_the_top(r, doublings):
     """How far the middle of the map is from itself after 2^doublings steps, in units of 1 / _S."""
+    # The middle, x = 1/2, is the top of the map. Its sign of return changes at
+    # each value sought.
     x = _S // 2
     for _ in range(2**doublings):
         x = _step(r, x)
@@ -70,13 +82,20 @@ def doubling_parameters(count):
     """
     if count < 2:
         raise ChemError("ask for at least two values: the first two are known without searching")
+
+    # r = 2 and r = 1 + sqrt(5), in units of 1 / _S.
     found = [2 * _S, _S + _isqrt(5 * _S * _S)]
     for doublings in range(2, count):
+        # The gaps shrink by about 4.7 each time, so the next value is a third
+        # to an eighth of the last gap further on.
         gap = found[-1] - found[-2]
         low, high = found[-1] + gap // 8, found[-1] + gap // 3
         below = _return_to_the_top(low, doublings) > 0
         if below == (_return_to_the_top(high, doublings) > 0):
             raise ChemError(f"no single cycle of length {2**doublings} where it was expected")
+
+        # Halve the interval 200 times, keeping the change of sign inside it:
+        # 2^-200 of a gap is far below one unit of 1 / _S.
         for _ in range(200):
             middle = (low + high) // 2
             if (_return_to_the_top(middle, doublings) > 0) == below:
@@ -117,6 +136,9 @@ def cycle_exponent(r, x, length):
         raise ChemError(f"a point of the map is from 0 to 1: it is {x}")
     if length < 1 or length != int(length):
         raise ChemError(f"a cycle has a whole number of steps, 1 or more: it is {length}")
+
+    # The slope of r x (1 - x) is r (1 - 2x). Round the cycle, the slopes
+    # multiply, exactly.
     slope = exact(1)
     for _ in range(length):
         slope *= abs(r * (1 - 2 * x))
@@ -143,6 +165,8 @@ def full_map_exponent(r, k, length):
     the cycle is 2^n, as the product of the cosines of an angle doubled over and over is
     sin(2^n angle) / (2^n sin(angle)). So the average of their logarithms is log 2.
     """
+    # The point of the cycle, from its angle; its exponent is computed by
+    # following the map.
     point = sin(k * pi / (2**length - 1)) ** 2
     return agrees(cycle_exponent(r, point, length), log(exact(2)))
 
@@ -153,8 +177,13 @@ def _raw_steps_to_part(start, limit):
     It starts from four points and gives the average number of steps. It knows no exponent.
     """
     total = 0
+
+    # Four starts across the map: 0.3, 1/7, 5/8 and 0.9.
     for first in (_S * 3 // 10, _S // 7, _S * 5 // 8, _S * 9 // 10):
         one, other, steps = first, first + _fixed(start), 0
+
+        # Step both paths with the rounded map until they have parted by the
+        # limit.
         while abs(one - other) < _fixed(limit):
             one, other, steps = _step(4 * _S, one), _step(4 * _S, other), steps + 1
         total += steps
@@ -171,6 +200,8 @@ def _a_small_start(start, limit):
     return exact(1) / 2**160 <= start and start * 2**30 < limit and limit * 10 < 1
 
 
+# The formula below is held against the raw count above, at these starts and
+# limits, to a tenth.
 @reduction(
     of=_raw_steps_to_part,
     when=_a_small_start,
@@ -218,12 +249,20 @@ def grows_exponentially(first, later, time, rate):
 
 def _sine_and_cosine(x):
     """Both, for an angle in units of 1 / _P: a series for a quarter of it, then doubled twice."""
+    # Bring the angle into -pi to pi, and take a quarter, at most pi / 4, for a
+    # quick series.
     y = ((x + _PI) % (2 * _PI) - _PI) // 4
     sine, cosine, up, down = y, _P, y, _P
+
+    # Taylor series: each term is the last times -y^2 over the next two whole
+    # numbers.
     for k in range(1, 12):
         up = -up * y // _P * y // _P // (2 * k * (2 * k + 1))
         down = -down * y // _P * y // _P // ((2 * k - 1) * 2 * k)
         sine, cosine = sine + up, cosine + down
+
+    # sin 2a = 2 sin a cos a, and cos 2a = cos^2 a - sin^2 a, twice, give back
+    # the whole angle.
     for _ in range(2):
         sine, cosine = 2 * sine * cosine // _P, cosine * cosine // _P - sine * sine // _P
     return sine, cosine
@@ -233,10 +272,15 @@ def _accelerations(one, two, speed_one, speed_two):
     """How fast the two turning speeds change, from the Lagrangian."""
     s1, c1 = _sine_and_cosine(one)
     s2, c2 = _sine_and_cosine(two)
+
+    # The sine and cosine of the angle between the arms, from those of each arm.
     sine, cosine = (s1 * c2 - c1 * s2) // _P, (c1 * c2 + s1 * s2) // _P
     mixed = (s1 * (c2 * c2 // _P - s2 * s2 // _P) - c1 * (2 * s2 * c2 // _P)) // _P  # sin(1 - 2 2)
     share = 3 * _P - (2 * cosine * cosine // _P - _P)
     w1, w2 = speed_one * speed_one // _P, speed_two * speed_two // _P
+
+    # Each arm is pulled by gravity, by the other arm, and by the turning of the
+    # other arm.
     first = (-3 * s1 - mixed - 2 * sine * (w2 + w1 * cosine // _P) // _P) * _P // share
     second = (2 * sine * (2 * w1 + 2 * c1 + w2 * cosine // _P) // _P) * _P // share
     return first, second
@@ -246,12 +290,19 @@ def _runge_kutta(state, step):
     """One step of the fourth-order Runge-Kutta method."""
 
     def rates(s):
+        """How fast each part of the state changes: angles by their speeds,
+        speeds by the pull."""
         a, b = _accelerations(*s)
         return (s[2], s[3], a, b)
 
     def moved(s, k, share):
+        """The state s moved on at rates k for a time `share`,
+        in units of 1 / _P."""
         return tuple(x + y * share // _P for x, y in zip(s, k, strict=True))
 
+    # Four looks at the rates: at the start, twice half way, and at the end.
+    # Their weighted mean, 1 2 2 1 over 6, is right up to the fourth power of
+    # the step.
     k1 = rates(state)
     k2 = rates(moved(state, k1, step // 2))
     k3 = rates(moved(state, k2, step // 2))
@@ -262,6 +313,8 @@ def _runge_kutta(state, step):
     )
 
 
+# A step of at most 1/20 of a time unit, and at most a million of them in one
+# call.
 _LARGEST_STEP = _P // 20
 _MOST_STEPS = 10**6
 
@@ -294,6 +347,7 @@ def double_pendulum(first, second, time, step):
     The path is that of the Runge-Kutta method with this step, an estimate with no bound. A chaotic
     start leaves the true path once its gap has grown to about 1.
     """
+    # The state is the two angles and the two turning speeds, which start at 0.
     start = (_fixed(first, _P), _fixed(second, _P), 0, 0)
     after = _state_after(start, _fixed(time, _P), _fixed(step, _P))
     return tuple(exact(x) / _P for x in after)
@@ -309,6 +363,8 @@ def gap_history(first, second, nudge, every, count, step):
     one = (_fixed(first, _P), _fixed(second, _P), 0, 0)
     other = (_fixed(first, _P) + _fixed(nudge, _P), _fixed(second, _P), 0, 0)
     size, gaps = _fixed(step, _P), []
+
+    # Move both on by `every`, then note the larger of the two gaps in angle.
     for _ in range(count):
         one = _state_after(one, _fixed(every, _P), size)
         other = _state_after(other, _fixed(every, _P), size)
@@ -322,10 +378,17 @@ def energy_of_pendulum(first, second, speed_one, speed_two):
     s2, c2 = _sine_and_cosine(_fixed(second, _P))
     cosine = (c1 * c2 + s1 * s2) // _P
     w1, w2 = _fixed(speed_one, _P), _fixed(speed_two, _P)
+
+    # Moving energy of both bobs; the lower one moves with both arms, so the
+    # arms' angle enters.
     moving = w1 * w1 // _P + w2 * w2 // (2 * _P) + w1 * w2 // _P * cosine // _P
+
+    # Height energy: the upper bob is cos 1 below the pivot, the lower one cos 1
+    # + cos 2 below it.
     return exact(moving - 2 * c1 - c2) / _P
 
 
+# Where the measured and published numbers come from.
 _WIKIPEDIA = "Wikipedia, Feigenbaum constants: https://en.wikipedia.org/wiki/Feigenbaum_constants"
 _MERCURY = (
     "Libchaber, Laroche and Fauve, J. Physique Lett. 43 (1982) 211, abstract: delta = 4.4, with "
@@ -333,10 +396,13 @@ _MERCURY = (
     "Period Doubling, Table 1, https://maths-people.anu.edu.au/~briand/NL2754_Davies_art.pdf"
 )
 _FEIGENBAUM = exact("4.669201609")  # _WIKIPEDIA: 4.669 201 609 102 990 671 853 ...
+
 # MathWorld, Logistic Map, table of cycles: where cycles of length 2, 4, 8, 16 stop being stable.
 _BIFURCATIONS = [exact("3.449490"), exact("3.544090"), exact("3.564407"), exact("3.568750")]
 _ACCUMULATION = exact("3.569945672")  # The same table: where the doublings end and chaos begins.
 
+# The first ten values of r found here, and the ratio of each gap between them
+# to the next.
 _values = doubling_parameters(10)
 _ratios = [(_values[n - 1] - _values[n - 2]) / (_values[n] - _values[n - 1]) for n in range(2, 10)]
 
@@ -346,6 +412,9 @@ def _first_return(r):
     x = _fixed(exact(1) / 2)
     for count in range(1, 600):
         x = _step(_fixed(r), x)
+
+        # Back to within 1e-40 of the middle counts as back, far above the
+        # rounding of 1e-60.
         if abs(x - _S // 2) < 10**20:
             return count
     return 0
@@ -353,6 +422,11 @@ def _first_return(r):
 
 @theorem
 def the_middle_returns_after_twice_as_many_steps_each_time():
+    """At each value found, the middle of the map comes back after 2, 4, 8, 16,
+    32, then 64 steps.
+
+    So the values really are where the cycle doubles, which the search only
+    assumed."""
     return [_first_return(_values[n]) for n in range(1, 7)] == [2, 4, 8, 16, 32, 64]
 
 
@@ -396,6 +470,8 @@ def a_convection_experiment_found_a_ratio_near_that_but_not_within_its_error():
 @theorem
 def the_gaps_shrink_as_the_law_says_and_run_out_at_the_published_end():
     """The sum of the gaps is finite, and ends at 3.569945672 (MathWorld)."""
+    # The gaps after the last one found shrink by the ratio each time, so they
+    # add up to the last gap over (ratio - 1).
     ends = _values[9] + (_values[9] - _values[8]) / (_ratios[-1] - 1)
     return (
         feigenbaum_scaling(_values[6], _values[7], _values[8])
@@ -410,6 +486,11 @@ def the_gaps_shrink_as_the_law_says_and_run_out_at_the_published_end():
 
 @theorem
 def every_cycle_at_r_equals_four_has_exponent_log_two():
+    """Cycles of 3, 5, and 7 steps at r = 4 all part nearby paths by a factor of
+    2 each step.
+
+    The law is refused at r = 3.9, and at k = 0, which is the fixed point 0 and
+    not a cycle."""
     return all(full_map_exponent(exact(4), k, length) for length in (3, 5, 7) for k in (1, 2)) and (
         not full_map_exponent.applies(exact("3.9"), 1, 3)
         and not full_map_exponent.applies(exact(4), 0, 3)
@@ -419,6 +500,8 @@ def every_cycle_at_r_equals_four_has_exponent_log_two():
 @theorem
 def a_thousand_times_better_start_buys_ten_more_steps():
     """Weather in miniature: precision is paid for in time at a fixed rate, not in proportion."""
+    # 2^-50 is about a thousand times smaller than 2^-40: the raw counts, then
+    # the formula's.
     more = _raw_steps_to_part(exact(1) / 2**50, exact(1) / 64)
     less = _raw_steps_to_part(exact(1) / 2**40, exact(1) / 64)
     gain = steps_to_part(exact(1) / 2**50, exact(1) / 64) - steps_to_part(
@@ -432,6 +515,9 @@ def a_thousand_times_better_start_buys_ten_more_steps():
 
 
 # The double pendulum. A wide start: both arms high, let go at rest. A gentle one: both near down.
+# Angles of 3 and 1.5 radians, and a nudge of 1e-10 to the upper one. Gaps are
+# noted every 5 units, 7 times; the fine run checks the gap at 25 units with
+# half the step.
 _UP, _LOW, _NUDGE = exact(3), exact("1.5"), exact("1e-10")
 _big = gap_history(_UP, _LOW, _NUDGE, 5, 7, exact("0.02"))
 _big_fine = gap_history(_UP, _LOW, _NUDGE, 25, 1, exact("0.01"))
@@ -458,6 +544,10 @@ def the_growth_does_not_depend_on_the_step():
 
 @theorem
 def a_gentle_swing_stays_regular():
+    """Both arms at 0.1 radians: the nudge of 1e-10 stays below 5e-10 for 35
+    units, not growing.
+
+    Small swings are regular, so chaos needs a wide swing."""
     return max(_small) < 5 * _NUDGE and not grows_exponentially(
         _small[0], _small[4], 20, exact(1) / 2
     )
@@ -475,10 +565,18 @@ def the_wide_swing_keeps_its_energy_while_chaotic():
 def small_swings_have_the_period_of_a_single_pendulum_over_a_root():
     """In the slow mode the lower arm goes root 2 times as far as the upper, and the period is the
     single pendulum's over sqrt(2 - sqrt(2)). A quarter on, the upper arm is straight down."""
+    # The period in seconds for one metre, then a quarter of it in the
+    # pendulum's own time units.
     length, g = quantity("1 m"), _constants.standard_gravity
     period = _oscillations.pendulum_period(length, g, exact("0.001")) / sqrt(2 - sqrt(exact(2)))
     quarter = (period / sqrt(length / g) / 4).value
+
+    # Start in the slow mode: the lower arm at root 2 times the upper's tiny
+    # angle.
     swing, root = exact("0.001"), exact(_isqrt(2 * _P * _P)) / _P
+
+    # After a quarter period the upper arm is at 0; after half, at minus its
+    # start.
     one = double_pendulum(swing, swing * root, quarter, exact("0.01"))[0]
     half = double_pendulum(swing, swing * root, quarter * 2, exact("0.01"))[0]
     return abs(one) < swing / 100000 and abs(half + swing) < swing / 1000
@@ -490,6 +588,8 @@ def a_pendulum_asked_for_nonsense_is_refused_with_a_message():
     start, a step of 50 gave 1e100, and a quantity was an AttributeError. Each is refused now."""
     start, time = exact("0.1"), exact(1)
     refused = 0
+
+    # Twelve bad calls, each of which must raise ChemError.
     for call in (
         lambda: double_pendulum(start, start, time, exact(0)),
         lambda: double_pendulum(start, start, time, exact("-0.01")),
@@ -508,6 +608,9 @@ def a_pendulum_asked_for_nonsense_is_refused_with_a_message():
             call()
         except ChemError:
             refused += 1
+
+    # The laws refuse a start of 0 or below and a negative time, and the largest
+    # step still runs.
     return (
         refused == 12
         and not steps_to_part.applies(exact(0), exact(1) / 64)

@@ -8,14 +8,17 @@ sets another. A fluid whose excitations all cost more than speed times momentum 
 anything down (Landau), and its whirls come in steps of h / m.
 """
 
-from totum import *
 from totum.units import middle
 
+# Planck's constant h, hbar = h / (2 pi), and Boltzmann's constant k, which
+# turns a temperature into an energy.
 _constants = use("constants")
 _h, _hbar, _k = _constants.planck, _constants.reduced_planck, _constants.boltzmann
 _identical = use("identical_particles")
 _isotopes = use("isotopes")
 _lasers = use("lasers")
+
+# Where the measured numbers below come from.
 _STECK = "Steck, Rubidium 87 D Line Data, https://steck.us/alkalidata/rubidium87numbers.pdf"
 _STECK_NA = "Steck, Sodium D Line Data, https://steck.us/alkalidata/sodiumnumbers.pdf"
 _ANDERSON = "Anderson et al., Science 269, 198 (1995), https://homepages.physik.uni-muenchen.de/~vondelft/Lehre/09qm/lec15-16-BoseEinsteinCondensation/Anderson1995.pdf"
@@ -24,6 +27,8 @@ _ANDERSON = "Anderson et al., Science 269, 198 (1995), https://homepages.physik.
 def _need(**values):
     """Refuse a value that is not above zero, saying which it was."""
     for name, x in values.items():
+        # Compared with zero of its own kind, so that a number and a quantity
+        # are both fine.
         try:
             fine = x > 0 * x
         except TypeError, ChemError:
@@ -61,6 +66,9 @@ def _zeta_three():
     """The sum of 1/n^3, from the first 19 terms and the Euler-Maclaurin tail (error below 1e-8)."""
     cut = 20
     head = sum(exact(1) / n**3 for n in range(1, cut))
+
+    # The tail is the rest of the sum, estimated by Euler-Maclaurin; what that
+    # misses is allowed for by a bound of 1e-8, as the docstring says.
     tail = exact(1) / (2 * cut**2) + exact(1) / (2 * cut**3) + exact(3) / (12 * cut**4)
     return head + tail + Quantity.bounded(0, (0,) * 7, exact("1e-8"))
 
@@ -70,6 +78,8 @@ def _zeta_three_halves():
     cut = 50
     head = sum(1 / (n * sqrt(n)) for n in range(1, cut))
     root = sqrt(exact(cut))
+
+    # The tail, estimated the same way, with the same bound for what it misses.
     tail = 2 / root + 1 / (2 * cut * root) + exact("3/2") / (12 * cut**2 * root)
     return head + tail + Quantity.bounded(0, (0,) * 7, exact("1e-8"))
 
@@ -93,6 +103,10 @@ def atom_is_boson(protons, neutrons):
             f"an atom has a whole number of protons, 1 or more, and of neutrons, 0 or more: "
             f"it has {protons} and {neutrons}"
         )
+
+    # An atom has as many electrons as protons, so its count of particles is 2 p
+    # + n: a spin of half that is whole, and the atom a boson, when the count is
+    # even.
     return not _identical.is_fermion(thing("atom", spin=exact(2 * protons + neutrons) / 2))
 
 
@@ -119,6 +133,9 @@ def degenerate_gas_condenses(condensed, density, mass_, temperature):
 def box_critical_temperature(density, mass_):
     """Where a uniform ideal Bose gas starts to condense: 2 pi hbar^2 / (m k) (n / 2.612)^(2/3)."""
     _need(density=density, mass_=mass_)
+
+    # (n / 2.612)^(2/3): the power is taken of a plain number, then the units
+    # are put back.
     spacing = _root(density * quantity("1 m^3") / zeta_three_halves, 2, 3) / quantity("1 m^2")
     return 2 * pi * _hbar**2 / (mass_ * _k) * spacing
 
@@ -136,6 +153,9 @@ def excited_atoms(frequency, temperature):
     total, n = exact(0), 1
     while True:
         each = _identical.mean_occupation(n * quantum, 0 * quantum, temperature, fermions=False)
+
+        # Stop once one state holds almost nothing; the levels above hold less
+        # still.
         if each < exact("1e-14"):
             return total
         total += (n + 1) * (n + 2) // 2 * each
@@ -149,9 +169,14 @@ def _add_up_levels_until_full(number, frequency):
     The answer is the middle of the last span, so it is known to a part in 1,000.
     """
     low = _hbar * frequency / _k
+
+    # Double the temperature until the excited levels can hold every atom.
     while excited_atoms(frequency, 2 * low) < number:
         low = 2 * low
     high = 2 * low
+
+    # Then halve the span: too few atoms in the excited levels means it is still
+    # too cold.
     for _ in range(10):
         middle = (low + high) / 2
         if excited_atoms(frequency, middle) < number:
@@ -167,6 +192,8 @@ def _many_atoms(number, frequency):
     return isinstance(number, int) and 10_000 <= number <= 100_000_000 and _above_zero(frequency)
 
 
+# The formula is compared with counting for two traps, and may be off by 4% at
+# most.
 @reduction(
     of=_add_up_levels_until_full,
     when=_many_atoms,
@@ -202,6 +229,9 @@ def transition_temperature(number, frequency):
     _need(frequency=frequency)
     if not isinstance(number, int) or number < 10_000:
         raise ChemError(f"the formula needs at least 10,000 atoms, a whole number: it is {number}")
+
+    # The finite-size shift: zeta(2) / (2 zeta(3)^(2/3)) = 0.7275, times
+    # N^(-1/3).
     shift = (pi**2 / 6) / (2 * _root(zeta_three, 2, 3))
     return critical_temperature(number, frequency) * (1 - shift / _root(exact(number), 1, 3))
 
@@ -283,11 +313,16 @@ def roton_spectrum(gap, wave_number, effective_mass, atom_mass, sound):
         atom_mass=atom_mass,
         sound=sound,
     )
+
+    # Momenta from half to one and a half times hbar k0, across the roton dip.
     momenta = [_hbar * wave_number * (exact(j) / 20) for j in range(10, 31)]
     rotons = [
         (p, gap + (p - _hbar * wave_number) ** 2 / (2 * effective_mass * atom_mass))
         for p in momenta
     ]
+
+    # One phonon, a sound wave at a tenth of k0, whose energy is the speed of
+    # sound times p.
     phonon = _hbar * wave_number / 10
     return [(phonon, sound * phonon), *rotons]
 
@@ -295,6 +330,9 @@ def roton_spectrum(gap, wave_number, effective_mass, atom_mass, sound):
 def free_spectrum(atom_mass):
     """Excitations of a gas without interactions: single atoms, with energy p^2 / 2 m."""
     _need(atom_mass=atom_mass)
+
+    # A few momenta: h over 1, 2, 4, and 8 metres, so the atoms move very
+    # slowly.
     momenta = [_h / (quantity("1 m") * 2**j) for j in range(0, 4)]
     return [(p, p**2 / (2 * atom_mass)) for p in momenta]
 
@@ -359,6 +397,9 @@ def doppler_floor(temperature, lifetime, ground_sublevels):
     return temperature >= doppler_limit(lifetime)
 
 
+# The masses of rubidium 87 and helium 4, how long the excited state of rubidium
+# 87 and of sodium lasts, and the wavelength of the light that cools rubidium
+# 87.
 _rubidium = _isotopes.isotope(Rb, 87).mass
 _helium = _isotopes.isotope(He, 4).mass
 _rb_lifetime = measured("26.2348(77) ns", _STECK)
@@ -368,10 +409,17 @@ _VASILIEV = (
     "Vasiliev, arXiv:1101.1229, section 3.1.2 (quoting the measured density and lambda point)"
 )
 _NIST = "Rolston, NIST SP 958, https://nvlpubs.nist.gov/nistpubs/sp958-lide/html/331-333.html"
+
+# The lowest temperatures two groups reached with sodium in optical molasses,
+# light from all sides that slows the atoms like syrup.
 _chu_molasses = measured("240(1) uK", _NIST + ": Bell Laboratories sodium molasses")
 _lett_molasses = measured("40(1) uK", _NIST + ": NBS sodium molasses, six times lower")
+
+# Liquid helium 4: atoms per volume near the lambda point, and the lambda point,
+# the temperature where it turns superfluid.
 _helium_density = measured("0.145(1) g cm^-3", _VASILIEV) / _helium
 _lambda_point = measured("2.172(1) K", _VASILIEV)
+
 # The roton and the sound of helium 4, as Fetter gives them. He quotes each to its last digit and
 # no error, so one unit of it is taken as the error. That is an assumption, not his number.
 _FETTER = "Fetter, arXiv:1203.3183, roton minimum and sound of superfluid helium 4"
@@ -398,6 +446,9 @@ def the_sums_of_the_levels_are_known():
 # One trap, counted once: 30,000 atoms in a trap of 60 Hz.
 _NUMBER, _FREQUENCY = 30_000, 2 * pi * quantity("60 Hz")
 _critical = _add_up_levels_until_full(_NUMBER, _FREQUENCY)
+
+# How full the lowest state is at half and at 0.8 of the counted temperature,
+# and at 0.8 of the large-N one.
 _half = 1 - excited_atoms(_FREQUENCY, _critical / 2) / _NUMBER
 _four_fifths = 1 - excited_atoms(_FREQUENCY, _critical * exact("4/5")) / _NUMBER
 _large = critical_temperature(_NUMBER, _FREQUENCY)
@@ -469,6 +520,9 @@ def the_cloud_at_the_edge_of_the_first_condensate_had_a_ninth_of_the_ideal_phase
         "2.6(1)e12 cm^-3", _ANDERSON + ", text: number density of the 4.25 MHz cloud"
     )
     temperature = measured("170(1) nK", _ANDERSON + ", text: temperature of the 4.25 MHz cloud")
+
+    # Atoms in a cube whose side is the thermal wavelength: an ideal gas needs
+    # 2.612 to condense.
     start = phase_space_density(density, _rubidium, temperature)
     return (
         quantity("0.15") < start < quantity("0.5")
@@ -535,6 +589,9 @@ def _landau_speeds_at_the_corners():
     gap, the wave number and the effective mass instead. The sound does not set the minimum.
     """
     speeds = []
+
+    # Each of the gap, k0, and M* at the low or the high end of its bounds: 8
+    # corners.
     for gap, k0, mass_ in [(a, b, c) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]:
         spectrum = roton_spectrum(
             _end(_roton_gap, gap),
@@ -573,6 +630,9 @@ def helium_flows_below_60_metres_a_second():
         "Varoquaux, arXiv:cond-mat/0611405: v_L about 60 m/s at low pressure; the error is assumed",
     )
     least, most = _landau_speeds_at_the_corners()
+
+    # One metre a second as a plain number, to compare with the speeds at the
+    # corners.
     metre = quantity("1 m/s").value
     return (
         quantity("57 m/s") < speed < quantity("61 m/s")

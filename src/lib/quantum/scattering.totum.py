@@ -10,7 +10,6 @@ A phase shift is given as its tangent. The raw steps are exact arithmetic cut in
 their bounds do not cover the size of the steps.
 """
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")
@@ -21,9 +20,15 @@ _electrostatics = use("electrostatics")
 _schrodinger, _calculus = use("schrodinger"), use("calculus")
 _neutron, _proton = _particles.neutron, _particles.proton
 
+# Where measured numbers come from: each CODATA value has its own key after this
+# address.
 _NIST = "NIST CODATA 2022, https://physics.nist.gov/cgi-bin/cuu/Value?"
+
 # The lengths, range and area below are row 6 of Table 4 (Houk and Wilson 1968, Houk 1971).
 _NP = "Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]"
+
+# `_round` keeps 30 decimal places. Below are a barn, 1e-28 m^2, the unit of
+# areas in nuclear physics, and other units used often.
 _SCALE = 10**30
 _barn = quantity("1e-28 m^2")
 _nm = quantity("1 nm")
@@ -83,6 +88,8 @@ def _round(x):
 
 def _riccati(orbital, x):
     """The two free radial waves at x = k r: x j(x) and x n(x), built from sin and cos."""
+    # Start from the orbitals 0 and 1, and go up by the rule that links three in
+    # a row.
     s, c = sin(x), cos(x)
     j, n = [s, s / x - c], [-c, -c / x - s]
     for m in range(1, orbital):
@@ -100,6 +107,8 @@ def _tan_from_waves(orbital, x_before, x_at, u_before, u_at):
 
 def _march(bend, x, step, first, second, count):
     """Step u'' = bend(x) u outward by Numerov's rule. Gives count + 1 values."""
+    # Numerov's rule: each value from the two before it, with an error of order
+    # step^6 per step.
     k = step * step / 12
     values = [first, second]
     before, here = bend(x), bend(x + step)
@@ -132,8 +141,12 @@ def _follow_hard_ball(orbital, k, a):
     pull = exact(orbital * (orbital + 1))
 
     def bend(x):
+        """The factor in u'' = bend(x) u: the barrier of turning, less the
+        energy."""
         return _round(pull / x**2 - 1)
 
+    # One step out from the surface: the series of a wave that starts at 0 with
+    # slope 1.
     first = _round(h + bend(x0) * h**3 / 6 - 2 * pull / x0**3 * h**4 / 12)
     u = _march(bend, x0, h, exact(0), first, count)
     return _tan_from_waves(orbital, x0 + (count - 1) * h, x0 + count * h, u[-2], u[-1])
@@ -200,8 +213,14 @@ def _follow_well(k, k0, a):
     deep = 1 + ((k0 / k) ** 2).value
     h = edge / inside
     u = _march(lambda x: -deep, exact(0), h, exact(0), _round(_slide(0, 1, deep, h)), inside)
+
+    # The slope at the edge, from the last five values inside (a five-point
+    # difference).
     w = u[-5:][::-1]
     slope = _round((25 * w[0] - 48 * w[1] + 36 * w[2] - 16 * w[3] + 3 * w[4]) / (12 * h))
+
+    # Outside, follow the free wave for six radians, from the value and slope at
+    # the edge.
     far = exact(6) / outside
     out = _march(lambda x: -1, edge, far, u[-1], _round(_slide(u[-1], slope, 1, far)), outside)
     return _tan_from_waves(0, edge + (outside - 1) * far, edge + outside * far, out[-2], out[-1])
@@ -257,6 +276,7 @@ def scattering_length(k0, a):
 
 
 def _sin_squared(t):
+    """sin^2(delta), from t = tan(delta)."""
     return t**2 / (1 + t**2)
 
 
@@ -275,6 +295,8 @@ def forward_part_in_step(shifts, k):
 
 
 def _legendre(orbital, x):
+    """The Legendre polynomial P_l(x), which gives the shape of orbital l in
+    angle."""
     p = [exact(1), x]
     for m in range(1, orbital):
         p.append(((2 * m + 1) * x * p[m] - m * p[m - 1]) / (m + 1))
@@ -301,11 +323,17 @@ def area_by_angle(shifts, k, slices=60):
         )
 
     def size(x):
+        """|f|^2 at cos(theta) = x.
+
+        With t = tan(delta), e^(i delta) sin(delta) is (t + i t^2) / (1 + t^2).
+        """
         parts = [(2 * m + 1) * _legendre(m, x) / (1 + t**2) for m, t in enumerate(shifts)]
         real = sum(p * t for p, t in zip(parts, shifts, strict=True))
         imaginary = sum(p * t**2 for p, t in zip(parts, shifts, strict=True))
         return (real**2 + imaginary**2) / k**2
 
+    # Simpson's weights 1, 4, 2, 4, ..., 1, then 2 pi for every turn around the
+    # beam.
     weights = [1 if i in (0, slices) else 4 if i % 2 else 2 for i in range(slices + 1)]
     total = sum(w * size(-1 + exact(2 * i) / slices) for i, w in enumerate(weights))
     return 2 * pi * total * 2 / (3 * slices)
@@ -381,6 +409,8 @@ def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
     _in("m", screening=screening)
     _need(energy=energy, reduced_mass=reduced_mass, screening=screening)
     _a_direction(angle)
+
+    # The wavenumber, and how much the wave is bent: q = 2 k sin(angle / 2).
     k = sqrt(2 * reduced_mass * energy) / _hbar
     q = 2 * k * sin(angle / 2)
     return (2 * reduced_mass * coupling / _hbar**2) ** 2 / (q**2 + 1 / screening**2) ** 2
@@ -411,6 +441,9 @@ def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening, identi
     if not _above_zero(energy, reduced_mass, screening) or not 0 < middle(angle) <= middle(pi):
         return False
     k = sqrt(2 * reduced_mass * energy) / _hbar
+
+    # C / (hbar v), the strength of the charge compared with the speed
+    # (Sommerfeld's parameter).
     sommerfeld = abs(coupling) * sqrt(reduced_mass / (2 * energy)) / _hbar
     return 2 * k * sin(angle / 2) * screening > 20 and sommerfeld < _tenth
 
@@ -456,6 +489,9 @@ def slow_neutron_wavenumber(energy):
     return 2 * pi / wavelength * _proton.mass / (_proton.mass + _neutron.mass)
 
 
+# The scattering lengths of a neutron and a proton with spins alike (triplet)
+# and opposite (singlet), the triplet's effective range, and the cross section
+# near zero energy.
 _triplet = measured("5.405(6) fm", _NP)
 _singlet = measured("-23.728(13) fm", _NP)
 _triplet_range = measured("1.738(7) fm", _NP)
@@ -465,6 +501,7 @@ _np_area = measured("20.436(23)", _NP) * _barn
 @theorem
 def a_hard_ball_turns_an_s_wave_back_by_ka():
     """delta = -ka, so a ball twice the size turns the wave twice as far."""
+    # k a = 1/4 and 1/2.
     small = hard_ball_tan_shift(0, _one_per_nm, _nm / 4)
     big = hard_ball_tan_shift(0, _one_per_nm, _nm / 2)
     return agrees(small, -sin(exact("1/4")) / cos(exact("1/4"))) and agrees(
@@ -483,6 +520,8 @@ def the_centrifugal_barrier_keeps_high_orbitals_out():
     # The orbital 2 case is too close to the ball for the formula's range, so its steps are used.
     t = [hard_ball_tan_shift(m, _one_per_nm, _nm / 2) for m in range(2)]
     t.append(hard_ball_tan_shift.raw(2, _one_per_nm, _nm / 2))
+
+    # At k a = 1/10 the leading terms are -1/3000 and -1/4500000.
     slow = [hard_ball_tan_shift.raw(m, _one_per_nm, _nm / 10) for m in (1, 2)]
     return (
         abs(t[0]) > abs(t[1]) * 10
@@ -528,6 +567,7 @@ def the_steps_are_not_trusted_near_a_resonance_a_pole_a_zero_or_a_small_ball():
     The s-wave of a ball has tan(delta) = -tan(ka), which is infinite at ka = pi/2 and zero at
     ka = pi. There the gap is 3.5e-5 and 1.8e-5, above 1e-5, so the range leaves them out.
     """
+    # 4.7124 is close to 3 pi / 2; 1.5708 and 3.1416 are close to pi / 2 and pi.
     k, depth = quantity("0.01 nm^-1"), quantity("4.7124 nm^-1")
     ball = (3, _one_per_nm, _nm / 10)
     pole, zero = (0, _one_per_nm, quantity("1.5708 nm")), (0, _one_per_nm, quantity("3.1416 nm"))
@@ -554,6 +594,8 @@ def a_slow_wave_sees_the_area_four_pi_a_squared():
     the range: its area is 1.07 times 4 pi a^2 at k a = 0.05 from the shape of the force, and 105
     times at a length of 4.5e-5 nm.
     """
+    # With a = 1 nm, k a = 1/50. 4.4934 nm^-1 is where tan(k0 a) = k0 a, and the
+    # length is zero.
     k = quantity("0.02 nm^-1")
     ball = area_of_partial_waves([hard_ball_tan_shift(0, k, _nm)], k)
     well = area_of_partial_waves([square_well_tan_shift(k, _one_per_nm, _nm)], k)
@@ -582,6 +624,7 @@ def faster_waves_are_not_given_four_pi_a_squared():
 @theorem
 def the_optical_theorem_ties_the_area_to_the_forward_wave():
     """Adding |f|^2 over every direction gives (4 pi / k) Im f(0). A factor 2 is refused."""
+    # The first four partial waves of a hard ball at k a = 1.
     shifts = [hard_ball_tan_shift(m, _one_per_nm, _nm).value for m in range(4)]
     area = area_by_angle(shifts, _one_per_nm)
     forward = forward_part_in_step(shifts, _one_per_nm)
@@ -594,6 +637,12 @@ def the_optical_theorem_ties_the_area_to_the_forward_wave():
 
 @theorem
 def born_follows_a_shallow_well_and_fails_a_deep_one():
+    """A shallow well turns the wave by what Born's first order says, to 11%; a
+    deep one does not.
+
+    The deep well is out of the range, and there Born is off by more than the
+    whole shift.
+    """
     k, shallow, deep = quantity("0.3 nm^-1"), quantity("0.4 nm^-1"), 2 * _one_per_nm
     near, far = square_well_tan_shift(k, shallow, _nm), square_well_tan_shift(k, deep, _nm)
     return (
@@ -606,6 +655,7 @@ def born_follows_a_shallow_well_and_fails_a_deep_one():
 
 def _positron_and_proton():
     """A positron and a proton, which differ, at 10 keV of relative energy."""
+    # C, the strength of the pull, is the potential energy at 1 nm times 1 nm.
     positron, charge = _particles.positron, _proton.charge * _constants.elementary_charge
     coupling = _electrostatics.potential_energy(charge, charge, _nm) * _nm
     reduced = positron.mass * _proton.mass / (positron.mass + _proton.mass)
@@ -620,9 +670,13 @@ def a_screened_charge_scatters_as_rutherford_well_inside_its_screen():
     would not do: for identical ones the area is Mott's, which is not this one.
     """
     _, coupling, energy, reduced = _positron_and_proton()
+
+    # Screens are measured in units of 1 / k, the wavelength over 2 pi.
     k = sqrt(2 * reduced * energy) / _hbar
 
     def case(angle, screen):
+        """The arguments of `rutherford` at this angle and width of screen,
+        for two that differ."""
         area = screened_charge_area(coupling, energy, reduced, angle, screen)
         return area, coupling, energy, reduced, angle, screen, False
 
@@ -668,6 +722,8 @@ def neutron_proton_scattering_at_rest_gives_20_4_barns():
 @theorem
 def thermal_neutrons_see_the_low_energy_area_but_fast_ones_do_not():
     """At 0.0253 eV, k a_s is 6e-4. At 10 MeV it is about 8, and 4 pi a^2 would be far too small."""
+    # 0.0253 eV is the energy of a neutron at room temperature, a thermal
+    # neutron.
     thermal = slow_neutron_wavenumber(quantity("0.0253 eV"))
     fast = slow_neutron_wavenumber(quantity("10 MeV"))
     area = spin_averaged_area(_triplet, _singlet)
@@ -687,6 +743,8 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     checks the form.
     Using the proton mass in place of the reduced mass doubles the energy, which is refused.
     """
+    # The masses of the proton, neutron, and deuteron, as energies, from CODATA
+    # 2022.
     proton = measured("938.27208943(29) MeV", _NIST + "mpc2mev")
     neutron = measured("939.56542194(48) MeV", _NIST + "mnc2mev")
     deuteron = measured("1875.61294500(58) MeV", _NIST + "mdc2mev")
@@ -709,12 +767,17 @@ def the_shifted_wave_of_a_well_solves_the_schrodinger_equation():
     shift = square_well_tan_shift(exact(3), exact(4), edge)
 
     def inside(r):
+        """The wave inside the well, sin(K r) with K = 5."""
         return _calculus.sine(5 * r)
 
     def outside(r, tangent=shift):
+        """The wave outside, sin(3 r) + tan(delta) cos(3 r), a share of sin(3
+        r + delta)."""
         return _calculus.sine(3 * r) + tangent * _calculus.cosine(3 * r)
 
     def steepness(wave):
+        """The slope of a wave over its value, at the edge. Where two waves
+        join, these agree."""
         (r,) = _calculus.variables(edge)
         return _calculus.derivative(wave(r), 0).value / wave(r).value
 
@@ -733,6 +796,9 @@ def a_size_that_is_not_above_zero_is_outside_every_range():
     """A wavenumber, radius or energy of zero or below, an orbital past 6, and a faint well are all
     outside the ranges, which do not raise."""
     k = _one_per_nm
+
+    # Values that are fine, so that only the one that is not fine leaves each
+    # range.
     angle, mass, energy, coupling = (
         pi / 3,
         _proton.mass / 2,

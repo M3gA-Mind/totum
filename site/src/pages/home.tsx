@@ -11,24 +11,25 @@ import { Workbench } from "@/components/workbench"
 import { WorldMap } from "@/components/world-map"
 import { addressOf, GITHUB, to } from "@/lib/site"
 
-const PROGRAM = `from totum import *
-
+const PROGRAM = `# The laws of gases, from the library.
 gases = use("gases")
 
+# Methane burns in oxygen. A reaction that loses or makes an atom is refused.
 burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
-
 
 @theorem
 def nothing_is_lost():
+    """Burning keeps every gram: the products weigh what the reactants did."""
     return mass(burn.reactants) == mass(burn.products)
-
 
 @theorem
 def a_mole_of_gas_fills_a_bucket():
+    """A mole of gas at room temperature and pressure takes up less than 20 litres."""
+    # Pressure, amount, and temperature: a room, more or less.
     room = quantity("1 bar"), quantity("1 mol"), quantity("298 K")
     return gases.ideal_gas_volume(*room) < quantity("20 L")
 
-
+# Runs last, and only once every claim above holds.
 @main
 def burn_methane():
     print(burn)

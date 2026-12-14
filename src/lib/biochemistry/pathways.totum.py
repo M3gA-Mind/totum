@@ -11,8 +11,8 @@ into which. It says nothing about how fast, whether a cell has the enzymes for i
 other routes join it in a real cell.
 """
 
-from totum import *
-
+# The molecules of metabolism, in the charged forms they take in a cell, and the
+# checks that a reaction keeps its atoms and its charge.
 _m = use("metabolites")
 _conservation = use("conservation")
 _glucose, _water, _proton, _phosphate = _m.glucose, _m.water, _m.proton, _m.phosphate
@@ -21,6 +21,8 @@ _atp, _adp, _nad, _nadh = _m.atp, _m.adp, _m.nad, _m.nadh
 
 def _mixture(amounts):
     """The mixture with these amounts, or None if there is nothing."""
+    # Add up count times species for each species, leaving out any with no
+    # amount.
     terms = [count * species for species, count in amounts.items() if count]
     if not terms:
         return None
@@ -33,6 +35,7 @@ def _mixture(amounts):
 def _checked(steps):
     """The steps, each a reaction and how many times it runs, a whole number from 1 up."""
     for entry in steps:
+        # Each entry is a pair: (reaction, times).
         if not (isinstance(entry, tuple) and len(entry) == 2 and isinstance(entry[0], Reaction)):
             raise ChemError(
                 f"each step of a pathway is a reaction with how many times it runs, such as "
@@ -53,12 +56,16 @@ def net(steps):
     `steps` lists each reaction with how many times it runs, such as `[(step, 2)]`. What one step
     makes and another uses cancels, and only what is left on each side is written.
     """
+    # How much of each species the whole pathway gains (plus) or loses (minus).
     change = {}
     for step, times in _checked(steps):
         for species, count in step.reactants.amounts.items():
             change[species] = change.get(species, 0) - times * count
         for species, count in step.products.amounts.items():
             change[species] = change.get(species, 0) + times * count
+
+    # What is lost goes on the left, what is gained on the right, and what
+    # cancels on neither.
     used = _mixture({s: -n for s, n in change.items() if n < 0})
     made = _mixture({s: n for s, n in change.items() if n > 0})
     if used is None or made is None:
@@ -105,6 +112,7 @@ phosphoglycerate_mutase = reaction(_m.phosphoglycerate_3 >> _m.phosphoglycerate_
 enolase = reaction(_m.phosphoglycerate_2 >> _m.phosphoenolpyruvate + _water)
 pyruvate_kinase = reaction(_m.phosphoenolpyruvate + _adp + _proton >> _m.pyruvate + _atp)
 
+# Glycolysis: each step with how many times it runs for one glucose.
 glycolysis = [
     (hexokinase, 1),
     (phosphoglucose_isomerase, 1),
@@ -159,6 +167,7 @@ def fermentation_gives_back_the_nad():
 @theorem
 def burning_glucose_takes_six_oxygen():
     """Glucose + 6 O2 -> 6 CO2 + 6 H2O: the coefficients that `balance` finds, and no others."""
+    # Leave the coefficients to `balance`, and check what it finds.
     burnt = balance(_glucose + oxygen >> carbon_dioxide + _water)
     return (
         amount(oxygen, burnt.reactants) == 6
@@ -171,6 +180,8 @@ def burning_glucose_takes_six_oxygen():
 @theorem
 def a_pathway_that_makes_nothing_is_refused():
     """A step and its reverse cancel, so they add up to no reaction at all."""
+    # The pathway should be refused with a ChemError; returning a reaction would
+    # be wrong.
     try:
         net([(enolase, 1), (enolase.reverse(), 1)])
     except ChemError:

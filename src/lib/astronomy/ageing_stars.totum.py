@@ -32,7 +32,6 @@ from dataclasses import dataclass
 from itertools import pairwise
 from math import ceil
 
-from totum import *
 from totum.units import middle
 
 _constants = use("constants")
@@ -43,10 +42,15 @@ _interiors = use("star_interiors")
 _opacity = use("star_opacity")
 _orbits = use("orbits")
 _stars = use("stars")
+
+# The Sun, and its mass.
 _sun, _solar = _orbits.sun, _stars.solar_mass
 
 # Found from how the Sun trembles, without a model of how bright it is.
 _SERENELLI = "Serenelli and Basu, ApJ 719, 865 (2010), arXiv:1006.0244, eq. 11"
+
+# The share of the Sun's mass that was helium at its birth. `metals` is the
+# share in heavier atoms, and the rest was hydrogen.
 helium_at_birth = measured("0.278(6)", _SERENELLI)
 metals = _opacity.metals
 hydrogen_at_birth = middle(1 - helium_at_birth - metals)
@@ -57,12 +61,20 @@ sun_age = quantity("4.57e9 yr")
 # in units of 10^16 Pa, and its heat in millions of kelvin, and the power from inside it in suns.
 # Masses are in suns, and times in billions of years.
 _PUSH, _HOT, _AGE = quantity("1e16 Pa"), quantity("1e6 K"), quantity("1e9 yr")
+
+# Units of density, and the radiation constant a = 4 sigma / c.
 _THIN = quantity("1 kg/m^3")
 _light = 4 * _constants.stefan_boltzmann / _c
+
+# What the four rules need in these units: how much room the gas takes, how hard
+# its weight presses, how hard light presses, and how dense the gas is.
 _ROOM = middle(_solar / (4 * pi * _sun.radius**3 * _THIN))
 _WEIGHT = middle(_gravity * _solar**2 / (4 * pi * _sun.radius**4 * _PUSH))
 _SHINE = middle(_light * _HOT**4 / 3 / _PUSH)
 _GAS = middle(_PUSH * _dalton / (_boltzmann * _HOT) / _THIN)
+
+# How steeply the heat must fall for light to carry the power out, for an
+# opacity of 1 cm^2/g.
 _STUCK = middle(
     3
     * quantity("1 cm^2/g")
@@ -70,14 +82,22 @@ _STUCK = middle(
     * _PUSH
     / (16 * pi * _light * _c * _gravity * _solar * _HOT**4)
 )
+
+# A height in radii of the Sun: k T over the weight of a dalton at its surface.
 _LIFT = middle(_boltzmann * _HOT * _sun.radius / (_dalton * _gravity * _solar))
+
+# The Sun's power per mass, and the energy that a mass of hydrogen gives by each
+# way of burning, in these units.
 _POWER = _sun.brightness / _solar
 _KEPT = [middle(x() / _POWER / _AGE) for x in (_fusion.kept_by_protons, _fusion.kept_by_carbon)]
+
+# ln 10, to turn natural logarithms into those of base 10.
 _TEN = middle(log(exact(10)))
 
 # Where light alone carries the heat through the skin of a star, ln T grows by 4/17 of ln P. That
 # follows if the opacity goes as density / T^3.5, as it nearly does there (Kramers).
 _CLEAR = exact("4/17")
+
 # In gas that boils, T^2.5 / P stays the same. This is P / T^2.5 in the skin of the Sun, in the
 # units above. It is the one number that was chosen, to give the Sun its size today.
 boiling = exact("6.87e-5")
@@ -93,25 +113,36 @@ def _burning_table():
     so hot get under a fiftieth of their power from protons, so an error there hardly counts.
     """
     rows = []
+
+    # Rows from 3 million kelvin up, each 4% hotter than the last.
     for i in range(61):
         heat = middle(3 * exp(exact(i) / 25))
         gas = _THIN, heat * _HOT, exact(1)
         help_ = _help(1, heat, 1)
         carbon = _fusion.power_of_carbon(*gas, exact(1)) / _POWER
+
+        # Up to row 55, about 27 million kelvin, the rate of protons is known.
         if i <= 55:
             protons = middle(log(_fusion.power_of_protons(*gas) / _POWER) - help_)
         else:
             protons = 2 * rows[-1][0] - rows[-2][0]
+
+        # Electrons help by the product of the charges: 1 for two protons, and 7
+        # for a proton and nitrogen.
         rows.append((protons, middle(log(carbon) - 7 * help_)))
     return rows
 
 
 def _help(density, heat, hydrogen):
     """The logarithm of how much more often protons meet thanks to electrons (Salpeter)."""
+    # The help grows as the root of the density, and falls as heat^(3/2).
     return _HELP * sqrt(density * (3 + hydrogen) / 4) / (heat * sqrt(heat))
 
 
+# How much electrons help pure hydrogen at 1 kg/m^3 and a million kelvin.
 _HELP = middle(log(_fusion.helped_by_electrons(_fusion.protons, _THIN, _HOT, exact(1))))
+
+# The table is made once. Carbon burns with the helpers of the Sun's middle.
 _BURNING = _burning_table()
 _helpers = middle(_fusion.sun_middle.helpers)
 
@@ -120,48 +151,73 @@ def _burn(density, heat, hydrogen):
     """The power per mass of both ways to burn, and how each changes with ln density and ln heat."""
     if heat < 3 or hydrogen <= 0:
         return ((exact(0),) * 3,) * 2
+
+    # Which row of the table, and how far past it.
     row = 25 * log(heat / 3)
     i = min(int(middle(row).value), 59)
     part = row - i
     help_ = _help(density, heat, hydrogen)
     found = []
+
+    # For each way: how many pairs meet, and the product of their charges.
     for way, amount, charges in (
         (0, density * hydrogen**2, 1),
         (1, density * hydrogen * _helpers, 7),
     ):
+        # A straight line between two rows, with the help of electrons added.
         low, high = _BURNING[i][way], _BURNING[i + 1][way]
         gained = charges * help_
         power = amount * exp(low + part * (high - low) + gained)
+
+        # The power, and how it changes with ln density and with ln heat.
         found.append((power, 1 + gained / 2, 25 * (high - low) - 3 * gained / 2))
     return tuple(found)
 
 
 def _layer(state, inside, hydrogen):
     """What one layer is like, and how its four numbers change with the mass inside it."""
+    # Its distance, pressure, and heat, from their logarithms, and the power
+    # from inside it.
     away, push, heat = (exp(x) for x in state[:3])
     power = state[3]
+
+    # The shares of the pressure that light and gas give.
     light = _SHINE * heat**4 / push
     gas = 1 - light
+
+    # The mean mass of a particle in daltons, and the density by the gas law.
     particle = 1 / (2 * hydrogen + exact("3/4") * (1 - hydrogen - metals) + metals / 2)
     density = push * gas * particle * _GAS / heat
+
     # How the logarithm of the density changes with those of pressure and heat.
     by_push, by_heat = 1 / gas, -1 - 4 * light / gas
     log_heat = state[2] / _TEN + 6
+
     # R in the opacity tables is in g/cm^3.
     log_ratio = log(density / 1000) / _TEN - 3 * (log_heat - 6)
     stops, with_heat, with_ratio = _opacity.read(log_heat, log_ratio, hydrogen)
     with_heat = with_heat - 3 * with_ratio
+
+    # How fast each way burns here.
     protons, carbon = _burn(density, heat, hydrogen)
 
+    # The first two rules: how far out the next mass reaches, and how much the
+    # pressure falls under its weight.
     room = _ROOM / (away**3 * density)
     weight = -_WEIGHT * inside / (away**4 * push)
+
     # How steeply the heat must fall for light to carry all the power, and how steeply it can fall
     # before the gas boils, with light holding up its share (Kippenhahn and Weigert, 1990).
     wanted = _STUCK * exp(stops * _TEN) * power * push / (inside * heat**4)
+
+    # The steepest fall before gas boils: 2/5 for gas alone, and less where
+    # light holds up a share.
     more = (1 - gas) * (4 + gas) / gas**2
     most = (1 + more) / (exact("5/2") + 4 * more)
     boils = wanted > most
     fall = most if boils else wanted
+
+    # How each change depends on the four numbers, as Newton's way needs.
     by_layer = (
         (-3 * room, -by_push * room, -by_heat * room, 0),
         (-4 * weight, -weight, 0, 0),
@@ -196,6 +252,8 @@ def _layer(state, inside, hydrogen):
 
 def _centre(state, inside, layer):
     """Two rules for the first layer: it fills a ball, and its power is what that ball makes."""
+    # Each rule is a row: how it changes with each of the four numbers, and
+    # last, how far off it is now.
     power, by = layer.change[3], layer.by[3]
     push, heat = layer.by_density
     return [
@@ -209,6 +267,7 @@ def _skin(state, star, layer):
 
     That is the heat of the gas that boils up in the Sun, or else what light needs to get out.
     """
+    # The last layer carries the weight of the gas above it.
     above = star.suns - star.inside[-1]
     push = log(_WEIGHT * star.suns * above) - 4 * state[0]
     rules = [[4, 1, 0, 0, -(state[1] - push)]]
@@ -222,6 +281,7 @@ def _skin(state, star, layer):
             [1, -ratio * by_push / 4, 1 - with_heat / 4, -1 / state[3] / 4, heat - state[2]]
         )
     else:
+        # In gas that boils, P / T^2.5 is the Sun's number `boiling`.
         heat = (push - log(star.boiling)) * exact("2/5")
         rules.append([exact("8/5"), 0, 1, 0, heat - state[2]])
     return rules
@@ -235,6 +295,9 @@ def _cleared(rows, count):
     does no harm: this only finds the next guess, and a guess is judged by whether its layers fit.
     """
     rows, done = [[middle(x * exact(1)) for x in row] for row in rows], []
+
+    # Each time the row with the largest factor goes first, and is taken out of
+    # the others.
     for i in range(count):
         best = max(range(len(rows)), key=lambda k: abs(rows[k][i]))
         pivot = rows.pop(best)
@@ -254,8 +317,12 @@ def _better(star):
     """
     layers = star.layers()
     known, states = [], star.states
+
+    # The rules for the middle come first.
     rows = _centre(states[0], star.inside[0], layers[0])
     for i in range(len(states) - 1):
+        # Between neighbours, each number changes by half the mass between them
+        # times the sum of its changes at both.
         half = (star.inside[i + 1] - star.inside[i]) / 2
         here, there = layers[i], layers[i + 1]
         block = [[*row[:4], 0, 0, 0, 0, row[4]] for row in rows]
@@ -266,10 +333,16 @@ def _better(star):
                 + [int(k == j) - half * there.by[k][j] for j in range(4)]
                 + [-off]
             )
+
+        # Work out the four numbers of this layer, and pass the rest on.
         done, left = _cleared(block, 4)
         known.append(done)
         rows = [row[4:] for row in left]
+
+    # The last layer also has the rules for the skin.
     last, _ = _cleared(rows + _skin(states[-1], star, layers[-1]), 4)
+
+    # Then go back inwards, and work out each correction from those after it.
     steps, after = [], []
     for done in [last, *reversed(known)]:
         found = [0] * 4
@@ -311,6 +384,7 @@ class _Star:
     age: object
 
     def __post_init__(self):
+        """Make each list a tuple, so nothing changes, and find the hydrogen."""
         gas = tuple(tuple(tuple(piece) for piece in pieces) for pieces in self.gas)
         for name, rows in (
             ("inside", tuple(self.inside)),
@@ -321,6 +395,7 @@ class _Star:
             object.__setattr__(self, name, rows)
 
     def layers(self):
+        """What each layer is like, from its four numbers."""
         return [_layer(*x) for x in zip(self.states, self.inside, self.hydrogen, strict=True)]
 
     def in_the_tables(self):
@@ -339,14 +414,19 @@ class _Star:
     def settled(self):
         """The same star once all its layers fit, to a part in 100,000."""
         for _ in range(40):
+            # One step towards the star that fits. Its size counts the power as
+            # a share of the whole.
             steps = _better(self)
             total = max(self.states[-1][3], exact("0.1"))
             size = max(
                 max(abs(x) for step in steps for x in step[:3]),
                 max(abs(step[3]) for step in steps) / total,
             )
+
             # Large steps overshoot, so they are cut to 0.3.
             part = min(exact(1), middle(exact("0.3") / size)) if size > 0 else exact(1)
+
+            # Move every layer by that part of the step.
             states = [
                 tuple(middle(x + part * dx) for x, dx in zip(state, step, strict=True))
                 for state, step in zip(self.states, steps, strict=True)
@@ -359,10 +439,13 @@ class _Star:
 
 def _masses(count):
     """The share of the mass inside each layer: thin layers in the middle, and in the skin."""
+    # A third of the layers in the middle, a third between, and the rest in the
+    # skin.
     third = count // 3
     rest = count - 2 * third
 
     def between(low, high, parts, i):
+        """Point i of `parts`, spread evenly in the log from low to high."""
         return middle(exact(low) * exp(log(exact(high) / exact(low)) * i / parts))
 
     return (
@@ -376,23 +459,33 @@ def _first_guess(suns, shares):
     """A star of index 3 from `star_interiors`, with the size and power that such stars have."""
     shape = _interiors.ball(3)
     mass_, radius = suns * _solar, suns * _sun.radius
+
+    # The layers of the ball, as shares of its mass and radius, and depth.
     known = [(exact(0), exact(0), exact(1))] + [
         (middle(packed * square * sqrt(square) / shape.mass), sqrt(square) / shape.radius, depth)
         for depth, square, packed in shape.layers
         if depth > exact("0.02")
     ]
+
+    # The pressure and heat in its middle. Such stars give about suns^3.5 of the
+    # Sun's power.
     push = _interiors.central_pressure(3, mass_, radius) / _PUSH
     particle = _interiors.particle_mass(hydrogen_at_birth, 1 - hydrogen_at_birth - metals)
     heat = _interiors.central_temperature(3, mass_, radius, particle) / _HOT
     power = suns**3 * sqrt(suns)
     states = []
     for share in shares:
+        # The two layers of the ball that this share of the mass lies between.
         k = next((k for k in range(1, len(known)) if known[k][0] >= share), len(known) - 1)
         (low, near, warm), (high, far, cool) = known[k - 1], known[k]
         part = min(exact(1), (share - low) / (high - low))
+
         # Close to the middle the mass grows as the cube of the distance.
         away = far * exp(log(share / high) / 3) if k == 1 else near + part * (far - near)
         depth = warm + part * (cool - warm)
+
+        # In a star of index 3 the pressure goes as depth^4 and the heat as
+        # depth. The power grows until 0.3 of the mass is inside.
         states.append(
             tuple(
                 middle(x)
@@ -407,6 +500,7 @@ def _first_guess(suns, shares):
     return states
 
 
+# New stars that were built already, by mass, hydrogen, and number of layers.
 _new = {}
 
 
@@ -435,6 +529,7 @@ def new_star(suns, hydrogen=None, layers=60):
         raise ChemError(f"a new star is 0.6 to 0.75 hydrogen, not {hydrogen}")
     key = suns, middle(hydrogen * exact(1)), layers
     if key not in _new:
+        # A star like the Sun is found from the first guess.
         if suns <= exact("1.2"):
             shares = _masses(layers)
             first = _first_guess(suns, shares)
@@ -448,6 +543,7 @@ def new_star(suns, hydrogen=None, layers=60):
     return _new[key]
 
 
+# The masses from which each heavier star is grown.
 _RUNGS = [exact(x) for x in ("1.2", "1.5", "2", "2.7", "3.6", "4.8")]
 
 
@@ -457,6 +553,9 @@ def _grown(star, suns):
     The search starts from how such stars usually compare.
     """
     more = suns / star.suns
+
+    # A first guess from how such stars change with mass: the distance as M^0.7,
+    # the pressure as M^-0.8, the heat as M^0.3, and the power as M^3.8.
     step = middle(log(more))
     states = [
         tuple(
@@ -488,10 +587,15 @@ def _core(star, layers):
     for layer, state, inside, hydrogen in zip(
         layers, star.states, star.inside, star.hydrogen, strict=True
     ):
+        # Each layer is asked as if it held the gas of the core.
         if hydrogen != star.hydrogen[0]:
             layer = _layer(state, inside, star.hydrogen[0])
+
+        # How much steeper light needs the heat to fall than gas allows. Above
+        # 1, the gas boils.
         ratio = middle(layer.wanted / layer.most)
         if not layer.boils:
+            # The core ends on a straight line from the last layer that boils.
             low, below = last
             return middle(below + (low - 1) / (low - ratio) * (inside - below))
         last = ratio, inside
@@ -520,8 +624,12 @@ def _stirred(gas, core):
     """
     if not core > 0:
         return gas
+
+    # The mean hydrogen of the gas inside the core.
     mean = _mean([(a, min(b, core), x) for pieces in gas for a, b, x in pieces if a < core])
     after = []
+
+    # Each layer: its part inside the core is mixed, and the rest stays.
     for pieces in gas:
         low, high = pieces[0][0], pieces[-1][1]
         mixed = [(low, min(high, core), mean)] if low < core else []
@@ -548,8 +656,11 @@ def older(star, time, careful="0.06"):
     careful = exact(_number("careful", careful))
     if not exact("0.01") <= careful <= exact("0.1"):
         raise ChemError(f"`careful` is a share from 0.01 to 0.1, not {careful}")
+
+    # The time, in billions of years.
     ahead = middle(time / _AGE)
     while ahead > 0:
+        # How fast each piece of each layer burns now, once the core is mixed.
         before = star.layers()
         burned = [
             [(low, high, layer.burned) for low, high, _ in pieces]
@@ -558,9 +669,12 @@ def older(star, time, careful="0.06"):
         core = _core(star, before)
         burned = _stirred(burned, core)
         fastest = max(middle(x) for pieces in burned for *_, x in pieces)
+
         # Whole parts of what is left, so that the last one is not a sliver.
         parts = max(1, ceil((ahead * fastest / careful).value))
         part = middle(ahead / parts)
+
+        # A step that fails is halved, until it is too small to make sense.
         while (after := _burned(star, before, core, part)) is None:
             part, parts = middle(part / 2), 2 * parts
             if part * fastest < exact("0.001"):
@@ -589,6 +703,7 @@ def _burned(star, before, core, part):
     """
 
     def half(gas, layers, core):
+        """The gas after half a step of burning, with its core mixed."""
         left = [
             [(low, high, middle(x - part / 2 * layer.burned)) for low, high, x in pieces]
             for pieces, layer in zip(gas, layers, strict=True)
@@ -596,10 +711,14 @@ def _burned(star, before, core, part):
         return _stirred(left, core)
 
     def at_the_end(layers, core, states):
+        """The star at the end of the step, with these layers and states."""
         gas, age = half(first, layers, core), middle(star.age + part)
         return _Star(star.suns, star.boiling, star.inside, gas, states, age)
 
+    # The first half burns as the star is now.
     first = half(star.gas, before, core)
+
+    # Then the end is guessed, and worked out again until its hydrogen stays.
     now = at_the_end(before, core, star.states)
     for _ in range(12):
         if not all(x > exact("0.02") for x in now.hydrogen):
@@ -610,6 +729,8 @@ def _burned(star, before, core, part):
             return None
         layers = now.layers()
         again = at_the_end(layers, _core(now, layers), now.states)
+
+        # It stays once no layer's hydrogen moves by more than 1e-5.
         gaps = (abs(x - y) for x, y in zip(now.hydrogen, again.hydrogen, strict=True))
         if max(gaps) < exact("1e-5"):
             return now
@@ -625,16 +746,24 @@ def look(star):
     All are middle values without a bound. The program says what the largest doubts are.
     """
     layers = star.layers()
+
+    # The last layer: its distance, heat, and power.
     away, _, heat, power = star.states[-1]
+
     # Above the last layer the heat falls evenly with height, if pulled on by all of the mass.
     falls = exact("5/2") if layers[-1].boils else 1 / _CLEAR
     radius = middle(
         1 / (1 / exp(away) - falls * _LIFT * exp(heat) / layers[-1].particle / star.suns)
     )
+
+    # The heat at the surface, as a blackbody: sigma T^4 is the power per area.
     glow = power * _sun.brightness / (4 * pi * (radius * _sun.radius) ** 2)
+
+    # The skin boils from `edge` out, as a share of the radius.
     edge = exact(1)
     if layers[-1].boils:
         i = max(i for i, layer in enumerate(layers) if not layer.boils)
+
         # It boils from where light would need the heat to fall by 2/5 of the pressure.
         part = (exact("2/5") - layers[i].wanted) / (layers[i + 1].wanted - layers[i].wanted)
         low, high = star.states[i][0], star.states[i + 1][0]
@@ -653,6 +782,7 @@ def look(star):
     )
 
 
+# The Sun new and today, a billion years on, and new stars of 1.5 to 6 suns.
 _young = new_star(1)
 _today = older(_young, sun_age)
 _sun_young, _sun_today = look(_young), look(_today)
@@ -662,6 +792,7 @@ _heavy = [(x, look(new_star(x))) for x in (*_RUNGS[1:], exact(6))]
 
 def _new_like(suns, of):
     """The power or radius of a new star of 1.5 to 6 suns, on straight lines between logarithms."""
+    # The two masses that it lies between, and a straight line in the logs.
     k = next(k for k in range(1, len(_heavy)) if suns <= _heavy[k][0])
     (light, small), (heavy, large) = _heavy[k - 1], _heavy[k]
     part = log(suns / light) / log(heavy / light)
@@ -677,6 +808,7 @@ def a_star_like_the_sun_shines_like_the_sun():
     12.0 million and half the power (`star_fusion`). The power rests on how much helium there was.
     One error of that, 0.006, moves it by 6%. Twice as many layers give 0.95.
     """
+    # The heat in the middle, over that of the detailed model.
     heat = _sun_today.middle_heat / _fusion.sun_middle.temperature
     return abs(_sun_today.power - 1) < exact("0.1") and exact("0.95") < heat < exact("1.05")
 
@@ -732,18 +864,25 @@ def what_burned_is_what_shone():
     The light is added up from stars at five ages, and three of them are not where the steps were.
     Protons do nearly all of it, so the rate for carbon is left out, and that costs under 1%.
     """
+    # The hydrogen gone from each layer, added up over the mass by trapezoids.
     inside = _today.inside
     gone = [a - b for a, b in zip(_young.hydrogen, _today.hydrogen, strict=True)]
     lost = gone[0] * inside[0] + sum(
         (a + b) / 2 * (high - low)
         for (a, b), (low, high) in zip(pairwise(gone), pairwise(inside), strict=True)
     )
+
+    # The power at five ages, a quarter of the Sun's age apart.
     star, powers = _young, [_young.states[-1][3]]
     for _ in range(4):
         star = older(star, sun_age / 4)
         powers.append(star.states[-1][3])
+
+    # Simpson's rule adds up the power over the age.
     ends, odd, even = powers[0] + powers[4], powers[1] + powers[3], powers[2]
     shone = (ends + 4 * odd + 2 * even) / 12 * _today.age
+
+    # The energy that the burned hydrogen kept in the star, over the light.
     return abs(lost * _KEPT[0] / shone - 1) < exact("0.01")
 
 
@@ -754,16 +893,23 @@ def a_mixed_core_loses_no_hydrogen():
     Each layer stands for the mass up to halfway to its neighbours. The pace is added up from stars
     at three ages.
     """
+    # A star of 2 suns, new and after 100 and 200 million years.
     ages = [new_star(2)]
     for _ in range(2):
         ages.append(older(ages[-1], quantity("1e8 yr")))
+
+    # The mass of each layer.
     thick = [pieces[-1][1] - pieces[0][0] for pieces in ages[0].gas]
 
     def whole(amounts):
+        """The total over the star of an amount per mass in each layer."""
         return sum(mass_ * x for mass_, x in zip(thick, amounts, strict=True))
 
+    # The pace of burning at three ages, added up by Simpson's rule.
     pace = [whole([layer.burned for layer in star.layers()]) for star in ages]
     burned = (pace[0] + 4 * pace[1] + pace[2]) / 6 * ages[-1].age
+
+    # The hydrogen that is gone, and the core at the start and at the end.
     gone = whole(ages[0].hydrogen) - whole(ages[-1].hydrogen)
     cores = [look(star).stirred_core for star in (ages[0], ages[-1])]
     return abs(gone / burned - 1) < exact("0.002") and cores[1] < cores[0]
@@ -776,6 +922,8 @@ def the_sun_boils_in_its_outer_quarter():
     So it is close, and wrong by far more than the error. Helium that sinks over time is left out.
     """
     seen = measured("0.713(1)", "Basu and Antia, Phys. Rep. 457, 217 (2008), arXiv:0711.4590")
+
+    # A measured bound is three standard errors, and this is out by more.
     off = _sun_today.stirred_from - middle(seen)
     return seen.error < off < exact("0.03")
 
@@ -786,6 +934,7 @@ def heavy_stars_boil_in_the_middle_and_the_sun_does_not():
 
     So they mix fresh hydrogen into their middle, and the Sun never does.
     """
+    # The share of the mass that boils in the middle, from 1.5 to 6 suns.
     cores = [star.stirred_core for _, star in _heavy]
     return _sun_young.stirred_core == 0 == _sun_today.stirred_core and (
         0 < cores[0] < cores[2] < cores[-1] < exact("0.3")
@@ -795,6 +944,7 @@ def heavy_stars_boil_in_the_middle_and_the_sun_does_not():
 @theorem
 def a_star_of_six_suns_burns_over_200_times_faster():
     """That is for each kilogram, so it is gone while the Sun has hardly begun."""
+    # The heaviest new star, and its power per sun of mass.
     suns, star = _heavy[-1]
     return star.power / suns > 200 * _sun_young.power
 
@@ -826,12 +976,17 @@ def eleven_young_stars_shine_as_brightly_as_they_should():
     The mix of gas in them is not known, and here they all have that of the Sun. They were chosen
     for having about the radius of a new star here, which makes the test of their power easier.
     """
+    # For each star: its radius over that of a new star here, and how far its
+    # power is off, in bounds of the measurement.
     found = []
     for suns, radius, power in _YOUNG_STARS.values():
         size = exact(radius) / _new_like(exact(suns), "radius")
         seen = measured(power, _TORRES)
         off = abs(log(_new_like(exact(suns), "power")) / _TEN - middle(seen))
         found.append((size, off / seen.error))
+
+    # A bound is three standard errors. All are within it, and ten within two
+    # thirds of it.
     return all(abs(size - 1) < exact("0.1") and off < 1 for size, off in found) and (
         sum(1 for _, off in found if off < exact("2/3")) == 10
     )

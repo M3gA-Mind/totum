@@ -11,16 +11,17 @@ matrices (Jordan and Wigner). That is how a quantum computer holds electrons.
 from itertools import permutations as _permutations
 from itertools import product as _product
 
-from totum import *
-
 _identical = use("identical_particles")
 _ladder = use("ladder_states")
 _m = use("matrices")
 _superposition = use("superposition")
+
+# The amplitude 1, and the amplitude 0.
 _one, _none = turn(0), turn(0) * 0
 
 
 def _must_be_places(places):
+    """Refuse anything but a whole number of places, zero or more."""
     if not isinstance(places, int) or isinstance(places, bool) or places < 0:
         raise ChemError(f"there is a whole number of places, not {places}")
 
@@ -47,6 +48,7 @@ def how_many_places(state):
 
 
 def _must_fit(place, state):
+    """Refuse a place that the state does not have."""
     if state and not (
         (isinstance(place, int) and not isinstance(place, bool))
         and 0 <= place < how_many_places(state)
@@ -55,12 +57,14 @@ def _must_fit(place, state):
 
 
 def _must_be_fermions(state):
+    """Refuse a state with more than one fermion in a place."""
     for numbers in state:
         if not set(numbers) <= {0, 1}:
             raise ChemError(f"each place holds at most one fermion, unlike {numbers}")
 
 
 def _with(numbers, place, number):
+    """The same numbers, with the one at `place` changed to `number`."""
     return (*numbers[:place], number, *numbers[place + 1 :])
 
 
@@ -68,6 +72,8 @@ def add_fermion(place):
     """Add a fermion. The sign counts the fermions in earlier places that it has to pass."""
 
     def operator(state):
+        """The state after adding a fermion at `place`. A place already filled
+        gives nothing."""
         found = {}
         _must_fit(place, state)
         _must_be_fermions(state)
@@ -83,6 +89,8 @@ def remove_fermion(place):
     """Take a fermion away. Nothing at all is left if there was none."""
 
     def operator(state):
+        """The state after taking the fermion from `place`, where there is
+        one."""
         found = {}
         _must_fit(place, state)
         _must_be_fermions(state)
@@ -98,6 +106,8 @@ def add_boson(place):
     """Add a boson. The size grows with how many are there already: bosons like company."""
 
     def operator(state):
+        """The state after adding a boson at `place`, times the root of the new
+        number there."""
         found = {}
         _must_fit(place, state)
         for numbers, x in state.items():
@@ -112,6 +122,8 @@ def remove_boson(place):
     """Take a boson away."""
 
     def operator(state):
+        """The state after taking a boson from `place`, times the root of how
+        many were there."""
         found = {}
         _must_fit(place, state)
         for numbers, x in state.items():
@@ -130,6 +142,8 @@ def mixed(parts):
         raise ChemError("a sum of operators has at least one part")
 
     def operator(state):
+        """Each part acts on the state, and the results add, each times its
+        amplitude."""
         return _ladder.added(*(_ladder.scaled(act(state), size) for size, act in parts))
 
     return operator
@@ -139,6 +153,8 @@ def one_after_another(*operators):
     """Several operators as one. The last one named acts first, as in a product."""
 
     def operator(state):
+        """The state after each operator in turn, from the last one named to the
+        first."""
         for act in reversed(operators):
             state = act(state)
         return state
@@ -157,6 +173,8 @@ def as_matrix(operator, names):
     """An operator as a matrix over these states, which must hold all that it leads to."""
     if len(set(names)) != len(names):
         raise ChemError("a state is named twice, and a matrix has one row for each")
+
+    # Column k is what the operator makes of the k-th state alone.
     columns = [operator({name: _one}) for name in names]
     if any(set(column) - set(names) for column in columns):
         raise ChemError("this operator leads to states that are not in the list")
@@ -176,6 +194,9 @@ def determinant(rows):
     if len(rows) > 7:
         raise ChemError(f"this adds up every order of the rows, so at most 7 rows, not {len(rows)}")
     total = _none
+
+    # Each order of the columns adds a product, with a minus sign for an odd
+    # number of swaps.
     for order in _permutations(range(len(rows))):
         swaps = sum(a > b for k, a in enumerate(order) for b in order[k + 1 :])
         term = _one * (-1) ** swaps
@@ -193,6 +214,7 @@ def swapped_signs(add, remove, places, state, sign):
     """
 
     def both(first, second):
+        """`first` after `second`, plus `sign` times `second` after `first`."""
         return _ladder.added(
             first(second(state)), _ladder.scaled(second(first(state)), _one * sign)
         )
@@ -210,10 +232,15 @@ def two_sites(hop, push):
     The places are up and down on the first atom, then on the second. An electron moves with
     `hop`, and two on one atom cost `push`.
     """
+    # An electron of either spin hops to the other atom, and that lowers the
+    # energy by `hop`.
     moves = [
         (_one * -hop, one_after_another(add_fermion(a), remove_fermion(b)))
         for a, b in ((0, 2), (2, 0), (1, 3), (3, 1))
     ]
+
+    # Both spins on one atom cost `push`: each operator counts one of them, and
+    # gives nothing if it is missing.
     pairs = [
         (
             _one * push,
@@ -224,6 +251,8 @@ def two_sites(hop, push):
     return mixed(moves + pairs)
 
 
+# Two one-particle waves to test with, each with chances that add up to 1: one
+# spread over the first two places, one spread evenly over all three.
 _waves = (
     (_m.root(1 / 2), _m.root(1 / 2) * turn(1 / 4), _none),
     (_m.root(1 / 3), _m.root(1 / 3) * turn(1 / 3), _m.root(1 / 3)),
@@ -233,6 +262,8 @@ _waves = (
 @theorem
 def fermions_swap_with_a_sign():
     """It holds for each of the 16 fillings of 4 places, and so for every sum of them."""
+    # Every filling obeys the rule with the fermions' sign, and one breaks it
+    # with the bosons'.
     return all(
         swapped_signs(add_fermion, remove_fermion, 4, {numbers: _one}, 1)
         for numbers in _product((0, 1), repeat=4)
@@ -279,6 +310,7 @@ def two_places_give_what_identical_particles_says():
     (a, b, _), (c, d, _) = _waves
 
     def found(add):
+        """The chance to find one particle in each of the first two places."""
         both = in_wave((a, b, _none), add)(in_wave((c, d, _none), add)(empty(3)))
         return both[(1, 1, 0)].probability
 
@@ -304,14 +336,21 @@ def company_makes_bosons_twice_as_likely():
 def electrons_can_be_written_as_qubits():
     """Removing from place k is Z on every earlier qubit, and (X + i Y) / 2 on its own."""
     x, y, z = _m.pauli
+
+    # X, Y and Z are the Pauli matrices of one qubit. (X + i Y) / 2 turns its 1
+    # into a 0.
     one, lower = _m.identity(2), (x + y * turn(1 / 4)) / 2
 
     def string(k, places):
+        """Removing from place k as a matrix: Z before it, the lowering one at
+        it, 1 after."""
         total = _m.identity(1)
         for j in range(places):
             total = _m.together(total, z if j < k else lower if j == k else one)
         return total
 
+    # The 8 fillings of three places, in the order of the outcomes of three
+    # qubits.
     names = list(_product((0, 1), repeat=3))
     return all(
         _m.same(as_matrix(remove_fermion(k), names), string(k, 3))
@@ -327,9 +366,13 @@ def a_shared_pair_holds_two_atoms_together():
     It lies below zero however strongly they push, because each can visit the other atom. That
     works only if their spins are opposite. Two with the same spin cannot move at all.
     """
+    # A hop t = 1 and a push U = 6, in any one unit of energy.
     hop, push = exact(1), exact(6)
     energy = two_sites(hop, push)
     lowest = _m.eigenvalue(as_matrix(energy, fillings(4, 2)), 0, exact(-5), exact("1/7"))
+
+    # Both electrons spin up: each holds the only place on the other atom that
+    # it could move to.
     same_spin = energy({(1, 0, 1, 0): _one})
     return (
         abs(lowest - (push - sqrt(push**2 + 16 * hop**2)) / 2) < exact("1e-9")

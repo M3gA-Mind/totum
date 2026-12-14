@@ -10,13 +10,13 @@ and uranium-235.
 Use `isotopes` to look one up by its element, such as `isotope(C, 14)`.
 """
 
-from totum import *
-
+# The two tables that every number below comes from.
 _AME = "AME2020"
 _NUBASE = "NUBASE2020"
 
 
 def _fraction_of(text):
+    """A share written in percent, such as "86.3", as a fraction of one."""
     return exact(text) / 100
 
 
@@ -26,6 +26,12 @@ def _spin(text):
 
 
 def _read(row):
+    """The nuclide that one row of the table describes, with what it gives.
+
+    A "?" or "-" in a column leaves that property out. A number written with its
+    uncertainty in brackets, such as "12.32(2)", is a measurement from the
+    tables.
+    """
     protons, symbol, mass_number, daltons, half_life, spin, abundance, modes = row.split()
     protons, mass_number = int(protons), int(mass_number)
     known = {"protons": protons, "neutrons": mass_number - protons, "mass_number": mass_number}
@@ -35,10 +41,16 @@ def _read(row):
     known["stable"] = half_life == "stable"
     if "(" in half_life:
         known["half_life"] = measured(half_life.replace("_", " "), _NUBASE)
+
+    # Spin is the angular momentum of the nucleus; parity says whether its wave
+    # changes sign when it is reflected through the centre.
     if spin != "?":
         known["spin"], known["parity"] = _spin(spin)
+
+    # The share of the element's atoms in nature that are this isotope.
     if abundance != "-":
         known["abundance"] = exact(abundance)
+
     # Each way to decay, with the share of nuclei that take it, as far as it was measured.
     shares = [mode.replace("~", "=").split("=") for mode in modes.split(";") if mode != "-"]
     known["decays"] = {way: _fraction_of(share) for way, share in shares}
@@ -3392,6 +3404,8 @@ _ROWS = """
 118 Og 295 ? 680(540)e-3_s ? - A~100
 """
 
+# Each row by its protons and mass number. A row is read into a nuclide only
+# when it is asked for, so that a program reads only the ones it uses.
 _table = {}
 for _row in _ROWS.split("\n"):
     if _row:
@@ -3435,6 +3449,10 @@ def two_elements_below_bismuth_have_no_stable_form():
 
 @theorem
 def nothing_heavier_than_lead_is_stable():
+    """No nuclide with more than 82 protons lasts for ever.
+
+    Even bismuth-209 decays, though its half-life in the table is 2.01e19 years.
+    """
     return all(n.protons <= 82 for n in nuclides() if n.stable)
 
 
@@ -3442,6 +3460,9 @@ def nothing_heavier_than_lead_is_stable():
 def an_even_number_of_nucleons_gives_a_whole_spin():
     """Each proton and neutron brings half a unit, so an odd number cannot add to a whole one."""
     spins = [(n.mass_number, n.spin) for n in nuclides() if knows(n, "spin")]
+
+    # 2 * spin - a is even exactly when the spin is whole for even a, and half
+    # for odd a.
     return len(spins) > 2000 and all((2 * spin - a) % 2 == 0 for a, spin in spins)
 
 
@@ -3461,4 +3482,8 @@ def mass_numbers_are_close_to_the_mass():
 
 @theorem
 def what_was_not_measured_is_missing():
+    """Oganesson-294 has only an estimated mass, so it has none here.
+
+    Uranium-238 was weighed, and has one.
+    """
     return not knows(nuclide(118, 294), "daltons") and knows(nuclide(92, 238), "daltons")

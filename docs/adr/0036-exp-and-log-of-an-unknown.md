@@ -124,4 +124,6 @@ They include a log of `x - 1` for which only `x > 0` is shown, a log with `x >= 
   [ADR 58](0058-one-step-for-every-function-with-a-rate.md) lets the mean value step take e and logs, which
   shows the second, and every other bound that follows from a rate. The strict one is still open.
 - A word for the log of a number: [ADR 56](0056-a-word-for-the-exact-log-of-a-number.md) adds `exact_log`.
+- A power that is not a whole number: [ADR 61](0061-a-power-that-is-not-a-whole-number.md) makes `p ** y` the
+  formula `exp(y * log(p))`, with no new atom and no new step.
 - The three-body leaf files can use these, with `given(p > 0)` for each log.

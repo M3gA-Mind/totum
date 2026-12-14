@@ -10,12 +10,14 @@ October 1995. They were later worked out again with better methods, and publishe
 Then it mixes the speeds up among the nights, to see how often chance would do as well.
 """
 
-from totum import *
 from totum.units import middle
 
+# The library's laws of planets and orbits, and chance that can be repeated.
 exoplanets = use("exoplanets")
 orbits = use("orbits")
 simulation = use("simulation")
+
+# The units of the periods and of the speeds.
 day, speed_unit = quantity("1 day"), quantity("1 m/s")
 
 # Day (Julian date less 2,400,000), speed away from us in m/s (plus 33,000), and its standard error.
@@ -32,6 +34,9 @@ measurements = (
     "49972.3521 -269 7, 49974.3930 -245 8, 49975.4237 -200 7, 49976.4366 -250 7, "
     "49976.5922 -276 7"
 )
+
+# The measurements: where they come from, each night as (day, speed, error), and
+# the first day.
 archive = "Naef et al., A&A 414, 351 (2004), in the NASA Exoplanet Archive"
 nights = [tuple(exact(x) for x in row.split()) for row in measurements.split(", ")]
 first = nights[0][0]
@@ -39,7 +44,11 @@ first = nights[0][0]
 # One wave in 1024 steps, in whole numbers, so that thousands of periods can be tried quickly.
 FINE, SIZE = 1024, 2**12
 wave = [round(middle(cos(2 * pi * k / FINE)).value * SIZE) for k in range(FINE)]
+
+# A night with a smaller error counts for more: its weight is 1 over its error
+# squared.
 weights = [round(10_000 / error**2) for _, _, error in nights]
+
 # Whole numbers are quick, so the search uses these. What it finds is worked out again from
 # `readings`, which know that they were measured.
 speeds = [int(speed) for _, speed, _ in nights]
@@ -48,8 +57,13 @@ readings = [middle(measured(f"{speed}({error})", archive)) for _, speed, error i
 
 def sums(speeds, turns):
     """Every sum of products that least squares needs, for a wave with this many turns per day."""
+    # Where in one turn each night falls. The columns are the cosine there, the
+    # sine (the cosine a quarter turn back), a steady speed, and the measured
+    # speeds.
     steps = [int((when - first) * turns * FINE) % FINE for when, _, _ in nights]
     columns = [wave[k] for k in steps], [wave[k - FINE // 4] for k in steps], [1] * 37, speeds
+
+    # Each column times the weights, then every weighted product of two columns.
     heavy = [[w * x for w, x in zip(weights, column, strict=True)] for column in columns]
     return [[sum(a * b for a, b in zip(h, c, strict=True)) for c in columns] for h in heavy]
 
@@ -58,6 +72,9 @@ def determinant(table):
     """Of a table of whole numbers, by its first row."""
     if len(table) == 1:
         return table[0][0]
+
+    # Each entry of the first row times the determinant of the rest without its
+    # column, in turn with + and -.
     rest = [[row[:k] + row[k + 1 :] for row in table[1:]] for k in range(len(table))]
     return sum(
         (-1) ** k * x * determinant(r) for k, (x, r) in enumerate(zip(table[0], rest, strict=True))
@@ -70,6 +87,8 @@ def misfit(speeds, turns):
     The best of all waves need not be known for that. It is a ratio of two determinants (Gram).
     """
     table = sums(speeds, turns)
+
+    # The whole table, over the part for the wave and the steady speed alone.
     return exact(1) * determinant(table) / determinant([row[:3] for row in table[:3]]) / 10_000
 
 
@@ -78,10 +97,16 @@ def best_wave(speeds, turns):
     table = sums(speeds, turns)
     whole = determinant([row[:3] for row in table[:3]])
     right = [row[3] for row in table[:3]]
+
+    # Cramer's rule: each number is a determinant with its column swapped for
+    # the speeds, over `whole`.
     parts = []
     for k in range(3):
         swapped = [[*row[:k], x, *row[k + 1 : 3]] for row, x in zip(table[:3], right, strict=True)]
         parts.append(middle(exact(1) * determinant(swapped) / whole))
+
+    # The wave was made SIZE times too tall, so its parts come out SIZE times
+    # too small.
     return parts[0] * SIZE, parts[1] * SIZE, parts[2]
 
 
@@ -94,15 +119,23 @@ def search(speeds, count=2000):
     )
 
 
+# The best of 2001 periods, found with whole numbers.
 left, near = search(speeds)
+
 # Once more around the best one, in steps that are 200 times finer.
 _, turns = min(
     (misfit(speeds, t), t) for t in (near + exact(k) / 800_000 for k in range(-200, 201))
 )
+
+# With that period, from the measured readings: what is left, and the best wave.
+# `swing` is how far the star comes and goes, and `steady` its speed when the
+# planet is left out.
 left = misfit(readings, turns)
 period = day / turns
 up, across, steady = best_wave(readings, turns)
 swing = middle(sqrt(up**2 + across**2))
+
+# The chance with which the nights are mixed up, the same each time.
 dice = simulation.Dice(1995)
 
 
@@ -112,11 +145,15 @@ def mixed():
     return [pool.pop(dice.below(len(pool))) for _ in speeds]
 
 
+# Eight searches over speeds mixed up among the nights: what chance can do.
 by_chance = [search(mixed())[0] for _ in range(8)]
 
 # The star weighs 1.07 suns, has 1.19 times the Sun's radius, and is at 5761 K. That is from its
 # light and not from its planet (Rosenthal et al., ApJS 255, 8, 2021).
 star = exact("1.07") * orbits.sun.pull
+
+# The predictions, from the swing and the period: the least mass of the planet,
+# the size of its orbit, how warm it is, and its mass in Jupiters.
 planet = exoplanets.planet_from_wobble(star, swing * speed_unit, period)
 size = exoplanets.orbit_size(star, period, planet)
 heat = exoplanets.warmth(quantity("5761 K"), exact("1.19") * orbits.sun.radius, size)
@@ -131,6 +168,8 @@ def turn_at(when):
 @theorem
 def one_period_stands_out():
     """With it, a wave leaves a fourteenth of what is left if the star is taken to stand still."""
+    # What is left if the star stood still: the weighted squares about the mean
+    # speed.
     total = sum(weights)
     mean = sum(w * v for w, v in zip(weights, speeds, strict=True)) / exact(total)
     still = sum(w * (v - mean) ** 2 for w, v in zip(weights, speeds, strict=True)) / 10_000
@@ -210,6 +249,8 @@ def the_wave_is_not_the_whole_story():
 #
 @main
 def find_the_planet():
+    """Print the period, the planet, and the nights against the wave."""
+    # The period, how much it leaves, and the planet that the swing calls for.
     print(f"best of 2001 periods: {float((period / day).value):.4f} days")
     print(f"left over: {float(left.value):.0f}, and with the nights mixed up at least", end=" ")
     print(f"{float(min(by_chance)):.0f}")
@@ -218,15 +259,23 @@ def find_the_planet():
     far = float((size / quantity("1 au")).value)
     print(f"{float(jupiters.value):.2f} times the mass of Jupiter, {far:.3f} au away")
     print()
+
+    # A picture of one turn: each row is a band of 15 m/s, and each column a
+    # sixtieth of a turn.
     print("speed away from us, over one turn (* a night, . the wave)")
     width, rows = 60, range(75, -90, -15)
     for row in rows:
         line = [" "] * width
+
+        # The wave, where it passes through this band.
         for k in range(width):
             angle = 2 * pi * k / width
             height = middle(up * cos(angle) + across * sin(angle)).value
             if abs(height - row) * 2 <= 15:
                 line[k] = "."
+
+        # Each night, at its place in the turn, without the steady speed of the
+        # star.
         for when, speed, _ in nights:
             if abs(speed - steady - row) * 2 <= 15:
                 line[int(turn_at(when) * width)] = "*"

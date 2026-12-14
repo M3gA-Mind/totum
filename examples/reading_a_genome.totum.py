@@ -9,8 +9,8 @@ was measured about the molecule it changes, with where it was measured. It says 
 health, because that is not what was measured.
 """
 
-from totum import *
-
+# The list of variants, with what was measured about each, lives in the library
+# program `variants`. The genome is read from the made-up file beside this one.
 variants = use("variants")
 genome = read_genotypes("genome_sample.txt")
 
@@ -44,6 +44,7 @@ genome = read_genotypes("genome_sample.txt")
 #       Human Molecular Genetics 12:2333.
 @main
 def read_a_genome():
+    """Print the file read, then a few lines for each listed variant."""
     print(genome)
     for line in variants.report(genome):
         print(line)
