@@ -362,31 +362,20 @@ def _pi_units(atoms: Sequence[Atom], end: Polynomial) -> Fraction | None:
 
 def _quarter_wave(kind: str, quarter: int) -> int:
     """The sine or cosine at `quarter` quarter turns of pi: a quarter of pi is 0, 1, 0, -1 around."""
-    return (0, 1, 0, -1)[quarter % 4] if kind == "sin" else (1, 0, -1, 0)[(quarter) % 4]
+    return (0, 1, 0, -1)[quarter % 4] if kind == "sin" else (1, 0, -1, 0)[quarter % 4]
 
 
 def _quarter_sign(kind: str, quarter: int) -> int:
     """The sign of the sine or cosine between `quarter` and `quarter + 1` halves of pi.
 
-    It does not change inside, since the sine is zero only at the multiples of pi and the cosine
-    only at the odd multiples of pi / 2, which are the ends of such a stretch. Read off from its
-    values at the middle, `quarter + 1/2` halves of pi.
+    One of its two values there is 0 and the other is 1 or -1, as read off the exact values. The
+    sine is zero only at the multiples of pi and the cosine only at the odd multiples of pi / 2,
+    which are the ends of such a stretch, so it has no zero inside, and the sign is that of the
+    end that is not zero.
     """
-    return 1 if _quarter_wave("sin" if kind == "sin" else "cos", 0) == 0 and _sign_at_middle(
-        kind, quarter
-    ) > 0 else -1
-
-
-def _sign_at_middle(kind: str, quarter: int) -> int:
-    """The sign of the sine or cosine at the middle of a stretch between two quarters of a turn.
-
-    The middle is at (2 quarter + 1) pi / 4. There sin = (c_0 + c_1) / sqrt 2 where c_0 and c_1 are
-    the exact values of the ends, which are 0 and +-1 so that exactly one is not zero; and
-    cos is likewise. So the sign is that of the one end that is not zero.
-    """
-    one = _quarter_wave(kind, quarter)
-    two = _quarter_wave(kind, quarter + 1)
-    return (one + two) // abs(one + two)
+    one, two = _quarter_wave(kind, quarter), _quarter_wave(kind, quarter + 1)
+    _ask(one * two == 0 and one != two, "a stretch has a zero inside, or at neither end")
+    return 1 if one + two > 0 else -1
 
 
 def _abs_atoms_ok(atoms: Sequence[Atom], one: Polynomial, by: int) -> bool:
@@ -418,7 +407,9 @@ def _wave_atom(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> int | Non
     return next((n for n, a in enumerate(atoms) if a.kind == kind and a.of == angle), None)
 
 
-def _vanishing_part(atoms: Sequence[Atom], top: Polynomial, by: int, kind: str) -> Polynomial | None:
+def _vanishing_part(
+    atoms: Sequence[Atom], top: Polynomial, by: int, kind: str
+) -> Polynomial | None:
     """R with F = W R, if F is a polynomial that is zero wherever the wave W is, or None.
 
     A sine of power two or more is one less the cosine squared, so F = F0(c) + s F1(c) with a sine
@@ -556,8 +547,9 @@ def _read_abs_integral(
         first, last = int(2 * low), int(2 * high)
         _ask(first <= last, "a sign-split integral runs from the lower end to the higher one")
         _ask(last - first <= _MOST_QUARTERS, "a sign-split integral crosses too many quarter turns")
-        waves = {n: a.kind for n, a in enumerate(atoms) if a.kind in ("sin", "cos")}
-        waves = {n: kind_ for n, kind_ in waves.items() if atoms[n].of == _atom(by)}
+        waves = {
+            n: a.kind for n, a in enumerate(atoms) if a.kind in ("sin", "cos") and a.of == _atom(by)
+        }
 
         def at(quarter: int) -> Polynomial:
             return _put_atoms(
