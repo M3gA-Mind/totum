@@ -50,11 +50,13 @@ def test_a_rise_that_may_be_slower_is_refused() -> None:
 
 
 def test_a_rise_that_may_be_zero_is_refused() -> None:
-    """g' = a with a > 0 only: g = -1 / (1 + t) rises for ever and never gets to 0."""
-    with pytest.raises(ChemError, match="above zero"):
-        hits(g, MOTION, rising_by=a, throughout=[a > 0])
+    """g' = a with a > 0 only, and a falling to 0: g = -1 / (1 + t) rises for ever."""
     with pytest.raises(ChemError, match="above zero"):
         hits(g, MOTION, rising_by=0, throughout=[])
+    with pytest.raises(ChemError, match="above zero"):
+        hits(g, MOTION, rising_by=unknown("k"), throughout=[a > 0])
+    with pytest.raises(ChemError, match="may rise more slowly"):
+        hits(g, [(g, a), (a, -a)], rising_by=c, throughout=[a > 0])
 
 
 def test_a_rise_that_changes_is_refused() -> None:
