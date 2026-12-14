@@ -8,9 +8,13 @@ The program first uses that to weigh the electron with nothing but Compton's lig
 
 Then it shoots. Lumps of light hit electrons one by one, at any angle, and each hit is worked out
 from energy and momentum alone. A detector at one angle collects what comes its way.
+
+The shots are held to what Klein and Nishina's formula says, which is worked out apart from
+them: how much light goes forwards, and that the electron's side of each hit balances.
 """
 
 # The laws this experiment rests on, each a program in the library.
+calculus = use("calculus")
 constants = use("constants")
 electron = use("particles").electron
 interactions = use("interactions")
@@ -86,8 +90,11 @@ def hit(energy, level):
         half = (low + high) // 2
         low, high = (low, half) if too_much(half) else (half, high)
 
-    # Where the halving ends rests on the mass of the electron, which was measured.
-    return energy * Quantity(exact(low) / all_, measured=weight.measured)
+    # The answer lies between `low` and `high`, so the middle is off by at most
+    # half of their gap. What is left rests on the mass of the electron, which was
+    # measured.
+    middle = Quantity(exact(low + high) / (2 * all_), error=exact(high - low) / (2 * all_))
+    return energy * Quantity(middle.value, error=middle.error, measured=weight.measured)
 
 
 def likely(energy, kept, level):
@@ -135,27 +142,40 @@ def detector(shots, angle, opening=10):
 
 @theorem
 def each_hit_keeps_energy_and_momentum():
-    """Checked along the beam and across it, for a hit of a gamma ray at 60 degrees."""
+    """Checked along the beam and across it, for a hit of a gamma ray at 60 degrees.
+
+    The light's side comes from `hit`. The electron's side does not: its direction
+    comes from the geometry of the hit, its momentum from the push across the beam,
+    and its energy from that momentum. So both sums are tests.
+    """
     energy = simulation.middle(light.photon_energy(exact("0.022") * angstrom))
 
     # Turned by 60 degrees: the cosine is 1/2 and the sine is the root of 3/4.
     level, side = exact("1/2"), sqrt(exact("3/4"))
     kept = hit(energy, level)
 
-    # The electron's momentum is what the light lost, and its energy follows
-    # from its mass.
-    ahead, across = (energy - kept * level) / c, kept * side / c
-    moving = sqrt(rest**2 + (ahead**2 + across**2) * c**2)
+    # The electron leaves at an angle whose tangent is
+    # 1 / ((1 + E / mc^2) tan(theta / 2)), where tan(30 degrees) is 1 / sqrt(3).
+    # This is the geometry of the hit, and does not use `hit`.
+    tangent = sqrt(exact(3)) / (1 + energy / rest)
+    cos_e, sin_e = 1 / sqrt(1 + tangent**2), tangent / sqrt(1 + tangent**2)
 
-    # Energy after is what it was before. Momentum along the beam is checked by
-    # the library's law, though the electron was given what the light lost, so
-    # that part holds as the hit was built.
-    return abs((energy + rest) / (kept + moving) - 1) < exact("1e-12") and (
+    # Across the beam, the electron must cancel the light's push. That gives its
+    # momentum, and then its energy from the relation E^2 = (pc)^2 + (mc^2)^2.
+    pushed = kept * side / c
+    momentum = pushed / sin_e
+    moving = sqrt(rest**2 + (momentum * c) ** 2)
+
+    # Energy: the sum of the two sides. Momentum: along the beam, and across it.
+    # Nothing here is the difference of the light's own numbers.
+    before = [(energy, energy / c, 0 * pushed), (rest, 0 * pushed, 0 * pushed)]
+    after = [(kept, kept * level / c, pushed), (moving, momentum * cos_e, -momentum * sin_e)]
+    return all(
         interactions.energy_and_momentum_are_conserved(
-            [(energy, energy / c), (moving, 0 * across)],
-            [(energy, kept * level / c), (moving, ahead)],
+            [(e, p[i]) for e, *p in before], [(e, p[i]) for e, *p in after]
         )
-    )
+        for i in (0, 1)
+    ) and abs((energy + rest) / (kept + moving) - 1) < exact("1e-12")
 
 
 @theorem
@@ -182,16 +202,50 @@ def the_shot_light_follows_the_formula_that_it_was_never_told():
     )
 
 
+def forward_share(wavelength):
+    """The share of light that Klein and Nishina send forwards, with a cosine above 0.
+
+    This integrates their formula over the cosine, from 0 to 1 and from -1 to 0, with
+    the bound on its error that `calculus.integral` gives. It never throws a die.
+    """
+    x = simulation.middle(light.photon_energy(wavelength)) / rest
+
+    def part(level):
+        """How much light goes to the angle with this cosine, unscaled."""
+        kept = 1 / (1 + x * (1 - level))
+        return kept * kept * (kept + 1 / kept - (1 - level * level))
+
+    ahead = calculus.integral(part, exact(0), exact(1), pieces=12, order=8)
+    behind = calculus.integral(part, exact(-1), exact(0), pieces=12, order=8)
+    return ahead / (ahead + behind)
+
+
 @theorem
 def hard_light_mostly_goes_on_ahead():
-    """X-rays leave forwards and backwards nearly alike. Of the gamma rays, most go forwards."""
+    """X-rays leave forwards and backwards nearly alike. Of the gamma rays, most go forwards.
+
+    Klein and Nishina give 52% forwards for the X-rays and 70% for the gamma rays,
+    just under 0.7. The shots follow within 4 standard errors, so that holds
+    whatever the seed, where "more than 0.7" held by luck.
+    """
 
     def ahead(shots):
         """The share of shots that leave forwards, with a cosine above 0."""
         return exact(sum(1 for level, _ in shots if level > 0)) / len(shots)
 
-    # X-rays: fewer than 6 in 10 go forwards. Gamma rays: more than 7 in 10.
-    return ahead(x_rays) < exact("0.6") < exact("0.7") < ahead(gamma_rays)
+    def near(shots, share):
+        """Whether the shots are within 4 standard errors of a share."""
+        error = sqrt(share * (1 - share) / len(shots))
+        return abs(ahead(shots) - share) < 4 * error
+
+    soft = forward_share(exact("0.708") * angstrom)
+    hard = forward_share(exact("0.022") * angstrom)
+    return (
+        exact("0.5") < soft < exact("0.55")
+        and exact("0.69") < hard < exact("0.7")
+        and near(x_rays, soft)
+        and near(gamma_rays, hard)
+    )
 
 
 @theorem
