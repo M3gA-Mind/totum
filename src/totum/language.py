@@ -103,7 +103,11 @@ def _species(value: Atoms | Species) -> Species:
 
 
 def formula(value: Atoms | Species) -> Species:
-    """What a substance is made of, without its bonds, so that isomers are equal."""
+    """What a substance is made of, without its bonds, so that isomers are equal.
+
+    `formula(molecule(H - O - H))` is `H2O` with no bonds, so isomers compare equal.
+    It takes atoms, a drawing, or a species, and raises `ChemError` for anything else.
+    """
     found = _species(value)
     return Species(found.structure, found.charge)
 
@@ -131,7 +135,12 @@ def _reaction(value: Reaction) -> Reaction:
 
 
 def reaction(value: Reaction) -> Reaction:
-    """State a reaction, raising `ChemError` unless it conserves every element and charge."""
+    """State a reaction, raising `ChemError` unless it conserves every element and charge.
+
+    `reaction(2 * hydrogen + oxygen >> 2 * water)` gives back the same reaction. The error lists
+    each element or charge that differs, so it says what to change. Use `balance` to find the
+    coefficients instead, and `balanced` to ask without an error.
+    """
     result = _reaction(value)
     if problems := result.imbalances:
         raise ChemError("\n  ".join([f"not balanced: {result}", *problems]))
@@ -139,17 +148,33 @@ def reaction(value: Reaction) -> Reaction:
 
 
 def balanced(value: Reaction) -> bool:
-    """Whether a reaction conserves every element and the charge."""
+    """Whether a reaction conserves every element and the charge, as `True` or `False`.
+
+    It never raises for an unbalanced reaction. It raises `ChemError` only if its argument is not
+    a reaction written with `>>`.
+    """
     return not _reaction(value).imbalances
 
 
 def balance(value: Reaction) -> Reaction:
-    """Find the smallest coefficients that balance a reaction, ignoring any it has."""
+    """Find the smallest whole coefficients that balance a reaction, ignoring any it has.
+
+    `balance(methane + oxygen >> carbon_dioxide + water)` gives `CH4 + 2 O2 -> CO2 + 2 H2O`. The
+    answer is checked with `balanced` before it is returned. It raises `ChemError` if no positive
+    coefficients balance the reaction, or if they are not unique because the reaction combines
+    several independent ones.
+    """
     return solve(_reaction(value))
 
 
 def exact(text: str | int | Fraction) -> Fraction:
-    """Write an exact number, such as `exact("18.015")`. Exact values stay as they are."""
+    """Write an exact number, such as `exact("18.015")`. Exact values stay as they are.
+
+    It takes a string of digits (with a point, a fraction such as `"1/3"`, or an exponent such as
+    `"1e-3"`), an `int`, or a `Fraction`, and returns a `Fraction`. It refuses a float, with a
+    message that shows the quoted form to write, and any text that is not a number. A float
+    literal in a program is refused before the program runs, so use this for every decimal.
+    """
     if isinstance(text, float):
         raise ChemError(f'write exact("{text}") with quotes, so that no digits are lost')
     if isinstance(text, bool) or not isinstance(text, str | int | Fraction):
@@ -161,12 +186,20 @@ def exact(text: str | int | Fraction) -> Fraction:
 
 
 def mass(value: Matter) -> Fraction:
-    """Molar mass in g/mol, or the mass of a mixture in grams if its amounts are moles."""
+    """Molar mass in g/mol, or the mass of a mixture in grams if its amounts are moles.
+
+    `mass(H * 2 + O)` is the exact `Fraction` 3603/200, that is 18.015 g/mol, from standard
+    atomic weights, with no unit attached. It takes atoms, a species, or a mixture. It raises
+    `ChemError` for an element that has no standard weight, and says where to look its mass up.
+    """
     return _mixture(value).mass
 
 
 def charge(value: Matter) -> int:
-    """Net charge."""
+    """Net charge of atoms, a species, or a mixture, as a whole number of elementary charges.
+
+    `charge(ion(S + O * 4, -2))` is `-2`, and `charge(molecule(H * 2 + O))` is `0`.
+    """
     return _mixture(value).charge
 
 
@@ -187,12 +220,20 @@ def count(element: Atoms, value: Matter) -> int:
 
 
 def amount(of: Atoms | Species, within: Matter) -> int:
-    """How much of a species a mixture holds."""
+    """How many of a species a mixture holds, as a whole number. It is 0 if the mixture lacks it.
+
+    `amount(water, 2 * water + oxygen)` is 2. Species are compared as drawn, so a formula without
+    bonds is a different species from a drawing of the same atoms.
+    """
     return _mixture(within).amounts.get(_species(of), 0)
 
 
 def conserved(before: Matter, after: Matter) -> bool:
-    """Whether two mixtures have the same atoms and the same charge."""
+    """Whether two mixtures have the same atoms and the same charge, as `True` or `False`.
+
+    It compares what is conserved in a reaction, so `conserved(reaction.reactants,
+    reaction.products)` is the same question as `balanced(reaction)`.
+    """
     return not differences(_mixture(before), _mixture(after))
 
 
@@ -216,7 +257,12 @@ def simulate(reactions: Iterable[Reaction], start: Matter, steps: int) -> Mixtur
 
 
 def describe(value: Matter) -> str:
-    """Summarize the atoms, charge, and mass of a species or mixture."""
+    """Summarize the atoms, charge, and mass of a species or mixture, as text for printing.
+
+    The text has the formula, the count of each element, the charge, and the molar mass in g/mol.
+    If an element has no standard weight, the mass line says `unknown` and why, rather than
+    raising. Use `mass`, `charge`, and `count` to compare values, and not this text.
+    """
     subject = _mixture(value)
     atoms = ", ".join(f"{element}: {n}" for element, n in subject.atoms.items())
     try:
@@ -294,7 +340,11 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
 
 @dataclass(frozen=True)
 class Main:
-    """Where a program starts when it is run, rather than used by another."""
+    """Where a program starts when it is run, rather than used by another.
+
+    `@main` gives one of these. It holds the function and its name and docstring, and is not
+    called for you by anything but the `totum` command.
+    """
 
     name: str
     statement: str
@@ -425,7 +475,12 @@ class Thing:
 
 
 def thing(name: str, /, **properties: object) -> Thing:
-    """Define something that exists, such as `thing("photon", charge=0, spin=1)`."""
+    """Define something that exists, such as `thing("photon", charge=0, spin=1)`.
+
+    Each keyword is a property that others read as `photon.spin`. The name comes first, and is
+    positional only. Reading a property that was not given raises `ChemError` and lists those
+    that were. Nobody can write to a thing afterwards, and two things are equal only by name.
+    """
     return Thing(name, properties)
 
 
