@@ -17,6 +17,7 @@ from typing import Any
 from chemlean.certificates import (
     FORMAT,
     Atom,
+    Interval,
     Tube,
     _add,
     _atoms_in,
@@ -26,11 +27,15 @@ from chemlean.certificates import (
     _vanishes,
 )
 from chemlean.errors import ChemError
+from chemlean.intervals import Increase
 from chemlean.prover import (
+    _PLAIN,
+    ByLeast,
     ByRoot,
     Claim,
     FromCircle,
     FromClaim,
+    FromLaw,
     FromName,
     InProportion,
     Kept,
@@ -49,11 +54,13 @@ from chemlean.prover import (
     _mentions,
     _Name,
     _names,
+    _names_in,
     _not_zero,
     _now,
     _one_put_in,
     _Part,
     _put_in,
+    _replaced,
     _shown,
     _written_out,
 )
@@ -106,8 +113,17 @@ class _Table:
             return self.integral(name)
         if name.opened is not None:
             return self.opened(name)
+        if name.least is not None:
+            return self.least(name)
         if name.inverse is not None:
             return self.inverse(name.inverse, name.squared)
+        if name.exp is not None or name.log is not None:
+            if name.number not in self._names:
+                # What it is made of comes first, as the checker reads the atoms in order.
+                inside = self.polynomial(name.exp if name.exp is not None else name.log or {})
+                kind = "exp" if name.exp is not None else "log"
+                self._names[name.number] = self._new(Atom(kind, of=inside), name)
+            return self._names[name.number]
         if name.trig is not None:
             key: object = name.number
             if key not in self._names:
@@ -153,6 +169,14 @@ class _Table:
             self._names[name.number] = atom
         return self._names[name.number]
 
+    def least(self, name: _Name) -> int:
+        """The atom for the least of some polynomials, with the unknowns in them before it."""
+        if name.number not in self._names:
+            assert name.least is not None
+            members = tuple(self.polynomial(member) for member in name.least)
+            self._names[name.number] = self._new(Atom("least", members=members), name)
+        return self._names[name.number]
+
     def integral(self, name: _Name) -> int:
         """The atom for a definite integral, with every atom that it is made of before it."""
         if name.number in self._names:
@@ -176,6 +200,12 @@ class _Table:
             self.name(_names[number]): self.polynomial(at.top)
             for number, at in sorted(one.at_to.items())
         }
+        # The checker rebuilds each wave of the antiderivative at both ends from atoms that are
+        # there already. They are written even where they cancel in the value, as at `start == end`.
+        if any(name.trig is not None for name in _names_in(one.antiderivative)):
+            wide = Unknown(one.antiderivative, {}, _PLAIN)
+            for ends in (one.at_from, one.at_to):
+                self.polynomial(_replaced(wide, ends).top)
         value = self.polynomial(one.value)
         for wave in _names_in_waves(one.antiderivative, one.of):
             # The rate of a wave needs the other wave of its angle, and it has to come before.
@@ -272,6 +302,8 @@ class _Table:
             if atom.kind == "unknown":
                 above = {} if atom.above is None else {"above": str(atom.above)}
                 found.append({"name": atom.name, **above})
+            elif atom.kind == "least":
+                found.append({"least": [_data(member) for member in atom.members]})
             elif atom.kind == "integral":
                 closing = {} if atom.against is None else {"against": atom.against}
                 found.append(
@@ -363,6 +395,9 @@ class _Writer:
         if one.kind == "integral":
             self.integral_step(atom, given)
             return True
+        if one.kind == "least":
+            self.least_step(atom, 0, given)
+            return True
         if one.kind in ("pi", "whole", "whole_turn"):
             self.exist.add(atom)
             return True
@@ -373,6 +408,11 @@ class _Writer:
             return True
         if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
             return False
+        if one.kind == "exp":
+            # e to a power has a value wherever the power does, and is above zero there.
+            self.signs[atom, "exp"] = self.add("exp", atom)
+            self.exist.add(atom)
+            return True
         why = self.why_it_exists(atom, given)
         if why is None and atom in self._closed(self.moves):
             self.steps.append(["moving"])
@@ -384,6 +424,8 @@ class _Writer:
         self.exist.add(atom)
         if one.kind == "root":
             self.signs[atom, "root"] = fact
+        if one.kind == "log":
+            self.signs[atom, "log"] = fact
         return True
 
     def _closed(self, atoms: set[int]) -> set[int]:
@@ -403,6 +445,11 @@ class _Writer:
         """A fact that gives an atom its value: what is under a root, or is divided by."""
         given = self.without(atom, given)
         made_of = self.table.made_of[atom]
+        if self.table.atoms[atom].kind == "log":
+            # A log has a value where what it is the log of is above zero.
+            with self.within(given):
+                found = _shown(made_of.log, True)
+            return self.polynomial_proof(found, given) if found else None
         if self.table.atoms[atom].kind == "root":
             with self.within(given):
                 found = _shown(made_of.square, False, made_of.squares)
@@ -482,6 +529,15 @@ class _Writer:
             self.exist.add(atom)
         return self.signs[atom, "integral"]
 
+    def least_step(self, atom: int, which: int, given: Sequence[Claim]) -> int:
+        """What a least is, as one fact: not above one member, or the product of the gaps is 0."""
+        if (atom, f"least {which}") not in self.signs:
+            one = self.table.atoms[atom]
+            self.let_exist({a for member in one.members for a in _atoms_in(member)}, given)
+            self.signs[atom, f"least {which}"] = self.add("least", atom, which)
+            self.exist.add(atom)
+        return self.signs[atom, f"least {which}"]
+
     def base_above_zero(self, atom: int, power: int, given: Sequence[Claim]) -> list[int]:
         """Facts whose product is a power of what an atom is one over, all above zero."""
         base = self.positive(atom, given)
@@ -548,6 +604,8 @@ class _Writer:
             found = self._from_claim(fact, why, given)
         elif isinstance(why, FromName):
             found = self._from_name(fact, why, given)
+        elif isinstance(why, FromLaw):
+            found = self._from_law(fact, why, given)
         else:
             raise NotWritten("a fact does not say where it is from")
         self.proofs[id(fact)] = found
@@ -568,6 +626,18 @@ class _Writer:
         kind = ">" if fact.strict else ">="
         return self.add("sum", kind, _data(formula), [["-1" if why.turned else "1", facts, []]])
 
+    def _from_law(self, fact: _Fact, why: FromLaw, given: Sequence[Claim]) -> int:
+        """A law of e and log. Each has a step in the checker, which works out what it says."""
+        atoms = [self.table.name(one) for one in why.names]
+        formula = self.table.polynomial(fact.of)
+        self.let_exist(_atoms_in(formula), given)
+        steps = {"exp add": "exp_add", "exp log": "exp_log", "log exp": "log_exp"}
+        if why.says in ("exp mono", "log mono"):
+            assert why.fact is not None
+            return self.add(why.says.replace(" ", "_"), *atoms, self.fact(why.fact, given))
+        same = self.add(steps[why.says], *atoms)
+        return self.add("sum", ">=", _data(formula), [["-1" if why.turned else "1", [same], []]])
+
     def _from_name(self, fact: _Fact, why: FromName, given: Sequence[Claim]) -> int:
         atom = self.table.name(why.name)
         formula = self.table.polynomial(fact.of)
@@ -576,8 +646,21 @@ class _Writer:
             same = self.integral_step(atom, given)
             number = "1" if why.says == "integral" else "-1"
             return self.add("sum", ">=", _data(formula), [[number, [same], []]])
+        if why.says in ("least", "least turned"):
+            same = self.least_step(atom, why.index, given)
+            number = "1" if why.says == "least" else "-1"
+            return self.add("sum", ">=", _data(formula), [[number, [same], []]])
         if why.says in ("one", "one turned"):
             return self.add("sum", ">=", _data(formula), [])
+        if why.name.exp is not None:
+            if why.says == "sign":
+                if (atom, "exp") not in self.signs:
+                    # It has a value as the motion gives it one, and is above zero for all that.
+                    self.signs[atom, "exp"] = self.add("exp", atom)
+                return self.signs[atom, "exp"]
+            return self.add("exp_bound", atom)
+        if why.name.log is not None:
+            return self.add("log_bound", atom)
         if why.name.inverse is not None:
             [found] = self.above_zero(atom, 1, given)
             return found
@@ -602,7 +685,12 @@ class _Writer:
             return self.proofs[id(proof)]
         goal, kind = self.table.polynomial(proof.goal), ">" if proof.strict else ">="
         self.let_exist(_atoms_in(goal), given)
-        if isinstance(proof, ByRoot):
+        if isinstance(proof, ByLeast):
+            members = [self.polynomial_proof(one, given) for one in proof.members]
+            atom = self.table.name(proof.name)
+            self.let_exist({atom}, given)
+            found = self.add("lower", kind, _data(goal), atom, members)
+        elif isinstance(proof, ByRoot):
             larger = self.polynomial_proof(proof.larger, given)
             gap = self.polynomial_proof(proof.gap, given)
             # With goal = a + b, t = -goal, and a the larger: t^2 + 2 t a + (a^2 - b^2) is 0.
@@ -621,8 +709,50 @@ class _Writer:
         roots = [self.table.polynomial(one) for one in squares]
         for one in roots:
             self.let_exist(_atoms_in(one), given)
-        known = [-1 if one is against else self.fact(one, given) for one in facts]
+        known = [
+            -1 if one is against else self.fact(one, given)
+            for one in self._unpacked(facts, against)
+        ]
         return [str(number), known, [_data(one) for one in roots]]
+
+    def _unpacked(self, facts: Sequence[_Fact], against: _Fact | None) -> list[_Fact]:
+        """The facts of a part, where a product that has `against` in it is put as its factors.
+
+        `against` is only a fact in the proof that it is not so. A product of it with others is
+        a part in that proof, and its factors are what the checker takes, so a product that has
+        it is not a fact of its own.
+        """
+        found: list[_Fact] = []
+        for one in facts:
+            why = one.why
+            if (
+                against is not None
+                and isinstance(why, Sum)
+                and why.against is None
+                and len(why.parts) == 1
+                and why.parts[0][0] == 1
+                and not why.parts[0][2]
+                and self._has(why.parts[0][1], against)
+            ):
+                found += self._unpacked(why.parts[0][1], against)
+            else:
+                found.append(one)
+        return found
+
+    def _has(self, facts: Sequence[_Fact], against: _Fact) -> bool:
+        """Whether `against` is one of these facts, or a factor of a product among them."""
+        for one in facts:
+            why = one.why
+            if one is against:
+                return True
+            if (
+                isinstance(why, Sum)
+                and len(why.parts) == 1
+                and not why.parts[0][2]
+                and self._has(why.parts[0][1], against)
+            ):
+                return True
+        return False
 
     def not_zero(self, why: NotZero, given: Sequence[Claim]) -> int:
         """That a polynomial is not zero."""
@@ -652,6 +782,30 @@ class _Writer:
             known_numbers += [self.not_zero(factor, given)] * power
         return self.add("factors", _data(goal), known_numbers)
 
+    def increase(self, proof: Increase) -> int:
+        """That a polynomial does not fall between two ends, as its rate does not fall below zero.
+
+        The proof of the rate is written apart, in a run that begins with two facts: that the
+        runner is not below the start and not above the end. Of the facts around it, it takes only
+        those that say nothing of the runner, with the step `import`.
+        """
+        assert proof.variable is not None and proof.start is not None and proof.end is not None
+        assert proof.of is not None and proof.ordered is not None and proof.inner is not None
+        assert proof.seeds is not None
+        ordered = self.proof(proof.ordered)
+        inside = _Inside(self, proof)
+        steps = inside.end(proof.inner)
+        runner = self.table.name(_names[_runner_number(proof.variable)])
+        return self.add(
+            "increases",
+            runner,
+            _data(self.table.formula(proof.start)),
+            _data(self.table.formula(proof.end)),
+            _data(self.table.formula(proof.of)),
+            ordered,
+            steps,
+        )
+
     def proof(self, proof: Proof) -> int:
         """A whole proof of a claim, whose formula is its top times one over what is below."""
         if id(proof) in self.proofs:
@@ -660,7 +814,9 @@ class _Writer:
         formula = self.table.formula(claim.of)
         self.let_exist(_atoms_in(formula), given)
         below = [(self.table.inverse(key.base), power) for key, power in claim.of.below.items()]
-        if isinstance(proof.by, NotZero):
+        if isinstance(proof, Increase):
+            found = self.increase(proof)
+        elif isinstance(proof.by, NotZero):
             factors = [self.not_zero(proof.by, given)]
             for atom, power in below:
                 factors += [self.inverse_not_zero(atom)] * power
@@ -779,6 +935,38 @@ class _Writer:
         return found
 
 
+class _Inside(_Writer):
+    """The proof of the rate in `increases`: a run of its own, with two facts to begin with."""
+
+    def __init__(self, outer: _Writer, proof: Increase) -> None:
+        super().__init__(outer.book, outer.table, lambda claim: False, outer.moving, outer.moves)
+        assert proof.seeds is not None
+        self.outer, self.proof_of = outer, proof
+        self.runner = _runner_number(proof.variable)
+        for claim in proof.seeds:
+            self.claims[id(claim)] = self.count
+            self.count += 1
+            self.keep.append(claim)
+
+    def claim(self, claim: Claim, given: Sequence[Claim]) -> int:
+        """A seed, or a fact from outside that says nothing of the runner, or what was shown."""
+        if id(claim) in self.claims:
+            return self.claims[id(claim)]
+        if any(claim is one for one in self.proof_of.outside):
+            if _mentions(claim.of, {self.runner}):
+                raise NotWritten(
+                    f"'{claim}' is about what runs, so it cannot be taken from outside"
+                )
+            fact = self.outer.claim(claim, self.proof_of.given)
+            found = self.add("import", fact)
+            self.claims[id(claim)] = found
+            self.keep.append(claim)
+            return found
+        if claim.shown_by is None:
+            raise NotWritten(f"'{claim}' is taken for true inside an interval")
+        return super().claim(claim, given)
+
+
 class Book:
     """Statements with their proofs, each after those that it builds on."""
 
@@ -825,6 +1013,14 @@ class Book:
             self._numbers[id(shown)] = len(self.statements) - 1
             self._keep.append(shown)
         return self._numbers[id(shown)]
+
+
+def _runner_number(variable: object) -> int:
+    """The number of the name of an unknown that runs."""
+    assert isinstance(variable, Unknown)
+    [(monomial, _)] = variable.top.items()
+    [(number, _)] = monomial
+    return int(number)
 
 
 def _one_of(claims: Sequence[Claim]) -> Callable[[Claim], bool]:
@@ -901,6 +1097,9 @@ def _rate_of(
             if table.atoms[atom].kind == "root":
                 # What the change of a root is divided by.
                 table.inverse({((table.made_of[atom].number, 1),): Fraction(1)})
+            if one.kind == "log":
+                # What the change of a log is divided by.
+                table.inverse(table.made_of[atom].log)
     needed: set[int] = set()
     return _change(table.atoms, formula, rates, needed), needed
 
@@ -980,6 +1179,29 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         for proof, atoms in zip(_proofs(shown), (set(), _atoms_in(count), needed), strict=True)
     ]
     return {**data, "counts": [_data(count), _data(rate)], "proofs": proofs}
+
+
+def _write_hits(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """That the rise is above zero, that the level rises that fast, and that it has a value."""
+    rates, data = _motion(table, shown)
+    assert shown.counts is not None
+    level, rise = (table.formula(one) for one in shown.counts)
+    _, needed = _rate_of(table, level, rates)
+    clocked = None
+    deadline: Polynomial = {}
+    if shown.clocked is not None:
+        clock, deadline = (table.formula(one) for one in shown.clocked)
+        clocked = [_data(clock), _data(deadline)]
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, atoms)
+        for proof, atoms in zip(
+            _proofs(shown),
+            (set(), needed, _atoms_in(level) | _atoms_in(deadline)),
+            strict=True,
+        )
+    ]
+    return {**data, "counts": [_data(level), _data(rise)], "clocked": clocked, "proofs": proofs}
 
 
 def _write_settles(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -1149,14 +1371,43 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**_motion(table, shown)[1], **size, "steps": steps}
 
 
+@dataclass(frozen=True)
+class Enclosure:
+    """For "encloses": the steps of time, each with a box for every unknown that has a rate."""
+
+    time: Fraction
+    steps: tuple[tuple[Fraction, Mapping[int, Interval], Mapping[int, Interval]], ...]
+
+
+def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    path = shown.path
+    if not isinstance(path, Enclosure):
+        raise NotWritten("an enclosure does not say in which boxes the motion is")
+    data = _motion(table, shown)[1]
+    atoms = {number: table.name(_names[number]) for number in shown.rates or {}}
+    # The checker reads the box of each unknown that moves in the order of its atom.
+    order = [number for number, _ in sorted(atoms.items(), key=lambda pair: pair[1])]
+    steps = [
+        {
+            "time": str(time),
+            "box": [[str(box[number][0]), str(box[number][1])] for number in order],
+            "end": [[str(end[number][0]), str(end[number][1])] for number in order],
+        }
+        for time, box, end in path.steps
+    ]
+    return {**data, "time": str(path.time), "steps": steps}
+
+
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "numbers": _write_numbers,
     "cases": _write_cases,
     "each_n": _write_each_n,
     "lasts": _write_lasts,
     "happens": _write_happens,
+    "hits": _write_hits,
     "settles": _write_settles,
     "repeats": _write_repeats,
     "joined": _write_joined,
     "reaches": _write_reaches,
+    "encloses": _write_encloses,
 }

@@ -183,3 +183,23 @@ def test_exact_asks_for_quotes_only_where_digits_could_be_lost() -> None:
         with pytest.raises(ChemError, match="is not an exact number") as caught:
             exact(value)  # type: ignore[arg-type]
         assert "quotes" not in str(caught.value)
+
+
+def test_the_words_of_the_proofs_are_words_of_the_language() -> None:
+    """Each new word is in `chemlean.language` with the rest of the vocabulary, and is the same."""
+    import chemlean
+    from chemlean import language
+
+    for word in (
+        "integral",
+        "least",
+        "greatest",
+        "geometric_sum",
+        "power_series_tail",
+        "encloses",
+        "enclosure",
+        "increases",
+        "mean_value",
+        "taylor_bound",
+    ):
+        assert getattr(language, word) is getattr(chemlean, word)

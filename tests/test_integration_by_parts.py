@@ -501,7 +501,7 @@ def test_an_integral_by_parts_cannot_stand_for_another_formula(which: str) -> No
             "goal": [],
         }
     )
-    assert "an integral is not put in" in _why(data)
+    assert "is not put in for another value" in _why(data)
 
 
 def test_degenerate_equal_ends_cannot_prove_two_values_at_one_point() -> None:

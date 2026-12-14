@@ -184,11 +184,15 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
 | `@theorem` | checks that a function returns `True`; call it inside another claim to use it there |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](sorry.md) |
-| `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)` | proofs [for every case](every-case.md), and after any number of steps; an `if` on unknowns [takes cases](cases.md) |
+| `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `hits(level, rates, rising_by, clock, deadline)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)`, `geometric_sum(ratio, first)`, `power_series_tail(point, size, shrink, majorant, coefficient, power, power_size)` | proofs [for every case](every-case.md), and after any number of steps; `hits` shows a [first hit](first-hits.md), and by when; an `if` on unknowns [takes cases](cases.md) |
+| `increases(F, by=u, start=a, end=b)`, `mean_value(f, by=u, start=a, end=b, lower=m, upper=M)`, `taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` | claims that a polynomial does not fall on an interval, the [mean value theorem](intervals.md) as an inequality, and the Taylor remainder bound; the bound on the derivative is shown for a `u` between the ends, not taken |
+| `vector(x, y, z)`, `matrix([a, b], [c, d])`, `dot(u, v)`, `cross(u, v)`, `norm_squared(u)`, `det(m)`, `transpose(m)`, `m @ v` | [fixed-size vectors and matrices](vectors.md), written out as the scalar formulas they stand for |
 | `integral(F, rates, by=x, start=a, end=b)` | the definite integral of how fast the exhibited `F` changes along `rates`, from `a` to `b`, by [FTC part 2](integrals.md); `F` is a polynomial in `x` and fixed names, or in the narrow fragment `x`, `sin(x)`, `cos(x)` and fixed ordinary coefficients |
 | `by_parts(u, v, rates, by=x, start=a, end=b, at_start=[(e, e_a)], at_end=[(e, e_b)])` | integration by parts: the open integral of `u v'` and the integral of `u' v`, whose value is `[u v]` at the ends less the first; see [integrals](integrals.md#integration-by-parts) |
+| `least(a, b, c)`, `greatest(a, b, c)` | the least, or the greatest, of finitely many written-out polynomials in unknowns: a number that is one of them and not above (or below) any of them, as in [finite sets](finite-sets.md); only for claims about numbers |
 | `kept(rates)`, `rising(rates, during)`, `reasons(rates, always, start)` | [searches](discovery.md) for what a motion never changes, and for why something lasts |
 | `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](orbits.md) every motion from a box to a goal, with a bound on each error; `reaches` shows it, while `arrival` only gives the bounds, which show nothing until they are passed to `reaches` |
+| `encloses(rates, start, time, goal, always)`, `enclosure(rates, start, time, of)` | [holds](flows.md) the one motion from an exact start in boxes for a stretch of time, with that it exists and is the only one; `enclosure` only gives the bounds |
 | `assert x == y` | checks one line, without a name |
 | `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |
 | `measured(text, source)` | a measured number, such as `measured("9.1093837139(28)e-31 kg", "CODATA 2022")` |
@@ -196,7 +200,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `agrees(x, y, within=z)` | the same, if their errors together are at most `z` |
 | `with digits(n):` | keeps `n` digits of inexact numbers, from 48 to 3000, instead of 48 |
 | `sqrt(x)` | square root; also of a quantity whose unit is a square |
-| `exp(x)`, `log(x)` | e to a power, and the natural logarithm |
+| `exp(x)`, `log(x)` | e to a power, and the natural logarithm. Of an unknown, `exp(x)` has any `x` without a unit, and `log(x)` is made only where `x > 0` is shown: [exp and log of an unknown](exp-log.md) |
 | `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
 | `@main` | marks the function that the program starts from |
 | `@law` | states a rule of nature; call it with a concrete case to test it |
@@ -324,6 +328,7 @@ decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreeme
   are equal.
 - **On reductions:** a formula stood in for raw physics that it was compared with in a few cases.
 - **On steps in time:** it looked at a [world](#worlds) that had moved, whose error has no bound.
+- **On the trig circle:** it used a sine or cosine of a symbolic angle, which rests on [the exact wave rule](../adr/0034-exact-waves-at-a-symbolic-angle.md).
 - **On sorry:** a step of it, or of a theorem that it uses, is [still missing](sorry.md).
 - **On assumptions:** a proof [for every case](every-case.md) took something as given.
 
@@ -424,58 +429,10 @@ Checking such a program writes to its record, unless you use `chemlean --frozen`
 ## Worlds
 
 Some questions are about what happens, and not only about what holds. A world has things in it, a
-clock, and rules for how fast the things change:
+clock, and rules for how fast the things change.
 
-```python
-bodies = use("moving_bodies")
-still = quantity("0 m/s")
-ball = bodies.body(quantity("1 kg"), (quantity("20 m"),), (still,))
-
-start = world().add("ball", ball).let(bodies.moves, bodies.falls)
-later = start.after(quantity("2 s"))
-
-assert later.ball.place[0] < quantity("0.4 m")
-assert later.before(quantity("2 s")) == start
-```
-
-| Write | Meaning |
-| --- | --- |
-| `world()`, `world(quantity("1 fs"))` | an empty world at time zero, and how often its clock ticks |
-| `w.add("ball", ball)` | the world with a thing in it, made with `thing` or by a program |
-| `w.let(moves, falls)` | the world with more rules acting |
-| `w.after(time)`, `w.before(time)`, `w.at(time)` | the world later, earlier, or at a time on its clock |
-| `w.ball`, `w.things`, `w.time`, `w.tick` | what is in it, and when |
-| `w.finer(2)` | the same world with each tick cut in two |
-
-Nothing changes a world: each of these gives another one. A tick is the smallest unit of time, and
-is 1 ms unless stated. A time between two ticks is an error.
-
-A rule gives a rate for each property that it changes, and the rates of all rules add up. Its
-docstring is required:
-
-```python
-@rule(reverses=True)
-def falls(world):
-    """Near the ground, everything speeds up downwards alike."""
-    return {"ball": {"velocity": (quantity("-9.8 m/s^2"),)}}
-```
-
-A property that changes is an exact number, a quantity, an amplitude, a tuple of them, a dictionary
-that names each of them, or a value that can be added and multiplied by a number. So a quantum
-state can be a property, and Schrodinger's equation a rule.
-
-**Going back.** A world that has been somewhere goes back to exactly the state that was there, with
-any rules. Going back before its start means following the rules backwards, so each must say
-`reverses=True`. Friction and the spreading of heat cannot: they lead from many pasts to the same
-present. Each tick back is also followed forward again, and it is an error if that does not return.
-
-**Changing it midway.** `later.add(...)` and `later.let(...)` act from that moment on. Before it,
-the world is what it was.
-
-**How good it is.** A state is an estimate with no bound, and any bounds on what moves are dropped
-on the way. Half the tick leaves about a sixteenth of the error, if the rules change smoothly, so
-compare with `w.finer(2)`. Claims that look at a world that moved say that they rest on steps in
-time, unless they kept only a number from it outside the claim.
+`world()` makes one, `w.add` and `w.let` give it things and rules, and `@rule` writes a rule. The words, the
+rules, and how good a world is are in [worlds](worlds.md).
 
 ## Limits
 
@@ -491,6 +448,10 @@ time, unless they kept only a number from it outside the claim.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
   or a 101st plus a 103rd. They would be too slow.
 - An `integral` is for polynomials, with a separate path only for polynomials in `t`, `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and whole-turn ends. It does no generic substitution, and an integral cannot be put in for another name. `by_parts` is the only rule that lets an unknown change along an integral, and it leaves one of its two integrals open.
+- `increases`, `mean_value`, and `taylor_bound` are only for polynomials. They give an inequality and no point `c`, and no strict form.
+- An `integral` is for polynomials, with a separate path only for polynomials in `t`, `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and whole-turn ends. It does no generic substitution, and an integral cannot be put in for another name.
+- `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no
+  index range with a symbolic length, and no change of a least; it cannot be put in for another name.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
   diborane, or handedness other than at an atom with four neighbours or three and a lone pair.
 - Two molecules that differ only in where their double bonds are count as one.

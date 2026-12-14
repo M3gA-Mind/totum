@@ -29,7 +29,9 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `event(steps, when=[...])` | a sudden change, such as a bounce, for `lasts` to take in `events=[...]` |
 | `reasons(rates, always=[...], start=[...])` | [looks for](discovery.md) what `lasts` needs in `never_falls` |
 | `reaches(rates, start=[...], goal=[...], within=2)` | [follows](orbits.md) every motion from a box, in steps with a bound on each error |
+| `encloses(rates, start=[...], time=1, always=[...])` | [holds](flows.md) the one motion from an exact start in boxes, for a stretch of time |
 | `happens(goal, rates, counts_down=..., by=...)` | the goal comes true in the end, if the motion goes on |
+| `hits(level, rates, rising_by=..., clock=..., deadline=...)` | [a first hit](first-hits.md): what starts below zero comes to zero, and by when |
 | `settles(formula, rates, at=w, within=e, never_below=...)` | what never rises and has a floor comes as near as you like to one number `w` |
 | `joined([a, b], rates, start=[...], always=[...])` | theorems about one motion, put together, with each join checked |
 | `theorem.where([(x, 2 * y)])` | a theorem with formulas in for its unknowns, for `joined` and for `using` |
@@ -67,7 +69,7 @@ take. It finds what follows in this way, which is not all that is true.
   [ADR 31](../adr/0031-bigger-term-by-term.md) says why, and where it stops.
 - **Products of given facts.** If all else fails, up to four given facts are multiplied, and each product is one
   more fact. Given `x >= y`, `(x - y)**3 >= 0`; given `a >= b`, `c >= d`, `e >= f`, `(a - b) * (c - d) * (e - f) >= 0`.
-  Five are not tried. `exp` and `log` of an unknown are not in the language.
+  Five are not tried. `exp` and `log` of an unknown have [facts of their own](exp-log.md), and are names here.
 - **A case first.** Before a long search, 400 cases are tried, and a claim that fails in one is refused with
   it. If none drawn at random fits, some are read from what is given: a number between the two ends that it
   leaves a name, and a name worked out from what it is equal to. So `P2 * V2 == n * R * T` can be given beside
@@ -479,87 +481,7 @@ program. What an earlier induction keeps is given at the start, before each step
   unknown. It is used as it is, without `where`. And `show` cannot use it, as it is not true of every number, only
   of the states that the steps reach. The [ADR](../adr/0028-let-one-induction-rest-on-another.md) says why.
 
-## What it assumes
+## What it assumes, what to trust, and its limits
 
-`chemlean --evidence` lists what each claim assumes: what is given, what has to be true at the start, what is
-said to hold at every moment or step or just before an event, and what is taken as fixed.
-
-```text
-  theorem 'it_never_comes_back': rests on assumptions
-    given: '- w^2 + c > 0'
-    given: 'R > 0'
-    at the start: 'v - w > 0'
-    at the start: 'R - 1/2 start > 0'
-    at the start: 'R - start >= 0'
-    at the start: '(- 2 G M + R v^2 - R c) / (R) >= 0'
-    taken as fixed, having no rate: G M, c, start, w
-```
-
-So that nothing goes missing, `given`, `lasts`, `happens`, `settles`, `joined`, `repeats`, and `reaches` have to be in the
-theorem or `assert`
-itself, and not in a helper outside it. An `event` assumes nothing until `lasts` takes it, so it can be made anywhere.
-`given` cannot be in a generator either. What a number is `above` is part of what
-the number is, and is not listed, but for a number that is new at each step.
-
-## What you have to trust
-
-- **The search is not trusted.** A proof is a list of products of known facts and squares that add up to the
-  claim. Another piece of code multiplies it out and compares, so a search that errs loses proofs and makes no
-  false ones.
-- **A second program can check each proof.** `chemlean --proofs FILE` writes them down with every step, and
-  [a small checker](certificates.md) that shares no code with the prover goes through them. Then you have to trust that
-  one file, and the arithmetic that brings a formula to its simplest form. CI does this for the library and the
-  examples. The checker knows events and `so` as well, and what lasts as it changes in proportion to itself.
-- **Without that, this is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of
-  `lasts` with its events (which `gronwall` is built on), `happens`, `settles`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`,
-  with the reason for each beside it.
-- **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
-  tried. After [the search was made to reach further](../adr/0026-search-further-for-proofs.md), it showed 255 of
-  900 more, and none failed on 240,349 exact cases. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
-  Of random sums and steps, `repeats` showed over 1,000, and none failed in about 200,000 exact steps. Versions
-  that we broke on purpose were caught in all three ways. Of random motions, `happens` showed over 1,000. None
-  failed in about 9,000 runs, with forces picked to hold it up, and four broken versions were caught. Of 1,301 claims
-  whose evidence names nothing as fixed, none failed when the unknowns without a rate changed at random. Of those
-  whose evidence names one, 41% failed when that one did. Of random motions with random events, `lasts` showed 963.
-  None failed in 19,221 runs that followed them through 52,320 events, and five broken versions were caught, two of
-  them by one run each. Of random motions of two unknowns, with rates of degree 2 at most, `lasts` showed that 414
-  stay above zero. None reached zero in 6,210 runs that followed their logarithms, so that rounding could not take
-  them below it. A version that did not check the rest, 2a, was caught in 174 of 300 motions. Of random motions
-  with a claim `x - y > 0`, `lasts` showed 163, all with a share that the search found, as without it none of 1,000
-  were shown. None closed the gap in 2,445 runs, and a version that took any share was caught in 212 of 300.
-  This finds mistakes, and cannot show that there are none. Reviews found nine ways to a
-  false theorem, which are now refused. Four of
-  them hung on what had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
-- **We tried to fool `joined` too.** Random theorems about motions that can be followed exactly were put together at
-  random. It accepted 11,721 of these, 6,031 of them with a goal, and none failed in about 132,000 runs. Four versions
-  that we broke on purpose were caught: one that does not ask for what is true at the start, one that keeps it after a
-  goal, one that takes it for true at every moment, and one that does not compare the rates. Still, a review then found
-  a false one: it forgot what an unknown is `above`, if that was only in what is given. The second checker refuses it.
-- **And `settles`.** Of 161,180 random claims about motions whose limits are known exactly, it showed 19,025. None failed
-  in 743,388 runs, with margins down to a millionth. Of 162,028 random joins with a limit in them, 1,907 were
-  accepted, and none failed in 58,988 runs. The second checker accepted all of both. We also made 13 broken versions.
-  Random claims found a false theorem from 11 of them. The other two needed one written by hand: a version that takes
-  what is assumed of a limit as a reason that it is there, and one that lets the limit be in the rates. The second
-  checker let none of these through. A review then found that one theorem could use a name for two limits, and that a
-  limit could be assumed to be below its floor, from which anything follows. Both are refused now. An assumption about
-  a limit that can never be true, but that no single state shows to be so, is still not seen.
-- **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all
-  that is given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
-
-## Limits
-
-- It knows sums, products, quotients, whole powers, roots, and sizes. It has no waves, exponentials, or
-  logarithms of an unknown, but for the growth `E' = K E` that [`gronwall`](growth.md) makes. Its only limits are those of `settles`, of what goes one way. It cannot show that a
-  swing which dies down settles, nor which number something settles at, nor that a row of paths has a path as its
-  limit. [ADR 25](../adr/0025-prove-that-something-settles.md) says what each of these would take.
-- `lasts` takes for granted that the motion goes on, and that what moves does so without a jump, but for the
-  events that it is given. It does not find what a collision does: that has to be given as an event.
-- Nothing shows that an event happens, or when, and `happens` knows no events. So that a ball does come down
-  again is not shown. An event does the same each time: it has no number that is new each time, as `repeats` has.
-- A motion needs something to show. `lasts` with no claim in `always` and none in `never_falls` is refused.
-- Numbers have to be exact, so `pi` and measured numbers are refused.
-- Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
-- The search stops at products of two given things, and at squares that completing the square finds.
-- `joined` takes theorems about one motion, or about numbers. It does not take what `repeats` showed, so joining a
-  sum within a sum is still up to the reader. Nor does it know that a program computes the formulas in a theorem.
-- It shows what follows from a law, and not that nature obeys it.
+These are in [what proofs for every case assume, what to trust, and their limits](every-case-trust.md):
+what `chemlean --evidence` lists, what is checked by a second program and what is not, and what the words cannot do.

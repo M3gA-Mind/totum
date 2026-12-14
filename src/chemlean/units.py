@@ -126,6 +126,14 @@ class OwnArithmetic:
         """The root as a number of the same kind, or `None` if that of `as_quantity` will do."""
         return None
 
+    def exponential(self) -> "OwnArithmetic | None":
+        """e to this power as a number of the same kind, or `None` if `as_quantity` will do."""
+        return None
+
+    def logarithm(self) -> "OwnArithmetic | None":
+        """The natural log as a number of the same kind, or `None` if `as_quantity` will do."""
+        return None
+
 
 class Quantity:
     """A number of SI base units. `dimension` holds the power of each base unit.
@@ -152,6 +160,9 @@ class Quantity:
         `measured` says that the error is only as good as a measurement, and passes to every
         quantity worked out from this one.
         """
+        if isinstance(value, bool) or not isinstance(value, int | Fraction):
+            # A complex amplitude here would let `.value` hand back a non-real number.
+            raise ChemError(f"a quantity is a real number, so it cannot hold {value!r}")
         self._dimension = dimension
         self._measured = measured
         self._exact, self._ball = value, None

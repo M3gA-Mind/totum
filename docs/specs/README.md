@@ -20,8 +20,18 @@ See [`language.md`](language.md) for the specification of the language, and
 [`world.md`](world.md) for the map of what its library covers. [`ranges.md`](ranges.md) lists the ranges that
 its laws check, and the shortcuts that were compared with raw physics.
 [`records.md`](records.md) says how a search keeps its guesses, and [`sorry.md`](sorry.md) how to leave a
-step of a proof open. [`every-case.md`](every-case.md) says how to prove something for every number at once.
+step of a proof open. [`every-case.md`](every-case.md) says how to prove something for every number at once, and
+[`every-case-trust.md`](every-case-trust.md) what such a proof assumes and what to trust in it.
+[`worlds.md`](worlds.md) says how a world moves in time, with its rules.
 [`cases.md`](cases.md) says how such a proof takes cases at an `if`, and [`each-n.md`](each-n.md) how it uses what holds for each n.
 [`mechanisms.md`](mechanisms.md) says how to describe a kind of reaction.
 [`growth.md`](growth.md) says how to bound how far two nearby motions drift apart.
 [`integrals.md`](integrals.md) says how a definite integral is taken from the fundamental theorem.
+[`exp-log.md`](exp-log.md) says how `exp` and `log` of an unknown are proved, and when a log is refused.
+[`finite-sets.md`](finite-sets.md) says how the least and the greatest of finitely many numbers are shown.
+[`intervals.md`](intervals.md) says how the mean value theorem and Taylor bounds are shown for a polynomial.
+[`series.md`](series.md) says how to bound a sum of any length, and the tail of a power series, with `repeats`.
+[`flows.md`](flows.md) says how one motion from an exact start is held in boxes, with its existence and uniqueness checked.
+[`first-hits.md`](first-hits.md) says how to show that something first comes to zero, and by when.
+[`vectors.md`](vectors.md) says how a vector or a small matrix is written out as scalar formulas, so that every claim about one is an ordinary claim.
+
