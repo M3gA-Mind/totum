@@ -4,10 +4,10 @@ description: Keep every guess of a search and what became of it in a file, and j
 
 # Records of a search
 
-A program that looks for something makes many guesses. Most are wrong, some cannot be decided, and the
-few that are left may be known for a century. This page specifies how Totum keeps all of them:
-`@question` says what the guesses are about and judges them, and `record` writes down what became of
-each. [ADR 14](../adr/0014-keep-every-guess-and-believe-none.md) says why it works this way.
+A program that looks for something makes many guesses. Most are wrong, some cannot be decided, and the few that
+are left may have been known for a century. Totum keeps all of them. `@question` says what the guesses are about and
+judges them, and `record` writes down what became of each.
+[ADR 14](../adr/0014-keep-every-guess-and-believe-none.md) says why it works this way.
 
 ```python totum
 # The cases are four molecules. A claim known to hold and one known
@@ -58,8 +58,8 @@ error, and nothing in it is ever run. So guesses may come from other programs or
 `@question` marks a function that returns the cases. Each has a name and the same numbers as the others,
 with the same units. The docstring is required, and asks the question.
 
-`holds` and `fails` are claims whose answer is known, at least one each. If one does not come out as
-known, the question is an error. A judge that has never said both yes and no shows nothing.
+`holds` and `fails` are claims whose answer is known, at least one each. If one does not come out as known, the
+question is an error, because a judge that has never said both yes and no shows nothing.
 
 `question.judge(claim)` gives a verdict with a `.fate`, the `.case` that decided it, and `.why`:
 
@@ -73,14 +73,15 @@ known, the question is an error. A judge that has never said both yes and no sho
 holds there too says something about the numbers one by one, and nothing about how they go together. One
 shuffle is one draw of luck, so try several seeds. In the example, 10 to 12 of the 33 hold for ten of them.
 
-A name in a question is refused if Python would read it as another, as it does with `ﬁx` written with a ligature. Two names that only look alike, such as a Latin and a Cyrillic `a`, are still two names.
+A name in a question is refused if Python would read it as another, as it does with `ﬁx` written with a ligature.
+Two names that only look alike, such as a Latin and a Cyrillic `a`, are still two names.
 
 ## Records
 
 `record(question, "name.jsonl")` opens a file beside the program, and makes it once something is tried. If the
 program is not in a file itself, as in the playground, the record is only in memory.
 
-**Checking a program that searches writes to this file.** The command says so:
+Checking a program that searches writes to this file. The command says so:
 
 ```text
   3 entries written to hydrocarbons.jsonl
@@ -105,7 +106,7 @@ and tell nobody.
 
 There is no word for "new". A program cannot know that.
 
-**The file is never believed.** Each claim in it is judged again when it is opened, beginning with the
+The file is never believed. Each claim in it is judged again when it is opened, beginning with the
 case that broke it. If the file says something else, the program has a problem at the line that opened
 it, and its `@main` does not start. What stands above `@main` has run by then:
 
@@ -116,14 +117,14 @@ search.totum.py:8: error: the record sums.jsonl is wrong: total <= 2 * count is 
 This also happens when a new case breaks a claim that used to hold. Trying it again above `@main` adds a
 line that corrects the record, and keeps the old one.
 
-**Two things are not checked.** Notes are only as good as whoever wrote them. And the case named for a rejected
+Two things are not checked. Notes are only as good as whoever wrote them. And the case named for a rejected
 claim is only where to look first: if another case breaks the claim instead, no problem is reported, and the
 verdict names the right one.
 
 A line that cannot be read stops the program, with its number. If it is the last and has no end, the program that
 wrote it was probably stopped half way. Take it out and run the search again, which finds what it said.
 
-**The file** has one JSON object on each line. Two records are joined by joining their files, so many
+The file has one JSON object on each line. Two records are joined by joining their files, so many
 machines can search at once. The last line about the fate of a claim counts.
 
 ```json

@@ -14,7 +14,7 @@ import { Hero } from "@/components/hero"
 import { Button } from "@/components/ui/button"
 import { Workbench } from "@/components/workbench"
 import { WorldMap } from "@/components/world-map"
-import { GITHUB, to } from "@/lib/site"
+import { GITHUB, opening, to } from "@/lib/site"
 
 const PROGRAM = `# The laws of gases, from the library.
 gases = use("gases")
@@ -169,7 +169,11 @@ export default function Home() {
             <>
               <p>
                 With{" "}
-                <a className="link" href="https://docs.astral.sh/uv/">
+                <a
+                  className="link"
+                  href="https://docs.astral.sh/uv/"
+                  {...opening("https://docs.astral.sh/uv/")}
+                >
                   uv
                 </a>
                 , nothing has to be installed first. Programs are Python files
@@ -237,7 +241,9 @@ export default function Home() {
               Join the Discord
             </Discord>
             <Button asChild variant="outline" className="h-11 px-5 text-base">
-              <a href={GITHUB}>Read the code on GitHub</a>
+              <a href={GITHUB} {...opening(GITHUB)}>
+                Read the code on GitHub
+              </a>
             </Button>
             <Button asChild variant="outline" className="h-11 px-5 text-base">
               <a href={to("/community/")}>Find something to add</a>

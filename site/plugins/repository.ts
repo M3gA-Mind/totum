@@ -43,6 +43,7 @@ function files(folder: string, suffix: string): string[] {
 function documentPath(file: string): string {
   const fixed: Record<string, string> = {
     "docs/learn.md": "/learn/",
+    "docs/prove.md": "/prove/",
     "docs/specs/language.md": "/reference/",
     "docs/specs/values.md": "/values/",
     "docs/specs/command.md": "/command/",
@@ -80,21 +81,22 @@ function summary(source: string): string {
     .trim()
 }
 
+/**
+ * Every page of the specifications, in their folder and the folders under it, so that a new page or
+ * a page split into parts is on the site without being listed here. The folder's README only says
+ * how to write one, and the map of the world is the library's own page.
+ */
+function specifications(): string[] {
+  return files("docs/specs", ".md").filter(
+    (file) => !["docs/specs/README.md", "docs/specs/world.md"].includes(file)
+  )
+}
+
 function documents() {
   return [
     "docs/learn.md",
-    "docs/specs/language.md",
-    "docs/specs/values.md",
-    "docs/specs/command.md",
-    "docs/specs/ranges.md",
-    "docs/specs/mechanisms.md",
-    "docs/specs/records.md",
-    "docs/specs/sorry.md",
-    "docs/specs/every-case.md",
-    "docs/specs/cases.md",
-    "docs/specs/certificates.md",
-    "docs/specs/discovery.md",
-    "docs/specs/orbits.md",
+    "docs/prove.md",
+    ...specifications(),
     "ROADMAP.md",
     "CONTRIBUTING.md",
     ...files("docs/research", ".md"),
@@ -197,7 +199,7 @@ function checker(): string {
 
 /** The language reference, the world map, and the examples as one plain-text file. */
 function llms(): string {
-  const reference = read("docs/specs/language.md")
+  const reference = frontOf(read("docs/specs/language.md")).body
   const world = read("docs/specs/world.md")
   const start = reference.indexOf("## Programs")
   if (start < 0) throw new Error("language.md has no '## Programs' heading")
@@ -212,16 +214,9 @@ function llms(): string {
     reference.slice(start),
     "# The library\n",
     world.slice(map),
-    read("docs/specs/values.md"),
-    read("docs/specs/command.md"),
-    read("docs/specs/ranges.md"),
-    read("docs/specs/mechanisms.md"),
-    read("docs/specs/records.md"),
-    read("docs/specs/sorry.md"),
-    read("docs/specs/every-case.md"),
-    read("docs/specs/cases.md"),
-    read("docs/specs/discovery.md"),
-    read("docs/specs/orbits.md"),
+    ...specifications()
+      .filter((file) => file !== "docs/specs/language.md")
+      .map((file) => frontOf(read(file)).body),
     "## Examples\n",
     ...files("examples", SUFFIX).map(
       (file) =>

@@ -1,8 +1,11 @@
+---
+description: How least and greatest take the smallest or largest of finitely many written-out numbers, what is known of them, and what is refused.
+---
+
 # Least and greatest of finitely many numbers
 
-A set of costs that is written out has a least member. The language had no word for it, so a proof that
-"the cheapest of these is at most any of them, and is one of them" stopped at the claim. `least` and
-`greatest` say it, and `certificates.py` checks it again.
+A set of costs that is written out has a least member. `least` and `greatest` let a proof say that "the
+cheapest of these is at most any of them, and is one of them", and `certificates.py` checks it again.
 
 ```python totum
 a, b, c, d = unknown("a"), unknown("b"), unknown("c"), unknown("d")

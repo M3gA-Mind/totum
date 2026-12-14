@@ -226,7 +226,7 @@ def test_refuses_programs_with_the_old_suffix_and_names_the_new_one(
 def test_the_documented_unit_test_reports_what_the_docs_say(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    guide = (EXAMPLES.parent / "docs/specs/language.md").read_text(encoding="utf-8")
+    guide = (EXAMPLES.parent / "docs/specs/language/claims.md").read_text(encoding="utf-8")
     section = guide.split("## Unit tests")[1].split("\n## ")[0]
     program = section.split("```python totum\n")[1].split("```")[0]
     expected = section.split("```text\n")[1].split("```")[0]

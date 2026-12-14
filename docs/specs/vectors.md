@@ -1,10 +1,14 @@
+---
+description: How vector and matrix words are written out as scalar formulas, so that a claim about vectors is an ordinary claim.
+---
+
 # Vectors and small matrices
 
 A vector is a fixed list of numbers or formulas. A matrix is a fixed grid of them. Every operation on one
 is worked out at once, entry by entry, with the scalar arithmetic that the language already has. The
 result is an ordinary formula, or a list of them.
 
-So there is nothing new for the prover to know and nothing new for the checker to read. A claim about
+So the prover and the checker learn nothing new. A claim about
 vectors is a claim about formulas. It is proved as one, written in the certificate as one, and checked as
 one. See [ADR 42](../adr/0042-vectors-as-scalar-formulas.md).
 
@@ -84,7 +88,7 @@ reading. What the tests do about it:
   unknown. Each size is a separate, fixed list.
 - It does not take a matrix inverse, an eigenvalue, or a norm that is a root. Write the root yourself.
 - It does not prove a claim about vectors in a different way from claims about numbers. The search stops
-  where it stops for numbers: [Limits](every-case.md#limits). A claim that needs a square of a square of
+  where it stops for numbers: [Limits](every-case-trust.md#limits). A claim that needs a square of a square of
   many entries can be slow.
 - Cauchy-Schwarz and the triangle inequality are shown in the tests for sizes 2, 3, and 4. Other sizes
   are not promised. Lagrange's identity is shown for size 3, the only size of `cross`.

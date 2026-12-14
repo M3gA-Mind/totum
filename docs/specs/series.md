@@ -1,8 +1,12 @@
+---
+description: How geometric_sum and power_series_tail bound a sum of any number of terms, and the tail of a power series, as a repeats claim.
+---
+
 # Sums of any number of terms, with a bound
 
-Two words show a bound on a sum that has any number of terms. Both are
-[`repeats`](every-case.md#any-number-of-steps), with the steps and what each step keeps written out for
-you. They have **no rule of their own**: what they show is what `repeats` shows, and
+Two words show a bound on a sum of any number of terms. Both are
+[`repeats`](every-case/steps.md), with the steps and what each step keeps written out for
+you. They have no rule of their own. What they show is what `repeats` shows, and
 [the second checker](certificates.md) takes it as that.
 
 ```python totum
@@ -28,7 +32,7 @@ T >= 0,   S >= 0,   (1 - ratio) S + T == first,   (1 - ratio) S <= first.
 
 The last is `S <= first / (1 - ratio)`, with no division in it. The proof needs `ratio >= 0` and `first >= 0`
 to be given. The word also asks for `ratio < 1`, and refuses without it. With a ratio of 1 or more the
-claim is still true, and says nothing, so it is not made.
+claim is true but says nothing, so it is not made.
 
 ## `power_series_tail(point, size, shrink, majorant, coefficient, power=1, power_size=1)`
 
@@ -44,8 +48,8 @@ A tail of the series `sum a_k x^k`, from a bound on the coefficients. Take `x` a
 | `power`, `power_size` | `x^n`, and `p` with `-p <= x^n <= p`. For n = 0 these are 1 and 1, which is the default |
 | `coefficient` | an unknown that stands for `a_k`, another number at each step |
 
-It is assumed, at each step, that `-g <= a <= g`, with `g` starting at `m` and made `q g` by each step. That is
-the hypothesis `|a_k| <= C rho^(-k)`. It is the one thing that is not shown.
+Each step assumes `-g <= a <= g`, with `g` starting at `m` and made `q g` by each step. That is the
+hypothesis `|a_k| <= C rho^(-k)`. It is the one thing that is not shown.
 
 After any number of terms of the tail, `D` is the sum of `a_(n+j) x^(n+j)` for those terms, and `W` is a
 bound that grows with them. The word shows:

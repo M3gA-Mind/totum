@@ -97,7 +97,7 @@ Ball arithmetic forgets that two operands are the same quantity. The dependency 
 old and unavoidable without symbols. Today:
 
 - `x - x` for `G = measured("6.67430(15)e-11 ...")` is `0 ± 9.1e-15`, not zero; the spec says
-  so ([language.md](../../specs/language.md#error-bounds)).
+  so ([language.md](../../specs/language/numbers.md#error-bounds)).
 - `G / G` gives `1 ± 1.3e-4`: twice the relative 3σ error of G, where the truth is exactly 1.
 - In `hydrogen.totum.py`, `_reduced_mass` computes `me·M / (me + M)` with `me` on both sides,
   so its error is overcounted. The library still checks clean, so the overcount is harmless

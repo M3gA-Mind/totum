@@ -4,7 +4,7 @@ description: Let Totum look for what a motion never changes, and for the reason 
 
 # Finding what lasts
 
-[`lasts`](every-case.md) shows that something stays true for ever, if you say why. These words look for the reason.
+[`lasts`](every-case/lasts.md) shows that something stays true for ever, if you say why. These words look for the reason.
 
 ```python totum
 # A body thrown straight up: its distance R from the centre grows at v,
@@ -28,8 +28,8 @@ It prints:
 [R]
 ```
 
-The first never changes: it is twice the energy of something thrown straight up, for each kilogram. Nobody told the program about
-energy. The second never falls while the body goes up.
+The first never changes: it is twice the energy of something thrown straight up, for each kilogram. Nobody told
+the program about energy. The second never falls while the body goes up.
 
 | Write | What it gives |
 | --- | --- |
@@ -69,7 +69,7 @@ def it_never_comes_back():
 
 `R0` and `v0` are names for what `R` and `v` are at the start, and what is true then is given about those. Here
 `why` has two claims: that `R` is at least `R0`, and that the energy is at least what it was. `totum --evidence`
-lists them, so you can also write them down, and then the search does not have to run again.
+lists them, so you can write them down yourself, and then the search does not have to run again.
 
 If it finds no reason, it stops with an error, and lists all that it found to last. Then name other parts, look at
 what else has to be true at the start, or ask whether the claim is false.
@@ -83,7 +83,7 @@ Multiply the parts in every way, and sort the products by unit. The rate of a su
 sums that never change are the solutions of linear equations, which are solved in whole fractions. For `rising`, the
 rate has to be a sum of things that are not below zero, such as squares and what is given. That is a linear program.
 
-**The search is not trusted.** The rate of each formula is worked out again before you get it. For `kept` it has to be
+The search is not trusted. The rate of each formula is worked out again before you get it. For `kept` it has to be
 0 as a formula, so it is kept *wherever it has a value*: that it keeps having one is not checked. For `rising`, the
 prover has to show that it is not below 0. And what you get is only data. It shows nothing until `lasts` or `show` does,
 and those ask for a value too.
@@ -108,8 +108,8 @@ only while others do.
 ## Limits
 
 - `kept` finds all sums of the products that it looks at, but for those that need two roots to be related, such as
-  `sqrt(x) sqrt(y)` and `sqrt(x y)`. It cannot know of others, such as a logarithm. **An empty list does not show
-  that nothing is kept.**
+  `sqrt(x) sqrt(y)` and `sqrt(x y)`. It cannot know of others, such as a logarithm. An empty list does not show
+  that nothing is kept.
 - `rising` does not find everything. It looks for one sum for each product, the shortest first. Its proofs multiply at
   most two of the claims that are known, and use at most 600 such products. Here too, an empty list shows nothing.
 - `reasons` finds what keeps `always` true by itself. If that needs another claim with `>` that lasts only together

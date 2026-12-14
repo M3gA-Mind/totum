@@ -1,3 +1,7 @@
+---
+description: How lift_angle gives a point that goes round the origin an angle that moves without a jump, and what it assumes.
+---
+
 # The angle of a point that goes round
 
 A point `(x, z)` in the plane moves, and it never reaches the origin. Then it has an angle that moves with it
@@ -5,7 +9,7 @@ without a jump, and that goes past a whole turn if the point goes round. That is
 without the origin. A three-body proof needs it (K7-A17): the point is `e (cos theta, sin theta)` with `e > 0`, and
 `theta` is a continuous function of time.
 
-`lift_angle` shows it for a motion that nobody has a formula for.
+`lift_angle` shows it for a motion that has no formula.
 
 ```python totum
 # A point (x, z) that moves at (p, q), which changes at (dp, dq).
@@ -58,7 +62,7 @@ follow a jump.
 ## What it assumes
 
 - **The point stays off the origin, and `throughout` says why.** It has to show that `x^2 + z^2` is above 0. Say
-  `x^2 + z^2 >= c` with `c > 0` given, or just `x^2 + z^2 > 0`. **It is assumed, and not shown**, as in
+  `x^2 + z^2 >= c` with `c > 0` given, or just `x^2 + z^2 > 0`. It is assumed and not shown, as in
   `lasts`: it is what `theta'` divides by. A `given` about a point that moves does not count, as it may be true only
   at the start. The theorem lists the claim, and `x^2 + z^2 > 0` with it, as holding at every moment.
 - **The start match is a hypothesis, and is never found.** The theorem says `at first` and then claims that the

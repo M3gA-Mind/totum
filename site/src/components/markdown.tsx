@@ -5,7 +5,7 @@ import remarkGfm from "remark-gfm"
 import { Code } from "@/components/code"
 import { Workbench } from "@/components/workbench"
 import { isProgram, slug } from "@/lib/markdown"
-import { resolveLink } from "@/lib/site"
+import { opening, resolveLink } from "@/lib/site"
 
 type Node = { type: string; value?: string; children?: Node[] }
 
@@ -65,7 +65,11 @@ export function Document({ source, file }: { source: string; file: string }) {
         components={{
           ...components,
           a: ({ href = "", children }) => (
-            <a className="link" href={resolveLink(href, file)}>
+            <a
+              className="link"
+              href={resolveLink(href, file)}
+              {...opening(resolveLink(href, file))}
+            >
               {children}
             </a>
           ),

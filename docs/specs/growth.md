@@ -1,3 +1,7 @@
+---
+description: Bound how far two nearby motions drift apart with Gronwall's inequality, for a motion that has no formula.
+---
+
 # How fast two motions drift apart
 
 Two paths of one law, from starts that are near, do not stay as near. Gronwall's inequality (1919) says how far they
@@ -53,7 +57,7 @@ error, as the example prints.
 `gronwall` is `lasts`, and nothing else is trusted. It gives `lasts` the rates `E' = K E` and `W' = c E`, the claim
 `a E + W - g > 0`, and two claims that are kept, `c (E - 1) - K W >= 0` and its opposite, as that has the change 0.
 Then the change of `p = a E + W - g` is `K p` plus `(K g + c - g') - (c (E - 1) - K W)`. The first part is the
-share of [what never runs out](every-case.md#what-never-runs-out). The rest is at least 0, from `throughout` and
+share of [what never runs out](every-case/never-runs-out.md). The rest is at least 0, from `throughout` and
 from what is kept. So `p` stays above 0. It is the proof of Gronwall, with `p e^(-K t)` as the thing that never falls.
 
 So [the second checker](certificates.md) takes the proof as one of `lasts`, with no rule of its own. It works out the
@@ -62,29 +66,29 @@ change of each formula itself, so it does not trust that `E` and `W` were given 
 
 ## What it refuses
 
-- **`g' <= K g + c` that is not shown.** It is not told to `gronwall`. `throughout` and `using` have to make it so
+- `g' <= K g + c` that is not shown. It is not told to `gronwall`. `throughout` and `using` have to make it so
   for the rates, as for any other `lasts`. For `(x - y)^2` of two paths of `u' = u^3`, no `K` does, and it says so.
-- **A `K`, `c`, or `a` that changes,** or one with an unknown in it that does. Then `E` would not be `e^(K t)`, and
+- A `K`, `c`, or `a` that changes, or one with an unknown in it that does. Then `E` would not be `e^(K t)`, and
   `W` not the sum of `c E`. Give `K` and `c` as numbers or unknowns without a rate.
-- **`E` and `W` that are not two unknowns of their own,** that have a rate of their own in `rates`, or that are in
+- `E` and `W` that are not two unknowns of their own, that have a rate of their own in `rates`, or that are in
   the formula, in `K`, `c`, `a`, or in what is given.
 - A `g` that moves in no way, as nothing is then shown.
 
-It does **not** refuse a `K` below 0, a `c` below 0, or a `g` that may be below 0. Lean's version needs none of them
+It does not refuse a `K` below 0, a `c` below 0, or a `g` that may be below 0. Lean's version needs none of them
 either, and the proof above does not use their signs. With `K < 0` the bound shrinks. The sum
 `c E` is not in the way: `c (E - 1) - K W` has the change 0 for any `c`. The search is another matter. A `K` or `c`
 that is a formula in unknowns may need a sign in `given` for the prover to find the rest.
 
 ## What it does not do
 
-- **A bound with `<=`.** The claim is strict: `g < a` at the start gives `g < a E + W`. For `g <= a`, take any `a`
+- A bound with `<=`. The claim is strict: `g < a` at the start gives `g < a E + W`. For `g <= a`, take any `a`
   a little above. The step from each margin to none is the one that [`settles`](../adr/0025-prove-that-something-settles.md)
   also leaves out.
-- **That `E` is `e^(K t)`.** That rests on `E = 1` at the start, which `joined` asks for, and on the equation `E' = K E`
+- That `E` is `e^(K t)`. That rests on `E = 1` at the start, which `joined` asks for, and on the equation `E' = K E`
   having one answer. The second is not shown here. The prover never needs it: the bound is about `E` as it is defined.
-- **A `K` that changes with time.** The bound would be of `e^(the sum of K)`, with `E' = K(t) E`, and the share would
+- A `K` that changes with time. The bound would be of `e^(the sum of K)`, with `E' = K(t) E`, and the share would
   be a function. That is the next step, and it needs `K` as a formula of unknowns that move.
-- **A Lipschitz law.** It shows a bound from one side, `(x - y) (f(x) - f(y)) <= L (x - y)^2`, which a Lipschitz `f` meets.
+- A Lipschitz law. It shows a bound from one side, `(x - y) (f(x) - f(y)) <= L (x - y)^2`, which a Lipschitz `f` meets.
   Showing that `f` meets it is up to the prover: with a quotient, `u / (1 + u^2)`, it took 50 seconds, and so the example has a cubic.
-- **The step to a map.** To bound where a path comes back to a section (a Poincare map) takes the time of return, and
+- The step to a map. To bound where a path comes back to a section (a Poincare map) takes the time of return, and
   that it is near, and neither is here.

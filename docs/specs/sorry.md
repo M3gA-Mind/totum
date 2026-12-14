@@ -4,10 +4,10 @@ description: Leave a piece of a proof open with sorry, so the plan around it can
 
 # Unfinished proofs
 
-A hard claim is easier to attack in pieces. `sorry` stands in for a piece that nobody has shown yet, so the
-plan around it can be written, checked, and shared before it is complete. Each open piece says what it has
-to show, and the checker lists them all. The name and the idea come from
-[Lean](https://lean-lang.org/). [ADR 17](../adr/0017-let-a-proof-be-unfinished.md) says why it works this way.
+A hard claim is easier to attack in pieces. `sorry` stands in for a piece that nobody has shown yet, so the plan
+around it can be written, checked, and shared before it is complete. Each open piece says what it has to show, and
+the checker lists them all. The name and the idea come from [Lean](https://lean-lang.org/).
+[ADR 17](../adr/0017-let-a-proof-be-unfinished.md) says why it works this way.
 
 ```python totum
 known = [methane, ethane, propane, butane, isobutane, ethylene, acetylene, benzene]
@@ -46,25 +46,25 @@ plan.totum.py: not finished (2 theorems; resting 2 on sorry)
 | `other_theorem()` | a step that another theorem shows, inside a theorem or an `assert` |
 | `plan.other_theorem()` | the same, for a theorem of a program that came from `use("plan")` |
 
-- **The steps beside a gap are checked.** `sorry("...") and 1 + 1 == 3` is false. So try the claim on cases
+- The steps beside a gap are checked. `sorry("...") and 1 + 1 == 3` is false. So try the claim on cases
   first, as above: a wrong plan then fails before anyone works on it.
-- **What a claim rests on is passed on.** A theorem that uses another rests on its gaps, and also on its
+- What a claim rests on is passed on. A theorem that uses another rests on its gaps, and also on its
   measurements, agreements, reductions, and steps in time.
-- **A gap belongs to a claim.** Write `sorry`, and the use of a theorem, in the body of the theorem or `assert`
-  itself. A lambda, a comprehension, or a function written inside the body counts as the body. Elsewhere both
-  are errors: in a helper function, at the top of a program, and in `@main`. A helper that
-  remembers its answer would run only for the first claim that calls it, and the next would look finished. If
-  several claims need one step, make the step a theorem, and let each call it. For the same reason a theorem has to
-  be a plain function, with no other decorator on it.
-- **It is no guard against cheating.** A function that is written inside one claim, remembers its answer, and is
+- A gap belongs to a claim. Write `sorry`, and the use of a theorem, in the body of the theorem or `assert`
+  itself. A lambda, a comprehension, or a function written inside the body counts as the body. Elsewhere both are
+  errors: in a helper function, at the top of a program, and in `@main`. A helper that remembers its answer would
+  run only for the first claim that calls it, and the next would look finished. If several claims need one step,
+  make the step a theorem, and let each call it. For the same reason a theorem has to be a plain function, with no
+  other decorator on it.
+- This is no guard against cheating. A function that is written inside one claim, remembers its answer, and is
   handed to another claim through a list still hides its gap from the second.
-- **A gap still counts** if its theorem was replaced by another of the same name, or was made inside another claim.
+- A gap still counts if its theorem was replaced by another of the same name, or was made inside another claim.
   That other claim then rests on it too, whether or not it needed it.
-- **A gap that is not reached does not count.** `True or sorry("x")` never asks for it, and neither does a loop over
+- A gap that is not reached does not count. `True or sorry("x")` never asks for it, and neither does a loop over
   nothing.
-- **A gap in another program counts for the claims that use its theorem.** Using the rest of that program leaves
+- A gap in another program counts for the claims that use its theorem. Using the rest of that program leaves
   nothing open here.
-- **Questions and simulations have no gaps.** A `@question` judges the guesses of a search, and the raw side of a
+- Questions and simulations have no gaps. A `@question` judges the guesses of a search, and the raw side of a
   `@reduction` judges a formula. So `sorry` in either is an error.
 
 ## The command
@@ -87,9 +87,9 @@ CI checks the library and the examples with `--no-sorry`, so neither can hold an
 
 ## What it does not do
 
-- **It cannot tell whether a gap was filled well.** A theorem is checked by computing it, so replacing
-  `sorry("true for every n")` with a test of ten cases passes, and the file says `ok`. Totum has no way to
-  check an argument about every case. Read what replaced a `sorry` as carefully as any proof, or prove
-  that piece in Lean and say where.
+- It cannot tell whether a gap was filled well. A theorem about chosen numbers is checked by computing
+  it, so replacing `sorry("true for every n")` with a test of ten cases passes, and the file says `ok`.
+  To claim every case, write the piece with unknowns, so that it needs a proof
+  ([Proofs for every case](every-case.md)). Read what replaced a `sorry` as carefully as any proof.
 - It does not know whether the pieces together imply the goal. `a() and b()` says that the author thinks so.
 - A law is a test and not a claim, so `sorry` in one is an error.

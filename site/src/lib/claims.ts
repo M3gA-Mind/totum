@@ -26,7 +26,8 @@ export function claims(source: string): Claim[] {
       source.slice(0, match.index).split("\n").length +
       match[0].split("\ndef ")[0].split("\n").length,
   }))
-  const marks = source.match(/^@(law|theorem|reduction|rule|question)\b/gm)?.length ?? 0
+  const marks =
+    source.match(/^@(law|theorem|reduction|rule|question)\b/gm)?.length ?? 0
   if (found.length !== marks)
     throw new Error(`read ${found.length} claims of ${marks}`)
   return found

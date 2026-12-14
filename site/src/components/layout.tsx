@@ -5,7 +5,7 @@ import { Discord, GitHub, PyPI } from "@/components/join"
 import { Logo } from "@/components/logo"
 import { Search } from "@/components/search"
 import { ThemeSwitch } from "@/components/theme"
-import { SECTIONS, to } from "@/lib/site"
+import { opening, SECTIONS, to } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
 const MAIN = [
@@ -105,6 +105,7 @@ export function SiteLinks({ path }: { path: string }) {
           <li key={item.title}>
             <a
               href={item.href}
+              {...opening(item.href)}
               aria-current={path === item.href ? "page" : undefined}
               className={quiet}
             >
@@ -149,7 +150,11 @@ export function Layout({
           </nav>
           <p className="mx-auto max-w-6xl px-5 pb-10 text-sm text-muted-foreground sm:px-8">
             Totum is made by{" "}
-            <a className="link" href="https://github.com/tinyhumansai">
+            <a
+              className="link"
+              href="https://github.com/tinyhumansai"
+              {...opening("https://github.com/tinyhumansai")}
+            >
               TinyHumans
             </a>{" "}
             and everyone who joins in. Its code is free under the GPL 3.0.

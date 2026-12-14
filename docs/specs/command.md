@@ -5,8 +5,8 @@ description: How the totum command checks and runs programs, its options, and wh
 # The command
 
 `totum` checks programs. It runs each one, says what is false or wrong in it and on which line, and then
-starts it from its `@main`. This page is about the command and its options, and about how the Python in a
-program differs from Python elsewhere.
+starts it from its `@main`. This page covers the command, its options, and how the Python in a program
+differs from Python elsewhere.
 
 ```sh
 totum burn.totum.py
@@ -34,7 +34,7 @@ in the order of their names. For each program:
 
 A program that another one brings in with `use` is checked the same way, and only once in a run.
 
-**Checking a program runs it,** as Python, with everything your account may do. Check only programs that you
+Checking a program runs it, as Python, with everything your account may do. Check only programs that you
 trust.
 
 ## What it prints
@@ -45,9 +45,9 @@ A program with nothing wrong gets one line, on standard output:
 rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
 ```
 
-In the brackets are the laws, reductions, questions, assertions, and theorems that it defines. A count of zero
-is left out, except for theorems. After the semicolon is how many of its claims
-[rest on more than their own numbers](language.md#what-a-result-rests-on). It says `not finished` instead of
+In the brackets are the laws, reductions, questions, assertions, and theorems that the program defines. A
+count of zero is left out, except for theorems. After the semicolon is how many of its claims
+[rest on more than their own numbers](language/claims.md#what-a-result-rests-on). It says `not finished` instead of
 `ok` if a step of a proof is [still missing](sorry.md).
 
 Each problem gets one line, on standard error, as `file:line: error: message`:
@@ -59,8 +59,7 @@ wrong.totum.py:3: error: NameError: name 'watr' is not defined
 ```
 
 Here two assertions were false, and then line 5 stopped the program. An assertion on line 6 was never tried.
-A message of Totum's own stands alone. Any other error of Python has its name in front, as `NameError`
-does.
+A message of Totum's own stands alone. Any other Python error has its name in front, as `NameError` does.
 
 | Exit code | When |
 | --- | --- |
@@ -103,7 +102,7 @@ rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on as
     given: '- 1 + x > 0'
 ```
 
-`--reductions` goes with [reductions](language.md#reductions):
+`--reductions` goes with [reductions](language/laws.md#reductions):
 
 ```text
 fall.totum.py: ok (1 reductions, 0 theorems)
@@ -143,8 +142,8 @@ numbers have no proof to write, and are not counted.
 
 ## Python in a program
 
-A program is Python, so functions, loops, classes, and the standard library all work. Totum changes what
-would let a rounded number decide a claim:
+A program is Python, so functions, loops, classes, and the standard library all work. Totum changes only
+what would let a rounded number decide a claim:
 
 ```python totum
 # Dividing whole numbers gives an exact fraction, and so does a negative power.
@@ -170,7 +169,7 @@ In Python alone the first line is false, because `1 / 10` is rounded there.
 | `a ** b` of whole numbers | exact, also when `b` is negative |
 | `2 ** (1 / 2)` | an error: `2 to the power 1/2 is not exact; use sqrt(x), or exp(y * log(x)) for x ** y` |
 | `quantity("3 m") ** exact("2")` | a power that comes to a whole number is taken, however it is written; `quantity("4 m^2") ** exact("1/2")` is the error above |
-| `p ** y`, `2 ** n` of an unknown | a formula: [a power that is not a whole number](exp-log.md#a-power-that-is-not-a-whole-number) |
+| `p ** y`, `2 ** n` of an unknown | a formula: [a power that is not a whole number](exp-log/powers.md) |
 | `x /= y`, `x **= y` | exact as well, and only on a plain name; write `box.size = box.size / 4` in full |
 | `math.sqrt(2)` | gives a float, as in Python; printing it is fine |
 | `==`, `<`, `in` with such a float | an error, also if it is inside a list, tuple, set, or dictionary |
@@ -185,7 +184,7 @@ A float that reaches a comparison gets this message, whichever way it was made:
 ```
 
 `sqrt`, `exp`, `log`, `sin`, `cos`, and `pi` come with Totum. Each gives a quantity with a bound on its
-error, and never a float. [Error bounds](language.md#error-bounds) says how those compare.
+error, and never a float. [Error bounds](language/numbers.md#error-bounds) says how those compare.
 
 ## Limits
 

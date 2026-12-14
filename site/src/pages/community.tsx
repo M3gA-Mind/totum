@@ -1,10 +1,10 @@
 import { Docs } from "@/components/docs"
 import { Discord, Forum } from "@/components/join"
-import { FORUM, GITHUB, to } from "@/lib/site"
+import { FORUM, GITHUB, opening, to } from "@/lib/site"
 
 export default function Community({ path }: { path: string }) {
   const link = (title: string, href: string) => (
-    <a className="link" href={href}>
+    <a className="link" href={href} {...opening(href)}>
       {title}
     </a>
   )
