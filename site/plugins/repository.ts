@@ -180,7 +180,7 @@ function llms(): string {
   if (map < 0) throw new Error("world.md has no '## How to read it' heading")
   return [
     "# Totum\n",
-    "> A simple, agent-friendly programming language to understand our world. Specialized for chemistry, physics, and quantum mechanics.\n",
+    "> A simple programming language to understand our entire world, with the laws of nature built in.\n",
     "Programs are Python files.\n",
     "Check a program with this command:\n",
     "```sh\nuvx totum file.totum.py\n```\n",

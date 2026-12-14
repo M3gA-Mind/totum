@@ -1,14 +1,15 @@
 # Totum
 
-**A simple, agent-friendly programming language to understand our world.**
-Specialized for chemistry, physics, and quantum mechanics.
+**A simple programming language to understand our entire world, with the laws of nature built in.**
 
-In Totum you write down something you believe about the physical world, and the computer checks
-it. You can say that a reaction balances, that a satellite at 9 km/s stays in orbit, or that liquid
-oxygen sticks to a magnet. If a claim is false, the checker names the line and says what is wrong.
+In Totum you write down something you believe about the world, and the computer checks it. You can
+say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
+to a magnet, or that a change in one letter of a gene changes the protein it makes. If a claim is
+false, the checker names the line and says what is wrong.
 
-It comes with a library of over 160 programs that describe nature, from quarks to the expansion of
-the universe. Your own programs can build on any of them.
+The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
+the expansion of the universe, through atoms, chemistry, and the molecules of life. Your own
+programs build on any of them.
 
 Totum is written inside Python, so if you can read a little Python you can read it. Programs are
 files whose names end in `.totum.py`.
@@ -146,10 +147,10 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-[`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the physical
-world in the language itself. There is a folder each for particles, quantum mechanics, nuclei,
-atoms, chemistry, the chemistry of life, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one
-program by name:
+They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
+describes the world in the language itself. There is a folder each for particles, quantum
+mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
+fields, motion, astronomy, and the cosmos. `use` brings in one program by name:
 
 ```python
 from totum import *
