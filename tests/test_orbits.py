@@ -6,6 +6,7 @@ import random
 from fractions import Fraction
 from itertools import product
 from textwrap import dedent
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -20,6 +21,7 @@ from totum import (
 )
 from totum.certificates import Tube
 from totum.checker import Result, check
+from totum.orbits import _Guess, _Motion, _turn
 from totum.prover import Claim, _now
 from totum.witness import Book
 
@@ -238,6 +240,28 @@ def test_says_that_it_went_past_the_moment_that_was_asked_for() -> None:
     assert "The equality came true before" in problem(claim)
 
 
+def test_says_when_a_tube_is_too_wide_to_show_the_moment() -> None:
+    """With too few digits the tube holds 0 from some time on. It only said to raise `within`."""
+    claim = "reaches([(x, x)], [x == 1], x == 10**8, within=30, digits={})"
+    found = problem(claim.format(1))
+    assert "may have come true after 18.023 of the time in `rates`" in found
+    assert "ask for more digits, begin in a smaller box, or raise `within`" in found
+    assert ran(claim.format(3)).ok
+
+
+def test_says_so_when_a_box_is_too_wide_for_all_to_pass_in_one_step() -> None:
+    """At speeds from 1 to 3, the first is at 10 after 3.3 units of time, and the last after 10."""
+    found = problem("reaches([(x, u)], [x == 0], x == 10, within=20)", "u >= 1, u <= 3")
+    assert "may have come true after 2.812 of the time in `rates`" in found
+    assert ran("reaches([(x, u)], [x == 0], x == 10, within=20)", "u >= 1, u <= exact('1.1')").ok
+
+
+def test_what_begins_at_the_goal_and_never_comes_back_is_not_said_to_be_near_it() -> None:
+    assert "did not surely come true within the time" in problem(
+        "reaches(SPRING, [x == 1, v == 0], v == 0, within=3)"
+    )
+
+
 def test_does_not_follow_through_a_collision() -> None:
     """Something let go falls onto a sun in the time 1.11, and has no place after that."""
     claim = "reaches([(x, v), (v, -1 / x**2), (t, 1)], [x == 1, v == 0, t == 0], t == 2, within=3)"
@@ -312,6 +336,108 @@ def test_steps_that_get_shorter_without_an_end_are_still_lost() -> None:
     claim = "reaches([(x, x**2), (t, 1)], [x == 1, t == 0], t == 2, within={}, steps=100000)"
     for within in ("3", "10**6"):
         assert "lost track of the motions after 1 of the time" in problem(claim.format(within))
+
+
+# --- What is rounded when the box of the errors is turned. ---
+
+
+def test_errors_do_not_grow_with_the_number_of_steps() -> None:
+    """The box of the errors was made a thousandth wider at each step, whatever the motion did."""
+
+    def known(until: int) -> Fraction:
+        clock = arrival([(x, -x), (t, 1)], [x == 1, t == 0], t > until, within=until + 1, of=[t])
+        low, high = between(clock)
+        return high - low
+
+    after_few, after_many = known(250), known(3000)  # About 350 steps, and about 4150.
+    assert after_many < Fraction(1, 10**15)
+    assert after_many <= 2 * after_few
+
+
+def test_a_clock_is_still_known_after_thousands_of_steps() -> None:
+    """After 5500 steps its tube was wider than a step, so no step could show when it was time."""
+    result = ran(f"reaches({DECAY}, t == 5000, within=5001, digits=1)")
+    data = written(result)
+    assert len(data["statements"][0]["steps"]) > 6000
+    assert not certificates.check(data).problems
+
+
+def test_a_spring_is_known_better_after_many_turns() -> None:
+    found = arrival([*SPRING, (t, 1)], [x == 1, v == 0, t == 0], t == 1500, within=1501, of=[x])
+    low, high = between(found)
+    assert high - low < Fraction(3, 10**7)  # It was 0.0000009, and is 0.0000002.
+
+
+@pytest.mark.parametrize("start", ["1", "-1"])
+def test_an_error_too_wide_for_the_box_is_kept_outside_it(start: str) -> None:
+    """From 10**32 on, the error is more than the whole numbers of the box can say, with 12 digits.
+
+    They were 0 then, while the error stayed in the box as well, so the tube held it twice.
+    """
+    sign = "<" if start == "-1" else ">"
+    data = written(ran(f"reaches([(x, x)], [x == {start}], x {sign} {start} * 10**37, within=200)"))
+    assert not certificates.check(data).problems
+
+
+def test_the_checker_accepts_how_any_tubes_are_turned() -> None:
+    """Gaps and scales of any size, also gaps too wide for the box: the widths are wide enough."""
+    chance = random.Random(7)
+
+    def some(bits: int) -> int:
+        return chance.getrandbits(chance.randint(0, bits)) * chance.choice([-1, 1])
+
+    for _ in range(2000):
+        size, many, bits = chance.randint(1, 4), chance.randint(0, 2), chance.choice([29, 73, 121])
+        rates = dict.fromkeys(range(size), x)
+        motion = _Motion(rates, [], [], Fraction(1), 12, 3, 100)
+        guess = _Guess(
+            motion, [("unknown", {})] * size, [], [], many, bits, moving=frozenset(rates)
+        )
+        places = [
+            tuple(int(n == at) for n in range(1 + many + size)) for at in range(1 + many + size)
+        ]
+        old = [
+            Tube(
+                {guess.nothing: some(bits + 10)} | {p: some(2 * bits + 4) for p in places[1:]},
+                abs(some(2 * bits + 4)),
+                guess.one,
+            )
+            for _ in range(size)
+        ]
+        turned = _turn(guess, old, [max(1, abs(some(bits + 20))) for _ in range(size)])
+        assert turned is not None
+        new, back, _ = turned
+        statement: Any = SimpleNamespace(
+            rates=rates, atoms=[SimpleNamespace(kind="unknown")] * size
+        )
+        certificates._turned(statement, old, new, back, guess.most)  # It raises if it refuses.
+
+
+def test_says_when_an_error_left_the_box_and_what_keeps_it_in() -> None:
+    claim = "reaches([(x, x)], [x == 1], x > 10**38, within=200{})"
+    found = problem(claim.format(""))
+    assert "From 73.904 on, an error was too wide for the box of the errors" in found
+    assert found.endswith(
+        "More digits keep it in for longer, and so does a start in a smaller box."
+    )
+    assert ran(claim.format(", digits=14")).ok
+
+
+def test_a_tube_that_is_lost_at_once_is_only_said_to_be_lost() -> None:
+    """Its errors pass every size on the way, also the one that the box of the errors can hold."""
+    found = problem("reaches([(x, u * x)], [x == 1], x == 10, within=20)", "u >= 1, u <= 3")
+    assert found.startswith("lost track of the motions after 10.324")
+    assert found.endswith("Begin in a smaller box, or ask for more digits or bends.")
+
+
+def test_what_is_beside_an_error_too_wide_for_the_box_keeps_its_box() -> None:
+    """A spring turns, so its errors need the box, also when another number has left it."""
+    rates = "[(x, x), (y, u), (u, -y)], [x == 1, y == 1, u == 0]"
+    data = written(ran(f"reaches({rates}, [x > 10**39, y < 2, y > -2], within=200)"))
+    assert not certificates.check(data).problems
+    turns = [step["turned"] for step in data["statements"][0]["steps"] if "turned" in step]
+    left = [back for back in turns if not all(map(any, zip(*back, strict=True)))]
+    assert left and all(any(map(any, back)) for back in left)
 
 
 def test_an_unknown_that_is_only_in_the_rates_needs_numbers_too() -> None:

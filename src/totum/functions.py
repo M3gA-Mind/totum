@@ -174,7 +174,11 @@ def cos(x: Quantity | int | Fraction) -> Quantity: ...
 @overload
 def cos(x: object) -> Quantity | Unknown: ...
 def cos(x: object) -> Quantity | Unknown:
-    """The cosine of an angle in radians. For a symbolic angle, it is exact, and an `Unknown`."""
+    """The cosine of an angle in radians. For a symbolic angle, it is exact, and an `Unknown`.
+
+    A number gives a `Quantity` with a bound on its error, never a float. An angle with a unit
+    raises `ChemError`; divide by the unit first.
+    """
     return _sine_or_cosine(x, "cos")
 
 
@@ -185,7 +189,11 @@ def sin(x: Quantity | int | Fraction) -> Quantity: ...
 @overload
 def sin(x: object) -> Quantity | Unknown: ...
 def sin(x: object) -> Quantity | Unknown:
-    """The sine of an angle in radians. For a symbolic angle, it is exact, and an `Unknown`."""
+    """The sine of an angle in radians. For a symbolic angle, it is exact, and an `Unknown`.
+
+    A number gives a `Quantity` with a bound on its error, never a float. An angle with a unit
+    raises `ChemError`; divide by the unit first.
+    """
     return _sine_or_cosine(x, "sin")
 
 
@@ -205,7 +213,12 @@ def _exp(top: int, bottom: int) -> tuple[int, int, int]:
 
 
 def exp(x: object) -> Quantity:
-    """The number e raised to the power `x`."""
+    """The number e raised to the power `x`, as a `Quantity` with a bound on its error.
+
+    `x` must be an exact number or a quantity without a unit, so divide by a unit first;
+    otherwise it raises `ChemError`. It also raises it if `x` is above 60000. An unknown gives
+    an exact formula instead. `exp(0)` is exactly 1.
+    """
     own = x.exponential() if isinstance(x, OwnArithmetic) else None
     if own is not None:
         return own  # type: ignore[return-value]  # It stands in for one everywhere.
@@ -235,7 +248,11 @@ def exp(x: object) -> Quantity:
 
 
 def log(x: object) -> Quantity:
-    """The natural logarithm of a positive number. `log(x) / log(10)` is base ten."""
+    """The natural logarithm of a positive number. `log(x) / log(10)` is base ten.
+
+    It gives a `Quantity` with a bound on its error, and `log(1)` is exactly 0. It raises
+    `ChemError` if `x` is zero or negative, or has a unit; divide by the unit first.
+    """
     own = x.logarithm() if isinstance(x, OwnArithmetic) else None
     if own is not None:
         return own  # type: ignore[return-value]  # It stands in for one everywhere.
