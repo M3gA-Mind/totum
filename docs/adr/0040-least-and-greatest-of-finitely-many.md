@@ -73,7 +73,7 @@ each state, and the atom has a value in each. They are all that is known of it: 
   point where the floor holds. Each was also written down and accepted by the checker. The test keeps them. A
   wider run of 160 claims of other shapes, with a time limit for each, showed 3 and refused 157, and none of
   the 3 was false on its grid. That run is not kept.
-- Hand-made files that the checker has to refuse, 21 of them in `tests/test_finite_sets.py`: an atom with no member, with a member
+- Hand-made files that the checker has to refuse, 17 tests in `tests/test_finite_sets.py`: an atom with no member, with a member
   that is a root, a member changed, dropped, or added; a `lower` that leaves out a member, names one twice, has
   another rest, a rest that is made of the least, a `>` from facts that are not `>`, the wrong atom, or no `least`
   step before it; a `least` step for a member or an atom that is not there; a least in a statement about
