@@ -37,6 +37,9 @@ where the hit begins.
   exactly 1. The `deadline` is a formula that does not change, in the unit of the clock.
 - `throughout` is what nature makes true at every moment. It is **assumed, and not shown**, as in `happens`.
   `--evidence` lists it.
+- What it takes from the start, that `level` is below zero and, with a clock, the deadline claim, is not assumed by
+  the proof, and `joined` shows it. `--evidence` lists it too, as `at the start`, so that a theorem used alone does
+  not look as if it rested on nothing.
 
 ## What it shows
 

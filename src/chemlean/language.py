@@ -33,6 +33,11 @@ from chemlean.intervals import increases as increases
 from chemlean.intervals import mean_value as mean_value
 from chemlean.intervals import taylor_bound as taylor_bound
 from chemlean.prover import Usable
+from chemlean.prover import greatest as greatest
+from chemlean.prover import integral as integral
+from chemlean.prover import least as least
+from chemlean.series import geometric_sum as geometric_sum
+from chemlean.series import power_series_tail as power_series_tail
 from chemlean.solver import solve
 from chemlean.units import Quantity, agrees, as_quantity
 

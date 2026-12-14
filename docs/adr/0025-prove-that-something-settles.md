@@ -49,7 +49,7 @@ is a number", as it only knows numbers that it is given.
   the puck passes every mark: [`sliding_puck.chem.py`](../../examples/sliding_puck.chem.py).
 - One more rule has to be trusted, with its part in `certificates.py`. It was tried against random motions whose
   limits are known exactly, and against versions broken on purpose.
-  [The spec](../specs/every-case.md#what-you-have-to-trust) has the numbers.
+  [The spec](../specs/every-case-trust.md#what-you-have-to-trust) has the numbers.
 - A theorem of `joined` that uses another of `joined` lists the goal of `settles` as one that the motion has to go on
   for. That is more than it needs.
 

@@ -2,7 +2,7 @@ import operator
 
 import pytest
 
-from chemlean import Amplitude, ChemError, agrees, amplitude, phase, pi, quantity, sqrt
+from chemlean import Amplitude, ChemError, agrees, amplitude, angle, phase, pi, quantity, sqrt
 
 I_UNIT = amplitude(0, 1)
 
@@ -75,3 +75,9 @@ def test_an_amplitude_without_an_imaginary_part_hashes_like_the_number_it_equals
     assert amplitude(2) == 2 and hash(amplitude(2)) == hash(2)
     assert amplitude(metre) == metre and hash(amplitude(metre)) == hash(metre)
     assert len({amplitude(1, 2), amplitude(1, -2), amplitude(1)}) == 3
+
+
+def test_a_phase_is_of_a_number_of_radians_and_not_of_a_symbolic_angle() -> None:
+    """`sin` and `cos` of an unknown angle are exact formulas, and no part of an amplitude."""
+    with pytest.raises(ChemError, match="`phase` takes an angle in radians that is a number"):
+        phase(angle("u"))

@@ -1,6 +1,7 @@
 """Wave-aware FTC composition for polynomials in t, sin(t), and cos(t)."""
 
 import json
+import re
 from collections.abc import Callable
 from typing import Any, cast
 
@@ -14,6 +15,7 @@ from chemlean import (
     cos,
     integer,
     integral,
+    quantity,
     show,
     sin,
     sqrt,
@@ -220,19 +222,33 @@ def test_prover_wave_integrals_refuse_compound_terms_and_hidden_wave_ends() -> N
         integral(sin(t), [(t, 1)], by=t, start=0, end=sin(a))
 
 
-def test_prover_wave_integrals_require_exactly_the_parameter_rate() -> None:
-    t, v = angle("t"), angle("v")
-    bad_rates = [
-        [],
-        [(t, 2)],
-        [(t, 1), (t, 1)],
-        [(t, 1), (v, 1)],
-        [(t, 1), (v, 0)],
-        [(t, 1), (sin(t), 1)],
+_RATE_ONE = "the parameter t has to change at the rate 1"
+_ONE_RATE = "a wave integral has exactly one rate: its parameter changes at the rate 1"
+
+
+@pytest.mark.parametrize(
+    ("rates", "message"),
+    [
+        ([], _RATE_ONE),
+        ([("t", 2)], _RATE_ONE),
+        ([("t", 1), ("t", 1)], "t has two rates"),
+        ([("t", 1), ("v", 1)], _ONE_RATE),
+        ([("t", 1), ("v", 0)], _ONE_RATE),
+        ([("t", 1), ("sin(t)", 1)], "give the rate of the angle whose wave sin(t) is"),
+        ([("t", "1 m/s")], _RATE_ONE),
+    ],
+)
+def test_prover_wave_integrals_require_exactly_the_parameter_rate(
+    rates: list[tuple[str, Any]], message: str
+) -> None:
+    """The end is a fixed angle that is no rate, so that only the rates can be what is refused."""
+    t, v, a = angle("t"), angle("v"), angle("a")
+    names = {"t": t, "v": v, "sin(t)": sin(t)}
+    given = [
+        (names[name], quantity(rate) if isinstance(rate, str) else rate) for name, rate in rates
     ]
-    for rates in bad_rates:
-        with pytest.raises(ChemError):
-            integral(sin(t), rates, by=t, start=0, end=1)
+    with pytest.raises(ChemError, match=re.escape(message)):
+        integral(sin(t), given, by=t, start=0, end=a)
 
 
 def _symbolic_sine_certificate() -> dict[str, Any]:
@@ -296,7 +312,7 @@ def test_checker_recomputes_a_changed_symbolic_end_instead_of_keeping_its_value(
     one["at_to"][0][1] = []
     atoms = certificates._read_atoms(statement["atoms"])
     assert atoms[n].value == {}
-    assert _why(data)
+    assert "the parts do not add up to the goal" in _why(data)
 
 
 def test_checker_refuses_auxiliary_wave_values_at_an_integral_end() -> None:
@@ -360,8 +376,19 @@ def test_checker_refuses_a_wrong_integrand_or_a_missing_wave_partner() -> None:
             assert "change of a wave needs the other one" in _why(data)
 
 
-@pytest.mark.parametrize("forgery", ["missing", "doubled", "wave", "changing", "extra_zero"])
-def test_checker_refuses_every_rate_map_except_exactly_parameter_rate_one(forgery: str) -> None:
+@pytest.mark.parametrize(
+    ("forgery", "message"),
+    [
+        ("missing", "an integral is over a parameter that changes at the rate 1"),
+        ("doubled", "an unknown has two rates"),
+        ("wave", "only an unknown changes at a rate"),
+        ("changing", "a wave integral has exactly the rate of its parameter"),
+        ("extra_zero", "a wave integral has exactly the rate of its parameter"),
+    ],
+)
+def test_checker_refuses_every_rate_map_except_exactly_parameter_rate_one(
+    forgery: str, message: str
+) -> None:
     data = _symbolic_sine_certificate()
     statement, n, one = _parts(data)
     by = one["by"]
@@ -377,7 +404,7 @@ def test_checker_refuses_every_rate_map_except_exactly_parameter_rate_one(forger
     else:
         a = one["at_to"][0][1][0][1][0][0]
         one["rates"].append([a, [["0" if forgery == "extra_zero" else "1", []]]])
-    assert _why(data)
+    assert message in _why(data)
 
 
 @pytest.mark.parametrize("kind", ["root", "inverse", "integral"])
@@ -414,8 +441,20 @@ def test_checker_refuses_a_hidden_wave_endpoint() -> None:
     assert "wave integral end" in _why(data)
 
 
-@pytest.mark.parametrize("count", ["fraction", "unknown", "doubled_whole"])
-def test_checker_refuses_malformed_or_indirect_whole_turn_endpoints(count: str) -> None:
+@pytest.mark.parametrize(
+    ("count", "message"),
+    [
+        ("fraction", "a whole turn is not a whole number of turns"),
+        ("unknown", "a whole turn is not a whole number of turns"),
+        (
+            "doubled_whole",
+            "a wave integral end is only 0, one fixed ordinary angle, or whole_turn(k)",
+        ),
+    ],
+)
+def test_checker_refuses_malformed_or_indirect_whole_turn_endpoints(
+    count: str, message: str
+) -> None:
     data = _whole_turn_certificate()
     statement, n, one = _parts(data)
     turn = next(i for i, atom in enumerate(statement["atoms"][:n]) if "whole_turn" in atom)
@@ -426,4 +465,22 @@ def test_checker_refuses_malformed_or_indirect_whole_turn_endpoints(count: str) 
         statement["atoms"][turn] = {"whole_turn": _atom(one["by"])}
     else:
         statement["atoms"][turn] = {"whole_turn": [["2", [[whole, 1]]]]}
-    assert _why(data)
+    assert message in _why(data)
+
+
+def test_an_integral_whose_ends_cancel_still_writes_the_waves_that_the_checker_reads() -> None:
+    """At start == end the value is 0, but the checker still rebuilds the wave at each end."""
+    data = _written(
+        """
+u, a = angle("u"), angle("a")
+area = integral(-cos(u), [(u, 1)], by=u, start=a, end=a)
+
+@theorem
+def it():
+    return show(area == 0)
+"""
+    )
+    assert not certificates.check(data).problems
+    statement, _, _ = _parts(data)
+    # The cosine of the angle in the antiderivative, and the cosine at the ends.
+    assert sum("cos" in atom for atom in statement["atoms"]) == 2

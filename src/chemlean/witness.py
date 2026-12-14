@@ -25,16 +25,20 @@ from chemlean.certificates import (
     _power,
     _times,
     _vanishes,
+    _window_parts,
 )
 from chemlean.errors import ChemError
 from chemlean.intervals import Increase
 from chemlean.prover import (
+    _PLAIN,
     ByLeast,
     ByRoot,
     Claim,
     FromCircle,
     FromClaim,
+    FromLaw,
     FromName,
+    FromWindow,
     InProportion,
     Kept,
     NotZero,
@@ -45,17 +49,20 @@ from chemlean.prover import (
     Unknown,
     Usable,
     Use,
+    _ends_gap,
     _Fact,
     _itself,
     _key,
     _mentions,
     _Name,
     _names,
+    _names_in,
     _not_zero,
     _now,
     _one_put_in,
     _Part,
     _put_in,
+    _replaced,
     _shown,
     _written_out,
 )
@@ -70,6 +77,12 @@ _ONE: Polynomial = {(): Fraction(1)}
 
 class NotWritten(ChemError):
     """A proof that could not be written down. It may still be right."""
+
+
+def _names_in_waves(*formulas: Mapping[Any, Fraction]) -> list[_Name]:
+    """Every sine and cosine in some polynomials of names."""
+    found = {x for a in formulas for m in a for x, _ in m if _names[x].trig is not None}
+    return [_names[x] for x in sorted(found)]
 
 
 def _data(a: Polynomial) -> list[Any]:
@@ -100,10 +113,19 @@ class _Table:
         """The atom for a name: an unknown, a root, one over something, or an integral."""
         if name.integral is not None:
             return self.integral(name)
+        if name.opened is not None:
+            return self.opened(name)
         if name.least is not None:
             return self.least(name)
         if name.inverse is not None:
             return self.inverse(name.inverse, name.squared)
+        if name.exp is not None or name.log is not None:
+            if name.number not in self._names:
+                # What it is made of comes first, as the checker reads the atoms in order.
+                inside = self.polynomial(name.exp if name.exp is not None else name.log or {})
+                kind = "exp" if name.exp is not None else "log"
+                self._names[name.number] = self._new(Atom(kind, of=inside), name)
+            return self._names[name.number]
         if name.trig is not None:
             key: object = name.number
             if key not in self._names:
@@ -165,6 +187,7 @@ class _Table:
         assert one is not None
         # Each atom that the integral is made of comes first, as the checker reads them in order.
         by = self.name(one.by)
+        against = None if one.against is None else self.name(one.against)
         of = self.polynomial(one.of)
         antiderivative = self.polynomial(one.antiderivative)
         rates = {
@@ -179,7 +202,18 @@ class _Table:
             self.name(_names[number]): self.polynomial(at.top)
             for number, at in sorted(one.at_to.items())
         }
+        # The checker rebuilds each wave of the antiderivative at both ends from atoms that are
+        # there already. They are written even where they cancel in the value, as at `start == end`.
+        if any(name.trig is not None for name in _names_in(one.antiderivative)):
+            wide = Unknown(one.antiderivative, {}, _PLAIN)
+            for ends in (one.at_from, one.at_to):
+                self.polynomial(_replaced(wide, ends).top)
         value = self.polynomial(one.value)
+        for wave in _names_in_waves(one.antiderivative, one.of):
+            # The rate of a wave needs the other wave of its angle, and it has to come before.
+            if wave.partner is not None:
+                self.name(_names[wave.partner])
+        factor = self.polynomial(one.factor or {})
         atom = self._new(
             Atom(
                 "integral",
@@ -190,8 +224,38 @@ class _Table:
                 rates=rates,
                 at_from=at_from,
                 at_to=at_to,
+                against=against,
+                wave=one.wave,
+                factor=factor,
+                opaque=one.opaque,
             ),
             name,
+        )
+        self._names[name.number] = atom
+        return atom
+
+    def opened(self, name: _Name) -> int:
+        """The atom for an open integral, with every atom that it is made of before it."""
+        if name.number in self._names:
+            return self._names[name.number]
+        one = name.opened
+        assert one is not None
+        by = self.name(one.by)
+        of = self.polynomial(one.of)
+        rates = {
+            self.name(_names[number]): self.polynomial(rate.top)
+            for number, rate in sorted(one.rates.items())
+        }
+        at_from = {
+            self.name(_names[number]): self.polynomial(at.top)
+            for number, at in sorted(one.at_from.items())
+        }
+        at_to = {
+            self.name(_names[number]): self.polynomial(at.top)
+            for number, at in sorted(one.at_to.items())
+        }
+        atom = self._new(
+            Atom("open", of=of, by=by, rates=rates, at_from=at_from, at_to=at_to), name
         )
         self._names[name.number] = atom
         return atom
@@ -247,12 +311,29 @@ class _Table:
             elif atom.kind == "least":
                 found.append({"least": [_data(member) for member in atom.members]})
             elif atom.kind == "integral":
+                written: dict[str, Any] = {
+                    "of": _data(atom.of),
+                    "by": atom.by,
+                    "antiderivative": _data(atom.antiderivative),
+                    "rates": [[n, _data(of)] for n, of in sorted(atom.rates.items())],
+                    "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
+                    "at_to": [[n, _data(of)] for n, of in sorted(atom.at_to.items())],
+                }
+                if atom.against is not None:
+                    written["against"] = atom.against
+                if atom.wave:
+                    written |= {
+                        "wave": atom.wave,
+                        "factor": _data(atom.factor),
+                        "opaque": atom.opaque,
+                    }
+                found.append({"integral": written})
+            elif atom.kind == "open":
                 found.append(
                     {
-                        "integral": {
+                        "open_integral": {
                             "of": _data(atom.of),
                             "by": atom.by,
-                            "antiderivative": _data(atom.antiderivative),
                             "rates": [[n, _data(of)] for n, of in sorted(atom.rates.items())],
                             "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
                             "at_to": [[n, _data(of)] for n, of in sorted(atom.at_to.items())],
@@ -318,7 +399,11 @@ class _Writer:
     def make_exist(self, atom: int, given: Sequence[Claim]) -> bool:
         """Show that one atom has a value, if that can be done."""
         one = self.table.atoms[atom]
-        if one.kind == "unknown" or atom in self.exist:
+        if one.kind in ("unknown", "open") or atom in self.exist:
+            return True
+        if one.kind == "integral" and one.opaque:
+            self.let_exist(set(_window_parts(one)), given)
+            self.exist.add(atom)
             return True
         if one.kind == "integral":
             self.integral_step(atom, given)
@@ -336,6 +421,11 @@ class _Writer:
             return True
         if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
             return False
+        if one.kind == "exp":
+            # e to a power has a value wherever the power does, and is above zero there.
+            self.signs[atom, "exp"] = self.add("exp", atom)
+            self.exist.add(atom)
+            return True
         why = self.why_it_exists(atom, given)
         if why is None and atom in self._closed(self.moves):
             self.steps.append(["moving"])
@@ -347,6 +437,8 @@ class _Writer:
         self.exist.add(atom)
         if one.kind == "root":
             self.signs[atom, "root"] = fact
+        if one.kind == "log":
+            self.signs[atom, "log"] = fact
         return True
 
     def _closed(self, atoms: set[int]) -> set[int]:
@@ -357,7 +449,7 @@ class _Writer:
                 found.add(atom)
                 one = self.table.atoms[atom]
                 if one.kind == "integral":
-                    waiting += _atoms_in(one.value)
+                    waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
                 else:
                     waiting += _atoms_in(one.of)
         return found
@@ -366,6 +458,11 @@ class _Writer:
         """A fact that gives an atom its value: what is under a root, or is divided by."""
         given = self.without(atom, given)
         made_of = self.table.made_of[atom]
+        if self.table.atoms[atom].kind == "log":
+            # A log has a value where what it is the log of is above zero.
+            with self.within(given):
+                found = _shown(made_of.log, True)
+            return self.polynomial_proof(found, given) if found else None
         if self.table.atoms[atom].kind == "root":
             with self.within(given):
                 found = _shown(made_of.square, False, made_of.squares)
@@ -430,7 +527,18 @@ class _Writer:
             for poly in (*one.rates.values(), *one.at_from.values(), *one.at_to.values()):
                 needed |= _atoms_in(poly)
             self.let_exist(needed, given)
-            self.signs[atom, "integral"] = self.add("integral", atom)
+            made = self.table.made_of[atom]
+            if one.against is not None and set(one.rates) != {one.by}:
+                # An unknown changes along it, so its two ends have to be shown to differ.
+                gap = _ends_gap(made.integral)
+                with self.within(given):
+                    found = _shown(gap, True) or _shown({m: -c for m, c in gap.items()}, True)
+                if not found:
+                    raise NotWritten("no proof was found that the ends of an integral differ")
+                apart = self.polynomial_proof(found, given)
+                self.signs[atom, "integral"] = self.add("integral", atom, apart)
+            else:
+                self.signs[atom, "integral"] = self.add("integral", atom)
             self.exist.add(atom)
         return self.signs[atom, "integral"]
 
@@ -509,6 +617,10 @@ class _Writer:
             found = self._from_claim(fact, why, given)
         elif isinstance(why, FromName):
             found = self._from_name(fact, why, given)
+        elif isinstance(why, FromWindow):
+            found = self._from_window(fact, why, given)
+        elif isinstance(why, FromLaw):
+            found = self._from_law(fact, why, given)
         else:
             raise NotWritten("a fact does not say where it is from")
         self.proofs[id(fact)] = found
@@ -529,6 +641,31 @@ class _Writer:
         kind = ">" if fact.strict else ">="
         return self.add("sum", kind, _data(formula), [["-1" if why.turned else "1", facts, []]])
 
+    def _from_window(self, fact: _Fact, why: FromWindow, given: Sequence[Claim]) -> int:
+        """The window rule: the three orders of the ends are facts, or the same formula twice."""
+        inner, outer = self.table.name(why.inner), self.table.name(why.outer)
+        formula = self.table.polynomial(fact.of)
+        self.let_exist(_atoms_in(formula), given)
+        orders = []
+        for premise in why.premises:
+            if premise is None:
+                orders.append(self.add("sum", ">=", _data({}), []))
+            else:
+                orders.append(self.fact(premise, given))
+        return self.add("window", inner, outer, *orders)
+
+    def _from_law(self, fact: _Fact, why: FromLaw, given: Sequence[Claim]) -> int:
+        """A law of e and log. Each has a step in the checker, which works out what it says."""
+        atoms = [self.table.name(one) for one in why.names]
+        formula = self.table.polynomial(fact.of)
+        self.let_exist(_atoms_in(formula), given)
+        steps = {"exp add": "exp_add", "exp log": "exp_log", "log exp": "log_exp"}
+        if why.says in ("exp mono", "log mono"):
+            assert why.fact is not None
+            return self.add(why.says.replace(" ", "_"), *atoms, self.fact(why.fact, given))
+        same = self.add(steps[why.says], *atoms)
+        return self.add("sum", ">=", _data(formula), [["-1" if why.turned else "1", [same], []]])
+
     def _from_name(self, fact: _Fact, why: FromName, given: Sequence[Claim]) -> int:
         atom = self.table.name(why.name)
         formula = self.table.polynomial(fact.of)
@@ -543,6 +680,15 @@ class _Writer:
             return self.add("sum", ">=", _data(formula), [[number, [same], []]])
         if why.says in ("one", "one turned"):
             return self.add("sum", ">=", _data(formula), [])
+        if why.name.exp is not None:
+            if why.says == "sign":
+                if (atom, "exp") not in self.signs:
+                    # It has a value as the motion gives it one, and is above zero for all that.
+                    self.signs[atom, "exp"] = self.add("exp", atom)
+                return self.signs[atom, "exp"]
+            return self.add("exp_bound", atom)
+        if why.name.log is not None:
+            return self.add("log_bound", atom)
         if why.name.inverse is not None:
             [found] = self.above_zero(atom, 1, given)
             return found
@@ -967,7 +1113,7 @@ def _rate_of(
             seen.add(atom)
             one = table.atoms[atom]
             if one.kind == "integral":
-                waiting += _atoms_in(one.value)
+                waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
             else:
                 waiting += _atoms_in(one.of)
             if one.kind in ("sin", "cos"):
@@ -979,6 +1125,9 @@ def _rate_of(
             if table.atoms[atom].kind == "root":
                 # What the change of a root is divided by.
                 table.inverse({((table.made_of[atom].number, 1),): Fraction(1)})
+            if one.kind == "log":
+                # What the change of a log is divided by.
+                table.inverse(table.made_of[atom].log)
     needed: set[int] = set()
     return _change(table.atoms, formula, rates, needed), needed
 
