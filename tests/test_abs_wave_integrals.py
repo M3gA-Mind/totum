@@ -56,8 +56,9 @@ def cosine(end: Any, start: Any = 0) -> Any:
         (lambda: sine(pi_angle), 2),
         (lambda: sine(pi_angle, start=pi_angle * 0), 2),
         (lambda: sine(TURN, start=pi_angle), 2),
-        (lambda: sine(pi_angle, start=-pi_angle), 2),
-        (lambda: sine(pi_angle, start=-2 * pi_angle), 4),
+        (lambda: sine(0, start=-pi_angle), 2),
+        (lambda: sine(pi_angle, start=-pi_angle), 4),
+        (lambda: sine(pi_angle, start=-2 * pi_angle), 6),
         (lambda: sine(3 * pi_angle, start=pi_angle), 4),
         (lambda: sine(pi_angle / 2), 1),
         (lambda: sine(whole_turn(1)), 4),
@@ -244,7 +245,9 @@ def test_a_window_whose_ends_are_the_other_way_round_has_no_bound() -> None:
 def test_a_window_whose_integrand_may_be_below_zero_has_no_bound() -> None:
     # cos t |sin t| is negative on (pi, 3 pi / 2), so a window of it is not at most the whole.
     body = """
-whole = abs_wave_integral(sin(T) ** 2 / 2, rates, by=T, wave=sin(T), start=0, end=turn, factor=cos(T))
+whole = abs_wave_integral(
+    sin(T) ** 2 / 2, rates, by=T, wave=sin(T), start=0, end=turn, factor=cos(T)
+)
 part = abs_wave_integral(None, rates, by=T, wave=sin(T), start=a, end=b, factor=cos(T))
 
 @theorem
