@@ -85,6 +85,9 @@
 - the rest of astronomy: how galaxies turn, and the first minutes of the universe
 - proofs for every case that need three or more given things multiplied, and exponentials and logarithms of
   an unknown, which rates, equilibria, and decay are written with
+- biochemistry and genetics ([ADR 51](docs/adr/0051-describe-the-chemistry-of-life.md)): metabolites,
+  pathways and their energy in ATP, enzymes, DNA and proteins as sequences, the genetic code, and a
+  person's genome read for a short list of variants with a measured effect on a molecule
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as atoms heavier than oxygen in computed

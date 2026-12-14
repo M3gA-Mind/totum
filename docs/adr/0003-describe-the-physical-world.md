@@ -1,6 +1,7 @@
 # 3. Describe the physical world, not only chemistry
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR 51](0051-describe-the-chemistry-of-life.md) brings biochemistry and
+  genetics into the library.
 - **Date:** 2026-12-10
 
 ## Context
