@@ -1,0 +1,96 @@
+# Vectors and small matrices
+
+- **Status:** Implemented
+
+A vector is a fixed list of numbers or formulas. A matrix is a fixed grid of them. Every operation on one
+is worked out at once, entry by entry, with the scalar arithmetic that the language already has. The
+result is an ordinary formula, or a list of them.
+
+So there is nothing new for the prover to know and nothing new for the checker to read. A claim about
+vectors is a claim about formulas. It is proved as one, written in the certificate as one, and checked as
+one. See [ADR 42](../adr/0042-vectors-as-scalar-formulas.md).
+
+```python
+from chemlean import *
+
+a, b, c, d, e, f = (unknown(n) for n in "abcdef")
+u, v = vector(a, b, c), vector(d, e, f)
+
+assert dot(u, v) ** 2 <= norm_squared(u) * norm_squared(v)
+assert norm_squared(cross(u, v)) == norm_squared(u) * norm_squared(v) - dot(u, v) ** 2
+assert sqrt(norm_squared(u + v)) <= sqrt(norm_squared(u)) + sqrt(norm_squared(v))
+```
+
+The first line is Cauchy-Schwarz. The second is Lagrange's identity. The third is the triangle inequality.
+All three hold for every `a` to `f`, and each was found by the same search as any other claim.
+
+## The words
+
+| Write | Meaning |
+| --- | --- |
+| `vector(x, y, z)` or `vector([x, y, z])` | a vector of one or more entries |
+| `matrix([a, b], [c, d])` | a matrix, from its rows. The rows must have the same size |
+| `u + v`, `u - v`, `-u` | entry by entry. The sizes must match |
+| `k * u`, `u * k`, `u / k` | each entry scaled. `k` is a number or formula, never a vector |
+| `dot(u, v)` | the sum of the products of the entries |
+| `cross(u, v)` | the cross product, for size 3 only |
+| `norm_squared(u)` | `dot(u, u)`. There is no `norm`: write `sqrt(norm_squared(u))` |
+| `m @ v`, `m @ n` | a matrix times a vector, which is a vector, or times a matrix |
+| `m + n`, `m - n`, `-m`, `k * m`, `m / k` | entry by entry |
+| `transpose(m)` | rows as columns |
+| `det(m)` | the determinant of a square matrix, size 1 to 6, by cofactors along the first row |
+| `u == v`, `m == n` | every entry is equal. Each entry's own `==` decides it |
+| `u[i]`, `len(u)`, `m.rows`, `m.shape` | reading entries and sizes |
+
+Entries are whole numbers, fractions, quantities, or formulas in unknowns. A float is an error, as it is
+everywhere in the language. A division of two whole numbers is an exact fraction.
+
+## What `==` means
+
+`u == v` is `True` if every pair of entries is equal in every case. It stops at the first pair that is not
+equal in any case, and says `False`. If a pair is equal in some cases and not in others, it is an error, as
+a scalar `==` is. A vector has no `<`: an order on vectors is not one claim, so write the claim on
+`norm_squared` or on a `dot`.
+
+## What is refused
+
+These are errors, and never a guess:
+
+- A vector or matrix with no entries, with rows of different sizes, or with an entry that is a float, a
+  truth value, a string, or a vector.
+- Two vectors of different sizes in `+`, `-`, `==`, or `dot`. Two matrices of other shapes in the same.
+- `cross` of any size but 3.
+- `det` of a matrix that is not square, or larger than 6 by 6. A cofactor sum has n! terms.
+- A vector times a vector with `*`. Say `dot` or `cross`.
+- A matrix times a vector or matrix of the wrong size, or times anything else with `@`.
+- Entries whose units do not add. `dot` of a length with a time is as wrong as `r + t`.
+
+Units go through as they do for scalars: `dot` of lengths and forces is a work, and `cross` gives a torque.
+
+## What is read, and not checked
+
+The checker reads scalar claims. It cannot know that `cross` was written out correctly. That is a join by
+reading. What the tests do about it:
+
+- `dot`, `cross`, `det`, `@` and `transpose` are compared with separate code on random exact numbers.
+  `det` is compared with a sum over permutations, for every size from 1 to 6.
+- The 3 by 3 determinant of nine unknowns is shown equal to the sum over permutations, for every value.
+- The hand of `cross` is fixed on the three unit vectors.
+- Identities that a wrong `cross` or `det` would break are proved: Lagrange's, the triple product, the
+  product rule `det(m @ n) == det(m) * det(n)`, and `u x (v x w)`.
+
+## What it does not do
+
+- It does not take a vector of a size that is not known. There is no `n`-vector for a size `n` that is an
+  unknown. Each size is a separate, fixed list.
+- It does not take a matrix inverse, an eigenvalue, or a norm that is a root. Write the root yourself.
+- It does not prove a claim about vectors in a different way from claims about numbers. The search stops
+  where it stops for numbers: [Limits](every-case.md#limits). A claim that needs a square of a square of
+  many entries can be slow.
+- Cauchy-Schwarz and the triangle inequality were found for sizes 2, 3, and 4, and were shown for sizes 2
+  and 3 in the tests. Other sizes are not promised.
+
+## Where it lives
+
+`src/chemlean/vectors.py`. The certificate format is the same as for any scalar claim, and
+`certificates.py` is not changed.

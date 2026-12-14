@@ -25,3 +25,4 @@ step of a proof open. [`every-case.md`](every-case.md) says how to prove somethi
 [`mechanisms.md`](mechanisms.md) says how to describe a kind of reaction.
 [`growth.md`](growth.md) says how to bound how far two nearby motions drift apart.
 [`integrals.md`](integrals.md) says how a definite integral is taken from the fundamental theorem.
+[`vectors.md`](vectors.md) says how a vector or a small matrix is written out as scalar formulas, so that every claim about one is an ordinary claim.
