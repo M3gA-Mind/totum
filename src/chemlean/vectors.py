@@ -1,7 +1,7 @@
 """Vectors and small matrices, written out as the scalar formulas that they stand for.
 
-A vector or a matrix here is a fixed list of numbers or formulas. Every operation on one is worked out
-at once, entry by entry, with the scalar arithmetic that already exists: `dot` is a sum of products,
+A vector or a matrix here is a fixed list of numbers or formulas. Every operation on one is worked
+out at once, entry by entry, with the scalar arithmetic that already exists: `dot` is a sum of products,
 `cross` is three differences of products, `det` is a cofactor sum. What comes out is an ordinary
 formula, or a list of them. So a claim about vectors is a claim about formulas, and the prover and
 the checker see nothing new. A mistake in this file can make a program say the wrong thing. It
@@ -43,7 +43,7 @@ def _sum(terms: Iterable[Any]) -> Any:
 
 
 class Vector:
-    """A fixed number of entries. Add, subtract, negate, and scale it; use `dot` and `cross` for the rest."""
+    """A fixed number of entries. Add, subtract, negate, and scale it. `dot` and `cross` do the rest."""
 
     __slots__ = ("entries",)
     entries: tuple[Any, ...]
@@ -183,7 +183,7 @@ class Matrix:
         if isinstance(other, Vector):
             if len(other) != self.shape[1]:
                 raise ChemError(
-                    f"cannot multiply a matrix of shape {self.shape} and a vector of size {len(other)}"
+                    f"cannot multiply a matrix of shape {self.shape} and a vector of {len(other)}"
                 )
             return Vector(
                 _sum(a * b for a, b in zip(r, other.entries, strict=True)) for r in self.rows

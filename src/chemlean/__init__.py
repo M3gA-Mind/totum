@@ -74,6 +74,17 @@ from chemlean.reductions import Reduction, reduction
 from chemlean.smiles import read_smiles, write_smiles
 from chemlean.turns import Algebraic, turn
 from chemlean.units import Quantity, agrees, digits, measured, quantity
+from chemlean.vectors import (
+    Matrix,
+    Vector,
+    cross,
+    det,
+    dot,
+    matrix,
+    norm_squared,
+    transpose,
+    vector,
+)
 from chemlean.worlds import Rule, World, rule, world
 
 __all__ = [
@@ -82,6 +93,7 @@ __all__ = [
     "ChemError",
     "Law",
     "Main",
+    "Matrix",
     "Mechanism",
     "Mixture",
     "Quantity",
@@ -96,6 +108,7 @@ __all__ = [
     "TheoremError",
     "Thing",
     "Unknown",
+    "Vector",
     "Verdict",
     "World",
     "agrees",
@@ -113,8 +126,11 @@ __all__ = [
     "conserved",
     "cos",
     "count",
+    "cross",
     "describe",
+    "det",
     "digits",
+    "dot",
     "double",
     "electron",
     "event",
@@ -134,9 +150,11 @@ __all__ = [
     "log",
     "main",
     "mass",
+    "matrix",
     "measured",
     "mechanism",
     "molecule",
+    "norm_squared",
     "phase",
     "pi",
     "quantity",
@@ -164,10 +182,12 @@ __all__ = [
     "sqrt",
     "theorem",
     "thing",
+    "transpose",
     "triple",
     "turn",
     "unknown",
     "use",
+    "vector",
     "world",
     "write_smiles",
 ]
