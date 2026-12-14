@@ -134,7 +134,6 @@ class Vector:
     def __mul__(self, other: object) -> "Vector":
         if not _is_scalar(other):
             raise ChemError("a vector is scaled by a number: use dot(u, v) or cross(u, v)")
-        _entry(other) if isinstance(other, Quantity) else None
         _real_vector(self, "scale")
         return Vector(a * other for a in self.entries)
 
