@@ -22,7 +22,7 @@ from chemlean.prover import (
     _names_in,
     _repeats,
     _replaced,
-    unknown,
+    unknown_like,
 )
 
 
@@ -104,7 +104,7 @@ def geometric_sum(
     """
     r, a = _mine("ratio", ratio), _mine("first", first)
     _given(r < 1, f"'{r} < 1'", "without it the bound `first / (1 - ratio)` has no meaning")
-    total, term = unknown("geometric_sum_so_far"), unknown("geometric_next_term")
+    total, term = unknown_like("geometric_sum_so_far", a), unknown_like("geometric_next_term", a)
     return _repeats(
         sys._getframe(1).f_code,
         [(total, total + term), (term, r * term)],
@@ -173,8 +173,15 @@ def power_series_tail(
     z0, p0 = _mine("power", power), _mine("power_size", power_size)
     if not isinstance(coefficient, Unknown) or _alone(coefficient) is None:
         raise ChemError("`coefficient` is one unknown, such as unknown('a')")
-    d, w, t = unknown("series_tail"), unknown("series_tail_bound"), unknown("series_term_bound")
-    g, p, z = unknown("series_majorant"), unknown("series_power_size"), unknown("series_power")
+    # Each generated unknown has the unit of what it stands for, so that unitful inputs compare.
+    d = unknown_like("series_tail", coefficient * z0)
+    w = unknown_like("series_tail_bound", coefficient * z0)
+    t = unknown_like("series_term_bound", m * p0)
+    g, p, z = (
+        unknown_like("series_majorant", m),
+        unknown_like("series_power_size", p0),
+        unknown_like("series_power", z0),
+    )
     zero = _mine("zero", 0)
     _given(q * s < 1, f"'{q * s} < 1'", "the sum of the sizes of the terms needs it to be below 1")
     for word, value in (

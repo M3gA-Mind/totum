@@ -1955,6 +1955,13 @@ def _spoken(case: _Case) -> str:
 # --- What a program uses. ---
 
 
+def unknown_like(name: str, like: Unknown) -> Unknown:
+    """An unknown with no value chosen, and the dimension of `like`: for words that make state."""
+    cases = _now.cases
+    made = cases.name(name, like.dimension, None) if cases else _named(name, like.dimension, None)
+    return Unknown({((made.number, 1),): Fraction(1)}, {}, like.dimension)
+
+
 def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
     """A number that nobody has chosen, so that what is shown with it holds for every one.
 
