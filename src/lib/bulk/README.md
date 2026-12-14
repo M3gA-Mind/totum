@@ -7,6 +7,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`bands`](bands.totum.py) | Bloch waves on a ring give a cosine band whose bottom acts as an effective mass, counting electrons tells metals from insulators, and thermal filling of silicon's bands gives its carriers, the step across a p-n junction and the current of a diode. |
 | [`blast_waves`](blast_waves.totum.py) | A great explosion in air from little matter (Taylor and Sedov): the flow is checked against the gas equations. |
 | [`colliding_molecules`](colliding_molecules.totum.py) | Molecules as hard balls in a box, followed from one collision to the next; energy is kept. |
+| [`convection`](convection.totum.py) | Heat carried by a moving fluid: when a warmed layer churns (27 pi^4 / 4 between free surfaces, a bound between rigid plates), a body cooled by a flow, and the largest heat flux of boiling (Zuber). |
 | [`conduction`](conduction.totum.py) | Electrons pushed by a field and stopped by collisions give conductivity, the Hall coefficient (with the wrong sign for beryllium and zinc), the Lorenz number pi^2/3 (k/e)^2, and Hall steps of h/(n e^2). |
 | [`diffusion`](diffusion.totum.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
 | [`electron_gas`](electron_gas.totum.py) | Electrons with the same density everywhere: their energy, against simulations, and why sodium is as dense as it is. |
@@ -14,7 +15,6 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`fluids`](fluids.totum.py) | Liquids and gases at rest and in steady flow: hydrostatics, buoyancy, continuity, and Bernoulli. |
 | [`gases`](gases.totum.py) | Gas laws as approximations: ideal gas, Boyle, Charles, Dalton, and van der Waals. |
 | [`heat_flow`](heat_flow.totum.py) | Heat conduction (Fourier), the heat equation, cooling, expansion, Kirchhoff's law, and the onset of convection at a Rayleigh number of 1708. |
-| [`convection`](convection.totum.py) | Heat carried by a moving fluid: when a warmed layer churns (27 pi^4 / 4 between free surfaces, a bound between rigid plates), a body cooled by a flow, and the largest heat flux of boiling (Zuber). |
 | [`lined_up_spins`](lined_up_spins.totum.py) | The Ising model: a chain never orders, a square sheet orders below Onsager's critical point with Yang's magnetization, and mean field gets both wrong. |
 | [`magnetic_materials`](magnetic_materials.totum.py) | Curie's law, the Brillouin function, Curie-Weiss, and Langevin diamagnetism, checked against measured susceptibilities of oxygen, Mn and Gd salts, gadolinium, and helium. |
 | [`moving_gas`](moving_gas.totum.py) | Gas pushing gas, followed shell by shell from Newton's laws alone, compared with the blast wave. |

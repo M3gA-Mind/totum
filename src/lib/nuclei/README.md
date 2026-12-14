@@ -1,6 +1,6 @@
 # nuclei
 
-Nuclei: which kinds exist, what binds them, and how they decay, split, and fuse. It builds on `foundations` (`calculus`, `constants`, `probability`, `simulation`), `particles` (`interactions`, `particles`), `quantum` (`identical_particles`, `wells`), and `fields` (`light`). `particles/weak_force` in turn uses `beta_spectrum` from here.
+Nuclei: which kinds exist, what binds them, and how they decay, split, and fuse, and the force between two nucleons. It builds on `foundations` (`calculus`, `constants`, `probability`, `simulation`), `particles` (`interactions`, `particles`), `quantum` (`identical_particles`, `scattering`, `schrodinger`, `wells`), and `fields` (`light`). `particles/weak_force` in turn uses `beta_spectrum` from here.
 
 | Program | What it claims |
 | --- | --- |

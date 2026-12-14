@@ -62,9 +62,13 @@
   found again in the speeds of 1995
 - how stars burn and age, with the Sun from its birth on, what their light tells, and how far away
   things are, up to exploding stars half way across the universe
-- magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, and
-  why spins line up
-- turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
+- magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
+  spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
+- turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
+  largest heat flux of boiling, drops and bubbles, and chaos
+- long chains: polymers that swell, stretch, and form step by step, held against every walk
+- what heat and pressure do to a balance and a heat, held against measured Haber constants
+- the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
   light that they set free, with the spectrum that COBE saw; and how galaxies turn
 - bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
