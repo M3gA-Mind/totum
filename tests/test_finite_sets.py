@@ -501,24 +501,39 @@ def _value(one: tuple[dict[str, int], int], at: dict[str, Fraction]) -> Fraction
     return sum((k * at[n] for n, k in terms.items()), Fraction(number))
 
 
-def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> None:
-    """Random claims about a least or a greatest are tried against the true one on a grid.
+def _plus(one: tuple[dict[str, int], int], other: tuple[dict[str, int], int], by: int) -> Any:
+    """`one + by * other`, as one formula."""
+    terms = {n: one[0][n] + by * other[0][n] for n in _NAMES}
+    return terms, one[1] + by * other[1]
 
-    The claims are `least(...) + rest >= 0` and `rest - greatest(...) >= 0`, with a floor given,
-    which the search is quick to show or to refuse. Each one that is shown has to be true at
+
+def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> None:
+    """Claims about the least and the greatest, some of them false, are tried on a grid.
+
+    Each claim says that every member is at least `c` (or at most `c`), as the floor `f >= 0` that
+    is given makes each member `c + k f + j`, with `j` below zero for one member of some. The
+    least is then at least `c` if there is no such `j`. Each claim that is shown has to be true at
     every point of the grid where the floor holds, and its proof has to be checked again.
     """
     chance = random.Random(40)
     points = [dict(zip(_NAMES, one, strict=True)) for one in product(_GRID, repeat=3)]
-    shown = 0
-    for _ in range(40):
-        members = [_linear(chance) for _ in range(chance.choice([2, 3, 4]))]
-        rest, kind, floor = _linear(chance), chance.choice([">", ">="]), _linear(chance)
+    shown = refused = 0
+    for _ in range(30):
+        floor, level = _linear(chance), _linear(chance)
         word = chance.choice(["least", "greatest"])
+        sign = 1 if word == "least" else -1
+        members = []
+        for _ in range(chance.choice([2, 3, 4])):
+            gap = _plus(({n: 0 for n in _NAMES}, chance.choice([0, 1, 2])), floor, chance.choice([0, 1, 2]))
+            members.append(_plus(level, gap, sign))
+        if chance.random() < 0.5:
+            at = chance.randrange(len(members))
+            members[at] = _plus(members[at], ({n: 0 for n in _NAMES}, 3), -sign)
+        kind = chance.choice([">", ">="])
         formula = f"{word}({', '.join(map(_text, members))})"
-        claim = f"{formula} + {_text(rest)} {kind} 0"
+        claim = f"{formula} - ({_text(level)}) {kind} 0"
         if word == "greatest":
-            claim = f"-{formula} + {_text(rest)} {kind} 0"
+            claim = f"({_text(level)}) - {formula} {kind} 0"
         source = (
             "from chemlean import *\n"
             "x, y, z = unknown('x'), unknown('y'), unknown('z')\n"
@@ -527,18 +542,20 @@ def test_every_claim_about_a_least_that_is_shown_is_true_and_checked_again() -> 
         )
         result = check(source, "fuzz.chem.py")
         if not result.ok:
+            refused += 1
             continue
         shown += 1
         for at in points:
             if _value(floor, at) < 0:
                 continue
             values = [_value(one, at) for one in members]
-            chosen = min(values) if word == "least" else -max(values)
-            total = chosen + _value(rest, at)
+            total = (min(values) if word == "least" else _value(level, at) - max(values))
+            total = total - _value(level, at) if word == "least" else total
             assert total > 0 if kind == ">" else total >= 0, (source, at)
         book = Book()
         for theorem in result.theorems:
             assert book.add(theorem)
         data = json.loads(json.dumps(book.data()))
         assert not certificates.check(data).problems, source
-    assert shown >= 3
+    assert shown >= 5
+    assert refused >= 5
