@@ -65,6 +65,10 @@ def _runner(by: object) -> Unknown:
         or name.square is not None
         or name.inverse is not None
         or name.integral is not None
+        or name.trig is not None
+        or name.whole
+        or name.whole_turn
+        or name.pi_symbol
     ):
         raise ChemError(f"it runs over one unknown, such as u, and not {by}")
     if name.above is not None:
