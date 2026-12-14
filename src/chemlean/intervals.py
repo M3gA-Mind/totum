@@ -365,8 +365,13 @@ def taylor_bound(
             for one in using:
                 made = one(runner_here) if callable(one) else one
                 helpers.append(made)
-                if callable(one) and isinstance(made, Claim):
-                    _now.given.append(made)
+                if callable(one):
+                    # Also at the end, which is a runner of an order above, or the end itself. There
+                    # it is not shown inside: the claim that has this end is asked, where it is
+                    # shown that nothing is divided by what could be zero at its end.
+                    for claim in (made, one(place)):
+                        if isinstance(claim, Claim):
+                            _now.given.append(claim)
             shape = room(level, runner_here) - sign * remainder(level, runner_here)
             if level < order:
                 helpers.append(chain(level + 1, sign, runner_here))
