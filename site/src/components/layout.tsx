@@ -96,7 +96,11 @@ function Bar({ path }: { path: string }) {
   )
 }
 
-export function SiteLinks({ path }: { path: string }) {
+/**
+ * Every page, by section. In the menu beside a page (`parts`), a page that was split also lists its
+ * parts while the reader is in one of them.
+ */
+export function SiteLinks({ path, parts }: { path: string; parts?: boolean }) {
   return SECTIONS.map(({ title, items }) => (
     <div key={title}>
       <h2 className="font-semibold">{title}</h2>
@@ -111,6 +115,21 @@ export function SiteLinks({ path }: { path: string }) {
             >
               {item.title}
             </a>
+            {parts && item.parts && path.startsWith(item.href) && (
+              <ul className="mt-1.5 ml-1 space-y-1.5 border-l pl-3">
+                {item.parts.map((part) => (
+                  <li key={part.href}>
+                    <a
+                      href={part.href}
+                      aria-current={path === part.href ? "page" : undefined}
+                      className={quiet}
+                    >
+                      {part.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>

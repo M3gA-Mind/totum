@@ -9,7 +9,7 @@
 1. **No, it does not cover everything, and it is still uneven.** The library is strong on particles,
    quantum mechanics, nuclei, relativity, magnetism, and electrons in atoms and small molecules. It was
    weak on ordinary matter, and most of the programs that this audit proposed for that are built now.
-   What remains thinnest is soft matter, polymers, the analysis of mixtures, and fluids with depth.
+   What remains thinnest is soft matter (liquid crystals, gels, glasses, foams), the analysis of mixtures, and fluids with depth.
 2. **Magnetism was half covered, and is now mostly covered.** Fields, the force on a moving charge,
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
@@ -49,7 +49,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides` | rubbing friction; driven and damped swings; Hamilton's equations |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides`, `rubbing` | wet or rolling friction; drag by the square of the speed; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `radiating_charges` | insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
@@ -59,13 +59,13 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Quantum information | Strong | `qubits`, `physical_qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement`, `open_systems`, `quantum_information`, `quantum_algorithms`, `stabilizers`, `error_correction` | gates and checks that fail, programs for real hardware |
 | Cold atoms and quantum light | Part | `cold_atoms`, `identical_particles`, `quantum_light` | condensates whose atoms push each other |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
-| Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
+| Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `nuclear_force`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons beyond a fitted well (tensor force, short-range repulsion, three-body forces), nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
 | Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow`, `heat_and_pressure` | heat carried away by a moving fluid, boiling, the third law checked against measured heat capacities at low temperature (it is only stated for a Debye solid), entropy as information |
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
 | Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains` | critical points in three dimensions, most exponents, why unlike materials share them |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
 | Solids | Part | `solids`, `bands`, `waves_of_atoms`, `electron_gas`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
-| Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
+| Soft matter | Part | `polymers` | liquid crystals, gels, glasses, foams |
 | Plasma | Part | `plasma`, `starlight`, `star_fusion` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
 | Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `starlight`, `compact_stars`, `neutron_stars`, `accretion`, `galaxies`, `distances`, `expansion` | giants, how stars make elements past helium, the crust of a neutron star, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `light_nuclei`, `first_atoms`, `oldest_light`, and the growth of lumps in `galaxies` | the heights of the peaks in the oldest light, inflation |
@@ -79,12 +79,12 @@ leaves out on purpose, and physics education, which is not about nature.
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
 | Atoms and the periodic table | Strong | `shells`, `periodic_trends`, `many_electrons`, `two_electrons` | most atoms heavier than calcium, where electrons are fast |
-| Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `density_functionals`, `conjugation` | atoms beyond oxygen in computed molecules, metals |
+| Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `density_functionals`, `conjugation` | atoms beyond oxygen in computed molecules, metals; computed molecules past anthracene (66 outer electrons) |
 | Weak attractions | Strong | `weak_attractions`, `far_atoms`, `cloud_attraction` | the strength of a hydrogen bond worked out, many atoms that sway together |
 | Amounts and balance | Strong | `matter`, `conservation`, the solver | - |
 | Heat of reactions | Part | `thermodynamics`, bond energies in `molecules`, `heat_and_pressure` | heat at other temperatures for species other than N2, H2, and NH3 (the fits are typed in for those three), calorimeters |
-| Balance of reactions | Part | `equilibrium`, `acids` | what heat does to a balance for reactions other than the Haber one, what pressure does where gases are not ideal (300 atm), several balances at once, acids with more than one proton |
-| Solutions | Part | `solutions` | strong solutions, salts of highly charged ions, mixtures that are far from ideal |
+| Balance of reactions | Part | `equilibrium`, `acids`, `titrations` | what heat does to a balance for reactions other than the Haber one, what pressure does where gases are not ideal (300 atm), mixtures of several acids |
+| Solutions | Part | `solutions`, `titrations` | solutions stronger than 0.2 mol/kg, salts of highly charged ions that pair, mixtures that are far from ideal |
 | Rates | Strong | `kinetics`, `barriers`, `catalysts` | chain reactions, tunnelling through a barrier, enzymes that are blocked |
 | Electrochemistry | Part | `electrochemistry`, `oxidation` | currents and what they cost, voltages in bases, corrosion |
 | Surfaces | Part | `surfaces` for liquids, and gas that sticks to a solid in `catalysts` | soaps, reactions on metals |
@@ -92,9 +92,9 @@ leaves out on purpose, and physics education, which is not about nature.
 | Ionic and metal solids | Part | `ionic_crystals`, and density from the unit cell in `solids` | salts that are not built like rock salt, alloys, phase diagrams |
 | Metal complexes | Part | `metal_complexes` | the size of the splitting from the electrons, flat and stretched shapes |
 | Organic chemistry | Part | `reaction_kinds`, `carbon_acids`, `carbon_cations`, `competing_products`, `radical_chains`, `closing_rings` | which side a group adds from, sulfur and nitrogen compounds in general, metals that join carbon atoms, planning a synthesis |
-| Polymers | Missing | - | chain length, size of a coil, rubber |
+| Polymers | Part | `polymers` | branched, ring, and copolymer chains, tangled melts, crystallising chains, viscoelasticity, measured spreads of chain length |
 | Nuclear chemistry | Strong | `decay`, `nuclides`, `isotopes` | dose |
-| Analysis | Missing | - | titration curves, separation, mass spectra |
+| Analysis | Part | `titrations` | separation, mass spectra, a titration curve measured and not worked out |
 
 Kinds of organic reactions are in scope since [ADR 15](../../adr/0015-describe-kinds-of-reactions.md).
 Saying what happens in any flask, or how much a reaction yields, is not.
@@ -159,10 +159,7 @@ in `decoherence` and `open_systems`, and the layers of a star are in `star_inter
 
 | Program | What it would say | Check against |
 | --- | --- | --- |
-| `polymers` | the size of a chain in a solvent, rubber, how long chains grow | random walks, step by step |
-| `titrations` | several balances at once, acids with more than one proton, titration curves | `acids`, and published curves |
 | `alloys` | phase diagrams of two metals, and why some do not mix | measured melting lines |
-| `rubbing` | friction, and swings that are driven or damped, with resonance | energy lost, step by step |
 
 ## What needs a decision first
 

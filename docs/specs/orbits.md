@@ -52,6 +52,8 @@ exactly -1, and the program found that to 12 digits without being told.
   to the goal.
 - `digits=12` is how exact each step is, and `bends=3` how well a wide box is followed. More of either takes
   longer.
+- `steps=10000` is the most steps to take, up to 100000. A step is as long as `digits` allows, so more steps do
+  not make it more exact, as `steps` of [`encloses`](flows.md) does. A long motion needs more of them, and is told so.
 
 `arrival` shows nothing by itself. It is for finding out what to claim. Its claims, or rounder ones, go into the goal of
 `reaches`, and that is a theorem that [`joined`](every-case.md) can put together with others: until here it is followed,
@@ -82,7 +84,7 @@ Why it does not get lost at once. Two things would make a box grow without need:
 
 The search is not trusted. The polynomials, the steps, and the widths are guesses. `reaches` writes them down as a
 [certificate](certificates.md), and is true only if the checker accepts it, which it asks each time. The checker needs
-about a tenth of the time.
+a tenth to a third of the time.
 
 ## How exact it is
 
@@ -95,10 +97,41 @@ about a tenth of the time.
 
 The far ends are known from energy and spin, which the program did not use.
 
+For a long time, the stiff spring was let go at 1 with a clock, and followed to a time on it. One turn takes 5.244.
+
+| Until | Asked for | How well its place is known | Steps | Time |
+| --- | --- | --- | --- | --- |
+| 5, one turn | nothing more | to within 0.00000000005 | 29 | 0.1 s |
+| 200, 38 turns | nothing more | to within 0.0000003 | 1153 | 3 s |
+| 400, 76 turns | nothing more | to within 0.000003 | 2309 | 6 s |
+| 600 and more | nothing more | lost after 530 to 680, as the tube grows too wide | | 6 to 7 s |
+| 400 | `digits=24` | to within 0.000000000000001 | 2713 | 15 s |
+| 2000, 381 turns | `digits=24, steps=14000` | to within 0.000000000005 | 13584 | 85 s |
+
+The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
+
 ## Limits
 
 - It is about a box, and for a while. It does not say what comes after. If motions drift apart, errors grow as
   they do, so each further stretch of time needs more digits. For ever needs something else, such as `lasts`.
+- It takes 10000 steps at most, or as many as `steps` says, up to 100000. If they run out, it says so, with how many
+  steps all of `within` takes: "ran out of steps after 1472.454 of the time in `rates`: 10000 steps were taken, and
+  the motions were still followed. With steps as long as these, all of `within` takes about 14000 steps: ask for more
+  with `steps=14000`, or lower `within` if the goal comes sooner." That is not the same as losing track, and more
+  digits do not help it.
+- Each step is in the certificate, so a long proof is a large file. For the spring above with a clock, a step is
+  3.3 kB with 12 digits and 5.6 kB with 24, and the second checker reads it in a thousandth of a second or two. The
+  2000 units in the table are 76 MB, which it reads in 25 s. The most steps that were tried are 96787: a decay beside
+  a clock, `[(x, -x), (t, 1)]`, to a time of 70000 with `digits=40, steps=100000`. That took 57 s and 0.7 GB of
+  memory. The file is 65 MB, and the second checker read it in 3 s.
+- Errors grow with the number of steps too, whatever the motion. The box of the errors is made a thousandth wider at
+  each step, for what is rounded when it is turned, and after 10000 steps that is 22000 times as wide. The decay
+  beside a clock is followed for 8985 steps with 12 digits, to a time of 6500. To 30000, which is 41000 steps, the
+  clock is no longer known well enough, and it is refused: "the equality in the goal did not surely come true
+  within the time". More digits follow for longer.
+- A step that is 65536 times shorter than the longest one before it is taken for one of a row that gets shorter
+  without an end, and the motion is given up as lost. So a pass that is close enough to need such steps is refused
+  too. How long you look does not matter for this: a longer `within` refuses no step that a shorter one takes.
 - It does not say that the goal is met for the *first* time.
 - It says nothing of the time between. For one exact start and an interval, see [`encloses`](flows.md).
 - It shows that each motion comes back to a place, if you ask for that. That it then does so again and again needs a

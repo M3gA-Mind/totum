@@ -32,7 +32,8 @@
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
 - molecules up to naphthalene from the density of their electrons (density functional theory), and
-  the gas of electrons behind it
+  the gas of electrons behind it; orbitals alone up to anthracene, with the small pushes left out
+  and counted in the bound
 - the weak attraction between molecules, from two hydrogen atoms with a proven bound, to three atoms
   at once, to pairs of molecules from the density of their electrons
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
@@ -67,7 +68,7 @@
 - bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
-- solutions, dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
+- solutions and titration curves, dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation

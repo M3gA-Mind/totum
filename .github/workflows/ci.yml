@@ -1,27 +1,30 @@
 name: CI
 
 # A branch is checked through its pull request. Checking each push to it as well did everything twice.
+# The Release workflow calls this one too, so that a release is checked the same way.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 # A new commit to a pull request replaces the run of the one before. Each commit on main is a group of
 # its own, so that a merge never cancels the checks of the last one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}-${{ github.event_name }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
+env:
+  UV_PYTHON: "3.14"
+
 jobs:
-  check:
-    name: Python 3.14
+  lint:
+    name: Lint and types
     runs-on: ubuntu-latest
-    env:
-      UV_PYTHON: "3.14"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -39,7 +42,60 @@ jobs:
 
       - run: uv run mypy
 
-      # One process for each core. Each checks the library programs that its own tests need. The
-      # tests also do what `totum --no-sorry --proofs proofs.json src/lib examples` would: they check
-      # the whole library that way, and run each example once, with its proofs checked again.
-      - run: uv run pytest -n auto --dist loadgroup --cov=totum
+  # The tests take over an hour on one core. They are split into parts that take about as long as
+  # each other, by the times in tests/durations.json, and each part runs on the four cores of its
+  # own machine. A file of tests, or a group that must share a process, stays in one part. The
+  # tests also do what `totum --no-sorry --proofs proofs.json src/lib examples` would: they check
+  # the whole library that way, and run each example once, with its proofs checked again.
+  tests:
+    name: Tests ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        run: pipx install uv
+
+      - run: uv sync --locked
+
+      # Coverage is judged once, over all parts, in the next job.
+      - run: >-
+          uv run pytest -n auto --dist loadgroup --shard ${{ matrix.shard }}/4
+          --cov=totum --cov-report= --cov-fail-under=0
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.shard }}
+          path: .coverage
+          include-hidden-files: true
+          if-no-files-found: error
+
+  coverage:
+    name: Coverage
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        run: pipx install uv
+
+      - run: uv sync --locked
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-*
+
+      # Each part wrote `.coverage` into a folder named for it.
+      - run: |
+          for part in coverage-*; do mv "$part/.coverage" ".coverage.$part"; done
+          uv run coverage combine
+          uv run coverage report

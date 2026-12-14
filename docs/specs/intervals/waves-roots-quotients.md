@@ -4,6 +4,9 @@ description: How increases, mean_value, and taylor_bound take waves, roots, and 
 
 # Waves, roots, and quotients
 
+This page is part of [intervals](../intervals.md). Read it when the formula in `increases`, `mean_value`, or
+`taylor_bound` has a sine, a cosine, a root, or a division in it, or when it is a function of several unknowns.
+
 `F` may have, besides polynomials in unknowns, the exact waves `sin(u)` and `cos(u)` of an angle, the exact
 `pi_angle`, roots, and division. Their rate is worked out by the same chain rule as for a polynomial. A wave
 changes as the other wave times the rate of its angle, one over `D` as `-D' / D^2`, and a root of `D` as

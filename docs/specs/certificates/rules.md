@@ -4,7 +4,8 @@ description: The rules that say what each proof in the file must show, and the w
 
 # The rules of a proof file
 
-This is part of [the proof file](../certificates.md). Each theorem names a `rule`, which says what has to be shown.
+This page is part of [the proof file](../certificates.md). Read it to see what a checker has to ask of each kind of
+theorem. Each theorem names a `rule`, which says what has to be shown.
 The checker works out the rates of change itself.
 
 ## Given facts
