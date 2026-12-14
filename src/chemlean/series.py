@@ -45,10 +45,13 @@ def _example(example: Sequence[object], starts: Sequence[tuple[Unknown, Unknown]
     known: dict[int, Unknown] = {}
     for claim in example:
         one = claim.of if isinstance(claim, Claim) and claim.kind == "==" else None
-        name = _alone(one + 0) if one is not None else None
-        if one is None or name is None or set(one.top) - {ONE, ((name.number, 1),)}:
+        names = _names_in(one.top) if one is not None else []
+        if one is None or len(names) != 1 or names[0].square or one.below:
             raise ChemError(f"an example names one number at a time, as in x == 2, not {claim!r}")
-        value = -one.top.get(ONE, Fraction(0)) / one.top[((name.number, 1),)]
+        name, alone = names[0], ((names[0].number, 1),)
+        if set(one.top) - {ONE, alone}:
+            raise ChemError(f"an example names one number at a time, as in x == 2, not {claim!r}")
+        value = -one.top.get(ONE, Fraction(0)) / one.top[alone]
         number = _formula(value)
         assert number is not None
         known[name.number] = number
@@ -101,7 +104,7 @@ def geometric_sum(
         (),
         (),
         using,
-        example,
+        _example(example, [(total, a * 0), (term, a)]),
     )
 
 
