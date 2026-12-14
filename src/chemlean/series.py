@@ -58,7 +58,9 @@ def geometric_sum(
 
     The sum is not for a given n: this has no whole numbers. It is for every n at once, as the
     claim of `repeats` is, and it cannot be used by `show`. `using` and `example` are as in
-    `repeats`. If `example` is empty, the state at the start is the one that is named.
+    `repeats`: it names one state of numbers that meets the claims, with a number for each unknown
+    that the theorem has, and for the two that this makes. For `ratio = 0` and `first = 0`, that is
+    `[geometric_sum_so_far == 0, geometric_next_term == 0, ...]`.
     """
     r, a = _mine("ratio", ratio), _mine("first", first)
     total, term = unknown("geometric_sum_so_far"), unknown("geometric_next_term")
@@ -71,7 +73,7 @@ def geometric_sum(
         (),
         (),
         using,
-        list(example) or [total == 0, term == a],
+        example,
     )
 
 
@@ -175,5 +177,5 @@ def power_series_tail(
         [coefficient],
         [-g <= coefficient, coefficient <= g],
         using,
-        list(example) or [d == 0, w == 0, z == z0, p == p0, g == m, t == m * p0, coefficient == 0],
+        example,
     )
