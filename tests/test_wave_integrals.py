@@ -71,6 +71,12 @@ def test_prover_composes_cubic_wave_antiderivatives() -> None:
     assert show(sine_cubed == 0)
 
 
+def test_prover_differentiates_the_semantic_wave_value_of_an_integral() -> None:
+    t, a = angle("t"), angle("a")
+    area = integral(sin(t), [(t, 1)], by=t, start=0, end=a)
+    assert show(change(area, [(a, 1)]) == cos(a))
+
+
 def _written(body: str) -> dict[str, Any]:
     """Serialize one proved wave integral, then read the certificate back as JSON."""
     result = check("from chemlean import *\n" + body, "wave_integrals.chem.py")
