@@ -308,10 +308,11 @@ def test_the_second_checker_refuses_a_rate_that_is_another_one() -> None:
     assert "another rate" in why(data)
 
 
-def test_the_second_checker_refuses_a_polynomial_that_has_a_root_in_it() -> None:
+def test_the_second_checker_refuses_a_polynomial_that_has_a_least_in_it() -> None:
+    """A least has no rate. (A root has one, where it is shown not to be zero: see below.)"""
     data, steps = cube()
     [statement] = data["statements"]
-    statement["atoms"].append({"root": [["1", [[0, 2]]]]})
+    statement["atoms"].append({"least": [[["1", [[0, 1]]]]]})
     step = next(one for one in steps if one[0] == "increases")
     step[4] = [["1", [[1, 1]]]]
     assert "only of a polynomial in unknowns" in why(data)
@@ -461,3 +462,464 @@ def test_a_file_that_was_changed_in_one_place_is_never_a_false_claim() -> None:
                 value = sum(Fraction(number) for number, _ in polynomial)
                 assert (value >= 0) if kind == ">=" else (value > 0) if kind == ">" else True
     assert tried > 50 and accepted_changes > 0
+
+
+# --- Waves, roots, and division, with a proof that each has a value between the ends. ---
+
+
+def test_a_wave_does_not_fall_where_its_rate_is_not_below_zero() -> None:
+    accepted("""
+        @theorem
+        def it():
+            return increases(u + sin(u), by=u, start=0, end=2)
+        """)
+
+
+def test_a_chord_bound_for_the_sine_from_the_mean_value_theorem() -> None:
+    """|sin b - sin a| <= b - a, as |cos| <= 1."""
+    accepted("""
+        @theorem
+        def it():
+            with given(b >= a):
+                return show(all(mean_value(sin(u), by=u, start=a, end=b, lower=-1, upper=1)))
+        """)
+
+
+def test_a_taylor_bound_for_the_sine() -> None:
+    accepted("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                return show(all(taylor_bound(sin(u), by=u, at=0, end=b, order=3, bound=1)))
+        """)
+
+
+def test_a_wave_at_an_exact_angle_as_an_end() -> None:
+    """The ends are exact: sin(pi / 2) is 1, and it is the checker that rebuilds that value."""
+    accepted("""
+        @theorem
+        def it():
+            with given(pi_angle > 0):
+                return show(increases(sin(u) + 2 * u, by=u, start=0, end=pi_angle / 2))
+        """)
+
+
+def test_one_over_the_runner_does_not_rise_where_it_is_above_zero_between_the_ends() -> None:
+    accepted("""
+        @theorem
+        def it():
+            with given(a > 0, b >= a):
+                with given(u >= a, u <= b):
+                    f = 1 / u
+                return show(increases(-f, by=u, start=a, end=b))
+        """)
+
+
+def test_a_quotient_has_the_taylor_bound_that_its_derivatives_give() -> None:
+    accepted("""
+        @theorem
+        def it():
+            with given(a > 0, b >= a):
+                with given(u >= a, u <= b):
+                    f = 1 / u
+                return show(all(taylor_bound(f, by=u, at=a, end=b, order=1, bound=2 / a**3)))
+        """)
+
+
+def test_a_root_of_what_is_above_zero_between_the_ends() -> None:
+    accepted("""
+        @theorem
+        def it():
+            with given(a >= 0, b >= a):
+                with given(u >= a, u <= b):
+                    f = (u**2 + 1).square_root()
+                return show(increases(f, by=u, start=a, end=b))
+        """)
+
+
+def test_a_bound_on_the_rate_may_be_a_quotient() -> None:
+    accepted("""
+        @theorem
+        def it():
+            with given(a > 0, b >= a):
+                with given(u >= a, u <= b):
+                    f = 1 / u
+                return show(all(mean_value(f, by=u, start=a, end=b, lower=-1 / a**2, upper=0)))
+        """)
+
+
+def test_a_function_of_two_unknowns_along_the_segment_between_two_points() -> None:
+    """x y from (0, 0) to (p, q) with p, q >= 0: F(t) = t^2 p q, which does not fall."""
+    accepted("""
+        @theorem
+        def it():
+            x, y, p, q, t = (unknown(n) for n in ("x", "y", "p", "q", "t"))
+            with given(p >= 0, q >= 0):
+                F = along_segment(x * y, [x, y], [0, 0], [p, q], by=t)
+                return show(increases(F, by=t, start=0, end=1))
+        """)
+
+
+def test_the_segment_gives_the_mean_value_inequality_for_a_quotient() -> None:
+    """f = 1 / (x + 1) along a segment: f(1) - f(0) <= 0, if x only grows, from 0 to p."""
+    accepted("""
+        @theorem
+        def it():
+            x, p, t = (unknown(n) for n in ("x", "p", "t"))
+            with given(p >= 0):
+                with given(x >= 0):
+                    f = 1 / (x + 1)
+                F = along_segment(f, [x], [0], [p], by=t)
+                return show(all(mean_value(F, by=t, start=0, end=1, upper=0)))
+        """)
+
+
+# --- What is refused: a value that the proof does not show, between the ends. ---
+
+
+def test_refuses_one_over_the_runner_where_the_runner_may_be_zero() -> None:
+    """1 / u is built for u > 0, but the ends -1 and 1 are not."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(u > 0):
+                f = 1 / u
+            return increases(-f, by=u, start=-1, end=1)
+        """)
+
+
+def test_refuses_one_over_the_runner_where_it_is_zero_at_one_end() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(u > 0):
+                f = 1 / u
+            return increases(-f, by=u, start=0, end=1)
+        """)
+
+
+def test_refuses_a_root_of_what_may_be_below_zero_between_the_ends() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(u >= 0):
+                f = u.square_root()
+            return increases(f, by=u, start=-1, end=1)
+        """)
+
+
+def test_refuses_a_root_at_zero_where_its_rate_has_no_value() -> None:
+    """sqrt(u) is not differentiable at 0, and it is refused there, though it does not fall."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(u >= 0):
+                f = u.square_root()
+            return increases(f, by=u, start=0, end=1)
+        """)
+
+
+def test_refuses_a_quotient_that_falls() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(a > 0, b >= a):
+                with given(u >= a, u <= b):
+                    f = 1 / u
+                return show(increases(f, by=u, start=a, end=b))
+        """)
+
+
+def test_refuses_a_wave_that_falls() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            return increases(sin(u), by=u, start=0, end=4)
+        """)
+
+
+def test_refuses_a_chord_bound_that_is_too_small() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(b >= a):
+                return show(all(mean_value(sin(u), by=u, start=a, end=b, upper=exact("1/2"))))
+        """)
+
+
+def test_refuses_a_taylor_bound_on_a_quotient_that_is_too_small() -> None:
+    """f'' = 2 / u^3 is above 1 / a^3, for u near a."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(a > 0, b >= a):
+                with given(u >= a, u <= b):
+                    f = 1 / u
+                return show(all(taylor_bound(f, by=u, at=a, end=b, order=1, bound=1 / a**3)))
+        """)
+
+
+def test_refuses_a_segment_whose_points_are_about_the_parameter() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            x, t = unknown("x"), unknown("t")
+            return increases(along_segment(x, [x], [t], [1], by=t), by=t, start=0, end=1)
+        """)
+
+
+# --- The second checker, with a file that was changed. ---
+
+
+def reciprocal() -> tuple[dict[str, Any], list[Any]]:
+    """1 / u from a to b, with a > 0 given, and the steps of the claim."""
+    data = written("""
+        @theorem
+        def it():
+            with given(a > 0, b >= a):
+                with given(u >= a, u <= b):
+                    f = 1 / u
+                return show(increases(-f, by=u, start=a, end=b))
+        """)
+    [statement] = data["statements"]
+    [steps] = statement["proofs"]
+    return data, steps
+
+
+def test_the_second_checker_accepts_the_reciprocal_it_was_given() -> None:
+    data, _ = reciprocal()
+    assert not certificates.check(data).problems
+
+
+def test_the_second_checker_refuses_a_reciprocal_that_is_not_shown_to_have_a_value_inside() -> None:
+    """Take away the step that says that one over the runner has a value, from the proof inside."""
+    data, steps = reciprocal()
+    step = next(one for one in steps if one[0] == "increases")
+    inside = step[6]
+    found = next(i for i, one in enumerate(inside) if one[0] == "exists")
+    del inside[found]
+    assert why(data)
+
+
+def test_the_second_checker_refuses_a_reciprocal_at_an_end_that_has_no_value() -> None:
+    """The step that makes one over `a` have a value, outside, is taken away."""
+    data, steps = reciprocal()
+    [statement] = data["statements"]
+    atoms = statement["atoms"]
+    one_over_a = next(i for i, atom in enumerate(atoms) if atom == {"inverse": [["1", [[0, 1]]]]})
+    found = next(i for i, one in enumerate(steps) if one[0] == "exists" and one[1] == one_over_a)
+    steps[found] = ["sum", ">", [["1", []]], [["1", [], []]]]
+    assert why(data)
+
+
+def test_the_second_checker_refuses_an_end_atom_that_is_not_in_the_list() -> None:
+    """The end `a` gives one over `a`. Make that atom one over something else."""
+    data, _ = reciprocal()
+    [statement] = data["statements"]
+    atoms = statement["atoms"]
+    one_over_a = next(i for i, atom in enumerate(atoms) if atom == {"inverse": [["1", [[0, 1]]]]})
+    atoms[one_over_a] = {"inverse": [["1", [[0, 1]]], ["1", []]]}
+    assert why(data)
+
+
+def test_the_second_checker_refuses_a_reciprocal_shown_from_a_fact_about_the_runner() -> None:
+    """With u > 0 given for the one runner, 1 / u from -1 to 1 would be taken for true."""
+    atoms: list[Any] = [{"name": "u"}, {"inverse": [["1", [[0, 1]]]]}]
+    inside = [
+        ["import", 0],
+        ["nonzero", [["1", [[0, 1]]]], [["1", []]], 2],
+        ["exists", 1, 3],
+        ["sum", ">=", [["1", [[1, 2]]]], [["1", [], []]]],
+    ]
+    data = {
+        "format": 1,
+        "theorems": [{"name": "it", "file": "", "shows": [0]}],
+        "statements": [
+            {
+                "rule": "numbers",
+                "proofs": [
+                    [
+                        ["given", ">", [["1", [[0, 1]]]], False],
+                        ["sum", ">=", [["2", []]], [["2", [], []]]],
+                        ["nonzero", [["1", [[0, 1]]]], [["1", []]], 0],
+                        ["exists", 1, 2],
+                        ["increases", 0, [["-1", []]], [["1", []]], [["-1", [[1, 1]]]], 1, inside],
+                    ]
+                ],
+                "given": [[">", [["1", [[0, 1]]]]]],
+                "always": [[">=", [["-2", []]]]],
+                "start": [],
+                "throughout": [],
+                "goal": [],
+                "atoms": atoms,
+            }
+        ],
+    }
+    assert "about the runner" in why(data)
+
+
+def test_the_second_checker_refuses_a_root_that_is_not_shown_to_be_above_zero_inside() -> None:
+    """Take away the steps that say that the root, and one over it, have a value inside."""
+    data = written("""
+        @theorem
+        def it():
+            with given(a >= 0, b >= a):
+                with given(u >= a, u <= b):
+                    f = (u**2 + 1).square_root()
+                return show(increases(f, by=u, start=a, end=b))
+        """)
+    [statement] = data["statements"]
+    [steps] = statement["proofs"]
+    step = next(one for one in steps if one[0] == "increases")
+    inside = step[6]
+    kept = [one for one in inside if one[0] != "exists"]
+    assert len(kept) < len(inside)
+    step[6] = kept
+    assert why(data)
+
+
+def test_a_file_for_a_quotient_that_was_changed_in_one_place_is_never_a_false_claim() -> None:
+    """Change each number of a file for 1 / u from 1 to 2 by one. What is accepted is true."""
+    body = """
+        @theorem
+        def it():
+            with given(u >= 1, u <= 2):
+                f = 1 / u
+            return increases(-f, by=u, start=1, end=2)
+        """
+    data = written(body)
+
+    def places(node: Any, path: list[Any]) -> list[list[Any]]:
+        found = []
+        if isinstance(node, list | dict):
+            for key, one in node.items() if isinstance(node, dict) else enumerate(node):
+                found += places(one, [*path, key])
+        elif (isinstance(node, int) and not isinstance(node, bool)) or (
+            isinstance(node, str) and node.lstrip("-").isdigit()
+        ):
+            found.append(path)
+        return found
+
+    tried = accepted_changes = 0
+    for path in places(data["statements"], []):
+        for change in (1, -1, 5):
+            changed = deepcopy(data)
+            target: Any = changed["statements"]
+            for key in path[:-1]:
+                target = target[key]
+            old = target[path[-1]]
+            target[path[-1]] = old + change if isinstance(old, int) else str(int(old) + change)
+            tried += 1
+            if certificates.check(changed).problems:
+                continue
+            accepted_changes += 1
+            for kind, polynomial in changed["statements"][0]["always"]:
+                if all(not powers for _, powers in polynomial):
+                    value = sum(Fraction(number) for number, _ in polynomial)
+                    assert (value >= 0) if kind == ">=" else (value > 0) if kind == ">" else True
+    assert tried > 50 and accepted_changes > 0
+
+
+def test_a_taylor_bound_with_a_help_that_is_a_function_of_the_runner() -> None:
+    """f = sqrt(u^2 + 1) has f'' = (u^2 + 1)^(-3/2), at most 1: the help is shown for a runner."""
+    accepted("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                f = (u**2 + 1).square_root()
+                helps = [lambda x: (x**2 + 1).square_root() >= 1]
+                return show(all(taylor_bound(f, by=u, at=0, end=b, order=1, bound=1, using=helps)))
+        """)
+
+
+def test_refuses_a_taylor_bound_with_a_help_for_the_runner_that_is_not_so() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                f = (u**2 + 1).square_root()
+                helps = [lambda x: (x**2 + 1).square_root() >= 2]
+                return show(all(taylor_bound(f, by=u, at=0, end=b, order=1, bound=1, using=helps)))
+        """)
+
+
+def test_refuses_a_taylor_bound_for_a_root_that_is_too_small() -> None:
+    """f''(0) is 1, so the bound 1/2 is refused."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                f = (u**2 + 1).square_root()
+                helps = [lambda x: (x**2 + 1).square_root() >= 1]
+                half = exact("1/2")
+                claims = taylor_bound(f, by=u, at=0, end=b, order=1, bound=half, using=helps)
+                return show(all(claims))
+        """)
+
+
+def test_the_sine_lies_above_its_chord_on_a_quarter_turn() -> None:
+    """Jordan's inequality, sin e >= 2 e / pi for e in [0, pi / 2], from Taylor bounds.
+
+    It rests on 3 < pi < 16/5, which is given: the exact pi has the values of its waves and no
+    value of its own. For e up to 13/10 the Taylor bound of the sine at 0 is enough. Above that the
+    chord minus the sine falls toward pi / 2, where it is 0, as the cosine is below 2 / pi there.
+    """
+    accepted("""
+        @theorem
+        def it():
+            e, w = unknown("e"), unknown("w")
+            pi = pi_angle
+            with given(pi > 3, pi < exact("16/5"), e >= 0, 2 * e <= pi):
+                if e <= exact("13/10"):
+                    low = taylor_bound(sin(u), by=u, at=0, end=e, order=4, bound=1)
+                    s1 = sin(e) >= e - e**3 / 6 - e**5 / 120
+                    s2 = e - e**3 / 6 - e**5 / 120 >= 2 * e / 3
+                    s3 = 2 * e / 3 >= 2 * e / pi
+                    return show(sin(e) >= 2 * e / pi, using=[*low, s1, s2, s3])
+                cosine = taylor_bound(cos(w), by=w, at=0, end=u, order=4, bound=1)
+                bound = 1 - u**2 / 2 + u**4 / 24 + u**5 / 120 <= exact("3/5")
+                chord = 2 * u / pi - sin(u)
+                return show(increases(chord, by=u, start=e, end=pi / 2, using=[*cosine, bound]))
+        """)
+
+
+def test_refuses_the_sine_chord_without_the_bounds_on_pi() -> None:
+    """Without 3 < pi < 16/5, pi is any number that has its waves, and the claim is not shown."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            e = unknown("e")
+            with given(e >= 0, 2 * e <= pi_angle, pi_angle > 0):
+                return show(sin(e) >= 2 * e / pi_angle)
+        """)
+
+
+def test_a_wave_at_an_end_that_is_a_sum_of_angles_is_refused_by_the_prover_too() -> None:
+    """The checker has no addition law, so the prover must not claim what the file cannot show."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(p > 0, q > 0):
+                return show(increases(sin(u) + 2 * u, by=u, start=0, end=p + q))
+        """)
+
+
+def test_an_end_that_is_a_sum_of_angles_is_refused_by_the_prover_for_a_wave() -> None:
+    """The prover shows it by an addition law that the second checker does not have."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            p, q = angle("p"), angle("q")
+            with given(p >= 1, q >= 1):
+                return show(increases(sin(u) + 2 * u, by=u, start=0, end=p + q))
+        """)
+
+
+def test_one_over_a_zero_constant_at_an_end_is_refused_not_a_crash() -> None:
+    """A forged formula with a zero that is written as a term must be refused cleanly."""
+    atoms = [
+        certificates.Atom("unknown", "u"),
+        certificates.Atom("inverse", "i", of={((0, 1),): Fraction(1)}),
+    ]
+    with pytest.raises(certificates.Refused):
+        certificates._at(atoms, {((1, 1),): Fraction(1)}, 0, {(): Fraction(0)})

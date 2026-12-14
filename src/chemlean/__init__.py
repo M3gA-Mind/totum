@@ -19,7 +19,7 @@ from chemlean.errors import ChemError, TheoremError
 from chemlean.flows import encloses, enclosure
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
 from chemlean.inchi import read_inchi
-from chemlean.intervals import increases, mean_value, taylor_bound
+from chemlean.intervals import along_segment, increases, mean_value, taylor_bound
 from chemlean.joins import joined
 from chemlean.language import (
     Law,
@@ -126,6 +126,7 @@ __all__ = [
     "World",
     "abs_wave_integral",
     "agrees",
+    "along_segment",
     "amount",
     "amplitude",
     "angle",

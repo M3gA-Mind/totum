@@ -35,7 +35,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import product
-from math import comb
+from math import comb, isqrt
 from pathlib import Path
 from typing import Any
 
@@ -1107,6 +1107,85 @@ def _change(
     return total
 
 
+_SMOOTH = ("unknown", "pi", "sin", "cos", "root", "inverse")
+
+
+def _is_smooth(atoms: Sequence[Atom], a: Polynomial) -> bool:
+    """Whether every atom in a formula, and in what it is made of, is of a kind with a rate.
+
+    An unknown, the exact angle pi, a sine, a cosine, a root, and one over something are. In
+    where each has a value, and where the root and one over something are not zero, they are
+    differentiable, and `_change` gives the derivative by the chain rule. A floor, a whole number,
+    a whole turn, a least, and an integral are not taken here.
+    """
+    seen: set[int] = set()
+    waiting = list(_atoms_in(a))
+    while waiting:
+        atom = waiting.pop()
+        if atom not in seen:
+            seen.add(atom)
+            if atoms[atom].kind not in _SMOOTH:
+                return False
+            waiting += _atoms_in(atoms[atom].of)
+    return True
+
+
+def _exact_square_root(a: Polynomial) -> Fraction | None:
+    """The root that is not below zero of a number that is the square of a fraction, or `None`."""
+    if set(a) != {()} or a[()] < 0:
+        return None
+    number = a[()]
+    top, bottom = isqrt(number.numerator), isqrt(number.denominator)
+    return (
+        Fraction(top, bottom)
+        if top * top == number.numerator and bottom**2 == number.denominator
+        else None
+    )
+
+
+def _at(atoms: Sequence[Atom], a: Polynomial, by: int, end: Polynomial) -> Polynomial:
+    """A formula where the unknown `by` is the formula `end`, and each atom is rebuilt with it.
+
+    An atom that is about `by` is another atom there: the sine of its angle there, one over what is
+    under the line there, the root of what is under the root there. It has to be an atom that is
+    already in the list, of the same kind and of the same formula, so that nothing is taken on
+    trust: for a wave at a known angle there is the exact value, and one over a number is that
+    number's inverse. A formula that is not about `by` is as it was.
+    """
+    put: dict[int, Polynomial] = {by: end}
+
+    def rebuilt(atom: int) -> Polynomial:
+        if atom in put:
+            return put[atom]
+        if by not in _unknowns(atoms, _atom(atom)):
+            return _atom(atom)
+        one = atoms[atom]
+        _ask(one.kind in ("sin", "cos", "root", "inverse"), "an atom of this kind has no end")
+        of = _put_atoms(one.of, {x: rebuilt(x) for x in _atoms_in(one.of)}, keep=True)
+        found: Polynomial
+        exact = _exact_angle_wave(atoms, one.kind, of) if one.kind in ("sin", "cos") else None
+        if exact is not None:
+            found = _number(exact)
+        elif one.kind == "inverse" and set(of) == {()}:
+            _ask(of[()] != 0, "one over zero has no value at an end")
+            found = _number(1 / of[()])
+        elif one.kind == "root" and (_square := _exact_square_root(of)) is not None:
+            found = _number(_square)
+        elif one.kind == "root" and not of:
+            found = _number(0)
+        else:
+            same = next((n for n, b in enumerate(atoms) if b.kind == one.kind and b.of == of), None)
+            _ask(same is not None, "an atom at an end is not in the list of atoms")
+            assert same is not None
+            found = _atom(same)
+        put[atom] = found
+        return found
+
+    for atom in _atoms_in(a):
+        rebuilt(atom)
+    return _put_atoms(a, put, keep=True)
+
+
 # --- Steps of a proof. ---
 
 
@@ -1633,13 +1712,15 @@ class Run:
             "the ends of an increase may not be about the unknown that runs",
         )
         _ask(
-            all(self.atoms[atom].kind == "unknown" for atom in _atoms_in(poly)),
-            "an increase is only of a polynomial in unknowns",
+            _is_smooth(self.atoms, poly),
+            "an increase is only of a polynomial in unknowns, waves, roots, and one over a "
+            "polynomial of these",
         )
         kind, shown = self.fact(ordered)
         _ask(kind in (">", ">=", "=="), "that the start is not above the end is not shown")
         _ask(self.same(shown, _add(high, low, -1)), "what is shown of the ends is another thing")
-        rate = _change(self.atoms, poly, {by: _number(1)}, set())
+        needed: set[int] = set()
+        rate = _change(self.atoms, poly, {by: _number(1)}, needed)
         inside = Run(self.atoms, self.statements)
         inside.outer, inside.outer_exist, inside.free = list(self.facts), set(self.exist), by
         inside._let_exist(_atoms_in(low) | _atoms_in(high))
@@ -1651,11 +1732,14 @@ class Run:
         _ask(not inside.whole and not inside.taken, "an increase takes nothing for true inside")
         found, last = inside.last()
         _ask(found == ">=" and inside.same(last, rate), "the proof inside shows another rate")
-        _ask(_atoms_in(rate) <= inside.exist, "the rate may have no value")
+        # Every atom of the polynomial, and of the rate, has a value at each point between the
+        # ends, and is differentiable there: a root and one over something only where the proof
+        # inside showed that it is not zero, and so that what is under a root is above zero.
+        _ask(needed <= inside.exist, "the polynomial or its rate may have no value inside")
         self.bounds |= inside.bounds
-        gap = _add(
-            _put_atoms(poly, {by: high}, keep=True), _put_atoms(poly, {by: low}, keep=True), -1
-        )
+        gap = _add(_at(self.atoms, poly, by, high), _at(self.atoms, poly, by, low), -1)
+        # The same atoms at the two ends, which are not points that the proof inside spoke of.
+        _ask(_atoms_in(gap) <= self.exist, "the polynomial may have no value at an end")
         self.facts.append((">=", gap))
 
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:

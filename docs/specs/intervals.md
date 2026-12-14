@@ -1,6 +1,7 @@
 # Intervals: the mean value theorem and Taylor bounds
 
-`increases(F, by=u, start=a, end=b)` is the claim `F(b) - F(a) >= 0` for a polynomial `F`. It is shown
+`increases(F, by=u, start=a, end=b)` is the claim `F(b) - F(a) >= 0` for a polynomial `F`, or for a formula with
+waves, roots, and division in it (see [below](#waves-roots-and-quotients)). It is shown
 if the derivative of `F` by `u` is not below zero for any `u` from `a` to `b`. The mean value theorem
 and the Taylor bounds are chains of it. There is one new step in the checker, and no other rule.
 
@@ -89,8 +90,8 @@ bound. This is the integral form of the remainder, without an integral.
 
 ## What it does not do
 
-- **It is for polynomials.** An elementary function needs a proof that it is differentiable on the
-  interval, and the language has none. `exp` and `log` are not in the checker yet ([ADR 38](../adr/0038-intervals-and-taylor-bounds.md)).
+- **It has no `exp` and `log`.** They are not in the checker yet. See below for what is: waves, roots, and quotients,
+  with a proof that each is differentiable between the ends ([ADR 50](../adr/0050-rational-and-wave-taylor-bounds.md)).
 - **It gives no point.** The mean value theorem says that there is a `c` with `f(b) - f(a) = f'(c)(b - a)`.
   Only the inequality, from bounds on `f'`, is here. For the three-body work that is what is used.
 - **It has no strict form.** `f' > 0` does not give `f(b) > f(a)` here. Use `increases` on a polynomial with
@@ -100,6 +101,67 @@ bound. This is the integral form of the remainder, without an integral.
 - **It takes no runner with a bound.** `unknown("w", above=0)` cannot be `by`: its bound is for the one `w`.
   Use an unknown without a bound, and give the bound on the ends.
 
+## Waves, roots, and quotients
+
+`F` may have, besides polynomials in unknowns, the exact waves `sin(u)` and `cos(u)` of an angle, the exact `pi_angle`,
+roots, and division. Their rate is worked out by the same chain rule as for a polynomial: a wave changes as the
+other wave times the rate of its angle, one over `D` as `-D' / D^2`, and a root of `D` as `D' / (2 root)`.
+
+```python
+from chemlean import *
+
+u, a, b = unknown("u"), unknown("a"), unknown("b")
+
+
+@theorem
+def the_sine_does_not_move_faster_than_its_angle():
+    with given(b >= a):
+        return show(all(mean_value(sin(u), by=u, start=a, end=b, lower=-1, upper=1)))
+```
+
+This is `|sin b - sin a| <= b - a` (`|cos| <= 1` is shown for a `u` between the ends, from `sin^2 + cos^2 = 1`).
+`taylor_bound(sin(u), by=u, at=0, end=b, order=3, bound=1)` is the Taylor bound of the sine, and `at=0` or an
+end of `pi_angle / 2` is an exact angle.
+
+A division has to be shown above zero where it is put in. A formula is written once, for one `u`, and the language
+does not let it divide by what could be zero. So write it where the `u` is taken to be between the ends:
+
+```python
+from chemlean import *
+
+u, a, b = unknown("u"), unknown("a"), unknown("b")
+
+
+@theorem
+def one_over_u_does_not_rise():
+    with given(a > 0, b >= a):
+        with given(u >= a, u <= b):
+            f = 1 / u
+        return show(all(mean_value(f, by=u, start=a, end=b, lower=-1 / a**2, upper=0)))
+```
+
+The `given` on `u` is for writing `1 / u`, and for nothing else. It is not carried into the claim. The claim is
+shown by `increases`, whose proof of the rate has only `a <= u <= b` and what is given outside that says nothing of `u`.
+It has to show that `u` is above zero there, as `1 / u` and its rate `-1 / u^2` have to have a value. If the ends
+were `-1` and `1`, the claim is refused, though the `given` was written. For `taylor_bound`, the writing at the runner of
+each order takes `at <= runner <= end` in the same way, and the proof shows it.
+
+A root is the same: `(u**2 + 1).square_root()` is written for `u` between the ends, and the proof of the rate has to
+show that what is under it is above zero for each such `u`. A root is refused at an end where it is zero, as its
+rate `D' / (2 root)` has no value there, though the root does not fall.
+
+**Help for each order.** A claim in `using` is about the one unknown `u` of the interval. A Taylor bound has a runner of its
+own for each order, so an item of `using` of `taylor_bound` may be a function: `lambda x: P(x) > 0` is called with the
+runner of each order, and its claim is shown inside, for that runner, from what the runners above it are. It is also
+taken for true, for the writing of the formulas at that runner only, and at the end, where it is the claim that has the end
+that asks for it to be shown.
+
+**Several unknowns.** `along_segment(f, [x, y], [a, b], [c, d], by=t)` is `f` at the point `(a, b) + t((c, d) - (a, b))`,
+a formula of `t`. Then `mean_value(F, by=t, start=0, end=1, lower=-M, upper=M)` is `|f(c, d) - f(a, b)| <= M`, if
+`|d/dt f| <= M` on the segment, which is shown for each `t` from 0 to 1. It is the mean value theorem for a
+function of several unknowns, along the segment between two points. That the segment lies in a set where `f`
+is defined and bounded is shown by the same step, for each `t`.
+
 ## What the checker asks
 
 It is the step `increases` in [the certificate file](certificates.md#what-is-in-the-file). It reads the
@@ -108,13 +170,20 @@ asks all of these:
 
 - The runner is an unknown without a bound. The ends say nothing of it, not even inside a root, below a line,
   or in the value of an integral.
-- The polynomial is of unknowns only, and its rate by the runner is worked out by the checker.
+- The formula is of unknowns, the exact pi, waves, roots, and one over a polynomial of these. Its rate by the
+  runner is worked out by the checker. A floor, a whole number, a whole turn, a least, and an integral are refused.
 - The proof of the rate begins with two facts, that the runner is not below the start and not above the end.
   It may import a fact of the proof around it, with the step `import`, only if that says nothing of the runner.
 - It may not take anything for true with `given`. It may use `above` for other unknowns, `use`, and the rest.
 - Its last fact is that the rate is not below zero.
+- Each atom of the formula and of the rate, and each atom that those are made of, has a value in that proof.
+  A root and one over something have one only after a step that shows what is under the root not below zero, or
+  what is under the line not zero. For a root the rate has one over the root, so that its radicand is above zero.
 
-Then the step adds that the polynomial at the end, less at the start, is not below zero.
+Then the step adds that the formula at the end, less at the start, is not below zero. Where the runner was in a wave,
+a root, or a denominator, the checker rebuilds it at the end itself, as the atom of the same kind and formula at the
+end, which has to be in the list, as the exact value of a wave at a known angle, or as the inverse of a number. It asks
+that each atom of the result has a value outside, as the ends are not points that the proof inside spoke of.
 
 ## Where it lives
 
