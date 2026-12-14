@@ -391,14 +391,15 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
 _OPAQUE = frozenset(("unknown", "pi", "whole", "whole_turn", "sin", "cos"))
 
 
-def _exact_wave(atoms: Sequence[Atom], atom: int) -> Fraction | None:
-    """The exact value of a sine or cosine, when its angle is a known one, or `None`."""
-    one = atoms[atom]
-    if not one.of:
-        return Fraction(0 if one.kind == "sin" else 1)
-    if len(one.of) != 1:
+def _exact_angle_wave(
+    atoms: Sequence[Atom], kind: str, angle: Polynomial
+) -> Fraction | None:
+    """The exact value of a sine or cosine at an angle, when it is a known one."""
+    if not angle:
+        return Fraction(0 if kind == "sin" else 1)
+    if len(angle) != 1:
         return None
-    [(monomial, number)] = one.of.items()
+    [(monomial, number)] = angle.items()
     powers = dict(monomial)
     if len(powers) != 1:
         return None
@@ -406,19 +407,25 @@ def _exact_wave(atoms: Sequence[Atom], atom: int) -> Fraction | None:
     if power != 1:
         return None
     if atoms[base].kind == "whole_turn" and number.denominator == 1:
-        return Fraction(0 if one.kind == "sin" else 1)
+        return Fraction(0 if kind == "sin" else 1)
     if atoms[base].kind != "pi" or number.denominator not in (1, 2):
         return None
     quarter = number % 2
     if quarter == 0:
-        return Fraction(0 if one.kind == "sin" else 1)
+        return Fraction(0 if kind == "sin" else 1)
     if quarter == 1:
-        return Fraction(0 if one.kind == "sin" else -1)
+        return Fraction(0 if kind == "sin" else -1)
     if quarter == Fraction(1, 2):
-        return Fraction(1 if one.kind == "sin" else 0)
+        return Fraction(1 if kind == "sin" else 0)
     if quarter == Fraction(3, 2):
-        return Fraction(-1 if one.kind == "sin" else 0)
+        return Fraction(-1 if kind == "sin" else 0)
     return None
+
+
+def _exact_wave(atoms: Sequence[Atom], atom: int) -> Fraction | None:
+    """The exact value of a sine or cosine, when its angle is a known one, or `None`."""
+    one = atoms[atom]
+    return _exact_angle_wave(atoms, one.kind, one.of)
 
 
 def _settle_waves(atoms: Sequence[Atom], a: Polynomial) -> Polynomial:
