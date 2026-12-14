@@ -17,6 +17,7 @@ substitution = mechanism(
     flips=carbon,
 )
 
+
 @theorem
 def hydroxide_takes_the_place_of_bromide():
     """Hydroxide and bromomethane give methanol and a bromide ion."""

@@ -159,15 +159,18 @@ def slow(energy, mass, speed):
     """The speed is below a tenth of the speed of light."""
     return speed * 10 < quantity("299792458 m/s")
 
+
 @law(when=slow)
 def newton_kinetic(energy, mass, speed):
     """The energy of motion is half the mass times the speed squared."""
     return energy == mass * speed**2 / 2
 
+
 @theorem
 def a_thrown_ball():
     """A ball of 1 kg at 2 m/s has 2 J."""
     return newton_kinetic(quantity("2 J"), quantity("1 kg"), quantity("2 m/s"))
+
 
 # A ball at a third of the speed of light, outside the range of the law.
 fast = (quantity("2 J"), quantity("1 kg"), quantity("100000 km/s"))

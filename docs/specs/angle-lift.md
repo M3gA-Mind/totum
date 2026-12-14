@@ -13,10 +13,12 @@ x, z, p, q = unknown("x"), unknown("z"), unknown("p"), unknown("q")
 dp, dq, theta = unknown("dp"), unknown("dq"), angle("theta")
 motion = [(x, p), (z, q), (p, dp), (q, dq)]
 
+
 @theorem
 def the_point_has_a_lifted_angle():
     """A point that never reaches the origin has an angle with no jump."""
     return lift_angle(x, z, motion, theta, throughout=[x**2 + z**2 > 0])
+
 
 @theorem
 def a_match_at_the_start_lasts():

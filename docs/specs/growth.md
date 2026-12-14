@@ -14,6 +14,7 @@ is what makes a numerical path, or a path with an error, a proof about the real 
 x, y, push, small = unknown("x"), unknown("y"), unknown("d"), unknown("s")
 start, growth, added = unknown("a"), unknown("E"), unknown("W")
 
+
 @theorem
 def two_paths_drift_apart_at_most_like_e():
     """The squared gap stays below a E + W, with E = e^(3 t)."""

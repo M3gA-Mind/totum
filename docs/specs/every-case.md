@@ -92,6 +92,7 @@ far, speed = unknown("R", "m"), unknown("v", "m/s")
 start, slowest = unknown("start", "m", above=0), unknown("w", "m/s", above=0)
 spare = unknown("c", "m^2 s^-2")
 
+
 @theorem
 def it_never_comes_back():
     """A body faster than it needs to escape never falls back to its start."""
@@ -124,6 +125,7 @@ a, b, c = unknown("a", "mol/L"), unknown("b", "mol/L"), unknown("c", "mol/L")
 k = unknown("k", "L/mol/s", above=0)
 flow = k * a * b
 
+
 @theorem
 def no_reactant_runs_out():
     """A and B are used up, but stay above zero for ever."""
@@ -143,6 +145,7 @@ Newton's law of cooling. That is `T - room` times `-k`, so the gap between them 
 ```python totum
 hot, room = unknown("T", "K"), unknown("room", "K")
 k = unknown("k", "s^-1", above=0)
+
 
 @theorem
 def coffee_is_never_colder_than_the_room():
@@ -190,6 +193,7 @@ share = unknown("e")
 # At the floor, a bounce turns the speed round and keeps a share e of it.
 bounce = event([(speed, -share * speed)], when=[height == 0])
 
+
 @theorem
 def a_ball_never_rises_above_where_it_was_dropped():
     """A ball that bounces back no faster than it came stays below top."""
@@ -235,6 +239,7 @@ other, at a speed `v` that nobody knows, but that is at least `w`:
 gap, speed = unknown("s", "m"), unknown("v", "m/s")
 least, push = unknown("w", "m/s", above=0), unknown("a", "m s^-2")
 
+
 @theorem
 def they_meet():
     """Two bodies that close in at a speed of at least w meet in the end."""
@@ -272,6 +277,7 @@ has a floor. A puck slides on ice that slows it down by as much as it likes:
 # The speed of the puck, and how fast the ice slows it.
 speed, slowing = unknown("v", "m/s"), unknown("a", "m s^-2")
 last, margin = unknown("w", "m/s"), unknown("e", "m/s", above=0)
+
 
 @theorem
 def the_speed_settles():
@@ -321,10 +327,12 @@ goal = unknown("L", "m")
 # A body at x moves at v, and a push a changes v.
 motion = [(far, speed), (speed, push)]
 
+
 @theorem
 def it_stays_fast():
     """Pushed only forwards, a body at least w fast stays that fast."""
     return lasts(motion, always=[], never_falls=[speed >= least], throughout=[push >= 0 * push])
+
 
 @theorem
 def a_fast_one_gets_there():
@@ -332,6 +340,7 @@ def a_fast_one_gets_there():
     return happens(
         far >= goal, motion, counts_down=goal - far, by=least, throughout=[speed >= least]
     )
+
 
 @theorem
 def it_gets_there():
@@ -374,11 +383,13 @@ For claims about numbers only, `show` takes theorems too, and shows what they we
 ```python totum
 p, q = unknown("p"), unknown("q")
 
+
 @theorem
 def a_cube_is_larger():
     """A number above 1 is less than its cube."""
     with given(p > 1):
         return show(p**3 > p)
+
 
 @theorem
 def for_any_q():
@@ -395,6 +406,7 @@ A sum can have any number of terms. `repeats` says what one more step does, and 
 ```python totum
 total, bound = unknown("total"), unknown("bound")
 term, size = unknown("term"), unknown("size")
+
 
 @theorem
 def a_sum_is_at_most_the_sum_of_the_sizes():
@@ -439,17 +451,20 @@ bounce = [(h, r * h), (way, way + 2 * h)]
 # Dropped from top, it has fallen top, and rises first to r top.
 dropped = [(h, r * top), (way, top)]
 
+
 @theorem
 def the_next_rise_is_never_below_the_floor():
     """No rise goes below the floor."""
     with given(r >= 0, r < 1):
         return repeats(bounce, start=dropped, keeps=[h >= 0])
 
+
 @theorem
 def the_way_and_what_is_left_add_up_to_the_sum():
     """(1 - r) way + 2 h stays top (1 + r), after any number of bounces."""
     with given(r >= 0, r < 1):
         return repeats(bounce, start=dropped, keeps=[(1 - r) * way + 2 * h == top * (1 + r)])
+
 
 @theorem
 def the_way_never_goes_past_the_sum():

@@ -29,10 +29,12 @@ Mark the function that a program starts from with `@main`:
 # `balance` finds the smallest whole numbers that make the reaction balance.
 burn = balance(methane + oxygen >> carbon_dioxide + water)
 
+
 @theorem
 def nothing_is_lost():
     """Mass is kept: what reacts weighs as much as what it makes."""
     return mass(burn.reactants) == mass(burn.products)
+
 
 @main
 def burn_methane():

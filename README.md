@@ -38,6 +38,7 @@ burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 # An assert is a claim on one line. `exact` keeps 18.015 from being rounded.
 assert mass(water) == exact("18.015")
 
+
 # A theorem is a claim with a name, and can take several steps.
 @theorem
 def oxygen_runs_out():
@@ -46,6 +47,7 @@ def oxygen_runs_out():
     after = simulate([burn], 5 * methane + 6 * oxygen, steps=100)
     # Each methane uses two oxygen, so three burn and two are left over.
     return amount(oxygen, after) == 0 and amount(methane, after) == 2
+
 
 # The program starts here, but only if every claim above is true.
 @main
@@ -197,6 +199,7 @@ for a whole time. `encloses` follows it in steps, and the checker works every bo
 ```python totum
 # Where a weight on a spring is, and how fast it moves.
 x, v = unknown("x"), unknown("v")
+
 
 @theorem
 def the_spring_after_one_unit():
@@ -459,11 +462,13 @@ electron = use("particles").electron
 wavelength = matter_waves.wavelength_at_energy(electron.mass, quantity("600 eV"))
 slit_width, screen_distance = quantity("62.3 nm"), quantity("240 mm")
 
+
 def through(slit_position, spot):
     """The amplitude to reach a spot through one slit. Squared, it is a chance."""
     return matter_waves.opening_amplitude(
         slit_position, slit_width, spot, screen_distance, wavelength, strips=24
     )
+
 
 # Look at one spot, 20 micrometres from the middle of the screen. There are two ways to it.
 spot = quantity("20 um")

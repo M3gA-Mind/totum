@@ -168,6 +168,7 @@ turn = 2 * pi_angle
 whole = abs_wave_integral(-cos(u), [(u, 1)], by=u, wave=sin(u), start=0, end=turn)
 part = abs_wave_integral(None, [(u, 1)], by=u, wave=sin(u), start=0, end=tau)
 
+
 @theorem
 def a_subinterval_integral_is_at_most_four():
     """Over any part of a turn, the size of the sine adds up to at most 4."""
@@ -236,6 +237,7 @@ M1, M2 = by_parts(
     at_start=[(e, e_a)],
     at_end=[(e, e_b)],
 )
+
 
 @theorem
 def by_parts_for_M1():

@@ -13,6 +13,7 @@ atoms. This one does not balance. Check it, read what is off, and fix the number
 ```python totum fails
 burn = reaction(methane + oxygen >> carbon_dioxide + water)
 
+
 @main
 def burn_methane():
     """Print the reaction, once it balances."""
@@ -51,6 +52,7 @@ assert mass(water) == exact("18.015")
 assert mass(methane) < mass(water)
 assert mass(ethanol) < mass(water)
 
+
 @theorem
 def the_oxygen_runs_out():
     """5 methane burn in 6 oxygen until the oxygen is gone. 2 are left."""
@@ -78,6 +80,7 @@ anaesthetic = molecule(C(H * 3) - O - C(H * 3))
 assert formula(drinkable) == formula(anaesthetic)
 assert drinkable != anaesthetic
 assert drinkable == ethanol == read_smiles("CCO")
+
 
 @main
 def compare_them():
@@ -117,6 +120,7 @@ ways = elimination(hydroxide, bromide)
 
 assert len(ways) == 2
 
+
 @main
 def see_where_the_double_bond_can_go():
     """Print what each way makes, as SMILES."""
@@ -144,6 +148,7 @@ time = tea * heat_for_water * quantity("80 K") / kettle
 
 assert quantity("41 s") < time < quantity("42 s")
 
+
 @main
 def boil_water_for_tea():
     """Print how long the kettle takes, in seconds."""
@@ -163,10 +168,12 @@ electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
 # Einstein's E = m c^2: the energy that the mass of an electron stands for.
 energy = electron_mass * speed_of_light**2
 
+
 @theorem
 def an_electron_holds_almost_511_kiloelectronvolts():
     """The energy of an electron's mass is within 1 eV of 510.999 keV."""
     return abs(energy - quantity("510.999 keV")) < quantity("1 eV")
+
 
 @main
 def weigh_an_electron():
@@ -189,15 +196,18 @@ errors = use("errors")
 # Each reading scatters by 3 mm, and the ruler is off by up to 1 mm every time.
 scatter, ruler = quantity("3 mm"), quantity("1 mm")
 
+
 @theorem
 def repeating_helps():
     """The mean of 100 readings scatters less than half as much as one."""
     return errors.spread_of_mean(scatter, ruler, 100) < scatter / 2
 
+
 @theorem
 def repeating_never_mends_the_ruler():
     """Even a million readings keep the whole error of the ruler."""
     return errors.spread_of_mean(scatter, ruler, 1000000) > ruler
+
 
 @main
 def measure_again_and_again():
@@ -222,10 +232,12 @@ isotopes = use("isotopes")
 # from level 3 to level 2.
 red = hydrogen_atom.wavelength(3, 2, isotopes.isotope(H, 1))
 
+
 @theorem
 def hydrogen_glows_red():
     """Its wavelength is between 620 and 750 nm, which the eye sees as red."""
     return quantity("620 nm") < red < quantity("750 nm")
+
 
 @main
 def look_at_a_hydrogen_lamp():
@@ -251,10 +263,12 @@ solar_mass = use("stars").solar_mass
 edge = curved.schwarzschild_radius(sun.pull)
 dwarf = dead.white_dwarf_of(solar_mass)
 
+
 @theorem
 def the_sun_will_not_become_a_black_hole():
     """Its electrons hold the Sun up, far larger than a black hole."""
     return solar_mass < dead.heaviest_white_dwarf(2) and dwarf.radius > 1000 * edge
+
 
 @main
 def squeeze_the_sun():
@@ -278,16 +292,19 @@ q = use("qubits")
 # The other gate flips the second one wherever the first is 1.
 pair = q.run(q.start(2), q.hadamard(0), q.controlled_not(0, 1))
 
+
 @theorem
 def they_always_agree():
     """Each is 0 or 1 by chance, but never one of each."""
     return q.chances(pair) == {(0, 0): 1 / 2, (1, 1): 1 / 2}
+
 
 @theorem
 def one_answer_settles_the_other():
     """Once the first is found to be 1, the second surely is 1 too."""
     chance, after = q.measure(pair, 0)[(1,)]
     return chance == 1 / 2 and q.chances(after) == {(1, 1): 1}
+
 
 @theorem
 def it_is_more_than_two_coins_that_match():
@@ -301,6 +318,7 @@ def it_is_more_than_two_coins_that_match():
     return q.chances(q.run(pair, *look)) == q.chances(pair) and all(
         set(chances.values()) == {1 / 4} and len(chances) == 4 for chances in coins
     )
+
 
 @main
 def show_the_pair():
@@ -332,15 +350,18 @@ ball = bodies.body(quantity("1 kg"), [quantity("20 m")], [quantity("0 m/s")])
 start = world().add("ball", ball).let(bodies.moves, bodies.falls)
 later = start.after(quantity("2 s"))
 
+
 @theorem
 def after_two_seconds_it_is_almost_down():
     """Dropped from 20 m, the ball is below 0.4 m after two seconds."""
     return quantity("0 m") < later.ball.place[0] < quantity("0.4 m")
 
+
 @theorem
 def going_back_leads_to_the_start():
     """Two seconds back from there, the world is just as it started."""
     return later.before(quantity("2 s")) == start
+
 
 @main
 def watch_it_fall():
@@ -365,6 +386,7 @@ mass_of_ball = quantity("1 kg")
 speed = quantity("100000 km/s")
 energy = mass_of_ball * speed**2 / 2
 
+
 @theorem
 def a_ball_at_a_third_of_the_speed_of_light():
     """Newton's half m v^2, for a ball too fast for his law."""
@@ -387,8 +409,10 @@ def hydrocarbons():
     known = {"methane": methane, "ethane": ethane, "ethylene": ethylene, "benzene": benzene}
     return {name: {"carbon": count(C, m), "hydrogen": count(H, m)} for name, m in known.items()}
 
+
 # Every guess and its fate is kept in this file.
 tried = record(hydrocarbons, "hydrocarbons.jsonl")
+
 
 @main
 def guess():
@@ -421,11 +445,13 @@ Calling a theorem inside another one uses it as a step:
 ```python totum
 known = [methane, ethane, propane, butane, isobutane, ethylene, acetylene, benzene]
 
+
 @theorem
 def carbon_holds_few_hydrogens():
     """A molecule of n carbons holds at most 2 n + 2 hydrogens."""
     seen = all(count(H, m) <= 2 * count(C, m) + 2 for m in known)
     return seen and sorry("one more carbon makes room for at most two more hydrogens")
+
 
 @theorem
 def ten_carbons_hold_at_most_22():
@@ -453,10 +479,12 @@ A number from `unknown` is one that nobody has chosen. A claim about it needs a 
 m, n = unknown("m", "kg", above=0), unknown("n", "kg", above=0)
 x = unknown("x")
 
+
 @theorem
 def two_masses_move_like_less_than_either():
     """The reduced mass, which stands in for both when two bodies circle each other."""
     return m * n / (m + n) < m
+
 
 @theorem
 def a_size_is_the_number_or_its_opposite():

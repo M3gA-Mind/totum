@@ -9,6 +9,7 @@ and the Taylor bounds are chains of it. There is one new step in the checker, an
 ```python totum
 u = unknown("u")
 
+
 @theorem
 def a_cube_does_not_fall():
     """u^3 is no lower at 2 than at 0, as its slope 3 u^2 is not below 0."""
@@ -42,6 +43,7 @@ The bound on `f'` is not taken. It is shown for a `u` between the ends, from wha
 ```python totum
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 
+
 @theorem
 def a_cube_changes_between_the_slopes_at_its_ends():
     """From a to b, u^3 rises by 3 a^2 to 3 b^2 for each unit of u."""
@@ -66,6 +68,7 @@ where `T` is the Taylor polynomial of `f` at `a` of degree `n`, and `a <= b`. Th
 
 ```python totum
 u, b = unknown("u"), unknown("b")
+
 
 @theorem
 def a_quartic_stays_near_its_taylor_polynomial():
@@ -107,6 +110,7 @@ other wave times the rate of its angle, one over `D` as `-D' / D^2`, and a root 
 ```python totum
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 
+
 @theorem
 def the_sine_does_not_move_faster_than_its_angle():
     """The sine changes by no more than its angle, as |cos| <= 1."""
@@ -123,6 +127,7 @@ does not let it divide by what could be zero. So write it where the `u` is taken
 
 ```python totum
 u, a, b = unknown("u"), unknown("a"), unknown("b")
+
 
 @theorem
 def one_over_u_does_not_rise():
@@ -164,11 +169,13 @@ of `P` over `P`. So a bound that no law of e says is shown from the rate:
 ```python totum
 u, a, b = unknown("u"), unknown("a"), unknown("b")
 
+
 @theorem
 def e_is_above_its_taylor_polynomial_of_the_second_degree():
     """For b at least 0, e^b is at least 1 + b + b^2 / 2."""
     with given(b >= 0):
         return show(increases(exp(u) - 1 - u - u**2 / 2, by=u, start=0, end=b))
+
 
 @theorem
 def a_log_is_below_its_tangent_at_b():

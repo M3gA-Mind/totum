@@ -9,6 +9,7 @@ was left to the reader. `for_each_n` says it, and `certificates.py` checks it ag
 gap, cap = unknown("G"), unknown("c")
 count = unknown("2^n", above=0)
 
+
 @theorem
 def what_is_below_each_margin_is_not_above_zero():
     """If G 2^n is at most c for each n, G is at most 0."""

@@ -16,8 +16,10 @@ def hydrocarbons():
     known = {"methane": methane, "ethane": ethane, "ethylene": ethylene, "benzene": benzene}
     return {name: {"carbon": count(C, m), "hydrogen": count(H, m)} for name, m in known.items()}
 
+
 # Every guess and its fate is kept in this file.
 tried = record(hydrocarbons, "hydrocarbons.jsonl")
+
 
 @main
 def guess():

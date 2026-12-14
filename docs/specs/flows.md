@@ -9,6 +9,7 @@ exact start exists, is the only one, and stays in these boxes for the whole inte
 x, v = unknown("x"), unknown("v")
 spring = [(x, v), (v, -x)]
 
+
 @theorem
 def the_spring_after_one_unit():
     """Let go from 1 at rest, after one unit it is near cos 1, at -sin 1."""

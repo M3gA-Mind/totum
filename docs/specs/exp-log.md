@@ -6,21 +6,25 @@
 ```python totum
 x, y = unknown("x"), unknown("y")
 
+
 @theorem
 def e_to_a_power_is_above_zero_and_above_one_more_than_the_power():
     """e^x is above zero, and at least 1 + x, for every x."""
     return show(exp(x) > 0) and show(exp(x) >= 1 + x)
+
 
 @theorem
 def e_to_a_sum_is_a_product():
     """e^(x + y) is e^x times e^y."""
     return show(exp(x + y) == exp(x) * exp(y))
 
+
 @theorem
 def a_log_is_below_the_number_less_one():
     """For x above zero, log x is at most x - 1."""
     with given(x > 0):
         return show(log(x) <= x - 1)
+
 
 @theorem
 def a_power_that_is_larger_gives_a_larger_e():
@@ -61,17 +65,20 @@ section says.
 ```python totum
 x, y, k, t = unknown("x"), unknown("y"), unknown("k"), unknown("t")
 
+
 @theorem
 def what_decays_is_never_more_than_there_was():
     """What decays as e^(-k t) never grows past where it started."""
     with given(k > 0, t >= 0):
         return show(exp(-k * t) <= 1)
 
+
 @theorem
 def a_power_that_is_larger_by_what_follows_gives_a_larger_e():
     """If y is at least x + 1, e^y is larger than e^x."""
     with given(x + 1 <= y):
         return show(exp(x) < exp(y))
+
 
 @theorem
 def the_log_of_a_product_is_the_sum_of_the_logs():
@@ -116,6 +123,7 @@ number. `exact_log(2)` is the log itself, with no digits, as a name that a proof
 ```python totum
 k, n, x = unknown("k"), unknown("n"), unknown("x")
 
+
 @theorem
 def half_is_left_after_a_half_life_whatever_the_rate():
     """At any rate of decay k, half of n is left after log(2) / k."""
@@ -124,6 +132,7 @@ def half_is_left_after_a_half_life_whatever_the_rate():
         half_life = exact_log(2) / k
         return show(half_life > 0) and show(n * exp(-k * half_life) == n / 2)
 
+
 @theorem
 def an_eighth_is_left_after_three_half_lives():
     """After three half-lives, an eighth is left."""
@@ -131,11 +140,13 @@ def an_eighth_is_left_after_three_half_lives():
         half_life = exact_log(2) / k
         return show(n * exp(-k * 3 * half_life) == n / 8)
 
+
 @theorem
 def ten_times_less_acid_is_one_more_on_the_scale_of_pH():
     """pH is -log10 of the acid, so a tenth as much adds one."""
     with given(x > 0):
         return show(-log(x / 10) / exact_log(10) == -log(x) / exact_log(10) + 1)
+
 
 @theorem
 def the_log_of_two_is_between_a_half_and_five_sixths():
@@ -176,10 +187,12 @@ made of a formula that comes to a number, such as `log(x - x + 2)`. See
 ```python totum
 x = unknown("x")
 
+
 @theorem
 def e_to_a_power_times_e_to_the_opposite_power_is_one():
     """e^x times e^(-x) is 1."""
     return show(exp(x) * exp(-x) == 1)
+
 
 @theorem
 def e_to_the_opposite_power_is_one_over_it():
@@ -200,6 +213,7 @@ change of `u` divided by `u`. The second needs `u > 0`, as the division does.
 ```python totum
 p = unknown("p")
 
+
 @theorem
 def a_growing_p_has_a_growing_log_and_e():
     """As p grows from above zero, log p and e^(-1/p) never fall."""
@@ -218,6 +232,7 @@ what the facts above do not say:
 ```python totum
 u, x, y = unknown("u"), unknown("x"), unknown("y")
 
+
 @theorem
 def a_log_is_above_one_less_one_over_the_number():
     """For x at least 1, log x is at least 1 - 1 / x."""
@@ -226,6 +241,7 @@ def a_log_is_above_one_less_one_over_the_number():
             # Only to write 1 / u, where u is between the ends.
             f = log(u) - 1 + 1 / u
         return show(increases(f, by=u, start=1, end=x))
+
 
 @theorem
 def e_is_convex():

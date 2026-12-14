@@ -9,6 +9,7 @@ R, v = unknown("R", "m", above=0), unknown("v", "m/s")
 GM = unknown("G M", "m^3 s^-2", above=0)
 fall = [(R, v), (v, -GM / R**2)]
 
+
 @main
 def what_lasts():
     """Print what never changes, and what never falls while the body goes up."""
@@ -51,6 +52,7 @@ R0, v0 = unknown("R0", "m", above=0), unknown("v0", "m/s")
 
 # The same fall, from a start at R0 with the speed v0.
 fall = [(R, v), (v, -GM / R**2)]
+
 
 @theorem
 def it_never_comes_back():
