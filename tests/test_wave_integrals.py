@@ -7,13 +7,16 @@ from typing import Any, cast
 import pytest
 
 from chemlean import (
+    ChemError,
     angle,
     certificates,
     cos,
+    given,
     integer,
     integral,
     show,
     sin,
+    sqrt,
     whole_turn,
 )
 from chemlean.checker import check
