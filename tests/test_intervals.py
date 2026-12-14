@@ -878,8 +878,8 @@ def test_the_sine_lies_above_its_chord_on_a_quarter_turn() -> None:
                     return show(sin(e) >= 2 * e / pi, using=[*low, s1, s2, s3])
                 cosine = taylor_bound(cos(w), by=w, at=0, end=u, order=4, bound=1)
                 bound = 1 - u**2 / 2 + u**4 / 24 + u**5 / 120 <= exact("3/5")
-                falls = increases(2 * u / pi - sin(u), by=u, start=e, end=pi / 2, using=[*cosine, bound])
-                return show(falls)
+                chord = 2 * u / pi - sin(u)
+                return show(increases(chord, by=u, start=e, end=pi / 2, using=[*cosine, bound]))
         """)
 
 
