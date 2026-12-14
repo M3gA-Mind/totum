@@ -222,7 +222,7 @@ def _follow(motion: _Motion) -> tuple[Enclosure, _Box]:
     rates: dict[int, Polynomial] = {n: dict(r.top) for n, r in motion.rates.items()}
     bits = 4 * motion.digits
     place: _Box = {n: (v, v) for n, v in motion.value.items()}
-    steps: list[tuple[Fraction, dict[int, Interval]]] = []
+    steps: list[tuple[Fraction, _Box, _Box]] = []
     left, ceiling = motion.time, motion.time / motion.steps
     while left > 0:
         h = min(left, ceiling)
@@ -236,7 +236,7 @@ def _follow(motion: _Motion) -> tuple[Enclosure, _Box]:
                 )
             found = _step(rates, place, h, bits)
         box, place = found
-        steps.append((h, {n: box[n] for n in rates}))
+        steps.append((h, {n: box[n] for n in rates}, {n: place[n] for n in rates}))
         left -= h
         if len(steps) > _MOST_STEPS:
             raise ChemError("the motion took too many steps to follow")
@@ -287,4 +287,5 @@ def _step(
     end = _end_of_step(rates, second, place, box, speed, h)
     if end is None:
         return None
+    end = {n: round_out(*end[n]) if n in rates else end[n] for n in end}
     return box, end

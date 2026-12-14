@@ -1784,9 +1784,18 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
             for one in moving
         )
         _ask(h * most < 1, "the step is too long for the law to be followed with the box")
-        end = _end_of_step(s.rates, second, place, box, rates, h)
-        _ask(end is not None, "a step ends in no place")
-        assert end is not None
+        worked = _end_of_step(s.rates, second, place, box, rates, h)
+        _ask(worked is not None, "a step ends in no place")
+        assert worked is not None
+        ends = step["end"]
+        _ask(isinstance(ends, list) and len(ends) == len(moving), "an end is of other size")
+        end = dict(place)
+        for atom, pair in zip(moving, ends, strict=True):
+            _ask(isinstance(pair, list) and len(pair) == 2, "a part of an end is not two numbers")
+            low = _fraction(pair[0], "a bound is not an exact number")
+            high = _fraction(pair[1], "a bound is not an exact number")
+            _ask(low <= worked[atom][0] and worked[atom][1] <= high, "an end is too narrow")
+            end[atom] = (low, high)
         for atom in moving:
             hull[atom] = (min(hull[atom][0], box[atom][0]), max(hull[atom][1], box[atom][1]))
         place, elapsed = end, elapsed + h

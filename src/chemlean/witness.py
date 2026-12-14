@@ -17,6 +17,7 @@ from typing import Any
 from chemlean.certificates import (
     FORMAT,
     Atom,
+    Interval,
     Tube,
     _add,
     _atoms_in,
@@ -1032,7 +1033,7 @@ class Enclosure:
     """For "encloses": the steps of time, each with a box for every unknown that has a rate."""
 
     time: Fraction
-    steps: tuple[tuple[Fraction, Mapping[int, tuple[Fraction, Fraction]]], ...]
+    steps: tuple[tuple[Fraction, Mapping[int, Interval], Mapping[int, Interval]], ...]
 
 
 def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -1047,8 +1048,9 @@ def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         {
             "time": str(time),
             "box": [[str(box[number][0]), str(box[number][1])] for number in order],
+            "end": [[str(end[number][0]), str(end[number][1])] for number in order],
         }
-        for time, box in path.steps
+        for time, box, end in path.steps
     ]
     return {**data, "time": str(path.time), "steps": steps}
 
