@@ -58,10 +58,12 @@ number. For n = 0 the start is `m = C`, 1, 1, and the join is empty. For other n
 
 ## What we tried to break
 
-- Facts that are not given are refused: 5 for the geometric sum, 8 for the tail, a ratio of 1 and above.
+- Facts that are not given are refused: 5 sets of what is given for the geometric sum and 6 for the tail,
+  and a ratio, or a `q s`, that may be 1 or more (3 more for the tail, 4 more for the sum).
 - A proof with a coefficient changed is refused by the checker: the term of the geometric sum, its start, and each
   step of the tail.
-- Exact rows, 200 for each word, at random, meet each claim at each of 60 and 40 steps. That is a run, and no proof.
+- Exact rows at random meet each claim at each step: 200 for the sum, 60 steps each, and the tail for as many
+  of 300 draws as have `q s < 1`, 40 steps each. That is a run, and no proof.
 
 ## What it does not do, and what a full version would take
 
