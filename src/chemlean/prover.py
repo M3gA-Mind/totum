@@ -632,14 +632,17 @@ def _wave_angles_of(formulas: Iterable[Unknown]) -> set[int]:
 
 def _wave_angles_in_terms(key: object) -> set[int]:
     """Every name that makes up the angle of a wave in a polynomial's monomial."""
-    if not isinstance(key, tuple):
-        return set()
-    names = [
-        _names[one[0]]
+    if not isinstance(key, tuple) or any(
+        not (
+            isinstance(one, tuple)
+            and len(one) == 2
+            and isinstance(one[0], int)
+            and isinstance(one[1], int)
+        )
         for one in key
-        if isinstance(one, tuple) and len(one) == 2 and isinstance(one[0], int)
-    ]
-    return _wave_angles_in_names(names)
+    ):
+        return set()
+    return _wave_angles_in_names(_all_names_in({cast(Monomial, key): Fraction(1)}))
 
 
 def _wave_angles_in(*roots: object) -> set[int]:
