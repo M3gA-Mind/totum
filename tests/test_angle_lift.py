@@ -1,7 +1,7 @@
 """`lift_angle`: a continuous angle for a point that never reaches the origin.
 
-It is `lasts` with two invariants of the angle, so these tests also try the second checker on what it
-writes, and break the written proof in each way that matters.
+It is `lasts` with two invariants of the angle, so these tests also try the second checker on what
+it writes, and break the written proof in each way that matters.
 """
 
 import copy
@@ -303,7 +303,7 @@ def _follow(turns: int = 3, steps: int = 40000) -> float:
         d = x * x + z * z
         return (p, q, -(omega**2) * x + 0.3 * math.sin(th), -(omega**2) * z, (x * q - z * p) / d)
 
-    state = (2.0, 0.5, 0.0, 2.0 * omega, math.atan2(0.5, 2.0))
+    state: tuple[float, ...] = (2.0, 0.5, 0.0, 2.0 * omega, math.atan2(0.5, 2.0))
     worst = 0.0
     for _ in range(steps):
         k1 = field(state)

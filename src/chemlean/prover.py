@@ -3128,8 +3128,8 @@ def lift_angle(
     later moment, and `e > 0`. So `theta` is a continuous angle of the point, as the point goes
     round the origin any number of times. This is the lift of a path in the plane without the origin.
 
-    `throughout` has to show that `x^2 + z^2` is above 0: say `x^2 + z^2 >= c` with `c > 0` given.
-    **It is assumed, and not shown**, as in `lasts`. Nothing is shown about when or whether it holds.
+    `throughout` has to show that `x^2 + z^2` is above 0: say `x^2 + z^2 >= c` with `c > 0`
+    given. **It is assumed, and not shown**, as in `lasts`. Nothing says when or whether it holds.
 
     **Why it is sound.** It is `lasts`, and the second checker takes it as that. It has no rule of
     its own. With `c = cos(theta)`, `s = sin(theta)`, take
@@ -3146,9 +3146,9 @@ def lift_angle(
     moment `F = G = 0` and `x - e c = c e F + s e G`, `z - e s = s e F - c e G`, which are 0.
 
     **The start is not found.** The match at the start is what the theorem takes for true, as the
-    first claims of `lasts`: `at first: F >= 0` and the rest. Nothing says that `theta` exists, that is,
-    that every point other than the origin is `e (cos a, sin a)` for some angle `a`. Give an angle that
-    matches, and say so in `joined` with `start=[x == e cos(theta), ...]`.
+    first claims of `lasts`: `at first: F >= 0` and the rest. Nothing says that an angle that
+    matches exists, that is, that every point other than the origin is `e (cos a, sin a)` for some
+    `a`. Say that it does match in `joined`, with `start=[x == e cos(theta), ...]`.
 
     `theta` is one unknown of its own: it has no rate in `rates`, and it is not in `x` or `z`. It
     may be in the rates of other unknowns. `always`, `never_falls`, `using`, `example`, and `so` are
