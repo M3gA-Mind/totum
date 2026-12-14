@@ -65,7 +65,10 @@ def _is_smooth(formula: Unknown) -> bool:
     denominator is, the proof of the rate has to show that it has a value inside the interval.
     """
     return all(
-        _is_ordinary_name(name) or name.pi_symbol or name.trig is not None or name.square is not None
+        _is_ordinary_name(name)
+        or name.pi_symbol
+        or name.trig is not None
+        or name.square is not None
         for name in _all_names_in(formula.top, *(key.base for key in formula.below))
     )
 
@@ -369,7 +372,9 @@ def taylor_bound(
     return claims
 
 
-def along_segment(f: object, start: Mapping[object, object], end: Mapping[object, object], by: object) -> Unknown:
+def along_segment(
+    f: object, start: Mapping[object, object], end: Mapping[object, object], by: object
+) -> Unknown:
     """The formula `f` at the point `start + by * (end - start)`, as a formula of `by`.
 
     `start` and `end` give a value for each unknown of `f`, as `{x: a1, y: a2}`: the two points.
@@ -386,7 +391,7 @@ def along_segment(f: object, start: Mapping[object, object], end: Mapping[object
     formula = _formula(f)
     if formula is None or not _is_smooth(formula):
         raise ChemError("the function has to be made of unknowns, pi, waves, roots, and division")
-    if set(map(id, start)) and len(start) != len(end):
+    if len(start) != len(end):
         raise ChemError("the two points have to give a value for the same unknowns")
     name = _alone(runner)
     assert name is not None

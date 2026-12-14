@@ -639,9 +639,7 @@ def _at(atoms: Sequence[Atom], a: Polynomial, by: int, end: Polynomial) -> Polyn
         elif one.kind == "inverse" and set(of) == {()}:
             found = _number(1 / of[()])
         else:
-            same = next(
-                (n for n, b in enumerate(atoms) if b.kind == one.kind and b.of == of), None
-            )
+            same = next((n for n, b in enumerate(atoms) if b.kind == one.kind and b.of == of), None)
             _ask(same is not None, "an atom at an end is not in the list of atoms")
             assert same is not None
             found = _atom(same)
