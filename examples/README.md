@@ -35,6 +35,7 @@ program and fails if that comment is out of date.
 | [`products_of_facts.totum.py`](products_of_facts.totum.py) | Claims that need a product of three given facts, such as `(a - b)**3 >= 0` from `a >= b`, shown with no help. |
 | [`proton_thief.totum.py`](proton_thief.totum.py) | Predicting which molecule takes a proton from which, from their electrons alone. Takes about half a minute. |
 | [`redox.totum.py`](redox.totum.py) | Ions, half-reactions, and isomers. |
+| [`reading_a_genome.totum.py`](reading_a_genome.totum.py) | Reads a made-up genome, as 23andMe gives it, and says what is known of five variants in it: copies, and what was measured about each molecule, with sources. Never health. |
 | [`searching_graphs.totum.py`](searching_graphs.totum.py) | A small search for laws about flat carbon molecules, which keeps each guess and what broke it in a [record](searching_graphs.jsonl). |
 | [`shortcuts.totum.py`](shortcuts.totum.py) | Why formulas are worth having: they give what nature does without following every step. |
 | [`nearby_motions_drift_apart.totum.py`](nearby_motions_drift_apart.totum.py) | Two paths of one law, one of them pushed a little: Gronwall's inequality bounds how far apart they get, with and without the exponential. |

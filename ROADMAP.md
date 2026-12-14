@@ -80,6 +80,8 @@
   from the raw file of 23andMe or AncestryDNA, never showing a genotype
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
   one base does, amino acids and the mass of a protein, and when two strands of DNA melt
+- a person's genome, from the raw file of 23andMe or AncestryDNA, read against five cited variants
+  with a measured effect on a molecule each; never health
 
 ## Next
 

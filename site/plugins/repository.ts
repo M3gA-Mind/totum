@@ -164,7 +164,12 @@ const MODULES: Record<string, () => unknown> = {
 
 /** The checker and the library, as the browser's Python will find them. */
 function checker(): string {
-  const sources = [...files("src/totum", ".py"), ...files("src/lib", SUFFIX)]
+  // Text files that an example reads, such as a made-up genome, go too, so it runs on the site.
+  const sources = [
+    ...files("src/totum", ".py"),
+    ...files("src/lib", SUFFIX),
+    ...files("examples", ".txt"),
+  ]
   return JSON.stringify(
     Object.fromEntries(sources.map((file) => [file, read(file)]))
   )

@@ -442,21 +442,26 @@ assert energy.atp_split_at_millimolar < energy.atp_split  # more in a cell than 
 ### Genes and genomes
 
 DNA, RNA, and proteins are written as letters, and anything else is refused. `read_fasta` reads
-sequence files, and `read_genotypes` reads the raw file of 23andMe or AncestryDNA on your computer.
-The [`genetics`](https://github.com/tinyhumansai/totum/blob/main/src/lib/genetics) programs read
-genes with the genetic code, and give a protein's formula and mass:
+sequence files. The [`genetics`](https://github.com/tinyhumansai/totum/blob/main/src/lib/genetics)
+programs read genes with the genetic code, give a protein's formula, and say what a change of one
+base does:
 
 ```python
 from totum import *
 
-code, amino_acids = use("genetic_code"), use("amino_acids")
-gene = dna("ATGGTGCATTAA")
-assert gene.transcribed() == rna("AUGGUGCAUUAA")
-assert code.translate(gene, code.standard) == protein("MVH*")
-assert (
-    amino_acids.formula_of(protein("GG")) == C * 4 + H * 8 + N * 2 + O * 3
-)  # two glycines, less a water
+code, mutations = use("genetic_code"), use("mutations")
+gene = code.haemoglobin_beta_gene  # from RefSeq; UniProt sequenced the protein
+assert code.translate(gene, code.standard) == code.haemoglobin_beta
+assert mutations.protein_change(gene, 20, "T", code.standard) == ("missense", "p.Glu7Val")
+glycines = use("amino_acids").formula_of(protein("GG"))
+assert glycines == C * 4 + H * 8 + N * 2 + O * 3  # two glycines, less a water
 ```
+
+`read_genotypes` reads the raw file of 23andMe or AncestryDNA on your own computer, and
+[`variants`](https://github.com/tinyhumansai/totum/blob/main/src/lib/genetics/variants.totum.py)
+says how many copies of five cited variants it shows, and what was measured about each molecule,
+never anything about health. See
+[`reading_a_genome.totum.py`](https://github.com/tinyhumansai/totum/blob/main/examples/reading_a_genome.totum.py).
 
 ## Famous experiments
 
