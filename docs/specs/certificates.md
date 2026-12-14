@@ -52,6 +52,7 @@ builds only on those before it.
 | `{"floor": P}` | the floor of the polynomial P: the greatest whole number not above it |
 | `{"root": P}` | the square root of the polynomial P |
 | `{"inverse": P}` | one over P |
+| `{"exp": P}`, `{"log": P}` | e to the power P, and the natural log of P, which has a value only where P is above 0 |
 | `{"least": [P, ...]}` | the least of one or more polynomials in unknowns: one of them, and not above any |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
 | `{"whole": "k"}` | a whole number |
@@ -84,7 +85,7 @@ number.
 | `given`, kind, P, whole | something taken for true. The rule has to allow it. `whole` says that it also gives P a value |
 | `moving` | that the rates have a value, as the motion goes on |
 | `above`, atom | that an unknown is above its bound |
-| `exists`, atom, fact | that a root or one over something has a value, as the fact is about what it is made of |
+| `exists`, atom, fact | that a root, one over something, or a log has a value, as the fact is about what it is made of. A root takes `>`, `>=`, or `==`, one over `>` or `!=`, and a log only `>` |
 | `sum`, kind, P, parts | P, as the sum of the parts. A part is a number times facts times squares |
 | `absurd`, kind, P, parts | P, as the parts add up to `0 > 0` if it is false. The fact -1 is that it is false |
 | `equal`, P, fact, fact | that P is zero, as neither P nor -P is below it |
@@ -94,6 +95,16 @@ number.
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 | `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 | `integral`, atom | that the integral is its antiderivative at the end, less at the start |
+| `window`, inner, outer, orders | that an integral of a factor not below zero times the size of a wave, over the inner ends, is at most that over the outer ends, from three facts that the ends are in order |
+| `exp`, atom | that e to a power has a value, as the power has, and is above 0 |
+| `exp_zero`, atom | that e to the power 0 is 1 |
+| `exp_add`, atom, atom, atom | that e to a sum is the product of the e's of its parts |
+| `exp_log`, atom, atom | that e to the power of a log is what the log is of |
+| `log_exp`, atom, atom | that the log of e to a power is that power |
+| `exp_mono`, atom, atom, fact | that e to a power is above (or not below) another, as the fact says that the power is |
+| `log_mono`, atom, atom, fact | the same of two logs, which both have a value |
+| `exp_bound`, atom | that e to a power is not below 1 more than the power |
+| `log_bound`, atom | that a log is not above what it is the log of, less 1 |
 | `least`, atom, which | with `which` below the number of members, that the member is not below the least. With `which` equal to it, that the product of each member less the least is 0, so that the least is one of them |
 | `lower`, kind, P, atom, facts | P, which is the least and a rest without it. A fact for each member says that it plus the rest is `>` or `>=` 0, and then so is P |
 | `increases`, atom, start, end, P, fact, steps | that the polynomial P at `end`, less at `start`, is not below zero. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends. `fact` is that `start` is not above `end` |
@@ -113,6 +124,7 @@ and that `a` and `b` are above 0. Then `k` is above 0, as `a * k` is, so it is n
 `cases` only. A statement may be used for other formulas in its whole unknowns only if they are whole
 numbers. A `floor` cannot be put in for another value yet.
 
+
 **A definite integral.** An integral atom is not an axiom. Its declaration carries the exhibited
 antiderivative, the parameter, and the rate of every name that changes. The integral is over the parameter
 alone. The checker asks that the parameter changes at the rate 1 and that the rate of the antiderivative
@@ -131,10 +143,29 @@ must already be an atom before the integral, with exactly the required kind and 
 integral value or auxiliary endpoint wave value to trust. A changed end therefore gives a newly computed
 value, not the old one.
 
+**The size of a wave.** An integral atom with `"wave": "sin"` or `"cos"`, and a `"factor"`, is the
+integral of `factor * |wave|`. The checker reads `of` as `factor` times the sine or cosine of the parameter,
+and checks the antiderivative changes at `of`. With both ends a half number of pi, it sums over the stretches
+between the quarters, the sign read off the exact wave values at their ends, which have one zero and one
+unit. Otherwise it needs the antiderivative to be zero where the wave is, and then the value is
+`|wave| R` at the ends, for the root atom of the genuine wave at each symbolic end. A constant that
+makes `|wave| R` jump is refused. With `"opaque": true` there is no antiderivative and no value: only
+`window` gives a fact about it, and its `integral` step, its change in a motion, and its putting in for
+another atom are all refused. `window` checks that the two integrals have the same wave, parameter,
+integrand, and a factor of nonnegative numbers times even powers of waves, and that each of the three
+facts is the difference of the ends it names, at least zero.
+
 The value is a formula in the state; it moves with any name in that formula that moves in the surrounding
 motion, including by the wave chain rule. See [definite integrals](integrals.md). An integral cannot be put
 in for another atom or used by another theorem yet.
 
+**E and log.** An `exp` or `log` atom is a name that `_vanishes` does not look inside: two formulas that have
+them are the same only if they are the same with each as a name. What they are is said by the steps in
+the table, each of which asks what its law needs. A log has a value only by `exists` with a fact `>` of what it
+is the log of, by being taken for true with a value in a theorem, or by being in the rates of a motion, as a
+root does. The change of `exp P` is `exp P` times the change of `P`, and that of `log P` is the change of `P`
+times one over `P`, which has to be an atom of the statement. An `exp` or `log` atom is not put in for another
+value by `use`, an event, or `repeats`, and `reaches` has no tube for one. See [exp and log](exp-log.md).
 **The least of some numbers.** A `least` atom is a number like an unknown for every identity: `_vanishes` takes it for one
 that nobody has chosen. It has a value in each state, and it is one of its members and not above any of them. Its
 members are polynomials in unknowns, at least one. It has no rate, so a statement with one is refused unless its rule
@@ -254,7 +285,8 @@ authors.
 
 ## Limits
 
-- **What was simplified before is not seen.** Chemlean writes `x - x` as 0 when a formula is made. So a theorem
+- **What was simplified before is not seen.** Chemlean writes `x - x` as 0 when a formula is made, and
+  `exp(x - x)` as 1 and `log` of 1 as 0. So a theorem
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.

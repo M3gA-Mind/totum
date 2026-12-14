@@ -57,6 +57,7 @@ from chemlean.molecules import *
 from chemlean.orbits import arrival, reaches
 from chemlean.prover import (
     Unknown,
+    abs_wave_integral,
     angle,
     change,
     event,
@@ -85,6 +86,17 @@ from chemlean.series import geometric_sum, power_series_tail
 from chemlean.smiles import read_smiles, write_smiles
 from chemlean.turns import Algebraic, turn
 from chemlean.units import Quantity, agrees, digits, measured, quantity
+from chemlean.vectors import (
+    Matrix,
+    Vector,
+    cross,
+    det,
+    dot,
+    matrix,
+    norm_squared,
+    transpose,
+    vector,
+)
 from chemlean.worlds import Rule, World, rule, world
 
 __all__ = [
@@ -93,6 +105,7 @@ __all__ = [
     "ChemError",
     "Law",
     "Main",
+    "Matrix",
     "Mechanism",
     "Mixture",
     "Quantity",
@@ -107,8 +120,10 @@ __all__ = [
     "TheoremError",
     "Thing",
     "Unknown",
+    "Vector",
     "Verdict",
     "World",
+    "abs_wave_integral",
     "agrees",
     "amount",
     "amplitude",
@@ -125,8 +140,11 @@ __all__ = [
     "conserved",
     "cos",
     "count",
+    "cross",
     "describe",
+    "det",
     "digits",
+    "dot",
     "double",
     "electron",
     "encloses",
@@ -155,10 +173,12 @@ __all__ = [
     "log",
     "main",
     "mass",
+    "matrix",
     "mean_value",
     "measured",
     "mechanism",
     "molecule",
+    "norm_squared",
     "phase",
     "pi",
     "pi_angle",
@@ -189,10 +209,12 @@ __all__ = [
     "taylor_bound",
     "theorem",
     "thing",
+    "transpose",
     "triple",
     "turn",
     "unknown",
     "use",
+    "vector",
     "whole_turn",
     "world",
     "write_smiles",
