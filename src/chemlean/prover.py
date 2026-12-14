@@ -3691,23 +3691,22 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
     Neither is an angle whose wave the statement uses, as putting a number in for it would make a
     wave stand for one that it was not shown of.
     """
-    angles: set[int] = set()
-    for claim in (*shown.given, *shown.always):
-        for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
-            angle = name.wave_angle
-            if name.trig is not None and angle is not None:
-                angles |= {
-                    one.number
-                    for one in _all_names_in(angle.top, *(key.base for key in angle.below))
-                }
+    claims = [
+        *shown.given,
+        *shown.always,
+        *shown.start,
+        *shown.throughout,
+        *shown.goal,
+        *shown.each,
+        *shown.large,
+    ]
+    if shown.on is not None:
+        claims.append(shown.on)
     for number in placed.by:
         name = _names[number]
         if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
             raise ChemError(f"cannot put a formula in for {name.text}: it is not a free number")
-        if number in angles:
-            raise ChemError(
-                f"cannot put a formula in for {name.text}: it is the angle of a wave that is used"
-            )
+    _refuse_wave_placement(placed.by, claims, "a theorem")
 
 
 def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
