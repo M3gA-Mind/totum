@@ -36,4 +36,4 @@ def add_up_a_series():
     for _ in range(12):
         total, power = total + coefficient_bound * power, point * power
         coefficient_bound = shrink * coefficient_bound
-    print(f"after 12 terms: {total}, and never more than {bound / (1 - shrink * abs(point))}")
+    print(f"after 12 terms: {total}, and never more than {bound / (1 - shrink * point)}")
