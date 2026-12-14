@@ -558,9 +558,9 @@ class _Integral:
     """A definite integral formed from an exhibited antiderivative, on its own rates.
 
     `of` is the integrand, which is how fast `antiderivative` changes along `rates`. The parameter
-    `by` changes at the rate 1. `at_from` and `at_to` hold only the value of `by` at the two ends;
-    every other name in the antiderivative is fixed along the integral. `value` is the
-    antiderivative at the end, less it at the start.
+    `by` changes at the rate 1. `at_from` and `at_to` hold only the value of `by` at the two ends.
+    The conservative wave path also rebuilds sin(by) and cos(by) semantically at those ends. `value`
+    is the antiderivative at the end, less it at the start.
     """
 
     of: Polynomial
