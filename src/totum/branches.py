@@ -27,11 +27,12 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 from inspect import CO_NEWLOCALS
 from io import StringIO
-from types import CodeType, FrameType
-from typing import TextIO
+from types import CodeType, FrameType, FunctionType
+from typing import Any, TextIO
 
 from totum.errors import ChemError, TheoremError
 from totum.evidence import Evidence, forget_shown, is_written_in, keep_shown, shown_here
+from totum.outside import Outside
 from totum.prover import (
     ABOUT_NUMBERS,
     Claim,
@@ -39,6 +40,7 @@ from totum.prover import (
     Shown,
     Use,
     _a_case,
+    _Choice,
     _is_defined,
     _Name,
     _named,
@@ -46,6 +48,7 @@ from totum.prover import (
     _not_shown,
     _now,
     _spoken,
+    kept_inside,
     nothing_given,
 )
 from totum.units import Dimension
@@ -109,17 +112,17 @@ def _set_outside(body: CodeType) -> str | None:
 class _Walk:
     """One claim, run once for each path, and what each run asked."""
 
-    def __init__(self, what: str, body: CodeType, evidence: Evidence) -> None:
+    def __init__(self, what: str, body: CodeType, evidence: Evidence, reaches: _Reaches) -> None:
         """Begin with the path that takes the first side of all that it asks."""
         self.what, self.body, self.evidence = what, body, evidence
+        self.reaches = reaches
+        """The names of the program, and what else the claim can reach outside itself."""
         self.planned: list[_Split] = []
         """What the run under way asks first, if it does as the one before, and which side."""
         self.taken: list[_Split] = []
         self.sides: list[Claim] = []
         self.finished: list[tuple[_Split, ...]] = []
         self.described: list[str] = []
-        self.sets_outside = _set_outside(body) is not None
-        """Whether it sets a name outside it, which may then hold a formula that it chose."""
         self.refused: ChemError | None = None
         """Why the claim cannot take cases. It stays so, even if the claim catches the error."""
         self._names: dict[tuple[int, str, Dimension, Fraction | None], _Name] = {}
@@ -169,6 +172,8 @@ class _Walk:
                 self._begin()
             if len(self.finished) + sum(one.yes for one in self.taken) + 2 > PATHS:
                 raise self._refuse(self._too_many(asked))
+        if _now.watch is not None:
+            _now.watch.begin()  # What it does from here on may rest on the side.
         self.taken.append(asked)
         side = claim if asked.yes else claim.opposite()
         _now.given.insert(len(_now.path), side)
@@ -184,23 +189,48 @@ class _Walk:
         self.taken, self.sides, self._made = [], [], 0
         _now.path = []
         self._began = self._since = len(shown_here())
-        with nothing_given(self.sets_outside):
+        with nothing_given() as kept:
+            since = len(_now.choices or ())
+            own, roots = self.reaches
+            watch, outer = Outside(own, roots, _now.used), _now.watch
+            _now.watch = watch
             try:
-                complaint = judge(_truth(claim()))
-            except Exception as error:
-                if self.refused is not None:
-                    raise self.refused from None
-                if self.sides:
-                    error.args = (f"{error} (on the path where {self._path()})".lstrip(),)
+                try:
+                    complaint = judge(_truth(claim()))
+                except Exception as error:
+                    if self.refused is not None:
+                        raise self.refused from None
+                    if self.sides:
+                        error.args = (f"{error} (on the path where {self._path()})".lstrip(),)
+                    raise
+                finally:
+                    self._take_back_sides()
+                    _now.watch = outer
+                self._check_it_can_be_run_again()
+            except BaseException:
+                self._kept_inside(watch, since, quietly=True)
                 raise
-            finally:
-                self._take_back_sides()
-            self._check_it_can_be_run_again()
+            kept += self._kept_inside(watch, since, quietly=False)
             if complaint is not None:
                 raise TheoremError(complaint + self._where())
         nothing = "" if len(shown_here()) > self._since else ", where nothing was shown"
         self.finished.append(tuple(self.taken))
         self.described.append(self._path() + nothing)
+
+    def _kept_inside(self, watch: Outside, since: int, quietly: bool) -> list[_Choice]:
+        """The choices to keep for the program, from what the run changed outside the claim.
+
+        A run that is refused for it raises, unless it fails `quietly` already. Either way it stays
+        refused for the program.
+        """
+        try:
+            return kept_inside(
+                self.what, self.body.co_firstlineno, watch.changed(), since, self.sides
+            )
+        except ChemError:
+            if quietly:
+                return []
+            raise
 
     def plan_next(self) -> bool:
         """Plan the path that takes the other side of the last comparison that still has one."""
@@ -321,19 +351,35 @@ def _truth(result: object) -> object:
     return bool(result) if isinstance(result, Claim) else result
 
 
+_Reaches = tuple[dict[str, Any], Sequence[tuple[object, str]]]
+"""The names of a program, and what else a claim in it can reach, each with its name."""
+
+
+def reached_by(claim: Callable[[], object]) -> _Reaches:
+    """What a claim written as a function can reach outside itself: its names, cells, defaults."""
+    if not isinstance(claim, FunctionType):
+        return {}, []
+    cells = list(zip(claim.__closure__ or (), claim.__code__.co_freevars, strict=True))
+    defaults = f"the defaults of {claim.__name__}"
+    more = [(claim.__defaults__, defaults), (claim.__kwdefaults__, defaults)]
+    return claim.__globals__, [*cells, *more, (vars(claim), claim.__name__)]
+
+
 def every_path(
     what: str,
     body: CodeType,
     evidence: Evidence,
     claim: Callable[[], object],
     judge: Callable[[object], str | None],
+    reaches: _Reaches,
 ) -> None:
     """Run a claim that is being checked, once for each path that it takes, and note the paths.
 
     `judge` says what is wrong with what a run gave back, if it is not true. `what` names the claim
-    in messages, such as "theorem 'it'".
+    in messages, such as "theorem 'it'". `reaches` says what the claim can reach outside itself:
+    it must not change that once it chose by what ends with it.
     """
-    walk = _Walk(what, body, evidence)
+    walk = _Walk(what, body, evidence, reaches)
     cases, path = _now.cases, _now.path
     _now.cases = walk
     try:
