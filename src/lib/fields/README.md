@@ -1,6 +1,6 @@
 # fields
 
-Electric and magnetic fields and light: Maxwell's equations, static fields, the fields of currents, charges that fields steer, circuits, coils, optics, polarization, lasers, light from charges that speed up, photon scattering, and noise. It builds on `foundations` (`calculus`, `constants`, `errors`, `matrices`, `probability`, `simulation`, `spacetime`), `particles` (`interactions`, `particles`), `quantum` (`angular_momentum`, `matter_waves`, `quantum_electrodynamics`, `spin`), `nuclei` (`isotopes`), `atoms` (`hydrogen`), `bulk` (`diffusion`, `statistical_mechanics`), and `motion` (`mechanics`, `relativity`). `bulk`, `nuclei`, and `quantum` in turn use `light` or `electromagnetism` from here.
+Electric and magnetic fields and light: Maxwell's equations, static fields, the fields of currents, charges that fields steer, circuits, coils, optics, polarization, lasers, light from charges that speed up, photon scattering, noise, and flicker noise. It builds on `foundations` (`calculus`, `constants`, `errors`, `matrices`, `probability`, `simulation`, `spacetime`), `particles` (`interactions`, `particles`), `quantum` (`angular_momentum`, `matter_waves`, `quantum_electrodynamics`, `spin`), `nuclei` (`isotopes`), `atoms` (`hydrogen`), `bulk` (`diffusion`, `statistical_mechanics`), and `motion` (`mechanics`, `relativity`). `bulk`, `nuclei`, and `quantum` in turn use `light` or `electromagnetism` from here.
 
 | Program | What it claims |
 | --- | --- |
@@ -11,6 +11,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`electromagnetism`](electromagnetism.totum.py) | Electric and magnetic fields as Maxwell's equations describe them: Gauss, Faraday, and Ampere-Maxwell laws, and light as a wave. |
 | [`electrostatics`](electrostatics.totum.py) | Electric charges at rest: Coulomb's law, and the field of charges and shells. |
 | [`lasers`](lasers.totum.py) | How atoms glow and how light makes more light: balance with heat, and why lasers need an upside-down gas. |
+| [`flicker_noise`](flicker_noise.totum.py) | Why some noise grows towards low frequencies: traps that flip at random, 1/f from many of them, and Hooge's law. |
 | [`light`](light.totum.py) | Light and its energy: wave speed, and the photoelectric effect. |
 | [`magnetism`](magnetism.totum.py) | Steady currents and their magnetic fields: the Lorentz force and induction. |
 | [`maxwell`](maxwell.totum.py) | All of Maxwell's equations, checked by differentiating fields at points in space and time. |

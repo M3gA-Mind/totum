@@ -55,3 +55,18 @@ def test_the_laws_of_activity_refuse_ions_of_larger_charge_and_stronger_solution
     assert t.davies.applies(exact("0.8"), one, 1, 1)
     assert not t.davies.applies(exact("0.8"), one, 2, 2)
     assert not t.extended_debye_hueckel.applies(exact("0.8"), quantity("0.15 mol/kg"), 1, 1)
+
+
+def test_a_negative_total_of_a_second_acid_is_refused() -> None:
+    with pytest.raises(ChemError, match="total must not be below zero"):
+        t.hydrogen_between(
+            exact("0.1"), t.acetic_constants, others=[(exact(-1), t.carbonic_constants)]
+        )
+
+
+def test_a_second_acid_lowers_the_ph_of_the_first() -> None:
+    # Adding 0.1 mol/L of a second acid lowers the pH from what the first has alone.
+    c = exact("0.1")
+    alone = t.ph_of(c, t.acetic_constants)
+    mixed = t.ph_of(c, t.acetic_constants, others=[(c, t.carbonic_constants)])
+    assert mixed.value < alone.value

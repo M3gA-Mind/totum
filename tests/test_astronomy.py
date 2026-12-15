@@ -961,3 +961,29 @@ def test_a_distance_that_the_moon_cannot_have_had_is_refused() -> None:
     friction, system = use("tidal_friction"), use("solar_system")
     k = friction.earth_love_over_q
     assert not friction.moon_distance.applies(k, system.moon.half_length, quantity("-1.55e9 yr"))
+
+
+def test_a_boiling_star_needs_a_mass_and_a_radius() -> None:
+    stars = use("small_stars")
+    with pytest.raises(ChemError, match="a star needs a mass and a radius above zero"):
+        stars.boiling_middle(0 * solar_mass(), use("orbits").sun.radius)
+
+
+def test_a_star_too_heavy_for_slow_electrons_has_no_hottest_middle() -> None:
+    with pytest.raises(ChemError, match="too fast for this: the star is too heavy"):
+        use("small_stars").hottest_middle(solar_mass())
+    with pytest.raises(ChemError, match="does not cover this case"):
+        use("small_stars").hottest_middle(2 * solar_mass())
+    with pytest.raises(ChemError, match="a star needs a mass above zero"):
+        use("small_stars").hottest_middle(0 * solar_mass())
+
+
+def test_burning_cannot_be_balanced_for_a_star_that_is_too_hot_to_start_with() -> None:
+    stars = use("small_stars")
+    with pytest.raises(ChemError, match="sheds more than burning gives, or less, at every size"):
+        stars.size_that_balances(exact("0.3") * solar_mass(), quantity("50 K"), exact("1"))
+
+
+def test_the_edge_of_fusion_is_refused_when_no_mass_in_range_burns_enough() -> None:
+    with pytest.raises(ChemError, match="the burning is more than the surface sheds, or less"):
+        use("small_stars").fewest_heavy_enough(exact("1"), quantity("20000 K"))

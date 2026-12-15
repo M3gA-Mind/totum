@@ -71,6 +71,31 @@ well_radius = quantity("2.1 fm")
 _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-13"))
 
 
+def _printed(text):
+    """A number as it is printed in a docstring here, with its unit if it has one.
+
+    Its last digit is rounded, so it stands for half a unit of that digit either way.
+    """
+    number, _, unit = text.partition(" ")
+    half = exact("0.5") / 10 ** len(number.partition(".")[2])
+    if not unit:
+        return Quantity(exact(number), error=half, measured=True)
+    one = quantity(f"1 {unit}")
+    return Quantity(exact(number) * one.value, one.dimension, half * one.value, measured=True)
+
+
+def _reads(value, text):
+    """The value is the number printed in `text`, to the error of its sources and the rounding.
+
+    The two together are what `agrees` is told to allow, so that a value with a wide error is
+    held to the digits, and is not turned away for being wide. Nothing else is allowed. It checks
+    that the numbers in the docstrings are those that the program works out: it is not a claim
+    about nature, and the claims are stated beside it.
+    """
+    printed = _printed(text)
+    return agrees(value, printed, within=Quantity(value.error + printed.error, value.dimension))
+
+
 def _need(**values):
     """Refuse a value that is not above zero, saying which it was."""
     for name, x in values.items():
@@ -278,11 +303,7 @@ def the_pion_reaches_1_4_femtometres():
     """
     charged = pion_range(_particles.charged_pion.mass)
     neutral = pion_range(_particles.neutral_pion.mass)
-    return (
-        quantity("1.4138 fm") < charged < quantity("1.4139 fm")
-        and quantity("1.4619 fm") < neutral < quantity("1.4620 fm")
-        and neutral > charged
-    )
+    return _reads(charged, "1.41 fm") and _reads(neutral, "1.46 fm") and neutral > charged
 
 
 @theorem
@@ -319,9 +340,7 @@ def the_yukawa_energy_has_the_sign_and_reach_of_the_pion():
     strength = quantity("1 MeV") * quantity("1 fm")
     near, far = quantity("1 fm"), 3 * reach
     ratio = yukawa(strength, reach, far) / (-strength / far)
-    return yukawa(strength, reach, near) < 0 * strength / near and abs(ratio - exp(-3)) < exact(
-        "1e-3"
-    )
+    return yukawa(strength, reach, near) < 0 * strength / near and agrees(ratio, exp(-3))
 
 
 @theorem
@@ -331,9 +350,7 @@ def the_mass_the_deuteron_lacks_is_its_binding_energy_from_two_sources():
     The second set is the 2020 atomic mass evaluation, weighed separately, with electrons counted.
     """
     atomic = _binding.binding_energy(_isotopes.isotope(H, 2))
-    return abs(deuteron_binding - quantity("2.224566 MeV")) < quantity("0.00001 MeV") and abs(
-        deuteron_binding - atomic
-    ) < quantity("0.0001 MeV")
+    return _reads(deuteron_binding, "2.224566 MeV") and agrees(deuteron_binding, atomic)
 
 
 @theorem
@@ -346,9 +363,9 @@ def a_well_34_megaelectronvolts_deep_holds_the_deuteron():
     depth = triplet_depth
     outside = share_outside(depth, well_radius, deuteron_binding, reduced_mass)
     return (
-        quantity("33.73 MeV") < depth < quantity("33.74 MeV")
+        _reads(depth, "33.73 MeV")
         and s_wave_binds(True, depth, well_radius, reduced_mass)
-        and exact("0.628") < outside < exact("0.629")
+        and _reads(outside, "0.63")
     )
 
 
@@ -359,14 +376,19 @@ def the_triplet_well_gives_the_measured_length_and_nearly_the_measured_range():
     The scattering length it gives, 5.410 fm, is inside the measured 5.405(6) fm. The effective
     range, 1.767 fm, is 1.7% above the measured 1.738(7) fm and outside its bounds: a flat well
     does not have the shape of the real force.
+
+    The claim is that they disagree, by more than the errors of the source. The 1.7% is a record
+    of the miss, read to the digits printed and to the source's errors. The model has no error
+    budget of its own to say how large a miss it should have, so "nearly" in the name is not a
+    claim: no limit is set on the miss.
     """
     length = scattering_length(triplet_depth, well_radius, reduced_mass)
     reach = effective_range(triplet_depth, well_radius, reduced_mass)
     return (
         agrees(length, _triplet_length)
         and not agrees(reach, _triplet_range)
-        and abs(reach - middle(_triplet_range)) < quantity("0.04 fm")
-        and quantity("1.767 fm") < reach < quantity("1.768 fm")
+        and _reads(reach, "1.767 fm")
+        and _reads(reach / _triplet_range - 1, "0.017")
     )
 
 
@@ -383,8 +405,14 @@ def the_effective_range_of_the_well_is_what_its_own_waves_give():
     tangent = _scattering.square_well_tan_shift(k, k0, well_radius)
     from_waves = 2 * (k / tangent + 1 / a) / k**2
     formula = effective_range(triplet_depth, well_radius, reduced_mass)
-    return abs(from_waves - formula) < quantity("0.01 fm") and abs(from_waves - formula) > quantity(
-        "0.001 fm"
+    # The next term of the series is of the order of r (k r)^2, when the shape of the well is
+    # not extreme. That is an order of magnitude and not a proved bound, so the claim is only that
+    # the difference is above zero, below it, and the percentage printed.
+    next_term = formula * (k * formula) ** 2
+    return (
+        from_waves > formula
+        and from_waves - formula < next_term
+        and _reads(from_waves / formula - 1, "0.003")
     )
 
 
@@ -402,35 +430,49 @@ def effective_range_theory_gives_the_binding_energy_from_the_length_and_range():
     by_the_well = _scattering.deuteron_binding(a, r, reduced_mass)
     by_measurement = _scattering.deuteron_binding(_triplet_length, _triplet_range, reduced_mass)
     return (
-        abs(by_the_well - deuteron_binding) < deuteron_binding / 50
-        and abs(by_the_well - deuteron_binding) > deuteron_binding / 500
-        and agrees(by_measurement, deuteron_binding, within=quantity("0.3 MeV"))
+        not agrees(by_the_well, deuteron_binding)
+        and _reads(by_the_well / deuteron_binding - 1, "0.01")
+        and agrees(
+            by_measurement,
+            deuteron_binding,
+            within=Quantity(
+                by_measurement.error + deuteron_binding.error, by_measurement.dimension
+            ),
+        )
     )
 
 
 @theorem
 def with_opposite_spins_the_same_radius_does_not_bind():
-    """The singlet well, fitted to the length -23.7 fm, is 21.7 MeV deep, and k0 R is 1.517.
+    """The singlet well, fitted to the length -23.7 fm, is 21.65 MeV deep, and k0 R is 1.517.
 
     So the pair is not bound, as measured: its scattering length is negative. The well is 12 MeV
-    shallower than the triplet one, so the force depends on spin. A well 8% deeper would bind,
-    so the pair is only just short: the state it almost has is why the length is so large.
-    The length is what the depth was fitted to. The effective range, 2.17 fm, is not, and it is 15%
-    below the measured 2.56(10) fm, outside its bounds.
+    shallower than the triplet one, so the force depends on spin. A well 7% deeper would bind
+    (the depth where k0 R reaches pi / 2), so the pair is only just short: the state it almost has
+    is why the length is so large. The length is what the depth was fitted to. The effective range,
+    2.18 fm, is not, and it is 15% below the measured 2.56(10) fm, outside its bounds. The 15% is
+    a record of the miss, to the digits printed and the source's errors; no limit is set on it.
     """
     k0 = _wavenumber(singlet_depth, reduced_mass)
+
+    # The depth at which the well first binds is where k0 R = pi / 2.
+    threshold = (pi * _hbar / (2 * well_radius)) ** 2 / (2 * reduced_mass)
     length = scattering_length(singlet_depth, well_radius, reduced_mass)
     reach = effective_range(singlet_depth, well_radius, reduced_mass)
     return (
-        quantity("21.64 MeV") < singlet_depth < quantity("21.66 MeV")
+        _reads(singlet_depth, "21.65 MeV")
         and s_wave_binds(False, singlet_depth, well_radius, reduced_mass)
         and not s_wave_binds(True, singlet_depth, well_radius, reduced_mass)
-        and s_wave_binds(True, singlet_depth * exact("1.08"), well_radius, reduced_mass)
+        and s_wave_binds(True, threshold * exact("1.001"), well_radius, reduced_mass)
+        and not s_wave_binds(True, threshold * exact("0.999"), well_radius, reduced_mass)
+        and _reads(threshold / singlet_depth - 1, "0.07")
         and k0 * well_radius < pi / 2
         and agrees(length, _singlet_length)
-        and triplet_depth - singlet_depth > quantity("11 MeV")
+        and triplet_depth > singlet_depth
+        and _reads(triplet_depth - singlet_depth, "12 MeV")
         and not agrees(reach, _singlet_range)
-        and abs(reach - middle(_singlet_range)) < quantity("0.4 fm")
+        and _reads(reach, "2.18 fm")
+        and _reads(reach / _singlet_range - 1, "-0.15")
     )
 
 
@@ -448,7 +490,7 @@ def two_neutrons_in_the_singlet_well_do_not_bind():
     return (
         s_wave_binds(False, pair_depth, well_radius, _neutron_pair_mass)
         and not s_wave_binds(True, pair_depth, well_radius, _neutron_pair_mass)
-        and abs(_neutron_pair_mass / reduced_mass - 1) < exact("0.001")
+        and _reads(abs(_neutron_pair_mass / reduced_mass - 1), "0.0007")
     )
 
 

@@ -409,10 +409,18 @@ def junction_voltage(
     """Both sides settle to one filling level, so a step of kT ln(N_A N_D / n_i²) divides them.
 
     Approximate: carriers are taken as sparse, which the range guards, and the carriers that heat
-    makes are left out beside the dopants. At 500 n_i they change a carrier density by 4 parts in a
-    million (n_i² / N² at that edge) and the step by 6e-7 of itself, which the range allows.
+    makes are left out beside the dopants. They make each majority density N (1 + n_i² / N²) and
+    so raise the step by kT (ln(1 + n_i² / N_A²) + ln(1 + n_i² / N_D²)), which is under
+    kT (n_i² / N_A² + n_i² / N_D²) because ln(1 + x) < x. At 500 n_i that is 4 parts in a million
+    of each density and 6e-7 of the step. The formula is held to that whole interval above it, as
+    well as to its own rounding: the range alone does not make the two agree.
     """
-    return agrees(voltage, built_in_voltage(temperature, acceptors, donors, intrinsic))
+    formula = built_in_voltage(temperature, acceptors, donors, intrinsic)
+
+    # The carriers of heat only raise the step, by at most this much.
+    most = thermal_voltage(temperature) * (intrinsic**2 / acceptors**2 + intrinsic**2 / donors**2)
+    unit = Quantity.bounded(exact(0), (0,) * 7, exact(1))
+    return agrees(voltage, formula + most / 2 + most / 2 * unit)
 
 
 def _levels_on_both_sides(temperature, acceptors, donors, electron_states, hole_states, gap):
