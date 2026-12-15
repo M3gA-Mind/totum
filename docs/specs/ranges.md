@@ -26,6 +26,7 @@ code.
 | `spread_after` | `errors` | Draw 4000 readings, put each into the formula, and see how far the results scatter. | 0.05 | The slope changes by less than a tenth anywhere within one spread of the value. |
 | `visibility_left` | `decoherence` | Let 4000 waves meet, each with a phase of its own, and compare bright with dark stripes. | 0.05 | The phase trembles by at most 1 radian, beyond which chance swamps what is left. |
 | `spread_of_counts` | `noise` | Let events happen at random times, and count them in 2000 stretches of time. | 0.07 | Always. |
+| `flat_flicker` | `flicker_noise` | Add the Lorentzian of each of 41 traps, each twice as slow as the one before it. | 0.02 | The frequency is far from both corners: at least 100 over the slowest, at most 1/100 of the fastest. |
 | `chance_of_quanta` | `statistical_mechanics` | Give 500 particles the same energy, let them trade it at random, and count who has what. | 0.03 | Always. |
 | `halves_at_rest` | `kinetics` | Follow 1000 pairs of molecules that fall apart, while halves that meet join up again. | 0.02 | Always. |
 | `bond_length` | `moving_nuclei` | Solve the electrons for one length after another, until the nuclei are not pushed. | 0.06 | The bond joins C, N, or O to another of them or to H, and is single, double, or triple. |
@@ -61,6 +62,7 @@ code.
 | `shadow_edge` | `black_hole_paths` | Fire light past the hole, closer and closer, until one ray falls in. | 0.0001 | The turn is from 0 up to, but not including, 1, and the way is 1 or -1. |
 | `last_orbit` | `black_hole_paths` | Put bodies on circles, nudge each inwards, and find the smallest circle that holds. | 0.005 | The turn is from 0 up to, but not including, 1, and the way is 1 or -1. |
 | `binding_number` | `star_interiors` | Build the star shell by shell, and add up the pull on each from all that lies inside it. | 0.0001 | The index is from 0 up to, but not including, 5. |
+| `slow_electron_push` | `small_stars` | The pressure that `compact_stars` finds for cold electrons that move at this speed. | 0.02 | The electrons move at under a fifth of m c. |
 | `heaviest_white_dwarf` | `compact_stars` | Build a star of cold electrons that move at 0.9998 of the speed of light in its middle. | 0.003 | Always. |
 | `tidal_stretch` | `tides` | Cut a round body into small blocks, add up the pull on each half, and compare the two. | 0.01 | The other body is at least 10 times as far away as the radius of this one. |
 | `moon_distance` | `tidal_friction` | Move the Moon out in 200 small steps in time, forwards or back, at the rate of the lag. | 1e-06 | The Moon is at least 10 radii of the Earth out, at the start and at the end. |
@@ -109,6 +111,9 @@ code.
 | `alternating_gap` | `bands` | The gap above the fourth level of a ring of four cells, from the table of hops. | 1e-06 | Both hops are positive and differ by more than 2%, so that the gap is wider than the search for the levels can tell (1 in 1e6 is lost for a difference of 0.1%). |
 | `band_states` | `bands` | Add up e^(-E/kT) over the waves that fit a periodic box 50 nm wide, with two spins. | 1e-08 | The thermal wavelength, h / sqrt(2 pi m k T), is less than a third of the box. |
 | `junction_step` | `bands` | Find the filling level on each side of a junction by bisection, and take the difference. | 1e-06 | Both sides hold more than 500 n_i dopants. |
+| `junction_peak_field` | `semiconductors` | Solve Poisson's equation with Boltzmann carriers, without emptying anything. | 0.05 | Both sides hold more than 500 n_i dopants, and the step across the layer leaves each side at least 2 kT/e: a layer at least twice as wide as the Debye length of that side, the length over which the carriers of a side screen a charge. Below it, carriers spill past the edge. |
+| `saturation_current_density` | `semiconductors` | The saturation current density of a diode, found by marching the continuity equation of the minority carriers across each neutral region, with 50 steps per diffusion length. | 0.001 | Each neutral region is between a fifth of a diffusion length and eight of them wide, and both sides hold more than 500 n_i dopants. |
+| `velocity_limited_current` | `semiconductors` | Follow a channel whose carriers level off in speed, v = mu E / (1 + E / E_c), and search for the current at which it is as long as the device. | 0.001 | The gate is above threshold and the drain is above zero and at or below pinch-off, so that the search for the current is bracketed. |
 | `standing_wave_frequency` | `waves_of_atoms` | Put `atoms` equal masses on a ring, shift them as a standing wave, and follow them. | 0.0002 | The ring has 3 to 16 atoms, and the wave number is from 1 to half the number of atoms. |
 | `band_edge` | `waves_of_atoms` | Make a ring of eight alternating atoms swing as one pure wave, and follow it. | 0.0001 | The atoms differ, and the heavy one is at most 30 times the light one. |
 | `crystal_heat_capacity` | `waves_of_atoms` | Add up the quanta of every standing wave of a cubic crystal of 8 atoms a side. | 0.065 | The temperature is at least half the Debye temperature of the crystal. |
@@ -127,6 +132,7 @@ code.
 | `london_of_oscillators` | `weak_attractions` | Two charges on springs, one in each atom, pull on each other as dipoles do. Find the normal modes exactly, 3 pairs, and take the drop of the zero-point energy, a half hbar w a mode. | 0.05 | The atoms are so far apart that 25 times the product of their polarizability volumes is less than r^6. |
 | `pairs_and_triples` | `swaying_together` | The energy of all atoms swaying together, less that of each by itself, in hartrees. | 0.04 | At least two atoms, and no atom coupled by more than 1/4: sum of 2 sqrt(a a') / R^3 <= 1/4. |
 | `axilrod_teller` | `weak_attractions` | A charge on a spring in each of three atoms, 9 swings in all, coupled as dipoles are. Find their speeds, and take the drop of the zero-point energy that no two atoms by themselves have. | 0.05 | The next term is at most 1/25 of the first: 3/2 of the sum over the atoms of a (1 + cos^2) (far / (near near'))^3, over the size of 1 + 3 cos cos cos. For each atom, a is its volume, the angle is its own, near and near' are its two sides, and far is the third. |
+| `lattice_excess` | `alloys` | Go through all 65,536 ways to place A and B atoms on a 4 by 4 sheet that wraps around. | 0.1 | The share is a multiple of 1/16 above 0 and below 1, and u is from 61/100 to 99/100: kT is at least 1.01 times zw/2, the critical temperature that the formula itself gives. |
 | `freezing_drop` | `solutions` | Find where ice and a counted solution have the same chemical potential. | 0.03 | The solute is under 2% of the molecules. |
 | `osmotic_pressure` | `solutions` | Push pure water until its chemical potential matches the counted solution's. | 0.012 | The solute is under 2% of the molecules: under 1.1 mol per litre of water. |
 | `steady_state_product` | `barriers` | Follow a reactant, an intermediate that it makes and unmakes, and the product. | 0.03 | The intermediate goes 50 times as fast as it comes, and the time is 200 times its life. |
@@ -200,6 +206,7 @@ checks that the library tries every law here both inside its range and outside i
 | `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `johnson_nyquist` | `noise` | The highest frequency is so low that h f is below a fiftieth of k T. |
+| `hooge` | `flicker_noise` | The frequency is from 10 Hz to 30 kHz, and the sample has carriers (more than none). |
 | `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
 | `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
 | `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
@@ -211,6 +218,7 @@ checks that the library tries every law here both inside its range and outside i
 | `resonance_peak` | `rubbing` | The damping is above zero and below sqrt(2 m k), so that the swing is widest at a frequency above zero. |
 | `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
 | `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
+| `a_boiling_star_is_lit_by_protons` | `small_stars` | The star has 0.35 suns or less, and the electrons in its middle are not far above ideal. |
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
 | `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
 | `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
@@ -258,6 +266,10 @@ checks that the library tries every law here both inside its range and outside i
 | `curie_weiss_antiferromagnet` | `opposite_spins` | The Weiss temperature is above zero, and the sample is at five times it or warmer. |
 | `pauli_paramagnetism` | `opposite_spins` | The electrons are degenerate: kT is at most a hundredth of the Fermi energy. |
 | `landau_diamagnetism_of_free_electrons` | `opposite_spins` | The electrons are degenerate: kT is at most a hundredth of the Fermi energy. |
+| `lever_rule` | `alloys` | The overall composition lies strictly between those of the two phases, the first below. |
+| `miscibility_gap` | `alloys` | The heat of mixing and the temperature are above zero. |
+| `on_the_ideal_lens` | `alloys` | The metals are listed, the first melts lower, and T is between their melting points. |
+| `hume_rothery_size` | `alloys` | Radii are listed for both metals. |
 | `spontaneous_magnetization` | `lined_up_spins` | Yang's formula needs a temperature below the critical one: sinh(2J/kT) above 1. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
 | `drude` | `conduction` | The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10. |
@@ -277,6 +289,7 @@ checks that the library tries every law here both inside its range and outside i
 | `mass_action` | `bands` | Electrons are fewer than a twentieth of the states of the conduction band, and holes fewer than a twentieth of those of the valence band. |
 | `junction_voltage` | `bands` | Both sides hold more than 500 n_i dopants, and the donors are fewer than a twentieth of the states of the conduction band and the acceptors of the valence band. |
 | `shockley` | `bands` | The forward voltage is below the built-in step, so a barrier is left. |
+| `square_law` | `semiconductors` | The gate is above threshold by at least 10 kT/e, the drain is not below the source, and the most that the drain takes off the channel, V_D or V_G - V_T if less, is at most a twentieth of the voltage that the critical field E_c makes along the channel, E_c L: velocity saturation then changes the current by at most 5%, as `channel_with_velocity_limit` finds it. |
 | `dispersion` | `waves_of_atoms` | The wave is longer than two spacings: the wavenumber is at most pi over the spacing. |
 | `sound_speed` | `waves_of_atoms` | The wave is more than 60 spacings long: the wavenumber times the spacing is below 1/10. |
 | `gap_between_branches` | `waves_of_atoms` | The two masses differ. |
@@ -300,6 +313,8 @@ checks that the library tries every law here both inside its range and outside i
 | `debye_hueckel` | `solutions` | Charges multiply to at most 2, and that times the ionic strength is at most 0.006 mol/kg. |
 | `extended_debye_hueckel` | `titrations` | The ions are single charges and the strength is at most 0.1 mol/kg. |
 | `davies` | `titrations` | The ions are single charges and the strength is at most 0.2 mol/kg. |
+| `ion_pairing` | `ion_pairs` | Ions of charge two, and a salt of 0.25 to 0.5 mol/kg, the span of the two measurements. |
+| `klevens` | `ion_pairs` | An even chain of 8 to 14 carbon atoms, the lengths between the octyl and tetradecyl. |
 | `oxidation_number_of` | `oxidation` | The species is drawn (or is one atom), and no bond in it is a close call. |
 | `numbers_add_up_to_the_charge` | `oxidation` | There is one number for each atom of the species. |
 | `electrons_lost_equal_electrons_gained` | `oxidation` | Every species in the reaction is drawn (or one atom), and no bond is a close call. |
@@ -340,3 +355,5 @@ checks that the library tries every law here both inside its range and outside i
 | `flory_size` | `polymers` | The dimension is a whole number from 1 to 4, and the chain is swollen beyond N^(1/2) b. |
 | `rubber_stress` | `polymers` | The strands are not taut: 16 times the stretch squared is below their number of steps. |
 | `carothers` | `polymers` | The extent of reaction is at least 0 and below 1, so every chain is still of a size. |
+| `vogel_fulcher_tammann` | `glasses` | The temperature gives a viscosity between the least and the most that the fit was made on. |
+| `arrhenius_flow` | `glasses` | The temperature gives a viscosity between the least and the most that the fit was made on. |

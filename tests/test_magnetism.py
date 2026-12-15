@@ -391,3 +391,27 @@ def test_free_electron_magnetism_is_refused_for_a_hot_gas_and_a_field_out_of_ran
     assert spins.pauli_magnetization.applies(n, quantity("1 T"))
     assert not spins.pauli_magnetization.applies(n, quantity("0 T"))
     assert not spins.pauli_magnetization.applies(n, quantity("2000 T"))
+
+
+def test_a_cube_refuses_bounds_and_series_it_cannot_make() -> None:
+    cube = use("order_in_three_dimensions")
+    with pytest.raises(ChemError, match="growth rate of walks must be above 1: it is 1"):
+        cube.walk_coupling(exact(1))
+    with pytest.raises(ChemError, match="dimension must be a whole number, 2 or more: it is 1"):
+        cube.no_backtrack_growth(1)
+    with pytest.raises(ChemError, match="number of steps must be a whole number from 1 to 7"):
+        cube.self_avoiding_walks(8)
+    with pytest.raises(ChemError, match="order must be a whole number from 1 to 7: it is 8"):
+        cube.susceptibility_series(8)
+    with pytest.raises(ChemError, match="n must be a whole number from 3 to 7: it is 2"):
+        cube.growth_estimate(cube.SERIES, 2)
+    with pytest.raises(ChemError, match="energy dimension must be below 3"):
+        cube.exponents_from_dimensions(exact("0.52"), exact(3))
+    with pytest.raises(ChemError, match="spin dimension must be from 1/2 up to 1"):
+        cube.exponents_from_dimensions(exact("0.4"), exact("1.4"))
+
+
+def test_a_shorter_series_is_the_start_of_a_longer_one() -> None:
+    """Boxes are summed to the order asked, and the lower terms do not depend on that order."""
+    cube = use("order_in_three_dimensions")
+    assert cube.susceptibility_series(4) == cube.SERIES[:5] == [1, 6, 30, 150, 726]
