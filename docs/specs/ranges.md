@@ -76,6 +76,10 @@ code.
 | `moment_of_inertia` | `turning_bodies` | Cut the body into many equal pieces and add mass times distance squared for each. | 0.001 | Always. |
 | `string_frequency` | `waves` | Hang `count` equal beads (24 unless said) on a thread, pull them into a wave, let go. | 0.01 | The mode is a whole number from 1 to 3, so each wave spans many of the 24 beads. |
 | `sound_speed` | `waves` | Cut a 1 m tube of gas, closed at both ends, into 16 cells, and let it slosh once. | 0.005 | The heat ratio is above 1, and the molar mass and the temperature are above zero. |
+| `shoaled_height` | `shoaling_waves` | Step the linear shallow water equations over a bed and channel that change in a line. | 0.01 | The waves are long, the change is slow, the change is small, the wave is small, and it steps. |
+| `atwood_fall` | `guided_motion` | Let go, follow both masses on a stretchy string over a pulley: how far did the first fall? | 0.003 | Each mass is 50 g to 2 kg, they differ by a tenth of their sum to a factor of ten, and the fall lasts 0.2 to 0.5 s. |
+| `free_ball_speed` | `uneven_flow` | The speed of a ball that nothing pushes: the flow averaged over its surface in pieces. | 5e-05 | The ball is at most a fifth as wide as the pipe, and lies wholly inside it. |
+| `free_ball_spin` | `uneven_flow` | The spin of a ball that nothing turns, about the y axis, found from n x u on its surface. | 5e-05 | The ball is at most a fifth as wide as the pipe, lies inside it, and is off its axis. |
 | `steps_to_part` | `chaos` | Follow two paths of the map at r = 4 that start `start` apart until they are `limit` apart. | 0.1 | The start is from 2^-160 up, and below 2^-30 of the limit, and the limit is below a tenth. |
 | `rod_middle` | `heat_flow` | Cut a rod into 21 cells that pass heat to their neighbours, and follow them in small steps. | 0.01 | The rod is watched for at most a quarter of L^2 / D, so that the hump has not faded far. |
 | `glowing_lump` | `heat_flow` | A lump loses heat only by glowing, at e * sigma * A * (T^4 - T_s^4), and gains none back. | 0.05 | The lump is within a sixtieth of its surroundings' absolute temperature of them, and the time is at most 20 time constants. The capacity and area are above zero, the emissivity is above zero and at most 1, and the time is not negative. |
@@ -206,6 +210,8 @@ checks that the library tries every law here both inside its range and outside i
 | `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
 | `matches_simulation` | `electron_gas` | The spacing is at most 100 Bohr radii. At about that, electrons settle into a crystal. |
 | `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
+| `faxen_force` | `uneven_flow` | The ball creeps: the Reynolds number of its speed against the fluid is below 0.1. |
+| `faxen_torque` | `uneven_flow` | The ball turns slowly against the fluid: the Reynolds number of its rim is below 0.1. |
 | `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
 | `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
@@ -246,6 +252,8 @@ checks that the library tries every law here both inside its range and outside i
 | `deep_water` | `waves` | The water is deeper than half a wavelength, and the waves are 25 cm or longer. |
 | `harmonic` | `waves` | The mode is a whole number from 1 up, and the lowest note is above zero. |
 | `closed_pipe_harmonic` | `waves` | The mode is a whole number from 1 up, and the lowest note is above zero. |
+| `green` | `shoaling_waves` | The same range as for `shoaled_height`: the end height is only what is being checked. |
+| `d_alembert` | `guided_motion` | The shift is not zero, and no constraint changes along it. |
 | `feigenbaum_scaling` | `chaos` | The last gap, between the second and third values, is below a two-hundredth. |
 | `full_map_exponent` | `chaos` | r is 4, and k is between 0 and 2^length - 1. |
 | `grows_exponentially` | `chaos` | The first gap is above zero, the later one below a hundredth of a radian, and time is not negative. |

@@ -86,6 +86,13 @@ authors.
   a theorem with one more or one less thing given may still follow. So we looked for a case in which such a
   theorem is false, with random numbers, motions in small steps, and repeated steps. There was none. This does not try
   out `happens`.
+- For `happens`, we changed another 1,000,000 files, from six theorems. It took 16,451, of which 9,193 said something
+  else than before. We tried 8,853 of those in 97,374 states where the goal is not met, with exact numbers, and in
+  each the count had a value and fell fast enough. The same test found false statements at once when we took a part
+  out of the checker.
+- A program with `1 / x` as what counts down showed that the checker asked too much: the proof about the fixed rate
+  had to show that the count has a value, too. It never does, so each such theorem was refused. Now only the proof
+  about the count has to.
 - For `reaches`, we changed another 196,000. It took 60,885, of which 6,077 said something else than before. We
   followed motions from each of those boxes in small steps, and all came to the goal. The same test found false
   statements among those that were refused.

@@ -5,6 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
+these, 101 entries are about physics or chemistry: **65 are covered, 9 in part, and 27 not at all**.
 these, 101 entries are about physics or chemistry: **67 are covered, 8 in part, and 26 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
@@ -41,12 +42,14 @@ The program named holds the law or a theorem that shows it.
 | Ehrenfest's theorem | `time_evolution` |
 | Einstein's relativity | `einstein_equations` |
 | Faraday's laws | `electromagnetism` |
+| Faxén's law | `uneven_flow` |
 | Fermat's principle | `least_time` |
 | Fermi's golden rule | `time_evolution` |
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
 | Gibbs-Helmholtz equation | `heat_and_pressure` |
+| Green's law | `shoaling_waves` |
 | Heisenberg's uncertainty principle | `matter_waves` |
 | Hellmann-Feynman theorem | `energy_slopes` |
 | Henry's law | `solutions` |
@@ -91,6 +94,7 @@ The program named holds the law or a theorem that shows it.
 | Law | What is there |
 | --- | --- |
 | Beer-Lambert law | by distance only, not by how much is dissolved |
+| D'Alembert's paradox and principle | `guided_motion` holds the principle, but not that a body in a flow without friction feels no drag |
 | Gay-Lussac's law | pressure against temperature only, not combining volumes |
 | Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
 | Huygens-Fresnel principle | flat openings far away only |
@@ -103,12 +107,11 @@ The program named holds the law or a theorem that shows it.
 
 - Bogoliubov transformation
 - Boltzmann equation
-- D'Alembert's paradox and principle
 - Darcy's law
 - El-Sayed rule
+- Fermat's principle
 - Faxén's law
 - Graham's law
-- Green's law
 - Haüy's law
 - Helmholtz's theorems
 - Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
