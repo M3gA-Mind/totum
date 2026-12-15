@@ -20,6 +20,8 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | --- | --- |
 | `numbers` | each claim, from what is given |
 | `cases` | one claim twice: once with `on` given too, and once with its other side. `on` is a comparison whose formula has a value where the rest is given |
+| `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
+| `happens` | that the rate is above zero, that the count has a value and is not below zero until the goal is met, and that it falls at least at that rate until then. Each has a proof of its own, which shows that its own formula has a value |
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true, and [has a value](#a-value-at-every-moment) from those before it. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
 | `hits` | that the rise is above zero, that the level rises at least so fast while it is below zero, and that it has a value without that. The checker makes `start` and `goal` itself from the level, the rise, and the clock |
