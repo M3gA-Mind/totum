@@ -50,6 +50,36 @@ for ever and never gets to 0.
   being true first. For a goal that no motion can meet, such as a gap below zero, one of these has to come.
 - It does not say that the goal stays true after that.
 
+## What grows in proportion to itself
+
+Some things grow faster the more there is of them, such as cells that divide. However few there are at the start, they
+get to any number. But `goal - x` does not fall at a fixed rate, as `x` may grow as slowly as you like at first.
+`1 / x` does, as long as `x` is at most the goal:
+
+```python totum
+# The number of cells, the share that divides in each unit of time, and a
+# number to get to.
+cells, share = unknown("x"), unknown("k", "s^-1", above=0)
+many = unknown("L", above=0)
+
+
+@theorem
+def they_get_to_any_number():
+    """Cells that divide at a share k get to any number, however few there were."""
+    with given(cells > 0):
+        return happens(
+            cells >= many,
+            [(cells, share * cells)],
+            counts_down=1 / cells,
+            by=share / many,
+            throughout=[cells > 0],
+        )
+```
+
+`given` is there so that `1 / cells` can be written at all. It counts only for the start, so `throughout` has to say it
+too. Without that, it is refused: `'(1) / (x)' or its change may have no value before the goal is met`. `lasts` shows
+that the cells [never run out](never-runs-out.md), and [`joined`](joining.md) puts the two together.
+
 ## What it settles at
 
 Some things come nearer and nearer to a number and never get there. `settles` is for a formula that only falls
