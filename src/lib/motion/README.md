@@ -5,6 +5,7 @@ Classical motion for things much slower than light, plus relativistic energy and
 | Program | What it claims |
 | --- | --- |
 | [`chaos`](chaos.totum.py) | Period doubling in the logistic map has the published Feigenbaum ratio, every cycle at r = 4 has exponent log 2, and tiny differences grow exponentially in a wide double pendulum but not in a gentle one. |
+| [`guided_motion`](guided_motion.totum.py) | D'Alembert's principle: along any shift the constraints allow, force minus mass times acceleration does no work. It solves the Atwood machine (also with a turning pulley), a block on a movable wedge, and the pendulum without their constraint forces, for every mass where it is algebra. Friction and a moved wire break it. |
 | [`hamiltonian_motion`](hamiltonian_motion.totum.py) | Motion as points of place and momentum: a small patch of starts keeps its area for ever under every smooth energy, and shrinks with drag. Shown for every case, and compared with a loop of pendulums followed step by step. |
 | [`interacting_bodies`](interacting_bodies.totum.py) | Bodies that push and pull on each other, followed step by step; momentum is kept and the way back leads to the start. |
 | [`invented_forces`](invented_forces.totum.py) | Two bodies under forces that nature does not have: what their motion must obey anyway, and which parts of a force give it a rhythm. Some proofs are by an AI, and no mathematician has reviewed them. |
@@ -15,6 +16,7 @@ Classical motion for things much slower than light, plus relativistic energy and
 | [`oscillations`](oscillations.totum.py) | Springs and pendulums without friction: the small-pendulum period and where it stops holding. |
 | [`rubbing`](rubbing.totum.py) | Dry friction, and swings with drag: when a block slides, the three kinds of damping and Q, the steady swing under a push, resonance, its lag and its width. Two measured pairs of metals. |
 | [`relativity`](relativity.totum.py) | Energy and momentum at any speed, without gravity: how they fit together, and where Newton falls short. |
+| [`shoaling_waves`](shoaling_waves.totum.py) | A long wave that climbs a slow slope or enters a narrowing channel grows as depth^(-1/4) and width^(-1/2) (Green's law), held against the stepped shallow water equations. It fails at a sudden step, where part of the wave is sent back. |
 | [`turning_bodies`](turning_bodies.totum.py) | A body's moment of inertia is its pieces added up, and it fixes torque, rolling, the precession of a fast top, the fictitious forces of a turning frame, and the turn of the Earth's flattening, axis, and Foucault pendulums. |
 | [`waves`](waves.totum.py) | Waves go at a speed the medium fixes: strings, sound in gases and liquids, the Doppler shift and Mach cone, and water waves in shallow and deep limits. |
 
