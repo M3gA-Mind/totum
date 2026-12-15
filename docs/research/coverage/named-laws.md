@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **63 are covered, 8 in part, and 30 not at all**.
+these, 101 entries are about physics or chemistry: **67 are covered, 8 in part, and 26 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -22,6 +22,7 @@ The program named holds the law or a theorem that shows it.
 | Archimedes' principle | `fluids` |
 | Arrhenius equation | `kinetics` |
 | Avogadro's law | `gases` |
+| BBGKY hierarchy | `crowd_correlations` |
 | Bell's theorem | `spin` |
 | Bernoulli's principle | `fluids` |
 | Biot-Savart law | `currents` |
@@ -40,12 +41,14 @@ The program named holds the law or a theorem that shows it.
 | Ehrenfest's theorem | `time_evolution` |
 | Einstein's relativity | `einstein_equations` |
 | Faraday's laws | `electromagnetism` |
+| Fermat's principle | `least_time` |
 | Fermi's golden rule | `time_evolution` |
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
 | Gibbs-Helmholtz equation | `heat_and_pressure` |
 | Heisenberg's uncertainty principle | `matter_waves` |
+| Hellmann-Feynman theorem | `energy_slopes` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
 | Hooke's law | `solids` |
@@ -76,6 +79,7 @@ The program named holds the law or a theorem that shows it.
 | Snell's law | `optics` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
 | Stokes' law | `viscous_flow` |
+| Stoletov's law | `photocurrents` |
 | Torricelli's law | `fluids` |
 | Van der Waals equation | `gases` |
 | Von Neumann entropy | `mixed_states` |
@@ -97,18 +101,15 @@ The program named holds the law or a theorem that shows it.
 
 ## Missing
 
-- BBGKY hierarchy
 - Bogoliubov transformation
 - Boltzmann equation
 - D'Alembert's paradox and principle
 - Darcy's law
 - El-Sayed rule
 - Faxén's law
-- Fermat's principle
 - Graham's law
 - Green's law
 - Haüy's law
-- Hellmann-Feynman theorem
 - Helmholtz's theorems
 - Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
 - Hopkinson's law
@@ -122,7 +123,6 @@ The program named holds the law or a theorem that shows it.
 - Seebeck effect
 - Sokolov-Ternov effect
 - Sommerfeld-Kossel law
-- Stoletov's law
 - Sérsic's law
 - Umov effect
 - Vlasov equation

@@ -37,7 +37,8 @@
   the gas of electrons behind it; orbitals alone up to anthracene, with the small pushes left out
   and counted in the bound
 - the weak attraction between molecules, from two hydrogen atoms with a proven bound, to three atoms
-  at once, to pairs of molecules from the density of their electrons
+  at once, to pairs of molecules from the density of their electrons, and any number of atoms that sway
+  together, each as one charge on a spring
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
   swings of bonds, to a few percent when electrons dodge each other, the angles between them, and
@@ -52,7 +53,7 @@
   and the real things that can be qubits, from the spin, charge, mass, and g of a particle to the
   pulse for each gate
 - teleportation, keys that show who listened, searching and factoring with qubits, and codes that
-  mend them
+  mend them, also where gates and readings fail, for a line of up to 7 qubits against bit flips
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
@@ -99,15 +100,16 @@
 - simulations over time that use reaction rates
 - more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
   measured
-- the rest of astronomy and the cosmos: giants that burn helium, why 0.35 suns is where stars stop boiling all through, dust between
-  the stars, inflation and the heights of the peaks in the oldest light, and the crust of a neutron star
-- proofs for every case that need three or more given things multiplied, and the library's rates,
-  equilibria, and decay written with the exponentials and logarithms of an unknown
+- the rest of astronomy and the cosmos: the flash of helium itself and the later shells of giants, why
+  0.35 suns is where stars stop boiling all through, dust between the stars, inflation and the heights of
+  the peaks in the oldest light, and the crust of a neutron star
+- the library's rates, equilibria, and decay proved for every case: the language has exponentials and
+  logarithms of an unknown now, and these programs do not use them yet
 - the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other
-- the rest of the small scale: the tensor force between nucleons, larger molecules and atoms heavier
-  than oxygen in computed molecules, many atoms that sway together, and quantum computers whose gates fail
+- the rest of the small scale: the tensor force between nucleons, larger molecules, atoms of
+  molecules and of crystals that sway together, and the surface code where gates fail, with its threshold
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as atoms heavier than oxygen in computed
