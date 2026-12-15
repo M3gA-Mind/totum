@@ -39,8 +39,39 @@ part of what the number is, and is not listed, except for a number that is new a
 - Without that, this is trusted: the arithmetic of formulas, the rules for roots and for change, and the rules of
   `lasts` with its events (which `gronwall` is built on), `happens`, `settles`, `joined`, and `repeats`. They are in
   `src/totum/prover.py` and `joins.py`, with the reason for each beside it.
+- That each choice is remembered. A comparison whose answer may pick a formula, as in an `if` or `max`, is kept
+  with its answer when it is shown from what is given or from what an unknown is `above`, and so is the sign by
+  which a root is written. Each word about a motion asks those about what moves again, without either, and
+  refuses the motion if one is not shown ([ADR 65](../adr/0065-ask-choices-again-where-things-move.md)). What
+  only lets the work go on is not kept: an `assert` that holds, a law's range that holds, and Totum's own checks.
+  Which is which is read from the program's code, where the question was asked.
 - What can never be true is refused. From `x > 1` and `x < 0` anything follows. So one case has to meet all that is
   given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
+
+## What cancels still counts
+
+A formula keeps each root and log that it was made of, as it keeps what it divides by. With `given(x >= 0)`,
+`sqrt(x) - sqrt(x) + 1` is written as 1, and `0 * sqrt(x)` as 0. But neither has a value below zero, so each word
+asks that the root has one, as it would if the root were still there:
+
+```python
+x = unknown("x")
+
+
+@theorem
+def one_is_one():
+    with given(x >= 0):
+        one = sqrt(x) - sqrt(x) + 1
+    return show(one == 1)
+```
+
+This is refused with "'0 == 0' was made with sqrt(x), which is not in it now, but has a value only where x is not
+below zero. If that was ruled out in a `with given(...):` block, ask for the proof inside the block, as in
+`return show(...)`". Inside the block it passes. The same holds for `sqrt(x) ** 0`, for `exp(sqrt(x) ** 2)`, which
+is written as `exp(x)`, for a log, and where a formula is put in for an unknown, as `where` does. `reaches` follows
+such a root, `encloses`, `integral`, and `least` refuse one, and `lasts` and the other motion words ask that it has
+a value wherever they ask it of a root that is still there. A root of a sum of squares, and e to a power, have a
+value always, so they may cancel freely: `exp(x) - exp(x)` is 0 for every `x`.
 
 ## How we tried to fool it
 
@@ -69,6 +100,15 @@ Claims and motions:
 
 Reviews found nine ways to a false theorem, which are now refused. Four of them hung on what had been written
 before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
+
+A later review found a tenth: a formula of a motion picked by what is given about something that moves, as with
+`max(0, -h)` where `h > 0` is given. Eight programs that showed what is false that way are refused now.
+A later review found five more with one cause, which are now refused too. `lasts` took it that each claim in
+`always` has a value just after the first moment at which one fails, and changes without a jump. Two claims could
+give each other a value, so that `x' = 1` from 0 kept `x` at 0. `1 / x > 0` lasted for `x' = -1`, as its change is
+not below zero while it has a value. `exp(1 / x) - 2 > 0` did too, in the prover only. And an open integral that
+moves could jump, in a claim or in a share. Each claim with `>` now has a value from those before it, and such an
+integral may not move there. See [ADR 66](../adr/0066-what-lasts-keeps-its-value.md).
 
 `joined`:
 
@@ -112,6 +152,11 @@ before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
   back where it began, and only if what it builds on shows that the motion gets back, as `reaches` does, with no
   claim in `throughout` that could end it before. Built on
   `happens` or `hits`, it says that if the motion gets back, it goes on for ever.
+  exact start, and `reaches`, for a box and one moment. `lasts` takes for granted that the motion goes on, and that
+  what moves does so without a jump, but for the events that it is given. It does not take it that a claim keeps its
+  value: each claim in `always` has to have one from those before it. It does not find what a collision does:
+  that has to be given as an event. That a motion goes on for ever is shown only by [`comes_back`](rounds.md), for
+  one that is back where it began.
 - Nothing shows that an event happens, and `happens` knows no events. So that a ball does come down
   again is not shown. [`hits`](first-hits.md) shows that a level comes to zero, and by when, but not that an event
   fires there: that is still given. An event does the same each time: it has no number that is new each time, as

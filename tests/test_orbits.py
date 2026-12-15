@@ -3,6 +3,7 @@
 import copy
 import json
 import random
+from dataclasses import replace
 from fractions import Fraction
 from itertools import product
 from textwrap import dedent
@@ -21,7 +22,8 @@ from totum import (
 )
 from totum.certificates import Tube
 from totum.checker import Result, check
-from totum.orbits import _Guess, _Motion, _turn
+from totum.gaps import write_with_gaps
+from totum.orbits import _FINE, _directions, _Guess, _Motion, _turn
 from totum.prover import Claim, _now
 from totum.witness import Book
 
@@ -265,7 +267,144 @@ def test_what_begins_at_the_goal_and_never_comes_back_is_not_said_to_be_near_it(
 def test_does_not_follow_through_a_collision() -> None:
     """Something let go falls onto a sun in the time 1.11, and has no place after that."""
     claim = "reaches([(x, v), (v, -1 / x**2), (t, 1)], [x == 1, v == 0, t == 0], t == 2, within=3)"
-    assert "lost track of the motions after 1.1" in problem(claim, "x > 0")
+    said = problem(claim, "x > 0")
+    assert "lost track of the motions after 1.1" in said
+    assert "the steps had to be more than 65536 times shorter" in said
+    assert "such as a collision" in said
+
+
+# --- Two that pass close by. ---
+
+PAIR = """
+x1, y1, x2, y2, a1, b1, a2, b2 = (unknown(n) for n in "x1 y1 x2 y2 a1 b1 a2 b2".split())
+near = sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2)
+
+def pair(at, side):
+    \"\"\"Two bodies of mass 1, let go 1 apart, one with a small speed to the side.\"\"\"
+    pull, push = (x2 - x1) / near**3, (y2 - y1) / near**3
+    places = [(x1, a1), (y1, b1), (x2, a2), (y2, b2)]
+    start = [x1 == at, y1 == at, x2 == at + 1, y2 == at, a1 == 0, b1 == 0, a2 == 0, b2 == side]
+    return [*places, (a1, pull), (b1, push), (a2, -pull), (b2, -push), (t, 1)], [*start, t == 0]
+"""
+
+
+@pytest.mark.parametrize(
+    ("at", "side", "soon", "late"),
+    [(10, "0.2", "1.594", "1.595"), (1000, "0.2", "1.594", "1.595"), (10, "0.1", "1.576", "1.577")],
+)
+def test_follows_two_bodies_through_a_close_pass(at: int, side: str, soon: str, late: str) -> None:
+    """They pass 0.0101 apart, or 0.0025, at places of 10 or 1000, and are then back.
+
+    By Kepler, which nothing here uses, they go round an ellipse half as long as a = 2 / (4 - s^2)
+    in the time 2 pi sqrt(a^3 / 2), which is 1.59466 for s = 0.2 and 1.57671 for s = 0.1.
+    """
+    result = ran(
+        f"reaches(*pair({at}, exact('{side}')), [y1 == y2, x2 - x1 > exact('0.9999'), "
+        f"t > exact('{soon}'), t < exact('{late}')], within=2, bends=1)",
+        "(x1 - x2) ** 2 + (y1 - y2) ** 2 > 0",
+        PAIR,
+    )
+    assert result.ok, result.problems
+
+
+@pytest.fixture(scope="module")
+def passed() -> dict[str, Any]:
+    """Two bodies for a short while, with the gaps between them in the certificate."""
+    result = ran(
+        "reaches(*pair(10, 1), [t == exact('0.1')], within=1, bends=1)",
+        "(x1 - x2) ** 2 + (y1 - y2) ** 2 > 0",
+        PAIR,
+    )
+    data = written(result)
+    assert len(data["statements"][0]["gaps"]["each"]) == 4  # Two of places, and two of speeds.
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_the_checker_puts_each_gap_back(passed: dict[str, Any]) -> None:
+    """A gap is a guess of the search, so each formula with one has to be the one it stands for."""
+
+    def changed(act: Any) -> str:
+        data = copy.deepcopy(passed)
+        act(data["statements"][0]["gaps"], data["statements"][0]["atoms"])
+        return why(data)
+
+    wrong = "a gap does not stand for what it is"
+    root = next(n for n, a in enumerate(passed["statements"][0]["atoms"]) if "root" in a)
+    moved = next(n for n, a in enumerate(passed["statements"][0]["gaps"]["rates"]) if len(a) == 1)
+    for at in range(4):
+        assert wrong in changed(lambda g, _, at=at: g["each"][at][0].__setitem__(0, "2"))
+    assert wrong in changed(lambda g, _: g["each"][0].append(["1", []]))
+    assert wrong in changed(lambda g, _: g["rates"][moved][0].__setitem__(0, "3"))
+    assert wrong in changed(lambda g, _: g["of"][root].pop())
+    assert wrong in changed(lambda g, _: g["rates"].__setitem__(moved, []))
+    assert "each atom needs a formula" in changed(lambda g, _: g["of"].pop())
+    assert "before it is defined" in changed(lambda g, _: g["each"].pop())
+    assert "a gap is of unknowns only" in changed(
+        lambda g, _: g["each"].append([["1", [[root, 1]]]])
+    )
+
+
+def test_a_gap_may_not_be_used_before_its_unknowns_are_known() -> None:
+    """A root over a gap waits for both unknowns of it, and not only for those in its formula."""
+    close = certificates._Gaps([{((0, 1),): Fraction(1), ((1, 1),): Fraction(-1)}], [], [{}] * 2)
+    close = replace(close, of=[{}, {}, {((3, 2),): Fraction(1), ((0, 1),): Fraction(1)}])
+    assert close.made_of(2) == {0, 1}
+
+
+def test_finds_gaps_where_they_make_a_formula_shorter() -> None:
+    def term(number: int, *atoms: int) -> dict[Any, Fraction]:
+        return {tuple((a, atoms.count(a)) for a in sorted(set(atoms))): Fraction(number)}
+
+    # With atoms 0 and 1 as x and y, 2 and 3 as their speeds, and 4 as one over a root.
+    square = term(1, 0, 0) | term(-2, 0, 1) | term(1, 1, 1)
+    both = term(1, 0, 2) | term(-1, 0, 3) | term(-1, 1, 2) | term(1, 1, 3)
+    pull = term(1, 0, 4, 4, 4) | term(-1, 1, 4, 4, 4)
+    to_a_sun = term(1, 0, 0) | term(-6, 0) | term(9)
+    plain = term(1, 0, 0) | term(1, 1, 1)
+    gaps, made = write_with_gaps(5, range(4), [square, both, pull, to_a_sun, plain])
+    assert [len(one) for one in made] == [1, 1, 1, 1, 2]
+    assert made[4] == plain
+    back = {5 + n: gap for n, gap in enumerate(gaps)}
+    for one, was in zip(made, [square, both, pull, to_a_sun, plain], strict=True):
+        assert certificates._put_atoms(one, back, keep=True) == was
+
+
+def test_gaps_never_change_a_formula() -> None:
+    chance = random.Random(5)
+    for _ in range(300):
+        formulas = []
+        for _ in range(3):
+            one: dict[Any, Fraction] = {}
+            for _ in range(chance.randint(0, 7)):
+                atoms = chance.sample(range(5), chance.randint(0, 3))
+                monomial = tuple((atom, chance.randint(1, 3)) for atom in sorted(atoms))
+                one[monomial] = Fraction(chance.choice([-3, -2, -1, 1, 2, 5]), chance.randint(1, 3))
+            formulas.append(one)
+        gaps, made = write_with_gaps(5, range(4), formulas)
+        back = {5 + n: gap for n, gap in enumerate(gaps)}
+        assert [certificates._put_atoms(one, back, keep=True) for one in made] == formulas
+        assert all(len(new) <= len(old) for new, old in zip(made, formulas, strict=True))
+
+
+def test_the_box_of_the_errors_is_no_wider_than_it_has_to_be() -> None:
+    """Near a close pass, most errors point nearly one way, and one that does not is short.
+
+    The second longest is nearly along the first, so little of it is left. The third would reach a
+    thousand times as far along that little, and the box would be that much too wide.
+    """
+    columns = [[10**9, 0, 0], [9 * 10**8, 1000, 0], [0, 10**6, 10**6]]
+    along = _directions([[n * _FINE for n in column] for column in columns], 3)
+    reach = [
+        sum(abs(sum(q * n for q, n in zip(row, column, strict=True))) for column in columns)
+        for row in along
+    ]
+    assert all(
+        far < most * _FINE for far, most in zip(reach, (2 * 10**9, 2 * 10**6, 10**3), strict=True)
+    )
+    for n, row in enumerate(along):
+        for other in along[:n]:
+            assert abs(sum(a * b for a, b in zip(row, other, strict=True))) < _FINE * 2**10
 
 
 # --- For how long. ---
@@ -391,7 +530,15 @@ def test_the_checker_accepts_how_any_tubes_are_turned() -> None:
         rates = dict.fromkeys(range(size), x)
         motion = _Motion(rates, [], [], Fraction(1), 12, 3, 100)
         guess = _Guess(
-            motion, [("unknown", {})] * size, [], [], many, bits, moving=frozenset(rates)
+            motion,
+            [("unknown", {})] * size,
+            [],
+            [],
+            [],
+            [],
+            many,
+            bits,
+            moving=frozenset(rates),
         )
         places = [
             tuple(int(n == at) for n in range(1 + many + size)) for at in range(1 + many + size)
@@ -410,7 +557,8 @@ def test_the_checker_accepts_how_any_tubes_are_turned() -> None:
         statement: Any = SimpleNamespace(
             rates=rates, atoms=[SimpleNamespace(kind="unknown")] * size
         )
-        certificates._turned(statement, old, new, back, guess.most)  # It raises if it refuses.
+        close = certificates._Gaps([], [], [{}] * size)
+        certificates._turned(statement, old, new, back, close, guess.most)  # Or it raises.
 
 
 def test_says_when_an_error_left_the_box_and_what_keeps_it_in() -> None:
@@ -427,7 +575,7 @@ def test_a_tube_that_is_lost_at_once_is_only_said_to_be_lost() -> None:
     """Its errors pass every size on the way, also the one that the box of the errors can hold."""
     found = problem("reaches([(x, u * x)], [x == 1], x == 10, within=20)", "u >= 1, u <= 3")
     assert found.startswith("lost track of the motions after 10.324")
-    assert found.endswith("Begin in a smaller box, or ask for more digits or bends.")
+    assert found.endswith("keep the tube narrow, but do not help at a collision.")
 
 
 def test_what_is_beside_an_error_too_wide_for_the_box_keeps_its_box() -> None:

@@ -95,6 +95,9 @@ authors.
   number below zero.
 - A review found what these changes did not. A goal that `joined` took over from another theorem was not asked to
   have a value, so one with the root of -1 in it was accepted. Now each goal needs a proof of its own.
+- A review found that `lasts` took a claim with `>` to have a value just after the first moment at which one
+  fails. Two claims could give each other a value, and `1 / x > 0` lasted for `x' = -1`. An open integral that
+  moves could jump. Each claim with `>` now needs [`values`](certificates/rules.md#a-value-at-every-moment).
 - For `hits`, the tests change the statement, the clock, the fixed names, and the proofs of a file, and each is
   refused. Motions were also followed in small steps, 300 of them, as a guess and not a proof: each hit zero by its
   deadline.

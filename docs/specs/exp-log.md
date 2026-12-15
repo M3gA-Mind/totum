@@ -81,6 +81,9 @@ larger e" uses two. Where a claim does not have all of them, the prover makes th
 - `exp` or `log` of something with a unit. Divide by a unit first.
 - A claim that is false: `exp(x) >= 1`, `exp(x) > 1 + x`, `exp(x + y) == exp(x) + exp(y)`, `exp(x) > exp(y)` from
   `x >= y`. The prover finds a case in which it fails, or finds no proof.
+- A log that cancels still counts. `log(x) - log(x)` is 0 only where `x` is above zero, and a claim about it,
+  or a motion with it in a rate, asks for that as for any log. See
+  [what cancels](every-case-trust.md#what-cancels-still-counts).
 - A proof in which a step is changed. The checker works out each step again. A log that is moved to
   another number than the one that was shown above zero, or whose proof is cut, is refused.
 
