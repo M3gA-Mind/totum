@@ -3444,6 +3444,7 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     _ask(unknowns <= s.rates.keys() | s.fixed, "an unknown has no rate, and is not fixed")
     _ask(not _unknowns(s.atoms, *(of for _, of in s.given)) & s.rates.keys(), "it moves")
     changes = [_change(s.atoms, _atom(atom), s.rates, set()) for atom in range(n)]
+    close = _read_gaps(s, data, changes)
     ready: list[Tube] | None = None
     tubes: list[Tube] = []
     _ask(bool(data["steps"]), "there are no steps")
@@ -3451,9 +3452,9 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         tubes = _read_tubes(step["tubes"], one, many, n, most)
         starts = [tube.at(0) for tube in tubes]
         if ready is None:
-            _check_start(s, starts, most)
+            _check_start(s, starts, close, most)
         elif "turned" in step:
-            _turned(s, ready, starts, step["turned"], most)
+            _turned(s, ready, starts, step["turned"], close, most)
         else:
             for old, new in zip(ready, starts, strict=True):
                 gap = old.plus(Tube(new.terms, 0, one), -1)
@@ -3463,10 +3464,11 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         _ask(all(type(more) is int and more >= 0 for more in grow), "a tube may not get narrower")
         wide = [Tube(t.terms, t.off + more, one) for t, more in zip(tubes, grow, strict=True)]
         made: dict[tuple[int, ...], Tube] = {}
-        for change, tube, more in zip(changes, tubes, grow, strict=True):
+        around = close.beside(wide, most)
+        for change, tube, more in zip(close.changes, tubes, grow, strict=True):
             rate = _times(_number(lasting), change)
             if rate or any(powers[0] and number for powers, number in tube.terms.items()):
-                gap = _value(rate, wide, most, made).plus(tube.slope(), -1)
+                gap = _value(rate, around, most, made).plus(tube.slope(), -1)
                 _ask(gap.size() + gap.off < more, "a motion may leave its tube")
         tubes = wide
         ready = [tube.at(1) for tube in wide]
@@ -3496,8 +3498,66 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
             _ask(kind != "!=" and (least > 0 or (kind == ">=" and least == 0)), "it may miss")
 
 
+@dataclass(frozen=True)
+class _Gaps:
+    """Sums of unknowns, such as x - y, and the formulas of a motion as written with them.
+
+    Two things that are close have a small gap between two places that are not small. In a product
+    of tubes, what is left out and what is rounded is as large as the places are, and that of x^2,
+    - 2 x y, and y^2 adds up. The tube of x - y is found first, and there x and y cancel. Its square
+    is then as small as it should be.
+
+    **Why this is right.** A gap is a number that the unknowns make, so it is in the tube that their
+    tubes give. And a formula with gaps in it is the one it stands for, as putting each gap back
+    gives the same polynomial.
+    """
+
+    each: list[Polynomial]
+    changes: list[Polynomial]
+    """How fast each atom changes, where a gap is numbered after all atoms."""
+    of: list[Polynomial]
+    """What each root is of, and what each one over something is over."""
+
+    def beside(self, tubes: Sequence[Tube], most: Sequence[int]) -> list[Tube]:
+        """The tubes of all atoms, and after them that of each gap."""
+        return [*tubes, *(_value(gap, tubes, most) for gap in self.each)]
+
+    def made_of(self, atom: int) -> set[int]:
+        """All atoms that have to be known first, also those in a gap."""
+        first = len(self.of)
+        found = _atoms_in(self.of[atom])
+        return {one for one in found if one < first}.union(
+            *(_atoms_in(self.each[one - first]) for one in found if one >= first)
+        )
+
+
+def _read_gaps(s: Statement, data: Json, changes: list[Polynomial]) -> _Gaps:
+    """The gaps of a certificate, if it has any, and the formulas that it writes with them."""
+    n, of = len(s.atoms), [what.of for what in s.atoms]
+    if "gaps" not in data:
+        return _Gaps([], changes, of)
+    each = [_polynomial(one, n) for one in data["gaps"]["each"]]
+    for gap in each:
+        _ask(all(s.atoms[a].kind == "unknown" for a in _atoms_in(gap)), "a gap is of unknowns only")
+    back = {n + at: gap for at, gap in enumerate(each)}
+
+    def read(written: Json, meant: list[Polynomial]) -> list[Polynomial]:
+        found = [_polynomial(one, n + len(each)) for one in written]
+        _ask(len(found) == n, "each atom needs a formula")
+        for one, known in zip(found, meant, strict=True):
+            _ask(_put_atoms(one, back, keep=True) == known, "a gap does not stand for what it is")
+        return found
+
+    return _Gaps(each, read(data["gaps"]["rates"], changes), read(data["gaps"]["of"], of))
+
+
 def _turned(
-    s: Statement, old: Sequence[Tube], new: Sequence[Tube], back: Json, most: Sequence[int]
+    s: Statement,
+    old: Sequence[Tube],
+    new: Sequence[Tube],
+    back: Json,
+    close: _Gaps,
+    most: Sequence[int],
 ) -> None:
     """Whether new tubes hold all that old ones do, with new errors e1, e2, ... in place of the old.
 
@@ -3548,13 +3608,16 @@ def _turned(
             product = sum(b * row[n] for b, row in zip(times[at], back, strict=True))
             missed += abs(one * one * (at == n) - product) * (gap.size() + gap.off)
         _ask(missed <= new[atom].off * one * one, "a tube does not hold the one before it")
+    beside = close.beside(new, most)
     for atom, what in enumerate(s.atoms):
         _ask(what.kind in ("unknown", "root", "inverse"), "a reach has no wave")
         if what.kind != "unknown":
-            _solves(what, new[atom], new, most)
+            _solves(what.kind, close.of[atom], new[atom], beside, most)
 
 
-def _solves(what: Atom, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]) -> None:
+def _solves(
+    kind: str, formula: Polynomial, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]
+) -> None:
     """Whether the tube of a root, or of one over something, holds it, if the others are right.
 
     It has to solve its equation nearly, and then is near the right number: for i = 1 / D and a
@@ -3562,9 +3625,9 @@ def _solves(what: Atom, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]) 
     over r + g.
     """
     one = tube.one
-    _ask(what.kind in ("root", "inverse"), "a tube is only for a root or one over something")
-    guess, of = Tube(tube.terms, 0, one), _value(what.of, tubes, most)
-    if what.kind == "inverse":
+    _ask(kind in ("root", "inverse"), "a tube is only for a root or one over something")
+    guess, of = Tube(tube.terms, 0, one), _value(formula, tubes, most)
+    if kind == "inverse":
         below = max(of.least(), Tube({}, 0, one).plus(of, -1).least())
         gap = guess.times(of, most).plus(Tube({(0,) * len(_any(tube)): one}, 0, one), -1)
     else:
@@ -3575,13 +3638,14 @@ def _solves(what: Atom, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]) 
     _ask((gap.size() + gap.off) * one <= tube.off * below, "a tube misses what it is for")
 
 
-def _check_start(s: Statement, tubes: Sequence[Tube], most: Sequence[int]) -> None:
+def _check_start(s: Statement, tubes: Sequence[Tube], close: _Gaps, most: Sequence[int]) -> None:
     """Whether the tubes hold all that the start allows.
 
     Each unknown is between two numbers, with an s of its own for where, or is said to be equal to a
     formula in others. See `_solves` for a root, or one over something.
     """
     known = [*s.given, *s.start]
+    beside = close.beside(tubes, most)
     taken: set[int] = set()
     settled: set[int] = set()
     waiting = [atom for atom, what in enumerate(s.atoms)]
@@ -3591,10 +3655,10 @@ def _check_start(s: Statement, tubes: Sequence[Tube], most: Sequence[int]) -> No
             what, tube = s.atoms[atom], tubes[atom]
             _ask(what.kind in ("unknown", "root", "inverse"), "a reach has no wave")
             if what.kind != "unknown":
-                if not _atoms_in(what.of) <= settled:
+                if not close.made_of(atom) <= settled:
                     left.append(atom)
                     continue
-                _solves(what, tube, tubes, most)
+                _solves(what.kind, close.of[atom], tube, beside, most)
             elif not _starts_at(atom, known, tubes, settled, taken, most):
                 left.append(atom)
                 continue

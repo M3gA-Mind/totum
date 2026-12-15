@@ -1484,6 +1484,12 @@ class Path:
     steps: list[Stride]
     when: Tube | None = None
     """When the equality of the goal comes true in the last step, from 0 to 1."""
+    gaps: Sequence[Polynomial] = ()
+    """Sums of unknowns, such as x - y, that the formulas below are written with."""
+    changes: Sequence[Polynomial] = ()
+    """How fast each atom changes, where a gap is numbered after all atoms."""
+    of: Sequence[Polynomial] = ()
+    """What each root is of, and what each one over something is over."""
 
 
 def atoms_to_follow(
@@ -1522,6 +1528,12 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     size: dict[str, Any] = {"many": path.many, "most": list(path.most), "bits": path.bits}
     if path.when:
         size["when"] = written(path.when)
+    if path.gaps:
+        size["gaps"] = {
+            "each": [_data(one) for one in path.gaps],
+            "rates": [_data(one) for one in path.changes],
+            "of": [_data(one) for one in path.of],
+        }
     return {**_motion(table, shown)[1], **size, "steps": steps}
 
 

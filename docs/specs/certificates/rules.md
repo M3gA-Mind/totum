@@ -49,6 +49,12 @@ tube for each atom, how much each may `grow`, and how the errors are `turned` fr
 of terms and a width. A term has a power of time, then one for each place and error. `when` is the time in the last
 step at which an equality comes true.
 
+A motion may also have `gaps`, with three lists. `each` has sums of unknowns, such as x - y, numbered after all atoms.
+`rates` has how fast each atom changes, and `of` what each root is of or each one over something is over, both written
+with those gaps. The tube of a gap is worked out from the tubes of its unknowns. Putting every gap back has to give
+the formulas that the checker works out itself, so `gaps` says nothing new. It makes bounds narrower where two
+unknowns are close. Without `gaps`, the formulas are taken as they are.
+
 ## In proportion to itself
 
 In `lasts`, the proof of a claim `p > 0` may be `{"lasts": [">", p], "share": g, "rest": steps, "value": steps}`
