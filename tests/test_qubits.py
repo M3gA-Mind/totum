@@ -10,6 +10,7 @@ import pytest
 from totum import ChemError, agrees, amplitude, exact, phase, pi, sample, turn, use
 from totum.checker import check
 from totum.library import LIBRARY
+from totum.units import Quantity
 
 HALF = exact("1/2")
 
@@ -317,3 +318,38 @@ def test_parts_have_at_least_one_state() -> None:
     for sizes in ((-2, -3), (0, 6)):
         with pytest.raises(ChemError, match="at least one state"):
             mixed.part(m.identity(6) / 6, sizes, (0,))
+
+
+def test_a_qubit_of_a_large_state_has_its_matched_pairs() -> None:
+    entanglement = use("entanglement")
+    (first, zero, zeros), (second, one, ones) = entanglement.matched_pairs(entanglement.cat(40), 39)
+    assert first == second == exact("1/2")
+    assert list(zero) == [(0,)] and list(zeros) == [(0,) * 39]
+    assert list(one) == [(1,)] and list(ones) == [(1,) * 39]
+
+
+def test_the_likelier_pair_comes_first() -> None:
+    entanglement, third = use("entanglement"), use("matrices").root(exact("1/3"))
+    pairs = entanglement.matched_pairs(
+        {(0, 0): third, (1, 1): third * turn(exact("1/8")), (1, 0): third}, 0
+    )
+    assert pairs[0][0] > pairs[1][0]
+    assert agrees(pairs[0][0] + pairs[1][0], 1)
+    # The chances are (1 +- sqrt(1 - T)) / 2, and the tangle T is 4/9 here.
+    assert agrees(pairs[0][0] - pairs[1][0], use("matrices").root(exact("5/9")))
+
+
+def test_a_second_pair_that_an_error_hides_is_refused() -> None:
+    """Whether the qubits share anything is open here, so no answer would be right."""
+    entanglement = use("entanglement")
+    little = Quantity.bounded(exact(0), (0,) * 7, exact("1e-12"))
+    with pytest.raises(ChemError, match="may be zero or not, within the error of this state"):
+        entanglement.matched_pairs({(0, 0): turn(0), (1, 1): turn(0) * little}, 0)
+
+
+def test_matched_pairs_need_a_qubit_that_is_there_and_a_whole_state() -> None:
+    entanglement = use("entanglement")
+    with pytest.raises(ChemError, match="no part made of qubits"):
+        entanglement.matched_pairs(entanglement.singlet, 2)
+    with pytest.raises(ChemError, match="do not add up to 1"):
+        entanglement.matched_pairs({(0, 0): turn(0), (1, 1): turn(0)}, 0)
