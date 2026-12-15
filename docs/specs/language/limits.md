@@ -87,6 +87,12 @@ claim that it cannot show, with a case if it finds one.
 - `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no index
   range with a symbolic length, and no change of a least, and it cannot be put in for another name. See
   [least and greatest](../finite-sets.md).
+- A theorem that speaks of unknowns has to show something about them on some path, or it is refused. This reads
+  the names in its code, and in the functions of the program that it calls. An unknown reached only through an
+  attribute, as in `state.x is not state.y`, is not seen, and such a theorem passes with nothing shown. See
+  [ADR 67](../../adr/0067-a-theorem-has-to-show-what-it-speaks-of.md).
+- A root or a log that cancels is still asked to have a value, as a division that cancels is. See
+  [what cancels still counts](../every-case-trust.md#what-cancels-still-counts).
 
 ## Integrals
 

@@ -32,12 +32,14 @@ from totum.certificates import (
 )
 from totum.errors import ChemError
 from totum.evidence import assume, keep_shown
-from totum.orbits import _how_long
+from totum.orbits import _how_long, _refuse_what_cannot_start
 from totum.prover import (
     Claim,
     Unknown,
     _about_motion,
     _as_claims,
+    _choices_hold,
+    _forgotten,
     _formula,
     _itself,
     _listed,
@@ -45,6 +47,7 @@ from totum.prover import (
     _names,
     _rates,
     _said_of_fixed,
+    _said_of_forgotten,
     _unknowns_in,
 )
 from totum.units import Quantity
@@ -82,7 +85,7 @@ def encloses(
 
     It says nothing of any other start, or of a time past the end. Nothing builds on it yet.
     """
-    motion = _read(rates, start, time, digits, steps)
+    motion = _read("encloses", rates, start, time, digits, steps)
     claims = {word: _claims(found, word) for word, found in (("goal", goal), ("always", always))}
     still = [*motion.still(claims["goal"], claims["always"])]
     assume(
@@ -125,9 +128,9 @@ def enclosure(
     It bounds each formula in `of` from both sides, or else each unknown that has a rate. It shows
     nothing by itself: give the claims, or rounder ones that you can read, to `encloses`.
     """
-    motion = _read(rates, start, time, digits, steps)
+    motion = _read("enclosure", rates, start, time, digits, steps)
     asked = [_formula(one) for one in _listed(of, "of", "formulas")]
-    if any(one is None or one.below or not _plain(one) for one in asked):
+    if any(one is None or one.below or not _plain(one) or _forgotten(one) for one in asked):
         raise ChemError("`of` takes polynomials, with no division or root")
     formulas = [one for one in asked if one is not None] or motion.moving()
     motion.still([], [Claim(one, ">=") for one in formulas])
@@ -192,13 +195,16 @@ def _claims(found: object, word: str) -> list[Claim]:
     claims = _as_claims(_listed(found, word, "claims"), word)
     if any(claim.kind not in (">", ">=") for claim in claims):
         raise ChemError(f"`{word}` takes claims with <, <=, >=, or >")
-    if any(claim.of.below or not _plain(claim.of) for claim in claims):
+    if any(claim.of.below or not _plain(claim.of) or _forgotten(claim.of) for claim in claims):
         raise ChemError(f"`{word}` takes polynomials, with no division or root")
     return claims
 
 
-def _read(rates: object, start: object, time: object, digits: int, steps: int) -> _Motion:
+def _read(
+    word: str, rates: object, start: object, time: object, digits: int, steps: int
+) -> _Motion:
     changing = _rates(rates)
+    _choices_hold(word, changing)
     if not changing:
         raise ChemError("nothing moves; say how each unknown changes, such as [(place, speed)]")
     if type(digits) is not int or not 1 <= digits <= 60:
@@ -206,6 +212,12 @@ def _read(rates: object, start: object, time: object, digits: int, steps: int) -
     if type(steps) is not int or not 1 <= steps <= _MOST_STEPS:
         raise ChemError(f"`steps` is a whole number from 1 to {_MOST_STEPS}")
     for number, rate in changing.items():
+        lost = _forgotten(rate)
+        if lost:
+            raise ChemError(
+                "a rate is a polynomial here, with no division or root; one was made with "
+                f"{_said_of_forgotten(lost[0])}, so write it without that"
+            )
         if rate.below or not _plain(rate):
             raise ChemError("a rate is a polynomial here, with no division or root")
         if any(one.above is not None for one in _unknowns_in([rate, _itself(_names[number])])):
@@ -228,6 +240,7 @@ def _read(rates: object, start: object, time: object, digits: int, steps: int) -
             raise ChemError(
                 f"say where {_names[number].text} starts, as in {_names[number].text} == 1"
             )
+    _refuse_what_cannot_start(begins, changing)
     return _Motion(changing, begins, value, _how_long(time, changing), digits, steps)
 
 

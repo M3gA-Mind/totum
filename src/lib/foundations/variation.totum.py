@@ -5,6 +5,11 @@ state needs no care at all. Here it uses plain whole numbers, which stand for bi
 and are rounded at every step, and its result is only ever a guess. The energy of the guess is
 then worked out again from the start, exactly or with bounds that are certain.
 
+The search keeps 128 binary digits, and all of them go into that energy. This matters when the
+functions are much alike. For a particle in a box, 18 powers of x give the energy to 36 digits.
+With 24 or more the search itself runs short of digits, so the energy gets worse again, though
+never too low, and 27 are refused as too much alike.
+
 States are lists of numbers: how much of each member of a set of functions they hold. `h` is
 the table of the energy between each two functions, and `s` the table of their overlaps.
 """
@@ -343,8 +348,12 @@ def lowest_state(h, s, near, rounds=4):
     return state
 
 
-def as_fraction(steps, digits=40):
-    """A guess as a short fraction, which is exact from here on."""
+def as_fraction(steps, digits=BITS):
+    """A guess as a fraction, which is exact from here on. It keeps every binary digit.
+
+    Ask for fewer only where nothing cancels. The amounts of functions that are much alike can be
+    tiny or almost cancel, and then the last digits decide the energy.
+    """
     _counting.no_truth_values(digits=digits)
     return exact(steps >> BITS - digits) / 2**digits
 
@@ -573,6 +582,42 @@ def both_searches_agree():
     # lowest level that the full search found.
     other = [as_fraction(x) for x in lowest_state(*steps, level - ONE // 1000)]
     return abs(mean(_table, s, other) - lowest_energy(_table, s)) < exact("1e-15")
+
+
+def _in_a_box(count):
+    """The tables of a particle between two walls, at 0 and 1, for x^k (1 - x) with k from 1."""
+
+    def area(power):
+        """The integral of x^power from 0 to 1."""
+        return exact(1) / (power + 1)
+
+    # The energy is half the overlap of the slopes, k x^(k - 1) - (k + 1) x^k.
+    size = range(1, count + 1)
+    h = [
+        [
+            (
+                j * k * area(j + k - 2)
+                - (j * (k + 1) + k * (j + 1)) * area(j + k - 1)
+                + (j + 1) * (k + 1) * area(j + k)
+            )
+            / 2
+            for k in size
+        ]
+        for j in size
+    ]
+    s = [[area(j + k) - 2 * area(j + k + 1) + area(j + k + 2) for k in size] for j in size]
+    return h, s
+
+
+@theorem
+def functions_that_are_much_alike_still_help():
+    """Eighteen powers of x give the energy of a particle in a box, pi^2 / 2, to 36 digits.
+
+    High powers of x look much the same, so the best state takes large amounts of them that
+    almost cancel. Dropping digits of those amounts spoils the energy, so none are dropped.
+    """
+    few, many = (lowest_energy(*_in_a_box(count)) for count in (14, 18))
+    return pi**2 / 2 < many < few and many - pi**2 / 2 < exact("1e-36")
 
 
 @theorem
