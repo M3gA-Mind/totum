@@ -78,3 +78,8 @@ also adds the share times the formula.
   `x + 2 > 0` for a point that goes round a circle of radius 1. Say why in `never_falls`, here
   `x^2 + y^2 <= 1`, and the first rule shows it.
 - A claim that is `>=`, as in `never_falls`, still has to have a change of at least zero.
+- The claim itself has to have a value from those before it, as [any claim in `always`](lasts.md#what-has-to-have-a-value)
+  does. Else `1 / x > 0` would last for `x' = -1`, as its change `1 / x^2` is not below zero while it has a value.
+- A share with an integral in it whose value is not known, and that the motion moves, is refused. It may jump, and
+  grow without bound: for `z' = 1` and `p' = A p`, with `A` an integral by parts that runs to `z`, there is a path for
+  each moment that makes `p = (1 - t)^2`, which reaches 0.

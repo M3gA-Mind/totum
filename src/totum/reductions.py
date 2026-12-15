@@ -14,6 +14,7 @@ from time import perf_counter
 from totum.errors import ChemError
 from totum.evidence import gather, note
 from totum.language import in_range
+from totum.prover import Guard
 from totum.units import Quantity, as_quantity, printed
 
 _LOOSEST = Fraction(1, 10)
@@ -62,7 +63,9 @@ class Reduction:
 
     def __call__(self, *case: object) -> Quantity | Fraction | int:
         """Work out a case with the formula. It is an error outside the range."""
-        if not self.applies(*case):
+        with Guard() as range_check:  # Outside the range it is refused, and picks no formula.
+            inside = range_check.passed(self.applies(*case))
+        if not inside:
             reason = " ".join(((self.when and self.when.__doc__) or "").split())
             raise ChemError(
                 f"reduction '{self.name}' does not cover this case; it holds when: {reason}"

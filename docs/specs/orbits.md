@@ -46,6 +46,9 @@ exactly -1, and the program found that to 12 digits without being told.
 - `start` says where each unknown with a rate begins: between two numbers, or at a formula in unknowns that never
   change. Those need two numbers too, with `with given(x0 >= 1, x0 <= 2):` around it. Then the goal can speak of where
   a motion began, as in `x < x0 / 2`.
+- What is given about an unknown that moves is about the start, and so is what it is `above`. Some state in the
+  box has to meet them, or the theorem is about no motion: `with given(x > 0):` around a start at `x == -1` is
+  refused. The middle of the box is tried first, and then any state.
 - `goal` has claims that are all true at one moment. One of them can be an equality, and then that is the moment. Each
   motion in the box may have its own.
 - `within` is how long to look. To say *when*, add a clock: `(t, 1)` to the rates, `t == 0` to the start, and `t == 5`
@@ -82,6 +85,12 @@ Why it does not get lost at once. Two things would make a box grow without need:
   grow, after each step. Lohner found this in 1987. Without it, errors around a planet grew 400 times in each
   unit of time.
 
+Why a close pass does not stop it. Two bodies that nearly meet have a small gap, between places that are not small.
+The law of gravity has the square of that gap, and written out, x² - 2xy + y² is three large numbers that cancel. A
+bound on each is far too wide for what is left. So the gap x - y gets a tube of its own, made from those of x and y,
+and the rates are written with it. You need not do anything for this. The checker puts each gap back, to see that the
+rates are still yours. The decision is [ADR 70](../adr/0070-follow-the-gap-between-two-that-are-close.md).
+
 The search is not trusted. The polynomials, the steps, and the widths are guesses. `reaches` writes them down as a
 [certificate](certificates.md), and is true only if the checker accepts it, which it asks each time. The checker needs
 a tenth to a third of the time.
@@ -93,7 +102,10 @@ a tenth to a third of the time.
 | the stiff spring above | when it is in the middle, 1.31102877714..., to 11 digits. It is half of a number of Gauss | 0.1 s |
 | half an orbit, from one start | its far end, to 12 digits | 1 s |
 | half an orbit, for speeds from 1.1 to 1.11 | a far end from 1.53 to 1.606. The exact ones go from 1.5316 to 1.6047 | 2 s |
-| three bodies on the figure of eight, for all of its 6.3259 units of time | each is back where it began, with its speed, to within 0.0000001 | 2 min |
+| three bodies on the figure of eight, for all of its 6.3259 units of time | each is back where it began, with its speed, to within 0.0000001 | 30 s |
+| two bodies let go 1 apart, through a pass at 0.0101 | when they are back, 1.59466, to within 0.0000025. By Kepler it is 1.5946563 | 5 s |
+| the same, through a pass at 0.0025 | 1.57671, to within 0.00001. By Kepler it is 1.5767053 | 7 s |
+| three bodies of mass 3, 4, and 5 let go from a triangle with those sides, to the time 2 | past the moment when two of them are 0.0097 apart | 36 s |
 
 The far ends are known from energy and spin, which the program did not use.
 
@@ -140,7 +152,8 @@ The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
   so does a start in a smaller box." With `digits=14` it is followed to 10^38.
 - A step that is 65536 times shorter than the longest one before it is taken for one of a row that gets shorter
   without an end, and the motion is given up as lost. So a pass that is close enough to need such steps is refused
-  too. How long you look does not matter for this: a longer `within` refuses no step that a shorter one takes.
+  too. A pass at 0.0025 of where the bodies were let go does not need them. The message then says that the steps had to
+  be so short, and not that the tube grew wide, as it cannot tell which of the two it was. How long you look does not matter for this: a longer `within` refuses no step that a shorter one takes.
 - It does not say that the goal is met for the *first* time.
 - It says nothing of the time between. For one exact start and an interval, see [`encloses`](flows.md).
 - It shows that each motion comes back to a place, if you ask for that, and how near to where it began. That it is
@@ -155,5 +168,30 @@ The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
 - Time goes up quickly with the number of unknowns that start between two numbers, and with `bends`.
 - A root or a division in `rates` has to be allowed where you write it, with something like `with
   given(x**2 + y**2 > 0):` around it. `reaches` does not rely on that, and finds out for itself.
+- What is given about something that moves, and what it is `above`, is not used, and may not pick a formula of
+  the rates. This floor pushes a ball up by 100 times how deep it is in, and `max` makes that 0 where `h > 0` is
+  given:
+
+  ```python
+  h, v = unknown("h"), unknown("v")
+
+
+  @theorem
+  def it_falls_through_the_floor():
+      with given(h > 0):
+          push = 100 * max(0, -h)
+      return reaches([(h, v), (v, push - 10)], start=[h == 1, v == 0], goal=h == -50, within=10)
+  ```
+
+  The ball never gets below -0.56, so this is false. It is refused with "'- h > 0' was answered no on line 7 of
+  floor.totum.py, which may pick a formula. That came from what is given, or from what an unknown is `above`,
+  and it is about h, which `reaches` moves. So it may be true only at the start, and the motion may leave it. Do
+  not let what moves choose a formula: write a formula with no choice in it, or one theorem for each side,
+  joined where the motion crosses". The same holds for `arrival`, and for `encloses` and `enclosure`. See
+  [what lasts](every-case/lasts.md#what-is-assumed) for what is not a choice.
+- So it does for one that cancels. With `given(x >= 0)`, `sqrt(x) - sqrt(x) - 1` is -1 where it has a value, and
+  has none below zero. Its root is followed all the same, as one over `x` is in `1 / x - 1 / x`, so a motion
+  from 1 is "lost ... after 1". A root of a sum of squares has a value always, and is not followed. A log that
+  cancels is refused, as there is no tube for a log.
 - Rates are made of sums, products, divisions, and roots. One with a sine needs two more unknowns, for the sine and
   the cosine, with rates of their own.

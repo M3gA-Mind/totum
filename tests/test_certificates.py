@@ -209,8 +209,8 @@ def test_says_what_was_shown_from_what_was_checked() -> None:
         "g, w, far never change",
         "given: g > 0 and w > 0",
         "at first: v - w >= 0",
-        "so, at some later moment: r - far >= 0",
-        "so, from some moment on: v - w >= 0",
+        "so, at the start or later, unless the motion ends first: r - far >= 0",
+        "so, from that moment on: v - w >= 0",
     ]
 
 
@@ -430,8 +430,8 @@ def test_refuses_a_proof_that_takes_its_claim_for_true() -> None:
         (["!=", X], [["absurd", "!=", X, [["1", [-1], []]]]], "only > and >="),
         ([">=", X], [["sum", ">=", X, [["1", [0], []]]]], "there is no such fact"),
         ([">", X], [["above", 0]], "an unknown has no bound"),
-        ([">", X], [["trust", "me"]], "unknown: trust"),
-        ([">", X], [["let_exist", [0]]], "unknown: let_exist"),
+        ([">", X], [["trust", "me"]], "unknown: 'trust'"),
+        ([">", X], [["let_exist", [0]]], "unknown: 'let_exist'"),
         ([">", X], [], "a proof has no steps"),
         ([">=", X], [["sum", ">=", X_SQUARED, [["1", [], [X]]]]], "a proof shows something else"),
         ([">", X], [["use", 0, 0, [X], [], []]], "no such statement yet"),
@@ -513,7 +513,7 @@ def it():
 def test_refuses_what_it_cannot_read() -> None:
     assert "another format" in why({"format": 2, "theorems": [], "statements": []})
     assert "cannot be read" in why({})
-    assert "there is no rule trust" in why(by_hand("trust", atoms=[]))
+    assert "there is no rule 'trust'" in why(by_hand("trust", atoms=[]))
     assert "cannot be read" in why({**by_hand(), "statements": [{"rule": "numbers"}]})
     assert "shows nothing" in why(
         {"format": 1, "theorems": [{"name": "it", "shows": []}], "statements": []}

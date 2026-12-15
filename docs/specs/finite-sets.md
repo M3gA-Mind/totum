@@ -77,6 +77,8 @@ has the argument for `lower`.
   no rate. The prover refuses to take its change, and the checker refuses a statement of any of those rules
   that has one.
 - A `least` put in for another name, or in `for_each_n`, or used by another theorem as an atom.
+- A theorem about `sin(least(a, b))` used with other formulas for `a` or `b`. The sine would stay the one that
+  was shown, and no longer be of the least of what was put in. The members may stand only for themselves.
 - In a file: a `least` of no members, or of a member that is not a polynomial in unknowns. A `least` step for
   an atom that is not one, or for a member that is not there. A `lower` step that has a member without its
   fact, a fact for another formula, a `>` from a fact that is only `>=`, or a rest that is made of the least.
