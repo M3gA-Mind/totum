@@ -121,7 +121,7 @@ def test_a_goal_can_be_about_where_the_motion_began() -> None:
     assert "taken as fixed, having no rate: x0" in theorem.evidence.assumed
     [(_, [lines])] = certificates.check(written(result)).theorems
     assert "x0 never changes" in lines
-    assert lines[-1].startswith("so, at some later moment: ")
+    assert lines[-1].startswith("so, at the start or later: ")
 
 
 def test_a_not_equal_claim_outside_the_box_does_not_reject_it() -> None:
@@ -194,8 +194,8 @@ def test_others_can_build_on_it() -> None:
     assert not report.problems
     # The joined theorem itself is checked, and its goal is reached, not only the two it joins.
     [(_, [lines])] = [one for one in report.theorems if one[0] == "so_it_does"]
-    assert "so, at some later moment: t - 1 == 0 and x - 1/2 > 0" in lines
-    assert "so, from some moment on: x**2 + v**2 - 1 >= 0" in lines
+    assert "so, at the start or later: t - 1 == 0 and x - 1/2 > 0" in lines
+    assert "so, from that moment on: x**2 + v**2 - 1 >= 0" in lines
 
 
 def test_it_is_only_of_use_for_what_starts_in_its_box() -> None:

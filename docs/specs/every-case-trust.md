@@ -143,6 +143,15 @@ integral may not move there. See [ADR 66](../adr/0066-what-lasts-keeps-its-value
 - Sums of any length have a bound, but no value: [`geometric_sum` and `power_series_tail`](series.md) show a bound
   after any number of steps, not a limit, and no claim for a given n.
 - That a solution of an ODE exists on an interval, and where it is, is shown only by [`encloses`](flows.md), for one
+  exact start, and `reaches`, for a box and one moment. The other rules say nothing of a motion after it ends.
+  `lasts` says what is so for as long as it goes on. `happens`, `hits`, `settles`, and a `joined` that waits for
+  one of them say that the goal comes true, or the motion ends first: they do not show that it goes on until then,
+  and the second checker prints "unless the motion ends first". `lasts` also takes for granted that what moves
+  does so without a jump, but for the events that it is given. It does not find what a collision does: that has to
+  be given as an event. That a motion goes on for ever is shown only by [`comes_back`](rounds.md), for one that is
+  back where it began, and only if what it builds on shows that the motion gets back, as `reaches` does, with no
+  claim in `throughout` that could end it before. Built on
+  `happens` or `hits`, it says that if the motion gets back, it goes on for ever.
   exact start, and `reaches`, for a box and one moment. `lasts` takes for granted that the motion goes on, and that
   what moves does so without a jump, but for the events that it is given. It does not take it that a claim keeps its
   value: each claim in `always` has to have one from those before it. It does not find what a collision does:

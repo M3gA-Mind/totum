@@ -104,6 +104,18 @@ so, from that moment on: x and v are what they were one turn before, where a tur
 and then nothing ends it: one motion from that start goes on for ever
 ```
 
+Here the theorem that it builds on waits for `reaches`, which shows that the motion gets back and does not end
+first, and neither has a claim in `throughout` that could end it before. Built on one that waits for `happens` or `hits`, which do not show that, the last lines are conditional.
+Take `x' = x^2` from `x = 1`, with a clock, and a theorem by `happens` that `x` is 1 again at `t = 5`:
+
+```text
+so, at some later moment, unless the motion ends first: 2 * x - x**2 + 10 * t - t**2 - 26 >= 0 and x - 1 == 0 and t > 0
+if it gets there, then from that moment on: x is what it was one turn before, where a turn is as long as it took to that moment by the clock t
+and if it gets there, nothing ends it: one motion from that start goes on for ever
+```
+
+That motion is `x = 1 / (1 - t)`. It ends at `t = 1` and never gets back, so the words have to allow that.
+
 A turn is the time from the start to that later moment. The theorem says how long that is as closely as the
 theorem that it builds on does: here, between 5 and 6. The exact time is `5.2441...` for a start at 1, and less for a
 start further out, so each start has its own.
@@ -140,8 +152,10 @@ part of it.
 - A wide box of starts may be lost on the way. All motions of a box have to cross the line within one step of
   `reaches`, and a box from 1 to 1.1 of this spring does not. Split it.
 - It takes for true what its theorem does: `totum --evidence` lists it. One line there is "the motion goes on
-  until", as `joined` writes it for all that it waits for. `reaches` shows that the motion does go on, and `joined`
-  does not pass that on yet.
+  until", as `joined` writes it for all that it waits for. `reaches` shows that the motion does go on. The second
+  checker passes that on through `joined`, and prints the words without "if it gets there", but the evidence of
+  the prover does not yet. It does so only where neither `joined` nor `comes_back` has a claim in `throughout`, as
+  the motion ends where one of those stops being true.
 - Nothing builds on it yet: `joined` and `show` refuse it. So it does not say where the motion is at a moment far
   off, only that it is where it was a whole number of turns before.
 

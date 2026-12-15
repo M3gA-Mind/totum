@@ -349,7 +349,7 @@ def test_refuses_the_step_for_the_wrong_kind_of_atom() -> None:
 
 def test_refuses_an_atom_of_a_kind_that_is_not_known() -> None:
     data = numbers([*UNKNOWNS, {"sinh": X}], claim_of(">", ("1", atom(0))), [])
-    assert "nothing is known of atoms of the kind sinh" in why(data)
+    assert "nothing is known of atoms of the kind 'sinh'" in why(data)
 
 
 def test_refuses_to_put_e_to_a_power_in_for_another_value() -> None:
