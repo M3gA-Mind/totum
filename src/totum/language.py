@@ -35,7 +35,7 @@ from totum.intervals import increases as increases
 from totum.intervals import mean_value as mean_value
 from totum.intervals import taylor_bound as taylor_bound
 from totum.joins import comes_back as comes_back
-from totum.prover import Usable
+from totum.prover import Guard, Usable
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
 from totum.prover import least as least
@@ -484,7 +484,9 @@ class Law:
 
     def __call__(self, *case: object) -> bool:
         """Whether a concrete case obeys this law. It is an error outside the law's range."""
-        if not self.applies(*case):
+        with Guard() as range_check:  # Outside the range it is refused, and picks no formula.
+            inside = range_check.passed(self.applies(*case))
+        if not inside:
             reason = " ".join((self.when.__doc__ or "").split())
             raise ChemError(f"law '{self.name}' does not cover this case; it holds when: {reason}")
         return _yes_or_no(self.name, self.test(*case))

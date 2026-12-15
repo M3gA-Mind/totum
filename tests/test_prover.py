@@ -418,12 +418,25 @@ def test_a_root_that_moves_has_no_sign_by_its_bound() -> None:
     """Formulas that were made while x was above zero, and used while it falls through zero."""
     x, y = unknown("x", above=0), unknown("y")
     for made in (1 / x, sqrt(1 / x**2), sqrt(x)):
-        with pytest.raises(ChemError, match="has a value at every moment"):
+        with pytest.raises(
+            ChemError, match="has a value at every moment|Do not let what moves choose a formula"
+        ):
             lasts([(x, -1)], always=[made + 1 > 0])
-        with pytest.raises(ChemError, match="cannot show"):
+        with pytest.raises(ChemError, match="cannot show|Do not let what moves choose a formula"):
             lasts(
                 [(x, -1), (y, -1)], always=[y + 1 > 0], never_falls=[y - x >= 0], using=[made > 0]
             )
+
+
+def test_a_root_written_by_its_bound_is_a_choice_that_the_motion_asks_again() -> None:
+    """The root of 1/x^2 is written as 1/x because x is above zero, and x falls through zero."""
+    x, y = unknown("x", above=0), unknown("y")
+    made = sqrt(1 / x**2)
+    chosen = re.escape("the root of '(1) / (x)^2'") + ".* was written as it is where 'x > 0'"
+    with pytest.raises(ChemError, match=chosen + ".*which `lasts` moves"):
+        lasts([(x, -1)], always=[made + 1 > 0])
+    with pytest.raises(ChemError, match=chosen):
+        lasts([(x, -1), (y, -1)], always=[y + 1 > 0], never_falls=[y - x >= 0], using=[made > 0])
 
 
 def test_a_theorem_inside_a_block_says_what_is_wrong() -> None:

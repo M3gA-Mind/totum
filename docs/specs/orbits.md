@@ -168,6 +168,27 @@ The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
 - Time goes up quickly with the number of unknowns that start between two numbers, and with `bends`.
 - A root or a division in `rates` has to be allowed where you write it, with something like `with
   given(x**2 + y**2 > 0):` around it. `reaches` does not rely on that, and finds out for itself.
+- What is given about something that moves, and what it is `above`, is not used, and may not pick a formula of
+  the rates. This floor pushes a ball up by 100 times how deep it is in, and `max` makes that 0 where `h > 0` is
+  given:
+
+  ```python
+  h, v = unknown("h"), unknown("v")
+
+
+  @theorem
+  def it_falls_through_the_floor():
+      with given(h > 0):
+          push = 100 * max(0, -h)
+      return reaches([(h, v), (v, push - 10)], start=[h == 1, v == 0], goal=h == -50, within=10)
+  ```
+
+  The ball never gets below -0.56, so this is false. It is refused with "'- h > 0' was answered no on line 7 of
+  floor.totum.py, which may pick a formula. That came from what is given, or from what an unknown is `above`,
+  and it is about h, which `reaches` moves. So it may be true only at the start, and the motion may leave it. Do
+  not let what moves choose a formula: write a formula with no choice in it, or one theorem for each side,
+  joined where the motion crosses". The same holds for `arrival`, and for `encloses` and `enclosure`. See
+  [what lasts](every-case/lasts.md#what-is-assumed) for what is not a choice.
 - So it does for one that cancels. With `given(x >= 0)`, `sqrt(x) - sqrt(x) - 1` is -1 where it has a value, and
   has none below zero. Its root is followed all the same, as one over `x` is in `1 / x - 1 / x`, so a motion
   from 1 is "lost ... after 1". A root of a sum of squares has a value always, and is not followed. A log that

@@ -35,6 +35,7 @@ from totum.prover import (
     _ask_for_a_start,
     _check_formulas,
     _check_placement,
+    _choices_hold,
     _fitted,
     _formula,
     _has_a_case,
@@ -160,6 +161,7 @@ def joined(
     if not wanted and not at_last:
         raise ChemError("say what follows from all of it, as in always=[x > 0]")
     begun, nature = _as_claims(start, "start"), _as_claims(throughout, "throughout")
+    _choices_hold("joined", changing, nature)
     assume(
         [
             *(f"at the start: '{claim}'" for claim in begun),
@@ -285,6 +287,7 @@ def comes_back(theorem: object, rates: object, clock: object) -> bool:
     changing = _rates(rates)
     if not changing:
         raise ChemError("nothing moves; say how each unknown changes, such as [(place, speed)]")
+    _choices_hold("comes_back", changing)
     timer = _clock(clock, changing)
     for number, rate in changing.items():
         name = _names[number].text

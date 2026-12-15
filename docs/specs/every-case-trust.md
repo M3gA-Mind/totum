@@ -39,6 +39,12 @@ part of what the number is, and is not listed, except for a number that is new a
 - Without that, this is trusted: the arithmetic of formulas, the rules for roots and for change, and the rules of
   `lasts` with its events (which `gronwall` is built on), `happens`, `settles`, `joined`, and `repeats`. They are in
   `src/totum/prover.py` and `joins.py`, with the reason for each beside it.
+- That each choice is remembered. A comparison whose answer may pick a formula, as in an `if` or `max`, is kept
+  with its answer when it is shown from what is given or from what an unknown is `above`, and so is the sign by
+  which a root is written. Each word about a motion asks those about what moves again, without either, and
+  refuses the motion if one is not shown ([ADR 65](../adr/0065-ask-choices-again-where-things-move.md)). What
+  only lets the work go on is not kept: an `assert` that holds, a law's range that holds, and Totum's own checks.
+  Which is which is read from the program's code, where the question was asked.
 - What can never be true is refused. From `x > 1` and `x < 0` anything follows. So one case has to meet all that is
   given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
 
@@ -95,6 +101,8 @@ Claims and motions:
 Reviews found nine ways to a false theorem, which are now refused. Four of them hung on what had been written
 before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 
+A later review found a tenth: a formula of a motion picked by what is given about something that moves, as with
+`max(0, -h)` where `h > 0` is given. Eight programs that showed what is false that way are refused now.
 A later review found five more with one cause, which are now refused too. `lasts` took it that each claim in
 `always` has a value just after the first moment at which one fails, and changes without a jump. Two claims could
 give each other a value, so that `x' = 1` from 0 kept `x` at 0. `1 / x > 0` lasted for `x' = -1`, as its change is
