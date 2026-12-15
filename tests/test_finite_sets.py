@@ -488,6 +488,228 @@ def test_refuses_a_least_that_another_statement_uses_as_an_atom() -> None:
     assert "a least is not put in for another value yet" in why(data).replace("an integral or ", "")
 
 
+# --- A least inside the angle of a wave. ---
+
+
+def _p(*terms: tuple[int | str, dict[int, int]]) -> list[Any]:
+    """A formula as a file writes it, from numbers and the powers of atoms."""
+    return [[str(n), [[a, p] for a, p in sorted(m.items())]] for n, m in terms]
+
+
+def _a(atom: int, times: int = 1) -> list[Any]:
+    """One atom, times a number."""
+    return _p((times, {atom: 1}))
+
+
+_ZERO: list[Any] = []
+
+# x - sin(least(x, y)) >= 0 where x and y are not below zero, which is true. The atoms are x, y, t,
+# m = least(x, y), sin t, cos t, and sin m.
+_UNDER_A_SINE = {
+    "rule": "numbers",
+    "atoms": [
+        {"name": "x"},
+        {"name": "y"},
+        {"name": "t"},
+        {"least": [_a(0), _a(1)]},
+        {"sin": _a(2)},
+        {"cos": _a(2)},
+        {"sin": _a(3)},
+    ],
+    "given": [[">=", _a(0)], [">=", _a(1)]],
+    "always": [[">=", _p((1, {0: 1}), (-1, {6: 1}))]],
+    "proofs": [
+        [
+            ["given", ">=", _a(0), True],
+            ["given", ">=", _a(1), True],
+            ["least", 3, 0],
+            ["lower", ">=", _a(3), 3, [0, 1]],
+            [
+                "increases",
+                2,
+                _ZERO,
+                _a(3),
+                _p((1, {2: 1}), (-1, {4: 1})),
+                3,
+                [
+                    [
+                        "sum",
+                        ">=",
+                        _p((1, {}), (-1, {5: 1})),
+                        [["1/2", [], [_p((1, {}), (-1, {5: 1}))]], ["1/2", [], [_a(4)]]],
+                    ]
+                ],
+            ],
+            ["sum", ">=", _p((1, {0: 1}), (-1, {6: 1})), [["1", [2], []], ["1", [4], []]]],
+        ]
+    ],
+}
+
+
+def _used(statement: dict[str, Any], **parts: Any) -> dict[str, Any]:
+    """A file in which a second statement uses the first, and is the theorem."""
+    second = {"rule": "numbers", **parts}
+    theorem = {"name": "it", "file": "", "shows": [1]}
+    return {"format": 1, "theorems": [theorem], "statements": [statement, second]}
+
+
+def test_refuses_other_members_for_a_least_under_a_sine() -> None:
+    """With 0 for x and for y, the sine would stay sin(least(x, y)), and -sin(1) >= 0 follow."""
+    data = _used(
+        _UNDER_A_SINE,
+        atoms=[{"name": "x"}, {"name": "y"}, {"least": [_a(0), _a(1)]}, {"sin": _a(2)}],
+        given=[],
+        always=[[">=", _a(3, -1)]],
+        proofs=[
+            [
+                ["least", 2, 0],
+                ["sum", ">=", _ZERO, []],
+                ["use", 0, 0, [_ZERO, _ZERO, None, None, None, None, _a(3)], [1, 1], []],
+            ]
+        ],
+    )
+    assert "an angle of a wave may stand only for itself" in why(data)
+
+
+def test_a_least_under_a_sine_is_used_where_its_members_stand_for_themselves() -> None:
+    data = _used(
+        _UNDER_A_SINE,
+        atoms=[{"name": "x"}, {"name": "y"}, {"least": [_a(0), _a(1)]}, {"sin": _a(2)}],
+        given=[[">=", _a(0)], [">=", _a(1)]],
+        always=[[">=", _p((1, {0: 1}), (-1, {3: 1}))]],
+        proofs=[
+            [
+                ["given", ">=", _a(0), True],
+                ["given", ">=", _a(1), True],
+                ["least", 2, 0],
+                ["use", 0, 0, [_a(0), _a(1), None, None, None, None, _a(3)], [0, 1], []],
+            ]
+        ],
+    )
+    checked = certificates.check(data)
+    assert not checked.problems
+    assert checked.theorems == [
+        ("it", [["given: x >= 0 and y >= 0", "so: x - sin(least(x, y)) >= 0"]])
+    ]
+
+
+def test_refuses_minus_one_from_a_least_under_a_sine() -> None:
+    """A least m of x under a sine, with x put in for something else, gives -1 >= 0 from nothing.
+
+    The first statement is true: sin(least(x)) <= x for x >= 0. The second puts 0 for x, and keeps
+    sin(least(x)), to have 0 - sin m >= 0 where 0 < m <= 1. Then sin m >= m - m^2 / 2 > 0 is absurd.
+    """
+    atoms = [
+        {"name": "x"},
+        {"name": "t"},
+        {"name": "u"},
+        {"least": [_a(0)]},
+        {"sin": _a(1)},
+        {"cos": _a(1)},
+        {"sin": _a(2)},
+        {"cos": _a(2)},
+        {"sin": _a(3)},
+    ]
+    one_less_cos = _p((1, {}), (-1, {5: 1}))
+    first = {
+        "rule": "numbers",
+        "atoms": atoms,
+        "given": [[">=", _a(0)]],
+        "always": [[">=", _p((1, {0: 1}), (-1, {8: 1}))]],
+        "proofs": [
+            [
+                ["given", ">=", _a(0), True],
+                ["least", 3, 0],
+                ["lower", ">=", _a(3), 3, [0]],
+                [
+                    "increases",
+                    1,
+                    _ZERO,
+                    _a(3),
+                    _p((1, {1: 1}), (-1, {4: 1})),
+                    2,
+                    [
+                        [
+                            "sum",
+                            ">=",
+                            one_less_cos,
+                            [["1/2", [], [one_less_cos]], ["1/2", [], [_a(4)]]],
+                        ]
+                    ],
+                ],
+                ["sum", ">=", _p((1, {0: 1}), (-1, {8: 1})), [["1", [1], []], ["1", [3], []]]],
+            ]
+        ],
+    }
+    one_less_cos_u = _p((1, {}), (-1, {6: 1}))
+    sine_below = [
+        "increases",
+        2,
+        _ZERO,
+        _a(1),
+        _p((1, {7: 1}), (1, {2: 1})),
+        0,
+        [
+            [
+                "sum",
+                ">=",
+                one_less_cos_u,
+                [["1/2", [], [one_less_cos_u]], ["1/2", [], [_a(7)]]],
+            ]
+        ],
+    ]
+    second = {
+        "rule": "numbers",
+        "atoms": atoms,
+        "given": [[">", _a(0)], [">=", _p((1, {}), (-1, {0: 1}))]],
+        "always": [[">=", _p((-1, {}))]],
+        "proofs": [
+            [
+                ["given", ">", _a(0), True],
+                ["given", ">=", _p((1, {}), (-1, {0: 1})), True],
+                ["least", 3, 0],
+                ["lower", ">", _a(3), 3, [0]],
+                ["sum", ">=", _a(3), [["1", [3], []]]],
+                [
+                    "increases",
+                    1,
+                    _ZERO,
+                    _a(3),
+                    _p((1, {4: 1}), (-1, {1: 1}), ("1/2", {1: 2})),
+                    4,
+                    [sine_below],
+                ],
+                ["sum", ">=", _ZERO, []],
+                ["use", 0, 0, [_ZERO, None, None, None, None, None, None, None, _a(8)], [6], []],
+                ["sum", ">=", _p((1, {}), (-1, {3: 1})), [["1", [1], []], ["1", [2], []]]],
+                [
+                    "absurd",
+                    ">=",
+                    _p((-1, {})),
+                    [["1", [5], []], ["1", [7], []], ["1/2", [3], []], ["1/2", [3, 8], []]],
+                ],
+            ]
+        ],
+    }
+    half = _p(("1/2", {}))
+    third = {
+        "rule": "numbers",
+        "atoms": [],
+        "given": [],
+        "always": [[">=", _p((-1, {}))]],
+        "proofs": [
+            [
+                ["sum", ">", half, [["1/2", [], []]]],
+                ["sum", ">=", half, [["1/2", [], []]]],
+                ["use", 1, 0, [half] + [None] * 8, [0, 1], []],
+            ]
+        ],
+    }
+    theorem = {"name": "minus_one_is_not_below_zero", "file": "", "shows": [2]}
+    data = {"format": 1, "theorems": [theorem], "statements": [first, second, third]}
+    assert "an angle of a wave may stand only for itself" in why(data)
+
+
 # --- Trying to fool it. ---
 
 _NAMES = ("x", "y", "z")
