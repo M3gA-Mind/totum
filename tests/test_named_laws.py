@@ -7,6 +7,25 @@ import pytest
 
 from totum import ChemError, agrees, exact, quantity, use
 
+G = quantity("9.81 m/s^2")
+
+
+def test_a_heavier_wheel_slows_an_atwood_machine_and_equal_masses_stay_put() -> None:
+    motion = use("guided_motion")
+    light, heavy = quantity("1 kg"), quantity("3 kg")
+    assert motion.atwood_acceleration(heavy, light, G) == G / 2
+    slowed = motion.atwood_with_pulley(heavy, light, quantity("1 kg"), G)
+    assert slowed == 2 * G / 5  # the wheel turns as one more kilogram would move
+    assert motion.atwood_acceleration(light, light, G) == 0 * G
+
+
+def test_a_wave_keeps_its_height_where_nothing_changes() -> None:
+    waves, depth = use("shoaling_waves"), quantity("50 m")
+    one = quantity("1 m")
+    assert waves.step_height(one, depth, depth) == one
+    grown = waves.step_height(one, 4 * depth, depth)
+    assert agrees(grown, one * 4 / 3)  # twice as fast before the step: 2 * 2 / (2 + 1)
+
 
 def test_light_takes_longer_around_a_corner_and_in_glass() -> None:
     light, m = use("least_time"), quantity("1 m")
@@ -29,6 +48,10 @@ def test_levels_and_averages_of_an_ion_grow_with_its_charge() -> None:
 
 
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
+    ("guided_motion", lambda p: p.atwood_acceleration(-1, 2, G), "first mass must be a quantity"),
+    ("guided_motion", lambda p: p.wedge_accelerations(0, 3, 1, 0, 10), "mass must be above zero"),
+    ("shoaling_waves", lambda p: p.step_height(quantity("1 m"), 4, 1), "must be a quantity in m"),
+    ("uneven_flow", lambda p: p.poiseuille(True, quantity("1 m")), "speed on the axis must be"),
     ("crowd_correlations", lambda p: p.stiffening_spring(True), "a stiffness above zero"),
     ("crowd_correlations", lambda p: p.crowd({}, 4, "4"), "total of the places must be a whole"),
     ("least_time", lambda p: p.light_time([], [1]), "stops must be a non-empty list"),
