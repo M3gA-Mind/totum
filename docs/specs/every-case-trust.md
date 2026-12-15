@@ -45,6 +45,12 @@ part of what the number is, and is not listed, except for a number that is new a
   refuses the motion if one is not shown ([ADR 65](../adr/0065-ask-choices-again-where-things-move.md)). What
   only lets the work go on is not kept: an `assert` that holds, a law's range that holds, and Totum's own checks.
   Which is which is read from the program's code, where the question was asked.
+- That a choice stays in its claim. What is given, and the side of an `if` that took cases, end with the claim,
+  and a formula that they picked does not. So once a claim makes such a choice, what the program can reach
+  outside it is looked at, and again when it ends. If it changed, and a choice is not shown without what is given,
+  the claim is refused, and stays refused if the program catches the error. A cache of `functools` forgets what
+  it worked out. What can be reached, and what is not seen, such as what only an object of Totum holds, is in
+  [ADR 69](../adr/0069-choices-stay-in-their-claim.md).
 - What can never be true is refused. From `x > 1` and `x < 0` anything follows. So one case has to meet all that is
   given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
 
@@ -78,6 +84,9 @@ before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 
 A later review found a tenth: a formula of a motion picked by what is given about something that moves, as with
 `max(0, -h)` where `h > 0` is given. Eight programs that showed what is false that way are refused now.
+
+An eleventh: a theorem that picked such a formula under `given`, and left it in a list, a name, or a cache for the
+next theorem, which then showed it with nothing given. The four programs of that review are refused now.
 
 `joined`:
 

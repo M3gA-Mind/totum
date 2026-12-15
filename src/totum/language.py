@@ -18,7 +18,7 @@ from types import MappingProxyType
 from typing import Any, overload
 
 from totum.bonding import Fragment
-from totum.branches import every_path
+from totum.branches import every_path, reached_by
 from totum.chemistry import Mixture, Reaction, Species, Structure, differences
 from totum.discovery import kept as kept
 from totum.discovery import reasons as reasons
@@ -333,7 +333,7 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
         return None if result else f"theorem '{name}' is false"
 
     with gather(f"theorem '{name}'", body) as evidence:
-        every_path(f"theorem '{name}'", body, evidence, claim, wrong)
+        every_path(f"theorem '{name}'", body, evidence, claim, wrong, reached_by(claim))
         shown = shown_here()
     return Theorem(name, (claim.__doc__ or "").strip(), evidence, shown)
 

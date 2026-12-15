@@ -83,11 +83,11 @@ the root or the log that it lets be made has no value where it would fail, and n
 `given` does: one whose manager swallows them, such as `contextlib.suppress`, is not seen.
 
 A choice at the top of a program counts in each of its theorems, and in each program that `use`s it. One in a
-theorem counts in that theorem, unless it sets a name outside itself, with `global` or `nonlocal`: then it
-counts in the rest of the program. A theorem that hands a formula to another in a list or another object that it
-changes is not seen. Nor is a helper that remembers its result, as with `functools.cache`: what it chose in one
-theorem, it gives back in the next. So make each formula in the theorem whose motion it is in, or at the top of
-the program.
+theorem counts in that theorem. If the theorem changes something outside itself, such as a name, a list, or an
+object, a choice by what is given in it refuses it, and a choice by what an unknown is `above` counts in the rest
+of the program. A cache of `functools` forgets what it worked out in a theorem, so that the next one works it out
+again. See [ADR 69](../../adr/0069-choices-stay-in-their-claim.md). So make each formula in the theorem whose
+motion it is in, or at the top of the program.
 
 ## Through sudden changes
 

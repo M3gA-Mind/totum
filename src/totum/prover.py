@@ -131,6 +131,23 @@ class _Now(threading.local):
         self.choices: list[_Choice] | None = None
         """The comparisons whose answers made formulas, in the program or claim that runs now.
         `None` outside of one, where nothing is remembered."""
+        self.watch: _Watch | None = None
+        """What the claim that runs now can reach outside itself, to see whether it changes."""
+        self.used: list[tuple[object, str]] = []
+        """What each program that the program which runs now `use`s defines."""
+        self.refused: list[tuple[int, str]] = []
+        """Claims of the program that runs now which were refused for what they changed, with
+        their lines. They stay refused if the program catches the error."""
+
+
+class _Watch(Protocol):
+    """What a claim can reach outside itself: see `outside.Outside`."""
+
+    def begin(self) -> None:
+        """See what the program can reach now, if that was not seen yet."""
+
+    def include(self, more: object, name: str) -> None:
+        """See what the claim reaches from now on, as it is now."""
 
 
 @dataclass(frozen=True)
@@ -2749,7 +2766,7 @@ class Claim:
                 asked_in = asked_in.f_back
             if not _is_totum(asked_in):
                 said = f"'{self}' was shown{_placed_in(asked_in)}, which may pick a formula"
-                _now.choices.append(_Choice(self, said))
+                _chose(_Choice(self, said))
         return found
 
     def _proof(self, hints: Sequence[Polynomial], quickly: bool) -> Proof | None:
@@ -2809,9 +2826,7 @@ class Claim:
                     if not _only_guards(asked_in, answer):
                         said = f"'{self}' was answered {'yes' if answer else 'no'}"
                         where = _placed_in(asked_in)
-                        _now.choices.append(
-                            _Choice(claim, f"{said}{where}, which may pick a formula")
-                        )
+                        _chose(_Choice(claim, f"{said}{where}, which may pick a formula"))
                 return answer
         if _now.cases is not None:
             return _now.cases.split(self, sys._getframe(1))
@@ -2914,7 +2929,7 @@ def _chose_a_sign(rooted: Unknown, base: Polynomial) -> None:
     above = Claim(Unknown(base, {}, _dimension(base)), ">")
     where = _placed_in(sys._getframe(1))
     said = f"the root of '{rooted}'{where} was written as it is where '{above}'"
-    _now.choices.append(_Choice(above, said))
+    _chose(_Choice(above, said))
 
 
 class _Handler(Protocol):
@@ -3008,26 +3023,105 @@ class Guard:
             del chosen[start:]
 
 
+def _chose(choice: _Choice) -> None:
+    """Remember a choice. If it may rest on more than its own numbers, look at what is outside.
+
+    It may rest on what is given, or on the side of an `if` that took cases, both of which end
+    with the claim, or on what an unknown is `above`. Then a formula that it picked must not be
+    handed to another claim. So what the claim can reach outside itself is seen now, before it can
+    put the formula there, and again as it ends: see `kept_inside`.
+    """
+    if _now.choices is None:
+        return
+    _now.choices.append(choice)
+    if _now.watch is not None and (_now.given or _has_a_floor(choice.shown)):
+        _now.watch.begin()
+
+
+def _has_a_floor(claim: Claim) -> bool:
+    """Whether the claim is about an unknown that is `above` something."""
+    names = _all_names_in(claim.of.top, *(key.base for key in claim.of.below))
+    return any(name.above is not None for name in names)
+
+
 @contextmanager
-def choices_of_a_claim(kept: bool = False) -> Iterator[None]:
+def choices_of_a_claim() -> Iterator[list[_Choice]]:
     """Remember the choices made while a claim runs, and forget them when it ends.
 
-    Those of the program it is in stay, as its formulas were made with them. So do its own if it is
-    `kept`: a claim that sets a name outside it may hand a formula that it chose to another.
+    Those of the program it is in stay, as its formulas were made with them. So do those that the
+    claim puts in the list that this gives: it may hand a formula that they made to another, by
+    what it changed outside itself (see `kept_inside`).
     """
+    kept: list[_Choice] = []
     if _now.choices is None:
         _now.choices = []
         try:
-            yield
+            yield kept
         finally:
             _now.choices = None
         return
     before = len(_now.choices)
     try:
-        yield
+        yield kept
     finally:
-        if not kept:
-            del _now.choices[before:]
+        del _now.choices[before:]
+        _now.choices.extend(kept)
+
+
+def kept_inside(
+    what: str, line: int, changed: Sequence[str], since: int, sides: Sequence[Claim]
+) -> list[_Choice]:
+    """Refuse a claim that changed what is outside it, if it chose by what ends with it.
+
+    `changed` names what the claim changed outside itself, once it made its first choice that may
+    rest on more than its own numbers. Its choices from `since` on are asked again, with nothing
+    given. One that is not shown then rested on what is given in the claim, and a side that it took
+    in an `if` rests on that side. Another claim has neither, so the claim is refused, and the
+    refusal is kept for the program, even if the program catches it. A choice that is still shown
+    rests only on what an unknown is `above`, which holds in every claim. Those are given back, to
+    be kept for the program: a word about a motion asks them again.
+    """
+    chosen = (_now.choices or [])[since:]
+    if not changed:
+        return []
+    before, path, moving = _now.given[:], _now.path, _now.moving
+    _now.given[:], _now.path, _now.moving = [], [], frozenset()
+    try:
+        why = [f"it took the side '{side}' of an `if` that takes cases" for side in sides[:1]]
+        for one in chosen:
+            if why:
+                break
+            try:
+                holds = one.shown.proof() is not None
+            except ChemError:
+                holds = False  # It has no value without what is given.
+            if not holds:
+                why.append(one.what)
+    finally:
+        _now.given[:], _now.path, _now.moving = before, path, moving
+    if not why:
+        return [one for one in chosen if _has_a_floor(one.shown)]
+    names = ", ".join(changed[:3]) + (", and more" if len(changed) > 3 else "")
+    message = (
+        f"{what} changed {names}, outside it, after {why[0]}. That rests on what is given in it, "
+        "or on a side that it took, and another claim has neither. Yet what was changed may hold "
+        "a formula that it picked. Make each formula in the claim that uses it, and change "
+        "nothing outside a claim that chooses so"
+    )
+    _now.refused.append((line, message))
+    raise ChemError(message)
+
+
+def refused_here() -> list[tuple[int, str]]:
+    """The claims of the program that runs now that were refused for what they changed."""
+    return _now.refused[:]
+
+
+def reached(defined: object, name: str) -> None:
+    """Note what a program that this one `use`s defines: a claim may change what is in it."""
+    _now.used.append((defined, f'use("{name}")'))
+    if _now.watch is not None:
+        _now.watch.include(defined, f'use("{name}")')
 
 
 def _choices_hold(word: str, moving: Iterable[int], assumed: Sequence[Claim] | None = None) -> None:
@@ -3839,18 +3933,17 @@ _STOPS = CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR
 
 
 @contextmanager
-def nothing_given(sets_outside: bool = False) -> Iterator[None]:
+def nothing_given() -> Iterator[list[_Choice]]:
     """Check a claim that has to say itself what it assumes, and what it chooses.
 
-    The choices of one that `sets_outside` a name are kept for the program, as that name may hold a
-    formula that they made.
+    The choices that the claim puts in the list that this gives are kept for the program.
     """
     if _now.given:
         _now.given.clear()
         raise ChemError("a claim starts with nothing given, so write `given` inside it")
     try:
-        with choices_of_a_claim(sets_outside):
-            yield
+        with choices_of_a_claim() as kept:
+            yield kept
         if _now.given:
             raise ChemError("this claim left a `with given(...):` block open")
     finally:
@@ -3865,14 +3958,15 @@ def set_aside() -> Iterator[list[_Choice]]:
     and what is left are those that made the formulas that it defines.
     """
     given_here, moving, cases, path = _now.given[:], _now.moving, _now.cases, _now.path
-    chosen = _now.choices
+    chosen, watch, used, refused = _now.choices, _now.watch, _now.used, _now.refused
     _now.given[:], _now.moving, _now.cases, _now.path = [], frozenset(), None, []
-    _now.choices = []
+    _now.choices, _now.watch, _now.used, _now.refused = [], None, [], []
     try:
         yield _now.choices
     finally:
         _now.given[:], _now.moving, _now.cases, _now.path = given_here, moving, cases, path
-        _now.choices = chosen
+        _now.choices, _now.watch, _now.used = chosen, watch, used
+        _now.refused = refused
 
 
 def take_choices(chosen: Sequence[_Choice]) -> None:
@@ -3966,7 +4060,7 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
     ):
         # Where it fails, the program would go on in its `except`, so this picks the other way.
         said = f"'{claim}' was shown{_placed_in(asked_in)} inside a `try`, which may pick a formula"
-        _now.choices.append(_Choice(claim, said))
+        _chose(_Choice(claim, said))
     return True
 
 
