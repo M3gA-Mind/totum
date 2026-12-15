@@ -20,6 +20,7 @@ _conjugation = use("conjugation")
 _constants = use("constants")
 _thermodynamics = use("thermodynamics")
 _barriers = use("barriers")
+_counting = use("counting")
 _simulation = use("simulation")
 
 _R = _constants.gas_constant
@@ -223,6 +224,7 @@ def steady(count, electrons, twists=0, lit=False):
 
 def counted(electrons, twists):
     """The rule of Huckel and Mobius: 4n+2 electrons for no sign change, 4n for one."""
+    _counting.no_truth_values(electrons=electrons, twists=twists)
     return electrons % 4 == (2 if twists == 0 else 0)
 
 

@@ -15,6 +15,7 @@ at a still hole.
 
 _calculus = use("calculus")
 _constants = use("constants")
+_counting = use("counting")
 _c = _constants.speed_of_light
 _curved = use("curved_spacetime")
 _einstein = use("einstein_equations")
@@ -74,6 +75,7 @@ def approach(near, pace, energy, turning, weight, turn=0, steps=_STEPS):
     A state is `(near, pace)`. `near` is 1 / distance, so 0 is endlessly far away, and `pace` is
     how fast it grows. Steps get shorter close to the hole. Nothing special happens at the edge.
     """
+    _counting.no_truth_values(steps=steps)
     speeding, _ = _rules(energy, turning, weight, turn)
 
     def rule(state):
@@ -175,6 +177,7 @@ def shadow_edge(turn, way):
 
     `way` is 1 for light that goes round with the hole, which may come closer, and -1 against it.
     """
+    _counting.no_truth_values(way=way)
     third = _calculus.arccosine(-way * turn) / 3
     return 6 * cos(third) - way * turn
 
@@ -235,6 +238,7 @@ def last_orbit(turn, way):
 
     The formula is from Bardeen, Press, and Teukolsky (1972).
     """
+    _counting.no_truth_values(way=way)
     one = 1 + _cube_root(1 - turn**2) * (_cube_root(1 + turn) + _cube_root(1 - turn))
     two = sqrt(3 * turn**2 + one**2)
     inner = (3 - one) * (3 + one + 2 * two)

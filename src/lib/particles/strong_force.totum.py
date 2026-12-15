@@ -7,6 +7,7 @@ go free.
 """
 
 _constants = use("constants")
+_counting = use("counting")
 _alpha = _constants.fine_structure
 _c, _hbar = _constants.speed_of_light, _constants.reduced_planck
 _hadrons = use("hadrons")
@@ -83,6 +84,7 @@ def slope_terms(flavors):
 
     The 33 comes from gluons, and wins as long as there are at most 16 kinds of quark.
     """
+    _counting.no_truth_values(flavors=flavors)
     # Gluons make the force weaker up close, and
     # quarks make it stronger, as in electricity.
     return (33 - 2 * flavors) / (12 * pi), (153 - 19 * flavors) / (24 * pi**2)
@@ -96,6 +98,7 @@ def strength(energy, start=strength_at_z, at=z_energy, flavors=5):
     bound on the answer needs the true value to lie inside. The error includes what halving
     leaves out.
     """
+    _counting.no_truth_values(flavors=flavors)
     # With both terms there is no formula for
     # the strength itself, only for a "clock" of it.
     first, second = slope_terms(flavors)
@@ -176,6 +179,7 @@ def confining_energy(distance, pull, tension):
 
 def neutral_pion_width(colors=COLORS):
     """How fast a neutral pion turns into two photons. It goes as the number of colors squared."""
+    _counting.no_truth_values(colors=colors)
     energy = _particles.neutral_pion.mass * _c**2
 
     # The pion's rest energy. Both photons come

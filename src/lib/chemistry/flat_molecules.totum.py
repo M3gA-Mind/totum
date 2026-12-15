@@ -13,6 +13,7 @@ approximate about real molecules as `conjugation` is.
 
 from itertools import combinations, permutations
 
+_counting = use("counting")
 _electrons = use("conjugation")
 
 
@@ -126,6 +127,7 @@ def skeletons(most):
     Each is a number of atoms and its links, smallest first. There are 49 with up to 6 atoms. It
     tries all ways to number them, so it is slow from 8 on.
     """
+    _counting.no_truth_values(most=most)
     if type(most) is not int or most < 1:
         raise ChemError(f"ask for molecules of at least 1 atom, and not {most!r}")
 
@@ -203,11 +205,13 @@ def outer_levels_need_double_bonds(count, links):
 
 def star(ends):
     """One atom in the middle, linked to this many others that have no other link."""
+    _counting.no_truth_values(ends=ends)
     return ends + 1, [(0, a) for a in range(1, ends + 1)]
 
 
 def row(count):
     """Atoms in a row."""
+    _counting.no_truth_values(count=count)
     return count, [(a, a + 1) for a in range(count - 1)]
 
 

@@ -8,6 +8,7 @@ To find a small difference between masses, subtract `daltons` rather than `mass`
 has an uncertainty of its own, which would otherwise count once for each mass.
 """
 
+_counting = use("counting")
 _dalton = use("constants").dalton
 _particles = use("particles")
 _nuclides = use("nuclides")
@@ -33,6 +34,7 @@ elements = {
 
 def nucleus(protons, mass_number):
     """Look up an isotope by its protons and its total number of protons and neutrons."""
+    _counting.no_truth_values(protons=protons, mass_number=mass_number)
     key = (protons, mass_number)
     if key not in _found:
         known = dict(_nuclides.nuclide(*key).properties)

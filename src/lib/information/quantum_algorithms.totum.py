@@ -7,6 +7,7 @@ gives only one of them, so the trick is always to let the wrong ones cancel firs
 
 from math import gcd as _gcd
 
+_counting = use("counting")
 _m = use("matrices")
 _q = use("qubits")
 _superposition = use("superposition")
@@ -22,6 +23,7 @@ def as_number(bits):
 
 def as_bits(number, count):
     """A number written in so many bits."""
+    _counting.no_truth_values(count=count)
     if number % 1 or not 0 <= number < 2**count:
         raise ChemError(f"{number} does not fit into {count} bits")
     return tuple(number >> k & 1 for k in reversed(range(count)))
@@ -53,6 +55,7 @@ def added_into(state, inputs, function):
 
     Doing it twice undoes it, so it never sends two outcomes to the same one.
     """
+    _counting.no_truth_values(inputs=inputs)
     _must_be_asked(function)
     size = _q.count(state)
     if inputs not in range(1, size):
@@ -169,6 +172,7 @@ def fourier(*places):
 @law
 def is_a_fourier_sum(count):
     """The circuit gives each outcome y the amplitude exp(2 pi i x y / 2^n) / root(2^n)."""
+    _counting.no_truth_values(count=count)
     size = 2**count
 
     # The Fourier sum written out as a matrix:
@@ -257,6 +261,7 @@ def steps_to_repeat(base, number, found, count=4):
     The result over 2^count is close to a fraction s / r, and the closest with r below `number` is
     taken. The powers themselves say whether r is right, so a wrong guess is never believed.
     """
+    _counting.no_truth_values(base=base)
     _must_be_factored(number)
     _must_be_count(count, 12)
     if isinstance(found, bool) or found not in range(2**count):
@@ -270,6 +275,7 @@ def steps_to_repeat(base, number, found, count=4):
 
 def factors(base, number, found, count=4):
     """Two factors of a number from one result, or None if this result does not give any."""
+    _counting.no_truth_values(base=base)
     r = steps_to_repeat(base, number, found, count)
     if r is None or r % 2:
         return None

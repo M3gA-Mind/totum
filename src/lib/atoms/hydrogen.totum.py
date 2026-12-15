@@ -5,6 +5,7 @@ for its direction. Fine structure, which shifts levels by up to about (Z / 137)^
 """
 
 _constants = use("constants")
+_counting = use("counting")
 _h, _hbar = _constants.planck, _constants.reduced_planck
 _c, _alpha = _constants.speed_of_light, _constants.fine_structure
 _isotopes = use("isotopes")
@@ -33,16 +34,19 @@ bohr_radius = _hbar / (_electron * _c * _alpha)
 
 def state_exists(n, angular, m):
     """Whether these quantum numbers describe a state: n > l >= |m|."""
+    _counting.no_truth_values(n=n, angular=angular, m=m)
     return 0 <= abs(m) <= angular < n
 
 
 def states(n):
     """Every state of one energy level, with both directions of spin."""
+    _counting.no_truth_values(n=n)
     return [(n, k, m, s) for k in range(n) for m in range(-k, k + 1) for s in ("up", "down")]
 
 
 def energy(n, isotope_):
     """The energy of a level. It is negative, because zero means the electron is free."""
+    _counting.no_truth_values(n=n)
     # Fine structure grows as (Z / 137)^2; past aluminium it is too big to leave
     # out.
     if isotope_.protons > 13:
@@ -56,6 +60,7 @@ def energy(n, isotope_):
 
 def wavelength(upper, lower, isotope_):
     """The wavelength of the light given off between two levels, in a vacuum."""
+    _counting.no_truth_values(upper=upper, lower=lower)
     # A photon carries away the energy lost in falling from the upper level to
     # the lower.
     return _h * _c / (energy(upper, isotope_) - energy(lower, isotope_))

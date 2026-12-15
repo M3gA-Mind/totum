@@ -5,6 +5,7 @@ from random import Random as _Random
 # Planck's constant, the speed of light, and Boltzmann's constant, which turns a
 # temperature into an energy.
 _constants = use("constants")
+_counting = use("counting")
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
 _identical = use("identical_particles")
 _isotopes = use("isotopes")
@@ -34,6 +35,7 @@ def parted(mass_, energy, temperature, states=1):
     `states` counts those of both when free over those when bound. `mass_` is that of one on
     its own times the other over the mass of the bound pair, so nearly that of a light electron.
     """
+    _counting.no_truth_values(states=states)
     return states * places(mass_, temperature) * boltzmann_ratio(energy, temperature)
 
 
@@ -154,6 +156,7 @@ def chance_of_quanta(level, average):
 
     Each quantum more is less likely by the same factor, whatever the particles started with.
     """
+    _counting.no_truth_values(level=level)
     return (average / exact(1 + average)) ** level / (1 + average)
 
 

@@ -19,6 +19,7 @@ _avogadro = _constants.avogadro
 # Einstein's solid.
 _matter = use("matter")
 _bodies = use("interacting_bodies")
+_counting = use("counting")
 _oscillations = use("oscillations")
 _solids = use("solids")
 
@@ -328,6 +329,7 @@ def band_edge(light, heavy, stiffness, edge):
     over 30 times the light one, the light atoms of the swing at edge 2 start 0.3 of a bond
     away or more, and the stepped ring no longer treats them as bonded to the same neighbours.
     """
+    _counting.no_truth_values(edge=edge)
     # A cell holds one light and one heavy atom, 1 m apart as on the ring.
     cell = quantity("2 m")
 

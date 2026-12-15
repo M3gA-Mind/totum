@@ -36,6 +36,7 @@ from weakref import WeakKeyDictionary as _WeakKeyDictionary
 
 _columns = use("columns")
 _constants = use("constants")
+_counting = use("counting")
 _functionals = use("density_functionals")
 _gaussians = use("gaussian_orbitals")
 _orbitals = use("molecular_orbitals")
@@ -345,6 +346,7 @@ def methane_at(z, way):
 
     Bonds are 1.087 angstroms. Two hydrogens are above the carbon, or below it if `way` is -1.
     """
+    _counting.no_truth_values(way=way)
     # Each hydrogen is a bond times the root of 2/3 out to the side, and of 1/3
     # up or down. Then any two bonds meet at the angle whose cosine is -1/3,
     # that of a tetrahedron.

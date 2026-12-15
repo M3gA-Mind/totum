@@ -13,6 +13,7 @@ from itertools import product as _product
 from totum.units import middle
 
 _calculus = use("calculus")
+_counting = use("counting")
 _m = use("matrices")
 _superposition = use("superposition")
 _wells = use("wells")
@@ -41,6 +42,7 @@ def every_way(steps, start, length):
     `steps` goes from each step, such as 1 or -1, to its amplitude. The number of ways grows
     quickly, so there may be at most 100,000.
     """
+    _counting.no_truth_values(steps=steps, start=start, length=length)
     _must_be_slices(length)
     if len(steps) ** length > 100_000:
         raise ChemError(f"{len(steps)} steps in {length} slices make too many ways to add up")
@@ -59,6 +61,7 @@ def every_way(steps, start, length):
 
 def step_by_step(steps, start, length):
     """The same amplitudes, found by forgetting at each step how the particle came there."""
+    _counting.no_truth_values(steps=steps, start=start, length=length)
     _must_be_slices(length)
     state = {start: turn(0)}
     for _ in range(length):
@@ -108,6 +111,7 @@ def phase_stands_still(places, potential, slice_):
 
 def newton(start, next_, force, slice_, count_):
     """The places of a thing that a force moves, one for each moment."""
+    _counting.no_truth_values(count_=count_)
     places = [start, next_]
 
     # With the mass 1, each move repeats the last one, plus the force times the

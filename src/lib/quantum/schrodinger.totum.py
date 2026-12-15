@@ -16,6 +16,7 @@ from math import factorial as _factorial
 _calculus = use("calculus")
 _d = _calculus.derivative
 _constants = use("constants")
+_counting = use("counting")
 _hydrogen = use("hydrogen")
 _matter_waves = use("matter_waves")
 _wells = use("wells")
@@ -100,6 +101,7 @@ def probability_flows(real, imaginary, points):
 
 def laguerre(n, extra, x):
     """The polynomials that make the radial nodes of hydrogen (associated Laguerre)."""
+    _counting.no_truth_values(n=n, extra=extra)
     return sum(
         exact((-1) ** k * _choose(n + extra, n - k)) / _factorial(k) * x**k for k in range(n + 1)
     )
@@ -115,6 +117,7 @@ def hydrogen_wave(n, angular, solid, protons=1):
 
     `solid` gives the direction: a polynomial such as z, or x y, of degree `angular`.
     """
+    _counting.no_truth_values(n=n, angular=angular, protons=protons)
 
     def wave(x, y, z):
         """The amplitude at this place: direction, times radial nodes, times
@@ -129,6 +132,7 @@ def hydrogen_wave(n, angular, solid, protons=1):
 
 def pull_of(protons):
     """The potential energy of an electron near a nucleus."""
+    _counting.no_truth_values(protons=protons)
     return lambda x, y, z: -protons / sqrt(x * x + y * y + z * z)
 
 
@@ -206,6 +210,7 @@ def level_around_nucleus(n, angular, protons):
 
 def hermite(n, x):
     """The polynomials that make the nodes of a harmonic well."""
+    _counting.no_truth_values(n=n)
     before, now = 0 * x, 0 * x + 1
     for k in range(n):
         before, now = now, 2 * x * now - 2 * k * before
@@ -214,6 +219,7 @@ def hermite(n, x):
 
 def oscillator_wave(n):
     """A state of the harmonic well x^2 / 2, whose frequency is 1 in these units."""
+    _counting.no_truth_values(n=n)
     return lambda x: hermite(n, x) * _calculus.exponential(-x * x / 2)
 
 

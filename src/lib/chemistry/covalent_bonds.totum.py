@@ -15,6 +15,7 @@ and energies in hartrees.
 """
 
 _constants = use("constants")
+_counting = use("counting")
 _gaussians = use("gaussian_orbitals")
 _identical = use("identical_particles")
 _molecules = use("molecules")
@@ -207,6 +208,7 @@ def surely_bound(energy, atoms):
     `energy` is an upper bound, and each atom's share of -1/2 is exact, so this is a proof.
     Protons and electrons without an atom of their own add nothing.
     """
+    _counting.no_truth_values(atoms=atoms)
     return energy < atoms * atom
 
 

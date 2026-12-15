@@ -1,6 +1,7 @@
 """Chemistry driven by electric charge."""
 
 _constants = use("constants")
+_counting = use("counting")
 _faraday, _R = _constants.faraday, _constants.gas_constant
 _matter = use("matter")
 _thermodynamics = use("thermodynamics")
@@ -25,6 +26,7 @@ def electrolysis(of, deposited_mass, charge_passed, electrons):
     `electrons` is how many electrons each particle takes up or gives off. This assumes
     that no charge is lost to side reactions.
     """
+    _counting.no_truth_values(electrons=electrons)
     # The Faraday constant is the charge of a mole of electrons, so dividing by
     # it counts them. Each particle deposited takes `electrons` of them.
     moles_of_electrons = charge_passed / _faraday
@@ -33,6 +35,7 @@ def electrolysis(of, deposited_mass, charge_passed, electrons):
 
 def cell_gibbs_change(electrons, voltage):
     """The change in Gibbs energy per mole of reaction in a cell at this voltage."""
+    _counting.no_truth_values(electrons=electrons)
     # The work a cell does is its charge times its voltage; a cell that does
     # work loses energy.
     return -electrons * _faraday * voltage
@@ -48,6 +51,7 @@ def standard_voltage(taking, giving):
 
 def cell_voltage(standard, electrons, quotient, temperature=_ROOM):
     """The voltage of a cell at any concentrations (Nernst)."""
+    _counting.no_truth_values(electrons=electrons)
     # The quotient is products over reactants; as products build up, its
     # logarithm grows and the voltage falls by RT/(nF) for each factor of e.
     return standard - _R * temperature / (electrons * _faraday) * log(quotient)
@@ -59,6 +63,7 @@ def nernst(voltage, standard, electrons, quotient, temperature=_ROOM):
 
     Approximate: it uses concentrations in place of activities, which suits dilute solutions.
     """
+    _counting.no_truth_values(electrons=electrons)
     return agrees(voltage, cell_voltage(standard, electrons, quotient, temperature))
 
 

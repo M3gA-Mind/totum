@@ -12,6 +12,7 @@ qubit.
 
 from itertools import combinations as _combinations
 
+_counting = use("counting")
 _entanglement = use("entanglement")
 _m = use("matrices")
 _q = use("qubits")
@@ -97,6 +98,7 @@ def pauli(word):
 
 def single(letter, place, count):
     """One Pauli matrix on one of so many qubits."""
+    _counting.no_truth_values(place=place, count=count)
     if letter not in ("I", "X", "Y", "Z"):
         raise ChemError(f"one Pauli matrix is one of the letters I, X, Y, and Z, not {letter!r}")
     if place not in range(count):
@@ -106,6 +108,7 @@ def single(letter, place, count):
 
 def start(count):
     """The checks of so many qubits that are all 0: Z is surely 1 on each."""
+    _counting.no_truth_values(count=count)
     if count < 1:
         raise ChemError("a table is about at least one qubit")
     return tuple(single("Z", k, count) for k in range(count))

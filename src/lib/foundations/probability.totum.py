@@ -3,6 +3,8 @@
 from math import comb as _comb
 from math import factorial as _factorial
 
+_counting = use("counting")
+
 
 def _possible(chance):
     """Whether a chance lies between 0 and 1, or
@@ -48,6 +50,7 @@ def spread(distribution):
 
 def binomial(successes, tries, chance):
     """The chance of exactly this many successes in independent tries."""
+    _counting.no_truth_values(successes=successes, tries=tries)
     # How many ways there are to choose which
     # tries succeed; each way has the same chance.
     ways = _comb(tries, successes)
@@ -56,6 +59,7 @@ def binomial(successes, tries, chance):
 
 def poisson(events, expected):
     """The chance of this many independent rare events, when `expected` happen on average."""
+    _counting.no_truth_values(events=events)
     return exp(-expected) * expected**events / _factorial(events)
 
 

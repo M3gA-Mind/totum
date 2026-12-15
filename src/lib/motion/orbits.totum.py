@@ -8,6 +8,7 @@ from totum.units import middle
 
 _c = use("constants").speed_of_light
 _bodies = use("interacting_bodies")
+_counting = use("counting")
 
 # Conventional values, exact by definition (IAU 2015 Resolution B3).
 sun = thing(
@@ -93,6 +94,7 @@ def follow_past(pair, both, parts):
     move by as much as they are apart, and `parts` says how small. So steps are short where the
     bodies rush past each other. `both` is their pull together.
     """
+    _counting.no_truth_values(parts=parts)
 
     def pace(now):
         """How long the next step is: sqrt(r^3 / pull), the time scale of an

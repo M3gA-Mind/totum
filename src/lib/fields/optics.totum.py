@@ -5,6 +5,7 @@ times slower light moves in a material than in a vacuum.
 """
 
 _constants = use("constants")
+_counting = use("counting")
 _c = _constants.speed_of_light
 _electromagnetism = use("electromagnetism")
 
@@ -56,6 +57,7 @@ def image_distance(focal, object_distance):
 @law
 def grating(order, wavelength, spacing, angle):
     """Slits send light to the angles at which neighbouring paths differ by whole waves."""
+    _counting.no_truth_values(order=order)
     return agrees(order * wavelength, spacing * sin(angle))
 
 

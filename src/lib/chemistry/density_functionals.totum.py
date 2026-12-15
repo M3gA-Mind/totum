@@ -32,6 +32,7 @@ _calculus = use("calculus")
 _columns = use("columns")
 _constants = use("constants")
 _correlation = use("electron_correlation")
+_counting = use("counting")
 _gas = use("electron_gas")
 _grids = use("molecular_grids")
 _molecules = use("molecules")
@@ -81,6 +82,7 @@ def less_dodging(steep, spacing, gas, spins=1):
 
     `spins` is the average of the parts of both spins to the power 2/3: 1 if they are in pairs.
     """
+    _counting.no_truth_values(spins=spins)
     # The steepness measured against how far the field of an electron reaches
     # in the gas (Thomas and Fermi), squared. The correction then rises from
     # zero for a flat density, to all of `gas` taken off for a steep one.

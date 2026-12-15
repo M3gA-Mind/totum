@@ -11,6 +11,7 @@ electrons are slow, until a theorem says otherwise.
 from math import factorial as _factorial
 
 _constants = use("constants")
+_counting = use("counting")
 _c = _constants.speed_of_light
 _hydrogen = use("hydrogen")
 _identical = use("identical_particles")
@@ -66,6 +67,7 @@ _WITH_T = {(2, 1, 0): 1, (0, 1, 2): -1}
 
 def tables(protons, terms, fade):
     """The energy and the overlap between each two terms, as exact fractions."""
+    _counting.no_truth_values(protons=protons)
     # The potential energy, times the volume weight u (s^2 - t^2): the nucleus
     # pulls on each electron, at distances (s + t) / 2 and (s - t) / 2, and the
     # electrons push apart.
@@ -101,6 +103,7 @@ def terms_up_to(top, opposite_spins=True):
     Two electrons with opposite spins may swap places without a change, so t, which turns
     around, has even powers. With equal spins the state must change its sign: odd powers.
     """
+    _counting.no_truth_values(top=top)
     # The power of t starts at 0 for opposite spins and at 1 for equal ones, and
     # steps by two.
     first = 0 if opposite_spins else 1
@@ -115,6 +118,7 @@ def terms_up_to(top, opposite_spins=True):
 
 def upper_bound(protons, top, fade, opposite_spins=True):
     """An exact fraction that the lowest energy of the atom cannot exceed."""
+    _counting.no_truth_values(protons=protons, top=top)
     return _variation.lowest_energy(*tables(protons, terms_up_to(top, opposite_spins), fade))
 
 

@@ -12,6 +12,7 @@ from math import lcm as _lcm
 
 # Other programs of the library that this one builds on, and Faraday's
 # constant: the charge of a mole of electrons.
+_counting = use("counting")
 _trends = use("periodic_trends")
 _isotopes = use("isotopes")
 _electrochemistry = use("electrochemistry")
@@ -120,6 +121,7 @@ def oxidation_number_of(species, element, number):
     Approximate: it is bookkeeping, and for bonds between close atoms, such as C and S, only a
     convention.
     """
+    _counting.no_truth_values(number=number)
     return oxidation_state(species, element) == number
 
 
@@ -226,6 +228,7 @@ def electrons_lost_equal_electrons_gained(reaction):
 
 def add_reactions(first, second, first_times=1, second_times=1):
     """Add two reactions side by side, and cancel what stands on both sides."""
+    _counting.no_truth_values(first_times=first_times, second_times=second_times)
     for name, times in (("first_times", first_times), ("second_times", second_times)):
         if times < 1:
             raise ChemError(f"{name} must be a whole number of at least 1: it is {times}")
@@ -376,6 +379,7 @@ def cell_energy(taking, giving):
 def voltage_from_gibbs(electrons, gibbs):
     """The voltage of a cell from the Gibbs energy of its reaction (the reverse of
     `cell_gibbs_change` in `electrochemistry`)."""
+    _counting.no_truth_values(electrons=electrons)
     if electrons < 1:
         raise ChemError(f"the number of electrons must be at least 1: it is {electrons}")
 

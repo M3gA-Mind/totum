@@ -28,6 +28,7 @@ from totum.units import middle
 _angles = use("bond_angles")
 _clusters = use("coupled_clusters")
 _constants = use("constants")
+_counting = use("counting")
 _isotopes = use("isotopes")
 _orbitals = use("molecular_orbitals")
 _variation = use("variation")
@@ -435,6 +436,7 @@ def turning_time(centre, neighbours, turns):
     the gap seen here, 0.6%, is the step in time of the nuclei that are followed: it is 2.8% with
     steps of 1 femtosecond, and 0.06% with a quarter of one.
     """
+    _counting.no_truth_values(turns=turns)
     kinds, masses = _split(centre, neighbours)
     places, table = _at_rest(*kinds)
     roots = [sqrt(m).value for m in masses for _ in range(3)]

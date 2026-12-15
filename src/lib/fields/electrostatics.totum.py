@@ -1,6 +1,7 @@
 """Electric charges at rest. Places are written as (x, y, z)."""
 
 _constants = use("constants")
+_counting = use("counting")
 
 # Coulomb's constant, k = 1 / (4 pi eps), sets the strength of the force
 # between charges.
@@ -112,6 +113,7 @@ def flux_through_sphere(charge_, radius, offset, rings=200):
     It adds up rings of equal area, so it is an estimate: good to one part in 10,000 while the
     charge is no further than half the radius from the centre.
     """
+    _counting.no_truth_values(rings=rings)
     total = quantity("0 V m")
     for i in range(rings):
         u = exact(2 * i + 1) / rings - 1

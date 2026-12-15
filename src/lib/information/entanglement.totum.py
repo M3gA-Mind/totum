@@ -7,6 +7,7 @@ mixture. If the whole is itself a mixture, it takes more to tell.
 States of qubits are dictionaries, as in `qubits`, and mixtures are matrices, as in `mixed_states`.
 """
 
+_counting = use("counting")
 _m = use("matrices")
 _mixed = use("mixed_states")
 _q = use("qubits")
@@ -55,6 +56,7 @@ def stands_alone(state, *places):
 
 def tangle(state, place):
     """How entangled one qubit is with all the others together: 0 if not at all, and 1 at most."""
+    _counting.no_truth_values(place=place)
     return 2 * (1 - _mixed.purity(seen_from(state, place)))
 
 
@@ -146,6 +148,7 @@ def cat(count):
 
 def lone_one(count):
     """A single 1 that could be at any of the qubits (Dur, Vidal, and Cirac call it W)."""
+    _counting.no_truth_values(count=count)
     # Each outcome with a single 1 has the same amplitude,
     # 1/sqrt(count), so the chances add up to 1.
     size = _m.root(1 / count)

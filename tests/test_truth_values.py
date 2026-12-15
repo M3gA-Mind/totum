@@ -1,0 +1,161 @@
+"""No library program takes `True` for 1 or `False` for 0 where it counts something."""
+
+import inspect
+from pathlib import Path
+from types import GeneratorType
+
+import pytest
+from conftest import Called
+
+from totum import ChemError, Law, Reduction, use
+from totum.library import LIBRARY, check_once
+
+ANY_NUMBER = {
+    "acids": "celsius",
+    "alloys": "first second",
+    "bands": "wave_number on_site",
+    "beta_spectrum": "strength",
+    "black_hole_paths": "turn weight",
+    "calculus": "x",
+    "chaos": "time",
+    "compact_stars": "nucleons_per_electron speed",
+    "decay": "at_start",
+    "density_functionals": "steep",
+    "einstein_equations": "mass_ charge_ turn stretch pressure",
+    "electron_gas": "up down",
+    "errors": "own shared",
+    "exoplanets": "reflected_share",
+    "expansion": "size now",
+    "first_minutes": "deuterons",
+    "geometric_phase": "tilt",
+    "giants": "nucleons_per_electron helium",
+    "glasses": "decades",
+    "interacting_bodies": "strength",
+    "kinetics": "start",
+    "ladder_states": "by",
+    "least_action": "x v",
+    "lined_up_spins": "u",
+    "magnetic_materials": "g",
+    "magnetic_moments": "g",
+    "matrices": "x value low high",
+    "mixed_states": "x y",
+    "nuclear_matter": "protons",
+    "oldest_light": "redshift curvature",
+    "opposite_spins": "g",
+    "polymers": "cosine parts",
+    "probability": "expected",
+    "quantum_information": "share",
+    "quantum_light": "overlap share",
+    "qubits": "share",
+    "remembering_magnets": "peak",
+    "rotating_black_holes": "mass_ turn",
+    "schrodinger": "potential",
+    "spin": "angle first_angle second_angle share",
+    "star_interiors": "hydrogen helium",
+    "stars": "reflected_share nucleons_per_electron",
+    "statistical_mechanics": "average",
+    "strong_force": "charge_whole",
+    "superconductivity": "reach",
+    "tensors": "x",
+    "time_evolution": "hbar",
+    "titrations": "base strong_acid",
+    "turning_bodies": "tilt",
+    "variation": "steps off value near",
+}
+"""Amounts, shares, angles, and sizes, for which any number will do, such as 1/2.
+
+They count nothing. Whole numbers are only what the library happens to call them with.
+"""
+
+TRUE_OR_FALSE = {
+    "molecular_spectra": "dipole",  # whether it changes, so a condition fits
+    "quantum_algorithms": "number",  # the answer of a question about bits may be a condition
+    "quantum_information": "first second",  # two bits to send
+}
+"""Numbers that may well come from a condition."""
+
+
+@pytest.mark.xdist_group("library")
+def test_the_library_refuses_true_and_false_where_it_counts(called_by_the_library: Called) -> None:
+    """Each public function is called again as the library calls it, with one number replaced.
+
+    This finds programs that nobody thought of. What it cannot see are functions that the library
+    itself never calls with a whole number, and those that start with an underscore.
+    """
+    files = [(path.resolve(), check_once(path)) for path in sorted(LIBRARY.rglob("*.totum.py"))]
+    excused = {
+        (program, name)
+        for names in (ANY_NUMBER, TRUE_OR_FALSE)
+        for program, listed in names.items()
+        for name in listed.split()
+    }
+    answered, tried = {}, 0
+    for path, result in files:
+        assert result.ok, (path.name, result.problems)
+        program = path.name.removesuffix(".totum.py")
+        for name, function in vars(result.public).items():
+            for changed, given in called_by_the_library.get((str(path), name), {}).items():
+                for truth in (True, False):
+                    tried += 1
+                    if (trouble := _answer(function, {**given, changed: truth})) is not None:
+                        call = f"{program}.{name}({changed}={truth})"
+                        answered[call] = (program, changed), trouble
+    assert tried > 1000
+    unexcused = [f"{c}: {trouble}" for c, (key, trouble) in answered.items() if key not in excused]
+    advice = "call `no_truth_values` of `counting` first in these:"
+    assert not unexcused, "\n".join([advice, *unexcused])
+
+
+@pytest.mark.xdist_group("library")
+def test_each_excuse_is_for_an_argument_that_is_there() -> None:
+    for program, names in [*ANY_NUMBER.items(), *TRUE_OR_FALSE.items()]:
+        public = vars(use(program)).values()
+        functions = [x.test if isinstance(x, Law) else x for x in public]
+        functions = [x.formula if isinstance(x, Reduction) else x for x in functions]
+        codes = [f.__code__ for f in functions if inspect.isfunction(f)]
+        arguments = {name for code in codes for name in code.co_varnames[: code.co_argcount]}
+        assert set(names.split()) <= arguments, program
+
+
+def _answer(function: object, given: dict[str, object]) -> str | None:
+    """What the function says to these arguments, or None if it refuses them in words."""
+    assert callable(function)
+    try:
+        answer = function(*given.values())
+        if isinstance(answer, GeneratorType):
+            next(answer, None)
+    except ChemError:
+        return None
+    except Exception as error:
+        return f"a bare {type(error).__name__}"
+    return f"the answer {answer!r:.60}"
+
+
+@pytest.mark.parametrize("truth", [False, True])
+@pytest.mark.parametrize(
+    ("program", "name", "arguments", "wrong"),
+    [
+        ("hydrogen", "state_exists", (None, 0, 0), "n"),
+        ("hydrogen", "wavelength", (3, None, "any isotope"), "lower"),
+        ("stabilizers", "single", ("X", None, 3), "place"),
+        ("ladder_states", "quanta", (None,), "number"),
+        ("angular_momentum", "possible_totals", (2, None), "b"),
+        ("titrations", "davies_ion", (0, None), "charge"),
+        ("polymers", "self_avoiding_walks", (None,), "steps"),
+        ("nuclides", "nuclides", (None,), "protons"),
+    ],
+)
+def test_the_message_names_the_number_that_was_wrong(
+    program: str, name: str, arguments: tuple[object, ...], wrong: str, truth: bool
+) -> None:
+    given = [truth if x is None else x for x in arguments]
+    with pytest.raises(ChemError, match=f"`{wrong}` must be a number, not {truth}"):
+        getattr(use(program), name)(*given)
+
+
+def test_it_is_written_where_each_program_can_find_it() -> None:
+    """The check is in one place, so that all programs say the same."""
+    assert Path(LIBRARY, "foundations/counting.totum.py").is_file()
+    with pytest.raises(ChemError, match="`charge` must be a number, not False"):
+        use("counting").no_truth_values(protons=1, charge=False)
+    use("counting").no_truth_values(protons=1, charge=0)

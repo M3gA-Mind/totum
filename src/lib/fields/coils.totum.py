@@ -10,6 +10,7 @@ from totum.units import middle
 # The laws this program builds on, and mu0, the magnetic constant of the vacuum.
 _magnetism = use("magnetism")
 _circuits = use("circuits")
+_counting = use("counting")
 _electromagnetism = use("electromagnetism")
 _mu = use("constants").vacuum_permeability
 
@@ -42,6 +43,7 @@ def _tried(*cases):
 def solenoid_inductance(turns, area, length):
     """The inductance of a long coil: turns squared, times the vacuum permeability and the
     area, over the length."""
+    _counting.no_truth_values(turns=turns)
     _above_zero(turns=turns, area=area, length=length)
     return _mu * turns**2 * area / length
 
@@ -84,6 +86,7 @@ def power_factor(resistance, inductance, capacitance, frequency):
 @law
 def inductance_from_flux(inductance, turns, flux_per_turn, current):
     """A coil's inductance is the flux through all its turns, per amp."""
+    _counting.no_truth_values(turns=turns)
     return agrees(inductance * current, turns * flux_per_turn)
 
 
@@ -122,6 +125,7 @@ def ideal_transformer(
     primary's amp-turns for a transformer under load; the law holds them to that tenth, a share
     set here and not by the caller.
     """
+    _counting.no_truth_values(primary_turns=primary_turns, secondary_turns=secondary_turns)
     if not (primary_turns > 0 and secondary_turns > 0):
         raise ChemError(
             f"the turns must be above zero: they are {primary_turns} and {secondary_turns}"

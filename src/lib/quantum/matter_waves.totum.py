@@ -1,6 +1,7 @@
 """Moving particles as waves (de Broglie), for particles that are not made or destroyed."""
 
 _constants = use("constants")
+_counting = use("counting")
 _particles = use("particles")
 _relativity = use("relativity")
 _superposition = use("superposition")
@@ -50,6 +51,7 @@ def opening_amplitude(centre, width, spot, distance, wavelength_, strips=40):
     slope of a path. The midpoint rule is then off by at most that times (strip width)^2 / 24,
     which is added to the error.
     """
+    _counting.no_truth_values(strips=strips)
     # Cut the opening into strips, and start at the middle of the first one.
     strip = width / strips
     start = centre - width / 2 + strip / 2

@@ -24,6 +24,7 @@ from functools import cache as _cache
 # Arc cosines and arc tangents, molecules drawn
 # from their bonds, and the electrons that push.
 _calculus = use("calculus")
+_counting = use("counting")
 _molecules = use("molecules")
 _orbitals = use("molecular_orbitals")
 
@@ -267,6 +268,7 @@ def bond_angle(centre, neighbours, charge=0):
     9.5%. Half of the gap is not the formula's. The nuclei it is held against come out 4.5 degrees
     too narrow, for want of orbitals. From the measured angle of water it is 4.8% off.
     """
+    _counting.no_truth_values(charge=charge)
     # A bond counts once whatever its order, and each lone pair counts once.
     drawn = _molecules.compound(centre, *neighbours, charge=charge)
     groups = len(drawn.bonds) + drawn.lone_pairs

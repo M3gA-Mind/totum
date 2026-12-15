@@ -11,6 +11,7 @@ _constants = use("constants")
 _matrices = use("matrices")
 _schrodinger = use("schrodinger")
 _calculus = use("calculus")
+_counting = use("counting")
 _half = exact("1/2")
 
 # Two ranges, each holding one of the two energies in
@@ -84,6 +85,7 @@ def shifts(level):
     The first is the average of the change. The second adds up what each other level mixes in,
     divided by how far away it is, and always lowers the lowest level.
     """
+    _counting.no_truth_values(level=level)
     own = exact(_factorial(level))
     first = _element(level, level) / own
 
@@ -108,6 +110,7 @@ def lowest_energy(strength, size=14, rounds=3):
     lie above that of the plain well, because x^4 only adds energy. So the strength cannot be
     negative: x^4 would then pull outwards without end, and there is no lowest level.
     """
+    _counting.no_truth_values(size=size, rounds=rounds)
     if strength < 0:
         raise ChemError(f"a well with {strength} x^4 falls forever, so it has no lowest level")
 

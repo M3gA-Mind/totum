@@ -7,6 +7,7 @@ The tools every other layer reaches for: the exact constants, calculus with boun
 | [`calculus`](calculus.totum.py) | Derivatives and integrals with guaranteed error bounds, and no step size (product rule, fundamental theorem). |
 | [`columns`](columns.totum.py) | Formulas of many numbers at once, and how fast the result changes with each of them. |
 | [`constants`](constants.totum.py) | The constants of nature: exact SI values, the gas and Faraday constants, and measured ones such as the fine-structure constant. |
+| [`counting`](counting.totum.py) | What counts as a number of things: 0 and 1 do, `False` and `True` do not. Programs with a count in them call it first. |
 | [`errors`](errors.totum.py) | How far off a result is likely to be: scatter that shrinks when repeated, offsets that do not, and errors passed through a formula. |
 | [`matrices`](matrices.totum.py) | Matrices as states and measurements: observables, unitary changes, Pauli matrices, and eigenvalues within bounds. |
 | [`probability`](probability.totum.py) | Chance: a distribution adds up to 1, independent chances multiply, and rare events follow Poisson. |
