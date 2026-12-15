@@ -928,6 +928,11 @@ def _read_least(data: Json, atoms: Sequence[Atom]) -> Atom:
 
 def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
     """Every unknown in some formulas, also in a root, below a line, or in an integral's value."""
+    return {atom for atom in _reachable(atoms, *formulas) if atoms[atom].kind == "unknown"}
+
+
+def _reachable(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
+    """Every atom in some formulas, and in what each of them is made of, all the way down."""
     found, waiting = set(), [atom for one in formulas for atom in _atoms_in(one)]
     while waiting:
         atom = waiting.pop()
@@ -952,7 +957,7 @@ def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
                 waiting += [a for one in atoms[atom].members for a in _atoms_in(one)]
             else:
                 waiting += _atoms_in(atoms[atom].of)
-    return {atom for atom in found if atoms[atom].kind == "unknown"}
+    return found
 
 
 def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
@@ -1239,6 +1244,37 @@ def _change(
     return total
 
 
+def _ask_held_still(
+    atoms: Sequence[Atom], rates: dict[int, Polynomial], *formulas: Polynomial
+) -> None:
+    """No integral whose value is not known, in these formulas or in what they are made of, moves.
+
+    Such an integral is a number for each state, but nothing says that it changes without a jump
+    as the state does: an open integral over a path from 0 to z may be any number for each z. So
+    it may be in what has to change without a jump only if the motion leaves it be. That is what
+    `_change` asks of it, and so this asks it there. An integral whose value is known moves as its
+    value does, and is not asked.
+    """
+    for atom in sorted(_reachable(atoms, *formulas)):
+        one = atoms[atom]
+        if one.kind == "open" or (
+            one.kind == "integral" and (one.opaque or one.between or one.against is not None)
+        ):
+            _change(atoms, _atom(atom), rates, set())
+
+
+_VALUED = ("unknown", "pi", "whole", "whole_turn", "open")
+"""The kinds of atom that have a value with nothing known: an open integral is any number."""
+
+
+def _has_a_value(atoms: Sequence[Atom], atom: int) -> bool:
+    """Whether an atom has a value whatever is true: one of `_VALUED`, or a wave or e of those."""
+    one = atoms[atom]
+    if one.kind in ("sin", "cos", "exp"):
+        return all(_has_a_value(atoms, part) for part in _atoms_in(one.of))
+    return one.kind in _VALUED
+
+
 _SMOOTH = ("unknown", "pi", "sin", "cos", "root", "inverse", "exp", "log")
 
 
@@ -1429,11 +1465,7 @@ class Run:
         """Begin with nothing. `moves` are the atoms in the rates of a motion, if this is in one."""
         self.atoms, self.statements = atoms, statements
         self.moves = set(moves)
-        self.exist = {
-            n
-            for n, atom in enumerate(atoms)
-            if atom.kind in ("unknown", "pi", "whole", "whole_turn", "open")
-        }
+        self.exist = {n for n, atom in enumerate(atoms) if atom.kind in _VALUED}
         self._waves_follow()
         self.facts: list[Claim] = []
         self.whole: list[Claim] = []
@@ -2530,6 +2562,7 @@ def _read_statement(data: Json) -> Statement:
         data["rule"] == "comes_back" or "back" not in data,
         "only a motion that goes round builds on one that is back",
     )
+    _ask(data["rule"] == "lasts" or "values" not in data, "only what lasts has `values`")
     time = None
     if data["rule"] == "encloses":
         time = _fraction(data.get("time"), "the time is not an exact number")
@@ -2713,7 +2746,7 @@ def _check_fixed(s: Statement, *followed: Polynomial) -> None:
 
 
 def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
-    """Two things, as in `lasts`, and one more for each event.
+    """Two things, as in `lasts`, one more for each event, and that what is `>` keeps its value.
 
     1. While all of `start` that is `>` is true, each of the others does not fall.
     2. At the first moment at which one is only just true, if there is one, each that is `>` is
@@ -2721,6 +2754,21 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
        to itself, as `_check_in_proportion` asks. Each may use those shown before it.
     3. If all of `start` is true just before an event, with all of its `when`, then all of `start`
        is true of what the event makes of the state.
+    4. `values` has a proof for each claim of `start` that is `>`, in their order. It gives each
+       atom of the claim a value, from `given`, `throughout`, and the claims with `>` before it,
+       taken as true. One whose atoms have a value whatever is true needs no steps. And no integral
+       in it whose value is not known moves, nor in a share.
+
+    **Why 4 is needed.** Let T be the first moment at which a claim fails, or has no value. 2 shows
+    them true at T. That says nothing of a moment later, unless each claim with `>` has a value
+    then too, and changes without a jump: `1 + sqrt(-x^2) > 0` is true where x is 0, and has no
+    value at any other x. By 4, the first claim with `>` has a value at every moment. Each atom has
+    a value near T and is continuous there, as each kind is where it has one. So the claim is still
+    above zero for a while after T. Then the next one has a value there, and so on. Then each with
+    `>=` has a value just after T, and does not fall there, by 1. So all of them are true for a
+    while after T, and there is no first moment at which one fails. No claim gives a value to itself
+    or to one before it, so no two lean on each other. A claim with `>=` gives none, as it may hold
+    at T only, as `-x^2 >= 0` does. The same holds from the start of each flight after an event.
 
     The rest of `always`, after `start`, follows at each moment from `start`, without its proofs.
     """
@@ -2757,6 +2805,7 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
         waiting.remove(claim)
         shown.append(claim)
     _ask(not waiting, "each claim needs a proof")
+    _check_values(s, data, before, strict)
     for (kind, goal), steps in zip(follows, proofs[len(lasting) :], strict=True):
         run = _run(s, steps, before)
         _allow(run, [*always_so, *lasting])
@@ -2764,6 +2813,29 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     for event in data.get("events", []):
         _check_event(s, event, before)
     _check_fixed(s, *(goal for _, goal in lasting), *shares)
+
+
+def _check_values(
+    s: Statement, data: Json, before: Sequence[Statement], strict: Sequence[Claim]
+) -> None:
+    """Each claim with `>` has a value at every moment at which those before it are true.
+
+    See 4 in `_check_lasts`. A file without `values` has no steps for any of them.
+    """
+    values = data.get("values", [[] for _ in strict])
+    _ask(
+        type(values) is list and len(values) == len(strict),
+        "`values` has one proof for each claim with >",
+    )
+    always_so = [*s.given, *s.throughout]
+    for n, ((_, goal), steps) in enumerate(zip(strict, values, strict=True)):
+        _ask_held_still(s.atoms, s.rates, goal)
+        run = _run(s, steps, before)
+        _allow(run, [*always_so, *strict[:n]])
+        _ask(
+            all(atom in run.exist or _has_a_value(s.atoms, atom) for atom in _atoms_in(goal)),
+            "`values` does not show that a claim with > has a value at every moment",
+        )
 
 
 def _check_in_proportion(
@@ -2780,11 +2852,15 @@ def _check_in_proportion(
     still above zero then. A g that has no value there, such as -1 / p, would let p reach 0, as for
     p' = -1. So would a g with an unknown in it that may be any number at each moment: p = (1 - t)^2
     has p' = -d p for d = 2 / (1 - t). So `_check_lasts` asks that each in g has a rate or is fixed.
+    And so would an integral in g whose value is not known, and that moves: it may jump, and grow
+    without bound. That p itself has a value at that moment, and just after it, is asked by 4 in
+    `_check_lasts`, as for any claim with `>`.
     """
     _ask(type(data.get("lasts")) is list and len(data["lasts"]) == 2, "it says not what lasts")
     kind, p = data["lasts"][0], _polynomial(data["lasts"][1], len(s.atoms))
     _ask(kind == ">", "only what is above zero lasts in proportion to itself")
     share = _polynomial(data["share"], len(s.atoms))
+    _ask_held_still(s.atoms, s.rates, share)
     always_so = [*s.given, *s.throughout]
     rest = _run(s, data["rest"], before)
     _allow(rest, [*always_so, *s.start])
