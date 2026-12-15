@@ -2643,7 +2643,9 @@ def _not_zero(a: Polynomial) -> NotZero | None:
 def _is_defined(formula: Unknown) -> bool:
     """Whether it has a value in every case that is open now: no division by zero, no bad root.
 
-    That was checked where it was made, but what was given there may no longer be given.
+    That was checked where it was made, but what was given there may no longer be given. So it is
+    asked again of every part, however deep: of one over something in e to a power, in a log, or
+    in a root, as of what the formula itself divides by.
     """
     names = _all_names_in(formula.top, *(key.base for key in formula.below))
     # What a wave divides by is in its angle, so it is asked for as it is for the formula itself.
@@ -2657,6 +2659,11 @@ def _is_defined(formula: Unknown) -> bool:
     return all(
         (name.sure or name.square is None or _shown(name.square, False) is not None)
         and (name.log is None or _shown(name.log, True) is not None)
+        and (
+            name.inverse is None
+            or _is_not_zero(name.inverse)
+            or (name.squared is not None and _is_not_zero(name.squared))
+        )
         for name in names
     )
 
@@ -4703,7 +4710,12 @@ def lasts(
     **Why that is enough.** Take the first time at which a claim in `always` is not true. Until
     then nothing in `never_falls` fell, so each is still true at that time, as it changes without a
     jump. At that time those in `always` are at least just true, for the same reason. So by 2 they
-    are true, and there is no such time.
+    are true. And each still has a value a moment later, as it has one from `throughout` and from
+    those before it in `always`, which this puts in such an order. As each is above zero then and
+    changes without a jump, all stay true a while longer, so there is no such time. A claim in
+    `never_falls` gives none of them a value, as it may be true at that time only: with
+    `-x^2 >= 0`, `1 + sqrt(-x^2) > 0` is true where x is 0 and has no value anywhere else. An
+    integral whose value is not known may not move in a claim of `always`, as it may jump.
 
     A claim `p > 0` in `always`, such as `a > 0` for an amount that a reaction uses up, or
     `T - room > 0` for a cup that cools, may last in another way. Its change is written as `p`
@@ -4718,7 +4730,8 @@ def lasts(
     the sum of its share over that time. The share has a value up to that time and changes without a
     jump, so the sum is a number, and `p` is still above zero there. For this, what is in the share
     and has no rate is taken to be fixed: with `v' = -d v` and a `d` that may be any number at each
-    moment, `v = (1 - t)^2` would get to zero. Its share being only bounded where `p` is near zero
+    moment, `v = (1 - t)^2` would get to zero. So would one with an integral in it whose value is
+    not known, and that moves. Its share being only bounded where `p` is near zero
     is what 2b asks: a change of `-sqrt(x)`, or `-1/x`, empties `x` in a finite time. This is the
     rule for Darboux inequalities of differential dynamic logic (Platzer and Tan, J. ACM 67, 2020).
     For one unknown, the share is what is left of each term with it in it. For a claim about more,
@@ -4825,10 +4838,11 @@ def _lasts(
                 "no state was found that meets all claims of `always`, `never_falls`, and "
                 "`throughout`. If there is one, name it with example=[x == 2, ...]"
             )
+        # Each claim with > has a value from those before it, and they are written in that order.
+        strict = _in_order_of_values(strict, fixed, nature, changing)
+        both = (*strict, *weak)
         _now.given[:] = fixed
         _now.given.extend(strict)
-        if not all(_is_defined(claim.of) for claim in strict):
-            raise ChemError("a claim in `always` may divide by zero, so multiply it out")
         _use_if_defined(nature)
         proofs: list[Proof | InProportion] = []
         for claim in weak:
@@ -4860,6 +4874,9 @@ def _lasts(
             if not settled:
                 why = {id(c): _in_proportion(c, changing, while_true, helpers) for c in waiting}
                 shares = [one for one in why.values() if isinstance(one, InProportion)]
+                for found in shares:
+                    # It is added up over time, so it may not jump.
+                    _refuse_moving_integrals(found.share, changing)
                 # Such a claim is taken as it is by those after it, which the checker allows.
                 done = [one.claim for one in shares]
                 proofs += shares
@@ -4917,6 +4934,50 @@ def _lasts(
         )
     )
     return True
+
+
+def _in_order_of_values(
+    strict: Sequence[Claim],
+    fixed: Sequence[Claim],
+    nature: Sequence[Claim],
+    changing: Mapping[int, Unknown],
+) -> list[Claim]:
+    """The claims of `always` in an order in which each has a value where those before it are true.
+
+    Just after the first moment at which a claim is only just true, each claim with > has to have
+    a value, or being true then says nothing of a moment later: `1 + sqrt(-x^2) > 0` is true where
+    x is 0, and has no value anywhere else. So the first has a value from what is true at every
+    moment, the next also from the first, and so on. None from itself, from one after it, or from
+    one in `never_falls`, which may be true at that moment only. Of those that can come next, the
+    first in `always` does. And no integral in one whose value is not known moves, as it may jump.
+    """
+    ordered: list[Claim] = []
+    waiting = list(strict)
+    while waiting:
+        _now.given[:] = [*fixed, *ordered]
+        _use_if_defined(nature)
+        found = next((claim for claim in waiting if _is_defined(claim.of)), None)
+        if found is None:
+            raise ChemError(
+                f"cannot show that '{waiting[0]}' has a value at every moment, from `throughout` "
+                "and the other claims in `always`. Without one, it may stop being true just after "
+                "one of them is only just true. Add a claim that gives it one, as x > 0 does for "
+                "1 / x"
+            )
+        _refuse_moving_integrals(found.of, changing)
+        ordered.append(found)
+        waiting = [claim for claim in waiting if claim is not found]
+    return ordered
+
+
+def _refuse_moving_integrals(formula: Unknown, changing: Mapping[int, Unknown]) -> None:
+    """Refuse an integral whose value is not known, in a formula, if the motion moves it.
+
+    Its rate is refused in the same way, so this asks for that rate and drops it.
+    """
+    for name in _all_names_in(formula.top, *(key.base for key in formula.below)):
+        if name.integral is not None or name.opened is not None:
+            Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension).change(changing)
 
 
 def gronwall(

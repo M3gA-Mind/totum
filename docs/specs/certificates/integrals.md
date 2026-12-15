@@ -87,5 +87,20 @@ above. The value is the antiderivative at the end, less at the start, less the o
 rebuilt at the ends. Such an atom is opaque to the checker's own arithmetic, and is not rewritten as its value.
 
 The `integral` step adds that value as a fact. When an unknown changes, the step names a fact that is `>` or `!=`,
-of the end less the start of the parameter, or of its negative. An open integral that the motion of a `lasts` could
-move is refused. See [definite integrals](../integrals.md).
+of the end less the start of the parameter, or of its negative. See [definite integrals](../integrals.md).
+
+## In a motion
+
+An open integral, an integral by parts, a window, and an integral with a log, a root, or one over something have
+no value that the checker knows as a formula of the state. So nothing says that they change without a jump. Where a
+rule needs that, such an atom is refused if the motion moves anything that it is made of:
+
+- in a formula whose rate the checker works out, as in a claim of `lasts` with `>=`, in `happens`, `hits`, and
+  `settles`,
+- in a claim of `lasts` with `>`, which has to stay above zero for a while after a moment at which it is,
+- in the share of a claim that lasts in proportion to itself, which is added up over time.
+
+This holds also where it is under a root, one over something, or another atom. For `z' = 1` and `p' = A p`, with
+`A` the open integral of `t e'` from 0 to 1 for a path `e` from 0 to `z`, each moment has a path that makes
+`p = (1 - t)^2`. Then `p > 0` would last with the share `A`, and `p` reaches 0. See
+[ADR 66](../../adr/0066-what-lasts-keeps-its-value.md).

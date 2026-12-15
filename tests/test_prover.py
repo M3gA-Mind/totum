@@ -418,7 +418,7 @@ def test_a_root_that_moves_has_no_sign_by_its_bound() -> None:
     """Formulas that were made while x was above zero, and used while it falls through zero."""
     x, y = unknown("x", above=0), unknown("y")
     for made in (1 / x, sqrt(1 / x**2), sqrt(x)):
-        with pytest.raises(ChemError, match="divide by zero"):
+        with pytest.raises(ChemError, match="has a value at every moment"):
             lasts([(x, -1)], always=[made + 1 > 0])
         with pytest.raises(ChemError, match="cannot show"):
             lasts(
