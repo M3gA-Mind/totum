@@ -13,6 +13,11 @@ The answer is where the atoms would like to end up, and not what you would see:
   below show that, against measured heats.
 
 If a molecule on the shelf has a bond whose energy is not listed, `mix` names it rather than guess.
+
+`mix` can also weigh molecules by their electrons, if you hand it `reaction_heats`. It does so only
+if every molecule that could come out is listed there, and else goes back to bonds. Each answer says
+which of the two it rests on. The two are never added: bond energies are for room temperature, and
+heats from electrons are at absolute zero. `carbon_monoxide_and_steam` does this, and takes minutes.
 """
 
 from functools import cache
@@ -58,10 +63,21 @@ def strength(species):
     return sum(n * bonds.bond_energy(a, b, order).to("kJ/mol") for n, a, b, order in parts)
 
 
-def mix(start):
-    """The mixture of molecules on the shelf that has the same atoms and the strongest bonds.
+# What an answer may rest on. One answer never mixes the two.
+by_bonds = "average bonds, at room temperature"
+by_electrons = "electrons, at absolute zero"
 
-    `heat` is negative if it is given off, and `unknown` lists what could not be weighed.
+
+def mix(start, electrons=None):
+    """The mixture of molecules on the shelf that has the same atoms and the least energy.
+
+    That is the one with the strongest bonds. Or hand it the program `reaction_heats` as
+    `electrons`, and it takes the one whose electrons have the least energy, if every molecule that
+    could come out is listed there. Trust that only for a heat larger than about 15 kJ/mol, as that
+    program says.
+
+    `heat` is negative if it is given off, and `rests_on` says where it comes from. `unknown` lists
+    what could not be weighed, and `unlisted` what kept it from using electrons.
     """
     # Bond energies say nothing about ions. The atoms that go in are counted
     # element by element.
@@ -80,16 +96,27 @@ def mix(start):
     # Keep each molecule that could be made from the atoms there are, with how
     # strong it is. One whose bonds have no listed energy cannot be weighed, and
     # is named instead.
-    choices, unknown = [], []
+    choices, unknown, possible = [], [], []
     everything = tuple(start.atoms.values())
     for species in dict.fromkeys([*start.amounts, *shelf]):
         needs = atoms(species)
         if needs is None or any(n > have for n, have in zip(needs, everything, strict=True)):
             continue
+        possible.append((species, needs))
         try:
             choices.append((species, needs, strength(species)))
         except ChemError:
             unknown.append(species)
+
+    unlisted = []
+    if electrons:
+        could_be = mixtures(everything, possible)
+        unlisted = [
+            s for s, _ in possible if not is_listed(s, electrons) and any(s in m for m in could_be)
+        ]
+        if not unlisted:
+            end, heat = lowest(start, could_be, electrons)
+            return answer(start, end, heat, by_electrons)
 
     @cache
     def strongest(left, i):
@@ -119,7 +146,54 @@ def mix(start):
 
     # Stronger bonds at the end mean heat given off, which is negative.
     heat = (before - after) * quantity("1 kJ/mol")
-    return thing(f"{start} -> {end}", start=start, end=end, heat=heat, unknown=unknown)
+    return answer(start, end, heat, by_bonds, unknown, unlisted)
+
+
+def answer(start, end, heat, rests_on, unknown=(), unlisted=()):
+    """What `mix` has to say, with what it rests on."""
+    return thing(
+        f"{start} -> {end}",
+        **{"start": start, "end": end, "heat": heat, "rests_on": rests_on},
+        **{"unknown": list(unknown), "unlisted": list(unlisted)},
+    )
+
+
+def mixtures(left, possible):
+    """Every way to use up these atoms, each as a count of the molecules in it.
+
+    `possible` lists each molecule with the atoms that it needs.
+    """
+    if not any(left):
+        return [{}]
+    if not possible:
+        return []
+    (species, needs), *others = possible
+    found, taken = [], 0
+    while all(have >= 0 for have in left):
+        some = {species: taken} if taken else {}
+        found += [some | rest for rest in mixtures(left, others)]
+        left, taken = tuple(h - n for h, n in zip(left, needs, strict=True)), taken + 1
+    return found
+
+
+def is_listed(species, electrons):
+    """Whether `reaction_heats` knows the shape of this molecule, and how it swings."""
+    try:
+        electrons.swinging(species)
+    except ChemError:
+        return False
+    return True
+
+
+def lowest(start, could_be, electrons):
+    """The mixture that gives off the most heat from the start, by its electrons, and that heat."""
+    end, least = start, 0 * quantity("1 kJ/mol")
+    for amounts in could_be:
+        first, *others = (n * species for species, n in amounts.items())
+        tried = sum(others, first)
+        if tried != start and (heat := electrons.heat(reaction(start >> tried))) < least:
+            end, least = tried, heat
+    return end, least
 
 
 # Heats of formation as gases: NIST Chemistry WebBook, https://webbook.nist.gov. `mix` never sees
@@ -237,12 +311,15 @@ def it_names_what_it_cannot_weigh():
 
 @theorem
 def wrong_about_carbon_monoxide_in_steam():
-    """It says that nothing happens. Measured, carbon dioxide and hydrogen are lower.
+    """Bonds say that nothing happens. Measured, carbon dioxide and hydrogen are lower.
 
-    `carbon_monoxide_and_steam` gets this right, from electrons instead of average bonds.
+    `carbon_monoxide_and_steam` hands `mix` the electrons instead, and then it gets this right.
     """
     start, better = carbon_monoxide + water, carbon_dioxide + hydrogen
-    return mix(start).end == start and measured_heat(start, better) < 0 * _kj
+    found = mix(start)
+    return (
+        found.end == start and found.rests_on == by_bonds and measured_heat(start, better) < 0 * _kj
+    )
 
 
 @theorem
@@ -267,12 +344,12 @@ def a_balanced_reaction_need_not_happen():
 
 
 def show(start):
-    """Print what `mix` predicts, and the measured heat if it is known."""
+    """Print what `mix` predicts from average bonds, and the measured heat if it is known."""
     found = mix(start)
     if found.end == start:
         print(f"{start}: nothing better on the shelf")
     else:
-        print(f"{found}\n    heat: {found.heat.to('kJ/mol')} kJ", end="")
+        print(f"{found}\n    heat by bonds: {found.heat.to('kJ/mol')} kJ", end="")
 
         # The heat can be checked only if every molecule on both sides has a
         # measured heat.
@@ -289,21 +366,21 @@ def show(start):
 # Prints:
 #
 #     N2H4 + 2 F2 -> N2 + 4 HF
-#         heat: -1182 kJ, measured: -1189 within 24
+#         heat by bonds: -1182 kJ, measured: -1189 within 24
 #     N2H4 + O3 + F2 -> N2 + O2 + H2O + 2 HF
-#         heat: -992 kJ, measured: -1026 within 35
+#         heat by bonds: -992 kJ, measured: -1026 within 35
 #         could not weigh NO, NO2, N2O
 #     8 NH3 + 3 Cl2 -> 6 NH3 + N2 + 6 HCl
-#         heat: -469 kJ, measured: -462 within 17
+#         heat by bonds: -469 kJ, measured: -462 within 17
 #     C8H8 + 10 O2 -> 4 H2O + 8 CO2
-#         heat: -3128 kJ, measured: -4712 within 19
+#         heat by bonds: -3128 kJ, measured: -4712 within 19
 #     CH4 + CO2 -> C2H4O2
-#         heat: -3 kJ, measured: 35 within 11
+#         heat by bonds: -3 kJ, measured: 35 within 11
 #     C8H8: nothing better on the shelf
 #     CO + H2O: nothing better on the shelf
 #     2 H2O + 2 Cl2: nothing better on the shelf
 #     CH4 + Cl2 -> HCl + CH3Cl
-#         heat: -104 kJ, measured: -100 within 6
+#         heat by bonds: -104 kJ, measured: -100 within 6
 #     He + H2O: nothing better on the shelf
 #     N2 + O2: nothing better on the shelf
 #         could not weigh NO, NO2, N2O
