@@ -910,6 +910,42 @@ def maxwells_relation_holds_for_a_van_der_waals_gas():
 
 
 @theorem
+def the_energy_of_an_ideal_gas_depends_on_its_temperature_alone():
+    """Joule's law for a gas: U = A + T S is n c T, whatever the volume.
+
+    So a gas let into an empty space, where it does no work, stays as warm as it was. It holds for
+    any n, T, V, and c above zero.
+    """
+    n, t = unknown("n", "mol", above=0), unknown("t", "K", above=0)
+    v, c = unknown("v", "m^3", above=0), unknown("c", "J mol^-1 K^-1", above=0)
+    a = _helmholtz_of_a_gas(n, t, v, quantity("0 Pa m^6 mol^-2"), quantity("0 m^3/mol"), c)
+    energy = a - t * change(a, [(t, 1)])
+    return show(energy == n * c * t) and show(change(energy, [(v, 1)]) == quantity("0 Pa"))
+
+
+@theorem
+def molecules_that_attract_make_a_gas_colder_as_it_spreads():
+    """Joule's law fails for a van der Waals gas: its energy is n c T - a n^2 / V.
+
+    The energy grows with the volume by a n^2 / V^2. If none comes in, the temperature must fall, by
+    a n / (c V^2) for each unit of volume. The size of the molecules does not matter for this.
+    """
+    n, t = unknown("n", "mol", above=0), unknown("t", "K", above=0)
+    v, c = unknown("v", "m^3", above=0), unknown("c", "J mol^-1 K^-1", above=0)
+    a = unknown("a", "Pa m^6 mol^-2", above=0)
+    b = unknown("b", "m^3/mol", above=0)
+    with given(v - n * b > 0):
+        helmholtz = _helmholtz_of_a_gas(n, t, v, a, b, c)
+        energy = helmholtz - t * change(helmholtz, [(t, 1)])
+        cooling = -a * n / (c * v**2)
+        return (
+            show(energy == n * c * t - a * n**2 / v)
+            and show(change(energy, [(v, 1)]) > quantity("0 Pa"))
+            and show(change(energy, [(v, 1), (t, cooling)]) == quantity("0 Pa"))
+        )
+
+
+@theorem
 def the_heat_of_an_ideal_gas_does_not_depend_on_pressure():
     """(dH/dP) at fixed T is V - T (dV/dT) at fixed P, by a Maxwell relation: 0 for an ideal gas.
 

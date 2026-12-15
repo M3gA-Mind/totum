@@ -41,6 +41,18 @@ def ideal_gas_volume(pressure, n, temperature):
     return n * _R * temperature / pressure
 
 
+def combining_volumes(r, pressure, temperature):
+    """The volumes of gas that a reaction uses up and makes, for the moles it is written with.
+
+    It gives them for the two sides, by species. All are at the same pressure and temperature, and
+    every species must be a gas there: a species does not record its phase.
+    """
+    return tuple(
+        {species: ideal_gas_volume(pressure, n, temperature) for species, n in side.amounts.items()}
+        for side in (r.reactants, r.products)
+    )
+
+
 # The mass of one nitrogen molecule, N2: two atoms of nitrogen-14.
 _nitrogen = 2 * _isotopes.isotope(N, 14).mass
 
@@ -248,3 +260,42 @@ def the_critical_point_follows_from_size_and_attraction():
         3 * size * one, one, critical_temperature(carbon_dioxide), carbon_dioxide
     )
     return agrees(pressure, attraction / (27 * size**2))
+
+
+# Hydrogen burns to steam, and nitrogen and hydrogen make ammonia.
+_hydrogen, _oxygen, _steam = molecule(H * 2), molecule(O * 2), molecule(H * 2 + O)
+_dinitrogen, _ammonia = molecule(N * 2), molecule(N + H * 3)
+
+
+@theorem
+def gases_react_in_volumes_of_small_whole_numbers():
+    """Two volumes of hydrogen and one of oxygen make two of steam (Gay-Lussac).
+
+    Three of hydrogen and one of nitrogen make two of ammonia. `balance` finds the numbers from the
+    atoms alone, and the ideal gas law turns them into volumes. The ratios are the same at any
+    pressure and temperature.
+    """
+    p, t = unknown("p", "Pa", above=0), unknown("T", "K", above=0)
+    burn = balance(_hydrogen + _oxygen >> _steam)
+    make = balance(_dinitrogen + _hydrogen >> _ammonia)
+    (used, made), (taken, given_) = (combining_volumes(r, p, t) for r in (burn, make))
+    return (
+        show(used[_hydrogen] == 2 * used[_oxygen])
+        and show(made[_steam] == 2 * used[_oxygen])
+        and show(taken[_hydrogen] == 3 * taken[_dinitrogen])
+        and show(given_[_ammonia] == 2 * taken[_dinitrogen])
+    )
+
+
+@theorem
+def volumes_show_that_oxygen_comes_in_pairs():
+    """If oxygen were single atoms, one volume of it would make one of steam, and not two.
+
+    That is what Avogadro read from Gay-Lussac's volumes: as many molecules in each volume, so a
+    molecule of oxygen must split.
+    """
+    p, t = quantity("1 bar"), quantity("400 K")
+    single = molecule(O)
+    pairs, alone = (balance(_hydrogen + oxygen >> _steam) for oxygen in (_oxygen, single))
+    (used, made), (used_alone, made_alone) = (combining_volumes(r, p, t) for r in (pairs, alone))
+    return made[_steam] == 2 * used[_oxygen] and made_alone[_steam] == used_alone[single]

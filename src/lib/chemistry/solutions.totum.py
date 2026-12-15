@@ -4,6 +4,10 @@ A solute lowers the chemical potential of its solvent, and that one fact gives t
 pressure, the raised boiling point, the lowered freezing point, and osmotic pressure. The formulas
 for the last two are held against a count of the ways to arrange solute and solvent. Ions shield one
 another, which the Debye-Hueckel law says only in the dilute limit.
+
+A solute that takes in light leaves less of it the more is dissolved (Beer and Lambert). That is
+held against light that goes through one layer of molecules after another, and not against a
+measurement.
 """
 
 # `comb(n, k)` counts the ways to choose k places out of n.
@@ -14,6 +18,7 @@ from math import comb as _comb
 _constants = use("constants")
 _equilibrium = use("equilibrium")
 _phases = use("phases")
+_scattering = use("photon_scattering")
 _simulation = use("simulation")
 _thermodynamics = use("thermodynamics")
 
@@ -439,6 +444,96 @@ def common_ion_effect(dissolved, ksp, cations, anions, added, cation_charge, ani
     # What dissolves when the ion product equals the constant, to a tenth.
     expected = solubility(ksp, cations, anions, added)
     return abs(dissolved - expected) < expected / 10
+
+
+def absorbing_area(absorptivity):
+    """The area within which one molecule stops light, from the molar absorptivity.
+
+    Chemists count in powers of ten and in moles: the share of light that a solution lets through is
+    10^-(absorptivity times concentration times length).
+    """
+    _quantity_in("L mol^-1 cm^-1", absorptivity=absorptivity)
+    return log(10) * absorptivity / _constants.avogadro
+
+
+def _layer():
+    """How thick one layer of water is: the side of the cube that each molecule has to itself."""
+    room = _molar_mass(water) / _WATER_DENSITY / _constants.avogadro
+    return exp(log(room / quantity("1 nm^3")) / 3) * quantity("1 nm")
+
+
+def _stopped_by_a_layer(concentration, absorptivity):
+    """The share of the light that the molecules of the solute in one layer stop."""
+    in_layer = concentration * _constants.avogadro * _layer()
+    return in_layer * absorbing_area(absorptivity)
+
+
+def _light_layer_by_layer(concentration, length, absorptivity):
+    """Send light through a solution one layer of molecules after another.
+
+    In each layer, the molecules of the solute stop the share of the light that falls on them. They
+    lie side by side, so nothing shades them but the layers before.
+    """
+    digits = 10**40
+    stopped = _simulation.middle(_stopped_by_a_layer(concentration, absorptivity)).value
+    passes = digits - int(stopped * digits)
+    layers = int(_simulation.middle(length / _layer()).value)
+
+    # What passes one layer after another is a product. Square it to go through twice as many.
+    left = digits
+    while layers:
+        if layers % 2:
+            left = left * passes // digits
+        passes, layers = passes * passes // digits, layers // 2
+    return exact(left) / digits
+
+
+def _clear_enough(concentration, length, absorptivity):
+    """The solute is under 2% of the molecules, a layer of molecules stops under a thousandth of the
+    light, and at least a ten-thousandth gets through.
+    """
+    return (
+        concentration < quantity("1.1 mol/L")
+        and _stopped_by_a_layer(concentration, absorptivity) < exact("0.001")
+        and absorbance(concentration, length, absorptivity) <= 4
+    )
+
+
+def absorbance(concentration, length, absorptivity):
+    """How many powers of ten a solution weakens light by. It has no unit."""
+    _not_below_zero(concentration=concentration, length=length, absorptivity=absorptivity)
+    return absorptivity * concentration * length
+
+
+@reduction(
+    of=_light_layer_by_layer,
+    # A concentration, a length, and an absorptivity, which are chosen and not measured.
+    tried=[
+        (quantity("0.0001 mol/L"), quantity("1 cm"), quantity("10000 L mol^-1 cm^-1")),
+        (quantity("0.00001 mol/L"), quantity("1 cm"), quantity("100000 L mol^-1 cm^-1")),
+        (quantity("1 mol/L"), quantity("2 cm"), quantity("2 L mol^-1 cm^-1")),
+        # Near the edge: a strong dye, so much of it that a hair's width stops most of the light.
+        (quantity("0.1 mol/L"), quantity("4 um"), quantity("100000 L mol^-1 cm^-1")),
+    ],
+    within=exact("0.005"),
+    when=_clear_enough,
+)
+def light_through(concentration, length, absorptivity):
+    """The share of light of one colour that gets through a solution (Beer and Lambert).
+
+    It falls by the same factor for each length, and for each amount dissolved: 10^-(e c L).
+    Approximate: each molecule stops light on its own. Not covered are molecules that pair up or
+    react as there are more of them, light that is scattered and not taken in, and light of many
+    colours.
+    """
+    return exp(-log(10) * absorbance(concentration, length, absorptivity))
+
+
+def dissolved(share, length, absorptivity):
+    """The concentration of a solute, from the share of light that gets through."""
+    if not 0 < share <= 1:
+        raise ChemError(f"a share of light is above 0 and at most 1: it is {share}")
+    return -log(share) / log(10) / (absorptivity * length)
 
 
 def _bjerrum_length():
@@ -878,3 +973,48 @@ def ions_in_dilute_salts_follow_the_limiting_law():
         and debye_hueckel(sulfate, strength, 1, 2)
         and not debye_hueckel(sulfate, strength, 1, 1)
     )
+
+
+# A dye that takes in light strongly, in a cell of the usual length. Chosen, not measured.
+_DYE, _CELL = quantity("10000 L mol^-1 cm^-1"), quantity("1 cm")
+
+
+@theorem
+def twice_the_dye_stops_as_much_as_twice_the_length():
+    """Only the concentration times the length counts (Beer), for any dye that the law covers.
+
+    Two cells in a row let through the share of one, times the share of the other.
+    """
+    dye, strong = quantity("0.00003 mol/L"), quantity("0.00006 mol/L")
+    once, twice = light_through(dye, _CELL, _DYE), light_through(strong, _CELL, _DYE)
+    return agrees(twice, light_through(dye, 2 * _CELL, _DYE)) and agrees(twice, once**2)
+
+
+@theorem
+def the_molecules_of_a_dye_are_targets_for_light():
+    """The same share as in `photon_scattering`, for targets of this area and number per volume.
+
+    An absorptivity of 10,000 L/(mol cm) is an area of 0.0038 nm^2, far less than the molecule.
+    """
+    dye, area = quantity("0.0001 mol/L"), absorbing_area(_DYE)
+    way = _scattering.depth(area, dye * _constants.avogadro)
+    return agrees(_scattering.share_left(_CELL, way), light_through(dye, _CELL, _DYE)) and (
+        quantity("0.0038 nm^2") < area < quantity("0.0039 nm^2")
+    )
+
+
+@theorem
+def the_light_that_is_left_tells_how_much_is_dissolved():
+    """A tenth of the light through 1 cm of such a dye means 0.1 mmol/L."""
+    found = dissolved(exact("0.1"), _CELL, _DYE)
+    return agrees(found, quantity("0.0001 mol/L")) and agrees(
+        light_through(found, _CELL, _DYE), exact("0.1")
+    )
+
+
+@theorem
+def a_crowded_solution_is_outside_the_range_of_beer():
+    """5 mol/L is no dilute solution, and a cell that nothing gets through shows nothing."""
+    crowded = quantity("5 mol/L"), _CELL, quantity("0.1 L mol^-1 cm^-1")
+    dark = quantity("0.001 mol/L"), _CELL, _DYE
+    return not light_through.applies(*crowded) and not light_through.applies(*dark)

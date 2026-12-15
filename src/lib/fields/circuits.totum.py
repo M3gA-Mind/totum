@@ -55,6 +55,14 @@ def power(voltage, current):
     return voltage * current
 
 
+def heat_per_time(current, resistance):
+    """The heat that a resistor gives off per time: the current squared times R (Joule).
+
+    It is `power` with the voltage of Ohm's law, so it holds where that does.
+    """
+    return current**2 * resistance
+
+
 def plate_capacitance(area, gap):
     """The capacitance of two wide plates that are close together, in a vacuum."""
     return _eps * area / gap
@@ -151,3 +159,33 @@ def a_capacitor_is_almost_empty_after_five_time_constants():
     """
     left = discharging(quantity("5 V"), quantity("1 kohm"), quantity("1 uF"), quantity("5 ms"))
     return left < quantity("5 V") / 100
+
+
+@theorem
+def heat_grows_with_the_square_of_the_current():
+    """Ohm's voltage times the current is I^2 R, and V^2 / R, for any current and resistance.
+
+    So twice the current through one resistor makes four times the heat.
+    """
+    current, resistance = unknown("I", "A"), unknown("R", "ohm", above=0)
+    heat, voltage = heat_per_time(current, resistance), current * resistance
+    return (
+        show(power(voltage, current) == heat)
+        and show(voltage**2 / resistance == heat)
+        and show(heat_per_time(2 * current, resistance) == 4 * heat)
+    )
+
+
+@theorem
+def what_a_capacitor_loses_comes_out_as_heat():
+    """At every moment, for any start, resistance, and capacitance.
+
+    The energy in the capacitor is that of `stored_energy`, which follows from the field between its
+    plates and knows nothing of a resistor. It falls as fast as Joule's heat comes out.
+    """
+    start, time = unknown("V", "V", above=0), unknown("t", "s", above=0)
+    resistance = unknown("R", "ohm", above=0)
+    capacitance = unknown("C", "F", above=0)
+    voltage = discharging(start, resistance, capacitance, time)
+    lost = -change(stored_energy(capacitance, voltage), [(time, 1)])
+    return show(lost == heat_per_time(voltage / resistance, resistance))

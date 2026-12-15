@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **63 are covered, 8 in part, and 30 not at all**.
+these, 101 entries are about physics or chemistry: **67 are covered, 4 in part, and 30 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -22,6 +22,7 @@ The program named holds the law or a theorem that shows it.
 | Archimedes' principle | `fluids` |
 | Arrhenius equation | `kinetics` |
 | Avogadro's law | `gases` |
+| Beer-Lambert law | `solutions` |
 | Bell's theorem | `spin` |
 | Bernoulli's principle | `fluids` |
 | Biot-Savart law | `currents` |
@@ -44,6 +45,7 @@ The program named holds the law or a theorem that shows it.
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
+| Gay-Lussac's law | `gases` |
 | Gibbs-Helmholtz equation | `heat_and_pressure` |
 | Heisenberg's uncertainty principle | `matter_waves` |
 | Henry's law | `solutions` |
@@ -51,6 +53,7 @@ The program named holds the law or a theorem that shows it.
 | Hooke's law | `solids` |
 | Hubble's law | `expansion` |
 | Hund's rules | `many_electrons` |
+| Joule's laws | `circuits`, `heat_and_pressure` |
 | Jurin's law | `surfaces` |
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
@@ -66,6 +69,7 @@ The program named holds the law or a theorem that shows it.
 | Noether's theorem | `least_action` |
 | Ohm's law | `circuits` |
 | Ostwald dilution law | `acids` |
+| Pascal's law | `fluids` |
 | Pauli exclusion principle | `identical_particles` |
 | Planck's law | `statistical_mechanics` |
 | Poiseuille's law | `viscous_flow` |
@@ -86,14 +90,10 @@ The program named holds the law or a theorem that shows it.
 
 | Law | What is there |
 | --- | --- |
-| Beer-Lambert law | by distance only, not by how much is dissolved |
-| Gay-Lussac's law | pressure against temperature only, not combining volumes |
 | Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
 | Huygens-Fresnel principle | flat openings far away only |
-| Joule's laws | power from voltage and current only |
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
 | Maupertuis's principle | in the form of Euler and Lagrange |
-| Pascal's law | only as pressure that grows with depth |
 
 ## Missing
 

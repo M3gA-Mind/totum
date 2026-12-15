@@ -10,8 +10,8 @@ the only length it could be held against, that of CO, was worked out from the sa
 
 Wavenumbers are in waves per length, as spectroscopists write them. The constants of CO, HCl, and
 DCl are measured; their bounds are an assumption (one unit in the last digit given), since the
-table states none. Not covered here: Raman line strengths, band intensities, colour, and the
-absorption of dissolved substances (Beer-Lambert, which a formula alone cannot test).
+table states none. Not covered here: Raman line strengths, band intensities, and colour. How
+much light a dissolved substance takes in is in `solutions`.
 """
 
 # Other programs of the library that this one builds on.
