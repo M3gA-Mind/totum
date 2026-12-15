@@ -227,9 +227,13 @@ def test_a_program_that_catches_the_refusal_stays_refused() -> None:
     def nothing_ever_pushes():
         return show(kept[0] == 0)
     """
-    assert only_problem(body) == refused(FIRST, "kept[0]", chosen("- h > 0", body))
     result = ran(body)
-    assert [one.name for one in result.theorems] == ["nothing_ever_pushes"]
+    # The refusal stays, and the theorem that used what was kept shows nothing, which is said too.
+    said = [one.message for one in result.problems]
+    assert len(said) == 2
+    assert said[1] == refused(FIRST, "kept[0]", chosen("- h > 0", body))
+    assert said[0].startswith("theorem 'nothing_ever_pushes' speaks of unknowns")
+    assert result.theorems == []
     assert not result.ok
 
 
