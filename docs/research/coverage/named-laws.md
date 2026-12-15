@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **71 are covered, 4 in part, and 26 not at all**.
+these, 101 entries are about physics or chemistry: **73 are covered, 5 in part, and 23 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -42,6 +42,7 @@ The program named holds the law or a theorem that shows it.
 | Ehrenfest's theorem | `time_evolution` |
 | Einstein's relativity | `einstein_equations` |
 | Faraday's laws | `electromagnetism` |
+| Faxén's law | `uneven_flow` |
 | Fermat's principle | `least_time` |
 | Fermi's golden rule | `time_evolution` |
 | Fick's law | `diffusion` |
@@ -49,6 +50,7 @@ The program named holds the law or a theorem that shows it.
 | Gauss's law | `electromagnetism` |
 | Gay-Lussac's law | `gases` |
 | Gibbs-Helmholtz equation | `heat_and_pressure` |
+| Green's law | `shoaling_waves` |
 | Heisenberg's uncertainty principle | `matter_waves` |
 | Hellmann-Feynman theorem | `energy_slopes` |
 | Henry's law | `solutions` |
@@ -94,6 +96,7 @@ The program named holds the law or a theorem that shows it.
 
 | Law | What is there |
 | --- | --- |
+| D'Alembert's paradox and principle | `guided_motion` holds the principle, but not that a body in a flow without friction feels no drag |
 | Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
 | Huygens-Fresnel principle | flat openings far away only |
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
@@ -103,12 +106,9 @@ The program named holds the law or a theorem that shows it.
 
 - Bogoliubov transformation
 - Boltzmann equation
-- D'Alembert's paradox and principle
 - Darcy's law
 - El-Sayed rule
-- Faxén's law
 - Graham's law
-- Green's law
 - Haüy's law
 - Helmholtz's theorems
 - Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
