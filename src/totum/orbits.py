@@ -27,6 +27,7 @@ from math import isqrt
 from totum.certificates import Polynomial, Tube, _value, check
 from totum.errors import ChemError
 from totum.evidence import assume, keep_shown
+from totum.gaps import write_with_gaps
 from totum.prover import (
     Claim,
     Shown,
@@ -328,8 +329,12 @@ class _Guess:
 
     motion: _Motion
     kinds: list[tuple[str, Polynomial]]
+    gaps: list[Polynomial]
+    """Sums of unknowns, such as x - y, each of which is numbered after all atoms."""
     changes: list[Polynomial]
-    """How fast each atom changes."""
+    """How fast each atom changes, written with gaps."""
+    of: list[Polynomial]
+    """What each root is of, and what each one over something is over, written with gaps."""
     known: list[tuple[str, Polynomial]]
     """What is known of the start."""
     many: int = 0
@@ -356,6 +361,10 @@ class _Guess:
         """No power of time, of any place, or of any error."""
         return (0,) * (1 + self.many + len(self.motion.rates))
 
+    def beside(self, tubes: Sequence[Tube]) -> list[Tube]:
+        """The tubes of all atoms, and after them that of each gap."""
+        return [*tubes, *(_value(gap, tubes, self.most) for gap in self.gaps)]
+
     def degree(self, powers: tuple[int, ...]) -> int:
         """The degree of a term without time. Errors count so much that they stay alone."""
         return sum(powers[: self.many]) + self.motion.bends * sum(powers[self.many :])
@@ -366,10 +375,16 @@ def _follow(
 ) -> tuple[Path, list[tuple[Fraction, Fraction]]]:
     """Steps that lead to the goal, and what the formulas in `of` are between there."""
     table, changes = atoms_to_follow(shown, of)
+    count = len(table.atoms)
+    unknowns = [n for n, atom in enumerate(table.atoms) if atom.kind == "unknown"]
+    gaps, formulas = write_with_gaps(count, unknowns, [*changes, *(a.of for a in table.atoms)])
+    changes, made = formulas[:count], formulas[count:]
     guess = _Guess(
         motion,
         [(atom.kind, atom.of) for atom in table.atoms],
+        gaps,
         changes,
+        made,
         [(claim.kind, table.formula(claim.of)) for claim in [*motion.given, *motion.start]],
     )
     wanted = [(claim.kind, table.formula(claim.of)) for claim in goal]
@@ -385,7 +400,9 @@ def _follow(
     guess.moving = frozenset(table.name(_names[number]) for number in motion.rates)
     texts = [atom.name for atom in table.atoms]
     tubes = _begin(guess, texts)
-    path = Path(len(guess.nothing) - 1, guess.most, guess.bits, [])
+    path = Path(
+        len(guess.nothing) - 1, guess.most, guess.bits, [], gaps=gaps, changes=changes, of=made
+    )
     back: list[list[int]] | None = None
     scale: list[int] = []
     crossed = next((formula for kind, formula in wanted if kind == "=="), None)
@@ -402,8 +419,10 @@ def _follow(
         # Towards a moment at which something has no value, the steps get shorter without an end.
         # How short is too short is told from the motion, and not from how long one looks. A step
         # that ends with the time is as short as what was left, which says nothing of the motion.
-        if step is None or (step.time < rest and step.time * _MUCH_SHORTER < longest):
+        if step is None:
             raise _lost(time, missed)
+        if step.time < rest and step.time * _MUCH_SHORTER < longest:
+            raise _too_short(time, missed)
         step = replace(step, turned=back)
         scale = scale or [max(1, tube.size()) for tube in step.start]
         sooner = None
@@ -467,6 +486,17 @@ def _lost(time: Fraction, missed: str) -> ChemError:
         f"lost track of the motions after {_about(time)} of the time in `rates`: their tube grew "
         "too wide, or they came close to where something has no value. Begin in a smaller box, or "
         f"ask for more digits or bends.{missed}"
+    )
+
+
+def _too_short(time: Fraction, missed: str) -> ChemError:
+    """A wide tube asks for short steps, and so does a collision. This cannot tell which it was."""
+    return ChemError(
+        f"lost track of the motions after {_about(time)} of the time in `rates`: the steps had to "
+        f"be more than {_MUCH_SHORTER} times shorter than the longest one before. That is so near "
+        "a moment at which something has no value, such as a collision, and once the tube of the "
+        "motions has grown wide. More digits, more bends, or a smaller box keep the tube narrow, "
+        f"but do not help at a collision.{missed}"
     )
 
 
@@ -584,6 +614,8 @@ def _begin(guess: _Guess, names: Sequence[str]) -> list[Tube]:
                 left.append(atom)
                 continue
             everything = _in_order(tubes, len(guess.kinds), guess)
+            if kind != "unknown":
+                ready, everything = guess.of[atom], guess.beside(everything)
             value = _value(ready, everything, guess.most)
             found = value if kind == "unknown" else _solve(guess, kind, value)
             if found is None:
@@ -690,6 +722,8 @@ def _series(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> list[list[_
     products: dict[tuple[int, ...], list[_Coefficient]] = {
         (atom,): found for atom, found in enumerate(series)
     }
+    apart: list[list[_Coefficient]] = [[_of_gap(gap, series, 0, one)] for gap in guess.gaps]
+    products |= {(len(series) + at,): found for at, found in enumerate(apart)}
     for product in guess.products:
         products.setdefault(product, [])
     bends = guess.motion.bends
@@ -697,7 +731,7 @@ def _series(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> list[list[_
     def lowest_first(one: _Coefficient) -> list[tuple[int, tuple[int, ...], int]]:
         return sorted((guess.degree(powers), powers, number) for powers, number in one.items())
 
-    sorted_by = [[lowest_first(one) for one in found] for found in series]
+    sorted_by = [[lowest_first(one) for one in found] for found in [*series, *apart]]
     for power in range(guess.order):
         for product in guess.products:
             if len(product) > 1:
@@ -725,7 +759,26 @@ def _series(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> list[list[_
                     sums[nothing] = sums.get(nothing, Fraction(0)) + scale * one
             series[atom].append({powers: round(n) for powers, n in sums.items() if round(n)})
             sorted_by[atom].append(lowest_first(series[atom][-1]))
+        for at, gap in enumerate(guess.gaps):
+            apart[at].append(_of_gap(gap, series, power + 1, one))
+            sorted_by[len(series) + at].append(lowest_first(apart[at][-1]))
     return series
+
+
+def _of_gap(
+    gap: Polynomial, series: list[list[_Coefficient]], power: int, one: int
+) -> _Coefficient:
+    """What stands before one power of time in a gap, which is a sum of unknowns."""
+    total: dict[tuple[int, ...], Fraction] = {}
+    for monomial, number in gap.items():
+        if monomial:
+            [(atom, _)] = monomial
+            for powers, n in series[atom][power].items():
+                total[powers] = total.get(powers, Fraction(0)) + number * n
+        elif not power:
+            nothing = (0,) * len(next(iter(series[0][0])))
+            total[nothing] = total.get(nothing, Fraction(0)) + number * one
+    return {powers: round(n) for powers, n in total.items()}
 
 
 def _shortened(series: list[list[_Coefficient]], by: Fraction) -> list[list[_Coefficient]]:
@@ -772,7 +825,7 @@ def _tried(
         )
         for found, tube in zip(series, tubes, strict=True)
     ]
-    exact = [Tube(tube.terms, 0, one) for tube in start]
+    exact = guess.beside([Tube(tube.terms, 0, one) for tube in start])
     made: dict[tuple[int, ...], Tube] = {}
     off: dict[tuple[int, ...], int]
     rates = [{m: n * long for m, n in change.items()} for change in guess.changes]
@@ -789,6 +842,9 @@ def _tried(
             (atom,): tube.off + more
             for atom, (tube, more) in enumerate(zip(start, grow, strict=True))
         }
+        for at, gap in enumerate(guess.gaps, start=len(start)):
+            wide = sum((abs(n) * off[(m[0][0],)]).__ceil__() + 1 for m, n in gap.items() if m)
+            off[(at,)] = exact[at].off + wide
         for product in guess.products:
             if len(product) > 1:
                 rest, last = product[:-1], product[-1:]
@@ -810,7 +866,7 @@ def _tried(
         ]
         if any(
             more > max(one, size)
-            for more, size in zip(grow, (t.size() for t in exact), strict=True)
+            for more, size in zip(grow, (t.size() for t in exact[: len(grow)]), strict=True)
         ):
             return None
     return None
@@ -936,9 +992,10 @@ def _turn(
                 product = sum(b * row[n] for b, row in zip(times[at], back, strict=True))
                 missed += abs(one * one * (at == n) - product) * (gap.size() + gap.off)
             tubes[atom] = Tube({**plain[atom], **errors}, -(-missed // (one * one)), one)
-    for atom, (kind, of) in enumerate(guess.kinds):  # Each comes after those that it is made of.
+    for atom, (kind, _) in enumerate(guess.kinds):  # Each comes after those that it is made of.
         if kind != "unknown":
-            value = _value(of, _in_order(tubes, len(guess.kinds), guess), guess.most)
+            beside = guess.beside(_in_order(tubes, len(guess.kinds), guess))
+            value = _value(guess.of[atom], beside, guess.most)
             found = _solve(guess, kind, value)
             if found is None:
                 return None
@@ -949,24 +1006,52 @@ def _turn(
 def _directions(columns: Sequence[Sequence[int]], size: int) -> list[list[int]]:
     """As many directions as there are unknowns, each at a right angle to the others.
 
-    They come from the columns, the longest first, as Gram and Schmidt did it. All have length 1, in
-    units of 1 / `_FINE`.
+    They come from the columns, as Gram and Schmidt did it. All have length 1, in units of 1 /
+    `_FINE`. The next one is always from the column that has most left outside the directions before
+    it. No column then reaches further along a direction than the one that it came from, so the box
+    is at most as many times wider as there are columns. The longest column would not do: near a
+    close pass most columns point nearly the same way. Little is left of the second longest, and the
+    others may reach much further along that little than it does itself.
     """
     found: list[list[int]] = []
-    units = [[_FINE * (n == at) for n in range(size)] for at in range(size)]
-    for column in [*sorted(columns, key=lambda c: -sum(x * x for x in c)), *units]:
-        one = _of_length_one(column)
-        for _ in range(2):  # Once more for what was rounded.
-            for other in found:
-                share = sum(x * y for x, y in zip(one, other, strict=True)) // _FINE
-                one = [x - share * y // _FINE for x, y in zip(one, other, strict=True)]
-        if sum(x * x for x in one) > _FINE * _FINE >> 40 and len(found) < size:
-            found.append(_of_length_one(one))
+    left = [list(column) for column in columns]
+    while left and len(found) < size:
+        best = max(range(len(left)), key=lambda n: _square(left[n]))
+        one = _apart_from(found, _of_length_one(left.pop(best)))
+        if not any(one):
+            break  # Nothing is left of any column.
+        found.append(one)
+        left = [_less(column, one) for column in left]
+    for at in range(size):
+        one = _apart_from(found, [_FINE * (n == at) for n in range(size)])
+        if any(one) and len(found) < size:
+            found.append(one)
     return found
 
 
+def _apart_from(found: Sequence[Sequence[int]], one: list[int]) -> list[int]:
+    """What is left of a direction at a right angle to others, with length 1, or zeros if nothing.
+
+    Less than a millionth of it counts as nothing, as it may be all from what was rounded.
+    """
+    for _ in range(2):  # Once more for what was rounded.
+        for other in found:
+            one = _less(one, other)
+    return _of_length_one(one) if _square(one) > _FINE * _FINE >> 40 else [0] * len(one)
+
+
+def _less(one: Sequence[int], other: Sequence[int]) -> list[int]:
+    """What is left of something without its share along a direction."""
+    share = sum(x * y for x, y in zip(one, other, strict=True)) // _FINE
+    return [x - share * y // _FINE for x, y in zip(one, other, strict=True)]
+
+
+def _square(column: Sequence[int]) -> int:
+    return sum(x * x for x in column)
+
+
 def _of_length_one(column: Sequence[int]) -> list[int]:
-    length = isqrt(sum(x * x for x in column))
+    length = isqrt(_square(column))
     return [x * _FINE // length if length else 0 for x in column]
 
 

@@ -26,6 +26,7 @@ One file per area. Tests are deterministic and offline.
 | `test_many_particles.py` | What the programs on many particles, spins, light, and real qubits refuse, and that estimates carry no bound. |
 | `test_molecules.py` | Common molecules that need no definition. |
 | `test_moving_results.py` | What the programs on errors and lost interference refuse. |
+| `test_named_laws.py` | Laws named after people: cases that their programs do not try, and what they refuse. |
 | `test_notation.py` | Reading SMILES and InChI, and writing SMILES. |
 | `test_density.py` | Molecules from the density of their electrons: against PySCF, where bonds are refused, and what wrong input says. |
 | `test_dynamics.py` | What the programs on states that change in time refuse, and the bounds that they promise. |

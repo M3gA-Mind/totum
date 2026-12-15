@@ -85,6 +85,12 @@ Why it does not get lost at once. Two things would make a box grow without need:
   grow, after each step. Lohner found this in 1987. Without it, errors around a planet grew 400 times in each
   unit of time.
 
+Why a close pass does not stop it. Two bodies that nearly meet have a small gap, between places that are not small.
+The law of gravity has the square of that gap, and written out, x² - 2xy + y² is three large numbers that cancel. A
+bound on each is far too wide for what is left. So the gap x - y gets a tube of its own, made from those of x and y,
+and the rates are written with it. You need not do anything for this. The checker puts each gap back, to see that the
+rates are still yours. The decision is [ADR 70](../adr/0070-follow-the-gap-between-two-that-are-close.md).
+
 The search is not trusted. The polynomials, the steps, and the widths are guesses. `reaches` writes them down as a
 [certificate](certificates.md), and is true only if the checker accepts it, which it asks each time. The checker needs
 a tenth to a third of the time.
@@ -96,7 +102,10 @@ a tenth to a third of the time.
 | the stiff spring above | when it is in the middle, 1.31102877714..., to 11 digits. It is half of a number of Gauss | 0.1 s |
 | half an orbit, from one start | its far end, to 12 digits | 1 s |
 | half an orbit, for speeds from 1.1 to 1.11 | a far end from 1.53 to 1.606. The exact ones go from 1.5316 to 1.6047 | 2 s |
-| three bodies on the figure of eight, for all of its 6.3259 units of time | each is back where it began, with its speed, to within 0.0000001 | 2 min |
+| three bodies on the figure of eight, for all of its 6.3259 units of time | each is back where it began, with its speed, to within 0.0000001 | 30 s |
+| two bodies let go 1 apart, through a pass at 0.0101 | when they are back, 1.59466, to within 0.0000025. By Kepler it is 1.5946563 | 5 s |
+| the same, through a pass at 0.0025 | 1.57671, to within 0.00001. By Kepler it is 1.5767053 | 7 s |
+| three bodies of mass 3, 4, and 5 let go from a triangle with those sides, to the time 2 | past the moment when two of them are 0.0097 apart | 36 s |
 
 The far ends are known from energy and spin, which the program did not use.
 
@@ -143,7 +152,8 @@ The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
   so does a start in a smaller box." With `digits=14` it is followed to 10^38.
 - A step that is 65536 times shorter than the longest one before it is taken for one of a row that gets shorter
   without an end, and the motion is given up as lost. So a pass that is close enough to need such steps is refused
-  too. How long you look does not matter for this: a longer `within` refuses no step that a shorter one takes.
+  too. A pass at 0.0025 of where the bodies were let go does not need them. The message then says that the steps had to
+  be so short, and not that the tube grew wide, as it cannot tell which of the two it was. How long you look does not matter for this: a longer `within` refuses no step that a shorter one takes.
 - It does not say that the goal is met for the *first* time.
 - It says nothing of the time between. For one exact start and an interval, see [`encloses`](flows.md).
 - It shows that each motion comes back to a place, if you ask for that, and how near to where it began. That it is

@@ -22,6 +22,7 @@ from totum.certificates import (
     _add,
     _atoms_in,
     _change,
+    _has_a_value,
     _made_of,
     _power,
     _times,
@@ -1248,6 +1249,7 @@ def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         else:
             whole = _one_of([*shown.given, *shown.throughout, *lasting])
             proofs.append(_Writer(book, table, whole, moving).end(proof))
+    values = _values(book, table, shown)
     events = []
     for jump in shown.events:
         whole = _one_of([*shown.given, *shown.throughout, *lasting, *jump.when])
@@ -1265,7 +1267,37 @@ def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
                 "proofs": written,
             }
         )
-    return {**data, "proofs": proofs, "events": events}
+    return {
+        **data,
+        "proofs": proofs,
+        "events": events,
+        **({"values": values} if any(values) else {}),
+    }
+
+
+def _values(book: Book, table: _Table, shown: Shown) -> list[list[Step]]:
+    """For each claim with > that lasts, in its order, why it has a value at every moment.
+
+    That is from `given`, `throughout`, and the claims with > before it, taken as they are. A claim
+    whose atoms have a value whatever is true has no steps, so that a file of polynomials is as it
+    was. An earlier claim with an atom of this one is taken first, as it gives that atom its value.
+    """
+    moving = frozenset(shown.rates or {})
+    strict = [claim for claim in shown.start if claim.kind == ">"]
+    found: list[list[Step]] = []
+    for n, claim in enumerate(strict):
+        before = [*shown.given, *shown.throughout, *strict[:n]]
+        writer = _Writer(book, table, _one_of(before), moving)
+        atoms = _atoms_in(table.formula(claim.of))
+        if not all(_has_a_value(table.atoms, atom) for atom in atoms):
+            mine = writer._closed(atoms)
+            for one in strict[:n]:
+                theirs = writer._closed(_atoms_in(table.formula(one.of)))
+                if any(not _has_a_value(table.atoms, atom) for atom in mine & theirs):
+                    writer.claim(one, before)
+            writer.let_exist(atoms, before)
+        found.append(writer.steps)
+    return found
 
 
 def _in_proportion(
@@ -1455,6 +1487,12 @@ class Path:
     steps: list[Stride]
     when: Tube | None = None
     """When the equality of the goal comes true in the last step, from 0 to 1."""
+    gaps: Sequence[Polynomial] = ()
+    """Sums of unknowns, such as x - y, that the formulas below are written with."""
+    changes: Sequence[Polynomial] = ()
+    """How fast each atom changes, where a gap is numbered after all atoms."""
+    of: Sequence[Polynomial] = ()
+    """What each root is of, and what each one over something is over."""
 
 
 def atoms_to_follow(
@@ -1500,6 +1538,12 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     size: dict[str, Any] = {"many": path.many, "most": list(path.most), "bits": path.bits}
     if path.when:
         size["when"] = written(path.when)
+    if path.gaps:
+        size["gaps"] = {
+            "each": [_data(one) for one in path.gaps],
+            "rates": [_data(one) for one in path.changes],
+            "of": [_data(one) for one in path.of],
+        }
     return {**_motion(table, shown)[1], **size, "steps": steps}
 
 

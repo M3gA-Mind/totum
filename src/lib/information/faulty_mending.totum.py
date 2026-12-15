@@ -46,16 +46,20 @@ _GOOGLE_2024 = "Google Quantum AI, arXiv:2408.13687 (2024)"
 _MOST_READINGS = 16
 
 
+def _is_whole(number):
+    """A whole number. Python counts `True` as 1 and `False` as 0, and they are not numbers here."""
+    return isinstance(number, int) and not isinstance(number, bool)
+
+
 def _is_a_chance(chance):
     """A chance is an exact number from 0 to 1/2, as a fault is less likely than not."""
-    return isinstance(chance, int | _Fraction) and 0 <= chance <= _Fraction(1, 2)
+    number = _is_whole(chance) or isinstance(chance, _Fraction)
+    return number and 0 <= chance <= _Fraction(1, 2)
 
 
 def _is_a_line(qubits, rounds):
     """The code has 3, 5, or 7 qubits in a line, and there are 1 or more rounds."""
-    return (
-        isinstance(qubits, int) and isinstance(rounds, int) and qubits in (3, 5, 7) and rounds >= 1
-    )
+    return _is_whole(qubits) and _is_whole(rounds) and qubits in (3, 5, 7) and rounds >= 1
 
 
 def _fits_all_readings(qubits, rounds, *chances):
@@ -429,6 +433,8 @@ def mended_each_round_fail(qubits, rounds, p, q):
 
 def an_unprotected_bit_fails(rounds, p):
     """A single qubit that flips with the chance p in each of the rounds, and is read at the end."""
+    if not (_is_whole(rounds) and rounds >= 0):
+        raise ChemError(f"the number of rounds is a whole number from 0 up, not {rounds!r}")
     return (1 - (1 - 2 * _Fraction(p)) ** rounds) / 2
 
 
@@ -446,7 +452,7 @@ def scaled_fail(distance, threshold, prefactor, p):
     A fit to their simulations, for the surface code with a decoder that is not the best. It holds
     below the threshold and for odd distances from 3, and nowhere else.
     """
-    if not (isinstance(distance, int) and distance >= 3 and distance % 2 == 1):
+    if not (_is_whole(distance) and distance >= 3 and distance % 2 == 1):
         raise ChemError(f"the distance is an odd whole number from 3, not {distance!r}")
     if not 0 < _Fraction(p) < _Fraction(threshold):
         raise ChemError(f"the form holds below the threshold {threshold}, and {p} is not below it")
@@ -485,6 +491,8 @@ def distance_for(target, threshold, prefactor, p):
 
 def qubits_for(distance):
     """Data and measure qubits of a surface code of this distance in a square: (2d - 1) squared."""
+    if not (_is_whole(distance) and distance >= 1):
+        raise ChemError(f"the distance is a whole number from 1 up, not {distance!r}")
     return (2 * distance - 1) ** 2
 
 
