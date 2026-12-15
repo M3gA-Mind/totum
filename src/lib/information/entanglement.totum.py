@@ -10,9 +10,9 @@ It does not split a whole into two parts of several qubits each.
 States of qubits are dictionaries, as in `qubits`, and mixtures are matrices, as in `mixed_states`.
 """
 
-_counting = use("counting")
 from itertools import product as _product
 
+_counting = use("counting")
 _m = use("matrices")
 _mixed = use("mixed_states")
 _q = use("qubits")
