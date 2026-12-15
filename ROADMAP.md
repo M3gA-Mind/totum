@@ -44,7 +44,7 @@
   how molecules such as water swing as a whole, and molecules of any shape, with the symmetry of each swing
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
-  fades, and the noise of heat and of counting
+  fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it
 - quantum states that change in time, with a proven error: leaks, lost phases, and phases from loops
@@ -61,8 +61,8 @@
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
 - how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the
-  mass below which fusion fails, what their light tells, and how far away
-  things are, up to exploding stars half way across the universe
+  mass below which fusion fails, helium burning in a giant's core, what their light tells, and how far
+  away things are, up to exploding stars half way across the universe
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
@@ -75,7 +75,7 @@
 - bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
-- solutions and titration curves, dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
+- solutions and titration curves (with ion pairs, mixtures of acids, and soaps), dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation

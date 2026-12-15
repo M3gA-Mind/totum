@@ -26,6 +26,7 @@ code.
 | `spread_after` | `errors` | Draw 4000 readings, put each into the formula, and see how far the results scatter. | 0.05 | The slope changes by less than a tenth anywhere within one spread of the value. |
 | `visibility_left` | `decoherence` | Let 4000 waves meet, each with a phase of its own, and compare bright with dark stripes. | 0.05 | The phase trembles by at most 1 radian, beyond which chance swamps what is left. |
 | `spread_of_counts` | `noise` | Let events happen at random times, and count them in 2000 stretches of time. | 0.07 | Always. |
+| `flat_flicker` | `flicker_noise` | Add the Lorentzian of each of 41 traps, each twice as slow as the one before it. | 0.02 | The frequency is far from both corners: at least 100 over the slowest, at most 1/100 of the fastest. |
 | `chance_of_quanta` | `statistical_mechanics` | Give 500 particles the same energy, let them trade it at random, and count who has what. | 0.03 | Always. |
 | `halves_at_rest` | `kinetics` | Follow 1000 pairs of molecules that fall apart, while halves that meet join up again. | 0.02 | Always. |
 | `bond_length` | `moving_nuclei` | Solve the electrons for one length after another, until the nuclei are not pushed. | 0.06 | The bond joins C, N, or O to another of them or to H, and is single, double, or triple. |
@@ -128,6 +129,7 @@ code.
 | `london_of_oscillators` | `weak_attractions` | Two charges on springs, one in each atom, pull on each other as dipoles do. Find the normal modes exactly, 3 pairs, and take the drop of the zero-point energy, a half hbar w a mode. | 0.05 | The atoms are so far apart that 25 times the product of their polarizability volumes is less than r^6. |
 | `pairs_and_triples` | `swaying_together` | The energy of all atoms swaying together, less that of each by itself, in hartrees. | 0.04 | At least two atoms, and no atom coupled by more than 1/4: sum of 2 sqrt(a a') / R^3 <= 1/4. |
 | `axilrod_teller` | `weak_attractions` | A charge on a spring in each of three atoms, 9 swings in all, coupled as dipoles are. Find their speeds, and take the drop of the zero-point energy that no two atoms by themselves have. | 0.05 | The next term is at most 1/25 of the first: 3/2 of the sum over the atoms of a (1 + cos^2) (far / (near near'))^3, over the size of 1 + 3 cos cos cos. For each atom, a is its volume, the angle is its own, near and near' are its two sides, and far is the third. |
+| `lattice_excess` | `alloys` | Go through all 65,536 ways to place A and B atoms on a 4 by 4 sheet that wraps around. | 0.1 | The share is a multiple of 1/16 above 0 and below 1, and u is from 61/100 to 99/100: kT is at least 1.01 times zw/2, the critical temperature that the formula itself gives. |
 | `freezing_drop` | `solutions` | Find where ice and a counted solution have the same chemical potential. | 0.03 | The solute is under 2% of the molecules. |
 | `osmotic_pressure` | `solutions` | Push pure water until its chemical potential matches the counted solution's. | 0.012 | The solute is under 2% of the molecules: under 1.1 mol per litre of water. |
 | `steady_state_product` | `barriers` | Follow a reactant, an intermediate that it makes and unmakes, and the product. | 0.03 | The intermediate goes 50 times as fast as it comes, and the time is 200 times its life. |
@@ -201,6 +203,7 @@ checks that the library tries every law here both inside its range and outside i
 | `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `johnson_nyquist` | `noise` | The highest frequency is so low that h f is below a fiftieth of k T. |
+| `hooge` | `flicker_noise` | The frequency is from 10 Hz to 30 kHz, and the sample has carriers (more than none). |
 | `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
 | `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
 | `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
@@ -260,6 +263,10 @@ checks that the library tries every law here both inside its range and outside i
 | `curie_weiss_antiferromagnet` | `opposite_spins` | The Weiss temperature is above zero, and the sample is at five times it or warmer. |
 | `pauli_paramagnetism` | `opposite_spins` | The electrons are degenerate: kT is at most a hundredth of the Fermi energy. |
 | `landau_diamagnetism_of_free_electrons` | `opposite_spins` | The electrons are degenerate: kT is at most a hundredth of the Fermi energy. |
+| `lever_rule` | `alloys` | The overall composition lies strictly between those of the two phases, the first below. |
+| `miscibility_gap` | `alloys` | The heat of mixing and the temperature are above zero. |
+| `on_the_ideal_lens` | `alloys` | The metals are listed, the first melts lower, and T is between their melting points. |
+| `hume_rothery_size` | `alloys` | Radii are listed for both metals. |
 | `spontaneous_magnetization` | `lined_up_spins` | Yang's formula needs a temperature below the critical one: sinh(2J/kT) above 1. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
 | `drude` | `conduction` | The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10. |
@@ -302,6 +309,8 @@ checks that the library tries every law here both inside its range and outside i
 | `debye_hueckel` | `solutions` | Charges multiply to at most 2, and that times the ionic strength is at most 0.006 mol/kg. |
 | `extended_debye_hueckel` | `titrations` | The ions are single charges and the strength is at most 0.1 mol/kg. |
 | `davies` | `titrations` | The ions are single charges and the strength is at most 0.2 mol/kg. |
+| `ion_pairing` | `ion_pairs` | Ions of charge two, and a salt of 0.25 to 0.5 mol/kg, the span of the two measurements. |
+| `klevens` | `ion_pairs` | An even chain of 8 to 14 carbon atoms, the lengths between the octyl and tetradecyl. |
 | `oxidation_number_of` | `oxidation` | The species is drawn (or is one atom), and no bond in it is a close call. |
 | `numbers_add_up_to_the_charge` | `oxidation` | There is one number for each atom of the species. |
 | `electrons_lost_equal_electrons_gained` | `oxidation` | Every species in the reaction is drawn (or one atom), and no bond is a close call. |
