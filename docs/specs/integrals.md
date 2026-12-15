@@ -118,6 +118,7 @@ Each of these was run, and is refused:
 | `log(x)` from `a` to `b`, with only `a > 0` and `b > 0` given | the order of the ends is not known |
 | how fast the integral of `1 / x` from 1 to `b` changes as `b` moves | its value is shown for ends that stay |
 | the same integral in an example with numbers | it has its value only by a proof |
+| `t + 0 * sqrt(t**2 - 1)` from -2 to 2 is 4 | its rate has no value between -1 and 1, where the root that cancelled has none |
 
 ## What the checker asks
 

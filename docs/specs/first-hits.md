@@ -97,7 +97,7 @@ the value that leans on `level < 0` are all refused.
 - It hits from below, and by a fixed rate. A hit from above is the same with `-level`. A hit that is
   tangent, with a rise that goes to zero there, is not covered.
 - It does not know whether the motion goes on. The motion may end first, and `--evidence` says what
-  the theorem waits for.
+  the theorem waits for. The [second checker](certificates.md) prints "unless the motion ends first".
 
 ## Where it lives
 

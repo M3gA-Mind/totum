@@ -37,6 +37,8 @@ on. This is proof by induction. All the steps in the list happen at once.
 - `each` holds what is true of those at every step. It is assumed, and not shown. It may speak of what
   changes too, so take care that it is not what you set out to show.
 - What is given about a number that changes or is new is not used, and neither is what a changing one is `above`.
+  Both have to hold for the numbers of `start`, though: `with given(x >= 1):` around a start at `(x, 0)` is
+  refused, as the theorem would be about no start at all.
 - A start or a step that may have no value is refused, such as a step to `1 / x` where `keeps` does not say that
   `x` is not 0.
 - A true claim is refused if one step alone does not keep it. Then `keeps` has to say more. To show that
