@@ -168,6 +168,10 @@ The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
 - Time goes up quickly with the number of unknowns that start between two numbers, and with `bends`.
 - A root or a division in `rates` has to be allowed where you write it, with something like `with
   given(x**2 + y**2 > 0):` around it. `reaches` does not rely on that, and finds out for itself.
+- So it does for one that cancels. With `given(x >= 0)`, `sqrt(x) - sqrt(x) - 1` is -1 where it has a value, and
+  has none below zero. Its root is followed all the same, as one over `x` is in `1 / x - 1 / x`, so a motion
+  from 1 is "lost ... after 1". A root of a sum of squares has a value always, and is not followed. A log that
+  cancels is refused, as there is no tube for a log.
 - What is given about something that moves, and what it is `above`, is not used, and may not pick a formula of
   the rates. This floor pushes a ball up by 100 times how deep it is in, and `max` makes that 0 where `h > 0` is
   given:
@@ -189,9 +193,5 @@ The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
   not let what moves choose a formula: write a formula with no choice in it, or one theorem for each side,
   joined where the motion crosses". The same holds for `arrival`, and for `encloses` and `enclosure`. See
   [what lasts](every-case/lasts.md#what-is-assumed) for what is not a choice.
-- So it does for one that cancels. With `given(x >= 0)`, `sqrt(x) - sqrt(x) - 1` is -1 where it has a value, and
-  has none below zero. Its root is followed all the same, as one over `x` is in `1 / x - 1 / x`, so a motion
-  from 1 is "lost ... after 1". A root of a sum of squares has a value always, and is not followed. A log that
-  cancels is refused, as there is no tube for a log.
 - Rates are made of sums, products, divisions, and roots. One with a sine needs two more unknowns, for the sine and
   the cosine, with rates of their own.
