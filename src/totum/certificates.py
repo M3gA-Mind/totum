@@ -928,6 +928,11 @@ def _read_least(data: Json, atoms: Sequence[Atom]) -> Atom:
 
 def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
     """Every unknown in some formulas, also in a root, below a line, or in an integral's value."""
+    return {atom for atom in _reachable(atoms, *formulas) if atoms[atom].kind == "unknown"}
+
+
+def _reachable(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
+    """Every atom in some formulas, and in what each of them is made of, all the way down."""
     found, waiting = set(), [atom for one in formulas for atom in _atoms_in(one)]
     while waiting:
         atom = waiting.pop()
@@ -952,7 +957,7 @@ def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
                 waiting += [a for one in atoms[atom].members for a in _atoms_in(one)]
             else:
                 waiting += _atoms_in(atoms[atom].of)
-    return {atom for atom in found if atoms[atom].kind == "unknown"}
+    return found
 
 
 def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
@@ -1239,6 +1244,37 @@ def _change(
     return total
 
 
+def _ask_held_still(
+    atoms: Sequence[Atom], rates: dict[int, Polynomial], *formulas: Polynomial
+) -> None:
+    """No integral whose value is not known, in these formulas or in what they are made of, moves.
+
+    Such an integral is a number for each state, but nothing says that it changes without a jump
+    as the state does: an open integral over a path from 0 to z may be any number for each z. So
+    it may be in what has to change without a jump only if the motion leaves it be. That is what
+    `_change` asks of it, and so this asks it there. An integral whose value is known moves as its
+    value does, and is not asked.
+    """
+    for atom in sorted(_reachable(atoms, *formulas)):
+        one = atoms[atom]
+        if one.kind == "open" or (
+            one.kind == "integral" and (one.opaque or one.between or one.against is not None)
+        ):
+            _change(atoms, _atom(atom), rates, set())
+
+
+_VALUED = ("unknown", "pi", "whole", "whole_turn", "open")
+"""The kinds of atom that have a value with nothing known: an open integral is any number."""
+
+
+def _has_a_value(atoms: Sequence[Atom], atom: int) -> bool:
+    """Whether an atom has a value whatever is true: one of `_VALUED`, or a wave or e of those."""
+    one = atoms[atom]
+    if one.kind in ("sin", "cos", "exp"):
+        return all(_has_a_value(atoms, part) for part in _atoms_in(one.of))
+    return one.kind in _VALUED
+
+
 _SMOOTH = ("unknown", "pi", "sin", "cos", "root", "inverse", "exp", "log")
 
 
@@ -1429,11 +1465,7 @@ class Run:
         """Begin with nothing. `moves` are the atoms in the rates of a motion, if this is in one."""
         self.atoms, self.statements = atoms, statements
         self.moves = set(moves)
-        self.exist = {
-            n
-            for n, atom in enumerate(atoms)
-            if atom.kind in ("unknown", "pi", "whole", "whole_turn", "open")
-        }
+        self.exist = {n for n, atom in enumerate(atoms) if atom.kind in _VALUED}
         self._waves_follow()
         self.facts: list[Claim] = []
         self.whole: list[Claim] = []
@@ -2279,23 +2311,35 @@ def _same_atom(run: Run, other: Statement, there: int, value: Polynomial) -> boo
     ) == _atom_key(other.atoms, there)
 
 
+def _written_with(one: Atom) -> set[int]:
+    """Every atom that an atom is written with, in any of its fields, whatever its kind.
+
+    Each kind keeps what it is made of in its own fields: a root in `of`, a least in `members`, an
+    integral in its value, its antiderivative, its ends and more. This reads them all, so that a
+    walk that has to see everything misses nothing, and a kind added later is read too.
+    """
+    found: set[int] = set()
+    for formula in (one.of, one.value, one.antiderivative, one.factor, *one.members):
+        found |= _atoms_in(formula)
+    for ends in (one.rates, one.at_from, one.at_to):
+        found |= set(ends) | {atom for f in ends.values() for atom in _atoms_in(f)}
+    return found | {atom for atom in (one.by, one.against) if atom is not None}
+
+
 def _wave_angle_atoms(atoms: Sequence[Atom]) -> set[int]:
-    """Every atom that a wave's angle is made of, also inside a root or below a line."""
+    """Every atom that a wave's angle is made of, all the way down, through every kind of atom.
+
+    That is inside a root, below a line, in the members of a least, and in all that an integral
+    is written with, not only in its value. More is held than may be needed, which only refuses
+    more.
+    """
     found: set[int] = set()
     waiting = [atom for one in atoms if one.kind in ("sin", "cos") for atom in _atoms_in(one.of)]
     while waiting:
         atom = waiting.pop()
         if atom not in found:
             found.add(atom)
-            one = atoms[atom]
-            waiting += _atoms_in(one.of)
-            if one.kind in ("integral", "open"):
-                # An integral's value is made of the names in its antiderivative and its ends.
-                assert one.by is not None
-                waiting += [one.by, *_atoms_in(one.value), *_atoms_in(one.antiderivative)]
-                for ends in (one.rates, one.at_from, one.at_to):
-                    waiting += list(ends)
-                    waiting += [n for f in ends.values() for n in _atoms_in(f)]
+            waiting += _written_with(atoms[atom])
     return found
 
 
@@ -2309,7 +2353,8 @@ class Placed:
 
     A sine, a cosine, pi, a whole number, and a whole turn are not free: each may stand only for
     the same one, and never for a formula that merely has the same kind. Nor may an angle that a
-    wave is made of be replaced, as the wave would then no longer be the one that was shown.
+    wave is made of be replaced, as the wave would then no longer be the one that was shown. That
+    holds for each atom in the angle, all the way down, such as the members of a least in it.
     """
 
     def __init__(self, run: Run, other: Statement, into: Json) -> None:
@@ -2517,6 +2562,7 @@ def _read_statement(data: Json) -> Statement:
         data["rule"] == "comes_back" or "back" not in data,
         "only a motion that goes round builds on one that is back",
     )
+    _ask(data["rule"] == "lasts" or "values" not in data, "only what lasts has `values`")
     time = None
     if data["rule"] == "encloses":
         time = _fraction(data.get("time"), "the time is not an exact number")
@@ -2700,7 +2746,7 @@ def _check_fixed(s: Statement, *followed: Polynomial) -> None:
 
 
 def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
-    """Two things, as in `lasts`, and one more for each event.
+    """Two things, as in `lasts`, one more for each event, and that what is `>` keeps its value.
 
     1. While all of `start` that is `>` is true, each of the others does not fall.
     2. At the first moment at which one is only just true, if there is one, each that is `>` is
@@ -2708,6 +2754,21 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
        to itself, as `_check_in_proportion` asks. Each may use those shown before it.
     3. If all of `start` is true just before an event, with all of its `when`, then all of `start`
        is true of what the event makes of the state.
+    4. `values` has a proof for each claim of `start` that is `>`, in their order. It gives each
+       atom of the claim a value, from `given`, `throughout`, and the claims with `>` before it,
+       taken as true. One whose atoms have a value whatever is true needs no steps. And no integral
+       in it whose value is not known moves, nor in a share.
+
+    **Why 4 is needed.** Let T be the first moment at which a claim fails, or has no value. 2 shows
+    them true at T. That says nothing of a moment later, unless each claim with `>` has a value
+    then too, and changes without a jump: `1 + sqrt(-x^2) > 0` is true where x is 0, and has no
+    value at any other x. By 4, the first claim with `>` has a value at every moment. Each atom has
+    a value near T and is continuous there, as each kind is where it has one. So the claim is still
+    above zero for a while after T. Then the next one has a value there, and so on. Then each with
+    `>=` has a value just after T, and does not fall there, by 1. So all of them are true for a
+    while after T, and there is no first moment at which one fails. No claim gives a value to itself
+    or to one before it, so no two lean on each other. A claim with `>=` gives none, as it may hold
+    at T only, as `-x^2 >= 0` does. The same holds from the start of each flight after an event.
 
     The rest of `always`, after `start`, follows at each moment from `start`, without its proofs.
     """
@@ -2744,6 +2805,7 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
         waiting.remove(claim)
         shown.append(claim)
     _ask(not waiting, "each claim needs a proof")
+    _check_values(s, data, before, strict)
     for (kind, goal), steps in zip(follows, proofs[len(lasting) :], strict=True):
         run = _run(s, steps, before)
         _allow(run, [*always_so, *lasting])
@@ -2751,6 +2813,29 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     for event in data.get("events", []):
         _check_event(s, event, before)
     _check_fixed(s, *(goal for _, goal in lasting), *shares)
+
+
+def _check_values(
+    s: Statement, data: Json, before: Sequence[Statement], strict: Sequence[Claim]
+) -> None:
+    """Each claim with `>` has a value at every moment at which those before it are true.
+
+    See 4 in `_check_lasts`. A file without `values` has no steps for any of them.
+    """
+    values = data.get("values", [[] for _ in strict])
+    _ask(
+        type(values) is list and len(values) == len(strict),
+        "`values` has one proof for each claim with >",
+    )
+    always_so = [*s.given, *s.throughout]
+    for n, ((_, goal), steps) in enumerate(zip(strict, values, strict=True)):
+        _ask_held_still(s.atoms, s.rates, goal)
+        run = _run(s, steps, before)
+        _allow(run, [*always_so, *strict[:n]])
+        _ask(
+            all(atom in run.exist or _has_a_value(s.atoms, atom) for atom in _atoms_in(goal)),
+            "`values` does not show that a claim with > has a value at every moment",
+        )
 
 
 def _check_in_proportion(
@@ -2767,11 +2852,15 @@ def _check_in_proportion(
     still above zero then. A g that has no value there, such as -1 / p, would let p reach 0, as for
     p' = -1. So would a g with an unknown in it that may be any number at each moment: p = (1 - t)^2
     has p' = -d p for d = 2 / (1 - t). So `_check_lasts` asks that each in g has a rate or is fixed.
+    And so would an integral in g whose value is not known, and that moves: it may jump, and grow
+    without bound. That p itself has a value at that moment, and just after it, is asked by 4 in
+    `_check_lasts`, as for any claim with `>`.
     """
     _ask(type(data.get("lasts")) is list and len(data["lasts"]) == 2, "it says not what lasts")
     kind, p = data["lasts"][0], _polynomial(data["lasts"][1], len(s.atoms))
     _ask(kind == ">", "only what is above zero lasts in proportion to itself")
     share = _polynomial(data["share"], len(s.atoms))
+    _ask_held_still(s.atoms, s.rates, share)
     always_so = [*s.given, *s.throughout]
     rest = _run(s, data["rest"], before)
     _allow(rest, [*always_so, *s.start])
@@ -3355,6 +3444,7 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     _ask(unknowns <= s.rates.keys() | s.fixed, "an unknown has no rate, and is not fixed")
     _ask(not _unknowns(s.atoms, *(of for _, of in s.given)) & s.rates.keys(), "it moves")
     changes = [_change(s.atoms, _atom(atom), s.rates, set()) for atom in range(n)]
+    close = _read_gaps(s, data, changes)
     ready: list[Tube] | None = None
     tubes: list[Tube] = []
     _ask(bool(data["steps"]), "there are no steps")
@@ -3362,9 +3452,9 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         tubes = _read_tubes(step["tubes"], one, many, n, most)
         starts = [tube.at(0) for tube in tubes]
         if ready is None:
-            _check_start(s, starts, most)
+            _check_start(s, starts, close, most)
         elif "turned" in step:
-            _turned(s, ready, starts, step["turned"], most)
+            _turned(s, ready, starts, step["turned"], close, most)
         else:
             for old, new in zip(ready, starts, strict=True):
                 gap = old.plus(Tube(new.terms, 0, one), -1)
@@ -3374,10 +3464,11 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         _ask(all(type(more) is int and more >= 0 for more in grow), "a tube may not get narrower")
         wide = [Tube(t.terms, t.off + more, one) for t, more in zip(tubes, grow, strict=True)]
         made: dict[tuple[int, ...], Tube] = {}
-        for change, tube, more in zip(changes, tubes, grow, strict=True):
+        around = close.beside(wide, most)
+        for change, tube, more in zip(close.changes, tubes, grow, strict=True):
             rate = _times(_number(lasting), change)
             if rate or any(powers[0] and number for powers, number in tube.terms.items()):
-                gap = _value(rate, wide, most, made).plus(tube.slope(), -1)
+                gap = _value(rate, around, most, made).plus(tube.slope(), -1)
                 _ask(gap.size() + gap.off < more, "a motion may leave its tube")
         tubes = wide
         ready = [tube.at(1) for tube in wide]
@@ -3407,8 +3498,66 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
             _ask(kind != "!=" and (least > 0 or (kind == ">=" and least == 0)), "it may miss")
 
 
+@dataclass(frozen=True)
+class _Gaps:
+    """Sums of unknowns, such as x - y, and the formulas of a motion as written with them.
+
+    Two things that are close have a small gap between two places that are not small. In a product
+    of tubes, what is left out and what is rounded is as large as the places are, and that of x^2,
+    - 2 x y, and y^2 adds up. The tube of x - y is found first, and there x and y cancel. Its square
+    is then as small as it should be.
+
+    **Why this is right.** A gap is a number that the unknowns make, so it is in the tube that their
+    tubes give. And a formula with gaps in it is the one it stands for, as putting each gap back
+    gives the same polynomial.
+    """
+
+    each: list[Polynomial]
+    changes: list[Polynomial]
+    """How fast each atom changes, where a gap is numbered after all atoms."""
+    of: list[Polynomial]
+    """What each root is of, and what each one over something is over."""
+
+    def beside(self, tubes: Sequence[Tube], most: Sequence[int]) -> list[Tube]:
+        """The tubes of all atoms, and after them that of each gap."""
+        return [*tubes, *(_value(gap, tubes, most) for gap in self.each)]
+
+    def made_of(self, atom: int) -> set[int]:
+        """All atoms that have to be known first, also those in a gap."""
+        first = len(self.of)
+        found = _atoms_in(self.of[atom])
+        return {one for one in found if one < first}.union(
+            *(_atoms_in(self.each[one - first]) for one in found if one >= first)
+        )
+
+
+def _read_gaps(s: Statement, data: Json, changes: list[Polynomial]) -> _Gaps:
+    """The gaps of a certificate, if it has any, and the formulas that it writes with them."""
+    n, of = len(s.atoms), [what.of for what in s.atoms]
+    if "gaps" not in data:
+        return _Gaps([], changes, of)
+    each = [_polynomial(one, n) for one in data["gaps"]["each"]]
+    for gap in each:
+        _ask(all(s.atoms[a].kind == "unknown" for a in _atoms_in(gap)), "a gap is of unknowns only")
+    back = {n + at: gap for at, gap in enumerate(each)}
+
+    def read(written: Json, meant: list[Polynomial]) -> list[Polynomial]:
+        found = [_polynomial(one, n + len(each)) for one in written]
+        _ask(len(found) == n, "each atom needs a formula")
+        for one, known in zip(found, meant, strict=True):
+            _ask(_put_atoms(one, back, keep=True) == known, "a gap does not stand for what it is")
+        return found
+
+    return _Gaps(each, read(data["gaps"]["rates"], changes), read(data["gaps"]["of"], of))
+
+
 def _turned(
-    s: Statement, old: Sequence[Tube], new: Sequence[Tube], back: Json, most: Sequence[int]
+    s: Statement,
+    old: Sequence[Tube],
+    new: Sequence[Tube],
+    back: Json,
+    close: _Gaps,
+    most: Sequence[int],
 ) -> None:
     """Whether new tubes hold all that old ones do, with new errors e1, e2, ... in place of the old.
 
@@ -3459,13 +3608,16 @@ def _turned(
             product = sum(b * row[n] for b, row in zip(times[at], back, strict=True))
             missed += abs(one * one * (at == n) - product) * (gap.size() + gap.off)
         _ask(missed <= new[atom].off * one * one, "a tube does not hold the one before it")
+    beside = close.beside(new, most)
     for atom, what in enumerate(s.atoms):
         _ask(what.kind in ("unknown", "root", "inverse"), "a reach has no wave")
         if what.kind != "unknown":
-            _solves(what, new[atom], new, most)
+            _solves(what.kind, close.of[atom], new[atom], beside, most)
 
 
-def _solves(what: Atom, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]) -> None:
+def _solves(
+    kind: str, formula: Polynomial, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]
+) -> None:
     """Whether the tube of a root, or of one over something, holds it, if the others are right.
 
     It has to solve its equation nearly, and then is near the right number: for i = 1 / D and a
@@ -3473,9 +3625,9 @@ def _solves(what: Atom, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]) 
     over r + g.
     """
     one = tube.one
-    _ask(what.kind in ("root", "inverse"), "a tube is only for a root or one over something")
-    guess, of = Tube(tube.terms, 0, one), _value(what.of, tubes, most)
-    if what.kind == "inverse":
+    _ask(kind in ("root", "inverse"), "a tube is only for a root or one over something")
+    guess, of = Tube(tube.terms, 0, one), _value(formula, tubes, most)
+    if kind == "inverse":
         below = max(of.least(), Tube({}, 0, one).plus(of, -1).least())
         gap = guess.times(of, most).plus(Tube({(0,) * len(_any(tube)): one}, 0, one), -1)
     else:
@@ -3486,13 +3638,14 @@ def _solves(what: Atom, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]) 
     _ask((gap.size() + gap.off) * one <= tube.off * below, "a tube misses what it is for")
 
 
-def _check_start(s: Statement, tubes: Sequence[Tube], most: Sequence[int]) -> None:
+def _check_start(s: Statement, tubes: Sequence[Tube], close: _Gaps, most: Sequence[int]) -> None:
     """Whether the tubes hold all that the start allows.
 
     Each unknown is between two numbers, with an s of its own for where, or is said to be equal to a
     formula in others. See `_solves` for a root, or one over something.
     """
     known = [*s.given, *s.start]
+    beside = close.beside(tubes, most)
     taken: set[int] = set()
     settled: set[int] = set()
     waiting = [atom for atom, what in enumerate(s.atoms)]
@@ -3502,10 +3655,10 @@ def _check_start(s: Statement, tubes: Sequence[Tube], most: Sequence[int]) -> No
             what, tube = s.atoms[atom], tubes[atom]
             _ask(what.kind in ("unknown", "root", "inverse"), "a reach has no wave")
             if what.kind != "unknown":
-                if not _atoms_in(what.of) <= settled:
+                if not close.made_of(atom) <= settled:
                     left.append(atom)
                     continue
-                _solves(what, tube, tubes, most)
+                _solves(what.kind, close.of[atom], tube, beside, most)
             elif not _starts_at(atom, known, tubes, settled, taken, most):
                 left.append(atom)
                 continue

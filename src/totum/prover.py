@@ -193,6 +193,7 @@ def _power(a: Polynomial, power: int) -> Polynomial:
 
 
 _Key = frozenset[tuple[Monomial, Fraction]]
+_NO_PARTS: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -279,6 +280,7 @@ class Unknown(OwnArithmetic):
         "dimension",
         "everywhere",
         "made_of",
+        "needs",
         "never_negative",
         "pieces",
         "shape",
@@ -293,6 +295,7 @@ class Unknown(OwnArithmetic):
         never_negative: bool = False,
         pieces: _Pieces | None = None,
         everywhere: bool = False,
+        needs: frozenset[int] = _NO_PARTS,
     ) -> None:
         """Make a formula. `never_negative` is for what was built so, as squares are.
 
@@ -303,8 +306,13 @@ class Unknown(OwnArithmetic):
         below zero, for even powers of what has only such roots, and for what is added, multiplied,
         or divided from these. The part about roots is checked here, whoever asks for the mark: a
         root may be left only in what the formula is divided by.
+
+        `needs` holds the number of each root and log that the formula was made of, also those that
+        cancelled: `sqrt(x) - sqrt(x)` is 0 only where `x` is not below zero, and has no value
+        elsewhere. What it is divided by is kept in `below` for the same reason.
         """
         self.top, self.below, self.dimension = top, below, dimension
+        self.needs = needs
         if _has_waves(top):
             # A sine squared is one less a cosine squared. Do it here, so that every formula,
             # and every proof about one, already holds the circle at a symbolic angle.
@@ -336,9 +344,8 @@ class Unknown(OwnArithmetic):
         if value is None:
             raise ChemError(f"cannot {action} {other!r} and an unknown: it is not an exact number")
         if _is_plain_zero(value):
-            return Unknown(
-                {}, {}, self.dimension, True, None, True
-            )  # A plain 0, from which `sum` starts.
+            # A plain 0, from which `sum` starts. It may be what is left of a root.
+            return Unknown({}, {}, self.dimension, True, None, True, value.needs)
         if value.dimension != self.dimension:
             if _is_plain_zero(self):
                 return value
@@ -362,7 +369,10 @@ class Unknown(OwnArithmetic):
         pieces = dict(self.pieces)
         for under, top in value.pieces.items():
             pieces[under] = add(pieces.get(under, {}), top)
-        total = Unknown(add(tops[0], tops[1]), below, value.dimension, both, pieces, everywhere)
+        needs = self.needs | value.needs
+        total = Unknown(
+            add(tops[0], tops[1]), below, value.dimension, both, pieces, everywhere, needs
+        )
         total.shape = ("+", self, value)
         return total
 
@@ -371,7 +381,13 @@ class Unknown(OwnArithmetic):
     def __neg__(self) -> Unknown:
         pieces = {under: add({}, top, -1) for under, top in self.pieces.items()}
         flipped = Unknown(
-            add({}, self.top, -1), self.below, self.dimension, not self.top, pieces, not self.top
+            add({}, self.top, -1),
+            self.below,
+            self.dimension,
+            not self.top,
+            pieces,
+            not self.top,
+            self.needs,
         )
         flipped.shape = ("neg", self)
         return flipped
@@ -393,8 +409,9 @@ class Unknown(OwnArithmetic):
         both = self.never_negative and value.never_negative
         everywhere = self.everywhere and value.everywhere
         pieces = _times(self.pieces, value.pieces)
+        needs = self.needs | value.needs
         product = Unknown(
-            _multiply(self.top, value.top), below, dimension, both, pieces, everywhere
+            _multiply(self.top, value.top), below, dimension, both, pieces, everywhere, needs
         )
         product.shape = ("*", self, value)
         return product
@@ -467,14 +484,22 @@ class Unknown(OwnArithmetic):
         """The product of `power` of this, or one over it for a power below zero."""
         if power < 0:
             return 1 / self._to_whole(-power)
-        below = {key: n * power for key, n in self.below.items()} if power else {}
         dimension = tuple(d * power for d in self.dimension)
         good = self.never_negative or power % 2 == 0
+        everywhere = self.everywhere or power % 2 == 0
+        if not power:
+            # D^n / D^n, as x / x is: it has no value where D is zero.
+            top = constant(1)
+            for key, n in self.below.items():
+                top = _multiply(top, _power(key.base, n))
+            return Unknown(top, dict(self.below), dimension, good, None, everywhere, self.needs)
+        below = {key: n * power for key, n in self.below.items()}
         pieces: _Pieces = {frozenset(): constant(1)}
         for _ in range(power):
             pieces = _times(pieces, self.pieces)
-        everywhere = self.everywhere or power % 2 == 0
-        result = Unknown(_power(self.top, power), below, dimension, good, pieces, everywhere)
+        result = Unknown(
+            _power(self.top, power), below, dimension, good, pieces, everywhere, self.needs
+        )
         result.made_of = (self, power) if power > 1 else None
         result.shape = ("^", self, power)
         return result
@@ -507,7 +532,7 @@ class Unknown(OwnArithmetic):
                 return one._inverse() ** many
             if many % 2 == 0 and _is_not_zero(one.top):
                 under = {_Below(_key(one.top), False): many}
-                return Unknown(top, under, dimension, True, None, self.everywhere)
+                return Unknown(top, under, dimension, True, None, self.everywhere, self.needs)
         if not self.top:
             raise ChemError("division by zero")
         number, factors = _factors(self.top)
@@ -527,7 +552,9 @@ class Unknown(OwnArithmetic):
                 top, power = _multiply(top, base), power + 1
             key = _Below(_key(base), bool(sign))
             below[key] = below.get(key, 0) + power
-        return Unknown(top, below, dimension, self.never_negative, None, self.everywhere)
+        return Unknown(
+            top, below, dimension, self.never_negative, None, self.everywhere, self.needs
+        )
 
     def __abs__(self) -> Unknown:
         return (self**2).square_root()
@@ -560,7 +587,7 @@ class Unknown(OwnArithmetic):
             number = top.get(ONE, Fraction(0))
             exact = Fraction(isqrt(number.numerator), isqrt(number.denominator))
             if exact**2 == number:
-                return Unknown(constant(exact), below, half, True, None, even)
+                return Unknown(constant(exact), below, half, True, None, even, self.needs)
         root = _roots.get(_key(top))
         if root is None:
             inside = tuple(power // 2 for power in _dimension(top))
@@ -569,7 +596,8 @@ class Unknown(OwnArithmetic):
         # What is under this root is `self` times an even power of what `self` is divided by.
         root.sure |= self.everywhere
         one: Polynomial = {((root.number, 1),): Fraction(1)}
-        rooted = Unknown(one, below, half, True, None, root.sure and even)
+        needs = self.needs | {root.number}
+        rooted = Unknown(one, below, half, True, None, root.sure and even, needs)
         rooted.shape = ("sqrt", self)
         return rooted
 
@@ -579,13 +607,14 @@ class Unknown(OwnArithmetic):
             raise ChemError(f"cannot take exp of {self}: its unit is not 1, so divide by a unit")
         power = _in_parts(self)
         if not power:
-            return Unknown(constant(1), {}, _PLAIN, True, None, True)
+            return Unknown(constant(1), {}, _PLAIN, True, None, True, self.needs)
         one = _exps.get(_key(power))
         if one is None:
             one = _named(f"exp({_text(power)})", _PLAIN, exp=power, arg=self)
             _exps[_key(power)] = one
         # It is so for every value of what it is made of: nothing is divided by or rooted here.
-        return Unknown({((one.number, 1),): Fraction(1)}, {}, _PLAIN, True, None, self.everywhere)
+        alone: Polynomial = {((one.number, 1),): Fraction(1)}
+        return Unknown(alone, {}, _PLAIN, True, None, self.everywhere, self.needs)
 
     def logarithm(self) -> Unknown:
         """The natural log, which has a value where this is above zero, and is refused otherwise.
@@ -610,12 +639,13 @@ class Unknown(OwnArithmetic):
             return None
         number = _in_parts(self)
         if number == constant(1):
-            return Unknown({}, {}, _PLAIN, True, None, True)
+            return Unknown({}, {}, _PLAIN, True, None, True, self.needs)
         one = _logs.get(_key(number))
         if one is None:
             one = _named(f"log({_text(number)})", _PLAIN, log=number, arg=self)
             _logs[_key(number)] = one
-        return Unknown({((one.number, 1),): Fraction(1)}, {}, _PLAIN)
+        alone: Polynomial = {((one.number, 1),): Fraction(1)}
+        return Unknown(alone, {}, _PLAIN, needs=self.needs | {one.number})
 
     def _has_sure_roots(self) -> bool:
         """Whether each root in this formula has a value in every case."""
@@ -628,9 +658,9 @@ class Unknown(OwnArithmetic):
         """How fast this changes if each name changes at the rate given, and others not at all.
 
         This is the chain rule: the sum over names of how much each matters, times how fast it
-        changes. A root changes by its square, over twice the root.
+        changes. A root changes by its square, over twice the root. What it was made of is kept.
         """
-        total = Unknown({}, {}, _PLAIN)
+        total = Unknown({}, {}, _PLAIN, needs=self.needs)
         for name in _names_in(self.top, *(key.base for key in self.below)):
             rate = rates.get(name.number)
             if name.trig is not None:
@@ -885,6 +915,38 @@ def _slope(a: Polynomial, name: _Name) -> Polynomial:
             rest = take_out(monomial, ((name.number, 1),))
             total = add(total, {rest: number * power})
     return total
+
+
+def _parts_of(formula: Unknown) -> tuple[Polynomial, ...]:
+    """What a formula is made of: its top, what it is divided by, and each root or log that it was
+    made of, also one that cancelled."""
+    made: tuple[Polynomial, ...] = tuple(
+        {((number, 1),): Fraction(1)} for number in sorted(formula.needs)
+    )
+    return (formula.top, *(key.base for key in formula.below), *made)
+
+
+def _forgotten(formula: Unknown) -> list[_Name]:
+    """Each root or log that a formula was made of and that is not in it now, which has a value
+    only in some cases. A root of a sum of squares has one in every case, and is left out."""
+    if not formula.needs:
+        return []
+    seen = {name.number for name in _all_names_in(formula.top, *(k.base for k in formula.below))}
+    return [
+        _names[number]
+        for number in sorted(formula.needs)
+        if number not in seen and (_names[number].log is not None or not _names[number].sure)
+    ]
+
+
+def _said_of_forgotten(name: _Name) -> str:
+    """Why a root or a log that cancelled still counts, for a message."""
+    if name.log is not None:
+        where = f"{_text(name.log)} is above zero"
+    else:
+        assert name.square is not None
+        where = f"{_text(name.square)} is not below zero"
+    return f"{name.text}, which is not in it now, but has a value only where {where}"
 
 
 def _names_in(*polynomials: Polynomial) -> list[_Name]:
@@ -2666,9 +2728,11 @@ def _not_zero(a: Polynomial) -> NotZero | None:
 def _is_defined(formula: Unknown) -> bool:
     """Whether it has a value in every case that is open now: no division by zero, no bad root.
 
-    That was checked where it was made, but what was given there may no longer be given.
+    That was checked where it was made, but what was given there may no longer be given. So it is
+    asked again of every part, however deep: of one over something in e to a power, in a log, or
+    in a root, as of what the formula itself divides by.
     """
-    names = _all_names_in(formula.top, *(key.base for key in formula.below))
+    names = _all_names_in(*_parts_of(formula))
     # What a wave divides by is in its angle, so it is asked for as it is for the formula itself.
     divisors = [
         *formula.below,
@@ -2680,6 +2744,11 @@ def _is_defined(formula: Unknown) -> bool:
     return all(
         (name.sure or name.square is None or _shown(name.square, False) is not None)
         and (name.log is None or _shown(name.log, True) is not None)
+        and (
+            name.inverse is None
+            or _is_not_zero(name.inverse)
+            or (name.squared is not None and _is_not_zero(name.squared))
+        )
         for name in names
     )
 
@@ -2759,10 +2828,16 @@ class Claim:
         ):
             note(trig=True)
         if not _is_defined(self.of):
+            lost = _forgotten(self.of)
+            seen = Unknown(self.of.top, self.of.below, self.of.dimension)
+            what = (
+                f"was made with {_said_of_forgotten(lost[0])}"
+                if lost and _is_defined(seen)
+                else "divides by what could be zero, or takes a root of what could be below it"
+            )
             raise ChemError(
-                f"'{self}' divides by what could be zero, or takes a root of what could be below "
-                "it. If that was ruled out in a `with given(...):` block, ask for the proof inside "
-                "the block, as in `return show(...)`"
+                f"'{self}' {what}. If that was ruled out in a `with given(...):` block, ask for "
+                "the proof inside the block, as in `return show(...)`"
             )
         # Before the squares of roots are written out, which can take long. Even the quick search
         # is long for a goal of high degree, as a wave of a multiple is, so that gets every try now.
@@ -4063,8 +4138,9 @@ def _said_of_fixed(names: Iterable[_Name]) -> list[str]:
 
 
 def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
-    """Every unknown in some formulas, also inside a root or below a line."""
-    parts = (part for one in formulas for part in (one.top, *(key.base for key in one.below)))
+    """Every unknown in some formulas, also inside a root or below a line, or in a root or a log
+    that one was made of."""
+    parts = (part for one in formulas for part in _parts_of(one))
     return [one for one in _all_names_in(*parts) if _is_unknown(one) and not one.whole]
 
 
@@ -4081,8 +4157,9 @@ def change(formula: object, rates: object) -> Unknown:
 
 
 def _is_plain(formula: Unknown) -> bool:
-    """Whether it is a polynomial in unknowns, with no other kind of atom in it."""
-    if formula.below:
+    """Whether it is a polynomial in unknowns, with no other kind of atom in it, nor one that it was
+    made of and that may have no value."""
+    if formula.below or _forgotten(formula):
         return False
     return all(_is_unknown(name) and not name.whole for name in _all_names_in(formula.top))
 
@@ -4202,6 +4279,13 @@ def integral(
         or name.log is not None
     ):
         raise ChemError(f"the integral is over one unknown, such as u, and not {parameter}")
+    lost = _forgotten(formula)
+    if lost:
+        # Its rate would have no value where that part has none, and nothing here would see it.
+        raise ChemError(
+            f"the antiderivative was made with {_said_of_forgotten(lost[0])}, so write it "
+            "without that"
+        )
     wave_aware = _has_wave(formula)
     if wave_aware:
         if not _is_wave_polynomial(formula, name):
@@ -4916,6 +5000,12 @@ def _members(members: tuple[object, ...], word: str) -> list[Unknown]:
     if len(found) != len(formulas):
         raise ChemError(f"{word} takes formulas, such as unknowns and numbers")
     for one in found:
+        lost = _forgotten(one)
+        if lost:
+            raise ChemError(
+                f"{word} takes polynomials in unknowns, and {one} was made with "
+                f"{_said_of_forgotten(lost[0])}"
+            )
         if not _is_plain(one):
             raise ChemError(
                 f"{word} takes polynomials in unknowns, with no root, fraction, integral, "
@@ -5023,7 +5113,12 @@ def lasts(
     **Why that is enough.** Take the first time at which a claim in `always` is not true. Until
     then nothing in `never_falls` fell, so each is still true at that time, as it changes without a
     jump. At that time those in `always` are at least just true, for the same reason. So by 2 they
-    are true, and there is no such time.
+    are true. And each still has a value a moment later, as it has one from `throughout` and from
+    those before it in `always`, which this puts in such an order. As each is above zero then and
+    changes without a jump, all stay true a while longer, so there is no such time. A claim in
+    `never_falls` gives none of them a value, as it may be true at that time only: with
+    `-x^2 >= 0`, `1 + sqrt(-x^2) > 0` is true where x is 0 and has no value anywhere else. An
+    integral whose value is not known may not move in a claim of `always`, as it may jump.
 
     A claim `p > 0` in `always`, such as `a > 0` for an amount that a reaction uses up, or
     `T - room > 0` for a cup that cools, may last in another way. Its change is written as `p`
@@ -5038,7 +5133,8 @@ def lasts(
     the sum of its share over that time. The share has a value up to that time and changes without a
     jump, so the sum is a number, and `p` is still above zero there. For this, what is in the share
     and has no rate is taken to be fixed: with `v' = -d v` and a `d` that may be any number at each
-    moment, `v = (1 - t)^2` would get to zero. Its share being only bounded where `p` is near zero
+    moment, `v = (1 - t)^2` would get to zero. So would one with an integral in it whose value is
+    not known, and that moves. Its share being only bounded where `p` is near zero
     is what 2b asks: a change of `-sqrt(x)`, or `-1/x`, empties `x` in a finite time. This is the
     rule for Darboux inequalities of differential dynamic logic (Platzer and Tan, J. ACM 67, 2020).
     For one unknown, the share is what is left of each term with it in it. For a claim about more,
@@ -5089,6 +5185,9 @@ def lasts(
     )
 
 
+_LASTS = "all claims of `always`, `never_falls`, and `throughout`"
+
+
 def _lasts(
     caller: CodeType,
     rates: object,
@@ -5110,6 +5209,7 @@ def _lasts(
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     _choices_hold("lasts", changing, nature)
     follows = _as_claims(so, "so")
+    _ask_for_a_start([*nature, *strict, *weak], _as_claims(example, "example"), changing, _LASTS)
     starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
     starts += [f"at every moment: '{claim}'" for claim in nature]
     jumps = _events(events, changing)
@@ -5146,10 +5246,11 @@ def _lasts(
                 "no state was found that meets all claims of `always`, `never_falls`, and "
                 "`throughout`. If there is one, name it with example=[x == 2, ...]"
             )
+        # Each claim with > has a value from those before it, and they are written in that order.
+        strict = _in_order_of_values(strict, fixed, nature, changing)
+        both = (*strict, *weak)
         _now.given[:] = fixed
         _now.given.extend(strict)
-        if not all(_is_defined(claim.of) for claim in strict):
-            raise ChemError("a claim in `always` may divide by zero, so multiply it out")
         _use_if_defined(nature)
         proofs: list[Proof | InProportion] = []
         for claim in weak:
@@ -5181,6 +5282,9 @@ def _lasts(
             if not settled:
                 why = {id(c): _in_proportion(c, changing, while_true, helpers) for c in waiting}
                 shares = [one for one in why.values() if isinstance(one, InProportion)]
+                for found in shares:
+                    # It is added up over time, so it may not jump.
+                    _refuse_moving_integrals(found.share, changing)
                 # Such a claim is taken as it is by those after it, which the checker allows.
                 done = [one.claim for one in shares]
                 proofs += shares
@@ -5238,6 +5342,50 @@ def _lasts(
         )
     )
     return True
+
+
+def _in_order_of_values(
+    strict: Sequence[Claim],
+    fixed: Sequence[Claim],
+    nature: Sequence[Claim],
+    changing: Mapping[int, Unknown],
+) -> list[Claim]:
+    """The claims of `always` in an order in which each has a value where those before it are true.
+
+    Just after the first moment at which a claim is only just true, each claim with > has to have
+    a value, or being true then says nothing of a moment later: `1 + sqrt(-x^2) > 0` is true where
+    x is 0, and has no value anywhere else. So the first has a value from what is true at every
+    moment, the next also from the first, and so on. None from itself, from one after it, or from
+    one in `never_falls`, which may be true at that moment only. Of those that can come next, the
+    first in `always` does. And no integral in one whose value is not known moves, as it may jump.
+    """
+    ordered: list[Claim] = []
+    waiting = list(strict)
+    while waiting:
+        _now.given[:] = [*fixed, *ordered]
+        _use_if_defined(nature)
+        found = next((claim for claim in waiting if _is_defined(claim.of)), None)
+        if found is None:
+            raise ChemError(
+                f"cannot show that '{waiting[0]}' has a value at every moment, from `throughout` "
+                "and the other claims in `always`. Without one, it may stop being true just after "
+                "one of them is only just true. Add a claim that gives it one, as x > 0 does for "
+                "1 / x"
+            )
+        _refuse_moving_integrals(found.of, changing)
+        ordered.append(found)
+        waiting = [claim for claim in waiting if claim is not found]
+    return ordered
+
+
+def _refuse_moving_integrals(formula: Unknown, changing: Mapping[int, Unknown]) -> None:
+    """Refuse an integral whose value is not known, in a formula, if the motion moves it.
+
+    Its rate is refused in the same way, so this asks for that rate and drops it.
+    """
+    for name in _all_names_in(formula.top, *(key.base for key in formula.below)):
+        if name.integral is not None or name.opened is not None:
+            Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension).change(changing)
 
 
 def gronwall(
@@ -5511,7 +5659,7 @@ def _in_proportion(
     _now.given[:] = while_true
     try:
         try:
-            left = _from_pieces(rest, change.dimension)
+            left = _from_pieces(rest, change.dimension, change.needs)
         except ChemError:
             return f": its change, but for {text} times a share, may have no value"
         proof = _proof_with(Claim(left, ">="), helpers)
@@ -5524,7 +5672,7 @@ def _in_proportion(
         _now.given[:] = now
     dimension = tuple(a - b for a, b in zip(change.dimension, name.dimension, strict=True))
     try:
-        part = _from_pieces(share, dimension)
+        part = _from_pieces(share, dimension, change.needs)
         bounded = _is_defined(part)
     except ChemError:
         bounded = False
@@ -5588,16 +5736,20 @@ def _in_proportion_of_many(
 
 
 def _from_pieces(
-    pieces: Mapping[frozenset[tuple[_Below, int]], Polynomial], dimension: Dimension
+    pieces: Mapping[frozenset[tuple[_Below, int]], Polynomial],
+    dimension: Dimension,
+    needs: frozenset[int] = _NO_PARTS,
 ) -> Unknown:
-    """The sum of these fractions, divided by what they say, as is open now."""
+    """The sum of these fractions, divided by what they say, as is open now. `needs` is what the
+    formula that they come from was made of."""
     result = Unknown({}, {}, _PLAIN, True, None, True)
     for under, top in pieces.items():
         part = _put_in(top, {})
         for key, power in under:
             part = part / _put_in(key.base, {}) ** power
         result = result + part
-    return Unknown(result.top, result.below, dimension, pieces=result.pieces)
+    needs = needs | result.needs
+    return Unknown(result.top, result.below, dimension, pieces=result.pieces, needs=needs)
 
 
 def _events(events: Sequence[object], changing: Mapping[int, Unknown]) -> list[Event]:
@@ -5745,6 +5897,7 @@ def happens(
     still = _taken_as_fixed(changing, [count, rate], seen)
     assumed += _said_of_fixed(still)
     assume(assumed, sys._getframe(1).f_code)
+    _ask_for_a_start(nature, _as_claims(example, "example"), changing, "all claims of `throughout`")
     before, was_moving = _now.given[:], _now.moving
     fixed = [claim for claim in before if not _mentions(claim.of, changing)]
     _now.given[:] = fixed
@@ -5870,11 +6023,16 @@ def hits(
     still = _taken_as_fixed(changing, followed, [height, *(claim.of for claim in nature)])
     assumed += _said_of_fixed(still)
     assume(assumed, sys._getframe(1).f_code)
+    unmet = Claim(-height, ">")
+    started = (
+        [unmet] if late is None or timer is None else [unmet, height + rise * (late - timer) >= 0]
+    )
+    what = "all claims of `throughout`, and the level below zero"
+    _ask_for_a_start([*nature, *started], _as_claims(example, "example"), changing, what)
     before, was_moving = _now.given[:], _now.moving
     fixed = [claim for claim in before if not _mentions(claim.of, changing)]
     _now.given[:] = fixed
     _now.moving = was_moving | changing.keys()
-    unmet = Claim(-height, ">")
     try:
         for _ in nature:  # One may divide by what another says is not zero.
             _use_if_defined(nature)
@@ -6029,6 +6187,7 @@ def settles(
     assumed += _said_of_limits({limit.number: value})
     assume(assumed, sys._getframe(1).f_code)
     settle(_as_limits({limit.number: value}))
+    _ask_for_a_start(nature, _as_claims(example, "example"), changing, "all claims of `throughout`")
     _now.given[:] = fixed
     _now.moving = was_moving | changing.keys()
     try:
@@ -6108,6 +6267,67 @@ def _as_limits(limits: Mapping[int, Unknown]) -> dict[int, Limit]:
 def _said_of_limits(limits: Mapping[int, Unknown]) -> list[str]:
     """How the evidence says that an unknown is no longer any number."""
     return [f"'{_names[x].text}' is the number at which '{of}' settles" for x, of in limits.items()]
+
+
+def _ask_for_a_start(
+    claims: Sequence[Claim],
+    example: list[Claim],
+    changing: Container[int],
+    what: str,
+    takes_example: bool = True,
+    checked_later: bool = True,
+) -> None:
+    """Refuse a motion that cannot start where all that is given, and these claims, are true.
+
+    What is given about an unknown that moves is not used after the start, as it may be true only
+    there, and nor is what it is `above`. But the theorem rests on both. So some state at the start
+    has to meet them with `claims`, or the theorem is about no motion at all, as it is when what is
+    given can never be true. Ask this before the unknowns that move are taken to move.
+
+    With `checked_later`, the word asks itself for a state that meets `claims` and what is given of
+    what does not move, and says so in its own words if there is none. Then this says nothing.
+    """
+    before, moving = _now.given[:], _now.moving
+    _now.given.extend(claims)
+    try:
+        if _has_a_case(example):
+            return
+        if not checked_later:
+            raise _no_start(before, changing, what, takes_example)
+        # If the claims cannot be met even without what is given of what moves, the word says so
+        # itself, in its own words.
+        _now.given[:] = [claim for claim in before if not _mentions(claim.of, changing)]
+        _now.given.extend(claims)
+        _now.moving = moving | frozenset(number for number in _unknown_numbers(claims, changing))
+        if not _has_a_case(example):
+            return
+    finally:
+        _now.given[:], _now.moving = before, moving
+    raise _no_start(before, changing, what, takes_example)
+
+
+def _no_start(
+    given: Sequence[Claim], changing: Container[int], what: str, takes_example: bool
+) -> ChemError:
+    """Why a motion cannot start, naming what is given about what moves."""
+    about = ", ".join(f"'{claim}'" for claim in given if _mentions(claim.of, changing))
+    return ChemError(
+        f"no state was found at the start that meets {what}, all that is given"
+        + (f" ({about})" if about else "")
+        + ", and what each unknown is above. A theorem about such a start would be about no "
+        "motion at all. "
+        + (
+            "If there is one, name it with example=[x == 2, ...]"
+            if takes_example
+            else "Start where what is given is true"
+        )
+    )
+
+
+def _unknown_numbers(claims: Sequence[Claim], among: Container[int]) -> list[int]:
+    """The numbers of the unknowns in these claims, or in what is given, that are among some."""
+    formulas = [claim.of for claim in [*claims, *_now.given]]
+    return [one.number for one in _unknowns_in(formulas) if one.number in among]
 
 
 def _use_if_defined(claims: Sequence[Claim]) -> None:
@@ -6581,6 +6801,12 @@ def _itself(name: _Name) -> Unknown:
     return Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension)
 
 
+def _above(name: _Name) -> Claim:
+    """That an unknown is above the bound that it was made with."""
+    assert name.above is not None
+    return Claim(_itself(name) - Quantity(name.above, name.dimension), ">")
+
+
 def _put_into(claim: Claim, by: Mapping[int, Unknown]) -> Claim:
     """The claim with formulas put in. What was defined there need not be here, so ask again."""
     result = Claim(_replaced(claim.of, by), claim.kind)
@@ -6708,6 +6934,14 @@ def _repeats(
     assumed = [f"'{claim}'" for claim in true]
     assumed += [f"'{name.text} > {name.above}'" for name in fresh if name.above is not None]
     assume([f"at every step: {claim}" for claim in assumed], caller)
+    # What is given of what changes, and what it is above, is so of its first number at least.
+    bounds = [_above(_names[n]) for n in after if _names[n].above is not None]
+    at_first = [
+        Claim(_replaced(claim.of, first), claim.kind)
+        for claim in [*_now.given, *bounds]
+        if _mentions(claim.of, after)
+    ]
+    _ask_for_a_start(at_first, [], after, "all claims of `start`", False, checked_later=False)
     before, was_moving = _now.given[:], _now.moving
     changing = {*after, *(name.number for name in fresh)}
     _choices_hold("repeats", changing)
@@ -6893,11 +7127,9 @@ def _fresh(new: Sequence[object], after: Mapping[int, Unknown]) -> list[_Name]:
 
 
 def _mentions(formula: Unknown, numbers: Container[int]) -> bool:
-    """Whether any of these names is in a formula, also inside a root or below a line."""
-    return any(
-        name.number in numbers
-        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
-    )
+    """Whether any of these names is in a formula, also inside a root or below a line, or in a
+    root or a log that it was made of."""
+    return any(name.number in numbers for name in _all_names_in(*_parts_of(formula)))
 
 
 def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
@@ -6913,7 +7145,7 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False)
     """
     if not _mentions(formula, by):
         return formula
-    names = _all_names_in(formula.top, *(key.base for key in formula.below))
+    names = _all_names_in(*_parts_of(formula))
     if any(
         name.integral is not None or name.opened is not None or name.least is not None
         for name in names
@@ -6928,8 +7160,15 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False)
         for key, power in under:
             part = part / _put_in(key.base, by, with_e) ** power
         result = result + part
+    for number in sorted(formula.needs):
+        # A root or a log that cancelled is made again of what is put in, and still counts.
+        alone = Unknown({((number, 1),): Fraction(1)}, {}, _PLAIN, needs=frozenset({number}))
+        again = _one_put_in(_names[number], by, with_e) if _mentions(alone, by) else alone
+        result = result + 0 * again
     # It is only compared from here on, so it does not say whether it can be below zero.
-    return Unknown(result.top, result.below, formula.dimension, pieces=result.pieces)
+    return Unknown(
+        result.top, result.below, formula.dimension, pieces=result.pieces, needs=result.needs
+    )
 
 
 def _put_in(a: Polynomial, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
@@ -6945,7 +7184,9 @@ def _put_in(a: Polynomial, by: Mapping[int, Unknown], with_e: bool = False) -> U
 def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
     if name.number in by:
         one = by[name.number]
-        return Unknown(one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere)
+        return Unknown(
+            one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere, one.needs
+        )
     if with_e and name.arg is not None and _mentions(name.arg, by):
         inside = _replaced(name.arg, by, with_e)
         again = inside.exponential() if name.exp is not None else inside.logarithm()
@@ -6957,8 +7198,15 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) ->
             put = wave(_replaced(angle, by, with_e), name.trig)
             assert put is not None
             return put
+    partial = name.square is not None or name.log is not None
     alone = Unknown(
-        {((name.number, 1),): Fraction(1)}, {}, _PLAIN, name.square is not None, None, name.sure
+        {((name.number, 1),): Fraction(1)},
+        {},
+        _PLAIN,
+        name.square is not None,
+        None,
+        name.sure,
+        frozenset({name.number}) if partial else _NO_PARTS,
     )
     if name.square is None or not _mentions(alone, by):
         return alone

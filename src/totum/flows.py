@@ -32,13 +32,14 @@ from totum.certificates import (
 )
 from totum.errors import ChemError
 from totum.evidence import assume, keep_shown
-from totum.orbits import _how_long
+from totum.orbits import _how_long, _refuse_what_cannot_start
 from totum.prover import (
     Claim,
     Unknown,
     _about_motion,
     _as_claims,
     _choices_hold,
+    _forgotten,
     _formula,
     _itself,
     _listed,
@@ -46,6 +47,7 @@ from totum.prover import (
     _names,
     _rates,
     _said_of_fixed,
+    _said_of_forgotten,
     _unknowns_in,
 )
 from totum.units import Quantity
@@ -128,7 +130,7 @@ def enclosure(
     """
     motion = _read("enclosure", rates, start, time, digits, steps)
     asked = [_formula(one) for one in _listed(of, "of", "formulas")]
-    if any(one is None or one.below or not _plain(one) for one in asked):
+    if any(one is None or one.below or not _plain(one) or _forgotten(one) for one in asked):
         raise ChemError("`of` takes polynomials, with no division or root")
     formulas = [one for one in asked if one is not None] or motion.moving()
     motion.still([], [Claim(one, ">=") for one in formulas])
@@ -193,7 +195,7 @@ def _claims(found: object, word: str) -> list[Claim]:
     claims = _as_claims(_listed(found, word, "claims"), word)
     if any(claim.kind not in (">", ">=") for claim in claims):
         raise ChemError(f"`{word}` takes claims with <, <=, >=, or >")
-    if any(claim.of.below or not _plain(claim.of) for claim in claims):
+    if any(claim.of.below or not _plain(claim.of) or _forgotten(claim.of) for claim in claims):
         raise ChemError(f"`{word}` takes polynomials, with no division or root")
     return claims
 
@@ -210,6 +212,12 @@ def _read(
     if type(steps) is not int or not 1 <= steps <= _MOST_STEPS:
         raise ChemError(f"`steps` is a whole number from 1 to {_MOST_STEPS}")
     for number, rate in changing.items():
+        lost = _forgotten(rate)
+        if lost:
+            raise ChemError(
+                "a rate is a polynomial here, with no division or root; one was made with "
+                f"{_said_of_forgotten(lost[0])}, so write it without that"
+            )
         if rate.below or not _plain(rate):
             raise ChemError("a rate is a polynomial here, with no division or root")
         if any(one.above is not None for one in _unknowns_in([rate, _itself(_names[number])])):
@@ -232,6 +240,7 @@ def _read(
             raise ChemError(
                 f"say where {_names[number].text} starts, as in {_names[number].text} == 1"
             )
+    _refuse_what_cannot_start(begins, changing)
     return _Motion(changing, begins, value, _how_long(time, changing), digits, steps)
 
 

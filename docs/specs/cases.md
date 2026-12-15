@@ -37,7 +37,8 @@ one of them. `totum --evidence` lists the paths:
 - A side stays given until the run ends, also after a `with given(...):` block in which it was taken. One that
   has a value only by what the block gave, such as `F / m > 1` where `m > 0` is given, ends with the block.
 - A path where nothing was shown is marked, as in `path: '- x >= 0', where nothing was shown`. A theorem that
-  ends such a path with `return True` says nothing of those cases, as with `given`. So read these lines.
+  ends such a path with `return True` says nothing of those cases, as with `given`. So read these lines. If no path
+  shows anything, the theorem is refused, as it speaks of unknowns and shows nothing of them.
 - For a motion, a side is like what is given. It is about the start, and is not used for what moves. So "if it
   starts upwards, it stays upwards" can be said. A force that changes when a body crosses a line cannot: the
   `if` picks one formula, once, and `lasts` follows the motion that this formula gives.

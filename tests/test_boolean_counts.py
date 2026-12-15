@@ -39,3 +39,56 @@ def test_grid_radii_rejects_true() -> None:
     hydrogen = use("molecular_orbitals").in_pairs(H, H, exact("1.4"))
     with pytest.raises(ChemError, match="radii` is a whole number from 1 up"):
         use("molecular_grids").Grid(hydrogen.integrals, radii=True)
+
+
+@pytest.mark.parametrize("boolean", [False, True])
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("phenomenological_fail", (exact("1/100"), exact("1/100"))),
+        ("circuit_fail", (exact("1/100"),)),
+        ("mended_each_round_fail", (exact("1/100"), exact("1/100"))),
+    ],
+)
+def test_faulty_mending_rejects_a_boolean_for_the_rounds(
+    name: str, args: tuple[object, ...], boolean: bool
+) -> None:
+    fail = getattr(use("faulty_mending"), name)
+    with pytest.raises(ChemError, match=r"it holds when: A line of 3, 5, or 7 qubits"):
+        fail(3, boolean, *args)
+
+
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("phenomenological_fail", (False, exact("1/100"))),
+        ("phenomenological_fail", (exact("1/100"), False)),
+        ("circuit_fail", (False,)),
+        ("mended_each_round_fail", (exact("1/100"), False)),
+    ],
+)
+def test_faulty_mending_rejects_false_for_a_chance_of_zero(
+    name: str, args: tuple[object, ...]
+) -> None:
+    fail = getattr(use("faulty_mending"), name)
+    with pytest.raises(ChemError, match=r"each chance is 0 to 1/2"):
+        fail(3, 1, *args)
+
+
+@pytest.mark.parametrize("unfit", [False, True, -1, exact("3/2")])
+def test_an_unprotected_bit_needs_a_whole_number_of_rounds(unfit: object) -> None:
+    with pytest.raises(ChemError, match="number of rounds is a whole number from 0 up, not"):
+        use("faulty_mending").an_unprotected_bit_fails(unfit, exact("1/10"))
+
+
+@pytest.mark.parametrize("unfit", [False, True, 0, exact("3/2")])
+def test_a_surface_code_needs_a_whole_number_for_its_distance(unfit: object) -> None:
+    with pytest.raises(ChemError, match="distance is a whole number from 1 up, not"):
+        use("faulty_mending").qubits_for(unfit)
+
+
+def test_the_least_rounds_and_the_least_distance_are_still_answered() -> None:
+    faulty = use("faulty_mending")
+    assert faulty.an_unprotected_bit_fails(0, exact("1/10")) == 0
+    assert faulty.an_unprotected_bit_fails(1, exact("1/10")) == exact("1/10")
+    assert faulty.qubits_for(1) == 1
