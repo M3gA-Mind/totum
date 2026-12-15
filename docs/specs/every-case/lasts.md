@@ -40,6 +40,7 @@ What is given about something that moves is not used, and neither is what it is 
 at the start. A fact of nature that holds at every moment, such as a bound on a force, goes in
 `throughout=[...]`. It is assumed, and not shown.
 
+
 ## What has to have a value
 
 `lasts` looks at the first moment at which a claim fails. Just after it, each claim in `always` has to have a value,
@@ -69,56 +70,3 @@ true where `x` is 1, it says ``cannot show that '- 2 + exp(1/(x)) > 0' has a val
 An integral whose value is not known, such as one that `by_parts` leaves open, may jump as what it is made of moves.
 So it may be in a claim of `always`, or in [a share](never-runs-out.md), only if the motion leaves it be.
 [ADR 66](../../adr/0066-what-lasts-keeps-its-value.md) says why this is enough.
-
-## Through sudden changes
-
-A ball in flight moves without a jump, and then it bounces. `event` says what a sudden change makes of the
-unknowns, and `lasts` takes any number of them in `events`. Here a floor gives back a share `e` of the speed:
-
-```python totum
-# The height above the floor, the speed upwards, gravity, and the height
-# it was dropped from.
-height, speed = unknown("x", "m"), unknown("v", "m/s")
-pull, top = unknown("g", "m/s^2", above=0), unknown("top", "m")
-share = unknown("e")
-
-# At the floor, a bounce turns the speed round and keeps a share e of it.
-bounce = event([(speed, -share * speed)], when=[height == 0])
-
-
-@theorem
-def a_ball_never_rises_above_where_it_was_dropped():
-    """A ball that bounces back no faster than it came stays below top."""
-    with given(share >= 0, share <= 1):
-        # Its energy of motion and of height never rises above that at the top.
-        return lasts(
-            [(height, speed), (speed, -pull)],
-            always=[],
-            never_falls=[speed**2 + 2 * pull * height <= 2 * pull * top],
-            throughout=[height >= 0],
-            events=[bounce],
-            so=[height <= top],
-        )
-```
-
-## What an event does
-
-The motion is a row of flights. In a flight the unknowns change at their rates. Between two flights one event
-happens, and the next flight starts from what the event makes of the last state. For each event, `lasts` shows one
-more thing: if every claim is true just before the event, it is true just after. So the claims hold in every
-flight, after any number of events. [`bouncing_ball.totum.py`](../../../examples/bouncing_ball.totum.py) has the
-whole program.
-
-- `when` holds what is true just before the event. It is assumed, and not shown. Nothing here says that the
-  event happens, or when. The claims hold for every mix of flights and events.
-- All of `throughout` is assumed at every moment of every flight, the first and the last too. What keeps a
-  flight inside its bounds, such as a floor, goes there. An event is refused if it can never happen with all of
-  that true, and also if no flight could ever follow it.
-- An unknown that an event changes needs a rate, which can be 0. What is given about it is not used.
-- `so` holds claims that follow from the others at every moment, such as the height above. They do not have to be
-  true with room to spare or to never fall, and nobody has to check them at the start.
-- If events pile up, as the bounces of a ball that comes to rest do, the claims hold at every moment before all
-  of them have happened. Nothing is said about what comes after.
-- An event that breaks a claim is refused with a case. For a floor that doubles the speed it says
-  `'- 2 x g - v^2 + 2 g top >= 0' is not kept by the event 'v -> - 2 v': it fails if the event happens at x = 0,
-  v = -5, g = 3, top = 5`.

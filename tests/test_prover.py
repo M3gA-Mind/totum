@@ -932,7 +932,7 @@ def test_a_start_made_in_another_theorem_is_looked_at_again() -> None:
         def one():
             with given(c > 0):
                 made.append(1 / c)
-            return True
+                return show(1 / c > 0)
 
 
         @theorem
