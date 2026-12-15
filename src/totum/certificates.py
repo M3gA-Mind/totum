@@ -4225,7 +4225,14 @@ def in_words(s: Statement) -> list[str]:
         ]
         before = f", if {claims(when)} just before it" if when else ""
         lines.append(f"at each event{before}: {', '.join(made)}")
-    above = [(">", _add(_atom(n), _number(s.atoms[n].above or 0), -1)) for n in sorted(s.bounds)]
+    # A bound is taken for true as what is given is, so it is said also where no proof used it. Two
+    # proofs of one statement then read the same. One on the start of what moves says nothing later.
+    moves = s.rates.keys() | s.steps.keys() | {atom for steps, _ in s.events for atom in steps}
+    held = {atom for atom in _free(s.atoms, *said) - moves if s.atoms[atom].above is not None}
+    above = [
+        (">", _add(_atom(atom), _number(s.atoms[atom].above or 0), -1))
+        for atom in sorted(s.bounds | held)
+    ]
     # A later moment comes only if the motion does not end first, unless that was shown.
     unless = "" if s.sure else ", unless the motion ends first"
     waits = bool(s.goal) and not s.at_once

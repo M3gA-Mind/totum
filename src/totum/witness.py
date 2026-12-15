@@ -8,7 +8,7 @@ in atoms. `_Table` turns one into the other. `_Writer` goes through a proof from
 each fact before whatever uses it.
 """
 
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from fractions import Fraction
@@ -52,10 +52,12 @@ from totum.prover import (
     Usable,
     Use,
     _all_names_in,
+    _Below,
     _between_given,
     _ends_gap,
     _Fact,
     _forgotten,
+    _is_unknown,
     _itself,
     _key,
     _mentions,
@@ -78,6 +80,8 @@ from totum.prover import (
 
 Polynomial = dict[tuple[tuple[int, int], ...], Fraction]
 Step = list[Any]
+_Place = tuple[Any, ...]
+"""What a name is sorted by, so that its number does not depend on when it was made."""
 _ONE: Polynomial = {(): Fraction(1)}
 
 
@@ -101,7 +105,13 @@ def _alone(atom: int) -> Polynomial:
 
 
 class _Table:
-    """The atoms of one statement, and how the formulas of the prover are written in them."""
+    """The atoms of one statement, and how the formulas of the prover are written in them.
+
+    The checker prints the terms of a formula in the order of the atoms. So that order may depend on
+    what is written alone, and not on how it was found or on who wrote it first. The atoms of a
+    formula that are not here yet get their numbers as `_place` sorts them, and `Book.number` writes
+    what a statement says before why it is so.
+    """
 
     def __init__(self) -> None:
         self.atoms: list[Atom] = []
@@ -109,6 +119,72 @@ class _Table:
         """What the prover has for each: a name, or the polynomial that it is one over."""
         self._names: dict[object, int] = {}
         self._inverses: dict[Any, int] = {}
+        self._places: dict[int, _Place] = {}
+        self._here: set[int] = set()
+
+    def _place(self, name: _Name) -> _Place:
+        """Where a name goes among others: unknowns as they were made, then what is made of them.
+
+        A root, say, is kept as the first formula that had it wrote it, perhaps in another theorem,
+        and numbered as it was made. So its place comes from what it is of, and from neither.
+        """
+        if name.number not in self._places:
+            self._places[name.number] = self._made(name)
+        return self._places[name.number]
+
+    def _made(self, name: _Name) -> _Place:
+        if _is_unknown(name):
+            return (0, name.number)
+        if name.trig is not None:
+            assert name.wave_angle is not None
+            return (1, name.trig, self._formula_place(name.wave_angle))
+        one = name.integral or name.opened
+        if one is not None:
+            ends = [
+                tuple((n, self._formula_place(at)) for n, at in sorted(end.items()))
+                for end in (one.at_from, one.at_to)
+            ]
+            return (1, "integral", self._place(one.by), self._polynomial_place(one.of), *ends)
+        if name.least is not None:
+            return (1, "least", *(self._polynomial_place(one) for one in name.least))
+        kinds = {
+            "exp": name.exp,
+            "inverse": name.inverse,
+            "log": name.log,
+            "root": name.square,
+            "whole turn": name.whole_turn_of,
+        }
+        for kind, of in kinds.items():
+            if of is not None:
+                return (1, kind, self._polynomial_place(of))
+        return (1, "pi")
+
+    def _polynomial_place(self, a: Mapping[Any, Fraction]) -> _Place:
+        return tuple(
+            sorted(
+                (tuple(sorted((self._place(_names[x]), n) for x, n in monomial)), number)
+                for monomial, number in a.items()
+            )
+        )
+
+    def _formula_place(self, one: Unknown) -> _Place:
+        below = sorted(
+            (self._polynomial_place(key.base), power) for key, power in one.below.items()
+        )
+        return (self._polynomial_place(one.top), tuple(below))
+
+    def _names_first(self, *polynomials: Mapping[Any, Fraction]) -> None:
+        """Give each name in these that is not here yet its number, in the order of `_place`."""
+        new = {x for a in polynomials for monomial in a for x, _ in monomial} - self._here
+        for name in sorted((_names[x] for x in new), key=self._place):
+            self.name(name)
+        self._here |= new
+
+    def _bases(self, keys: Iterable[_Below]) -> None:
+        """Number one over each of these, if it has no number, in the order of what it is over."""
+        new = (key.base for key in keys if _key(key.base) not in self._inverses)
+        for base in sorted(new, key=self._polynomial_place):
+            self.inverse(base)
 
     def _new(self, atom: Atom, made_of: Any) -> int:
         self.atoms.append(atom)
@@ -290,6 +366,7 @@ class _Table:
 
     def polynomial(self, a: Mapping[Any, Fraction]) -> Polynomial:
         """A polynomial in names, as one in atoms."""
+        self._names_first(a)
         total: Polynomial = {}
         for monomial, number in a.items():
             pairs = sorted((self.name(_names[x]), n) for x, n in monomial)
@@ -299,6 +376,7 @@ class _Table:
     def formula(self, one: Unknown) -> Polynomial:
         """A formula as a polynomial: what it is divided by becomes a product of atoms."""
         total = self.polynomial(one.top)
+        self._bases(one.below)
         for key, power in one.below.items():
             total = _times(total, _power(_alone(self.inverse(key.base)), power))
         return total
@@ -308,6 +386,8 @@ class _Table:
 
         It falls back on the fraction if the two are not seen to be the same.
         """
+        self._names_first(*one.pieces.values())
+        self._bases(key for below in one.pieces for key, _ in below)
         total: Polynomial = {}
         for below, top in one.pieces.items():
             part = self.polynomial(top)
@@ -1118,6 +1198,7 @@ class Book:
         """The number of a statement, which is written down if it was not."""
         if id(shown) not in self._numbers:
             table = _Table()
+            _say(table, shown)
             statement = {"rule": shown.rule, **_WRITE[shown.rule](self, table, shown)}
             for word in ("given", "always", "start", "throughout", "goal"):
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
@@ -1137,6 +1218,30 @@ class Book:
             self._numbers[id(shown)] = len(self.statements) - 1
             self._keep.append(shown)
         return self._numbers[id(shown)]
+
+
+def _say(table: _Table, shown: Shown) -> None:
+    """Give all that a statement says its atoms, before its proofs bring in what they need.
+
+    Two proofs of one statement then number them alike, so the checker prints one text for both.
+    """
+    if shown.rule == "reaches":
+        return  # `atoms_to_follow` does this, in the order in which the motion was followed.
+    if shown.rates is not None:
+        _motion(table, shown)
+    for formula in (shown.limits or {}).values():
+        table.formula(formula)
+    for values in (shown.steps.first, shown.steps.after) if shown.steps is not None else ():
+        for number, formula in values.items():
+            table.name(_names[number])
+            table.formula(formula)
+    for jump in shown.events:
+        for formula in jump.steps.values():
+            table.formula(formula)
+    said = [*shown.given, *shown.each, *shown.large, *(one for j in shown.events for one in j.when)]
+    said += [*shown.throughout, *shown.start, *shown.goal, *shown.always]
+    for claim in said if shown.on is None else [*said, shown.on]:
+        table.claim(claim)
 
 
 def _runner_number(variable: object) -> int:

@@ -282,11 +282,12 @@ def test_the_order_of_the_powers_is_a_step_of_its_own_in_the_file() -> None:
     """`x + 1 <= y` is what is given, and `y - x > 0` is what the step `exp_mono` needs. The
     file has the second as a sum of the first and the number 1, and the step names that sum."""
     data = accepted("exp(x) < exp(y)", "x + 1 <= y")
-    _, steps = steps_of(data, "exp_mono")
+    statement, steps = steps_of(data, "exp_mono")
     [mono] = [step for step in steps if step[0] == "exp_mono"]
     order = steps[mono[3]]
     assert order[:2] == ["sum", ">"]
-    assert order[2] == [["-1", [[0, 1]]], ["1", [[2, 1]]]]
+    x, y = (statement["atoms"].index({"name": name}) for name in "xy")
+    assert order[2] == [["-1", [[x, 1]]], ["1", [[y, 1]]]]
 
 
 def test_the_written_law_of_a_log_names_e_to_each_side() -> None:

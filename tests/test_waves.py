@@ -228,7 +228,7 @@ def a_sine_that_rises():
     assert not certificates.check(data).problems
     [statement] = data["statements"]
     # The rate of the sine needs the cosine, even though only the sine is claimed.
-    assert [kind for atom in statement["atoms"] for kind in atom] == ["name", "sin", "cos"]
+    assert sorted(kind for atom in statement["atoms"] for kind in atom) == ["cos", "name", "sin"]
     # A rate of -1 would make the sine fall while the cosine is not below zero.
     statement["rates"] = [[0, [["-1", []]]]]
     problems = certificates.check(data).problems
@@ -553,6 +553,11 @@ def source():
     )
 
 
+def _into(data: dict[str, Any], **formulas: list[Any]) -> list[Any]:
+    """What goes in for each atom of the source, by its kind, in the order of its atoms."""
+    return [formulas[kind] for atom in data["statements"][0]["atoms"] for kind in atom]
+
+
 def test_the_checker_refuses_a_joined_that_keeps_the_wave_of_a_ghost_angle() -> None:
     """The supplied forge_joined exploit: source angle u -> v, but sin(u) -> sin(u)."""
     data = _source_for_a_joined_exploit("1")
@@ -574,7 +579,7 @@ def test_the_checker_refuses_a_joined_that_keeps_the_wave_of_a_ghost_angle() -> 
             "links": [
                 {
                     "statement": 0,
-                    "into": [ghost, sine, cosine],
+                    "into": _into(data, name=ghost, sin=sine, cos=cosine),
                     "given": [],
                     "throughout": [],
                     "changes": [],
@@ -621,7 +626,7 @@ def test_the_checker_refuses_a_crafted_joined_with_a_fixed_source_angle() -> Non
             "links": [
                 {
                     "statement": 0,
-                    "into": [ghost, sine, cosine],
+                    "into": _into(data, name=ghost, sin=sine, cos=cosine),
                     "given": [],
                     "throughout": [],
                     "changes": [],

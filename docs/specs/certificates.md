@@ -26,7 +26,7 @@ a_steady_climb_gets_to_any_height
   R changes at the rate v
   v changes at the rate -G * M * (1 / (R))**2
   G, M, w, L never change
-  given: w > 0
+  given: G > 0 and M > 0 and w > 0
   at every moment: v - w > 0
   so, at the start or later, unless the motion ends first: R - L >= 0
 ```
@@ -45,6 +45,34 @@ The words say no more than was checked:
   what changes along an integral by parts.
 - An integral by parts prints how each unknown goes along it: `integral(e dt from 0 to 1, as e goes from 0 to z at
   the rate edot)`. Its value rests on those ends.
+
+## One statement, one text
+
+Two proofs of the same statement print the same text, so a text can be compared with another, letter by letter. A
+judge that has the text of a problem can tell whether an answer shows that and nothing else. The text depends on:
+
+- what the theorem says, with its claims in the order in which the program gives them;
+- the order in which the program makes its unknowns. Where a motion is followed, its rates
+  come first. Then an unknown is sorted by the first claim that has it, and those that come in with one claim by
+  which was made first.
+
+It does not depend on which facts a proof uses, on the order in which it comes to them, or on how an earlier theorem
+wrote the same root or division. Each bound is there too, whether or not the proof used it: an unknown made with
+`above=0` adds `x > 0` to `given`, if it is in what is said and does not move. So this prints
+`given: a > 0 and c > 0`, though a square needs neither:
+
+```python
+a, c = unknown("a", above=0), unknown("c", above=0)
+
+
+@theorem
+def a_square_is_not_below_zero():
+    return show((a - c) ** 2 >= 0)
+```
+
+Two statements that mean the same can still print two texts. `a > c` and `a - c > 0` print alike, and `a > c` and
+`2 * a > 2 * c` do not. Nor do `x > 0, y > 0` and `y > 0, x > 0`. An unknown that only a proof has is named where
+that proof needs its bound. The decision is [ADR 71](../adr/0071-one-statement-prints-one-text.md).
 
 ## Why there are two
 

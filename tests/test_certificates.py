@@ -880,7 +880,7 @@ def test_takes_an_induction_that_rests_on_earlier_ones() -> None:
     assert [one["rule"] for one in data["statements"]] == ["repeats"] * 3
     assert {step[3] for step in kept_steps(data)} == {"now"}
     assert words(certificates.check(data))[-1] == (
-        "so, after any number of steps: x * way + x * top - way + top >= 0"
+        "so, after any number of steps: x * top + x * way + top - way >= 0"
     )
 
 
@@ -907,8 +907,12 @@ def test_refuses_an_earlier_induction_with_other_names() -> None:
     statement = data["statements"][first[1]]
     changing = [atom for atom, _ in statement["after"]]
     fixed = next(n for n in range(len(statement["atoms"])) if n not in changing)
-    first[4][changing[0]], first[4][fixed] = first[4][fixed], first[4][changing[0]]
+    right = list(first[4])
+    first[4][changing[0]] = right[fixed]
     assert why(data) == "most: what changes there does not change here"
+    first[4][:] = right
+    first[4][fixed] = right[changing[0]]
+    assert why(data) == "most: what is fixed there changes"
 
 
 def test_refuses_an_earlier_induction_over_other_steps() -> None:
