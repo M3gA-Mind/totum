@@ -279,6 +279,14 @@ class Molecule:
 
     def _search(self, rounds):
         """Let the orbitals settle in the field of all electrons. The result is only a guess."""
+        # The tables of pushes that `_fields` makes for the search are large: drop them after.
+        try:
+            self._rounds(rounds)
+        finally:
+            self.__dict__.pop("_kept_pushes", None)
+
+    def _rounds(self, rounds):
+        """The search itself: field, orbitals, cloud, and field again, until nothing moves."""
         if not _whole(rounds) or rounds < 1:
             raise ChemError(f"`rounds` is a whole number from 1 up, not {rounds!r}")
 
@@ -432,55 +440,112 @@ class Molecule:
         return list(groups.values())
 
     def _fields(self, clouds):
-        """The energy of one electron among all others, between its functions, for each spin."""
+        """The energy of one electron among all others, between its functions, for each spin.
+
+        Entry (i, j) is the energy of motion and of the nuclei, plus the push of the whole cloud,
+        less the exchange with electrons of the same spin. For a cloud P of that spin, a cloud Q of
+        the other, and a share x of the exchange, the push and exchange are
+
+            sum over k and m of (ij|km) (P + Q) km  -  x (ik|jm) P km,
+
+        where (ij|km) is the push of the pair of functions i, j on the pair k, m. A cloud is the
+        same with k and m swapped, so the terms of k, m and of m, k are added up together. Each
+        entry is then one sum of whole numbers, worked out exactly and rounded down once: see
+        `_pushing`. So it is less than one step below the field of these integrals.
+        """
         table, size = self.integrals, range(self.integrals.count)
 
-        # A cloud never mixes functions of two sides, and nor does a field: see `_sides`.
-        alike = self._sides()
+        # One field for each spin, or one for both if the spins fill alike. If the
+        # clouds of both spins are alike too, push and exchange are one sum.
+        paired = self.filled[0] == self.filled[1]
+        together = paired and clouds[0] == clouds[1]
+        rows, columns, tables, below = self._pushing(together)
 
-        # The whole cloud, of both spins, listed by pair of functions; each
-        # entry of a pair and its mirror (i, j) and (j, i) is added in.
-        flat = {}
-        for some in alike:
-            for i in some:
-                for j in some:
-                    place = table.pair[i][j]
-                    flat[place] = flat.get(place, 0) + clouds[0][i][j] + clouds[1][i][j]
+        # Each cloud listed by pair of functions k, m, with k not below m: the entry
+        # (k, m) and its mirror (m, k) are added in, and one on the diagonal counts once.
+        each = [
+            [cloud[k][m] + cloud[m][k] if k != m else cloud[k][k] for k, m in columns]
+            for cloud in clouds[: 1 if together else 2]
+        ]
 
-        # The push of the whole cloud of electrons on each pair of functions,
-        # which every electron feels, whatever its spin.
-        among, amounts = _itemgetter(*flat, 0), [*flat.values(), 0]
-        push = {place: _sumprod(among(table.pushes[place]), amounts) >> _BITS for place in flat}
-
-        # One more place than needed, so that the getter always returns a list. It is not used.
-        spots = [[_itemgetter(*(row[k] for k in some), 0) for row in table.pair] for some in alike]
-        side = {i: number for number, some in enumerate(alike) for i in some}
-        kinds = alike if self.exchange else []  # Without exchange there is nothing to add up.
-
-        # One field for each spin, or one for both if the spins fill alike.
-        # Each entry is the energy of motion and of the nuclei, plus the push
-        # of the cloud, less the exchange with electrons of the same spin.
         fields = []
-        for cloud in clouds[: 1 if self.filled[0] == self.filled[1] else 2]:
+        if together:
             field = [[0] * len(size) for _ in size]
-            near = [[[cloud[k][m] for m in some] for k in some] for some in alike]
-            for i in size:
-                rows = [[table.pushes[table.pair[i][k]] for k in some] for some in kinds]
-                for j in alike[side[i]]:
-                    if j > i:
-                        break
+            for (i, j), row in zip(rows, tables, strict=True):
+                field[i][j] = field[j][i] = table.energies[i][j] + _sumprod(row, each[0]) // below
+            fields.append(field)
+            return fields * 2
 
-                    # Electrons with equal spins keep apart, which lowers their energy.
-                    # Each spot gives the extra place above last, and `map` stops before it.
-                    apart = sum(
-                        sum(map(int.__mul__, shares, spots[number][j](row), strict=False)) >> _BITS
-                        for number in range(len(kinds))
-                        for shares, row in zip(near[number], rows[number], strict=True)
-                    )
-                    value = table.energies[i][j] + push[table.pair[i][j]]
-                    field[i][j] = field[j][i] = value - round(apart * self.exchange)
+        # The push of the whole cloud, then the exchange of each spin. Both are in
+        # the same steps as with `together`, so the shares add up as there.
+        whole = list(map(int.__add__, *each, strict=True))
+        p, q = self.exchange.numerator, self.exchange.denominator
+        pushed = [2 * q * _sumprod(straight, whole) for straight, _ in tables]
+        for amounts in each[: 1 if paired else 2]:
+            field = [[0] * len(size) for _ in size]
+            for (i, j), push, (_, crossed) in zip(rows, pushed, tables, strict=True):
+                apart = p * _sumprod(crossed, amounts) if p else 0
+                field[i][j] = field[j][i] = table.energies[i][j] + (push - apart) // below
             fields.append(field)
         return fields if len(fields) == 2 else fields * 2
+
+    def _pushing(self, together):
+        """The pushes that make a field, as tables between pairs of functions on one side.
+
+        A cloud never mixes functions of two sides, and nor does a field: see `_sides`. So only
+        pairs i, j on one side, with i not below j, are rows, and the same pairs k, m are columns.
+        Each sum of `_fields` is a row times a cloud, divided by the number that comes last.
+
+        For a share p / q of the exchange, (ij|km) counts 4q times, and (ik|jm) + (im|jk) counts
+        p times, which is 2p (ik|jk) where k is m: so both orders of k and m are in one column.
+        With `together`, if both spins have one cloud, that is one table, and the sum gives the
+        whole field: the push of both spins, less the exchange of one. Without, there are two
+        tables in each row, (ij|km) and (ik|jm) + (im|jk), and `_fields` weighs them itself.
+        With no exchange and one cloud, the row is (ij|km) alone, taken once.
+
+        Each search uses them in every round, so they are made once for it, and dropped after.
+        """
+        share = self.exchange
+        key = p, q, together = share.numerator, share.denominator, together
+        kept = self.__dict__.setdefault("_kept_pushes", {})
+        if key in kept:
+            return kept[key]
+
+        table = self.integrals
+        pushes, pair = table.pushes, table.pair
+        alike = self._sides()
+
+        # Rows and columns: pairs on one side, the larger function first. For each
+        # function k, the functions m up to k on its side, and for each function j,
+        # a getter for where the pairs (j, m) are.
+        rows = [(i, j) for some in alike for i in some for j in some if j <= i]
+        upto = [(k, [m for m in some if m <= k]) for some in alike for k in some]
+        columns = [(k, m) for k, partners in upto for m in partners]
+        places = _getter([pair[k][m] for k, m in columns])
+        spots = [[_getter([line[m] for m in partners]) for _, partners in upto] for line in pair]
+
+        found = []
+        for i, j in rows:
+            # (ij|km) for every column, and (ik|jm) and (im|jk) gathered one k at a time.
+            straight, crossed = places(pushes[pair[i][j]]), None
+            if p:
+                first, second = [], []
+                for (k, _), at_i, at_j in zip(upto, spots[i], spots[j], strict=True):
+                    first += at_j(pushes[pair[i][k]])
+                    second += at_i(pushes[pair[j][k]])
+                crossed = list(map(int.__add__, first, second, strict=True))
+            if not together:
+                found.append((straight, crossed))
+            elif p:
+                found.append([4 * q * x - p * y for x, y in zip(straight, crossed, strict=True)])
+            else:
+                found.append(straight)
+
+        # What each sum is divided by: q 2^129 for 2q times the energy in steps; with no
+        # exchange and one cloud, the push of both spins is twice that of one, which is 2^127.
+        below = q << _BITS + 1 if p or not together else 1 << _BITS - 1
+        kept[key] = rows, columns, found, below
+        return kept[key]
 
     def _settle(self):
         """The energy, the charges, and the dipole of the state found, with bounds."""
@@ -490,9 +555,13 @@ class Molecule:
         off = table.computed
 
         # Build each cloud again from the orbitals, now with a bound on each
-        # entry, and add the two spins up into one.
+        # entry, and add the two spins up into one. Spins with the same orbitals
+        # have the very same cloud, which is built once.
         clouds = []
         for shapes in self.shapes:
+            if clouds and shapes == self.shapes[0]:
+                clouds.append(clouds[0])
+                continue
             cloud = [(0, 0)] * len(size) ** 2
             for shape in _variation.independent(shapes, table.overlaps, off):
                 more = _variation.products(shape, shape)
@@ -552,6 +621,10 @@ class Molecule:
         table, size = self.integrals, range(self.integrals.count)
         spots = [_itemgetter(*row) if len(row) > 1 else list for row in table.pair]
 
+        # The same cloud for both spins gives the same push: it is worked out once.
+        alike = len(clouds) == 2 and clouds[1] is clouds[0]
+        clouds = clouds[:1] if alike else clouds
+
         # What is multiplied by zero adds nothing, but still counts for the largest entry.
         kept = []
         for cloud in clouds:
@@ -571,7 +644,7 @@ class Molecule:
                     share = cloud[i * len(size) + j][0]
                     if share:
                         found = sum(
-                            sum(map(int.__mul__, _compress(part, some), amounts, strict=True))
+                            _sumprod(_compress(part, some), amounts)
                             for part, (some, amounts) in zip(parts, kept[number], strict=True)
                             if amounts
                         )
@@ -585,7 +658,7 @@ class Molecule:
             found.append(_variation.bounded(total, most, cloud, cloud, table.computed))
             if table.dropped:
                 found[-1] = found[-1] + _variation.number((0, table.exchange_gap(cloud)))
-        return found
+        return found * 2 if alike else found
 
     def _paired(self, flat):
         """A table between functions, given row by row, as a list over pairs of them."""
@@ -609,6 +682,14 @@ class Molecule:
 _WHOLE = [(_ONE, 0)]
 _KEPT = 6  # How many of the last fields are mixed.
 _FAR = _ONE // 100  # With more hartrees than this to gain, the search is far from settled.
+
+
+def _getter(places):
+    """Takes these places of a list, as a tuple, even if there is only one."""
+    if len(places) == 1:
+        (place,) = places
+        return lambda row: (row[place],)
+    return _itemgetter(*places)
 
 
 def _product(a, b):

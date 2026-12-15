@@ -103,19 +103,23 @@ class Functional:
 
     def _apart(self, density, steep):
         """Exchange per volume, with all spins in pairs."""
+        return self._exchange(density, steep, _SPACING / _cube_root(density))
+
+    def _exchange(self, density, steep, spacing):
+        """The same, when the spacing of that density is known already."""
         # The share of the exchange left to the orbitals is not counted here.
-        spacing = _SPACING / _cube_root(density)
         found = density * _gas.exchange(spacing) * (1 - self.exchange)
         return found * enhancement(steep, spacing) if self.sloped else found
 
     def paired(self, density, steep=None):
         """The energy per volume, with all spins in pairs."""
         # Correlation per electron as in the gas, less what slopes take off.
+        # Exchange needs the same spacing, which is worked out once.
         spacing = _SPACING / _cube_root(density)
         dodging = _gas.correlation(spacing)
         if self.sloped:
             dodging = dodging + less_dodging(steep, spacing, dodging)
-        return self._apart(density, steep) + density * dodging
+        return self._exchange(density, steep, spacing) + density * dodging
 
     def unpaired(self, up, down, steep_up=None, steep_down=None, steep=None):
         """The energy per volume for a density of each spin, and how steep each and both are.
@@ -223,7 +227,7 @@ class Density(_orbitals.Molecule):
         self._before = molecule_
 
         # Points around every atom, then the same search as in a Molecule.
-        self._size = radii, angles
+        self._size, self._last = (radii, angles), None
         self._grid = _grids.Grid(self.integrals, radii, angles)
         self._search(rounds)
         self._settle()
@@ -276,6 +280,12 @@ class Density(_orbitals.Molecule):
             self._grid = _grids.Grid(self.integrals, *self._size, mirrors=False)
         grid = self._grid
 
+        # The search ends with the clouds whose fields it last worked out, and the energy is then
+        # added up for the same clouds on the same points. That is not done again.
+        if self._last and self._last[0] is grid and self._last[1] == clouds:
+            self.counted, found = self._last[2]
+            return found
+
         # Paired spins share one cloud, which is quicker.
         if self.filled[0] == self.filled[1]:
             energies, density, pulls = self._in_pairs(_Cloud(grid, clouds[0]))
@@ -284,7 +294,9 @@ class Density(_orbitals.Molecule):
 
         # Adding up the density counts the electrons, a check on the points.
         self.counted = grid.total(density)
-        return grid.total(energies), [self._field(*pull) for pull in pulls]
+        found = grid.total(energies), [self._field(*pull) for pull in pulls]
+        self._last = grid, [[list(row) for row in cloud] for cloud in clouds], (self.counted, found)
+        return found
 
     def _in_pairs(self, half):
         """For each point: the energy, the density, and what pulls at an electron there."""
@@ -532,17 +544,22 @@ rich_atoms = {
 # At its measured length of 1.2075 angstroms, as in `molecular_orbitals`.
 rich_oxygen = _orbitals.in_pairs(O, O, exact("2.281844"), unpaired=2, rich=True)
 
-# Energies of atoms already found, by atom and rule.
+# Atoms already found, by atom and rule.
 _known = {}
+
+
+def atom_density(atom, functional):
+    """The `Density` of an atom by itself, as in `rich_atoms`. Each is found once, and kept."""
+    if atom not in rich_atoms:
+        raise ChemError(f"there is no atom of {atom} here; use Density with a Molecule of it")
+    if (atom, functional) not in _known:
+        _known[atom, functional] = Density(rich_atoms[atom], functional)
+    return _known[atom, functional]
 
 
 def alone(atom, functional):
     """The energy of an atom by itself, with the richer orbitals. Hydrogen, nitrogen, oxygen."""
-    if atom not in rich_atoms:
-        raise ChemError(f"there is no atom of {atom} here; use Density with a Molecule of it")
-    if (atom, functional) not in _known:
-        _known[atom, functional] = Density(rich_atoms[atom], functional).energy
-    return _known[atom, functional]
+    return atom_density(atom, functional).energy
 
 
 def _clear_choice(found, measured_, density):

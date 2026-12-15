@@ -29,6 +29,7 @@ library, the last two are off by 5% and 6%.
 """
 
 from dataclasses import dataclass
+from fractions import Fraction
 from itertools import pairwise
 from math import ceil
 
@@ -182,7 +183,8 @@ def _layer(state, inside, hydrogen):
     power = state[3]
 
     # The shares of the pressure that light and gas give.
-    light = _SHINE * heat**4 / push
+    fourth = heat**4
+    light = _SHINE * fourth / push
     gas = 1 - light
 
     # The mean mass of a particle in daltons, and the density by the gas law.
@@ -208,7 +210,7 @@ def _layer(state, inside, hydrogen):
 
     # How steeply the heat must fall for light to carry all the power, and how steeply it can fall
     # before the gas boils, with light holding up its share (Kippenhahn and Weigert, 1990).
-    wanted = _STUCK * exp(stops * _TEN) * power * push / (inside * heat**4)
+    wanted = _STUCK * exp(stops * _TEN) * power * push / (inside * fourth)
 
     # The steepest fall before gas boils: 2/5 for gas alone, and less where
     # light holds up a share.
@@ -287,6 +289,43 @@ def _skin(state, star, layer):
     return rules
 
 
+# Newton's way only needs a guess, so its equations are solved in whole numbers: each number x is
+# held as the whole number nearest to x * 2^256, and each product and quotient is rounded to that.
+# So each is off by at most 2^-256, about 1e-77. In the stars here, the numbers in those equations
+# that are not zero are above 1e-30, so they keep more than 150 bits. Their middles, from `middle`,
+# keep 80.
+_BITS = 256
+_HALF = 1 << (_BITS - 1)
+
+
+def _whole(x):
+    """The whole number nearest to x * 2^_BITS. Any bound on the error of x is left behind."""
+    if isinstance(x, Quantity) and x.ball is not None:
+        middle_, _, exponent = x.ball
+        shift = exponent + _BITS
+        if shift >= 0:
+            return middle_ << shift
+        return (middle_ + (1 << (-shift - 1))) >> -shift
+    x = x.value if isinstance(x, Quantity) else x
+    return _over(x.numerator, x.denominator)
+
+
+def _times(a, b):
+    """The product of two such whole numbers, as one."""
+    return (a * b + _HALF) >> _BITS
+
+
+def _over(a, b):
+    """The quotient of two such whole numbers, as one."""
+    return ((a << (_BITS + 1)) // b + 1) >> 1
+
+
+def _wholes(rows):
+    """Each number of some rows as such a whole number, and whether any of them was measured."""
+    marked = any(isinstance(x, Quantity) and x.measured for row in rows for x in row)
+    return [[_whole(x) for x in row] for row in rows], marked
+
+
 def _cleared(rows, count):
     """Work the first `count` unknowns out of some equations, with the largest factor first.
 
@@ -294,7 +333,7 @@ def _cleared(rows, count):
     are dropped, as they would grow from layer to layer until a division seems to be by zero. That
     does no harm: this only finds the next guess, and a guess is judged by whether its layers fit.
     """
-    rows, done = [[middle(x * exact(1)) for x in row] for row in rows], []
+    done = []
 
     # Each time the row with the largest factor goes first, and is taken out of
     # the others.
@@ -302,10 +341,12 @@ def _cleared(rows, count):
         best = max(range(len(rows)), key=lambda k: abs(rows[k][i]))
         pivot = rows.pop(best)
         for row in rows:
-            if row[i] != 0:
-                part = middle(row[i] / pivot[i])
+            if row[i]:
+                part = _over(row[i], pivot[i])
                 for j in range(i + 1, len(row)):
-                    row[j] = middle(row[j] - part * pivot[j])
+                    # Where the pivot has a zero, nothing is taken away.
+                    if pivot[j]:
+                        row[j] -= _times(part, pivot[j])
         done.append(pivot)
     return done, rows
 
@@ -315,22 +356,31 @@ def _better(star):
 
     Two neighbours must differ by what the four rules say for the mean of both.
     """
-    layers = star.layers()
-    known, states = [], star.states
+    layers, states = star.layers(), star.states
+
+    # Each layer's changes, and how they depend on its four numbers, as whole numbers.
+    changes, marked = _wholes([layer.change for layer in layers])
+    by, measured_ = _wholes([x for layer in layers for x in layer.by])
+    states_, measured = _wholes(states)
+    marked = marked or measured_ or measured
+    one = 1 << _BITS
 
     # The rules for the middle come first.
-    rows = _centre(states[0], star.inside[0], layers[0])
+    rows, measured_ = _wholes(_centre(states[0], star.inside[0], layers[0]))
+    marked = marked or measured_
+    known = []
     for i in range(len(states) - 1):
         # Between neighbours, each number changes by half the mass between them
         # times the sum of its changes at both.
-        half = (star.inside[i + 1] - star.inside[i]) / 2
-        here, there = layers[i], layers[i + 1]
+        half = _whole((star.inside[i + 1] - star.inside[i]) / 2)
+        here, there = by[4 * i : 4 * i + 4], by[4 * i + 4 : 4 * i + 8]
         block = [[*row[:4], 0, 0, 0, 0, row[4]] for row in rows]
         for k in range(4):
-            off = states[i + 1][k] - states[i][k] - half * (here.change[k] + there.change[k])
+            change = changes[i][k] + changes[i + 1][k]
+            off = states_[i + 1][k] - states_[i][k] - _times(half, change)
             block.append(
-                [-int(k == j) - half * here.by[k][j] for j in range(4)]
-                + [int(k == j) - half * there.by[k][j] for j in range(4)]
+                [-one * (k == j) - _times(half, here[k][j]) for j in range(4)]
+                + [one * (k == j) - _times(half, there[k][j]) for j in range(4)]
                 + [-off]
             )
 
@@ -340,22 +390,29 @@ def _better(star):
         rows = [row[4:] for row in left]
 
     # The last layer also has the rules for the skin.
-    last, _ = _cleared(rows + _skin(states[-1], star, layers[-1]), 4)
+    skin, measured_ = _wholes(_skin(states[-1], star, layers[-1]))
+    marked = marked or measured_
+    last, _ = _cleared(rows + skin, 4)
 
     # Then go back inwards, and work out each correction from those after it.
     steps, after = [], []
     for done in [last, *reversed(known)]:
         found = [0] * 4
         for i in reversed(range(4)):
-            rest = done[i][-1]
+            row = done[i]
+            rest = row[-1]
             for j in range(i + 1, 4):
-                rest = rest - done[i][j] * found[j]
+                rest -= _times(row[j], found[j])
             for j, x in enumerate(after):
-                rest = rest - done[i][4 + j] * x
-            found[i] = middle(rest / done[i][i])
+                rest -= _times(row[4 + j], x)
+            found[i] = _over(rest, row[i])
         steps.append(found)
         after = found
-    return steps[::-1]
+
+    # Back to fractions. A step rests on a measurement if anything that went into it did.
+    return [
+        [Quantity(Fraction(x, one), measured=marked) for x in found] for found in reversed(steps)
+    ]
 
 
 def _short(number):
@@ -395,8 +452,28 @@ class _Star:
             object.__setattr__(self, name, rows)
 
     def layers(self):
-        """What each layer is like, from its four numbers."""
-        return [_layer(*x) for x in zip(self.states, self.inside, self.hydrogen, strict=True)]
+        """What each layer is like, from its four numbers.
+
+        They are worked out once, as a star cannot change, and then kept with it. A layer that is
+        the same as one of the star it was made from, with `after`, is taken from that star.
+        """
+        found = self.__dict__.get("_layers")
+        if found is None:
+            before = self.__dict__.get("_before")
+            known = None if before is None else before.__dict__.get("_layers")
+            found = tuple(
+                known[i] if known is not None and _same_layer(before, self, i) else _layer(*x)
+                for i, x in enumerate(zip(self.states, self.inside, self.hydrogen, strict=True))
+            )
+            # Once its layers are known, the star it was made from is no longer needed.
+            object.__setattr__(self, "_layers", found)
+            object.__setattr__(self, "_before", None)
+        return found
+
+    def after(self, before):
+        """This star, which was made from `before`, and may take layers from it."""
+        object.__setattr__(self, "_before", before)
+        return self
 
     def in_the_tables(self):
         """This star, if the opacity of all of its gas is known."""
@@ -435,6 +512,17 @@ class _Star:
             if size < exact("1e-5"):
                 return self
         raise _Unsettled("no star was found whose layers all hold each other up")
+
+
+def _same_layer(one, other, i):
+    """Whether layer i of two stars has the very same numbers, mass inside it, and gas."""
+    a, b = one.hydrogen[i], other.hydrogen[i]
+    return (
+        all(x is y for x, y in zip(one.states[i], other.states[i], strict=True))
+        and one.inside[i] is other.inside[i]
+        and getattr(a, "measured", False) == getattr(b, "measured", False)
+        and a == b
+    )
 
 
 def _masses(count):
@@ -710,16 +798,16 @@ def _burned(star, before, core, part):
         ]
         return _stirred(left, core)
 
-    def at_the_end(layers, core, states):
-        """The star at the end of the step, with these layers and states."""
+    def at_the_end(layers, core, guess):
+        """The star at the end of the step: gas from these layers, and the states of `guess`."""
         gas, age = half(first, layers, core), middle(star.age + part)
-        return _Star(star.suns, star.boiling, star.inside, gas, states, age)
+        return _Star(star.suns, star.boiling, star.inside, gas, guess.states, age).after(guess)
 
     # The first half burns as the star is now.
     first = half(star.gas, before, core)
 
     # Then the end is guessed, and worked out again until its hydrogen stays.
-    now = at_the_end(before, core, star.states)
+    now = at_the_end(before, core, star)
     for _ in range(12):
         if not all(x > exact("0.02") for x in now.hydrogen):
             return None
@@ -728,7 +816,7 @@ def _burned(star, before, core, part):
         except _Unsettled:
             return None
         layers = now.layers()
-        again = at_the_end(layers, _core(now, layers), now.states)
+        again = at_the_end(layers, _core(now, layers), now)
 
         # It stays once no layer's hydrogen moves by more than 1e-5.
         gaps = (abs(x - y) for x, y in zip(now.hydrogen, again.hydrogen, strict=True))

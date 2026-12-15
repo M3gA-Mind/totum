@@ -393,6 +393,53 @@ def test_the_form_for_the_size_of_a_code_refuses_chances_it_was_not_fit_for() ->
         faulty.distance_for(exact("1e-6"), threshold, factor, threshold * exact("99999/100000"))
 
 
+def _distance_step_by_step(faulty: Any, target: Any, threshold: Any, factor: Any, p: Any) -> int:
+    """The smallest odd distance that meets the target, trying 3, 5, 7, ... in turn."""
+    distance = 3
+    while faulty.scaled_fail(distance, threshold, factor, p) > target:
+        distance += 2
+    return distance
+
+
+def test_the_distance_for_a_target_is_the_smallest_that_meets_it() -> None:
+    faulty = use("faulty_mending")
+    threshold = exact("0.0057")
+    cases = [
+        (target, factor, threshold * share)
+        for target in (exact("1e-3"), exact("1e-6"), exact("1e-12"), exact("3/100") / 2**20)
+        for factor in (exact("0.03"), exact(1), exact(0), exact(-1))
+        for share in (exact("1/10"), exact("1/2"), exact("9/10"), exact("99/100"))
+    ]
+    # A target met exactly at one distance: 0.03 (1/2)^3 at distance 5.
+    cases.append((exact("0.03") / 8, exact("0.03"), threshold / 2))
+    for target, factor, p in cases:
+        expected = _distance_step_by_step(faulty, target, threshold, factor, p)
+        assert faulty.distance_for(target, threshold, factor, p) == expected, (target, factor, p)
+
+
+def test_a_distance_too_close_to_the_threshold_is_refused_after_few_sums(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    faulty = use("faulty_mending")
+    calls = []
+    scaled_fail = faulty.scaled_fail
+
+    def counted(*args: Any) -> Any:
+        calls.append(args[0])
+        return scaled_fail(*args)
+
+    monkeypatch.setattr(faulty, "scaled_fail", counted)
+    threshold, factor = exact("0.0057"), exact("0.03")
+    with pytest.raises(ChemError, match="no distance below 100001 does"):
+        faulty.distance_for(exact("1e-6"), threshold, factor, threshold * exact("99999/100000"))
+    # Trying each odd distance in turn took 50,000 exact powers and eight minutes.
+    assert len(calls) < 40
+    # Just within reach, the last distance that is allowed is found.
+    p = threshold * exact("9999/10000")
+    target = scaled_fail(100001, threshold, factor, p)
+    assert faulty.distance_for(target, threshold, factor, p) == 100001
+
+
 def test_the_sums_of_faulty_mending_agree_with_a_hand_count() -> None:
     """One round of 3 qubits, by hand: a bit is lost if two or three qubits flip."""
     faulty = use("faulty_mending")

@@ -14,6 +14,7 @@ steps of 2^-56, as in `tensors`, and lengths are in Bohr radii.
 from itertools import combinations as _combinations
 from itertools import compress as _compress
 from math import isqrt as _isqrt
+from weakref import WeakValueDictionary as _WeakValueDictionary
 
 # Many numbers at once, tables of numbers, and Gaussian functions.
 _columns = use("columns")
@@ -113,6 +114,11 @@ def _radii(count):
 
 # --- The grid ---------------------------------------------------------------------------------
 
+# Grids already made, by all that decides their points and the values there, for as long as
+# something still uses them. A molecule and its parts without some nuclei (`Molecule.part`) often
+# have the same grid, and so do two functionals on one molecule.
+_made = _WeakValueDictionary()
+
 
 class Grid:
     """Points around the atoms of a molecule, and the values of its functions there.
@@ -130,6 +136,7 @@ class Grid:
         if not isinstance(radii, int) or isinstance(radii, bool) or radii < 1:
             raise ChemError(f"`radii` is a whole number from 1 up, not {radii!r}")
         self.integrals = integrals
+        on_ball = ball(angles)
 
         # Each nucleus once, moved from steps of 10^-6 to steps of 2^-160.
         places = list(dict.fromkeys(place for _, place in integrals.nuclei))
@@ -146,6 +153,25 @@ class Grid:
             turn[2] for turn in turns if all(k in self.flipped for k in range(3) if turn[0][k])
         ]
 
+        # The points and the values there follow from the places of the nuclei, the
+        # mirrors used, the numbers of points, and the shells. A grid made with all
+        # of these the same already has them, and they are never changed.
+        made = (
+            radii,
+            angles,
+            tuple(self.flipped),
+            tuple(self._places),
+            tuple(
+                (s.place, tuple(s.exponents), tuple(map(tuple, s.weights)), tuple(s.kinds))
+                for s in integrals.shells
+            ),
+        )
+        same = _made.get(made)
+        if same is not None:
+            self.points, self.weights = same.points, same.weights
+            self.values, self.slopes = same.values, same.slopes
+            return
+
         # Twice the middle of the molecule along each axis, where a mirror
         # stands.
         ends = [min(xs) + max(xs) for xs in zip(*self._places, strict=True)]
@@ -154,7 +180,6 @@ class Grid:
         # the far side of a mirror is dropped, and one on the near side counts
         # twice, for itself and for its image.
         self.points, self.weights, owners = [], [], []
-        on_ball = ball(angles)
         for atom, place in enumerate(self._places):
             for far, area in _radii(radii):
                 for spot, weight in on_ball:
@@ -174,6 +199,7 @@ class Grid:
         # share the space between atoms.
         owners = self._fill(owners)
         self._share(owners)
+        _made[made] = self
 
     def _share(self, owners):
         """Give each atom its part of the space at each point.
@@ -223,16 +249,19 @@ class Grid:
         A function is x^a y^b z^c times a sum of w e^(-k r^2), with x, y, and z from its nucleus.
         Points where no function reaches a millionth are dropped: no cloud is there.
         """
-        values, slopes = [], ([], [], [])
+        values, slopes, seen = [], ([], [], []), {}
         for shell in self.integrals.shells:
             # x, y, and z of each point as seen from the nucleus of the shell,
-            # and the square of its distance.
-            place = [(x << FINE) // _gaussians.GRID for x in shell.place]
-            away = [[p[k] - place[k] for p in self.points] for k in range(3)]
-            square = [
-                (x * x >> FINE) + (y * y >> FINE) + (z * z >> FINE)
-                for x, y, z in zip(*away, strict=True)
-            ]
+            # and the square of its distance. Shells on one nucleus share them.
+            if shell.place not in seen:
+                place = [(x << FINE) // _gaussians.GRID for x in shell.place]
+                away = [[p[k] - place[k] for p in self.points] for k in range(3)]
+                square = [
+                    (x * x >> FINE) + (y * y >> FINE) + (z * z >> FINE)
+                    for x, y, z in zip(*away, strict=True)
+                ]
+                seen[shell.place] = away, square
+            away, square = seen[shell.place]
 
             # e^(-k r^2) for each exponent k of the shell, at every point.
             falls = [
