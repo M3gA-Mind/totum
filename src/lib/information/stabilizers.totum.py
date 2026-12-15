@@ -121,6 +121,8 @@ def apply(table, name, *places):
     """
     if not table:
         raise ChemError("a table is about at least one qubit")
+    for place in places:
+        _counting.no_truth_values(place=place)
     count_ = table[0].count
     if not all(place in range(count_) for place in places) or len(set(places)) != len(places):
         raise ChemError(f"gate '{name}' cannot act on qubits {places}, of {count_}")

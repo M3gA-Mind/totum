@@ -153,6 +153,16 @@ def test_the_message_names_the_number_that_was_wrong(
         getattr(use(program), name)(*given)
 
 
+@pytest.mark.parametrize("truth", [False, True])
+def test_a_place_among_several_is_no_truth_value(truth: bool) -> None:
+    """The search above does not look into arguments that a star gathers, as in `*places`."""
+    entanglement, tables = use("entanglement"), use("stabilizers")
+    with pytest.raises(ChemError, match=f"`place` must be a number, not {truth}"):
+        entanglement.seen_from(entanglement.singlet, truth)
+    with pytest.raises(ChemError, match=f"`place` must be a number, not {truth}"):
+        tables.apply(tables.start(2), "hadamard", truth)
+
+
 def test_it_is_written_where_each_program_can_find_it() -> None:
     """The check is in one place, so that all programs say the same."""
     assert Path(LIBRARY, "foundations/counting.totum.py").is_file()

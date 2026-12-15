@@ -39,6 +39,7 @@ def dalton(total, partial_pressures):
 
 def ideal_gas_volume(pressure, n, temperature):
     """The volume an ideal gas takes up."""
+    _counting.no_truth_values(n=n)
     return n * _R * temperature / pressure
 
 

@@ -22,6 +22,8 @@ def density(state):
 
 def seen_from(state, *places):
     """The state of these qubits for someone who cannot reach the others."""
+    for place in places:
+        _counting.no_truth_values(place=place)
     if len(set(places)) != len(places) or not set(places) <= set(range(_q.count(state))):
         raise ChemError(f"there is no part made of qubits {places}, of {_q.count(state)}")
     if not _superposition.state_is_complete(state):
