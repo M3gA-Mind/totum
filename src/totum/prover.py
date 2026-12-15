@@ -580,7 +580,7 @@ class Unknown(OwnArithmetic):
         """The root, which is a new number whose square is this."""
         if any(power % 2 for power in self.dimension):
             raise ChemError(f"cannot take sqrt of {self}: its unit is not the square of a unit")
-        if not self.never_negative and not self >= self * 0:
+        if not self.never_negative and not (self >= self * 0)._is_so():
             raise ChemError(f"cannot take sqrt of {self}: it is below zero")
         return self._root()
 
@@ -1151,10 +1151,10 @@ def _number_alone(formula: Unknown) -> Fraction | None:
     return formula.top.get(ONE, Fraction(0))
 
 
-def _is_shown(claim: object) -> bool:
+def _is_shown(claim: Claim) -> bool:
     """Whether a claim holds in every case that is given here. It takes no cases to find out."""
     try:
-        return bool(claim)
+        return claim._is_so()
     except ChemError:
         return False
 
@@ -2892,19 +2892,34 @@ class Claim:
         return None
 
     def __bool__(self) -> bool:
+        return self._answer(sys._getframe(1), kept=True)
+
+    def _is_so(self) -> bool:
+        """Whether this is so, asked by Totum itself to see that a step may be taken.
+
+        A root has to be of what is not below zero, and a log of what is above it. The answer is
+        the same as a program gets, and a claim that is not shown either way is refused in the same
+        way. But what was found is a step, and not what the theorem says, so it is not kept as
+        shown: one statement would else have another text for each way to prove it. Nothing is lost,
+        as the proof of each claim with that root or log shows again that it has a value.
+        """
+        return self._answer(sys._getframe(1), kept=False)
+
+    def _answer(self, asked_in: FrameType, *, kept: bool) -> bool:
+        """The answer to this claim, asked in this frame, and whether the theorem says it."""
         for claim, answer in ((self, True), (self.opposite(), False)):
             proof = claim.proof()
             if proof is not None:
-                keep_shown(Shown("numbers", tuple(_now.given), (claim,), proofs=(proof,)))
-                if _now.choices is not None and self.of.top and not _now.moving:
-                    asked_in = sys._getframe(1)
-                    if not _only_guards(asked_in, answer):
-                        said = f"'{self}' was answered {'yes' if answer else 'no'}"
-                        where = _placed_in(asked_in)
-                        _chose(_Choice(claim, f"{said}{where}, which may pick a formula"))
+                if kept:
+                    keep_shown(Shown("numbers", tuple(_now.given), (claim,), proofs=(proof,)))
+                noted = _now.choices is not None and self.of.top and not _now.moving
+                if noted and not _only_guards(asked_in, answer):
+                    said = f"'{self}' was answered {'yes' if answer else 'no'}"
+                    where = _placed_in(asked_in)
+                    _chose(_Choice(claim, f"{said}{where}, which may pick a formula"))
                 return answer
         if _now.cases is not None:
-            return _now.cases.split(self, sys._getframe(1))
+            return _now.cases.split(self, asked_in)
         raise _not_shown(self)
 
     def __eq__(self, other: object) -> bool:

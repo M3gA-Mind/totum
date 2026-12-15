@@ -137,6 +137,9 @@ Python writes text, so that a line break in it shows as `\n`.
 - It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `repeats`,
   `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the
   file. Nor are comparisons of numbers, measurements, and claims in an `assert`.
+- What Totum asks itself is not in the file as something shown. `sqrt(k)` is only made where `k` is shown not to be
+  below zero, and `log(k)` where it is above zero. That is a step, which each claim with that root or log proves
+  again, and not what the theorem says. So a theorem reads the same whether its proof takes a root or not.
 - If what is given can never be true, anything follows. The prover looks for a case, and the checker does not.
 - The checker does not look for a state in which an event can happen, or from which a flight can follow it. An
   event that never happens keeps any claim, and the prover refuses one for which it finds no such state.

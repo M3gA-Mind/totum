@@ -230,6 +230,60 @@ def test_a_claim_without_show_is_written_down_too(body: str, shown: list[str]) -
     assert words(certificates.check(data)) == shown
 
 
+@pytest.mark.parametrize(
+    ("given", "body", "shown"),
+    [
+        ("x > 0", "show(x * sqrt(x) ** 2 > 0)", ["given: x > 0", "so: x * sqrt(x)**2 > 0"]),
+        ("x > 1", "show(log(x) > 0)", ["given: x - 1 > 0", "so: log(x) > 0"]),
+        ("x > 1", "show(x ** log(x) > 0)", ["given: x - 1 > 0", "so: exp(log(x)**2) > 0"]),
+        ("x > 0", "show(x + 1 > 0, using=[sqrt(x) >= 0])", ["given: x > 0", "so: x + 1 > 0"]),
+    ],
+)
+def test_what_totum_asks_itself_is_not_said_to_be_shown(
+    given: str, body: str, shown: list[str]
+) -> None:
+    """A root or a log has to have a value. That is a step, and not what the theorem says."""
+    data = written(f"""
+        @theorem
+        def it():
+            with given({given}):
+                return {body}
+        """)
+    assert words(certificates.check(data)) == shown
+
+
+def test_one_statement_has_one_text_with_or_without_a_root_in_its_proof() -> None:
+    def text(step: str) -> list[str]:
+        return words(
+            certificates.check(
+                written(f"""
+                    @theorem
+                    def it():
+                        with given(x > 0):
+                            {step}
+                            return show(x + 1 > 0)
+                    """)
+            )
+        )
+
+    assert text("root = sqrt(x)") == text("pass") == ["given: x > 0", "so: x + 1 > 0"]
+
+
+def test_what_a_program_asks_is_still_written_down() -> None:
+    data = written("""
+        @theorem
+        def it():
+            with given(x > 0):
+                assert x + 2 > 0
+                return show(x + 1 > 0)
+        """)
+    checked = certificates.check(data)
+    assert not checked.problems
+    assert checked.theorems == [
+        ("it", [["given: x > 0", "so: x + 2 > 0"], ["given: x > 0", "so: x + 1 > 0"]])
+    ]
+
+
 def test_what_is_so_at_once_is_not_said_to_take_time() -> None:
     data = one("joined([], [(r, v)], start=[r >= far + 1 * R], once=[r >= far])")
     assert words(certificates.check(data))[-1] == "so, at that moment too: r - far >= 0"
