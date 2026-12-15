@@ -42,6 +42,31 @@ part of what the number is, and is not listed, except for a number that is new a
 - What can never be true is refused. From `x > 1` and `x < 0` anything follows. So one case has to meet all that is
   given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
 
+## What cancels still counts
+
+A formula keeps each root and log that it was made of, as it keeps what it divides by. With `given(x >= 0)`,
+`sqrt(x) - sqrt(x) + 1` is written as 1, and `0 * sqrt(x)` as 0. But neither has a value below zero, so each word
+asks that the root has one, as it would if the root were still there:
+
+```python
+x = unknown("x")
+
+
+@theorem
+def one_is_one():
+    with given(x >= 0):
+        one = sqrt(x) - sqrt(x) + 1
+    return show(one == 1)
+```
+
+This is refused with "'0 == 0' was made with sqrt(x), which is not in it now, but has a value only where x is not
+below zero. If that was ruled out in a `with given(...):` block, ask for the proof inside the block, as in
+`return show(...)`". Inside the block it passes. The same holds for `sqrt(x) ** 0`, for `exp(sqrt(x) ** 2)`, which
+is written as `exp(x)`, for a log, and where a formula is put in for an unknown, as `where` does. `reaches` follows
+such a root, `encloses`, `integral`, and `least` refuse one, and `lasts` and the other motion words ask that it has
+a value wherever they ask it of a root that is still there. A root of a sum of squares, and e to a power, have a
+value always, so they may cancel freely: `exp(x) - exp(x)` is 0 for every `x`.
+
 ## How we tried to fool it
 
 Each test below finds mistakes, and none can show that there are none.

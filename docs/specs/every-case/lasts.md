@@ -40,6 +40,14 @@ What is given about something that moves is not used, and neither is what it is 
 at the start. A fact of nature that holds at every moment, such as a bound on a force, goes in
 `throughout=[...]`. It is assumed, and not shown.
 
+The theorem still rests on what is given, so it has to be able to hold at the start. Some state has to meet all
+that is given, all of `always`, `never_falls`, and `throughout`, and what each unknown is `above`. Else no motion
+starts so, and anything would follow. So `with given(x > 0):` around `lasts([(x, -1)], always=[x < -1])` is
+refused with "no state was found at the start that meets all claims of `always`, `never_falls`, and
+`throughout`, all that is given ('x > 0'), and what each unknown is above. A theorem about such a start would be
+about no motion at all. If there is one, name it with example=[x == 2, ...]". `happens`, `hits`, `settles`,
+`joined`, `repeats`, `reaches`, and `encloses` ask the same, each of its own claims about the start.
+
 ## Through sudden changes
 
 A ball in flight moves without a jump, and then it bounces. `event` says what a sudden change makes of the

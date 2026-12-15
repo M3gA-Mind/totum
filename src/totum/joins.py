@@ -32,6 +32,7 @@ from totum.prover import (
     _alone,
     _as_claims,
     _as_limits,
+    _ask_for_a_start,
     _check_formulas,
     _check_placement,
     _fitted,
@@ -168,6 +169,8 @@ def joined(
     )
     for one in placed:
         use_theorem(one.of.name, one.of.evidence, caller, assumed=False)
+    what = "all claims of `start` and `throughout`"
+    _ask_for_a_start([*begun, *nature], _as_claims(example, "example"), changing, what)
     before, was_moving = _now.given[:], _now.moving
     fixed = [claim for claim in before if not _mentions(claim.of, changing)]
     _now.moving = was_moving | changing.keys()

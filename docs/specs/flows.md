@@ -36,9 +36,13 @@ know that. It follows the motion in boxes, and the checker works every box out a
 | `enclosure(rates, start, time, of=[...], digits=12, steps=1)` | gives claims for `goal`, as bounds of each formula in `of` at the end. It shows nothing by itself |
 
 - `rates` is as for [`lasts`](every-case.md), and each is a polynomial: sums and products of unknowns and
-  exact numbers. No division, no root, no integral.
+  exact numbers. No division, no root, no integral. Nor one that cancelled: with `given(x >= 0)`,
+  `0 * sqrt(x) - 1` has no value below zero, and is refused with "a rate is a polynomial here, with no division
+  or root; one was made with sqrt(x), which is not in it now, but has a value only where x is not below zero, so
+  write it without that".
 - `start` has one claim `x == number` for each unknown. An unknown that has no rate never changes, and needs one too.
-  It is not a box. For a box of starts, use [`reaches`](orbits.md).
+  It is not a box. For a box of starts, use [`reaches`](orbits.md). What is given, and what each unknown is
+  `above`, has to be true there, or the theorem is about no motion.
 - `time` is an exact number above zero, as `within` is for `reaches`.
 - `goal` and `always` have claims with `<`, `<=`, `>=`, `>` about polynomials. Not `==`, and not `!=`.
 - `steps` is how many steps to use at least. More of them make the boxes narrower, and take longer. The search

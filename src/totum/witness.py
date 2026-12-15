@@ -54,6 +54,7 @@ from totum.prover import (
     _between_given,
     _ends_gap,
     _Fact,
+    _forgotten,
     _itself,
     _key,
     _mentions,
@@ -1296,9 +1297,11 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     count, rate = (table.formula(one) for one in shown.counts)
     _, needed = _rate_of(table, count, rates)
     whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    # The checker asks in each proof that what counts down has a value, so each one shows it.
+    valued = _atoms_in(count)
     proofs = [
         _Writer(book, table, whole, moving).end(proof, atoms)
-        for proof, atoms in zip(_proofs(shown), (set(), _atoms_in(count), needed), strict=True)
+        for proof, atoms in zip(_proofs(shown), (valued, valued, needed), strict=True)
     ]
     return {**data, "counts": [_data(count), _data(rate)], "proofs": proofs}
 
@@ -1464,6 +1467,13 @@ def atoms_to_follow(
         table.formula(claim.of)
     for formula in more:
         table.formula(formula)
+    # A root that a rate or a claim was made of is followed too, even where it cancelled, as one
+    # over something is. So it has to have a value all the way, as it would if it were still there.
+    made = [*(shown.rates or {}).values(), *(c.of for c in [*shown.start, *shown.goal]), *more]
+    for one in made:
+        for part in _forgotten(one):
+            if part.square is not None:  # `reaches` refuses a log before this.
+                table.name(part)
     changes: list[Polynomial] = []
     while len(changes) < len(table.atoms):  # The change of a root needs one over it.
         changes.append(_rate_of(table, _alone(len(changes)), rates)[0])

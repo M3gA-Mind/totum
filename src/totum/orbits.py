@@ -32,7 +32,10 @@ from totum.prover import (
     Shown,
     Unknown,
     _about_motion,
+    _above,
     _as_claims,
+    _ask_for_a_start,
+    _forgotten,
     _formula,
     _is_met,
     _is_plain_zero,
@@ -44,6 +47,7 @@ from totum.prover import (
     _now,
     _rates,
     _said_of_fixed,
+    _said_of_forgotten,
     _unknowns_in,
 )
 from totum.prover import (
@@ -193,6 +197,13 @@ def _read(
         raise ChemError("`bends` is a whole number from 1 to 10")
     if type(steps) is not int or not 1 <= steps <= _MOST_STEPS:
         raise ChemError(f"`steps` is a whole number from 1 to {_MOST_STEPS}")
+    for rate in changing.values():
+        logs = [one for one in _forgotten(rate) if one.log is not None]
+        if logs:
+            raise ChemError(
+                f"a rate was made with {_said_of_forgotten(logs[0])}. `reaches` cannot follow a "
+                "log, so write the rate without it"
+            )
     begins = _as_claims(_listed(start, "start", "claims"), "start")
     # What is given about something that moves may be true only at the start, so it goes there.
     fixed = [claim for claim in _now.given if not _mentions(claim.of, changing)]
@@ -201,7 +212,22 @@ def _read(
             "no state was found that meets all claims of `start`. Say for each unknown that "
             "moves between which numbers it starts, as in x >= 1, x <= 2, or where, as in x == x0"
         )
+    _refuse_what_cannot_start(begins, changing)
     return _Motion(changing, begins, fixed, _how_long(within, changing), digits, bends, steps)
+
+
+def _refuse_what_cannot_start(begins: Sequence[Claim], changing: Mapping[int, Unknown]) -> None:
+    """Refuse a start that cannot meet all that is given, and what each unknown is `above`.
+
+    What is given about what moves is not used later, but the theorem rests on it, so it has to be
+    true at the start. The middle of the box is tried first, and then any state at all.
+    """
+    formulas = [*changing.values(), *map(_itself, map(_names.__getitem__, changing))]
+    formulas += [claim.of for claim in [*begins, *_now.given]]
+    bounds = [_above(name) for name in _unknowns_in(formulas) if name.above is not None]
+    if not _has_a_state([*_now.given, *begins, *bounds], changing):
+        what = "all claims of `start`"
+        _ask_for_a_start(begins, [], changing, what, takes_example=False, checked_later=False)
 
 
 def _has_a_state(claims: Sequence[Claim], changing: Mapping[int, Unknown]) -> bool:

@@ -46,6 +46,9 @@ exactly -1, and the program found that to 12 digits without being told.
 - `start` says where each unknown with a rate begins: between two numbers, or at a formula in unknowns that never
   change. Those need two numbers too, with `with given(x0 >= 1, x0 <= 2):` around it. Then the goal can speak of where
   a motion began, as in `x < x0 / 2`.
+- What is given about an unknown that moves is about the start, and so is what it is `above`. Some state in the
+  box has to meet them, or the theorem is about no motion: `with given(x > 0):` around a start at `x == -1` is
+  refused. The middle of the box is tried first, and then any state.
 - `goal` has claims that are all true at one moment. One of them can be an equality, and then that is the moment. Each
   motion in the box may have its own.
 - `within` is how long to look. To say *when*, add a clock: `(t, 1)` to the rates, `t == 0` to the start, and `t == 5`
@@ -155,5 +158,9 @@ The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
 - Time goes up quickly with the number of unknowns that start between two numbers, and with `bends`.
 - A root or a division in `rates` has to be allowed where you write it, with something like `with
   given(x**2 + y**2 > 0):` around it. `reaches` does not rely on that, and finds out for itself.
+- So it does for one that cancels. With `given(x >= 0)`, `sqrt(x) - sqrt(x) - 1` is -1 where it has a value, and
+  has none below zero. Its root is followed all the same, as one over `x` is in `1 / x - 1 / x`, so a motion
+  from 1 is "lost ... after 1". A root of a sum of squares has a value always, and is not followed. A log that
+  cancels is refused, as there is no tube for a log.
 - Rates are made of sums, products, divisions, and roots. One with a sine needs two more unknowns, for the sine and
   the cosine, with rates of their own.
