@@ -6,6 +6,7 @@ and reactions with `+` and `>>`. Where a substance is expected, atoms will do, s
 `mass(H * 2 + O)` works.
 """
 
+import dis
 import sys
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping
@@ -14,7 +15,7 @@ from fractions import Fraction
 from inspect import signature
 from itertools import accumulate
 from random import Random
-from types import MappingProxyType
+from types import CodeType, FunctionType, MappingProxyType
 from typing import Any, overload
 
 from totum.bonding import Fragment
@@ -335,7 +336,106 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
     with gather(f"theorem '{name}'", body) as evidence:
         every_path(f"theorem '{name}'", body, evidence, claim, wrong)
         shown = shown_here()
+    if not shown and _speaks_of_unknowns(claim):
+        raise ChemError(
+            f"theorem '{name}' speaks of unknowns, or of a word that proves, but shows nothing: no "
+            "claim about unknowns was shown on any way through it. Show one, as in "
+            "`return show(x != y)`, or say it with numbers"
+        )
     return Theorem(name, (claim.__doc__ or "").strip(), evidence, shown)
+
+
+_PROVING = (
+    "show",
+    "lasts",
+    "happens",
+    "hits",
+    "settles",
+    "reaches",
+    "encloses",
+    "joined",
+    "repeats",
+    "comes_back",
+    "gronwall",
+    "lift_angle",
+    "for_each_n",
+    "increases",
+    "mean_value",
+    "taylor_bound",
+    "geometric_sum",
+    "power_series_tail",
+)
+"""The words that prove something about unknowns. A theorem that names one has meant to."""
+_LOADS = frozenset({"LOAD_GLOBAL", "LOAD_NAME", "LOAD_DEREF", "LOAD_FROM_DICT_OR_GLOBALS"})
+
+
+def _speaks_of_unknowns(claim: Callable[[], bool]) -> bool:
+    """Whether a theorem speaks of unknowns: whether its code, or code that it calls, reads a name
+    that holds an unknown or a claim about them, or one of the words that prove.
+
+    This reads the code, and does not run it. So `x is not y` speaks of `x` and `y`, though it
+    makes no claim, and `all(show(q > 5) for q in [])` speaks of `show`, though it never calls it.
+    A function of the program that the theorem calls is read too, as far as three calls down. Its
+    own local names are not looked up, so a local function called `joined` is not the word.
+    """
+    import totum
+    from totum.prover import Claim, Unknown
+
+    words = {id(getattr(totum, word)) for word in _PROVING}
+
+    def holds(value: object, depth: int = 0) -> bool:
+        if isinstance(value, Unknown | Claim) or id(value) in words:
+            return True
+        if depth < 2 and isinstance(value, list | tuple | set | frozenset):
+            return any(holds(one, depth + 1) for one in value)
+        if depth < 2 and isinstance(value, dict):
+            return any(holds(one, depth + 1) for one in value.values())
+        return False
+
+    seen: set[int] = set()
+
+    def reads(function: FunctionType, depth: int) -> bool:
+        if id(function.__code__) in seen:
+            return False
+        seen.add(id(function.__code__))
+        cells: dict[str, object] = {}
+        for text, cell in zip(
+            function.__code__.co_freevars, function.__closure__ or (), strict=True
+        ):
+            try:
+                cells[text] = cell.cell_contents
+            except ValueError:  # Not yet set.
+                continue
+        names = function.__globals__
+        builtins = names.get("__builtins__", {})
+        codes, read = [function.__code__], set[tuple[bool, str]]()
+        while codes:
+            code = codes.pop()
+            for one in dis.get_instructions(code):
+                if one.opname in _LOADS:
+                    read.add((one.opname == "LOAD_DEREF", one.argval))
+            codes += [one for one in code.co_consts if isinstance(one, CodeType)]
+        for inner, text in read:
+            # A name read from an enclosing function is the function's own if it was given in a
+            # closure, and else a local of the function itself, of which nothing is known here.
+            if inner:
+                value = cells.get(text)
+            elif text in names:
+                value = names[text]
+            else:
+                value = builtins.get(text) if isinstance(builtins, dict) else None
+            if holds(value):
+                return True
+            if (
+                isinstance(value, FunctionType)
+                and not value.__module__.startswith("totum")
+                and depth < 3
+                and reads(value, depth + 1)
+            ):
+                return True
+        return False
+
+    return isinstance(claim, FunctionType) and reads(claim, 0)
 
 
 @dataclass(frozen=True)
