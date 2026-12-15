@@ -27,7 +27,7 @@ Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equation
 | [`spin`](spin.totum.py) | Spin one half: measuring along any axis, the half-angle rule, and the local limit (CHSH) against the quantum limit. |
 | [`superposition`](superposition.totum.py) | The central rule: amplitudes add unless something records the alternative, then chances add. |
 | [`time_evolution`](time_evolution.totum.py) | States that change in time, with a proven error: commutators as rates, the golden rule, and levels swept past each other. |
-| [`wells`](wells.totum.py) | A particle in a box, a harmonic well, or at a barrier in one dimension: energy levels, tunnelling, and levels from the area that a swing goes around. |
+| [`wells`](wells.totum.py) | A particle in a box, a flat well, a harmonic well, or a spike, or at a barrier, in one dimension: energy levels, how many a well holds, tunnelling, and levels from the area that a swing goes around. |
 
 ## How to check
 
