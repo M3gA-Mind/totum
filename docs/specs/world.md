@@ -29,14 +29,14 @@ Each section is a folder in `src/lib/`. Bring a program in by name alone, as in 
 Names are unique across the library.
 
 Pass counts, indices and integer charges as numbers, for example `0` or `1`.
-`False` and `True` express conditions, not counts. A range check that takes a count
-can also refuse a truth value even when its numeric equivalent is in range.
+`False` and `True` express conditions, not counts, and are refused.
 
 ## Foundations
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `constants` | the exact SI constants, the gas and Faraday constants, gravity, and measured constants such as the fine-structure constant | how the constants fix one another | always | - | defined |
+| `counting` | numbers of things | 0 and 1 are numbers, and `False` and `True` are not, though Python takes them for such | always; how large a number may be is for each program to say | - | defined |
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |
 | `errors` | readings, each off by a scatter of its own and an offset that all share | independent errors add as squares; repeating shrinks the scatter and not the offset; errors pass through a formula by its slope, refused where the slope bends over the spread; the best mean; readings that disagree | the spreads are known, and say how errors are spread, not how far off one can be | `probability` | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
@@ -68,7 +68,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `mixed_states` | a system that is not fully known, as a matrix of chances and phases | what makes a matrix a state; what is left when a part is out of reach; entropy of a whole and its parts | a finite number of states, up to 16 | `superposition` | defined |
 | `measurement` | a measurement, as a matrix for each result | the chance of each result and the state it leaves; uncertainty for any two observables; watched spins turn more slowly | a finite number of states, up to 16; it says what happens and not why | `mixed_states` | defined |
 | `matter_waves` | a free particle with a momentum | de Broglie waves; amplitude along a path; the uncertainty principle | particles are not created or destroyed | `schrodinger` | defined |
-| `wells` | a particle in a box, a harmonic well, or at a barrier | energy levels; tunnelling | much slower than light | `schrodinger` | defined |
+| `wells` | a particle in a box, a flat well, a harmonic well, or a spike, or at a barrier | energy levels, and how many a well holds; tunnelling | much slower than light | `schrodinger` | defined |
 | `schrodinger` | a wave function of any shape in any potential | the equation itself, checked point by point; flow of probability | much slower than light | `dirac` | defined |
 | `perturbation` | states under a small disturbance | shifts of energy, linked levels that never cross, and bounds on the lowest level | the disturbance is small compared with the steps between levels | `schrodinger` | defined |
 | `energy_slopes` | a level of H(x), its state, and the slope of H | the theorem of Hellmann and Feynman, for matrices, hydrogen, a swing, a box, and a proton of H2+ | no other level at its energy | `matrices` | defined |
@@ -95,7 +95,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | --- | --- | --- | --- | --- | --- |
 | `qubits` | any number of systems with two states, and circuits of gates that turn them | gates keep the chances; when two circuits do the same; measuring some of the qubits | up to 4096 outcomes with an amplitude, or 8 qubits as a matrix, and no noise | `spin` | defined |
 | `physical_qubits` | particles, atoms, light, and circuits that have two levels of their own | levels from spin, charge, mass, and g; pulses as gates; links that make gates of two; the energy of a superconducting qubit | the wave is weak and fits one step only; the rest of the world is left out | `magnetic_moments` | defined |
-| `entanglement` | qubits whose whole is known better than its parts | how much a part shares with the rest; when a noisy pair is entangled; one partner at a time | mixtures of two qubits, or any number if the whole is fully known | `mixed_states` | defined |
+| `entanglement` | qubits whose whole is known better than its parts | how much a part shares with the rest; a known whole as one qubit and the rest in matched pairs (Schmidt); when a noisy pair is entangled; one partner at a time | mixtures of two qubits, or any number if the whole is fully known | `mixed_states` | defined |
 | `quantum_information` | states that are sent, hidden, or told apart | what can be copied; moving a state and its entanglement; two bits in one qubit; the best guess between two states; a key that shows who listened | always; the key is as safe as its proof by Shor and Preskill, which is quoted | `entanglement` | defined |
 | `quantum_algorithms` | a circuit that asks a question about every outcome at once | finding a hidden sum, one among many, a phase, and the factors of 15; the Fourier circuit | gates without errors, and at most 12 qubits | `qubits` | defined |
 | `stabilizers` | many qubits, by the products of Pauli matrices that are sure | gates and measurements as changes of a short table, which says the same as the full state | Hadamard gates, quarter turns, and controlled flips, but no eighth of a turn | `qubits` | defined |

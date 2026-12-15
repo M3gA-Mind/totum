@@ -15,6 +15,7 @@ better start buys only a little more time.
 
 _oscillations = use("oscillations")
 _constants = use("constants")
+_counting = use("counting")
 
 # Both are followed in whole numbers: a number x stands for x / _S or x / _P.
 # That keeps every step exact, and the rounding is the only error, at the 60th
@@ -128,6 +129,7 @@ def cycle_exponent(r, x, length):
     Two nearby paths on the cycle part by a factor of `exp` of this each step. `x` is a point of
     the cycle, and `length` is the number of steps back to it.
     """
+    _counting.no_truth_values(length=length)
     if not 0 < r <= 4:
         raise ChemError(
             f"the map keeps its points in 0 to 1 only for r above 0 and up to 4: r is {r}"
@@ -165,6 +167,7 @@ def full_map_exponent(r, k, length):
     the cycle is 2^n, as the product of the cosines of an angle doubled over and over is
     sin(2^n angle) / (2^n sin(angle)). So the average of their logarithms is log 2.
     """
+    _counting.no_truth_values(k=k, length=length)
     # The point of the cycle, from its angle; its exponent is computed by
     # following the map.
     point = sin(k * pi / (2**length - 1)) ** 2
@@ -358,6 +361,7 @@ def gap_history(first, second, nudge, every, count, step):
 
     The second starts from the same angles with the first larger by `nudge`.
     """
+    _counting.no_truth_values(count=count)
     if count < 1 or count != int(count):
         raise ChemError(f"ask for a whole number of times, 1 or more: it is {count}")
     one = (_fixed(first, _P), _fixed(second, _P), 0, 0)

@@ -19,6 +19,7 @@ from math import isqrt as _isqrt
 from math import sumprod as _sumprod
 
 # Exact matrices, which count the levels below a value with certainty.
+_counting = use("counting")
 _matrices = use("matrices")
 
 # The type of an exact fraction.
@@ -315,6 +316,7 @@ def lowest_state(h, s, near, rounds=4):
 
     Solving (h - near s) x = s y again and again brings it out.
     """
+    _counting.no_truth_values(rounds=rounds)
     n = len(h)
 
     # The lower triangle of h - near s, to be factored once.
@@ -352,6 +354,7 @@ def as_fraction(steps, digits=BITS):
     Ask for fewer only where nothing cancels. The amounts of functions that are much alike can be
     tiny or almost cancel, and then the last digits decide the energy.
     """
+    _counting.no_truth_values(digits=digits)
     return exact(steps >> BITS - digits) / 2**digits
 
 

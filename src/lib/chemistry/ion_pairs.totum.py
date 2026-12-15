@@ -19,6 +19,7 @@ not compared with a measured distance, since none was read.
 
 _constants = use("constants")
 _calculus = use("calculus")
+_counting = use("counting")
 _solutions = use("solutions")
 _titrations = use("titrations")
 _surfaces = use("surfaces")
@@ -70,6 +71,7 @@ def bjerrum_distance(z_plus, z_minus):
     their attraction there exceeds 2 kT. It is half of `bjerrum_length` times the charge product,
     so it is 0.36 nm for sodium chloride and 1.43 nm for magnesium sulfate.
     """
+    _counting.no_truth_values(z_plus=z_plus, z_minus=z_minus)
     if z_plus * z_minus >= 0:
         raise ChemError(
             f"a pair needs ions of opposite charge: the charges are {z_plus}, {z_minus}"
@@ -119,6 +121,7 @@ def contact_between(constant, z_plus, z_minus):
     of the distance, found by halving, and only where the bounds settle which side it is on. This
     is a fit, as it takes the measurement to find the one number that the theory leaves free.
     """
+    _counting.no_truth_values(z_plus=z_plus, z_minus=z_minus)
     q = bjerrum_distance(z_plus, z_minus)
     highest, lowest = _most(constant), _least(constant)
     # The distance is searched from q / 8, where the constant is about a hundred times the ones
@@ -189,6 +192,7 @@ def free_between(total, constant, charge):
     balance, K free^2 gamma^2 - (total - free), rises with `free`, so there is one root, below the
     total, and each end of it is found by halving with the other end of each bound.
     """
+    _counting.no_truth_values(charge=charge)
     _above_zero(molality=total)
     m = (total / _MOLAL).value
     k = _per_mole(constant)
@@ -224,6 +228,7 @@ def free_between(total, constant, charge):
 
 def paired_share(total, constant, charge):
     """The share of the ions that are paired, with its bound, as a number between 0 and 1."""
+    _counting.no_truth_values(charge=charge)
     smallest, highest = free_between(total, constant, charge)
     m = (total / _MOLAL).value
     low, high = 1 - highest / m, 1 - smallest / m
@@ -239,6 +244,7 @@ def stoichiometric_coefficient(total, constant, charge):
     the share of ions that are paired, and its error follows from the bounds of K_A and of the
     share.
     """
+    _counting.no_truth_values(charge=charge)
     smallest, highest = free_between(total, constant, charge)
     m = (total / _MOLAL).value
     k = _per_mole(constant)
@@ -476,6 +482,7 @@ def klevens_cmc(carbons):
     the answer to that of the two ends instead of adding the bounds of A and of B, which would
     count the same error twice.
     """
+    _counting.no_truth_values(carbons=carbons)
     chains = sorted(cmc_of_sodium_alkyl_sulfates)
     first, last = chains[0], chains[-1]
     near = log_cmc(cmc_of_sodium_alkyl_sulfates[first]) * (last - carbons)

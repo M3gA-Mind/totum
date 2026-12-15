@@ -7,6 +7,7 @@ Quantum mechanics goes beyond them, and so do experiments. Yet no message can be
 
 from itertools import product as _product
 
+_counting = use("counting")
 _entanglement = use("entanglement")
 _m = use("matrices")
 _mixed = use("mixed_states")
@@ -51,6 +52,7 @@ def no_message(state, what, far):
     The case is a state, a gate on one qubit, and the place of another. That covers measuring the
     first too, since a result that nobody passes on is like a gate with another system.
     """
+    _counting.no_truth_values(far=far)
     if far in what.places:
         raise ChemError("the gate must leave the far qubit alone")
 

@@ -9,7 +9,7 @@ algorithms, and the correction of errors. It builds on `foundations` (`constants
 
 | Program | What it claims |
 | --- | --- |
-| [`entanglement`](entanglement.totum.py) | When a whole is known and its parts are not: shared bits, noisy pairs, cats, and swapping. |
+| [`entanglement`](entanglement.totum.py) | When a whole is known and its parts are not: shared bits, a state as matched pairs, noisy pairs, cats, and swapping. |
 | [`error_correction`](error_correction.totum.py) | How checks mend a qubit without looking at it, in codes of three to nine qubits. |
 | [`faulty_mending`](faulty_mending.totum.py) | Mending when gates and readings fail too: the loss of a bit summed over every fault, and the size that a target asks for. |
 | [`nonlocality`](nonlocality.totum.py) | The quantum limit on correlations, two proofs that answers are not waiting to be found, and why no message gets through. |

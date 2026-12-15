@@ -9,6 +9,7 @@ faster and faster.
 from totum.units import middle
 
 _constants = use("constants")
+_counting = use("counting")
 _c = _constants.speed_of_light
 _curved = use("curved_spacetime")
 _errors = use("errors")
@@ -130,6 +131,7 @@ def way_of_light(redshift, matter=_MATTER, steps=32):
     share of matter. Light and other fast particles are left out. With the matter that there is they
     weigh less than a hundredth of it until then, and so this goes no further.
     """
+    _counting.no_truth_values(steps=steps)
     if not redshift >= 0:
         raise ChemError("light that is squeezed does not tell a distance")
     if redshift > 20:

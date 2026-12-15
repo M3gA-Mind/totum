@@ -15,6 +15,7 @@ from math import lcm as _lcm
 # Stokes and Einstein, and steps in time.
 _R = use("constants").gas_constant
 _avogadro = use("constants").avogadro
+_counting = use("counting")
 _kinetics = use("kinetics")
 _diffusion = use("diffusion")
 _simulation = use("simulation")
@@ -412,6 +413,7 @@ def meeting_rate(viscosity, temperature, radius, other_radius):
 
 def _neither_pulls(specificity, limit, charge, other_charge):
     """At least one of the two is uncharged, so nothing pulls them together or pushes them apart."""
+    _counting.no_truth_values(charge=charge, other_charge=other_charge)
     return charge * other_charge == 0
 
 

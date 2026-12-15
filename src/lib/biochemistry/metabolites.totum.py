@@ -21,6 +21,8 @@ Two are drawn as they are, and not as their names are written:
   balanced equation names, and not the whole mixture of forms in a cell.
 """
 
+_counting = use("counting")
+
 # A phosphate group with both of its acid protons off, to join to a molecule by
 # an oxygen.
 _PHOSPHATE = "P(=O)([O-])[O-]"
@@ -28,6 +30,7 @@ _PHOSPHATE = "P(=O)([O-])[O-]"
 
 def drawn(smiles, charge_, name):
     """Read a SMILES, and check that it has the charge that the textbook gives the molecule."""
+    _counting.no_truth_values(charge_=charge_)
     # A wrong number of protons taken off shows up as a wrong charge.
     species = read_smiles(smiles)
     if charge(species) != charge_:

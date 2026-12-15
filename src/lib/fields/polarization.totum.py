@@ -6,6 +6,7 @@ and a single photon: for a photon, the squared sizes are chances.
 """
 
 _calculus = use("calculus")
+_counting = use("counting")
 _m = use("matrices")
 _momentum = use("angular_momentum")
 _optics = use("optics")
@@ -27,6 +28,7 @@ def linear(angle):
 
 def circular(turn):
     """Light whose shaking goes round: `turn` is +1 or -1 for the two ways."""
+    _counting.no_truth_values(turn=turn)
     return _m.column(amplitude(1) / sqrt(2), _i * turn / sqrt(2))
 
 

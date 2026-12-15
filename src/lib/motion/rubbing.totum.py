@@ -9,6 +9,7 @@ surfaces, and vary much with the surfaces and how they were cleaned. Coulomb's t
 approximations of that table. They are not exact laws.
 """
 
+_counting = use("counting")
 _g = use("constants").standard_gravity
 _mechanics = use("mechanics")
 _oscillations = use("oscillations")
@@ -194,6 +195,7 @@ def spring_energy_at_turn(mass_, stiffness, damping, reach, turns):
     where its speed is zero, which is every half of a damped swing. The energy falls by the same
     share at every turn.
     """
+    _counting.no_truth_values(turns=turns)
     rate = damping_rate(mass_, damping)
     omega = damped_frequency(mass_, stiffness, damping)
     return stiffness * reach**2 / 2 * exp(-turns * pi * rate / omega)

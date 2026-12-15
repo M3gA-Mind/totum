@@ -12,6 +12,7 @@ which states lie lower and which are equal, and poor for energies.
 from fractions import Fraction
 from itertools import pairwise
 
+_counting = use("counting")
 _matrices = use("matrices")
 _orbitals = use("molecular_orbitals")
 _variation = use("variation")
@@ -53,6 +54,7 @@ def ring(count):
 
 def chain_levels(count):
     """The energies in a chain, lowest first: waves that end just beyond both ends."""
+    _counting.no_truth_values(count=count)
     # Level k is -2 cos(pi k / (n + 1)) for n atoms: a standing wave with k - 1
     # places at rest.
     return [-2 * cos(pi * k / (count + 1)) for k in range(1, count + 1)]
@@ -64,6 +66,7 @@ def ring_levels(count):
     All but the lowest come in pairs, one for each way around. If the number of atoms is even,
     the highest is single too.
     """
+    _counting.no_truth_values(count=count)
     # The waves turn 0, 1, 1, 2, 2, ... times around the ring, so (k + 1) // 2
     # times for level k.
     return [-2 * cos(2 * pi * ((k + 1) // 2) / count) for k in range(count)]
@@ -200,6 +203,7 @@ def _level(polynomial, counts, reach, k):
 
 def total_energy(levels, electrons):
     """The energy of electrons that fill the lowest levels, two in each."""
+    _counting.no_truth_values(electrons=electrons)
     if not 0 <= electrons <= 2 * len(levels):
         raise ChemError(f"{len(levels)} levels cannot hold {electrons} electrons")
 
@@ -210,6 +214,7 @@ def total_energy(levels, electrons):
 
 def shared_energy(levels, electrons):
     """How much lower the energy is than with each pair in a double bond of its own."""
+    _counting.no_truth_values(electrons=electrons)
     # A lone double bond, as in ethylene, holds its two electrons at -1 each: -1
     # per electron.
     return -electrons - total_energy(levels, electrons)
@@ -217,6 +222,7 @@ def shared_energy(levels, electrons):
 
 def gap(levels, electrons):
     """The energy to lift one electron to the next level, which light can do."""
+    _counting.no_truth_values(electrons=electrons)
     # The highest level with an electron in it is (electrons - 1) // 2; the gap
     # is to the next.
     return levels[(electrons - 1) // 2 + 1] - levels[(electrons - 1) // 2]
@@ -228,6 +234,7 @@ def bond_order(rows, electrons, a, b):
     Electrons fill the lowest levels in pairs, and an odd one sits alone in the next. Where the
     last electrons could choose between equal levels, the answer is only one of several.
     """
+    _counting.no_truth_values(electrons=electrons, a=a, b=b)
     if not 0 <= electrons <= 2 * len(rows):
         raise ChemError(f"{len(rows)} levels cannot hold {electrons} electrons")
 

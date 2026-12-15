@@ -53,6 +53,8 @@ from math import floor as _floor
 
 from totum.units import middle
 
+_counting = use("counting")
+
 _matrices, _hydrogen = use("matrices"), use("hydrogen")
 
 # One Rydberg, and the Bohr radius, from the constants of hydrogen.
@@ -107,6 +109,7 @@ reciprocal = ((-1, 1, 1), (1, -1, 1), (1, 1, -1))
 
 def reciprocal_vector(h, k, m):
     """The vector h b1 + k b2 + m b3 of the reciprocal lattice, in units of 2 pi / a."""
+    _counting.no_truth_values(h=h, k=k, m=m)
     return tuple(h * u + k * v + m * w for u, v, w in zip(*reciprocal, strict=True))
 
 
@@ -298,6 +301,7 @@ def level(crystal, k, index, cut_off=12, centre=None, shift=_ZERO, halvings=17, 
     compared along a line must share a centre, so that the same waves are used for each. `shift`
     moves the three form factors, each by that many thousandths of a Rydberg.
     """
+    _counting.no_truth_values(index=index, cut_off=cut_off, halvings=halvings, bits=bits)
     if crystal not in _CRYSTALS:
         raise ChemError(f"there is no crystal {crystal!r} here: it is Si or Ge")
     return _level(crystal, tuple(shift), centre or k, cut_off, tuple(k), index, halvings, bits)
@@ -306,6 +310,7 @@ def level(crystal, k, index, cut_off=12, centre=None, shift=_ZERO, halvings=17, 
 def levels_between(crystal, k, low, high, cut_off=12, shift=_ZERO):
     """How many levels of a crystal at k lie between two energies, in Rydbergs: the difference
     of the number of levels below each."""
+    _counting.no_truth_values(cut_off=cut_off)
     table, _ = _hamiltonian(crystal, tuple(shift), tuple(k), cut_off, tuple(k), 20)
     return _matrices.levels_below(table, high) - _matrices.levels_below(table, low)
 

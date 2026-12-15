@@ -9,6 +9,7 @@ from math import comb as _choose
 
 _boltzmann = use("constants").boltzmann
 _calculus = use("calculus")
+_counting = use("counting")
 _probability = use("probability")
 _statistical = use("statistical_mechanics")
 _viscous = use("viscous_flow")
@@ -71,6 +72,7 @@ def diffusion_equation(density, rate, place, time):
 
 def walk(steps):
     """The chance of each place after steps of size 1, each to the left or the right."""
+    _counting.no_truth_values(steps=steps)
     return {2 * k - steps: exact(_choose(steps, k)) / 2**steps for k in range(steps + 1)}
 
 

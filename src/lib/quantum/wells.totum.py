@@ -1,4 +1,11 @@
-"""A particle held in a box or a harmonic well, or meeting a barrier, in one dimension."""
+"""A particle held in a box, a well, or a spike, or meeting a barrier, in one dimension.
+
+A box has walls that nothing passes. A flat well has a floor and a rim: the wave leaks out of it, so
+its levels are lower than those of a box, and there are only so many. A well so narrow that only its
+depth times its width counts holds one level (a delta well).
+"""
+
+from math import isqrt as _isqrt
 
 from totum.units import middle
 
@@ -137,6 +144,159 @@ def tunnelling_chance(energy, height, thickness, mass_):
     growth = exp(decay * thickness)
     half_difference = (growth - 1 / growth) / 2
     return 1 / (1 + height**2 * half_difference**2 / (4 * energy * (height - energy)))
+
+
+# A flat well: no push inside, and a rim at the same height on both sides.
+
+
+def _strength(depth, width, mass_):
+    """How strongly a flat well holds: the phase that a wave at the height of the rim gains from the
+    middle to the edge, squared. It is m V w^2 / (2 hbar^2), without a unit.
+    """
+    if not (depth > 0 * depth and width > 0 * width and mass_ > 0 * mass_):
+        raise ChemError("the depth, the width, and the mass of a well must be above zero")
+    return mass_ * depth * width**2 / (2 * _hbar**2)
+
+
+def levels_in_well(depth, width, mass_):
+    """How many levels a flat well holds: one, and one more for each quarter turn of that phase."""
+    quarters = sqrt(_strength(depth, width, mass_)) / (pi / 2)
+    count = int(middle(quarters).value) + 1
+    if not count - 1 < quarters.least <= quarters.most < count:
+        raise ChemError(f"too close to call whether the well holds {count - 1} or {count} levels")
+    return count
+
+
+_FINE = 10**30  # The raw physics counts in units of 1 / _FINE, rounding down.
+_INSIDE, _OUTSIDE = 500, 600  # Steps from the middle to the edge, and from there out.
+
+
+def _follow_out_of_the_well(strength, odd, share):
+    """How often the wave crosses zero from the middle out, if its energy is this far below the rim.
+
+    `share` is the part of the depth that the energy lacks. Lengths are in half widths, so the wave
+    bends by strength (1 - share) towards zero inside, and by strength share away from it outside.
+    """
+    step = _FINE // _INSIDE
+    wave, slope = (0, _FINE) if odd else (_FINE, 0)
+    inward = strength * (_FINE - share) // _FINE
+    crossed = 0
+
+    # Half a change of slope at each end of a stretch keeps the steps accurate, as for a barrier.
+    slope -= inward * wave // _FINE * step // _FINE // 2
+    for _ in range(_INSIDE):
+        before, wave = wave, wave + slope * step // _FINE
+        slope -= inward * wave // _FINE * step // _FINE
+        crossed += (before < 0) != (wave < 0)
+    slope += inward * wave // _FINE * step // _FINE // 2
+
+    # Outside the wave grows or fades by e over 1 / sqrt(strength share). 50 steps for each.
+    outward = strength * share // _FINE
+    step = _FINE * _FINE // _isqrt(outward * _FINE) // 50
+    slope += outward * wave // _FINE * step // _FINE // 2
+    for _ in range(_OUTSIDE):
+        before, wave = wave, wave + slope * step // _FINE
+        slope += outward * wave // _FINE * step // _FINE
+        crossed += (before < 0) != (wave < 0)
+    return crossed
+
+
+def _binding_by_stepping(level, depth, width, mass_):
+    """Guess how far below the rim a level lies, follow the wave out, and count its crossings.
+
+    A wave that lies too high crosses once more than it should before it runs off.
+    """
+    strength = int(middle(_strength(depth, width, mass_)).value * _FINE)
+    low, high = 1, _FINE
+    for _ in range(60):
+        guess = (low + high) // 2
+        too_high = _follow_out_of_the_well(strength, level % 2, guess) > level // 2
+        low, high = (guess, high) if too_high else (low, guess)
+    return depth * exact(low + high) / (2 * _FINE)
+
+
+def _energy_by_stepping(level, depth, width, mass_):
+    """Guess the energy of a level, follow the wave out, and count where it crosses zero."""
+    return depth - _binding_by_stepping(level, depth, width, mass_)
+
+
+def _held_in_the_well(level, depth, width, mass_):
+    """The well holds this level and 8 at most, and its depth is far below the rest energy."""
+    return _slow(depth, mass_) and level < levels_in_well(depth, width, mass_) <= 8
+
+
+@reduction(
+    of=_energy_by_stepping,
+    when=_held_in_the_well,
+    tried=[
+        # An electron in a well of 1 eV that is a nanometre wide, and in a deeper one.
+        (0, quantity("1 eV"), quantity("1 nm"), _electron.mass),
+        (1, quantity("1 eV"), quantity("1 nm"), _electron.mass),
+        (0, quantity("10 eV"), quantity("1 nm"), _electron.mass),
+        (3, quantity("10 eV"), quantity("1 nm"), _electron.mass),
+        (7, quantity("20 eV"), quantity("1 nm"), _electron.mass),
+    ],
+    within=exact("1e-4"),
+)
+def well_energy(level, depth, width, mass_):
+    """The energy of a level, from 0 up, above the floor of a flat well of this depth.
+
+    Inside, the wave swings by some phase z from the middle to the edge, and outside it fades. Both
+    meet without a bend if z = level pi/2 + arccos(z / r), where r is the phase of a wave at the
+    height of the rim. The energy is the depth times (z / r)^2. The answer is found by halving, and
+    its bound covers where the halving stops and the errors of what was given.
+    """
+    _whole(level, 0)
+    rim = sqrt(_strength(depth, width, mass_))
+    turned = level * pi / 2
+
+    def end(rim_, side):
+        """Halve until r cos(z - level pi/2) - z, which falls with z, changes its sign."""
+        low, high = middle(turned).value, middle(turned + pi / 2).value
+        for _ in range(60):
+            guess = (low + high) / 2
+            found = middle(rim_ * cos(guess - turned)).value
+            low, high = (guess, high) if found > guess else (low, guess)
+        return low - exact("1e-15") if side < 0 else high + exact("1e-15")
+
+    # z grows with r, so the ends of r give the ends of z. Each is tried once more, for sure.
+    least, most = end(rim.least, -1), end(rim.most, 1)
+    if not (rim.least * cos(least - turned) > least and rim.most * cos(most - turned) < most):
+        raise ChemError("this level lies too close to the rim of the well to be found")
+    phase = Quantity.bounded((least + most) / 2, pi.dimension, (most - least) / 2)
+    return 2 * _hbar**2 * phase**2 / (mass_ * width**2)
+
+
+def _narrow(depth, width, mass_):
+    """The phase to the edge, squared, is from 1e-6 to 0.01, and the depth is far below m c^2."""
+    return _slow(depth, mass_) and (
+        exact("1e-6") <= _strength(depth, width, mass_) <= exact("0.01")
+    )
+
+
+def _lowest_by_stepping(depth, width, mass_):
+    """Guess how far below the rim the lowest level lies, and follow the wave out of the well."""
+    return _binding_by_stepping(0, depth, width, mass_)
+
+
+@reduction(
+    of=_lowest_by_stepping,
+    when=_narrow,
+    tried=[
+        (quantity("0.5 eV"), quantity("0.05 nm"), _electron.mass),
+        (quantity("10 eV"), quantity("0.01 nm"), _electron.mass),
+        (quantity("0.1 eV"), quantity("0.01 nm"), _electron.mass),
+    ],
+    within=exact("0.015"),
+)
+def narrow_well_binding(depth, width, mass_):
+    """How far below the rim the only level of a narrow well lies: m (V w)^2 / (2 hbar^2).
+
+    Only the depth times the width counts, so this is also the level of a well without any width,
+    the delta well of strength V w. A well with a width binds less, by 4/3 of m V w^2 / (2 hbar^2)
+    of this.
+    """
+    return mass_ * (depth * width) ** 2 / (2 * _hbar**2)
 
 
 # Wells of other shapes, with energies and lengths for which hbar and the mass are 1.
@@ -338,3 +498,88 @@ def tunnelling_has_the_right_limits():
     return agrees(tunnelling_chance(low, height, 0 * thick, mass_), 1) and (
         abs(tunnelling_chance(low, height, thick, mass_) / opaque - 1) < exact("1e-6")
     )
+
+
+@theorem
+def a_flat_well_holds_what_the_textbook_condition_asks():
+    """Inside the wave is a cosine or a sine, and outside it fades. Both must have the same bend.
+
+    With z the phase from the middle to the edge, and f the same for how it fades, z tan(z) = f for
+    levels 0, 2, and -z / tan(z) = f for levels 1, 3. The formula was found without dividing by a
+    sine or a cosine, and this does. An electron, 10 eV deep and a nanometre wide, has 6 levels.
+    """
+    depth, width, mass_ = quantity("10 eV"), _nanometre, _electron.mass
+
+    def bends_alike(level):
+        energy = well_energy(level, depth, width, mass_)
+        z = width / 2 * sqrt(2 * mass_ * energy) / _hbar
+        fades = width / 2 * sqrt(2 * mass_ * (depth - energy)) / _hbar
+        tangent = sin(z) / cos(z)
+        return agrees(-z / tangent if level % 2 else z * tangent, fades)
+
+    return levels_in_well(depth, width, mass_) == 6 and all(bends_alike(n) for n in range(6))
+
+
+@theorem
+def a_flat_well_holds_its_levels_lower_than_a_box():
+    """The wave leaks out, so it is longer. A deeper well is more like a box, whose levels are the
+    limit: the lowest is at 51%, 72%, and 85% of it for 1, 5, and 20 eV."""
+    box = box_energy(1, _electron.mass, _nanometre)
+    shares = [
+        well_energy(0, quantity(f"{depth} eV"), _nanometre, _electron.mass) / box
+        for depth in (1, 5, 20)
+    ]
+    return shares[0] < shares[1] < shares[2] < 1
+
+
+@theorem
+def a_flat_well_always_holds_one_level():
+    """However shallow it is. A second needs a depth of h^2 / (8 m w^2), the lowest level of a box.
+
+    In three dimensions it is not so: `nuclear_force` has a round well that holds nothing.
+    """
+    lowest = box_energy(1, _electron.mass, _nanometre)
+    wells = [
+        (lowest * exact(share), _nanometre, _electron.mass) for share in ("1e-6", "0.999", "1.001")
+    ]
+    return [levels_in_well(*well) for well in wells] == [1, 1, 2] and (
+        # So the energy of a second level is refused in the first two.
+        [well_energy.applies(1, *well) for well in wells] == [False, False, True]
+    )
+
+
+@theorem
+def a_spike_is_what_a_narrow_deep_well_comes_to():
+    """Halve the width and double the depth, and the gap to the delta well halves each time.
+
+    The gap is 4/3 of m V w^2 / (2 hbar^2), to a fiftieth of itself here.
+    """
+    depth, width = quantity("1 eV"), quantity("0.02 nm")
+    for _ in range(3):
+        spike = narrow_well_binding(depth, width, _electron.mass)
+        gap = 1 - (depth - well_energy(0, depth, width, _electron.mass)) / spike
+        expected = exact("4/3") * _strength(depth, width, _electron.mass)
+        if not (gap > 0 and abs(gap / expected - 1) < exact("0.02")):
+            return False
+        depth, width = 2 * depth, width / 2
+    return True
+
+
+@theorem
+def a_narrow_well_is_refused_when_it_is_wide():
+    """For an electron, 1 eV deep and a nanometre wide is no spike: the formula is far too large."""
+    wide = quantity("1 eV"), _nanometre, _electron.mass
+    return not narrow_well_binding.applies(*wide) and narrow_well_binding.gap(*wide) > 3
+
+
+@theorem
+def the_wave_at_a_spike_bends_as_sharply_as_its_strength_says():
+    """For every mass and strength: exp(-k |x|) fits a delta well only for k = m a / hbar^2.
+
+    Beside the spike the wave falls off at the rate k on both sides, so its slope drops by 2 k. The
+    wave equation, summed across the spike, asks for a drop of 2 m a / hbar^2. Then the energy
+    hbar^2 k^2 / (2 m) below the rim is m a^2 / (2 hbar^2), which is `narrow_well_binding`.
+    """
+    fall, mass_, spike, planck = (unknown(x, above=0) for x in ("k", "m", "a", "hbar"))
+    with given(2 * fall == 2 * mass_ * spike / planck**2):
+        return show(planck**2 * fall**2 / (2 * mass_) == mass_ * spike**2 / (2 * planck**2))

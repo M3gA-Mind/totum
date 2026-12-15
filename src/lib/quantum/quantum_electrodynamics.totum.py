@@ -10,6 +10,7 @@ equal to 1, and the formulas are then used in ordinary units.
 
 _calculus = use("calculus")
 _constants = use("constants")
+_counting = use("counting")
 
 # alpha, the fine structure constant, about 1/137: how strongly light and
 # charges couple.
@@ -54,6 +55,7 @@ _WEAK = measured("0.03053(23)e-12", "Aoyama et al. 2018")
 
 def electron_anomaly(strength, orders=5):
     """How much the magnetism of the electron exceeds g = 2, as (g - 2) / 2."""
+    _counting.no_truth_values(orders=orders)
     x = strength / pi
     return sum(term * x ** (n + 1) for n, term in enumerate(ANOMALY_TERMS[:orders]))
 

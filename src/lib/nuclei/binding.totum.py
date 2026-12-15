@@ -2,6 +2,7 @@
 
 # The speed of light turns a mass into an energy, by E = mc^2.
 _c = use("constants").speed_of_light
+_counting = use("counting")
 _isotopes = use("isotopes")
 _neutron = use("particles").neutron
 
@@ -45,6 +46,7 @@ def estimated_binding(protons, mass_number):
     It treats the nucleus as a drop of liquid: neighbours attract, the surface has fewer of
     them, protons repel, and equal and even numbers of protons and neutrons are favoured.
     """
+    _counting.no_truth_values(protons=protons, mass_number=mass_number)
     a, z = mass_number, protons
 
     # Paired protons and paired neutrons bind more tightly: +1 when both counts

@@ -10,6 +10,8 @@ and uranium-235.
 Use `isotopes` to look one up by its element, such as `isotope(C, 14)`.
 """
 
+_counting = use("counting")
+
 # The two tables that every number below comes from.
 _AME = "AME2020"
 _NUBASE = "NUBASE2020"
@@ -3417,6 +3419,7 @@ _found = {}
 
 def nuclide(protons, mass_number):
     """Look up a nuclide by its protons and its total number of protons and neutrons."""
+    _counting.no_truth_values(protons=protons, mass_number=mass_number)
     key = (protons, mass_number)
     if key not in _table:
         raise ChemError(f"no nuclide with {protons} protons and mass number {mass_number} is known")
@@ -3427,6 +3430,7 @@ def nuclide(protons, mass_number):
 
 def nuclides(protons=None):
     """Every known nuclide, or every one with this many protons."""
+    _counting.no_truth_values(protons=protons)
     return [nuclide(z, a) for z, a in _table if protons is None or z == protons]
 
 

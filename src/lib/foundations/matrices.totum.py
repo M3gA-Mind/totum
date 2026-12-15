@@ -13,6 +13,8 @@ from math import isqrt as _isqrt
 
 from totum.units import middle
 
+_counting = use("counting")
+
 _LARGEST_PRIME = 257  # The root of a larger one needs more steps around the circle than fit.
 
 
@@ -218,6 +220,7 @@ def _dot(row, column):
 
 def identity(size):
     """The matrix that changes nothing."""
+    _counting.no_truth_values(size=size)
     return Matrix([exact(int(i == j)) for j in range(size)] for i in range(size))
 
 
@@ -416,6 +419,7 @@ def eigenvalue(a, index, low, high, halvings=40):
 
     It must lie between `low` and `high`. Each step about halves the range, and is certain.
     """
+    _counting.no_truth_values(index=index, halvings=halvings)
     if levels_below(a, low) > index or levels_below(a, high) <= index:
         raise ChemError("that eigenvalue is not between these two values")
     for _ in range(halvings):

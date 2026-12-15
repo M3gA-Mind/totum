@@ -17,6 +17,7 @@ much light a dissolved substance takes in is in `solutions`.
 # Other programs of the library that this one builds on.
 _angular = use("angular_momentum")
 _constants = use("constants")
+_counting = use("counting")
 _isotopes = use("isotopes")
 _moments = use("magnetic_moments")
 _simulation = use("simulation")
@@ -217,6 +218,7 @@ def band_has_no_middle_line(origin, r_zero, p_one, turn_up, turn_low):
 
 def infrared_allowed(dipole, j, j_after):
     """A turn or swing takes in light only if the dipole moment changes, and J changes by one."""
+    _counting.no_truth_values(j=j, j_after=j_after)
     # A turn level with J has parity (-1)^J; the photon rule of angular_momentum
     # needs it.
     sign = (-1) ** j, (-1) ** j_after
@@ -225,6 +227,7 @@ def infrared_allowed(dipole, j, j_after):
 
 def raman_allowed(j, j_after):
     """Scattering gives a shifted line if the turn changes by two, as a rank two tensor adds."""
+    _counting.no_truth_values(j=j, j_after=j_after)
     # Two photons take part, so parity stays, and J may move by up to two, but
     # not stay put.
     same_side = (-1) ** j == (-1) ** j_after

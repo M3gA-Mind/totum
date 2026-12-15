@@ -12,6 +12,7 @@ wins, and which moments follow. It does not say which ligands split the orbitals
 """
 
 _constants = use("constants")
+_counting = use("counting")
 _isotopes = use("isotopes")
 _magnetic = use("magnetic_moments")
 _shells = use("shells")
@@ -219,6 +220,7 @@ def field_splitting(geometry, ligand_charge, distance, r2, r4):
     orbital, and nothing here compares it with a measured gap. The charge must be above zero, and
     <r^2> squared cannot be above <r^4>.
     """
+    _counting.no_truth_values(ligand_charge=ligand_charge)
     if geometry not in _DIRECTIONS:
         raise ChemError(f"unknown arrangement {geometry!r}: use 'octahedral' or 'tetrahedral'")
     _above_zero(distance=distance)
@@ -348,6 +350,7 @@ def unpaired_electrons(geometry, d, gap, pairing):
 
 def filling_energy(geometry, lower, upper, gap):
     """The energy of `lower` electrons in the lower set and `upper` in the upper, from the field."""
+    _counting.no_truth_values(lower=lower, upper=upper)
     _, down, _, up = _LEVELS[geometry]
     return gap * (lower * down + upper * up)
 
@@ -375,11 +378,13 @@ def spin_follows_the_gap(geometry, d, gap, pairing, seen):
     Low spin wins when the gap exceeds the pairing energy. Approximate: it uses the pairing energy
     of the free ion, which is a little high in a complex, so a gap within 10% of it is no test.
     """
+    _counting.no_truth_values(seen=seen)
     return unpaired_electrons(geometry, d, gap, pairing) == seen
 
 
 def spin_only_moment(unpaired):
     """The moment of spins alone, in Bohr magnetons: sqrt(n (n + 2)) = 2 sqrt(S (S + 1))."""
+    _counting.no_truth_values(unpaired=unpaired)
     return sqrt(unpaired * (unpaired + 2))
 
 
@@ -422,6 +427,7 @@ _GIVES = {"CO": 2, "C5H5": 5, "CN": 1, "H2O": 2}
 def count_electrons(metal, ligands, charge=0, metal_bonds=0):
     """The electrons around a d-block metal: its own s and d electrons, the ligands', and one per
     metal bond. Covered: Ca to Zn, Sr to Cd, and Hf to Hg, counted by their own shells."""
+    _counting.no_truth_values(charge=charge, metal_bonds=metal_bonds)
     if not ligands:
         raise ChemError("a complex needs at least one ligand, such as CO")
     for name in ligands:
@@ -458,6 +464,7 @@ def eighteen_electrons(metal, ligands, charge, metal_bonds):
 
     Approximate: a tendency. It fails for 16-electron flat d8 ions and for a few 17-electron ones.
     """
+    _counting.no_truth_values(charge=charge, metal_bonds=metal_bonds)
     return count_electrons(metal, ligands, charge, metal_bonds) == 18
 
 

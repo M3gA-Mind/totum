@@ -26,6 +26,7 @@ from functools import cache as _cache
 _bodies = use("interacting_bodies")
 _constants = use("constants")
 _correlation = use("electron_correlation")
+_counting = use("counting")
 _isotopes = use("isotopes")
 _orbitals = use("molecular_orbitals")
 _oscillations = use("oscillations")
@@ -75,6 +76,7 @@ def energy_at(first, second, order, length):
     methane, ammonia, and water. H2, N2, O2, and CO are molecules of two atoms. There are no
     others, as two bare atoms of carbon, say, are not the single bond that joins them in ethane.
     """
+    _counting.no_truth_values(order=order)
     if second == H and first in _HYDROGENS and order == 1:
         return _filled_with_hydrogen(first, _near(length))
     if (first, second, order) == (O, O, 2):
@@ -164,6 +166,7 @@ def bond_length(first, second, order):
 
 def spring(first, second, charge=0):
     """The length of the bond between two atoms, and how stiff it is, from a few energies."""
+    _counting.no_truth_values(charge=charge)
     return _spring(first, second, charge)
 
 
@@ -247,6 +250,7 @@ def swing_time(one, other, charge):
     Each atom is a pair of an element and its mass number, such as `(H, 1)`. Approximate: a wide
     swing takes longer.
     """
+    _counting.no_truth_values(charge=charge)
     # The period of a spring, 2 pi sqrt(mu / k), in the unit of time, then
     # in seconds.
     (first, _), (second, _) = one, other
@@ -256,6 +260,7 @@ def swing_time(one, other, charge):
 
 def waves(one, other, charge=0):
     """How fast a bond swings, as the number of waves of light per length that swing as fast."""
+    _counting.no_truth_values(charge=charge)
     # Light with the same period has a wavelength of c times it.
     return 1 / (swing_time(one, other, charge) * _constants.speed_of_light)
 
@@ -327,6 +332,7 @@ def dodging_spring(first, second, unpaired=0, dodge=True, spacing=_SPACING):
     squeeze than to stretch, and such a curve fits that far better than one in the length itself
     (Simons, Parr, and Finlan, J. Chem. Phys. 59, 3229 (1973)).
     """
+    _counting.no_truth_values(unpaired=unpaired)
     return _dodging_spring(first, second, unpaired, dodge, spacing)
 
 
@@ -369,6 +375,7 @@ def dodging_waves(one, other, unpaired=0, dodge=True):
     for CO. Without dodging, N2 was 17% above and CO 12%. A search three times finer moved these by
     up to 1.2%, and half the spacing by up to 3.5%, so a closer match than that is luck.
     """
+    _counting.no_truth_values(unpaired=unpaired)
     # As in `swing_time` and `waves`: the period of the spring, then light
     # that swings as fast.
     (first, _), (second, _) = one, other

@@ -15,6 +15,8 @@ derivatives, and see whether the two sides are equal.
 
 from math import factorial as _factorial
 
+_counting = use("counting")
+
 # The type of an exact fraction, so that an exact zero can be told apart.
 _fraction = type(exact(1))
 
@@ -236,6 +238,7 @@ def derivative(f, *by):
 
 def slope(f, at, times=1):
     """The derivative of a function of one variable at a point, taken once or more."""
+    _counting.no_truth_values(times=times)
     (x,) = variables(at, order=times)
     return derivative(x._read(f(x)), *[0] * times).value
 
@@ -246,6 +249,7 @@ def integral(f, start, end, pieces=8, order=12):
     Each piece is summed from the series at its centre. What the series leaves out is at most
     the next coefficient, taken over the whole piece at once, times the next power.
     """
+    _counting.no_truth_values(pieces=pieces, order=order)
     # Split the range into pieces, each 2 * half wide.
     half = (end - start) / (2 * pieces)
     parts = []
@@ -280,6 +284,7 @@ def integral_from_zero(f, power, end, pieces=8, order=12):
     each of its terms is summed exactly with the power. What the series leaves out is at most the
     next coefficient, taken over the whole first piece at once. The rest is an ordinary integral.
     """
+    _counting.no_truth_values(pieces=pieces, order=order)
     if not power > 0:
         raise ChemError(f"the area is endless for the power {power}: it must be above 0")
     first = end / pieces

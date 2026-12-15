@@ -14,6 +14,7 @@ reaction does with a stated alkane and halogen, and not what any flask will give
 # number's bounds.
 _constants = use("constants")
 _barriers = use("barriers")
+_counting = use("counting")
 _simulation = use("simulation")
 
 # The gas constant R, Boltzmann's constant k, and Planck's constant h.
@@ -525,6 +526,7 @@ def share_follows_count_times_reactivity(
     (bromine on butane: 4.2% for the 2% that was measured), so shares under 10% are outside the
     range, and the theorems show the failure there.
     """
+    _counting.no_truth_values(kind=kind)
     shares = product_shares(alkane, reactivity)
     if kind not in shares:
         raise ChemError(f"{alkane} gives no product of kind {kind}: the kinds are {sorted(shares)}")

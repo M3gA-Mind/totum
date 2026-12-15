@@ -10,6 +10,7 @@ Lengths are in units of sqrt(hbar / m w), momenta in sqrt(hbar m w), and energie
 from itertools import pairwise as _pairwise
 
 _calculus = use("calculus")
+_counting = use("counting")
 _d = _calculus.derivative
 _m = use("matrices")
 _oscillations = use("oscillations")
@@ -28,6 +29,7 @@ _ROUND = Quantity.bounded(exact(1), (0,) * 7, exact("1e-45"))
 
 def quanta(number):
     """The state with exactly this many quanta."""
+    _counting.no_truth_values(number=number)
     if number < 0 or number % 1:
         raise ChemError(f"there are no states with {number} quanta")
     return {number: turn(0)}

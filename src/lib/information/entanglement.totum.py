@@ -4,8 +4,14 @@ Two systems are entangled if their state is not made by preparing each on its ow
 shared dice to decide how. If the whole is fully known, this shows in the parts: each is then a
 mixture. If the whole is itself a mixture, it takes more to tell.
 
+`matched_pairs` writes a known whole as one qubit and the rest, in states that always go together.
+It does not split a whole into two parts of several qubits each.
+
 States of qubits are dictionaries, as in `qubits`, and mixtures are matrices, as in `mixed_states`.
 """
+
+_counting = use("counting")
+from itertools import product as _product
 
 _m = use("matrices")
 _mixed = use("mixed_states")
@@ -21,6 +27,8 @@ def density(state):
 
 def seen_from(state, *places):
     """The state of these qubits for someone who cannot reach the others."""
+    for place in places:
+        _counting.no_truth_values(place=place)
     if len(set(places)) != len(places) or not set(places) <= set(range(_q.count(state))):
         raise ChemError(f"there is no part made of qubits {places}, of {_q.count(state)}")
     if not _superposition.state_is_complete(state):
@@ -55,6 +63,7 @@ def stands_alone(state, *places):
 
 def tangle(state, place):
     """How entangled one qubit is with all the others together: 0 if not at all, and 1 at most."""
+    _counting.no_truth_values(place=place)
     return 2 * (1 - _mixed.purity(seen_from(state, place)))
 
 
@@ -96,6 +105,73 @@ def pair_tangle(rho):
     if not all(agrees(x, 0) for x in rest):
         raise ChemError("this mixture has more than two states, which is not covered here")
     return once - 2 * _m.best_root(twice)
+
+
+def _surely(x, what):
+    """Whether a number that is zero or above is zero. One that only may be is refused."""
+    if _m.is_zero(x):
+        return True
+    if isinstance(x, Quantity) and x.least <= 0:
+        raise ChemError(f"{what} may be zero or not, within the error of this state")
+    return False
+
+
+def _halves(seen):
+    """The chances and states of a qubit that is a mixture: two that no measurement confuses."""
+    (up, across), (_, down) = seen.rows
+    up, down = ((x * turn(0)).re for x in (up, down))
+    size = (across * turn(0)).probability
+    zero, one = (turn(0), turn(0) * 0), (turn(0) * 0, turn(0))
+    if _surely(size, "what the two outcomes of this qubit have in common"):
+        return (up, zero), (down, one)
+
+    # The chances p solve p^2 - p + (up down - size) = 0. The column (p - down, across*) is the
+    # state of the larger one, and (across, p - up) is that state too. Take the one that does not
+    # come close to zero. The other state is at a right angle to it.
+    larger = (1 + _m.best_root((up - down) ** 2 + 4 * size)) / 2
+    first = (
+        ((larger - down) * turn(0), (across * turn(0)).conjugate)
+        if up >= down
+        else (across * turn(0), (larger - up) * turn(0))
+    )
+    length = _m.best_root(first[0].probability + first[1].probability)
+    first = tuple(x / length for x in first)
+    second = (-first[1].conjugate, first[0].conjugate)
+    return (larger, first), (1 - larger, second)
+
+
+def matched_pairs(state, place):
+    """A known whole as one qubit and the rest, always found in matching states (Schmidt's form).
+
+    It gives one or two of (chance, state of the qubit, state of the others), the likelier first.
+    The whole is the sum of each pair side by side, times the root of its chance. The states of one
+    side are at right angles, and so are those of the other. A qubit that shares nothing has one
+    pair. If both chances are 1/2, other pairs do as well, and these are not the only ones.
+
+    The numbers are exact if the roots in them are, and have a bound if not. A state with an error
+    is refused if that leaves open whether there is a second pair.
+    """
+    if isinstance(place, bool):
+        raise ChemError(f"`place` must be a number, not {place!r}")
+    seen = seen_from(state, place)
+    found = []
+    for chance, (zero, one) in _halves(seen):
+        if _surely(chance, "the chance of one of the two pairs"):
+            continue
+
+        # What the others are left in when the qubit is found in this state.
+        rest = {}
+        for bits, x in state.items():
+            others = bits[:place] + bits[place + 1 :]
+            part = (one if bits[place] else zero).conjugate * x
+            rest[others] = rest[others] + part if others in rest else part
+        size = _m.best_root(chance)
+        rest = {bits: x / size for bits, x in rest.items() if not _m.is_zero(x)}
+        qubit = {(k,): x for k, x in enumerate((zero, one)) if not _m.is_zero(x)}
+        found.append((chance, qubit, rest))
+    if len(found) == 2 and found[0][0] < found[1][0]:
+        found.reverse()
+    return found
 
 
 @law
@@ -146,6 +222,7 @@ def cat(count):
 
 def lone_one(count):
     """A single 1 that could be at any of the qubits (Dur, Vidal, and Cirac call it W)."""
+    _counting.no_truth_values(count=count)
     # Each outcome with a single 1 has the same amplitude,
     # 1/sqrt(count), so the chances add up to 1.
     size = _m.root(1 / count)
@@ -263,4 +340,88 @@ def two_that_never_met_can_be_entangled():
             chance == 1 / 4 and _m.same(seen_from(after, 0, 3), density(bell_states[result]))
             for result, (chance, after) in results.items()
         )
+    )
+
+
+# Three qubits, mixed up by a few gates chosen with no pattern.
+_mixed_up = _q.run(
+    _q.start(3),
+    *(_q.turned(0, 1 / 3), _q.controlled_not(0, 1), _q.hadamard(2), _q.controlled_not(1, 2)),
+    *(_q.eighth(2), _q.turned(1, 1 / 8, "x")),
+)
+
+# Two that lean to some outcomes, with chances of 4/9, 4/9, and 1/9. The roots in their pairs are
+# not quick to take exactly, so they come with a bound.
+_leaning = {
+    (0, 0): turn(0) * exact("2/3"),
+    (0, 1): turn(1 / 4) * exact("2/3"),
+    (1, 0): turn(1 / 3) * exact("1/3"),
+}
+
+
+def _put_back(pairs, place):
+    """The whole again: each pair side by side, times the root of its chance, and all added up."""
+    whole = {}
+    for chance, qubit, rest in pairs:
+        for ((bit,), x), (others, y) in _product(qubit.items(), rest.items()):
+            bits = (*others[:place], bit, *others[place:])
+            part = x * y * _m.best_root(chance)
+            whole[bits] = whole[bits] + part if bits in whole else part
+    return whole
+
+
+@theorem
+def the_matched_pairs_add_up_to_the_whole():
+    """So nothing of the state is lost, not even a phase. Each side's states are at right angles."""
+
+    def right(state, place):
+        """Whether the pairs give the state back, and each side has states at right angles."""
+        pairs, names = matched_pairs(state, place), _q.rows(_q.count(state))
+        back = _put_back(pairs, place)
+        overlaps = [
+            (_superposition.overlap(a[side], b[side]), exact(int(i == j)))
+            for (i, a), (j, b) in _product(enumerate(pairs), repeat=2)
+            for side in (1, 2)
+        ]
+        return _m.same(
+            _superposition.as_column(back, names), _superposition.as_column(state, names)
+        ) and all(_m.same(_m.column(x), _m.column(y * turn(0))) for x, y in overlaps)
+
+    return all(right(_mixed_up, place) for place in range(3)) and all(
+        right(state, 0) for state in (_leaning, lone_one(3), *bell_states.values())
+    )
+
+
+@theorem
+def the_chances_of_the_pairs_are_what_either_side_sees():
+    """They are the eigenvalues of what one side sees, which `spectrum` finds without any pairs.
+
+    The other side has the same ones, and zero for the rest. So both share equally many bits.
+    """
+    for state in (_leaning, lone_one(3)):
+        small, large = (chance for chance, *_ in reversed(matched_pairs(state, 0)))
+        others = _mixed.spectrum(seen_from(state, *range(1, _q.count(state))))
+        seen = _mixed.spectrum(seen_from(state, 0))
+        if not all(agrees(x, y) for x, y in ((small, seen[0]), (large, seen[1]))):
+            return False
+        if not (agrees(small, others[-2]) and agrees(large, others[-1])):
+            return False
+    return True
+
+
+@theorem
+def one_pair_means_that_nothing_is_shared():
+    """A qubit put side by side with others has one pair, and an entangled one has two.
+
+    With chances p and 1 - p, the tangle is 4 p (1 - p).
+    """
+    apart = _q.run(_q.start(2), _q.hadamard(0), _q.turned(1, 1 / 3))
+    (sure, _, _), *more = matched_pairs(apart, 0)
+    larger, smaller = (chance for chance, *_ in matched_pairs(_leaning, 1))
+    return (
+        sure == 1
+        and not more
+        and stands_alone(apart, 0)
+        and agrees(4 * larger * smaller, tangle(_leaning, 1))
+        and not stands_alone(_leaning, 1)
     )

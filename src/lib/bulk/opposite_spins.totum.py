@@ -21,6 +21,7 @@ CRC gives, is multiplied by 4 pi. Where the measured numbers come from is named 
 """
 
 _constants = use("constants")
+_counting = use("counting")
 _k, _avogadro = _constants.boltzmann, _constants.avogadro
 _mu0, _hbar = _constants.vacuum_permeability, _constants.reduced_planck
 _mu_b = use("magnetic_moments").bohr_magneton
@@ -98,6 +99,7 @@ def weiss_scale(coupling, neighbours, spin):
     It is both the Neel temperature and the number in C / (T + theta). `coupling` must be above
     zero (J below zero would line the spins up) and the neighbours at least 1.
     """
+    _counting.no_truth_values(neighbours=neighbours)
     if not (coupling > 0 * coupling and neighbours >= 1):
         raise ChemError(
             f"an antiferromagnet needs a coupling above zero and one neighbour or more: "
@@ -125,6 +127,7 @@ def mean_field_neel_point(t_neel, coupling, neighbours, spin):
     finds, it is 1.6 times too high (192 K against 120 K, from table II of Pavizhakumari and
     Olsen, arXiv:2503.01283). It is a law for what mean field solves, and is not a prediction.
     """
+    _counting.no_truth_values(neighbours=neighbours)
     return agrees(t_neel, weiss_scale(coupling, neighbours, spin))
 
 
@@ -251,6 +254,7 @@ def pauli_susceptibility(density):
 
 def molar_volume(cell, atoms_in_cell):
     """The volume of a mole of atoms in a crystal whose cell has this edge, as a cube."""
+    _counting.no_truth_values(atoms_in_cell=atoms_in_cell)
     return _avogadro * cell**3 / atoms_in_cell
 
 

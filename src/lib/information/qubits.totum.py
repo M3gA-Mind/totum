@@ -14,6 +14,7 @@ Qubits are counted from 0, and the first one comes first in an outcome and in `t
 
 from itertools import product as _product
 
+_counting = use("counting")
 _m = use("matrices")
 _spin = use("spin")
 _superposition = use("superposition")
@@ -247,11 +248,13 @@ def beside(first, second):
 
 def outcomes(number):
     """Every outcome of that many qubits, in order."""
+    _counting.no_truth_values(number=number)
     return list(_product((0, 1), repeat=number))
 
 
 def rows(number):
     """Every outcome of that many qubits, to name the rows of a matrix about them."""
+    _counting.no_truth_values(number=number)
     if number > MOST_IN_MATRIX:
         raise ChemError(
             f"a matrix can be about at most {MOST_IN_MATRIX} qubits, not {number}: each further "
@@ -262,6 +265,7 @@ def rows(number):
 
 def as_matrix(number, *circuit):
     """A whole circuit on that many qubits as one matrix, from what it does to each outcome."""
+    _counting.no_truth_values(number=number)
     names = rows(number)
     columns = [run(basis(*bits), *circuit) for bits in names]
     return _m.Matrix([column.get(name, _none) for column in columns] for name in names)
@@ -273,6 +277,7 @@ def circuits_do_the_same(number, first, second):
 
     A state is a sum of outcomes, and a gate acts on each on its own. So this covers every state.
     """
+    _counting.no_truth_values(number=number)
     return _m.same(as_matrix(number, *first), as_matrix(number, *second))
 
 

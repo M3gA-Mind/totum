@@ -11,6 +11,7 @@ have 1.5. A star like the Sun is close to 3, and so are electrons that move near
 
 _calculus = use("calculus")
 _constants = use("constants")
+_counting = use("counting")
 _gravity, _boltzmann = _constants.gravitational, _constants.boltzmann
 _gases = use("gases")
 _orbits = use("orbits")
@@ -32,6 +33,7 @@ def build(dense, centre, steps=128):
     it takes to pull everything apart, also divided by 4 pi, and every layer on the way as its
     depth, distance squared, and share of mass to distance cubed.
     """
+    _counting.no_truth_values(steps=steps)
 
     def outwards(state):
         """How the four numbers of a layer change with depth.

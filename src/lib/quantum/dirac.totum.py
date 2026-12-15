@@ -14,6 +14,7 @@ _calculus = use("calculus")
 _m = use("matrices")
 _relativity = use("relativity")
 _constants = use("constants")
+_counting = use("counting")
 _half = exact("1/2")
 _i = amplitude(0, 1)
 
@@ -117,6 +118,7 @@ def bound_energy(n, j, strength):
 
     `strength` is the fine-structure constant times the number of protons (Sommerfeld, Dirac).
     """
+    _counting.no_truth_values(n=n)
     step = j + _half
     if step < 1 or step > n or step % 1:
         raise ChemError("j is a half number below n")

@@ -6,6 +6,7 @@ atom of a molecule drawn with bonds, and `compound` at a small one with a single
 
 # The library's electron shells, for valence electrons, and its table of
 # elements.
+_counting = use("counting")
 _shells = use("shells")
 _isotopes = use("isotopes")
 
@@ -197,6 +198,7 @@ _ENERGIES = {
 
 def bond_energy(first, second, order=1):
     """The energy needed to break one mole of a bond, averaged over many molecules."""
+    _counting.no_truth_values(order=order)
     # The table lists each pair once, with the two symbols in alphabetical
     # order.
     pair = (*sorted((str(first), str(second))), order)

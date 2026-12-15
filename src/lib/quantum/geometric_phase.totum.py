@@ -11,6 +11,7 @@ from totum.units import middle
 
 _calculus = use("calculus")
 _constants = use("constants")
+_counting = use("counting")
 _matrices = use("matrices")
 _metals = use("superconductivity")
 _superposition = use("superposition")
@@ -160,6 +161,7 @@ def only_the_flux_inside_counts(corners, flux, rounds):
 
     The shape of the loop does not matter, nor how far away it passes.
     """
+    _counting.no_truth_values(rounds=rounds)
     return agrees(way_sum(corners, flux), rounds * flux, within=abs(flux) / 10**6)
 
 

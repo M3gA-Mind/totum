@@ -11,6 +11,7 @@ from itertools import pairwise as _pairwise
 
 # The fine-structure constant, the speed of light, and Planck's h / 2 pi.
 _constants = use("constants")
+_counting = use("counting")
 _alpha, _c = _constants.fine_structure, _constants.speed_of_light
 _hbar = _constants.reduced_planck
 
@@ -49,6 +50,7 @@ nickel_60_levels = (quantity("2505.75 keV"), quantity("1332.51 keV"), quantity("
 
 def carries(order, kind):
     """The parity of a photon with `order` units of angular momentum."""
+    _counting.no_truth_values(order=order)
     # Electric radiation of order L has parity (-1)^L, and magnetic the other.
     return (-1) ** (order if kind == ELECTRIC else order + 1)
 
@@ -56,6 +58,7 @@ def carries(order, kind):
 @law
 def photon_allowed(before, after, order, kind):
     """Angular momentum and parity are conserved. States are written as (spin, parity)."""
+    _counting.no_truth_values(order=order)
     (spin_a, parity_a), (spin_b, parity_b) = before, after
 
     # The photon's angular momentum must join the two spins, as vectors can: at
@@ -85,6 +88,7 @@ def _odd_product(n):
 
 def single_particle_rate(order, kind, energy, mass_number):
     """How often one proton would emit such a photon (Weisskopf's estimate)."""
+    _counting.no_truth_values(order=order, mass_number=mass_number)
     # The radius of the nucleus, and the photon's wavenumber, 2 pi over its
     # wavelength. The nucleus is far smaller than the wavelength, so each unit
     # of order costs (wave * size)^2.

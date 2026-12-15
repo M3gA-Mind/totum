@@ -16,6 +16,7 @@ from math import comb as _comb
 # Other programs of the library: constants, equilibrium, phases of matter,
 # `simulation` (for the middle of a number's bounds), and thermodynamics.
 _constants = use("constants")
+_counting = use("counting")
 _equilibrium = use("equilibrium")
 _phases = use("phases")
 _scattering = use("photon_scattering")
@@ -382,6 +383,7 @@ def solubility(ksp, cations, anions, added=_NONE):
     moved by the slope between the two ends of the bound, which holds if the slope is steady
     across it. The constant has no unit, since each concentration in it is taken over 1 mol/L.
     """
+    _counting.no_truth_values(cations=cations, anions=anions)
     if isinstance(ksp, Quantity) and ksp.dimension != pi.dimension:
         raise ChemError(
             f"the solubility constant must have no unit: it is {ksp}; "
@@ -413,6 +415,9 @@ def _dilute_salt(dissolved, ksp, cations, anions, added, cation_charge, anion_ch
     for charges above one. A charge may be given with its sign or as a size. Neither may be zero,
     and those of one formula unit must cancel.
     """
+    _counting.no_truth_values(
+        cations=cations, anions=anions, cation_charge=cation_charge, anion_charge=anion_charge
+    )
     # Only sizes count; a formula unit must have as much plus as minus.
     cation_charge, anion_charge = abs(cation_charge), abs(anion_charge)
     if cation_charge == 0 or cations * cation_charge != anions * anion_charge:
@@ -560,6 +565,7 @@ def activity_coefficient(ionic_strength, z_plus, z_minus):
     (Bjerrum length) N_A (density) (ionic strength). The cloud lowers the ion's energy by
     (charge product) (Bjerrum length) kappa / 2, in units of kT.
     """
+    _counting.no_truth_values(z_plus=z_plus, z_minus=z_minus)
     _not_below_zero(ionic_strength=ionic_strength)
 
     # kappa from the formula above; the density turns mol/kg into mol/m^3.
@@ -584,6 +590,7 @@ def debye_hueckel(gamma, ionic_strength, z_plus, z_minus):
     0.01 mol/kg it is 1.5% for sodium chloride and 2.2% for hydroiodic acid, and the law reads 11%
     low for sodium chloride at 0.1 mol/kg. Salts with a charge of two on both ions were not checked.
     """
+    _counting.no_truth_values(z_plus=z_plus, z_minus=z_minus)
     # The measured coefficient matches the limiting law to 2%.
     expected = activity_coefficient(ionic_strength, z_plus, z_minus)
     return abs(gamma - expected) < expected / 50

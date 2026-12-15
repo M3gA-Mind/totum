@@ -11,6 +11,7 @@ ten, and because bounds on the energy would otherwise grow too wide to be useful
 # Other programs of the library that this one builds on.
 _calculus = use("calculus")
 _constants = use("constants")
+_counting = use("counting")
 
 # Planck's constant over 2 pi, and the speed of light.
 _hbar, _c = _constants.reduced_planck, _constants.speed_of_light
@@ -43,6 +44,7 @@ def radius(mass_number):
 
 def coulomb_barrier(protons_a, protons_b, distance):
     """The energy needed to push two nuclei this close together."""
+    _counting.no_truth_values(protons_a=protons_a, protons_b=protons_b)
     return protons_a * protons_b * _repulsion / distance
 
 
@@ -57,6 +59,7 @@ def gamow_exponent(energy, protons_a, protons_b, reduced_mass, start):
     `start` is where the nuclei touch. The particle comes out where the repulsion equals its
     energy. This is the WKB approximation, which is good for thick barriers.
     """
+    _counting.no_truth_values(protons_a=protons_a, protons_b=protons_b)
     # The far side of the wall: where the repulsion has fallen to the particle's
     # energy.
     end = protons_a * protons_b * _repulsion / energy

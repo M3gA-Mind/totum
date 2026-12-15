@@ -9,6 +9,7 @@ partly shared. The radius-ratio rule, which guesses a structure from ion sizes, 
 """
 
 _constants = use("constants")
+_counting = use("counting")
 _electrostatics = use("electrostatics")
 _solids = use("solids")
 _thermodynamics = use("thermodynamics")
@@ -100,6 +101,7 @@ def coulomb_energy(z, distance):
     7e-7 from it, so the layers are enough; the bounds do not cover them. The ratio does not depend
     on the charge or the distance, so the range is always.
     """
+    _counting.no_truth_values(z=z)
     _length(distance)
     _charges(ion=z)
     return rock_salt_madelung * z**2 * _N * _k * _e**2 / distance
@@ -111,6 +113,7 @@ def naive_sum(radius_squared):
     This is the Madelung sum with full weights, cut off by a sphere. It never settles, because
     each new shell of ions carries a net charge that grows with its size.
     """
+    _counting.no_truth_values(radius_squared=radius_squared)
     if radius_squared < 1:
         raise ChemError(
             f"the radius squared must be at least 1 (the nearest ion): it is {radius_squared}"
@@ -139,6 +142,7 @@ def born_lande_energy(madelung, z_plus, z_minus, distance, exponent):
     power of minus `exponent`. The exponent is set by how stiff the crystal is, and the term
     `1 - 1/n` is what that push gives back.
     """
+    _counting.no_truth_values(z_plus=z_plus, z_minus=z_minus)
     _above_zero(madelung=madelung)
     _length(distance)
     _charges(positive=z_plus, negative=z_minus)
@@ -152,6 +156,7 @@ def born_lande_energy(madelung, z_plus, z_minus, distance, exponent):
 
 def born_mayer_energy(madelung, z_plus, z_minus, distance, softness):
     """The same, if the push falls off as an exponential with a length `softness` (Born, Mayer)."""
+    _counting.no_truth_values(z_plus=z_plus, z_minus=z_minus)
     _above_zero(madelung=madelung, softness=softness)
     _length(distance)
     _charges(positive=z_plus, negative=z_minus)
@@ -363,6 +368,7 @@ def critical_ratio(neighbours):
 
     It follows from geometry: sqrt(12 / (12 - n)) - 1 for n of 3, 4, 6, or 8.
     """
+    _counting.no_truth_values(neighbours=neighbours)
     if not 0 < neighbours < 12:
         raise ChemError(f"the number of neighbours must be from 1 to 11: it is {neighbours}")
     return sqrt(exact(12) / (12 - neighbours)) - 1

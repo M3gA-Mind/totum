@@ -21,6 +21,7 @@ from operator import itemgetter as _itemgetter
 
 _atoms = use("many_electrons")
 _constants = use("constants")
+_counting = use("counting")
 _gaussians = use("gaussian_orbitals")
 _hydrogen = use("hydrogen")
 _isotopes = use("isotopes")
@@ -787,6 +788,7 @@ _alone = {}
 
 def alone(atom, unpaired):
     """An atom by itself, with the same orbitals that it brings to a molecule."""
+    _counting.no_truth_values(unpaired=unpaired)
     if atom not in _alone:
         _alone[atom] = Molecule([(atom, (0, 0, 0))], unpaired=unpaired).energy
     return _alone[atom]
