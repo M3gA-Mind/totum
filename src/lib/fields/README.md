@@ -5,7 +5,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | Program | What it claims |
 | --- | --- |
 | [`charges_in_fields`](charges_in_fields.totum.py) | Charges followed in time in electric and magnetic fields go round in 2 pi m / (q B) whatever their speed, drift at E / B across crossed fields, pass a filter only at E / B, and turn back in a magnetic bottle, as the formulas say. |
-| [`circuits`](circuits.totum.py) | Voltage, current, resistance, and capacitance: Ohm's law and the balance of currents and voltages. |
+| [`circuits`](circuits.totum.py) | Voltage, current, resistance, and capacitance: Ohm's law, the balance of currents and voltages, and Joule's heat. |
 | [`coils`](coils.totum.py) | A coil's inductance follows from its flux and its energy from its field, and in circuits it makes currents rise along an exponential, swing with a capacitor, resonate under alternating current, and (in pairs) step volts by the ratio of turns. |
 | [`currents`](currents.totum.py) | The field of a steady current of any shape by adding short pieces (Biot and Savart), the push on a wire, and the torque and energy of a loop in a field. |
 | [`electromagnetism`](electromagnetism.totum.py) | Electric and magnetic fields as Maxwell's equations describe them: Gauss, Faraday, and Ampere-Maxwell laws, and light as a wave. |

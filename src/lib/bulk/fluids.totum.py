@@ -16,6 +16,14 @@ def hydrostatics(pressure, surface_pressure, density, depth):
     return agrees(pressure, surface_pressure + pressure_below(density, depth))
 
 
+def pressed_force(force, area, other_area):
+    """The force on a piston of a closed fluid when another one at its height is pushed (Pascal).
+
+    The push adds the same pressure everywhere, force / area, so a wider piston gets a larger force.
+    """
+    return force * other_area / area
+
+
 @law
 def buoyancy(force, fluid_density, volume_under, gravity=_g):
     """A fluid pushes up with the weight of the fluid that a body displaces (Archimedes)."""
@@ -137,3 +145,92 @@ def a_slow_trickle_is_smooth_and_a_tap_is_not():
     trickle = reynolds(water_density, quantity("1 cm/s"), width, water_viscosity)
     tap = reynolds(water_density, quantity("2 m/s"), width, water_viscosity)
     return smooth_flow(trickle) and not smooth_flow(tap)
+
+
+@theorem
+def a_push_on_a_closed_fluid_reaches_every_depth_in_full():
+    """Pascal's law, from `pressure_below`, for any fluid, depth, gravity, and push.
+
+    The pressure at a depth is that at the top plus the weight above, and the weight does not change
+    with the push, as long as the fluid keeps its density.
+    """
+    top, push = unknown("P", "Pa", above=0), unknown("D", "Pa", above=0)
+    density, depth = unknown("d", "kg/m^3", above=0), unknown("h", "m", above=0)
+    gravity = unknown("g", "m/s^2", above=0)
+
+    def at_depth(surface):
+        return surface + pressure_below(density, depth, gravity)
+
+    return show(at_depth(top + push) - at_depth(top) == push)
+
+
+@theorem
+def a_fluid_at_rest_presses_alike_in_every_direction():
+    """Cut a small wedge out of the fluid, with a flat bottom, an upright side, and a slope.
+
+    At rest, the forces on it cancel. Sideways, the push on the upright side is that of the slope.
+    Upwards, the bottom also carries the weight of the wedge. So the slope is pressed just like the
+    side, at any angle, and like the bottom but for half the weight of fluid as high as the wedge.
+    That goes to nothing as the wedge shrinks to a point.
+    """
+    side, bottom, slope = (unknown(x, "Pa", above=0) for x in ("s", "b", "p"))
+    wide, high, deep = (unknown(x, "m", above=0) for x in ("w", "h", "l"))
+    density, gravity = unknown("d", "kg/m^3", above=0), unknown("g", "m/s^2", above=0)
+    weight = density * gravity * wide * high * deep / 2
+
+    # A pressure pushes at right angles to its face. Of the push on the slope, the sideways part
+    # is as if on a face as high as the wedge, and the part down as if on one as wide.
+    with given(
+        side * high * deep == slope * high * deep,
+        bottom * wide * deep == slope * wide * deep + weight,
+    ):
+        return show(side == slope) and show(
+            bottom - slope == pressure_below(density, high, gravity) / 2
+        )
+
+
+def _far_piston(force, area, other_area, fluid, down, up, slices=100):
+    """Follow a push through a bent pipe, from one piston down, across, and up to another.
+
+    Each upright part is cut into slices. A slice at rest is pushed up from below by what pushes on
+    it from above, and its own weight. Nothing is said of pressure that grows with depth.
+    """
+    weight = fluid * area * (down / slices) * _g
+    for _ in range(slices):
+        force = force + weight
+    force = force / area * other_area  # The level part at the bottom joins both at one height.
+    weight = fluid * other_area * (up / slices) * _g
+    for _ in range(slices):
+        force = force - weight
+    return force
+
+
+@theorem
+def a_press_lifts_a_car_with_one_hand():
+    """Push 100 N on 1 cm^2, and 100 cm^2 at the same height are pushed by 10 kN.
+
+    That is the weight of a ton. It is what comes out if the push is followed through the pipe
+    slice by slice. A piston that is higher by 1 m gets less, by the weight of a metre of fluid on
+    it.
+    """
+    push, small, large = quantity("100 N"), quantity("1 cm^2"), quantity("100 cm^2")
+    metre = quantity("1 m")
+    lifted = pressed_force(push, small, large)
+    higher = _far_piston(push, small, large, water_density, metre, 2 * metre)
+    return (
+        lifted == quantity("10 kN")
+        and agrees(_far_piston(push, small, large, water_density, metre, metre), lifted)
+        and agrees(lifted - higher, pressure_below(water_density, metre) * large)
+    )
+
+
+@theorem
+def a_press_gives_no_energy_for_free():
+    """The fluid that one piston pushes out lifts the other, so a wider one moves less far.
+
+    For any push and any two areas, force times path is the same on both sides.
+    """
+    push, path = unknown("F", "N", above=0), unknown("x", "m", above=0)
+    area, other = unknown("A", "m^2", above=0), unknown("B", "m^2", above=0)
+    moved = path * area / other
+    return show(pressed_force(push, area, other) * moved == push * path)
