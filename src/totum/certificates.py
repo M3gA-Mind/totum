@@ -2279,23 +2279,35 @@ def _same_atom(run: Run, other: Statement, there: int, value: Polynomial) -> boo
     ) == _atom_key(other.atoms, there)
 
 
+def _written_with(one: Atom) -> set[int]:
+    """Every atom that an atom is written with, in any of its fields, whatever its kind.
+
+    Each kind keeps what it is made of in its own fields: a root in `of`, a least in `members`, an
+    integral in its value, its antiderivative, its ends and more. This reads them all, so that a
+    walk that has to see everything misses nothing, and a kind added later is read too.
+    """
+    found: set[int] = set()
+    for formula in (one.of, one.value, one.antiderivative, one.factor, *one.members):
+        found |= _atoms_in(formula)
+    for ends in (one.rates, one.at_from, one.at_to):
+        found |= set(ends) | {atom for f in ends.values() for atom in _atoms_in(f)}
+    return found | {atom for atom in (one.by, one.against) if atom is not None}
+
+
 def _wave_angle_atoms(atoms: Sequence[Atom]) -> set[int]:
-    """Every atom that a wave's angle is made of, also inside a root or below a line."""
+    """Every atom that a wave's angle is made of, all the way down, through every kind of atom.
+
+    That is inside a root, below a line, in the members of a least, and in all that an integral
+    is written with, not only in its value. More is held than may be needed, which only refuses
+    more.
+    """
     found: set[int] = set()
     waiting = [atom for one in atoms if one.kind in ("sin", "cos") for atom in _atoms_in(one.of)]
     while waiting:
         atom = waiting.pop()
         if atom not in found:
             found.add(atom)
-            one = atoms[atom]
-            waiting += _atoms_in(one.of)
-            if one.kind in ("integral", "open"):
-                # An integral's value is made of the names in its antiderivative and its ends.
-                assert one.by is not None
-                waiting += [one.by, *_atoms_in(one.value), *_atoms_in(one.antiderivative)]
-                for ends in (one.rates, one.at_from, one.at_to):
-                    waiting += list(ends)
-                    waiting += [n for f in ends.values() for n in _atoms_in(f)]
+            waiting += _written_with(atoms[atom])
     return found
 
 
@@ -2309,7 +2321,8 @@ class Placed:
 
     A sine, a cosine, pi, a whole number, and a whole turn are not free: each may stand only for
     the same one, and never for a formula that merely has the same kind. Nor may an angle that a
-    wave is made of be replaced, as the wave would then no longer be the one that was shown.
+    wave is made of be replaced, as the wave would then no longer be the one that was shown. That
+    holds for each atom in the angle, all the way down, such as the members of a least in it.
     """
 
     def __init__(self, run: Run, other: Statement, into: Json) -> None:
