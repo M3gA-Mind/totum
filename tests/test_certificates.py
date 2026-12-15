@@ -113,6 +113,29 @@ def test_what_a_formula_is_divided_by_is_not_shown_with_that_formula() -> None:
     assert not certificates.check(data).problems
 
 
+GROWS = """
+happens(x >= a, [(x, b * x)], counts_down=1 / x, by=b / a, throughout=[x > 0])
+""".strip()
+"""What grows in proportion to itself gets to a, however small it was: 1 / x falls by b / a."""
+
+
+def test_what_counts_down_may_divide_by_what_changes() -> None:
+    """That `by` is above zero is about fixed numbers, and has no reason to say that 1 / x is."""
+    assert not certificates.check(one(GROWS, "x > 0")).problems
+
+
+def test_what_counts_down_needs_a_value_until_the_goal_is_met() -> None:
+    """A square is not below zero, if it has a value. Nothing here says that 1 / x has one."""
+    data = one(GROWS.replace("1 / x", "1 / x**2").replace("b / a", "2 * b / a**2"), "x > 0")
+    assert not certificates.check(data).problems
+    [statement] = data["statements"]
+    count, _ = statement["counts"]
+    [[_, [[inverse, power]]]] = count
+    assert power == 2
+    statement["proofs"][1] = [["sum", ">=", count, [["1", [], [[["1", [[inverse, 1]]]]]]]]]
+    assert "it uses what may have no value" in why(data)
+
+
 def test_what_each_step_is_given_may_have_roots_of_its_own() -> None:
     claim = "repeats([(x, x / 2 + y)], [(x, 0)], keeps=[x <= 1], each=[2 * y <= 1, sqrt(a) > y])"
     assert not certificates.check(one(claim)).problems

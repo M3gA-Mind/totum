@@ -2821,12 +2821,17 @@ def _check_happens(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     needed: set[int] = set()
     falls = _add(_add({}, _change(s.atoms, count, s.rates, needed), -1), rate, -1)
     _ask(len(data["proofs"]) == 3, "three things have to be shown")
-    for steps, (wanted, of) in zip(
-        data["proofs"], ((">", rate), (">=", count), (">=", falls)), strict=True
+    # The second shows that the count has a value too, at every moment until the goal is met, as
+    # each proof does for the formula it is about. The first is about the rate, and only about it.
+    for steps, (wanted, of), more in zip(
+        data["proofs"],
+        ((">", rate), (">=", count), (">=", falls)),
+        (set(), _atoms_in(count), needed),
+        strict=True,
     ):
         run = _run(s, steps, before)
         _allow(run, [*s.given, *s.throughout], [opposite])
-        _shows(run, wanted, of, needed if of is falls else _atoms_in(count))
+        _shows(run, wanted, of, more)
     _check_fixed(s, count, rate)
 
 
