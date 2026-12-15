@@ -213,6 +213,7 @@ can also refuse a truth value even when its numeric equivalent is in range.
 | `moving_gas` | an explosion as shells of gas that push each other | the second law of Newton for each shell, and heat from work; a front that forms by itself | round explosions; no light lost; an error from the width of the shells | `mechanics` | defined |
 | `diffusion` | small grains in a liquid, kicked by its molecules | the spread from temperature and friction (Einstein); the diffusion equation; blind steps | times far longer than a grain remembers a push; grains on their own | `statistical_mechanics` | defined |
 | `polymers` | long chains of units, as walks of bonds; rubber as a net of such chains; chains that grow by joining | the size N b^2 of a freely-jointed chain, held against every lattice walk; the freely-rotating chain, and the measured ratio of polyethylene; self-avoiding walks counted on a sheet, and Flory's exponent 3/(d+2); the pull of a stretched chain (entropy), G = n k T, and a stress of a stretched rubber; Carothers' length 1/(1 - p) and Flory's most probable lengths | one kind of chain: no branches, rings, or two kinds of unit; the pull of a chain checked on a line, to a quarter of its length; Flory's exponent is exact in 1, 2, and 4 dimensions and 2% high in 3; rubber under a stretch that leaves its strands slack, with no entanglements (natural rubber is 6.7% stiffer than the count of joins gives); Carothers for units with two ends and no rings | `statistical_mechanics` | defined |
+| `glasses` | supercooled liquids with a fitted viscosity (Arrhenius or Vogel-Fulcher-Tammann) and a range; the excess entropy of a liquid over its crystal; a glass as a spring and a dashpot | Arrhenius and VFT viscosity, each only over the range fitted; Angell's fragility; the glass transition at 10^12 Pa s and how it moves with the cooling rate (Moynihan); the Kauzmann temperature of o-terphenyl from its heat capacity, under its glass transition; Maxwell's time eta / G and the cathedral-glass myth; viscosity from a falling ball | a fit is for one liquid and the viscosities it was made on, the fits are empirical and nobody has derived them, and the room-temperature viscosity of glass is an extrapolation | `thermodynamics`, `viscous_flow` | defined |
 | `flowing_fluid` | a flat sheet of fluid in square cells, in a world with a clock, with walls or without | none of its own: each cell follows Navier and Stokes; whirls that fade, flow between plates, and a box under a sliding lid come out | slower than sound, the same at every depth, so without real turbulence; no whirl smaller than a few cells | `viscous_flow` | defined |
 | `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag, and how air slips past tiny drops | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
 | `heat_flow` | slabs, rods, and layers with a temperature; warm bodies; a fluid layer | Fourier; the heat equation; layers in a row; Newton cooling; linear expansion; Wiedemann-Franz (a check); Kirchhoff; Rayleigh onset 1708 | the slab is thick, the body is within a sixtieth of its surroundings' temperature, the change is under 30 K, the layer is wide and between rigid plates | `thermodynamics` | defined |
@@ -440,13 +441,24 @@ and proposes an order for filling the gaps:
   surface code under faults (too many faults to sum), phase flips, the threshold itself (it needs lines and
   rounds that grow together, past 16 readings, so no crossing is shown here), and programs sent to real
   hardware.
-- **Matter in bulk.** Bands in three dimensions and glasses are missing. Transistors are covered for the MOSFET in the square-law model only (`semiconductors`): no measured transistor is compared, weak inversion (below threshold), short channels beyond a speed limit, and bipolar transistors are missing. Germanium, silicon, and gallium arsenide have carriers from their gaps (silicon 18% under its lowest printed figure). Polymers are covered for one kind of chain only: branched, ring, and copolymer chains, chains in a melt that tangle, crystallising chains, and the flow of a polymer (viscoelasticity) are not. No
+- **Matter in bulk.** Bands in three dimensions are missing. Transistors are covered for the MOSFET in the square-law model only (`semiconductors`): no measured transistor is compared, weak inversion (below threshold), short channels beyond a speed limit, and bipolar transistors are missing. Germanium, silicon, and gallium arsenide have carriers from their gaps (silicon 18% under its lowest printed figure). Polymers are covered for one kind of chain only: branched, ring, and copolymer chains, chains in a melt that tangle, crystallising chains, and the flow of a polymer (viscoelasticity) are not. No
   plasma is followed charge by charge. Order is worked out exactly for spins on a line and a flat sheet. For
   a cube of spins (`order_in_three_dimensions`) it is bounded and estimated, not solved: the critical
   coupling lies between two proved walls, a series counted here finds it to 0.4% to 1.2%, and the
   exponents are quoted from the bootstrap and agree with Monte Carlo and with three fluids. Missing:
   a derivation of the exponents (the renormalization group), amplitudes, the specific heat, other lattices
   (only the quoted gamma of the body-centred one), and spins that are not Ising spins.
+- **Glasses.** `glasses` has the two fits of viscosity, each tied to the range and the liquid it was made on
+  (silica, glycerol, o-terphenyl), fragility, how the glass transition moves with the cooling rate, the
+  Kauzmann temperature of o-terphenyl, and the time glass takes to flow (the cathedral-window myth). Nature
+  disagrees in three places: the fit of glycerol puts its glass transition 9 K under the measured 190 K, and
+  runs 25% and 49% high above its range; the two measurements of silica give barriers of 712 and 480 to 614
+  kJ/mol; and the cooling-rate rule gives 2.4 K per decade for o-terphenyl against a general "3 to 5 K". Missing:
+  a rate-by-rate measurement of the glass transition, the Kauzmann temperature of glycerol worked out from its
+  heat capacity (it is quoted from a table), glass that has aged (non-equilibrium viscosity), metallic and
+  polymer glasses, the heat capacity jump from a model, and a measured viscosity of any glass at room
+  temperature (Vannoni's silica flats give 6e17 Pa s from a nanometre of sag; the medieval glass of
+  Gulbiten gives 1e24 to 1e25 from a model, and no one has settled which).
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
   that floats pushes back on it.
 - **Slow noise.** `flicker_noise` has 1/f noise from traps spread in log time, and Hooge's law. It
@@ -502,6 +514,11 @@ The library cannot define these, and does not guess:
   the variants in ClinVar are of uncertain clinical significance, even where an effect on a
   molecule is measured, and the methods that estimate a causal effect
   from genetics rest on assumptions that no data can test.
+- **The glass transition:** whether a liquid that is cooled slowly enough would meet a true phase transition
+  into an ideal glass at about the Kauzmann temperature, or whether it only freezes in and nothing happens
+  below. The viscosity of many liquids fits a law that is infinite at a temperature T0, but the data stop 30
+  K or more above it, so it is not known that the viscosity ever diverges. Kauzmann's argument says the entropy
+  of the liquid would meet the crystal's, and nobody can wait long enough to see what stops it.
 - **Enzyme rates:** the turnover number of most enzymes. Even in *E. coli*, the best-studied
   organism, about nine in ten pairs of an enzyme and its reaction have never been measured.
 

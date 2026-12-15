@@ -9,7 +9,7 @@
 1. **No, it does not cover everything, and it is still uneven.** The library is strong on particles,
    quantum mechanics, nuclei, relativity, magnetism, and electrons in atoms and small molecules. It was
    weak on ordinary matter, and most of the programs that this audit proposed for that are built now.
-   What remains thinnest is soft matter (liquid crystals, gels, glasses, foams), the analysis of mixtures, and fluids with depth.
+   What remains thinnest is soft matter (liquid crystals, gels, foams, and glasses beyond their viscosity), the analysis of mixtures, and fluids with depth.
 2. **Magnetism was half covered, and is now mostly covered.** Fields, the force on a moving charge,
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
@@ -80,7 +80,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains`, `order_in_three_dimensions` | a derivation of the exponents (the renormalization group), amplitudes, the specific heat, Ising spins on other lattices, and other universality classes |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
 | Solids | Part | `solids`, `bands`, `semiconductors`, `waves_of_atoms`, `electron_gas`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, weak inversion and bipolar transistors, bending and breaking |
-| Soft matter | Part | `polymers` | liquid crystals, gels, glasses, foams |
+| Soft matter | Part | `polymers`, `glasses` | liquid crystals, gels, foams, aged glasses, metallic and polymer glasses |
 | Plasma | Part | `plasma`, `starlight`, `star_fusion` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
 | Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `small_stars`, `giants`, `starlight`, `compact_stars`, `neutron_stars`, `accretion`, `galaxies`, `distances`, `expansion` | the flash itself and the later shells of giants, how stars make elements past helium, the crust of a neutron star, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `light_nuclei`, `first_atoms`, `oldest_light`, and the growth of lumps in `galaxies` | the heights of the peaks in the oldest light, inflation |

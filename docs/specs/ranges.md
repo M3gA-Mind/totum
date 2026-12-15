@@ -355,3 +355,5 @@ checks that the library tries every law here both inside its range and outside i
 | `flory_size` | `polymers` | The dimension is a whole number from 1 to 4, and the chain is swollen beyond N^(1/2) b. |
 | `rubber_stress` | `polymers` | The strands are not taut: 16 times the stretch squared is below their number of steps. |
 | `carothers` | `polymers` | The extent of reaction is at least 0 and below 1, so every chain is still of a size. |
+| `vogel_fulcher_tammann` | `glasses` | The temperature gives a viscosity between the least and the most that the fit was made on. |
+| `arrhenius_flow` | `glasses` | The temperature gives a viscosity between the least and the most that the fit was made on. |
