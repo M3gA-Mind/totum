@@ -11,6 +11,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`colliding_molecules`](colliding_molecules.totum.py) | Molecules as hard balls in a box, followed from one collision to the next; energy is kept. |
 | [`convection`](convection.totum.py) | Heat carried by a moving fluid: when a warmed layer churns (27 pi^4 / 4 between free surfaces, a bound between rigid plates), a body cooled by a flow, and the largest heat flux of boiling (Zuber). |
 | [`conduction`](conduction.totum.py) | Electrons pushed by a field and stopped by collisions give conductivity, the Hall coefficient (with the wrong sign for beryllium and zinc), the Lorenz number pi^2/3 (k/e)^2, and Hall steps of h/(n e^2). |
+| [`crowd_correlations`](crowd_correlations.totum.py) | Why a crowd cannot be followed one particle at a time: how fast an average over s particles changes needs the distribution of s + 1 (the BBGKY hierarchy), shown exactly in made-up crowds of 3 to 5. Dropping the correlations is exact without any and wrong with them. Nothing measured is in it. |
 | [`diffusion`](diffusion.totum.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
 | [`electron_gas`](electron_gas.totum.py) | Electrons with the same density everywhere: their energy, against simulations, and why sodium is as dense as it is. |
 | [`flowing_fluid`](flowing_fluid.totum.py) | A flat sheet of fluid followed cell by cell from Navier and Stokes alone: whirls that fade, flow between plates, and a box under a sliding lid. An estimate, as the cells have a size. |
@@ -33,6 +34,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`superconductivity`](superconductivity.totum.py) | Metals that carry current without loss: the energy gap, flux quanta, and one ratio for all metals, to 5%, when the attraction is weak (lead and mercury are left out). |
 | [`surfaces`](surfaces.totum.py) | A surface costs tension times area of energy, which sets the pressure in a drop, the climb in a thin tube, the break-up of a jet, and the vapour over a small drop. |
 | [`thermodynamics`](thermodynamics.totum.py) | Energy, entropy, and direction: the first and second laws, spontaneity, and the Carnot limit. |
+| [`uneven_flow`](uneven_flow.totum.py) | A small ball in slow, uneven flow feels the drag of the flow averaged over its surface (the speed at its centre plus a^2/6 of its curving) and a torque from half the curl (Faxén), shown from the Stokes flows around a moving and a turning ball, so a free ball in a pipe lags the water at its centre by 2/3 (a/R)^2. |
 | [`viscous_flow`](viscous_flow.totum.py) | Flow with friction: the Navier-Stokes equations checked at points, and Stokes drag. |
 | [`waves_of_atoms`](waves_of_atoms.totum.py) | Waves along atoms on springs give the speed of sound, a gap between two kinds of atoms, the Debye heat capacity of a solid (T^3 when cold, 3R when warm), and thermal expansion from lopsided bonds. |
 

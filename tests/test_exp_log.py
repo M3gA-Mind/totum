@@ -349,7 +349,7 @@ def test_refuses_the_step_for_the_wrong_kind_of_atom() -> None:
 
 def test_refuses_an_atom_of_a_kind_that_is_not_known() -> None:
     data = numbers([*UNKNOWNS, {"sinh": X}], claim_of(">", ("1", atom(0))), [])
-    assert "nothing is known of atoms of the kind sinh" in why(data)
+    assert "nothing is known of atoms of the kind 'sinh'" in why(data)
 
 
 def test_refuses_to_put_e_to_a_power_in_for_another_value() -> None:
@@ -379,7 +379,7 @@ def test_a_tube_is_not_made_for_e_to_a_power_or_a_log_yet(kind: str) -> None:
     tube = certificates.Tube({(0,): 1}, 0, 1)
     what = certificates.Atom(kind, of={((0, 1),): Fraction(1)})
     with pytest.raises(certificates.Refused, match="only for a root or one over something"):
-        certificates._solves(what, tube, [tube], [1, 1, 1])
+        certificates._solves(what.kind, what.of, tube, [tube], [1, 1, 1])
 
 
 def forged_repeats(entry: Any) -> dict[str, Any]:

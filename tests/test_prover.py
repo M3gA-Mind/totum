@@ -417,10 +417,12 @@ def test_another_program_does_not_see_what_is_given() -> None:
 def test_a_root_that_moves_has_no_sign_by_its_bound() -> None:
     """Formulas that were made while x was above zero, and used while it falls through zero."""
     x, y = unknown("x", above=0), unknown("y")
-    for made in (1 / x, sqrt(x)):
-        with pytest.raises(ChemError, match="divide by zero"):
+    for made in (1 / x, sqrt(1 / x**2), sqrt(x)):
+        with pytest.raises(
+            ChemError, match="has a value at every moment|Do not let what moves choose a formula"
+        ):
             lasts([(x, -1)], always=[made + 1 > 0])
-        with pytest.raises(ChemError, match="cannot show"):
+        with pytest.raises(ChemError, match="cannot show|Do not let what moves choose a formula"):
             lasts(
                 [(x, -1), (y, -1)], always=[y + 1 > 0], never_falls=[y - x >= 0], using=[made > 0]
             )
@@ -943,7 +945,7 @@ def test_a_start_made_in_another_theorem_is_looked_at_again() -> None:
         def one():
             with given(c > 0):
                 made.append(1 / c)
-            return True
+                return show(1 / c > 0)
 
 
         @theorem

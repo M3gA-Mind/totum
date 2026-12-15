@@ -32,6 +32,13 @@ water.totum.py:9: error: this is false: phases.state(oxygen) == phases.liquid (o
 
 Use `@theorem` instead when a claim needs a name or takes several steps.
 
+A theorem that speaks of unknowns has to show something about them. `return x is not y` is true of two Python
+objects, and says nothing of two numbers, so it is refused with "theorem 'it' speaks of unknowns, or of a word
+that proves, but shows nothing: no claim about unknowns was shown on any way through it. Show one, as in `return
+show(x != y)`, or say it with numbers". So is `return all(show(q > 5) for q in [])`. A theorem of numbers alone,
+and one that shows something on at least one path, is as before. See
+[ADR 67](../../adr/0067-a-theorem-has-to-show-what-it-speaks-of.md).
+
 An `assert` outside a function must be `True` or `False`, like a theorem. Python alone would
 also accept `assert mass(water)`, because a number counts as true, but Totum does not.
 [`examples/common_molecules.totum.py`](https://github.com/tinyhumansai/totum/blob/main/examples/common_molecules.totum.py)

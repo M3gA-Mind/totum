@@ -113,6 +113,29 @@ def test_what_a_formula_is_divided_by_is_not_shown_with_that_formula() -> None:
     assert not certificates.check(data).problems
 
 
+GROWS = """
+happens(x >= a, [(x, b * x)], counts_down=1 / x, by=b / a, throughout=[x > 0])
+""".strip()
+"""What grows in proportion to itself gets to a, however small it was: 1 / x falls by b / a."""
+
+
+def test_what_counts_down_may_divide_by_what_changes() -> None:
+    """That `by` is above zero is about fixed numbers, and has no reason to say that 1 / x is."""
+    assert not certificates.check(one(GROWS, "x > 0")).problems
+
+
+def test_what_counts_down_needs_a_value_until_the_goal_is_met() -> None:
+    """A square is not below zero, if it has a value. Nothing here says that 1 / x has one."""
+    data = one(GROWS.replace("1 / x", "1 / x**2").replace("b / a", "2 * b / a**2"), "x > 0")
+    assert not certificates.check(data).problems
+    [statement] = data["statements"]
+    count, _ = statement["counts"]
+    [[_, [[inverse, power]]]] = count
+    assert power == 2
+    statement["proofs"][1] = [["sum", ">=", count, [["1", [], [[["1", [[inverse, 1]]]]]]]]]
+    assert "it uses what may have no value" in why(data)
+
+
 def test_what_each_step_is_given_may_have_roots_of_its_own() -> None:
     claim = "repeats([(x, x / 2 + y)], [(x, 0)], keeps=[x <= 1], each=[2 * y <= 1, sqrt(a) > y])"
     assert not certificates.check(one(claim)).problems
@@ -186,8 +209,8 @@ def test_says_what_was_shown_from_what_was_checked() -> None:
         "g, w, far never change",
         "given: g > 0 and w > 0",
         "at first: v - w >= 0",
-        "so, at some later moment: r - far >= 0",
-        "so, from some moment on: v - w >= 0",
+        "so, at the start or later, unless the motion ends first: r - far >= 0",
+        "so, from that moment on: v - w >= 0",
     ]
 
 
@@ -407,8 +430,8 @@ def test_refuses_a_proof_that_takes_its_claim_for_true() -> None:
         (["!=", X], [["absurd", "!=", X, [["1", [-1], []]]]], "only > and >="),
         ([">=", X], [["sum", ">=", X, [["1", [0], []]]]], "there is no such fact"),
         ([">", X], [["above", 0]], "an unknown has no bound"),
-        ([">", X], [["trust", "me"]], "unknown: trust"),
-        ([">", X], [["let_exist", [0]]], "unknown: let_exist"),
+        ([">", X], [["trust", "me"]], "unknown: 'trust'"),
+        ([">", X], [["let_exist", [0]]], "unknown: 'let_exist'"),
         ([">", X], [], "a proof has no steps"),
         ([">=", X], [["sum", ">=", X_SQUARED, [["1", [], [X]]]]], "a proof shows something else"),
         ([">", X], [["use", 0, 0, [X], [], []]], "no such statement yet"),
@@ -490,7 +513,7 @@ def it():
 def test_refuses_what_it_cannot_read() -> None:
     assert "another format" in why({"format": 2, "theorems": [], "statements": []})
     assert "cannot be read" in why({})
-    assert "there is no rule trust" in why(by_hand("trust", atoms=[]))
+    assert "there is no rule 'trust'" in why(by_hand("trust", atoms=[]))
     assert "cannot be read" in why({**by_hand(), "statements": [{"rule": "numbers"}]})
     assert "shows nothing" in why(
         {"format": 1, "theorems": [{"name": "it", "shows": []}], "statements": []}

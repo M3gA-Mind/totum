@@ -21,6 +21,8 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `numbers` | each claim, from what is given |
 | `cases` | one claim twice: once with `on` given too, and once with its other side. `on` is a comparison whose formula has a value where the rest is given |
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
+| `happens` | that the rate is above zero, that the count has a value and is not below zero until the goal is met, and that it falls at least at that rate until then. Each has a proof of its own, which shows that its own formula has a value |
+| `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true, and [has a value](#a-value-at-every-moment) from those before it. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
 | `hits` | that the rise is above zero, that the level rises at least so fast while it is below zero, and that it has a value without that. The checker makes `start` and `goal` itself from the level, the rise, and the clock |
 | `settles` | that the formula is never beyond its `bound`, and that it never turns back, with `falls` for which way it goes. The `margin` has to be above 0, and it and the limit may be in nothing that is assumed |
@@ -30,6 +32,11 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
 | `comes_back` | that a statement before it, about the same motion, says that each unknown but a clock is at a later moment what it was at the start. It reads no proof. See [going round](../rounds.md) |
 | `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. See [boxes](../flows.md) |
+
+Each rule reads `rule`, `atoms`, `given`, `always`, `start`, `throughout`, and `goal`, and the fields of its own:
+`_FIELDS` in `certificates.py` lists them. A field that its rule does not read is refused, as are those of a link,
+an event, or a step. Each statement says something: a claim in `always` or `goal`, or, for `encloses`, that the
+motion goes on for its time.
 
 The checker works out the other side of `on` itself: of `>` it is `<=`, of `>=` it is `<`, and `==` and `!=` are
 each the other's. A number is on one side or the other, so the two are every case. The file does not say which
@@ -49,6 +56,12 @@ tube for each atom, how much each may `grow`, and how the errors are `turned` fr
 of terms and a width. A term has a power of time, then one for each place and error. `when` is the time in the last
 step at which an equality comes true.
 
+A motion may also have `gaps`, with three lists. `each` has sums of unknowns, such as x - y, numbered after all atoms.
+`rates` has how fast each atom changes, and `of` what each root is of or each one over something is over, both written
+with those gaps. The tube of a gap is worked out from the tubes of its unknowns. Putting every gap back has to give
+the formulas that the checker works out itself, so `gaps` says nothing new. It makes bounds narrower where two
+unknowns are close. Without `gaps`, the formulas are taken as they are.
+
 ## In proportion to itself
 
 In `lasts`, the proof of a claim `p > 0` may be `{"lasts": [">", p], "share": g, "rest": steps, "value": steps}`
@@ -60,9 +73,34 @@ instead of a list of steps. Then:
   [what never runs out](../every-case/never-runs-out.md). Without `value`, `x' = -1` would pass with the share
   `-1 / x`, and `x` reaches 0.
 - Each unknown in `g` has a rate or is in `fixed`, as one that may be any number at each moment could grow without
-  bound.
+  bound. For the same reason, no integral in `g` whose value is not known may move.
+- `p` itself needs `values`, as any claim with `>` does. Without it, `sqrt(x) / sqrt(x) > 0` would pass for
+  `x' = -1` with the share 0, as its change is 0 while it has a value.
 - The proofs of claims with `>` come in the order in which they were shown. Each may take those before it for true
   at that moment, but not those after it, so that no two lean on each other.
+
+## A value at every moment
+
+`lasts` argues from the first moment at which a claim fails. Just after it, each claim with `>` has to have a
+value, and change without a jump, or being true at that moment says nothing of the next. `1 + sqrt(-x^2) > 0` is
+true where x is 0, and has no value at any other x.
+
+So a `lasts` statement may have `values`: a proof for each claim of `start` with `>`, in the order of `start`.
+Each proof may take for true, with its value, what is given, `throughout`, and the claims with `>` before it. Not
+the claim itself, nor one after it, nor one with `>=`, as that may be true at that moment only. It has to give each
+atom of the claim a value. A claim whose atoms have a value whatever is true, such as a polynomial in unknowns,
+needs no steps, and a file without `values` has none for any claim. So a file of such claims is written as before.
+One with a root, one over something, or a log in a claim with `>` and no `values` is refused with
+`` `values` does not show that a claim with > has a value at every moment ``.
+
+Then the first claim has a value at every moment. Each kind of atom is continuous where it has a value, so the
+claim, which is above zero at the first moment at which one fails, is still above zero for a while after it. So
+the next one has a value there, and so on. No claim gives a value to itself or to one before it.
+
+An integral whose value is not known may jump as what it is made of moves. So, in a claim with `>` and in the share
+of one that lasts in proportion to itself, an open integral, an integral by parts, a window, or an integral with a
+log, a root, or one over something is refused if the motion moves what it is made of. That is what the checker asks
+of its rate in a claim with `>=`. See [ADR 66](../../adr/0066-what-lasts-keeps-its-value.md).
 
 ## Limits
 
