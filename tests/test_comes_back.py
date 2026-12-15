@@ -375,7 +375,8 @@ def test_an_unknown_that_may_change_from_outside_is_refused(spring: Result) -> N
 def test_the_page_shows_a_program_that_passes_and_what_the_checker_prints() -> None:
     page = (Path(__file__).parent.parent / "docs/specs/rounds.md").read_text(encoding="utf-8")
     [source] = re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
-    [shown] = re.findall(r"^```text\n(.*?)^```", page, re.M | re.S)
+    # The second shows the words for a motion that may end first: see `test_certificate_words.py`.
+    [shown, _] = re.findall(r"^```text\n(.*?)^```", page, re.M | re.S)
     result = check(source, "rounds.totum.py")
     assert [one.name for one in result.theorems] == [
         "its_energy_is_kept",
@@ -489,7 +490,14 @@ def test_a_statement_that_is_not_before_it_is_refused(spring_data: dict[str, Any
 def test_a_statement_about_numbers_is_refused(spring_data: dict[str, Any]) -> None:
     data, one = changed(spring_data)
     data["statements"].insert(
-        0, {"rule": "numbers", "atoms": [], "given": [], "always": [], "proofs": []}
+        0,
+        {
+            "rule": "numbers",
+            "atoms": [],
+            "given": [],
+            "always": [[">=", [["1", []]]]],
+            "proofs": [[["sum", ">=", [["1", []]], [["1", [], []]]]]],
+        },
     )
     for theorem in data["theorems"]:
         theorem["shows"] = [n + 1 for n in theorem["shows"]]
@@ -587,12 +595,33 @@ def refusal(round_: Statement, back: Statement) -> str:
 
 
 def test_what_stays_where_it_is_goes_round() -> None:
-    certificates._check_comes_back(still("comes_back"), {"back": 0}, [still("joined")])
-    words = certificates.in_words(still("comes_back"))
-    assert words[-2] == (
+    round_ = still("comes_back")
+    certificates._check_comes_back(round_, {"back": 0}, [still("joined", sure=True)])
+    assert certificates.in_words(round_)[-2:] == [
         "so, from that moment on: x is what it was one turn before, where a turn is as long as "
-        "it took to that moment by the clock t"
+        "it took to that moment by the clock t",
+        "and then nothing ends it: one motion from that start goes on for ever",
+    ]
+
+
+def test_it_may_end_first_if_it_takes_more_for_true_at_every_moment() -> None:
+    """What it builds on gets there, but a claim at every moment that it adds may end it first."""
+    round_ = still("comes_back", throughout=[(">=", {((X, 1),): Fraction(1)})])
+    certificates._check_comes_back(round_, {"back": 0}, [still("joined", sure=True)])
+    assert certificates.in_words(round_)[-1] == (
+        "and if it gets there, nothing ends it: one motion from that start goes on for ever"
     )
+
+
+def test_it_goes_round_only_if_it_gets_there_unless_that_was_shown() -> None:
+    round_ = still("comes_back")
+    certificates._check_comes_back(round_, {"back": 0}, [still("joined")])
+    assert certificates.in_words(round_)[-3:] == [
+        "so, at some later moment, unless the motion ends first: x - 2 == 0 and t > 0",
+        "if it gets there, then from that moment on: x is what it was one turn before, where a "
+        "turn is as long as it took to that moment by the clock t",
+        "and if it gets there, nothing ends it: one motion from that start goes on for ever",
+    ]
 
 
 def test_a_claim_may_be_written_from_the_other_side() -> None:

@@ -18,7 +18,7 @@ from totum.errors import ChemError, TheoremError
 from totum.evidence import Evidence, Sorry, gather, left_out
 from totum.exactness import FUNCTIONS, without_floats
 from totum.language import Law, Main, Theorem
-from totum.prover import set_aside
+from totum.prover import _Choice, set_aside
 from totum.questions import Question
 from totum.records import Record, opened
 from totum.reductions import Reduction
@@ -63,6 +63,9 @@ class Result:
     main: Main | None = None
     """Where the program starts. Checking does not call it; `run` does."""
     names: dict[str, Any] = field(default_factory=dict)
+    choices: list[_Choice] = field(default_factory=list)
+    """The comparisons whose answers made the formulas that this program defines. A program that
+    uses it takes them on, so that a motion of its own asks them again."""
 
     @cached_property
     def public(self) -> SimpleNamespace:
@@ -145,7 +148,7 @@ def check(source: str, filename: str = "<totum>") -> Result:
         Keeping(PRECISION),
         opened() as records,
         left_out() as result.left_out,
-        set_aside(),
+        set_aside() as result.choices,
     ):
         for statement in tree.body:
             try:

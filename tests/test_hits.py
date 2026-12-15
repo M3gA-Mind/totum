@@ -207,7 +207,7 @@ def test_the_checker_says_what_was_shown() -> None:
         "given: c > 0",
         "at every moment: a - c >= 0",
         "at first: -g > 0 and g - t * c + c * T >= 0",
-        "so, at some later moment: g == 0 and -t + T >= 0",
+        "so, at the start or later, unless the motion ends first: g == 0 and -t + T >= 0",
     ]
     assert not certificates.check(written(theorem="whole")).problems
 
