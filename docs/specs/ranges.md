@@ -134,6 +134,10 @@ code.
 | `pairs_and_triples` | `swaying_together` | The energy of all atoms swaying together, less that of each by itself, in hartrees. | 0.04 | At least two atoms, and no atom coupled by more than 1/4: sum of 2 sqrt(a a') / R^3 <= 1/4. |
 | `axilrod_teller` | `weak_attractions` | A charge on a spring in each of three atoms, 9 swings in all, coupled as dipoles are. Find their speeds, and take the drop of the zero-point energy that no two atoms by themselves have. | 0.05 | The next term is at most 1/25 of the first: 3/2 of the sum over the atoms of a (1 + cos^2) (far / (near near'))^3, over the size of 1 + 3 cos cos cos. For each atom, a is its volume, the angle is its own, near and near' are its two sides, and far is the third. |
 | `lattice_excess` | `alloys` | Go through all 65,536 ways to place A and B atoms on a 4 by 4 sheet that wraps around. | 0.1 | The share is a multiple of 1/16 above 0 and below 1, and u is from 61/100 to 99/100: kT is at least 1.01 times zw/2, the critical temperature that the formula itself gives. |
+| `mean_field_speed_change` | `crowd_correlations` | Follow every member of a crowd that starts independent, in 8 steps, and average one speed. | 0.03 | The step is under a sixtieth of the time to cross the spread at the highest speed, its square under a fiftieth of mass / (others * stiffness * spread^2), the square of the time in which the pull swings a particle across the spread, and 25 times the largest change of the pull in the step is below the average pull (which must not nearly cancel). |
+| `one_path_is_enough` | `least_time` | Add the waves of all paths off a mirror that reaches 30 wavelengths past both ends. | 0.05 | The ends of the mirror add under 4%, the zone of agreeing waves is small, and light is far. |
+| `space_charge_limit` | `photocurrents` | Step Poisson's equation across the gap, to find the current that gives the anode its voltage. | 0.003 | The voltage is above zero and at most 10 kV, so the electrons are slow enough for Newton. |
+| `photocurrent_by_counting` | `photocurrents` | Send 40000 photons, one at a time. Each frees an electron with the chance of the yield. | 0.02 | The photons carry more than the work function, and the yield is a share of 1/2 to 1. |
 | `freezing_drop` | `solutions` | Find where ice and a counted solution have the same chemical potential. | 0.03 | The solute is under 2% of the molecules. |
 | `osmotic_pressure` | `solutions` | Push pure water until its chemical potential matches the counted solution's. | 0.012 | The solute is under 2% of the molecules: under 1.1 mol per litre of water. |
 | `steady_state_product` | `barriers` | Follow a reactant, an intermediate that it makes and unmakes, and the product. | 0.03 | The intermediate goes 50 times as fast as it comes, and the time is 200 times its life. |
@@ -210,6 +214,11 @@ checks that the library tries every law here both inside its range and outside i
 | `hooge` | `flicker_noise` | The frequency is from 10 Hz to 30 kHz, and the sample has carriers (more than none). |
 | `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
 | `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
+| `fermat` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
+| `equal_times` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
+| `stoletov` | `photocurrents` | The current is below the Child and Langmuir limit of a flat gap, so no cloud forms. |
+| `hellmann_feynman` | `energy_slopes` | H and dH are real symmetric matrices of one size at x, `index` counts a level of H from 0 at the bottom, and no other level touches it at x or a thousandth to either side. |
+| `mean_field_closure` | `crowd_correlations` | Every other particle is distributed as a product with the particles in `who`, so each distribution of `who` with one more is the product of the two. |
 | `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
 | `energy_of_motion` | `mechanics` | The speed is below a tenth of the speed of light. |
 | `small_pendulum` | `oscillations` | The pendulum swings less than 0.1 radians, about 6 degrees, to each side. |
