@@ -64,7 +64,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides`, `tidal_friction`, `rubbing` | wet or rolling friction; drag by the square of the speed; Hamilton's equations |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `hamiltonian_motion`, `moving_bodies`, `tides`, `tidal_friction`, `rubbing` | wet or rolling friction; drag by the square of the speed |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `radiating_charges` | insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `opposite_spins`, `remembering_magnets`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
@@ -185,7 +185,6 @@ Everything on the first list is built, and so is `alloys`. What follows is taken
 | `nuclear_rotation_and_vibration` | nuclei that turn and ring: rotational bands with levels J(J+1), and the vibrations of a surface | measured 2+ and 4+ levels of even-even nuclei |
 | `radiation_in_matter` | the stopping of a charged particle (Bethe) and the dose that a beam leaves in matter | tabulated stopping powers and ranges of protons in water |
 | `driven_oscillators` | a driven pendulum, the Lorenz system, and oscillators that fall into step | `oscillations` and `chaos` for the small-swing limit and the period doubling |
-| `hamiltonian_motion` | Hamilton's equations: phase space, what a canonical change keeps, and why area is kept | `least_action` and `mechanics`, for the same motions |
 
 ## What needs a decision first
 
