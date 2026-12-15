@@ -197,3 +197,8 @@ def test_the_audit_counts_the_laws_it_lists() -> None:
     stated = re.search(r"\*\*(\d+) are covered, (\d+) in part, and (\d+) not at all", laws)
     assert stated
     assert counts == tuple(int(count) for count in stated.groups())
+    listed = re.findall(r"^\| ([^|]+?) \|", covered + part, re.M)
+    listed = [law for law in listed if law.strip("- ") and law != "Law"]
+    listed += re.findall(r"^- (.+)", missing, re.M)
+    assert len(listed) == sum(counts)
+    assert len(listed) == len(set(listed)), "a law is in the lists twice"

@@ -42,6 +42,16 @@ one of them. `totum --evidence` lists the paths:
 - For a motion, a side is like what is given. It is about the start, and is not used for what moves. So "if it
   starts upwards, it stays upwards" can be said. A force that changes when a body crosses a line cannot: the
   `if` picks one formula, once, and `lasts` follows the motion that this formula gives.
+- So a path on which no motion can start is refused: "no state was found at the start". With `start=[x == 1]`, that
+  is the path where `x < 0`. To skip it would let a ball that starts above a floor fall through it, as the path
+  above the floor has no push. Leave out the `if`, or end that path with `if x < 0: return True`. Totum looks for a
+  start, and may miss one where little is allowed, as with `x**2 > exact("3/2")` for an `x` between -3/2 and 3/2.
+  Then name one with `example=[x == exact("5/4")]`, on that path only. `reaches` takes no example.
+- A path that ends with `return True` hides such a floor. With `if h <= 0: return True`, "the ball gets to -50" is
+  shown for a ball that nothing pushes up, as the formula is that of the path above. The second checker prints the
+  rates that were followed, so read those.
+- Only a question takes cases: `if`, `and`, `or`, `not`, `while`, `assert`, or `bool(...)`. `(x > 0) is True` and
+  `match x > 0:` do not ask, so they pick one formula for every case, and nothing says so. Do not use them.
 - An `if` that is answered without taking cases, as `x > 0` is where it is given, is a choice. If it is about
   something that moves, and picks a formula of the motion, the motion is refused, unless it is shown without
   what is given. So is `max(x, -x)` on the path where `x >= 0`, as that side is then given. See

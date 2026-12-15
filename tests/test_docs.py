@@ -122,6 +122,34 @@ def test_the_programs_on_the_pages_of_the_language_pass(
     assert f"```text\n{printed}```" in limits
 
 
+def test_a_link_to_a_part_of_a_page_finds_its_heading() -> None:
+    """A merge once left out two sections of a page, and only links to them were left."""
+
+    def parts(page: Path) -> set[str]:
+        text = re.sub(r"^ *```.*?^ *```", "", page.read_text(encoding="utf-8"), flags=re.M | re.S)
+        names = re.findall(r"^#+ (.+)$", text, re.M)
+        plain = [re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", name).lower() for name in names]
+        return {re.sub(r"[^\w\- ]", "", name).strip().replace(" ", "-") for name in plain}
+
+    checked = 0
+    for page in sorted(DOCS.rglob("*.md")):
+        links = re.findall(r"\]\(([^)#\s:]*)#([^)\s]+)\)", page.read_text(encoding="utf-8"))
+        for name, part in links:
+            target = (page.parent / name).resolve() if name else page
+            if target.suffix == ".md":
+                assert part in parts(target), f"{page.relative_to(DOCS)}: {name}#{part}"
+                checked += 1
+    assert checked > 50
+
+
+def test_each_rule_of_a_proof_file_has_one_row() -> None:
+    """Two rows for one rule would say two things about what a checker has to ask."""
+    page = (DOCS / "specs/certificates/rules.md").read_text(encoding="utf-8")
+    rules = re.findall(r"^\| \[?`(\w+)`", page, re.M)
+    assert "happens" in rules
+    assert len(rules) == len(set(rules)), rules
+
+
 def test_the_programs_that_specify_intervals_pass() -> None:
     pages = [DOCS / "specs/intervals.md", *sorted((DOCS / "specs/intervals").glob("*.md"))]
     page = "\n".join(path.read_text(encoding="utf-8") for path in pages)
