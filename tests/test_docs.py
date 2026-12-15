@@ -335,6 +335,15 @@ def test_the_command_prints_the_guide_for_agents_and_checks_nothing(
     assert "### acids" in printed
 
 
+def test_the_guide_for_agents_says_what_to_do_when_the_package_has_no_copy_and_no_pages(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("totum.cli.__file__", str(tmp_path / "src/totum/cli.py"))
+    assert main(["--llms"]) == 1
+    error = capsys.readouterr().err
+    assert "neither llms-full.txt nor the pages to make it from" in error
+
+
 def test_the_command_still_asks_for_a_path_without_the_option_for_agents(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

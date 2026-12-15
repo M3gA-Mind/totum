@@ -57,8 +57,29 @@ _FREE = Quantity.bounded(exact(1), pi.dimension, exact("0.003"))
 # CRC Handbook). The molar susceptibility goes as the volume to 2/3, so this is under 5%.
 _WARM = Quantity.bounded(exact(1), pi.dimension, exact("0.05"))
 
+# The crystal of sodium was measured at 5 K, and the resonance at 77 K. Between them it grew by
+# less than the room-temperature rate (71 millionths per kelvin, CRC Handbook) times 72 K, 0.52%
+# in length, and the Pauli value goes as the length to -1: a bound of 0.6%.
+_COLD = Quantity.bounded(exact(1), pi.dimension, exact("0.006"))
+
 # The 5 to 292.5 K range of room temperature, as in `magnetic_materials`.
 _room = quantity("292.5 K") * Quantity.bounded(exact(1), pi.dimension, exact("1/39"))
+
+
+def _printed(text):
+    """A number as it was printed in this file's text: half a unit of its last digit either way."""
+    half = exact("0.5") / 10 ** len(text.partition(".")[2])
+    return Quantity(exact(text), pi.dimension, half, measured=True)
+
+
+def _reads(value, text):
+    """The value is the number printed in `text`, to the error of its sources and the rounding.
+
+    The sum of the two is what `agrees` is told to allow, so a value with a wide error is held to
+    the digits and not turned away for being wide.
+    """
+    printed = _printed(text)
+    return agrees(value, printed, within=value.error + printed.error)
 
 
 def _table(text, source):
@@ -410,11 +431,17 @@ def below_the_neel_point_a_powder_has_two_thirds_of_its_peak():
 def manganese_oxide_and_fluoride_have_a_larger_theta_than_their_neel_point():
     """The Weiss temperature that a room value needs is 5.2 times T_N for MnO and 1.7 for MnF2.
 
+    The claims are the two that mean field's theta = T_N cannot make: the needed theta is more than
+    T_N, and mean field's susceptibility is more than the measured one, each by more than the
+    errors of the sources (three standard uncertainties, the library's bound). The numbers below
+    are what the arithmetic gave, and are checked to the digits printed here (half a unit of the
+    last one) and to the sources' errors, which is no more than a record of them.
+
     Both have Mn2+, spin 5/2, as `magnetic_materials` finds. The CRC gives 4850 and 10700 millionths
     of a cm^3/mol at room temperature (285 to 300 K), printed to a unit of its last
     digit. The ratios
-    are 5.2 (0.25) and 1.7 (0.4). Mean field says theta = T_N, which puts the susceptibility at 2.2
-    (0.07) times that measured for MnO and 1.14 (0.07) times for MnF2. The needed theta comes from
+    are 5.2 (0.25) and 1.7 (0.30). Mean field says theta = T_N, which puts the susceptibility at 2.2
+    (0.07) times that measured for MnO and 1.14 (0.06) times for MnF2. The needed theta comes from
     one temperature, and 292 K is under 5 theta, out of the
     range of `curie_weiss_antiferromagnet`: it is the Weiss temperature of this point, which a fit
     to warmer samples would put elsewhere. The Neel points are 118 K (arXiv:1702.03879) and 67.3 K
@@ -431,10 +458,15 @@ def manganese_oxide_and_fluoride_have_a_larger_theta_than_their_neel_point():
     needs_mno, needs_mnf2 = curie / mno - _room, curie / mnf2 - _room
     mean_field_mno, mean_field_mnf2 = curie / (_room + t_mno), curie / (_room + t_mnf2)
     return (
-        exact("4.5") < needs_mno / t_mno < exact("5.8")
-        and exact("1.2") < needs_mnf2 / t_mnf2 < exact("2.3")
-        and exact("2.0") < mean_field_mno / mno < exact("2.4")
-        and exact("1.0") < mean_field_mnf2 / mnf2 < exact("1.3")
+        needs_mno > t_mno
+        and needs_mnf2 > t_mnf2
+        and mean_field_mno > mno
+        and mean_field_mnf2 > mnf2
+        # The digits printed above.
+        and _reads(needs_mno / t_mno, "5.2")
+        and _reads(needs_mnf2 / t_mnf2, "1.7")
+        and _reads(mean_field_mno / mno, "2.2")
+        and _reads(mean_field_mnf2 / mnf2, "1.14")
         # Neither is in the range of the law at room temperature.
         and not curie_weiss_antiferromagnet.applies(mno, _avogadro, 2, _MN_SPIN, _room, t_mno)
         and not curie_weiss_antiferromagnet.applies(mnf2, _avogadro, 2, _MN_SPIN, _room, t_mnf2)
@@ -463,7 +495,7 @@ def a_sheet_of_free_electrons_follows_the_split_spheres():
         and pauli_paramagnetism(counted, n, quantity("300 K"))
         # The simple guesses fail: all electrons turning as Curie's law (moment mu_B,
         # at 300 K), and half the states at the top.
-        and not agrees(counted, _mu0 * n * _mu_b**2 / (_k * quantity("300 K")), within=exact("0.5"))
+        and not agrees(counted, _mu0 * n * _mu_b**2 / (_k * quantity("300 K")))
         and not agrees(counted, pauli_susceptibility(n) / 2)
         # A hot gas is out of range, and so is a field that is too strong.
         and not pauli_paramagnetism.applies(counted, n, quantity("40000 K"))
@@ -484,6 +516,12 @@ def free_electrons_in_sodium_and_potassium_fall_short_of_what_is_measured():
     term of the electrons, so the sign of the gap is one sum of three things: the electrons help
     each other to line up (up), they have the mass of a band and not of a free electron, and the
     core (down). The spin alone, by resonance (below), has no core in it.
+
+    The claim is that both ratios are below 1 (these are not free-electron gases), by more than the
+    errors of the sources, with the crystal's growth from 5 K to room temperature (`_WARM`, under
+    5%) counted. The 62% and 73% are what the arithmetic gave, checked to the digits printed here
+    and to the errors, which is a record and not a prediction. Sodium's is wide: 62% to 19% either
+    way, from the CRC's 16(1) with the library's three-sigma bound.
     """
     na, k = _table("16(1)e-6", _CRC), _table("20.8(1)e-6", _CRC)
     cells = [
@@ -500,34 +538,43 @@ def free_electrons_in_sodium_and_potassium_fall_short_of_what_is_measured():
         ratios.append(both * _WARM / chi)
     na_ratio, k_ratio = ratios
     return (
-        exact("0.4") < na_ratio < exact("0.85")
-        and exact("0.65") < k_ratio < exact("0.80")
         # Neither agrees: sodium and potassium are not free-electron gases.
-        and na_ratio < 1
+        na_ratio < 1
         and k_ratio < 1
+        # The digits printed in the docstring.
+        and _reads(na_ratio, "0.62")
+        and _reads(k_ratio, "0.73")
     )
 
 
 @theorem
-def the_spin_of_the_electrons_of_sodium_is_over_one_and_a_half_times_the_free_value():
+def the_spin_of_the_electrons_of_sodium_is_above_the_free_value():
     """Resonance of the electrons gives 1.12 (5) millionths for sodium, and Pauli 0.66: 1.7 times.
+
+    The claim is that the ratio is more than 1: the free value is excluded by the errors of the
+    sources (three standard uncertainties) and by the growth of the crystal from 5 K to 77 K
+    (`_COLD`). The ratio is 1.70 (0.23) in that budget, so its lower end, 1.47, is below one and a
+    half: the first version of this theorem said "over one and a half" and held it to 1.2 to 2.2,
+    limits that were set after the ratio was seen.
 
     Schumacher and Vehse (1961 conference, printed in J. Phys. Soc. Japan 17, suppl. B-I, 460,
     1962), read in full: 1.12 (5) at 77 K and 1.13 (5) at 20 K, in cgs per volume, so times 4 pi in
     SI. They remeasured the sodium of Schumacher and Slichter (Phys. Rev. 101, 58, 1956), whose
     paper could not be read here (its abstract is behind a paywall), so its value is not used. The
     crystal is that of 5 K (Barrett, 1956); at 77 K it is a few tenths of a percent larger, under
-    the error. The error, as the library bounds it (three times the printed one), is 13%, and the
-    ratio is 1.7 (0.24), so it is more than 1.2 and less than 2.2, and the free value is excluded.
+    the error. The error, as the library bounds it (three times the printed one), is 13% on the
+    resonance.
     The electrons help each other to line up (exchange), which the gas of `electron_gas` has in
     its exchange term but not here.
     """
     spin = measured("1.12(5)e-6", _SCHUMACHER) * _CGS
     cell = measured("4.225(1)e-10 m", _BARRETT)
     n = _solids.body_centred / cell**3
-    free = pauli_susceptibility(n)
-    return pauli_paramagnetism(free, n, quantity("77 K")) and exact("1.2") < spin / free < exact(
-        "2.2"
+    free = pauli_susceptibility(n) * _COLD
+    return (
+        pauli_paramagnetism(free, n, quantity("77 K"))
+        and spin > free
+        and _reads(spin / free, "1.7")
     )
 
 
