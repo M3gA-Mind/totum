@@ -476,12 +476,29 @@ def test_the_range_of_a_law_only_guards() -> None:
 
 def test_taking_cases_picks_one_formula_once_as_the_cases_page_says() -> None:
     """The sides of an `if` are taken, and not given: `docs/specs/cases.md` says what that means."""
-    holds(theorem(f"if x >= 0:\n    pull = x\nelse:\n    pull = -x\nreturn {FALLS}\n"))
+    both = theorem(f"if x >= 0:\n    pull = x\nelse:\n    pull = -x\nreturn {FALLS}\n")
+    # It starts at 1, so no motion starts on the other side, and nothing is shown of one.
+    assert "no state was found at the start" in problem(both)
+    holds(theorem(f"if x < 0:\n    return True\npull = x\nreturn {FALLS}\n"))
     holds(
         theorem(
             "if v > 0:\n    return lasts([(x, v), (v, 0)], always=[v > 0])\nreturn show(v <= 0)\n"
         )
     )
+
+
+def test_a_floor_that_an_if_leaves_out_is_refused_with_the_path_below_it() -> None:
+    """The ball starts above the floor. To skip the path below would let it fall through."""
+    body = """
+    @theorem
+    def it_falls_through_the_floor():
+        if h > 0:
+            push = 0
+        else:
+            push = -100 * h
+        return reaches([(h, v), (v, push - 10)], start=[h == 1, v == 0], goal=h == -50, within=10)
+    """
+    assert "no state was found at the start" in problem(body)
 
 
 def test_what_is_said_where_things_move_may_choose() -> None:
