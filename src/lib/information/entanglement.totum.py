@@ -147,6 +147,8 @@ def matched_pairs(state, place):
     The numbers are exact if the roots in them are, and have a bound if not. A state with an error
     is refused if that leaves open whether there is a second pair.
     """
+    if isinstance(place, bool):
+        raise ChemError(f"`place` must be a number, not {place!r}")
     seen = seen_from(state, place)
     found = []
     for chance, (zero, one) in _halves(seen):

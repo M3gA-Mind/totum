@@ -351,5 +351,7 @@ def test_matched_pairs_need_a_qubit_that_is_there_and_a_whole_state() -> None:
     entanglement = use("entanglement")
     with pytest.raises(ChemError, match="no part made of qubits"):
         entanglement.matched_pairs(entanglement.singlet, 2)
+    with pytest.raises(ChemError, match="`place` must be a number, not True"):
+        entanglement.matched_pairs(entanglement.singlet, True)
     with pytest.raises(ChemError, match="do not add up to 1"):
         entanglement.matched_pairs({(0, 0): turn(0), (1, 1): turn(0)}, 0)
