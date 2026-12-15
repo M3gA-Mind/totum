@@ -8,6 +8,7 @@ only one of them can be sharp at a time.
 from math import factorial as _factorial
 
 # Other programs this one builds on: matrices, and the spin of one electron.
+_counting = use("counting")
 _m = use("matrices")
 _spin = use("spin")
 
@@ -76,6 +77,7 @@ def whole_is_j_times_j_plus_one(j):
 
 def possible_totals(a, b):
     """What two angular momenta can add up to: from their difference to their sum, by ones."""
+    _counting.no_truth_values(a=a, b=b)
     _check(a, b)
     least = abs(a - b)
     return [least + k for k in range(int(a + b - least) + 1)]
@@ -126,6 +128,7 @@ def combined(a, b):
 
 def dot(a, b, j):
     """The value of A . B when A and B add up to j, from (A + B)^2."""
+    _counting.no_truth_values(a=a, b=b, j=j)
     return (j * (j + 1) - a * (a + 1) - b * (b + 1)) / 2
 
 

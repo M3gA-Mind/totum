@@ -7,6 +7,7 @@ Swapping two fermions (spin 1/2, 3/2, ...) flips the sign of their state. Swappi
 from math import comb as _comb
 
 _constants = use("constants")
+_counting = use("counting")
 
 # Boltzmann's constant k, which turns a temperature into an energy.
 _k = _constants.boltzmann
@@ -40,6 +41,7 @@ def exclusion(occupation):
 
 def arrangements(particles, states, fermions):
     """How many ways there are to share identical particles among states of equal energy."""
+    _counting.no_truth_values(particles=particles, states=states)
     # Fermions take a set of states, one each; bosons may pile any number into
     # one state.
     return _comb(states, particles) if fermions else _comb(states + particles - 1, particles)

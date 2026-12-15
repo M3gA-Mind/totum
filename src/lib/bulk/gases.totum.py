@@ -3,6 +3,7 @@
 # The gas constant R, about 8.314 J/(mol K): the energy a mole of gas holds per
 # kelvin.
 _constants = use("constants")
+_counting = use("counting")
 _R = _constants.gas_constant
 _isotopes = use("isotopes")
 _molecules = use("colliding_molecules")
@@ -38,6 +39,7 @@ def dalton(total, partial_pressures):
 
 def ideal_gas_volume(pressure, n, temperature):
     """The volume an ideal gas takes up."""
+    _counting.no_truth_values(n=n)
     return n * _R * temperature / pressure
 
 
@@ -59,6 +61,7 @@ def _let_molecules_hit_the_walls(number, side, size, temperature):
 
 def _far_apart(number, side, size, temperature):
     """The molecules fill less than 1/500 of the box."""
+    _counting.no_truth_values(number=number)
     # A ball of diameter `size` fills pi/6 of the cube around it.
     return number * pi / 6 * size**3 * 500 < side**3
 

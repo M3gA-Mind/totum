@@ -10,6 +10,7 @@ It does not split a whole into two parts of several qubits each.
 States of qubits are dictionaries, as in `qubits`, and mixtures are matrices, as in `mixed_states`.
 """
 
+_counting = use("counting")
 from itertools import product as _product
 
 _m = use("matrices")
@@ -26,6 +27,8 @@ def density(state):
 
 def seen_from(state, *places):
     """The state of these qubits for someone who cannot reach the others."""
+    for place in places:
+        _counting.no_truth_values(place=place)
     if len(set(places)) != len(places) or not set(places) <= set(range(_q.count(state))):
         raise ChemError(f"there is no part made of qubits {places}, of {_q.count(state)}")
     if not _superposition.state_is_complete(state):
@@ -60,6 +63,7 @@ def stands_alone(state, *places):
 
 def tangle(state, place):
     """How entangled one qubit is with all the others together: 0 if not at all, and 1 at most."""
+    _counting.no_truth_values(place=place)
     return 2 * (1 - _mixed.purity(seen_from(state, place)))
 
 
@@ -218,6 +222,7 @@ def cat(count):
 
 def lone_one(count):
     """A single 1 that could be at any of the qubits (Dur, Vidal, and Cirac call it W)."""
+    _counting.no_truth_values(count=count)
     # Each outcome with a single 1 has the same amplitude,
     # 1/sqrt(count), so the chances add up to 1.
     size = _m.root(1 / count)

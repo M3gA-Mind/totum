@@ -11,6 +11,7 @@ twice the spin plus one. A meson has two quarks, so its first digit is 0.
 
 _particles = use("particles")
 _constants = use("constants")
+_counting = use("counting")
 _PDG = "Particle Data Group 2025"
 
 # The digit that stands for each quark. The top
@@ -34,6 +35,7 @@ def contents(number):
     charge -1/3. A neutral meson of one kind of quark may be a mixture of several such pairs,
     and then the number names one of them, which gives the right charge all the same.
     """
+    _counting.no_truth_values(number=number)
     # The thousands, hundreds, and tens digits:
     # three quarks, or a zero and two for a meson.
     first, second, third = (number // 10**k % 10 for k in (3, 2, 1))

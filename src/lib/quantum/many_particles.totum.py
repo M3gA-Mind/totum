@@ -11,6 +11,7 @@ matrices (Jordan and Wigner). That is how a quantum computer holds electrons.
 from itertools import permutations as _permutations
 from itertools import product as _product
 
+_counting = use("counting")
 _identical = use("identical_particles")
 _ladder = use("ladder_states")
 _m = use("matrices")
@@ -70,6 +71,7 @@ def _with(numbers, place, number):
 
 def add_fermion(place):
     """Add a fermion. The sign counts the fermions in earlier places that it has to pass."""
+    _counting.no_truth_values(place=place)
 
     def operator(state):
         """The state after adding a fermion at `place`. A place already filled
@@ -87,6 +89,7 @@ def add_fermion(place):
 
 def remove_fermion(place):
     """Take a fermion away. Nothing at all is left if there was none."""
+    _counting.no_truth_values(place=place)
 
     def operator(state):
         """The state after taking the fermion from `place`, where there is
@@ -104,6 +107,7 @@ def remove_fermion(place):
 
 def add_boson(place):
     """Add a boson. The size grows with how many are there already: bosons like company."""
+    _counting.no_truth_values(place=place)
 
     def operator(state):
         """The state after adding a boson at `place`, times the root of the new
@@ -120,6 +124,7 @@ def add_boson(place):
 
 def remove_boson(place):
     """Take a boson away."""
+    _counting.no_truth_values(place=place)
 
     def operator(state):
         """The state after taking a boson from `place`, times the root of how
@@ -183,6 +188,7 @@ def as_matrix(operator, names):
 
 def fillings(places, particles):
     """Every way to put so many fermions into so many places."""
+    _counting.no_truth_values(places=places, particles=particles)
     _must_be_places(places)
     return [n for n in _product((0, 1), repeat=places) if sum(n) == particles]
 
@@ -212,6 +218,7 @@ def swapped_signs(add, remove, places, state, sign):
 
     The sign is 1 for fermions and -1 for bosons. With it, two additions also cancel.
     """
+    _counting.no_truth_values(places=places, sign=sign)
 
     def both(first, second):
         """`first` after `second`, plus `sign` times `second` after `first`."""

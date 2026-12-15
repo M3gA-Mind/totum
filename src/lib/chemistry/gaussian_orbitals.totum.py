@@ -20,6 +20,7 @@ from math import isqrt as _isqrt
 from math import sumprod as _sumprod  # exact for whole numbers, and raises if the lengths differ
 from operator import itemgetter as _itemgetter
 
+_counting = use("counting")
 _variation = use("variation")
 
 
@@ -149,6 +150,7 @@ def _packed(j, most, /):
 
 def boys(m, t):
     """F_m(t), with its bound."""
+    _counting.no_truth_values(m=m)
     if not 0 <= m <= _TOP or t < 0:
         raise ChemError(f"boys needs m from 0 to {_TOP}, and t from 0 up")
 

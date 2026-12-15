@@ -18,6 +18,7 @@ _angular = "spdfghij"
 # Other programs of the library that this one builds on, and the spin of
 # a nucleon, 1/2.
 _binding = use("binding")
+_counting = use("counting")
 _half = exact("1/2")
 _identical = use("identical_particles")
 _isotopes = use("isotopes")
@@ -35,6 +36,7 @@ MAGIC = (2, 8, 20, 28, 50, 82, 126)
 
 def spin_orbit(angular, total):
     """The value of l . s, from j^2 = l^2 + s^2 + 2 l . s, in units of hbar^2."""
+    _counting.no_truth_values(angular=angular)
     return (total * (total + 1) - angular * (angular + 1) - _half * (_half + 1)) / 2
 
 
@@ -71,6 +73,7 @@ def capacity(level):
 
 def closed_shells(least_gap, most, link=_LINK, flatten=_FLATTEN):
     """The numbers of particles, up to `most`, that are followed by a gap of at least this size."""
+    _counting.no_truth_values(most=most)
     order = levels(link, flatten)
 
     # Fill the levels in order, and note the count wherever a large gap follows.

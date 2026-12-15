@@ -10,6 +10,7 @@ divided by m c^2, and `momentum` is p / (m c).
 # Other programs of the library that this one builds on.
 _calculus = use("calculus")
 _constants = use("constants")
+_counting = use("counting")
 _decay = use("decay")
 _hbar, _c = _constants.reduced_planck, _constants.speed_of_light
 _interactions = use("interactions")
@@ -47,6 +48,7 @@ def pull(total, momentum, protons):
 
     This is the form for slow electrons. Give a negative number of protons for positrons.
     """
+    _counting.no_truth_values(protons=protons)
     # The electric pull next to the electron's speed: large when it is slow.
     wave = 2 * pi * _constants.fine_structure * protons * total / momentum
     return wave / (1 - _calculus.exponential(-wave))
@@ -68,6 +70,7 @@ def phase_space(most, protons=0):
     1 + y / 2 + y^2 / 12 for either sign of charge. Both ends are summed, and the answer covers
     everything in between.
     """
+    _counting.no_truth_values(protons=protons)
     # The fastest electron's momentum, and 2 pi alpha Z, where alpha is the
     # fine-structure constant.
     highest = sqrt(most**2 - 1)
@@ -107,6 +110,7 @@ def decay_time(most, protons, strength):
     `strength` is the squared size of the change inside the nucleus: 1 + 3 (axial ratio)^2 for
     a free neutron, 2 for a decay between two matching states of spin 0.
     """
+    _counting.no_truth_values(protons=protons)
     # The rate grows as the square of the weak strength, and as the fifth
     # power of m c^2.
     rate = (fermi_constant * up_down_mixing) ** 2 * _rest**5 / (2 * pi**3 * _hbar)

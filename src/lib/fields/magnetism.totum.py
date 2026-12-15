@@ -1,6 +1,7 @@
 """Steady currents and the magnetic fields around them. Directions are written as (x, y, z)."""
 
 _constants = use("constants")
+_counting = use("counting")
 _e, _mu = _constants.elementary_charge, _constants.vacuum_permeability
 _electromagnetism = use("electromagnetism")
 _mechanics = use("mechanics")
@@ -57,6 +58,7 @@ def induction(voltage, turns, flux_before, flux_after, time):
 
     This is the average voltage over the time given.
     """
+    _counting.no_truth_values(turns=turns)
     return _electromagnetism.faraday_law(voltage / turns, (flux_after - flux_before) / time)
 
 

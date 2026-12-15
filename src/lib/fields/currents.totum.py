@@ -11,6 +11,7 @@ its field is that of the small magnet of `maxwell`. Places and directions are (x
 # from other programs. mu0, the magnetic constant, sets how much field one
 # ampere makes.
 _constants = use("constants")
+_counting = use("counting")
 _mu = _constants.vacuum_permeability
 _magnetism = use("magnetism")
 _maxwell = use("maxwell")
@@ -89,6 +90,7 @@ def field_of_pieces(current, pieces, place):
 
 def straight_pieces(start, end, count):
     """Cut a straight wire into `count` equal pieces, `count` being a whole number above 0."""
+    _counting.no_truth_values(count=count)
     _three(start=start, end=end)
     if count != int(count) or count < 1:
         raise ChemError(f"a wire is cut into a whole number of pieces, 1 or more: it is {count}")
@@ -108,6 +110,7 @@ def ring_pieces(radius, count, height=None):
 
     The radius must be above zero and `count` a whole number above 0.
     """
+    _counting.no_truth_values(count=count)
     if not radius > 0 * radius:
         raise ChemError(f"the radius of a loop must be above zero: it is {radius}")
     if count != int(count) or count < 1:
@@ -356,6 +359,7 @@ def coil_pair_field(turns, current, radius, gap, height):
 
     The height is measured from the middle between them. Each coil is one loop of `turns` turns.
     """
+    _counting.no_truth_values(turns=turns)
     # Two rings of 48 pieces, half a gap below the middle and half a gap above
     # it.
     first = ring_pieces(radius, 48, -gap / 2)
@@ -369,6 +373,7 @@ def coil_pair_field(turns, current, radius, gap, height):
 
 def helmholtz_field(turns, current, radius):
     """The field in the middle of two flat coils one radius apart, each of `turns` turns."""
+    _counting.no_truth_values(turns=turns)
     # The axis formula for each coil, half a radius away, added:
     # (4/5)^(3/2) mu N I / R.
     return exact(8) / (5 * sqrt(5)) * _mu * turns * current / radius

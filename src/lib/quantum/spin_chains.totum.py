@@ -10,6 +10,7 @@ from itertools import product as _product
 from totum.units import as_quantity, middle
 
 _angular = use("angular_momentum")
+_counting = use("counting")
 _ladder = use("ladder_states")
 _m = use("matrices")
 _superposition = use("superposition")
@@ -61,6 +62,7 @@ def swapping(state, coupling=1):
 
 def one_flipped(size, waves):
     """One spin down among many up, spread out as a wave that fits the ring `waves` times."""
+    _counting.no_truth_values(size=size, waves=waves)
     if not isinstance(waves, int) or isinstance(waves, bool):
         raise ChemError(f"only a whole number of waves fits into a ring, not {waves}")
     return {

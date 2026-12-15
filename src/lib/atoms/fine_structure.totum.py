@@ -11,6 +11,7 @@ and j, where j is the total angular momentum of the electron with its spin.
 
 _angular = use("angular_momentum")
 _constants = use("constants")
+_counting = use("counting")
 _alpha, _c = _constants.fine_structure, _constants.speed_of_light
 _planck, _hbar = _constants.planck, _constants.reduced_planck
 _dirac = use("dirac")
@@ -39,6 +40,7 @@ BETHE = {(1, 0): exact("2.984128556"), (2, 0): exact("2.811769893"), (2, 1): exa
 
 def fine_energy(n, j, protons=1):
     """The energy of a level from the Dirac equation, with the motion of the nucleus."""
+    _counting.no_truth_values(n=n, protons=protons)
     # Dirac's equation gives the whole energy as a share of m c^2; the rest
     # energy is taken off.
     return _rest * _reduced * (_dirac.bound_energy(n, j, protons * _alpha) - 1)
@@ -51,6 +53,7 @@ def spin_orbit_gap(n, angular):
     the extra magnetism of the electron, which the Dirac equation lacks. One unit is taken off,
     because the electron's own frame turns as it goes around (Thomas).
     """
+    _counting.no_truth_values(n=n, angular=angular)
     if angular < 1:
         raise ChemError("a level with l = 0 has no orbit for the spin to feel")
     # <1 / r^3> in units of the Bohr radius, and the change in l . s between the two.
@@ -69,6 +72,7 @@ def lamb_energy(n, angular):
     This is the leading order for j = 1/2, with the next order and the size of the proton for
     l = 0. What is left out is below 1 MHz for n = 2.
     """
+    _counting.no_truth_values(n=n, angular=angular)
     # The Lamb shift is of order alpha^5 m c^2, and falls as 1 / n^3.
     scale = _alpha**5 * _rest / (pi * n**3) * _reduced**3
     cloud = -exact("4/3") * BETHE[n, angular]
@@ -93,6 +97,7 @@ def lamb_energy(n, angular):
 
 def hyperfine_gap(n=1):
     """The gap between the spins of electron and proton being alike and opposite, for l = 0."""
+    _counting.no_truth_values(n=n)
     magnets = _moments.electron_g / 2 * _moments.proton_g
     return exact("4/3") * _alpha**4 * _rest * magnets * _electron / _proton * _reduced**3 / n**3
 
@@ -117,6 +122,7 @@ def sublevels(angular, spin, j, field):
 
 def _light(gap, n, j, protons):
     """The nucleus has at most 10 protons."""
+    _counting.no_truth_values(n=n, protons=protons)
     return protons <= 10
 
 

@@ -29,14 +29,14 @@ Each section is a folder in `src/lib/`. Bring a program in by name alone, as in 
 Names are unique across the library.
 
 Pass counts, indices and integer charges as numbers, for example `0` or `1`.
-`False` and `True` express conditions, not counts. A range check that takes a count
-can also refuse a truth value even when its numeric equivalent is in range.
+`False` and `True` express conditions, not counts, and are refused.
 
 ## Foundations
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `constants` | the exact SI constants, the gas and Faraday constants, gravity, and measured constants such as the fine-structure constant | how the constants fix one another | always | - | defined |
+| `counting` | numbers of things | 0 and 1 are numbers, and `False` and `True` are not, though Python takes them for such | always; how large a number may be is for each program to say | - | defined |
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |
 | `errors` | readings, each off by a scatter of its own and an offset that all share | independent errors add as squares; repeating shrinks the scatter and not the offset; errors pass through a formula by its slope, refused where the slope bends over the spread; the best mean; readings that disagree | the spreads are known, and say how errors are spread, not how far off one can be | `probability` | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |

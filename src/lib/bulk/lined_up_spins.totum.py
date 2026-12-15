@@ -12,6 +12,7 @@ from totum.units import middle
 
 # Boltzmann's constant k, which turns a temperature into an energy.
 _constants = use("constants")
+_counting = use("counting")
 _k = _constants.boltzmann
 _statistical = use("statistical_mechanics")
 _simulation = use("simulation")
@@ -77,6 +78,7 @@ def correlation(u, distance):
 
     It needs u above 0 (a ferromagnet has u below 1) and a whole distance of 0 or more.
     """
+    _counting.no_truth_values(distance=distance)
     if not u > 0:
         raise ChemError(f"u = e^(-2J/kT) must be above 0: it is {u}")
     _spacing(distance)
@@ -133,6 +135,7 @@ def mean_field_temperature(order, coupling, neighbours):
     Each spin feels `neighbours` of them, all at the average, and obeys m = tanh(z J m / kT).
     The order must be above 0 and below 1, and the neighbours at least 1.
     """
+    _counting.no_truth_values(neighbours=neighbours)
     if not 0 < order < 1:
         raise ChemError(f"the average spin must be above 0 and below 1: it is {order}")
     if not neighbours > 0:
@@ -153,6 +156,7 @@ def sheet_counts(width, height):
 
     The sheet has at least 1 by 1 spins and at most 20, since every state is visited.
     """
+    _counting.no_truth_values(width=width, height=height)
     if not (width == int(width) and height == int(height) and width >= 1 and height >= 1):
         raise ChemError(
             f"the width and height must be whole numbers of 1 or more: {width}, {height}"
@@ -220,6 +224,7 @@ def spontaneous_magnetization(value, coupling, temperature):
 
 def ordered_in_mean_field(order, coupling, temperature, neighbours):
     """Mean field has a magnetic solution only when zJ is above kT."""
+    _counting.no_truth_values(neighbours=neighbours)
     if not temperature > 0 * temperature:
         return False
     return neighbours * strength(coupling, temperature) > 1
@@ -228,6 +233,7 @@ def ordered_in_mean_field(order, coupling, temperature, neighbours):
 @law(when=ordered_in_mean_field)
 def mean_field_magnetization(order, coupling, temperature, neighbours):
     """Each spin follows the average of its z neighbours: m = tanh(zJm / kT). Approximate."""
+    _counting.no_truth_values(neighbours=neighbours)
     return agrees(order, _tanh(neighbours * strength(coupling, temperature) * order))
 
 
@@ -266,6 +272,7 @@ _RING = [_AROUND[n][0][0] if n in _AROUND else 0 for n in range(15)]  # a ring h
 
 def not_too_cold(u, distance):
     """The spacing is at most 3, and tanh(K) to the 8th is under 1/250."""
+    _counting.no_truth_values(distance=distance)
     return (
         0 <= distance <= 3
         and distance == int(distance)
@@ -282,6 +289,7 @@ def not_too_cold(u, distance):
 )
 def chain_pair(u, distance):
     """The agreement of two spins in an endless chain is tanh(K) to the power of their spacing."""
+    _counting.no_truth_values(distance=distance)
     return correlation(u, distance)
 
 

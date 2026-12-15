@@ -8,6 +8,7 @@ in one flask share the one charge balance, each with its own total and its own c
 """
 
 _acids = use("acids")
+_counting = use("counting")
 _solutions = use("solutions")
 
 # One mole per kilogram, in which the ionic strength of a solution is counted.
@@ -250,6 +251,7 @@ def ionic_strength(molalities):
 
 def davies_ions(ionic_strength_, highest):
     """The activity coefficients by Davies of ions of charge 1 up to `highest`, for `gammas`."""
+    _counting.no_truth_values(highest=highest)
     return {z: davies_ion(ionic_strength_, z) for z in range(1, highest + 1)}
 
 
@@ -275,6 +277,7 @@ def extended_coefficient(ionic_strength_, z_plus, z_minus):
     and the shielding ion cloud is cut off there, so that at a strength of 1 mol/kg the cloud is
     no thicker than the ion is wide.
     """
+    _counting.no_truth_values(z_plus=z_plus, z_minus=z_minus)
     return _gamma(ionic_strength_, abs(z_plus * z_minus), False)
 
 
@@ -284,6 +287,7 @@ def davies_coefficient(ionic_strength_, z_plus, z_minus):
     log10(gamma) = -A |z+ z-| (sqrt(I) / (1 + sqrt(I)) - 0.3 I): the extended law, and a term in
     I that lifts it again, which was fitted to the activity coefficients of salts.
     """
+    _counting.no_truth_values(z_plus=z_plus, z_minus=z_minus)
     return _gamma(ionic_strength_, abs(z_plus * z_minus), True)
 
 
@@ -294,6 +298,7 @@ def davies_ion(ionic_strength_, charge):
     `davies_coefficient` and this agree: the mean of one ion's charge z+ and the other's z- has
     z+ z- in place of z squared.
     """
+    _counting.no_truth_values(charge=charge)
     return _gamma(ionic_strength_, charge * charge, True)
 
 
@@ -318,6 +323,7 @@ def extended_debye_hueckel(gamma, ionic_strength_, z_plus, z_minus):
     coefficient levels off at 0.66 near 1 mol/kg, so it reads low: 5.2% at 0.2. Salts with a
     charge of two on an ion were left out, as their ions pair, which no cloud of ions says.
     """
+    _counting.no_truth_values(z_plus=z_plus, z_minus=z_minus)
     expected = extended_coefficient(ionic_strength_, z_plus, z_minus)
     return abs(gamma - expected) < expected / 25
 
@@ -335,6 +341,7 @@ def davies(gamma, ionic_strength_, z_plus, z_minus):
     and 20% at 1 mol/kg, where the 0.3 I term is too weak. For salts with a charge of two or more
     on both ions, the ions meet and pair, and the formula was not made for them.
     """
+    _counting.no_truth_values(z_plus=z_plus, z_minus=z_minus)
     expected = davies_coefficient(ionic_strength_, z_plus, z_minus)
     return abs(gamma - expected) < 3 * expected / 100
 

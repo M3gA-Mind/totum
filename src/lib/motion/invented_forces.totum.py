@@ -22,6 +22,7 @@ from types import MappingProxyType
 
 from totum.units import as_quantity, middle
 
+_counting = use("counting")
 _moving = use("moving_bodies")
 _follow = use("simulation").follow
 _second = quantity("1 s")
@@ -216,6 +217,7 @@ def a_mirror_leaves_no_rhythm(one, rhythms):
     ever. If it is zero, all paths around a centre do. This follows from a rule of Dulac and the
     theorem `a_mirror_leaves_one_drift`.
     """
+    _counting.no_truth_values(rhythms=rhythms)
     return rhythms == 0
 
 

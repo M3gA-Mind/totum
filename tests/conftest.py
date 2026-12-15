@@ -1,9 +1,11 @@
 """What all tests share."""
 
 import json
+import sys
 from collections import defaultdict
 from collections.abc import Iterator
 from pathlib import Path
+from types import CodeType
 from typing import Any
 
 import pytest
@@ -42,6 +44,78 @@ def tried_by_the_library() -> Iterator[Tried]:
         listen(Reduction, "formula")
         library.forget()
         yield answers
+
+
+Called = dict[tuple[str, str], dict[str, dict[str, object]]]
+"""For each file and public function in it, and each argument of that function that was a whole
+number at some time, all the arguments of one such call."""
+
+_LISTENER = 4
+"""Our number among the tools that may listen to Python. Coverage has 1."""
+
+
+@pytest.fixture(scope="session", autouse=True)
+def called_by_the_library(tried_by_the_library: Tried) -> Iterator[Called]:
+    """One call of each public function of the library for each whole number among its arguments.
+
+    They are noted while the programs are checked, so a new program is in here by itself, and what
+    the tests call is not. Only a call that gave an answer counts, as one that was refused anyway
+    would show nothing. Python tells of each function that starts and ends. The first 200 calls of
+    each are looked at for each program that is checked, so the order of checking does not matter.
+    Then Python is told to keep quiet about that function until another program starts or ends.
+    """
+    calls: Called = defaultdict(dict)
+    heard: dict[tuple[CodeType, Path], int] = defaultdict(int)
+    running: dict[int, dict[str, object]] = {}
+    home = str(library.LIBRARY.resolve())
+    monitoring = sys.monitoring
+
+    def started(code: CodeType, offset: int) -> object:
+        if code.co_name == "<module>" and code.co_filename.startswith(home):
+            monitoring.restart_events()
+            return None
+        public = code.co_qualname == code.co_name and not code.co_name.startswith(("_", "<"))
+        if not public or not code.co_filename.startswith(home):
+            return monitoring.DISABLE
+        if not library._loading or not library._loading[-1].is_relative_to(library.LIBRARY):
+            return monitoring.DISABLE
+        key = code, library._loading[-1]
+        if heard[key] == 200:
+            return monitoring.DISABLE
+        heard[key] += 1
+        frame = sys._getframe(1)
+        given = {name: frame.f_locals.get(name) for name in code.co_varnames[: code.co_argcount]}
+        noted = calls[code.co_filename, code.co_name]
+        if any(type(x) is int and name not in noted for name, x in given.items()):
+            running[id(frame)] = given
+        return None
+
+    def answered(code: CodeType, offset: int, answer: object) -> object:
+        if not code.co_filename.startswith(home):
+            return monitoring.DISABLE
+        if code.co_name == "<module>":
+            monitoring.restart_events()
+        if running and (given := running.pop(id(sys._getframe(1)), None)):
+            noted = calls[code.co_filename, code.co_name]
+            noted.update({n: given for n, x in given.items() if type(x) is int and n not in noted})
+        return None
+
+    def failed(code: CodeType, offset: int, error: BaseException) -> object:
+        if running:
+            running.pop(id(sys._getframe(1)), None)
+        return None
+
+    events = monitoring.events
+    monitoring.use_tool_id(_LISTENER, "calls of the library")
+    monitoring.register_callback(_LISTENER, events.PY_START, started)
+    monitoring.register_callback(_LISTENER, events.PY_RETURN, answered)
+    monitoring.register_callback(_LISTENER, events.PY_YIELD, answered)
+    monitoring.register_callback(_LISTENER, events.PY_UNWIND, failed)
+    heard_of = events.PY_START | events.PY_RETURN | events.PY_YIELD | events.PY_UNWIND
+    monitoring.set_events(_LISTENER, heard_of)
+    yield calls
+    monitoring.set_events(_LISTENER, 0)
+    monitoring.free_tool_id(_LISTENER)
 
 
 DURATIONS = Path(__file__).parent / "durations.json"

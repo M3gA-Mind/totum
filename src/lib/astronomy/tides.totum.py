@@ -11,6 +11,7 @@ from totum.units import middle
 
 _calculus = use("calculus")
 _constants = use("constants")
+_counting = use("counting")
 _orbits = use("orbits")
 _simulation = use("simulation")
 _system = use("solar_system")
@@ -215,6 +216,7 @@ def balance_point(heavy, light, distance, side):
     `side` is -1 for the place between the two, and 1 for the one behind the lighter body. Further
     out than this, a moon of the lighter body would be lost to the heavier one.
     """
+    _counting.no_truth_values(side=side)
     if not distance > 0 * distance:
         raise ChemError(f"two bodies are a distance above zero apart, not {distance}")
     return distance * exp(log(light / (3 * heavy)) / 3)

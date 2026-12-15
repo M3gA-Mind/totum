@@ -23,6 +23,7 @@ from math import sumprod as _sumprod
 from operator import itemgetter as _itemgetter
 
 # Exact matrices, to check the quick sums against.
+_counting = use("counting")
 _matrices = use("matrices")
 
 # Entries are whole numbers of steps of 2^-56, and ONE is the number 1 in steps.
@@ -40,6 +41,7 @@ def steps(x):
 
 def nearest(x, bits):
     """A whole number over 2^bits, rounded to the nearest. It is off by at most half a step."""
+    _counting.no_truth_values(bits=bits)
     return x + (1 << bits - 1) >> bits
 
 

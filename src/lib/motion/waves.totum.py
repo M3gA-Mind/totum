@@ -11,6 +11,7 @@ measurements. Sound speed in a liquid and the Doppler shift are here too.
 # nature, the density and surface tension of water, springs, and the speeds of
 # molecules in a gas.
 _constants = use("constants")
+_counting = use("counting")
 _fluids = use("fluids")
 _oscillations = use("oscillations")
 _surfaces = use("surfaces")
@@ -115,6 +116,7 @@ def string_frequency(tension, density, length, mode):
     wavelengths on the string: f = mode * v / (2 length). Approximate: a real string is not
     beads, and a stiff string is a little sharp at high modes.
     """
+    _counting.no_truth_values(mode=mode)
     return mode * sqrt(tension / density) / (2 * length)
 
 
@@ -260,12 +262,14 @@ def _a_whole_mode(frequency, lowest, mode):
 @law(when=_a_whole_mode)
 def harmonic(frequency, lowest, mode):
     """The overtones of a string or an open pipe are whole multiples of its lowest note."""
+    _counting.no_truth_values(mode=mode)
     return agrees(frequency, mode * lowest)
 
 
 @law(when=_a_whole_mode)
 def closed_pipe_harmonic(frequency, lowest, mode):
     """A pipe closed at one end has only odd multiples of its lowest note."""
+    _counting.no_truth_values(mode=mode)
     return mode % 2 == 1 and agrees(frequency, mode * lowest)
 
 

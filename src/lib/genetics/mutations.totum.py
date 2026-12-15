@@ -14,6 +14,7 @@ the protein or to a person. That is measured, for a few changes, in `variants`.
 # The table of codons, and the names of the amino acids they stand for.
 _code = use("genetic_code")
 _amino_acids = use("amino_acids")
+_counting = use("counting")
 
 # Purines (A, G) have two rings, and pyrimidines (C, T) have one.
 _PURINES, _PYRIMIDINES = set("AG"), set("CT")
@@ -57,6 +58,7 @@ def codon_change(codon, place, base, number, table):
 
     The kind is "synonymous", "missense", "nonsense", or "stop lost", and the name is HGVS's.
     """
+    _counting.no_truth_values(number=number)
     # Read the codon before and after the change, and name both amino acids in
     # three letters.
     old = _code.amino_acid(codon, table)

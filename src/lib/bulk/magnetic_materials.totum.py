@@ -12,6 +12,7 @@ from math import comb as _comb
 # Boltzmann's k and Avogadro's number, 6.022e23 to a mole; then the permeability
 # of empty space and the charge of an electron.
 _constants = use("constants")
+_counting = use("counting")
 _k, _avogadro = _constants.boltzmann, _constants.avogadro
 _mu0, _e = _constants.vacuum_permeability, _constants.elementary_charge
 
@@ -259,6 +260,7 @@ def langevin_diamagnetism(chi, size_sum, angular_momentum):
     Approximate: to 1%. For a closed shell the sum is all there is, and the corrections of
     relativity are parts in 10,000; the 1% is the allowance for the size given.
     """
+    _counting.no_truth_values(angular_momentum=angular_momentum)
     predicted = -_mu0 * _avogadro * _e**2 * size_sum / (6 * _electron_mass)
     return agrees(chi, predicted * _MODEL)
 

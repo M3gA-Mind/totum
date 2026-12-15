@@ -45,6 +45,7 @@ paper below says so for xenon).
 
 from dataclasses import dataclass
 
+_counting = use("counting")
 _ising = use("lined_up_spins")
 _J = quantity("10 meV")  # any coupling: K_c at the sheet's critical point does not depend on it
 
@@ -134,6 +135,7 @@ def self_avoiding_walks(steps):
 
     Found by following every one, so `steps` is from 1 to 7.
     """
+    _counting.no_truth_values(steps=steps)
     if steps != int(steps) or not 1 <= steps <= 7:
         raise ChemError(f"the number of steps must be a whole number from 1 to 7: it is {steps}")
     moves = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
@@ -293,6 +295,7 @@ def susceptibility_series(order):
     that kind, to order `order`, leaves chi. The order is from 1 to 7 (at 8 it takes 3 seconds, and
     at 9, 100).
     """
+    _counting.no_truth_values(order=order)
     if order != int(order) or not 1 <= order <= _MOST_ORDER:
         raise ChemError(f"the order must be a whole number from 1 to {_MOST_ORDER}: it is {order}")
     seen = {}

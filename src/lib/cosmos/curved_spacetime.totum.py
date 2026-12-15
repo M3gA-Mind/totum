@@ -5,6 +5,7 @@ As in `orbits`, gravity is written as `pull`: the gravitational constant times t
 
 _c = use("constants").speed_of_light
 _calculus = use("calculus")
+_counting = use("counting")
 _orbits = use("orbits")
 _spacetime = use("spacetime")
 
@@ -163,6 +164,7 @@ def turn_from_geodesic(pull, path, steps=24):
     A path that fails this is refused, and that is more than the paths inside the Schwarzschild
     radius: a circle closer than 3 Schwarzschild radii is refused too.
     """
+    _counting.no_truth_values(steps=steps)
     small = schwarzschild_radius(pull)
 
     # One over the distance at the furthest and at the closest point.

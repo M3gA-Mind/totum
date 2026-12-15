@@ -17,6 +17,7 @@ from totum.units import middle
 
 # The constants and the laws this program builds on.
 _constants = use("constants")
+_counting = use("counting")
 _k, _h, _hbar = _constants.boltzmann, _constants.planck, _constants.reduced_planck
 _e = _constants.elementary_charge
 _matrices, _conjugation = use("matrices"), use("conjugation")
@@ -69,6 +70,7 @@ def _above_zero(*values):
 
 def bloch_wave(order, cells):
     """The state of a ring of cells that turns by `order` whole turns in going once around."""
+    _counting.no_truth_values(order=order)
     if not isinstance(cells, int) or isinstance(cells, bool) or cells < 1:
         raise ChemError(f"a ring needs a whole number of cells, at least 1: it is {cells}")
     return [phase(2 * pi * order * j / cells) for j in range(cells)]

@@ -11,6 +11,7 @@ Words such as "XZI" are read by `stabilizers`.
 from itertools import combinations as _combinations
 from itertools import product as _product
 
+_counting = use("counting")
 _entanglement = use("entanglement")
 _q = use("qubits")
 _stabilizers = use("stabilizers")
@@ -108,6 +109,7 @@ surface = Code(
 
 def errors_on(count, most, letters="XYZ"):
     """Every error on at most so many of the qubits, also none at all."""
+    _counting.no_truth_values(count=count, most=most)
     if not 0 <= most <= count:
         raise ChemError(f"there are errors on from 0 to {count} qubits, not {most}")
 
@@ -142,6 +144,7 @@ def can_mend(code, errors):
 
 def distance(code, most=4):
     """On how many qubits an error must be that no check sees and that changes what is kept."""
+    _counting.no_truth_values(most=most)
     # The smallest error that no check sees and that still harms what is kept.
     for many in range(1, most + 1):
         for error in errors_on(code.count, many):

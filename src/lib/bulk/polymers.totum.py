@@ -20,6 +20,7 @@ from math import comb as _choose
 _constants = use("constants")
 _k, _avogadro = _constants.boltzmann, _constants.avogadro
 _calculus = use("calculus")
+_counting = use("counting")
 _probability = use("probability")
 _statistical = use("statistical_mechanics")
 _diffusion = use("diffusion")
@@ -81,12 +82,14 @@ def ideal_size_squared(steps, bond):
     the same way as often as the opposite way, and their product averages to zero. Only each
     bond with itself is left, b^2 each, N times.
     """
+    _counting.no_truth_values(steps=steps)
     _positive_steps(steps)
     return steps * bond**2
 
 
 def ideal_size(steps, bond):
     """The root of the average squared distance between the ends: b times the root of N."""
+    _counting.no_truth_values(steps=steps)
     return sqrt(ideal_size_squared(steps, bond))
 
 
@@ -122,6 +125,7 @@ def _followed_walks(steps, bond):
 )
 def ideal_chain_squared(steps, bond):
     """A chain whose bonds turn freely has an average squared end-to-end distance of N b^2."""
+    _counting.no_truth_values(steps=steps)
     return ideal_size_squared(steps, bond)
 
 
@@ -153,6 +157,7 @@ def freely_rotating_chain(size_squared, steps, bond, cosine):
     With c = <u_i . u_j> for neighbours, two bonds k apart are correlated by c^k, and adding
     those up gives <R^2> = N b^2 [(1 + c) / (1 - c) - 2 c (1 - c^N) / (N (1 - c)^2)].
     """
+    _counting.no_truth_values(steps=steps)
     _positive_steps(steps)
     ratio = characteristic_ratio(cosine) - 2 * cosine * (1 - cosine**steps) / (
         steps * (1 - cosine) ** 2
@@ -202,6 +207,7 @@ def self_avoiding_walks(steps):
     Returns how many there are, and the sum of the squared distances of their ends. Each walk is
     followed to the end, one by one. The counts are the numbers of OEIS A001411.
     """
+    _counting.no_truth_values(steps=steps)
     _positive_steps(steps)
     return _count_self_avoiding(steps)
 
@@ -232,6 +238,7 @@ def _count_self_avoiding(steps):
 
 def avoiding_size_squared(steps):
     """The average squared distance, in steps, of the N-step walks that never cross themselves."""
+    _counting.no_truth_values(steps=steps)
     count, total = self_avoiding_walks(steps)
     return Fraction(total, count)
 
@@ -247,6 +254,7 @@ def size_exponent(small, large, size_squared):
 
 def flory_exponent(dimension):
     """The exponent nu = 3 / (d + 2) that Flory found, from where a swollen chain rests."""
+    _counting.no_truth_values(dimension=dimension)
     _flory_dimension(dimension)
     return Fraction(3, dimension + 2)
 
@@ -265,11 +273,13 @@ def swelling_energy(size, steps, bond, excluded_volume, dimension):
     when each excludes a volume v from the others. Factors of order one are left out of both, as
     Flory did, so only the exponent that follows has a meaning, and not the number in front.
     """
+    _counting.no_truth_values(steps=steps, dimension=dimension)
     return size**2 / (steps * bond**2) + steps**2 * excluded_volume / size**dimension
 
 
 def _swollen(size_squared, steps, bond, excluded_volume, dimension):
     """The dimension is a whole number from 1 to 4, and the chain is swollen beyond N^(1/2) b."""
+    _counting.no_truth_values(steps=steps, dimension=dimension)
     if dimension != int(dimension) or not 1 <= dimension <= 4:
         return False
     (_, swollen) = _flory_numbers(steps, bond, excluded_volume, dimension)
@@ -306,6 +316,7 @@ def spring_force(extension, steps, bond, temperature, dimension):
     through the bonds, so the force rises in proportion to the temperature: a hot chain pulls back
     harder.
     """
+    _counting.no_truth_values(steps=steps, dimension=dimension)
     _positive_steps(steps)
     return dimension * _k * temperature * extension / (steps * bond**2)
 
@@ -329,6 +340,7 @@ def _count_chains_pulled(extension, steps, bond, temperature, dimension):
 
 def _not_taut(extension, steps, bond, temperature, dimension):
     """The chain is stretched to less than a quarter of its full length, N b."""
+    _counting.no_truth_values(steps=steps, dimension=dimension)
     return 4 * abs(extension) < steps * bond
 
 
@@ -437,12 +449,14 @@ def chance_of_length(units, extent):
 
     A chain has `units - 1` joins, each with chance p, and then an end, with chance 1 - p.
     """
+    _counting.no_truth_values(units=units)
     _extent(extent)
     return exact(extent) ** (units - 1) * (1 - exact(extent))
 
 
 def weight_of_length(units, extent):
     """The share of the mass in chains of exactly this many units: x p^(x-1) (1 - p)^2."""
+    _counting.no_truth_values(units=units)
     _extent(extent)
     return units * exact(extent) ** (units - 1) * (1 - exact(extent)) ** 2
 
@@ -480,6 +494,7 @@ def joined_chains(units, joins):
     A link takes the end of one unit to the start of a different one, and each end and each start
     is used once. Returns a list of the lengths of the chains of each set.
     """
+    _counting.no_truth_values(units=units, joins=joins)
     if joins >= units:
         raise ChemError(f"{units} units cannot make {joins} joins without a ring")
     found = []

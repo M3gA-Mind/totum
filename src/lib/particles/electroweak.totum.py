@@ -7,6 +7,7 @@ gives mass to every quark and charged lepton. (Glashow, Weinberg, and Salam.)
 
 _calculus = use("calculus")
 _constants = use("constants")
+_counting = use("counting")
 _c, _hbar = _constants.speed_of_light, _constants.reduced_planck
 _m = use("matrices")
 _particles = use("particles")
@@ -75,6 +76,7 @@ def z_rate(spin, charge_, colors=1):
     It answers to the weak spin of left-handed particles, less a part that goes with charge.
     Quarks get a little more, from the strong force.
     """
+    _counting.no_truth_values(charge_=charge_, colors=colors)
     # The left-handed part feels the weak spin less the share
     # that goes with charge, and the right-handed part only
     # that share. The strong force adds a little for quarks.
@@ -99,6 +101,7 @@ def grip(particle):
 @law
 def charge_is_a_mixture(charge_, spin, hidden):
     """Electric charge is weak spin plus hidden charge, for every particle."""
+    _counting.no_truth_values(charge_=charge_)
     return charge_ == spin + hidden
 
 

@@ -4,6 +4,7 @@ A configuration is a dictionary from each subshell, written (n, l), to its elect
 letters s, p, d, and f stand for l = 0, 1, 2, and 3.
 """
 
+_counting = use("counting")
 _hydrogen = use("hydrogen")
 _identical = use("identical_particles")
 _isotopes = use("isotopes")
@@ -42,11 +43,13 @@ _MOVED = {
 
 def capacity(angular):
     """How many electrons a subshell holds: one for each state, with two directions of spin."""
+    _counting.no_truth_values(angular=angular)
     return 2 * (2 * angular + 1)
 
 
 def filling_order(electrons):
     """The configuration that the filling rule predicts."""
+    _counting.no_truth_values(electrons=electrons)
     filled = {}
 
     # Fill each subshell in turn, as full as it can be, until no electrons are
@@ -76,6 +79,7 @@ def unpaired(number, angular):
 
     Hund's rule: electrons spread over the orbitals of a subshell before they pair up.
     """
+    _counting.no_truth_values(number=number, angular=angular)
     # Each orbital takes one electron first; once all have one, each new one
     # pairs up.
     orbitals = 2 * angular + 1

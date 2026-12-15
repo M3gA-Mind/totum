@@ -14,6 +14,7 @@ one in 200 up to 10, and to one in 70 at 20, all compared with 256 shells.
 """
 
 _constants = use("constants")
+_counting = use("counting")
 _c, _gravity = _constants.speed_of_light, _constants.gravitational
 _hbar = _constants.reduced_planck
 _curved = use("curved_spacetime")
@@ -80,6 +81,7 @@ def white_dwarf(speed, nucleons_per_electron=2, steps=64):
 
     Approximate: electric forces are left out, and so is what heat remains.
     """
+    _counting.no_truth_values(steps=steps)
     # The mass that comes with each electron. Nearly all of it is in the nuclei.
     per_electron = nucleons_per_electron * _dalton
     speed = _speed(speed)
@@ -112,6 +114,7 @@ def neutron_star(speed, steps=64):
     Pressure has weight too, and space is curved (Tolman, Oppenheimer, and Volkoff). The neutrons
     push each other in no other way here. Real ones do, and `neutron_stars` builds those.
     """
+    _counting.no_truth_values(steps=steps)
 
     # Outwards, the logarithm of the energy of the fastest neutron falls as clocks run faster. Equal
     # steps along it suit both the steep middle of a dense star and its surface.

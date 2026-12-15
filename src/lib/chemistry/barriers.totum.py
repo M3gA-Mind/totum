@@ -11,6 +11,7 @@ each other (Smoluchowski). `kinetics` has the Arrhenius equation that these refi
 # of light, and Avogadro's number (the 6.022e23 things in
 # a mole), as the `constants` program gives them.
 _constants = use("constants")
+_counting = use("counting")
 _R, _k, _h = _constants.gas_constant, _constants.boltzmann, _constants.planck
 _c, _avogadro = _constants.speed_of_light, _constants.avogadro
 
@@ -54,6 +55,7 @@ def eyring_constant(barrier, temperature, molecularity=1):
     meet to climb it, and sets the unit: per second for one, litre per mole per second for two.
     The temperature must be above zero.
     """
+    _counting.no_truth_values(molecularity=molecularity)
     _above_zero(temperature=temperature)
 
     # kT/h is how often the top is crossed; the power
@@ -445,6 +447,7 @@ def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b
     settled here: the usual reading is that not every meeting reacts. A rate ten times higher
     or lower is refused.
     """
+    _counting.no_truth_values(charge_a=charge_a, charge_b=charge_b)
     expected = meeting_rate(rate_a, rate_b, radius_a, radius_b)
     return expected / 3 < rate < expected * 3
 

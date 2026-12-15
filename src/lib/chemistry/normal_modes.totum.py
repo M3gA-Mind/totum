@@ -58,6 +58,7 @@ from totum.units import middle
 
 # Other programs of the library that this one builds on.
 _constants = use("constants")
+_counting = use("counting")
 _isotopes = use("isotopes")
 _orbitals = use("molecular_orbitals")
 _vibrations = use("molecule_vibrations")
@@ -558,6 +559,7 @@ def analyse(atoms, places, charge=0, orbitals="few"):
     the turns and mirrors of the molecule, and slides and turns of the whole are taken out exactly.
     The rest is cut into blocks by symmetry, and the eigenvalues of each are found with a bound.
     """
+    _counting.no_truth_values(charge=charge)
     # The answer is remembered for each molecule, and a cache can only hold tuples.
     return _analysed(
         tuple(tuple(atom) if isinstance(atom, list) else atom for atom in atoms),

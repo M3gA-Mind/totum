@@ -3,6 +3,7 @@
 # Other programs of the library that this one builds on.
 _binding = use("binding")
 _constants = use("constants")
+_counting = use("counting")
 
 # Boltzmann's constant, which turns a temperature into an energy; the speed of
 # light; and Planck's constant over 2 pi.
@@ -86,6 +87,7 @@ def _cube_root(x):
 
 def slowing_per_hit(mass_number):
     """How much the logarithm of a neutron's energy falls, on average, with each collision."""
+    _counting.no_truth_values(mass_number=mass_number)
     # Hydrogen is the limit of the formula: a proton weighs the same as the
     # neutron, and can take all of its energy in one head-on hit.
     if mass_number == 1:
@@ -96,11 +98,13 @@ def slowing_per_hit(mass_number):
 
 def hits_to_slow(mass_number, fast, slow):
     """How many collisions with nuclei of one kind bring a neutron down to a lower energy."""
+    _counting.no_truth_values(mass_number=mass_number)
     return log(fast / slow) / slowing_per_hit(mass_number)
 
 
 def neutrons_after(generations, factor):
     """How many neutrons one neutron becomes, if each gives rise to `factor` others."""
+    _counting.no_truth_values(generations=generations)
     return factor**generations
 
 

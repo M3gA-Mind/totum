@@ -18,6 +18,7 @@ from math import factorial as _factorial
 from math import isqrt as _isqrt
 
 _angular = use("angular_momentum")
+_counting = use("counting")
 _isotopes = use("isotopes")
 _shells = use("shells")
 _trends = use("periodic_trends")
@@ -145,6 +146,7 @@ def direction_share(first, second, k):
     The result is the square and the sign of sqrt(4 pi / (2 k + 1)) times the integral of the
     two harmonics and the pattern over all directions.
     """
+    _counting.no_truth_values(k=k)
     (a, m), (b, n) = first, second
     q = m - n
 
@@ -580,6 +582,7 @@ def lowest(atom, filled=None, places=None):
 
 def without(filled, n, angular):
     """A configuration with one electron taken out of a subshell."""
+    _counting.no_truth_values(n=n, angular=angular)
     left = dict(filled)
     left[n, angular] -= 1
     return {subshell: number for subshell, number in left.items() if number}

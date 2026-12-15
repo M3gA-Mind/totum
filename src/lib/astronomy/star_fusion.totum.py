@@ -12,6 +12,7 @@ meet carbon and nitrogen, which come back unharmed.
 from totum.units import middle
 
 _constants = use("constants")
+_counting = use("counting")
 _errors = use("errors")
 _k = _constants.boltzmann
 _interiors = use("star_interiors")
@@ -273,6 +274,7 @@ def whole_star(mass_, radius, hydrogen, helium, helpers, every=4):
     fourth of them is used here. Half as many change the power by 2%, and all of them by 0.4%.
     Beyond the layer with 0.3 of the heat of the middle, hardly anything burns.
     """
+    _counting.no_truth_values(every=every)
     if not (mass_ > 0 * mass_ and radius > 0 * radius):
         raise ChemError("a star needs a mass and a radius above zero")
     if helium < 0:

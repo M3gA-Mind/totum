@@ -9,6 +9,7 @@ projector, the measurement is sharp, and asking again gives the same answer.
 
 from itertools import pairwise as _pairwise
 
+_counting = use("counting")
 _m = use("matrices")
 _mixed = use("mixed_states")
 
@@ -42,6 +43,7 @@ def chances(ways, rho):
 
 def after(ways, rho, result):
     """The state after this result was found. It must be possible to find it."""
+    _counting.no_truth_values(result=result)
     if result not in range(len(ways)):
         raise ChemError(f"this measurement has no result {result}: they are 0 to {len(ways) - 1}")
     chance = chances(ways, rho)[result]
@@ -92,6 +94,7 @@ def chance_to_stay(share, looks):
 
     It is looked at this many times on the way, at equal steps. Each look resets it.
     """
+    _counting.no_truth_values(looks=looks)
     if looks < 1:
         raise ChemError("look at least once, at the end")
 

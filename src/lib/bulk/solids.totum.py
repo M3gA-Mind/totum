@@ -1,6 +1,7 @@
 """Crystals, and how solids stretch, warm up, and conduct."""
 
 _constants = use("constants")
+_counting = use("counting")
 
 # R, the gas constant, and k, Boltzmann's constant, which turns a temperature
 # into an energy.
@@ -17,6 +18,7 @@ body_centred, face_centred, diamond_like, rock_salt = 2, 4, 8, 4
 
 def crystal_density(substance, per_cell, edge):
     """The density of a crystal, from its repeating cube."""
+    _counting.no_truth_values(per_cell=per_cell)
     # The mass of the units in one cube, a mole being 6.022e23 of them, over the
     # cube's volume.
     return per_cell * _matter.molar_mass(substance) / (_constants.avogadro * edge**3)
@@ -28,11 +30,13 @@ def bragg(order, wavelength, spacing, angle):
 
     The angle is measured from the layers, not from the line at right angles to them.
     """
+    _counting.no_truth_values(order=order)
     return agrees(order * wavelength, 2 * spacing * sin(angle))
 
 
 def reflected(layers, wavelength, spacing, angle):
     """The strength of a reflection from a stack of layers, compared with a single layer."""
+    _counting.no_truth_values(layers=layers)
     # A wave reflected one layer deeper travels this much further, down and back
     # up.
     extra = 2 * spacing * sin(angle)

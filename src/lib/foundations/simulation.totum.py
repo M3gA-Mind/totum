@@ -14,6 +14,7 @@ from random import Random as _Random
 from totum.units import middle
 
 # The period of a weight on a spring, to check `follow` against.
+_counting = use("counting")
 _oscillations = use("oscillations")
 
 # Each throw is a whole number of 32 bits, so one of 2^32.
@@ -91,6 +92,7 @@ def follow(rule, start, step, count):
     step looks at four places along the way (Runge and Kutta), so that half the step leaves about
     a sixteenth of the error.
     """
+    _counting.no_truth_values(count=count)
     states = [tuple(start)]
 
     def moved(state, slopes, time):
