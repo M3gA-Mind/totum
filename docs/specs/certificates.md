@@ -27,11 +27,24 @@ a_steady_climb_gets_to_any_height
   v changes at the rate -G * M * (1 / (R))**2
   G, M, w, L never change
   given: w > 0
-  at every moment: -w + v > 0
-  so, at some later moment: -L + R >= 0
+  at every moment: v - w > 0
+  so, at the start or later, unless the motion ends first: R - L >= 0
 ```
 
 Read those lines. The checker shows that what they say follows. Whether that is what you meant is up to you.
+
+The words say no more than was checked:
+
+- "unless the motion ends first" is there for `happens`, `hits`, `settles`, and a `joined` that waits for one of
+  them. They do not show that the motion goes on until then, so a motion that ends before, as `x' = x^2` from 1
+  does at `t = 1`, meets them. `reaches` does show it, and so does a `joined` that waits only for `reaches`,
+  if it has nothing in `throughout`. Then the words leave it out. A claim at every moment may stop being true
+  before the goal, and the motion ends there: `throughout=[h >= 0]` on a fall to `h == -5` keeps the condition.
+  "At the start or later" may be the start itself.
+- A name is said to never change only where it stands for one number. The parameter of an integral does not, nor
+  what changes along an integral by parts.
+- An integral by parts prints how each unknown goes along it: `integral(e dt from 0 to 1, as e goes from 0 to z at
+  the rate edot)`. Its value rests on those ends.
 
 ## Why there are two
 
@@ -45,8 +58,8 @@ theorem could be used for `p = -2`. So it was "shown" that a thing which falls s
 
 ## What is in the file
 
-`format` is 1. `theorems` lists each theorem, with the numbers of the `statements` that it shows. A statement builds
-only on those before it. The parts have pages of their own:
+`format` is 1. `theorems` lists each theorem, with its `name`, the `file` that it is in, and the numbers of the
+`statements` that it shows. A statement builds only on those before it. The parts have pages of their own:
 
 - [The formulas and steps](certificates/format.md): the atoms that make formulas, the waves, the steps of a proof,
   and whole numbers.
@@ -82,11 +95,30 @@ authors.
   number below zero.
 - A review found what these changes did not. A goal that `joined` took over from another theorem was not asked to
   have a value, so one with the root of -1 in it was accepted. Now each goal needs a proof of its own.
+- A review found that `lasts` took a claim with `>` to have a value just after the first moment at which one
+  fails. Two claims could give each other a value, and `1 / x > 0` lasted for `x' = -1`. An open integral that
+  moves could jump. Each claim with `>` now needs [`values`](certificates/rules.md#a-value-at-every-moment).
 - For `hits`, the tests change the statement, the clock, the fixed names, and the proofs of a file, and each is
   refused. Motions were also followed in small steps, 300 of them, as a guess and not a proof: each hit zero by its
   deadline.
 - For `settles`, we changed 1,948,047 files with limits in them. It took 36,250. We tried 30,323 of those against
   motions whose limits are known, in 528,108 runs, and none was false.
+
+## What it refuses to print
+
+What the file says is printed, so the checker reads all of it first. It refuses:
+
+- a theorem whose name is not one name, as Python writes the name of a function. Letters of any alphabet are
+  taken, but no space, line break, or mark that is not seen, such as one that turns text right to left. So a name
+  cannot print lines that look like a result. A letter of another alphabet that looks like a Latin one is taken,
+  so two theorems may look as if they had one name.
+- a field that is not read, in the file, a theorem, a statement, an atom, or the parts of a statement: a reader
+  would take it to have been checked. Each rule reads its own fields, listed in `_FIELDS` in `certificates.py`.
+- a statement that says nothing: each needs a claim, but `encloses`, which says that the motion goes on.
+- an unknown named `pi` in a file that has the angle `pi`, as the two print the same.
+
+`file` is not printed, and is only asked to be text. A rule or step of no known kind is printed in quotes, as
+Python writes text, so that a line break in it shows as `\n`.
 
 ## Limits
 

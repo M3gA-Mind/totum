@@ -18,6 +18,8 @@
    See [Magnetism](#magnetism).
 3. **Of 101 named laws of physics and chemistry on an outside list, 65 are covered, 9 in part, and
    27 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 67 are covered, 8 in part, and
+   26 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)
@@ -66,17 +68,19 @@ entries. This audit asks what is missing. It did not check again that what is th
 | --- | --- | --- | --- |
 | Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides`, `tidal_friction`, `rubbing`, `guided_motion` | wet or rolling friction; drag by the square of the speed; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water; `shoaling_waves` | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `hamiltonian_motion`, `moving_bodies`, `tides`, `tidal_friction`, `rubbing` | wet or rolling friction; drag by the square of the speed |
+| Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `radiating_charges` | insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `opposite_spins`, `remembering_magnets`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
-| Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
+| Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering`, `least_time`, `photocurrents` | how a prism spreads color, fibers, light that changes its own color in a crystal |
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer |
-| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `scattering`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase`, `path_integrals`, `many_particles` | two identical particles that scatter (Mott), resonances of long life |
+| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `scattering`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase`, `path_integrals`, `many_particles`, `energy_slopes` | two identical particles that scatter (Mott), resonances of long life |
 | Quantum information | Strong | `qubits`, `physical_qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement`, `open_systems`, `quantum_information`, `quantum_algorithms`, `stabilizers`, `error_correction`, `faulty_mending` | the surface code under faults, thresholds, programs for real hardware |
 | Cold atoms and quantum light | Part | `cold_atoms`, `identical_particles`, `quantum_light` | condensates whose atoms push each other |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `nuclear_force`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons beyond a fitted well (tensor force, short-range repulsion, three-body forces), nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
 | Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow`, `heat_and_pressure`, `convection` | heat carried through pipes, bubbling boiling, a Nusselt number that is worked out and compared with measurements, the third law checked against measured heat capacities at low temperature (it is only stated for a Debye solid), entropy as information |
-| Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise, flicker noise |
+| Heat out of balance | Part | `diffusion`, `colliding_molecules`, `crowd_correlations` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise, flicker noise |
 | Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains`, `order_in_three_dimensions` | a derivation of the exponents (the renormalization group), amplitudes, the specific heat, Ising spins on other lattices, and other universality classes |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas`, `uneven_flow` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
 | Solids | Part | `solids`, `bands`, `semiconductors`, `waves_of_atoms`, `crystal_bands`, `electron_gas`, `conduction`, `superconductivity` | bands from a potential that is worked out and not fitted, other crystals, tight binding, the fractional Hall effect, weak inversion and bipolar transistors, bending and breaking |
@@ -185,7 +189,6 @@ Everything on the first list is built, and so is `alloys`. What follows is taken
 | `nuclear_rotation_and_vibration` | nuclei that turn and ring: rotational bands with levels J(J+1), and the vibrations of a surface | measured 2+ and 4+ levels of even-even nuclei |
 | `radiation_in_matter` | the stopping of a charged particle (Bethe) and the dose that a beam leaves in matter | tabulated stopping powers and ranges of protons in water |
 | `driven_oscillators` | a driven pendulum, the Lorenz system, and oscillators that fall into step | `oscillations` and `chaos` for the small-swing limit and the period doubling |
-| `hamiltonian_motion` | Hamilton's equations: phase space, what a canonical change keeps, and why area is kept | `least_action` and `mechanics`, for the same motions |
 
 ## What needs a decision first
 

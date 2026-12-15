@@ -242,26 +242,8 @@ assert later.ball.place[0] < quantity("0.4 m")
 assert later.before(quantity("2 s")) == start
 ```
 
-A magnet steers an electron round in a circle. After half a turn, which takes 18 billionths of a
-second, it comes straight back:
-
-```python totum
-fields = use("charges_in_fields")
-electron, e = use("particles").electron, use("constants").elementary_charge
-still, off = quantity("0 m/s"), quantity("0 T")
-
-# It starts along x at a million metres per second. The magnetic field points along z.
-speed = [quantity("1e6 m/s"), still, still]
-fired = fields.charged_body(electron.mass, -e, [quantity("0 m")] * 3, speed)
-steered = fields.pushed_by(magnetic=(off, off, quantity("1 mT")))
-
-# The clock ticks every 100 picoseconds. At each tick the electron moves,
-# and the field steers it.
-start = world(tick=quantity("100 ps")).add("electron", fired).let(fields.moves, steered)
-
-# Just as fast as before, and the other way.
-assert start.after(quantity("17.9 ns")).electron.velocity[0] < quantity("-0.999e6 m/s")
-```
+Other rules tie bodies together with springs, drag them through the air, or
+[steer a charge with a magnet](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/charges_in_fields.totum.py).
 
 Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
 [one example](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py),
@@ -337,24 +319,33 @@ counted = bond_angle(N, (H, H, H))  # 109.5 degrees, for 3 bonds and 1 pair of e
 assert abs(counted / simulated - 1) < exact("0.06")
 ```
 
-Water swings in three ways, which are the colors of infrared light that it takes in. The program
-moves each nucleus a little and asks the electrons how the energy rises. Each swing alone is 8 to
-32% too fast, and 6% in one run with dodging electrons. Two compared are closer:
+Nor do molecules sit still. The library pushes each nucleus a little, asks the electrons how the energy
+rises, and finds how fast the whole swings, which is the infrared light that it takes in. With few
+orbitals, the swings of [water](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/molecule_vibrations.totum.py)
+come out 8 to 32% too fast, and those of
+[molecules of any shape](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/normal_modes.totum.py) up to 55%.
+
+### Qubits
+
+The usual gates are kept exactly, so a chance of 1 means never anything else. A ball is in
+one of four boxes. Opening them one by one can take three looks, but a quantum computer needs only one
+([Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py)):
 
 ```python totum
-vibrations = use("molecule_vibrations")
+q, tricks = use("qubits"), use("quantum_algorithms")
+mix = q.hadamard(0), q.hadamard(1)
 
-# The second number counts the protons and neutrons. Heavy water has heavy hydrogen in it.
-light = vibrations.swings((O, 16), ((H, 1), (H, 1)))
-heavy = vibrations.swings((O, 16), ((H, 2), (H, 2)))
-# The slowest is the angle that opens and closes. Heavy water has 0.730 of it here, and 0.739 measured.
-assert abs(heavy[0] / light[0] - exact("0.739")) < exact("0.01")
+# Two qubits name all four boxes at once. Then comes the only look: is the ball in this box?
+state = tricks.asked(q.run(q.start(2), *mix), lambda box: box == (1, 0))
+
+# So far the answer is only a sign, which nobody can see. This turns it into a chance.
+state = tricks.asked(q.run(state, *mix), lambda box: box == (0, 0))
+for box, chance in q.chances(q.run(state, *mix)).items():
+    print(box, float(chance))  # (1, 0) 1.0
 ```
 
-For molecules of two atoms, `moving_nuclei` finds the length of the bond and how fast it swings.
-For molecules of any other shape, such as acetylene or ethylene, `normal_modes` finds every swing with
-a bound on its eigenvalue, proves that there are 3N - 6 of them (3N - 5 if the molecule is straight), and
-says which symmetry each has. With few orbitals they come out 10 to 55% too fast.
+This works out what a perfect machine would do, for up to 12 qubits with every outcome in play.
+[Learn](https://tinyhumansai.github.io/totum/learn/) has a program that entangles two.
 
 ### Laws that a search found
 

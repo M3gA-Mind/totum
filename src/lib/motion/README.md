@@ -6,6 +6,7 @@ Classical motion for things much slower than light, plus relativistic energy and
 | --- | --- |
 | [`chaos`](chaos.totum.py) | Period doubling in the logistic map has the published Feigenbaum ratio, every cycle at r = 4 has exponent log 2, and tiny differences grow exponentially in a wide double pendulum but not in a gentle one. |
 | [`guided_motion`](guided_motion.totum.py) | D'Alembert's principle: along any shift the constraints allow, force minus mass times acceleration does no work. It solves the Atwood machine (also with a turning pulley), a block on a movable wedge, and the pendulum without their constraint forces, for every mass where it is algebra. Friction and a moved wire break it. |
+| [`hamiltonian_motion`](hamiltonian_motion.totum.py) | Motion as points of place and momentum: a small patch of starts keeps its area for ever under every smooth energy, and shrinks with drag. Shown for every case, and compared with a loop of pendulums followed step by step. |
 | [`interacting_bodies`](interacting_bodies.totum.py) | Bodies that push and pull on each other, followed step by step; momentum is kept and the way back leads to the start. |
 | [`invented_forces`](invented_forces.totum.py) | Two bodies under forces that nature does not have: what their motion must obey anyway, and which parts of a force give it a rhythm. Some proofs are by an AI, and no mathematician has reviewed them. |
 | [`least_action`](least_action.totum.py) | Motion from one rule: paths of least action give Newton, inverse-square gravity, and conserved quantities. |

@@ -118,6 +118,8 @@ class _Walk:
         self.sides: list[Claim] = []
         self.finished: list[tuple[_Split, ...]] = []
         self.described: list[str] = []
+        self.sets_outside = _set_outside(body) is not None
+        """Whether it sets a name outside it, which may then hold a formula that it chose."""
         self.refused: ChemError | None = None
         """Why the claim cannot take cases. It stays so, even if the claim catches the error."""
         self._names: dict[tuple[int, str, Dimension, Fraction | None], _Name] = {}
@@ -182,7 +184,7 @@ class _Walk:
         self.taken, self.sides, self._made = [], [], 0
         _now.path = []
         self._began = self._since = len(shown_here())
-        with nothing_given():
+        with nothing_given(self.sets_outside):
             try:
                 complaint = judge(_truth(claim()))
             except Exception as error:
