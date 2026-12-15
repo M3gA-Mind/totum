@@ -86,6 +86,11 @@ The ends of each changing unknown are names that do not change, and the ends of 
 above. The value is the antiderivative at the end, less at the start, less the open integral, with every wave
 rebuilt at the ends. Such an atom is opaque to the checker's own arithmetic, and is not rewritten as its value.
 
+Its value rests on the ends of what changes along it, so the checker prints them, for the open integral and for
+the one that closes it: `integral(e dt from 0 to 1, as e goes from 0 to z at the rate edot)`. Two that differ only
+there would print the same without them. `e` and `edot` there stand for a number at each point of the integral,
+so they are not said to never change.
+
 The `integral` step adds that value as a fact. When an unknown changes, the step names a fact that is `>` or `!=`,
 of the end less the start of the parameter, or of its negative. An open integral that the motion of a `lasts` could
 move is refused. See [definite integrals](../integrals.md).

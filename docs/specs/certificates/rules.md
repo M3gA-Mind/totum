@@ -31,6 +31,11 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `comes_back` | that a statement before it, about the same motion, says that each unknown but a clock is at a later moment what it was at the start. It reads no proof. See [going round](../rounds.md) |
 | `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. See [boxes](../flows.md) |
 
+Each rule reads `rule`, `atoms`, `given`, `always`, `start`, `throughout`, and `goal`, and the fields of its own:
+`_FIELDS` in `certificates.py` lists them. A field that its rule does not read is refused, as are those of a link,
+an event, or a step. Each statement says something: a claim in `always` or `goal`, or, for `encloses`, that the
+motion goes on for its time.
+
 The checker works out the other side of `on` itself: of `>` it is `<=`, of `>=` it is `<`, and `==` and `!=` are
 each the other's. A number is on one side or the other, so the two are every case. The file does not say which
 paths a theorem took at an `if`. It has what each path showed, with the sides of the path given.

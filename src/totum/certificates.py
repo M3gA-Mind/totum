@@ -31,6 +31,7 @@ says nothing of units, as the prover has checked those.
 import json
 import re
 import sys
+import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -72,6 +73,23 @@ def _plain_name(name: object) -> bool:
     sign or comparison that a reader could take for part of a claim, and no look-alike letters.
     """
     return type(name) is str and _NAME.fullmatch(name) is not None
+
+
+def _theorem_name(name: object) -> bool:
+    """Whether a theorem's name is one name, as Python writes the name of a function.
+
+    The name of a function may have letters of any alphabet, so this is not `_plain_name`. It is a
+    `str` of its own that Python takes as a name, in the form that Python reads it in (NFKC), and
+    it prints as it is. So it has no space, line break, or mark that is not seen, such as a joiner
+    or one that turns the text right to left, and no sign or comparison. A letter of another
+    alphabet that looks like a Latin one is still taken, as Python takes it.
+    """
+    return (
+        type(name) is str
+        and name.isidentifier()
+        and name.isprintable()
+        and unicodedata.normalize("NFKC", name) == name
+    )
 
 
 # --- Polynomials. ---
@@ -204,7 +222,15 @@ def _read_atoms(data: Json) -> list[Atom]:
     atoms: list[Atom] = []
     names: set[str] = set()
     for one in data:
+        # An atom is one kind, and an unknown may have a bound. Nothing else in it is read.
+        _ask(isinstance(one, dict), "an atom is not written as its kind")
+        # A whole unknown and a floor say why, below, if they have more.
+        _ask(
+            len(one) == 1 or set(one) == {"name", "above"} or {"whole", "floor"} & one.keys(),
+            "an atom has a field that is not read",
+        )
         if "name" in one:
+            _ask(set(one) <= {"name", "above"}, "an atom has a field that is not read")
             name, above = one["name"], one.get("above")
             _ask(_plain_name(name), "the name of an unknown is a plain word")
             _ask(name not in names, "two unknowns have the same name")
@@ -231,7 +257,7 @@ def _read_atoms(data: Json) -> list[Atom]:
             [(kind, of)] = one.items()
             _ask(
                 kind in ("root", "inverse", "exp", "log", "pi", "whole_turn", "sin", "cos"),
-                f"nothing is known of atoms of the kind {kind}",
+                f"nothing is known of atoms of the kind {kind!r}",
             )
             if kind == "pi":
                 _ask(not any(atom.kind == "pi" for atom in atoms), "there are two angles pi")
@@ -1482,7 +1508,7 @@ class Run:
         for step in steps:
             word, *rest = step
             act = getattr(self, f"_{word}", None)
-            _ask(isinstance(word, str) and word in _STEPS and act is not None, f"unknown: {word}")
+            _ask(isinstance(word, str) and word in _STEPS and act is not None, f"unknown: {word!r}")
             assert act is not None
             act(*rest)
         return self
@@ -2405,11 +2431,11 @@ class Statement:
     See `Shown` in `prover.py` for what each part means. Here it is read again by itself:
 
     - "numbers", "cases": if all of `given` is true, so is all of `always`.
-    - "lasts", "happens", "settles", "joined": for each motion that obeys `rates`, in which the
-      unknowns in `fixed` never change, and `given` and `throughout` are true at each moment. If
-      `start` is true at a moment, there is a later one, or the same, at which all of `goal` is
-      true, or the motion ends first. From that moment on, `always` is true. Without a `goal`, it is
-      the first moment.
+    - "lasts", "happens", "hits", "settles", "joined": for each motion that obeys `rates`, in
+      which the unknowns in `fixed` never change, and `given` and `throughout` are true at each
+      moment. If `start` is true at a moment, there is a later one, or the same, at which all of
+      `goal` is true, or the motion ends first. From that moment on, `always` is true. Without a
+      `goal`, it is the first moment.
       For "lasts", the motion may also jump at any of its `events`, at a moment at which the `when`
       of that event is true. From there it goes on from what the event makes of the state.
       For "settles" and "joined", an unknown in `limits` is not any number. It is the one at which
@@ -2420,7 +2446,9 @@ class Statement:
       and the unknowns in `varies` other for each n, then all of `always` is true. `given` and
       `always` are about no unknown in `varies`. Each claim in `large` is `grows * a + b >= 0`,
       with `a` above 0 by `given`, so it is true for large `grows`.
-    - "reaches": the same as "happens", for motions that start in a box and are followed there.
+    - "reaches": the same as "happens", for motions that start in a box and are followed there. And
+      the motion does not end first: the moment of `goal` comes. `sure` says that, and "joined" and
+      "comes_back" have it too where all that they wait for has it.
     - "encloses": `start` says exactly where each unknown begins, and `rates` are polynomials. Then
       the motion exists and is the only one from the start, for the whole `time`. At every moment
       from 0 to `time`, all of `always` is true, and at the moment `time`, all of `goal` is. Each
@@ -2471,6 +2499,12 @@ class Statement:
     """For "each_n": the unknown among them that is as large as you like."""
     time: Fraction | None = None
     """For "encloses": how long the motion is followed, from the start."""
+    sure: bool = False
+    """That the moment of `goal` comes, as the motion does not end before it. "reaches" shows
+    that. "joined" and "comes_back" pass it on from what they wait for, but only if they have no
+    `throughout`: a claim at every moment may stop being true first, and the motion ends there.
+    What is given is about nothing that moves, in each of the three. Without `sure`, they say only
+    that the motion gets there, or ends first."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -2479,7 +2513,83 @@ def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
         _ask(atoms[atom].kind == "unknown", "only an unknown changes or is fixed by itself")
 
 
+_CLAIMS = frozenset(("rule", "atoms", "given", "always", "start", "throughout", "goal"))
+_MOTION = frozenset(("rates", "fixed"))
+_GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
+_FIELDS = {
+    "numbers": {"proofs"},
+    "cases": {"on", "proofs"},
+    "each_n": {"each", "large", "varies", "grows", "proofs"},
+    "lasts": {*_MOTION, "events", "proofs"},
+    "happens": {*_MOTION, "counts", "proofs"},
+    "hits": {*_MOTION, "counts", "clocked", "proofs"},
+    "settles": {*_MOTION, "limits", "margin", "bound", "falls", "proofs"},
+    "repeats": {"first", "after", "new", "proofs"},
+    "joined": {*_MOTION, "limits", "at_once", "links", "proofs"},
+    "reaches": {*_MOTION, "many", "most", "bits", "when", "steps"},
+    "encloses": {*_MOTION, "time", "steps"},
+    "comes_back": {*_MOTION, "back"},
+}
+"""The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
+_PARTS = {
+    "lasts": ("events", {"steps", "when", "proofs"}),
+    "joined": (
+        "links",
+        {
+            "statement",
+            "fits",
+            "into",
+            "changes",
+            "given",
+            "throughout",
+            "bounds",
+            "start",
+            "begins",
+            "goal",
+            "always",
+        },
+    ),
+    "reaches": ("steps", {"time", "grow", "tubes", "turned"}),
+    "encloses": ("steps", {"time", "box", "end"}),
+    "repeats": ("proofs", {"steps", "into"}),
+}
+"""For a rule whose statement has a list of parts, the fields that it reads of each."""
+
+
+def _only(data: Json, fields: Iterable[str], why: str) -> None:
+    """Refuse a field that nothing reads: a reader would take it to have been checked."""
+    _ask(not isinstance(data, dict) or set(data) <= set(fields), why)
+
+
+def _read_fields(data: Json) -> None:
+    """Refuse each field of a statement, and of its parts, that its rule does not read."""
+    _ask(isinstance(data, dict), "a statement is not written as its fields")
+    rule = data.get("rule")
+    _ask(type(rule) is str and rule in _FIELDS, f"there is no rule {rule!r}")
+    # `_read_statement` reads those of `_GATED` for each rule, and refuses them where they do not
+    # belong, with a message that says why. "repeats" has no motion, and never asks of one.
+    gated = _GATED - _MOTION if rule == "repeats" else _GATED
+    read = _CLAIMS | gated | _FIELDS[rule]
+    _only(data, read, "a statement has a field that its rule does not read")
+    if rule in _PARTS:
+        word, fields = _PARTS[rule]
+        what = {"links": "a link", "events": "an event"}.get(word, "a step")
+        for part in data.get(word, []) if isinstance(data.get(word), list) else []:
+            _only(part, fields, f"{what} has a field that is not read")
+    if rule == "lasts" and isinstance(data.get("proofs"), list):
+        for proof in data["proofs"]:
+            _only(
+                proof, ("lasts", "share", "rest", "value"), "a proof has a field that is not read"
+            )
+    if rule == "lasts" and isinstance(data.get("events"), list):
+        for event in data["events"]:
+            if isinstance(event, dict) and isinstance(event.get("proofs"), list):
+                for proof in event["proofs"]:
+                    _only(proof, ("steps", "into"), "a proof has a field that is not read")
+
+
 def _read_statement(data: Json) -> Statement:
+    _read_fields(data)
     atoms = _read_atoms(data["atoms"])
     n = len(atoms)
     _ask(
@@ -2571,8 +2681,13 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "encloses": _check_encloses,
         "comes_back": _check_comes_back,
     }
-    _ask(statement.rule in rules, f"there is no rule {statement.rule}")
+    _ask(statement.rule in rules, f"there is no rule {statement.rule!r}")
     rules[statement.rule](statement, data, before)
+    # The least that a statement says: a claim, or, for "encloses", that the motion goes on.
+    _ask(
+        bool(statement.always or statement.goal) or statement.rule == "encloses",
+        "it says nothing",
+    )
 
 
 def _run(s: Statement, steps: Json, before: Sequence[Statement], phase: str = "") -> Run:
@@ -2988,6 +3103,7 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     now: list[Claim] = []
     followed: list[Polynomial] = []
     waits = False
+    sure = True
     settled: dict[int, Polynomial] = {}
 
     def at(steps: Json, moment: bool) -> Run:
@@ -3038,6 +3154,8 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
             settled[limit] = known
         if other.goal and not other.at_once:
             begun, now, waits = [], [], True
+            # The motion gets to the moment that this waits for only if it gets to each of them.
+            sure = sure and other.sure
         now += says["goal"]
         ever += says["always"]
     # If it does not say so, `always` would be read as true from the first moment on.
@@ -3051,6 +3169,9 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     ):
         _shows(at(steps, number >= len(s.always)), kind, wanted)
     _check_fixed(s, *followed)
+    # A claim at every moment may stop being true first, and the motion ends there. What is given
+    # is about nothing that moves (`_check_fixed`), so it cannot.
+    s.sure = waits and sure and not s.throughout
 
 
 # --- Motions that go round. ---
@@ -3156,6 +3277,8 @@ def _check_comes_back(s: Statement, data: Json, before: Sequence[Statement]) -> 
     for atom in s.rates.keys() - clocks:
         _ask(_is_back(s, atom), f"{s.atoms[atom].name} is not said to be back where it began")
     _ask(bool(clocks), "no clock says that the moment is a later one")
+    # It gets to that moment if the statement that it builds on says so. Then it goes round.
+    s.sure = other.sure and not s.throughout
 
 
 def _atoms_in_all(*formulas: Polynomial) -> set[int]:
@@ -3369,7 +3492,7 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
             for old, new in zip(ready, starts, strict=True):
                 gap = old.plus(Tube(new.terms, 0, one), -1)
                 _ask(gap.size() + gap.off <= new.off, "a step does not begin where one ended")
-        lasting, grow = Fraction(step["time"]), step["grow"]
+        lasting, grow = _fraction(step["time"], "a time is not an exact number"), step["grow"]
         _ask(lasting > 0 and len(grow) == n, "a step takes no time")
         _ask(all(type(more) is int and more >= 0 for more in grow), "a tube may not get narrower")
         wide = [Tube(t.terms, t.off + more, one) for t, more in zip(tubes, grow, strict=True)]
@@ -3405,6 +3528,9 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         if kind != "==":
             least = _value(of, ready, most).least()
             _ask(kind != "!=" and (least > 0 or (kind == ">=" and least == 0)), "it may miss")
+    # Each motion stays in its tubes up to that moment, so it does not end before it. Nothing is
+    # said of every moment, and what is given is about nothing that moves, so nothing else ends it.
+    s.sure = True
 
 
 def _turned(
@@ -3799,18 +3925,13 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
                 f"integral(({_formula_in_words(atoms, one.factor)}) * |{one.wave}({parameter})|, "
                 f"{parameter}, from {ends[0]} to {ends[1]})"
             )
-        elif one.kind == "integral":
+        elif one.kind in ("integral", "open"):
             assert one.by is not None
             by = _formula_in_words(atoms, _atom(one.by))
             start = _formula_in_words(atoms, one.at_from.get(one.by, {}))
             end = _formula_in_words(atoms, one.at_to.get(one.by, {}))
-            word = f"integral({inside} d{by} from {start} to {end})"
-        elif one.kind == "open":
-            assert one.by is not None
-            by = _formula_in_words(atoms, _atom(one.by))
-            start = _formula_in_words(atoms, one.at_from.get(one.by, {}))
-            end = _formula_in_words(atoms, one.at_to.get(one.by, {}))
-            word = f"open_integral({inside} d{by} from {start} to {end})"
+            word = "open_integral" if one.kind == "open" else "integral"
+            word += f"({inside} d{by} from {start} to {end}{_path_in_words(atoms, one)})"
         elif one.kind == "least":
             word = "least(" + ", ".join(_formula_in_words(atoms, m) for m in one.members) + ")"
         elif one.kind == "pi":
@@ -3842,6 +3963,55 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
     return text or "0"
 
 
+def _by_parts(one: Atom) -> bool:
+    """Whether an integral is by parts: open, or one that closes an open one."""
+    return one.kind == "open" or (one.kind == "integral" and one.against is not None)
+
+
+def _path_in_words(atoms: Sequence[Atom], one: Atom) -> str:
+    """For an integral by parts, how each unknown that changes along it goes, and else nothing.
+
+    Its value depends on those ends, and two that differ only there would print the same.
+    """
+    if not _by_parts(one):
+        return ""
+    paths = [
+        f"{atoms[atom].name} goes from {_formula_in_words(atoms, one.at_from[atom])} to "
+        f"{_formula_in_words(atoms, one.at_to[atom])} at the rate "
+        f"{_formula_in_words(atoms, rate)}"
+        for atom, rate in sorted(one.rates.items())
+        if atom != one.by
+    ]
+    return ", as " + " and ".join(paths) if paths else ""
+
+
+def _free(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
+    """The unknowns that the words of some formulas name, but not as a name inside an integral.
+
+    The parameter of an integral is such a name, and so are, in one by parts, what changes along
+    it and the rate of each. Each stands for a number at each point of the integral.
+    """
+    found: set[int] = set()
+    for atom in _atoms_in_all(*formulas):
+        one = atoms[atom]
+        if one.kind in ("unknown", "whole"):
+            found.add(atom)
+        elif one.kind in ("integral", "open"):
+            assert one.by is not None
+            inside = [one.of, one.factor]
+            bound = {one.by}
+            if _by_parts(one):
+                inside += one.rates.values()
+                bound |= one.rates.keys() | _atoms_in_all(*one.rates.values())
+            found |= _free(atoms, *inside) - bound
+            found |= _free(atoms, *one.at_from.values(), *one.at_to.values())
+        elif one.kind == "least":
+            found |= _free(atoms, *one.members)
+        else:
+            found |= _free(atoms, one.of)
+    return found
+
+
 def in_words(s: Statement) -> list[str]:
     """What a statement says, made from the formulas that were checked and from nothing else."""
 
@@ -3863,7 +4033,14 @@ def in_words(s: Statement) -> list[str]:
         f"{s.atoms[atom].name} changes at the rate {_formula_in_words(s.atoms, rate)}"
         for atom, rate in sorted(s.rates.items())
     ]
-    still = s.fixed - s.limits.keys()
+    said = [*s.rates.values(), *s.limits.values()]
+    said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
+    said += [of for _, of in [*s.each, *s.large]]
+    said += [of for steps, when in s.events for of in [*steps.values(), *(f for _, f in when)]]
+    said += [of for pair in s.steps.values() for of in pair]
+    said += [_atom(atom) for atom in s.bounds]
+    # What never changes is said only of a name that stands for one number in what is printed.
+    still = (s.fixed - s.limits.keys()) & _free(s.atoms, *said)
     if still:
         lines.append(f"{names(still)} never change" + ("s" if len(still) == 1 else ""))
     for atom, of in s.limits.items():
@@ -3891,36 +4068,35 @@ def in_words(s: Statement) -> list[str]:
         before = f", if {claims(when)} just before it" if when else ""
         lines.append(f"at each event{before}: {', '.join(made)}")
     above = [(">", _add(_atom(n), _number(s.atoms[n].above or 0), -1)) for n in sorted(s.bounds)]
+    # A later moment comes only if the motion does not end first, unless that was shown.
+    unless = "" if s.sure else ", unless the motion ends first"
+    waits = bool(s.goal) and not s.at_once
     words = {
         "numbers": "so",
         "cases": "so",
         "each_n": "so",
         "repeats": "so, after any number of steps",
         "lasts": "so, from then on",
-        "happens": "so, at some later moment",
-        "hits": "so",
-        "settles": "so, from some moment on",
-        "reaches": "so",
-        "encloses": "so",
-        "comes_back": "so",
-        "joined": "so, from some moment on" if s.goal and not s.at_once else "so, from then on",
+        "settles": "so, from that moment on",
+        "joined": "so, from that moment on" if waits else "so, from then on",
     }
     encloses = s.rule == "encloses"
     if encloses:
         lines.append(f"there is one motion from the start, and it goes on for the time {s.time}")
+        goal = f"so, at the moment {s.time}"
+    elif s.at_once:
+        goal = "so, at that moment too"
+    elif s.rule == "comes_back":
+        # Its goal says that a clock is above 0, at which it was at first.
+        goal = f"so, at some later moment{unless}"
+    else:
+        goal = f"so, at the start or later{unless}"
     for word, found in (
         ("given", [*s.given, *above]),
         ("at every step" if s.rule == "repeats" else "at every moment", s.throughout),
         ("at first", s.start),
-        (
-            f"so, at the moment {s.time}"
-            if encloses
-            else "so, at that moment too"
-            if s.at_once
-            else "so, at some later moment",
-            s.goal,
-        ),
-        (f"so, at every moment up to {s.time}" if encloses else words[s.rule], s.always),
+        (goal, s.goal),
+        (f"so, at every moment up to {s.time}" if encloses else words.get(s.rule, "so"), s.always),
     ):
         if found:
             lines.append(f"{word}: {claims(found)}")
@@ -3929,15 +4105,26 @@ def in_words(s: Statement) -> list[str]:
         back = [s.atoms[atom].name for atom in sorted(s.rates.keys() - clocks)]
         clock = names(clocks)
         lines.append(
-            f"so, from that moment on: {' and '.join(back)} "
+            f"{'so,' if s.sure else 'if it gets there, then'} from that moment on: "
+            f"{' and '.join(back)} "
             f"{'is what it was' if len(back) == 1 else 'are what they were'} one turn before, "
             f"where a turn is as long as it took to that moment by the clock {clock}"
         )
-        lines.append("and then nothing ends it: one motion from that start goes on for ever")
+        lines.append(
+            f"and {'then' if s.sure else 'if it gets there,'} nothing ends it: one motion from that"
+            " start goes on for ever"
+        )
     return lines
 
 
 # --- Files. ---
+
+
+def _pi_twice(statements: Sequence[Statement]) -> bool:
+    """Whether an unknown is named pi in a file that has the angle pi. The two print the same."""
+    atoms = [atom for statement in statements for atom in statement.atoms]
+    named = any(atom.kind in ("unknown", "whole") and atom.name == "pi" for atom in atoms)
+    return named and any(atom.kind == "pi" for atom in atoms)
 
 
 @dataclass
@@ -3955,8 +4142,19 @@ def check(data: Json) -> Checked:
     checked = Checked()
     problems = checked.problems
     try:
+        _only(data, ("format", "theorems", "statements"), "the file has a field that is not read")
         _ask(data["format"] == FORMAT, "this is written in another format")
         statements: list[Statement] = []
+        # A name is printed, also in what is wrong, so it is read before anything is printed.
+        for one in data["theorems"]:
+            _ask(isinstance(one, dict), "a theorem is not written as its fields")
+            _only(one, ("name", "file", "shows"), "a theorem has a field that is not read")
+            name = one["name"]
+            _ask(
+                _theorem_name(name),
+                "the name of a theorem is not one plain name, as Python writes it",
+            )
+            _ask(isinstance(one.get("file", ""), str), "the file of a theorem is not a text")
         names = {n: one["name"] for one in data["theorems"] for n in one["shows"]}
         for number, one in enumerate(data["statements"]):
             try:
@@ -3968,6 +4166,7 @@ def check(data: Json) -> Checked:
                 # Others may build on it.
                 statement = Statement("refused", [], [], [], [], [], [], {}, set())
             statements.append(statement)
+        _ask(not _pi_twice(statements), "an unknown is named pi, and so is the angle")
         for one in data["theorems"]:
             known = all(type(n) is int and 0 <= n < len(statements) for n in one["shows"])
             _ask(known and bool(one["shows"]), f"{one['name']} shows nothing")
