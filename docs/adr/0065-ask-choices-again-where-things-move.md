@@ -74,12 +74,11 @@ choice in them.
 
 ## What is left open
 
-- A theorem that hands a chosen formula to another through a list or an object that it changes is not seen,
-  and nor is a helper that remembers its result, as with `functools.cache`: what it chose under `given` in one
-  theorem, it gives back in the next. Nothing links a formula to the `if` that picked it, so only the names that
-  a theorem sets are. The same gap lets `show` accept something false with no motion at all: a second theorem
-  that shows `push_now() == 0` of such a helper, with nothing given, passes. So it needs a fix of its own, for
-  every claim and not only for motions, and this record does not make it.
+- A theorem that hands a chosen formula to another through a list or an object that it changes was not seen,
+  and nor was a helper that remembers its result, as with `functools.cache`: what it chose under `given` in one
+  theorem, it gave back in the next. The same gap let `show` accept something false with no motion at all.
+  [ADR 69](0069-choices-stay-in-their-claim.md) closes it for every claim, and its check of what a theorem
+  changed takes the place of the check for `global` and `nonlocal` here.
 - A `with` whose manager swallows errors, such as `contextlib.suppress(AssertionError)`, is taken to let them
   through, as `given` does. An `assert` that holds inside one is then taken for a check.
 - A program can call what Totum keeps to itself, such as `_is_shown`. What it then asks is taken for Totum's own.

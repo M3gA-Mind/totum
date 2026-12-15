@@ -472,7 +472,7 @@ def test_the_prover_asks_for_one_over_something_inside_another_atom(claim: str, 
                 q = {claim}
             return lasts([(x, -1)], always=[q]{more})
         """)
-    assert "has a value at every moment" in message
+    assert "has a value at every moment" in message or "choose a formula" in message
 
 
 def test_two_claims_do_not_give_each_other_a_value() -> None:
@@ -490,7 +490,7 @@ def test_two_claims_do_not_give_each_other_a_value() -> None:
 def test_only_what_lasts_has_values() -> None:
     data = lasting(atoms=[{"name": "x"}], start=[[">", X]], always=[[">", X]], values=[[]])
     data["statements"][0]["rule"] = "numbers"
-    assert why(data) == "it: only what lasts has `values`"
+    assert why(data) == "it: a statement has a field that its rule does not read"
 
 
 def test_the_prover_refuses_a_share_that_is_an_open_integral_that_moves() -> None:

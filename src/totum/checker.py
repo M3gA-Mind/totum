@@ -18,7 +18,7 @@ from totum.errors import ChemError, TheoremError
 from totum.evidence import Evidence, Sorry, gather, left_out
 from totum.exactness import FUNCTIONS, without_floats
 from totum.language import Law, Main, Theorem
-from totum.prover import _Choice, set_aside
+from totum.prover import _Choice, refused_here, set_aside
 from totum.questions import Question
 from totum.records import Record, opened
 from totum.reductions import Reduction
@@ -167,6 +167,10 @@ def check(source: str, filename: str = "<totum>") -> Result:
                 result.problems.append(_problem(error, filename))
                 # Later statements may need what this one failed to define, so more errors mislead.
                 break
+        # A claim that was refused for what it changed outside itself stays refused, even if the
+        # program caught the error and went on.
+        said = {problem.message for problem in result.problems}
+        result.problems += [Problem(line, why) for line, why in refused_here() if why not in said]
     result.records = records
     result.theorems = [value for value in namespace.values() if isinstance(value, Theorem)]
     result.laws = [value for value in namespace.values() if isinstance(value, Law)]
@@ -262,7 +266,14 @@ def _check_assertion(
         return f"this is false: {claim}{reason}"
 
     with gather(f"assert {claim}", code) as evidence:
-        every_path(f"'assert {claim}'", code, evidence, lambda: eval(code, namespace), wrong)
+        every_path(
+            f"'assert {claim}'",
+            code,
+            evidence,
+            lambda: eval(code, namespace),
+            wrong,
+            (namespace, []),
+        )
     return evidence
 
 

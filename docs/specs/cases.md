@@ -80,9 +80,18 @@ What is refused, as a theorem that takes cases is run once for each path:
 - one that asks something else when it is run again, as it would with `random`,
 - an `if` on unknowns in a helper, which can remember its answer, or in a generator that a rule goes through.
 
-A change to something outside the theorem, such as `seen.append(1)`, is not caught unless it changes what is
-asked. What each path showed is still true by itself, with its sides given. Only "every case is on a path that
-holds" then rests on the theorem doing the same each time.
+A change to something outside the theorem after its first `if`, such as `seen.append(x)`, is refused. What it
+put there may rest on the side of the path, which ends with the run, and another claim would take it without the
+side ([ADR 69](../adr/0069-choices-stay-in-their-claim.md)):
+
+```text
+theorem 'first' changed seen[0], outside it, after it took the side 'x > 0' of an `if` that takes cases. That
+rests on what is given in it, or on a side that it took, and another claim has neither. ...
+```
+
+A change before the first `if` is not caught unless it changes what is asked. What each path showed is still true
+by itself, with its sides given. Only "every case is on a path that holds" then rests on the theorem doing the
+same each time.
 
 ## What you have to trust
 
