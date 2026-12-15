@@ -122,6 +122,14 @@ def test_the_programs_on_the_pages_of_the_language_pass(
     assert f"```text\n{printed}```" in limits
 
 
+def test_each_rule_of_a_proof_file_has_one_row() -> None:
+    """Two rows for one rule would say two things about what a checker has to ask."""
+    page = (DOCS / "specs/certificates/rules.md").read_text(encoding="utf-8")
+    rules = re.findall(r"^\| \[?`(\w+)`", page, re.M)
+    assert "happens" in rules
+    assert len(rules) == len(set(rules)), rules
+
+
 def test_the_programs_that_specify_intervals_pass() -> None:
     pages = [DOCS / "specs/intervals.md", *sorted((DOCS / "specs/intervals").glob("*.md"))]
     page = "\n".join(path.read_text(encoding="utf-8") for path in pages)
