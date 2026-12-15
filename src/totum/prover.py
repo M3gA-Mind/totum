@@ -11,6 +11,7 @@ trust is the arithmetic of formulas here and in `polynomials.py`, the rule for r
 `Unknown.change`, `_replaced`, and the rules in `lasts`, `happens`, `settles`, and `repeats`.
 """
 
+import dis
 import itertools
 import random
 import sys
@@ -40,6 +41,7 @@ from totum.polynomials import (
     times,
 )
 from totum.units import Dimension, OwnArithmetic, Quantity, as_quantity, parse_unit
+from totum.units import agrees as _agrees
 
 _PLAIN: Dimension = parse_unit("").dimension
 _ATTAINED = 6
@@ -126,6 +128,25 @@ class _Now(threading.local):
         """What follows each way through the claim that is being checked, if it may take cases."""
         self.path: list[Claim] = []
         """The sides taken so far on this way through it. They are the first of what is given."""
+        self.choices: list[_Choice] | None = None
+        """The comparisons whose answers made formulas, in the program or claim that runs now.
+        `None` outside of one, where nothing is remembered."""
+
+
+@dataclass(frozen=True)
+class _Choice:
+    """A comparison whose answer picked a formula, and was found from what is given or `above`.
+
+    `if x > 0:`, `max(x, -x)`, and the root of `1 / x^2`, which is `1 / x` where `x > 0`, choose so.
+    What is given about something that moves may be true only at the start. So a word about a
+    motion asks for each choice about what moves again, without that: see `_choices_hold`.
+    """
+
+    shown: Claim
+    """What was shown: the comparison that was asked, or its opposite."""
+    what: str
+    """How it is said in a message, such as "'- h > 0' was answered no on line 9 of f.totum.py,
+    which may pick a formula"."""
 
 
 class _Cases(Protocol):
@@ -526,7 +547,9 @@ class Unknown(OwnArithmetic):
         for key, power in self.below.items():
             base = key.base
             if key.signed:
-                # sqrt(N / D^n) is sqrt(N) / D^(n/2), or sqrt(N D) / D^((n+1)/2) if n is odd.
+                # sqrt(N / D^n) is sqrt(N) / D^(n/2), or sqrt(N D) / D^((n+1)/2) if n is odd. That
+                # is so where D > 0, which may have been shown from what is given: a choice.
+                _chose_a_sign(self, base)
                 below[key] = (power + 1) // 2
                 top = _multiply(top, _power(base, power % 2))
             else:  # D^n is above zero, but D need not be: sqrt(N / D^n) is sqrt(N D^n) / D^n.
@@ -2714,7 +2737,22 @@ class Claim:
         return self.proof(hints, quickly) is not None
 
     def proof(self, hints: Sequence[Polynomial] = (), quickly: bool = False) -> Proof | None:
-        """A proof that covers every case, if one was found."""
+        """A proof that covers every case, if one was found.
+
+        A program that asks for one, or asks whether the claim `holds`, may choose by the answer,
+        as with an `if`. So that is remembered as a choice, as `__bool__` does.
+        """
+        found = self._proof(hints, quickly)
+        if found is not None and _now.choices is not None and self.of.top and not _now.moving:
+            asked_in = sys._getframe(1)
+            if asked_in.f_code is _HOLDS and asked_in.f_back is not None:
+                asked_in = asked_in.f_back
+            if not _is_totum(asked_in):
+                said = f"'{self}' was shown{_placed_in(asked_in)}, which may pick a formula"
+                _now.choices.append(_Choice(self, said))
+        return found
+
+    def _proof(self, hints: Sequence[Polynomial], quickly: bool) -> Proof | None:
         if any(
             name.trig is not None or name.pi_symbol or name.whole_turn
             for name in _all_names_in(self.of.top, *(key.base for key in self.of.below))
@@ -2766,6 +2804,14 @@ class Claim:
             proof = claim.proof()
             if proof is not None:
                 keep_shown(Shown("numbers", tuple(_now.given), (claim,), proofs=(proof,)))
+                if _now.choices is not None and self.of.top and not _now.moving:
+                    asked_in = sys._getframe(1)
+                    if not _only_guards(asked_in, answer):
+                        said = f"'{self}' was answered {'yes' if answer else 'no'}"
+                        where = _placed_in(asked_in)
+                        _now.choices.append(
+                            _Choice(claim, f"{said}{where}, which may pick a formula")
+                        )
                 return answer
         if _now.cases is not None:
             return _now.cases.split(self, sys._getframe(1))
@@ -2793,6 +2839,251 @@ def _not_shown(claim: Claim) -> ChemError:
         f"cannot show '{claim}' for every case. It may still be true: split it into smaller steps, "
         "or name what helps with show(claim, using=[...])"
     )
+
+
+# --- Choices: comparisons whose answers made formulas, asked again where things move. ---
+
+
+def _only_guards(asked_in: FrameType, answer: bool) -> bool:
+    """Whether this answer, to a comparison asked in this frame, picks no formula.
+
+    Totum asks so itself, to see that a root or a division has a value: a yes lets the work go on,
+    and a no stops it with an error. A program asks so in an `assert`. Only an answer that lets the
+    work go on picks nothing. A program may catch the error that a no makes, and go on in another
+    way, so a no is a choice. Anything else that a program asks picks what comes next, and so
+    may pick a formula: an `if`, `while`, `and`, `or`, `not`, `x if c else y`, and `max` or `min`,
+    which Python asks in the program's own line. `agrees` gives its answer back to the program, so
+    the program is where it counts.
+    """
+    frame: FrameType | None = asked_in
+    while frame is not None and _is_totum(frame):
+        if frame.f_code not in _PASSED_ON:
+            return answer
+        frame = frame.f_back
+    if frame is None:
+        return answer
+    return _goes_on_after(frame.f_code, frame.f_lasti) is answer and not may_be_caught(frame)
+
+
+def _is_totum(frame: FrameType) -> bool:
+    return str(frame.f_globals.get("__name__", "")).partition(".")[0] == "totum"
+
+
+_ON_THE_WAY = frozenset({"CALL", "TO_BOOL", "COMPARE_OP", "NOT_TAKEN", "CACHE"})
+"""Steps between where Python asks whether a claim is true and the jump that uses the answer."""
+_ASSERTS: dict[tuple[CodeType, int], bool | None] = {}
+
+
+def _goes_on_after(code: CodeType, at: int) -> bool | None:
+    """The answer to the step at `at` that lets an `assert` go on, if it is asked for an assert.
+
+    The answer goes to a jump, maybe through a `not`. One way goes on, and the other raises
+    `AssertionError`. Anything else is not an assert, and gives `None`.
+    """
+    if (code, at) in _ASSERTS:
+        return _ASSERTS[(code, at)]
+    steps = list(dis.get_instructions(code))
+    place = {step.offset: n for n, step in enumerate(steps)}
+    n, turned = place.get(at, len(steps)), False
+    while n < len(steps) and (steps[n].opname in _ON_THE_WAY or steps[n].opname == "UNARY_NOT"):
+        turned ^= steps[n].opname == "UNARY_NOT"
+        n += 1
+    found: bool | None = None
+    if n < len(steps) and steps[n].opname in ("POP_JUMP_IF_TRUE", "POP_JUMP_IF_FALSE"):
+        jump = steps[n]
+        taken = jump.opname == "POP_JUMP_IF_TRUE"  # The value with which it jumps.
+        ways = {taken: place.get(jump.argval, len(steps)), not taken: n + 1}
+        for value, way in ways.items():
+            while way < len(steps) and steps[way].opname == "NOT_TAKEN":
+                way += 1
+            if way < len(steps) and steps[way].argrepr == "AssertionError":
+                found = (not value) ^ turned  # The other value goes on.
+    _ASSERTS[(code, at)] = found
+    return found
+
+
+def _chose_a_sign(rooted: Unknown, base: Polynomial) -> None:
+    """Remember that the root of `rooted` is written as it is only where `base` is above zero.
+
+    The root of `1 / x^2` is `1 / x` where `x > 0`, and `-1 / x` where `x < 0`. Which one it is
+    was found from what was given where it was made. Inside a word about a motion nothing is
+    remembered, as there it is shown from what is true at every moment.
+    """
+    if _now.choices is None or _now.moving:
+        return
+    above = Claim(Unknown(base, {}, _dimension(base)), ">")
+    where = _placed_in(sys._getframe(1))
+    said = f"the root of '{rooted}'{where} was written as it is where '{above}'"
+    _now.choices.append(_Choice(above, said))
+
+
+class _Handler(Protocol):
+    """Where `dis` says that a handler catches errors: from `start` up to `end`, at `target`."""
+
+    start: int
+    end: int
+    target: int
+
+
+class _WithHandlers(Protocol):
+    """`dis.Bytecode`, which has its handlers since Python 3.11, though its stubs do not say so."""
+
+    exception_entries: list[_Handler]
+
+
+_CATCHES: dict[tuple[CodeType, int], bool] = {}
+_RUNS_CLAIMS = frozenset({"totum.branches", "totum.checker"})
+"""What runs a claim, or the top of a program. Above them, nothing the program wrote catches."""
+
+
+def may_be_caught(frame: FrameType | None) -> bool:
+    """Whether an error raised here may be caught by the program, which then goes on another way.
+
+    An `assert` that holds, or the range of a law that holds, lets the work go on, and so picks no
+    formula. Inside a `try` it does: the program goes on in its `except` where it fails. So each
+    frame of the program up the stack is looked at, for a `try` around where it is now. A `with`
+    is taken to let errors through, as `given` does. One whose manager swallows them is not seen.
+    """
+    while frame is not None and frame.f_globals.get("__name__") not in _RUNS_CLAIMS:
+        if not _is_totum(frame):
+            key = (frame.f_code, frame.f_lasti)
+            if key not in _CATCHES:
+                _CATCHES[key] = _in_a_try(frame.f_code, frame.f_lasti)
+            if _CATCHES[key]:
+                return True
+        frame = frame.f_back
+    return False
+
+
+def _in_a_try(code: CodeType, at: int) -> bool:
+    """Whether the step at `at` is inside a `try` that can catch, or end with `return`."""
+    found = dis.Bytecode(code)
+    steps = [step.opname for step in found]
+    place = {step.offset: n for n, step in enumerate(found)}
+    for entry in cast("_WithHandlers", found).exception_entries:
+        if entry.start <= at < entry.end and entry.target in place:
+            first = place[entry.target]
+            then = steps[first + 1] if first + 1 < len(steps) else ""
+            # A `with` hands the error to its manager, and a plain `finally` raises it again.
+            if steps[first] == "PUSH_EXC_INFO" and then not in ("WITH_EXCEPT_START", "RERAISE"):
+                return True
+    return False
+
+
+def _placed_in(frame: FrameType | None) -> str:
+    """Where the program that runs now asked, as " on line 9 of falls.totum.py"."""
+    while frame is not None and _is_totum(frame):
+        frame = frame.f_back
+    if frame is None:
+        return ""
+    return f" on line {frame.f_lineno} of {frame.f_code.co_filename.rpartition('/')[2]}"
+
+
+class Guard:
+    """A check that runs code of a program, such as the range of a law, and stops if it fails.
+
+    What that code answers is remembered as any choice is. If the check passes, the work goes on as
+    it would without it, so those answers chose nothing, and they are forgotten. If it fails, the
+    error may be caught, so they stay. Say which with `passed`.
+    """
+
+    def __init__(self) -> None:
+        """Begin the check."""
+        self._from = None if _now.choices is None else len(_now.choices)
+        self._passed = False
+
+    def passed(self, inside: bool) -> bool:
+        """Say whether the check passed, and give that back."""
+        self._passed = inside
+        return inside
+
+    def __enter__(self) -> Guard:
+        return self
+
+    def __exit__(self, *error: object) -> None:
+        chosen, start = _now.choices, self._from
+        if not self._passed or start is None or chosen is None:
+            return
+        if not may_be_caught(sys._getframe(1)):
+            del chosen[start:]
+
+
+@contextmanager
+def choices_of_a_claim(kept: bool = False) -> Iterator[None]:
+    """Remember the choices made while a claim runs, and forget them when it ends.
+
+    Those of the program it is in stay, as its formulas were made with them. So do its own if it is
+    `kept`: a claim that sets a name outside it may hand a formula that it chose to another.
+    """
+    if _now.choices is None:
+        _now.choices = []
+        try:
+            yield
+        finally:
+            _now.choices = None
+        return
+    before = len(_now.choices)
+    try:
+        yield
+    finally:
+        if not kept:
+            del _now.choices[before:]
+
+
+def _choices_hold(word: str, moving: Iterable[int], assumed: Sequence[Claim] | None = None) -> None:
+    """Refuse a motion if what moves may leave a choice that made one of its formulas.
+
+    A choice was shown from what is given, and from what unknowns are `above`. Of something that
+    moves, both may be true only at the start. So each choice about what moves is asked again,
+    with neither: if it is still shown, it holds at every moment, and the formula it made too.
+    `assumed` holds what the word takes for true at every moment, its `throughout`.
+    """
+    numbers = frozenset(moving)
+    about = [one for one in _now.choices or () if _mentions(one.shown.of, numbers)]
+    if not about:
+        return
+    before, was_moving = _now.given[:], _now.moving
+    _now.given[:] = [claim for claim in before if not _mentions(claim.of, numbers)]
+    _now.given.extend(assumed or ())
+    _now.moving = was_moving | numbers
+    try:
+        asked: set[str] = set()
+        for one in about:
+            if one.what in asked:
+                continue
+            asked.add(one.what)
+            try:
+                holds = one.shown.proof() is not None
+            except ChemError:
+                holds = False  # It has no value without what is given.
+            if not holds:
+                raise ChemError(_left_by_the_motion(word, one, numbers, assumed is not None))
+    finally:
+        _now.given[:], _now.moving = before, was_moving
+
+
+def _left_by_the_motion(word: str, one: _Choice, moving: frozenset[int], takes: bool) -> str:
+    names = ", ".join(
+        sorted(
+            name.text
+            for name in _all_names_in(one.shown.of.top, *(key.base for key in one.shown.of.below))
+            if name.number in moving
+        )
+    )
+    instead = "write a formula with no choice in it, or one theorem for each side, joined where "
+    instead += "the motion crosses"
+    if takes:
+        instead += ". If nature keeps it so at every moment, say so in `throughout`"
+    return (
+        f"{one.what}. That came from what is given, or from what an unknown is `above`, and it is "
+        f"about {names}, which `{word}` moves. So it may be true only at the start, and the motion "
+        f"may leave it. Do not let what moves choose a formula: {instead}"
+    )
+
+
+_HOLDS = Claim.holds.__code__
+_PASSED_ON = frozenset({Unknown.agrees.__code__, _agrees.__code__})
+"""Code of Totum that gives a program the answer to a comparison, for the program to use."""
 
 
 # --- Single cases, to see that something can be true. ---
@@ -3548,13 +3839,18 @@ _STOPS = CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR
 
 
 @contextmanager
-def nothing_given() -> Iterator[None]:
-    """Check a claim that has to say itself what it assumes."""
+def nothing_given(sets_outside: bool = False) -> Iterator[None]:
+    """Check a claim that has to say itself what it assumes, and what it chooses.
+
+    The choices of one that `sets_outside` a name are kept for the program, as that name may hold a
+    formula that they made.
+    """
     if _now.given:
         _now.given.clear()
         raise ChemError("a claim starts with nothing given, so write `given` inside it")
     try:
-        yield
+        with choices_of_a_claim(sets_outside):
+            yield
         if _now.given:
             raise ChemError("this claim left a `with given(...):` block open")
     finally:
@@ -3562,14 +3858,27 @@ def nothing_given() -> Iterator[None]:
 
 
 @contextmanager
-def set_aside() -> Iterator[None]:
-    """Run another program, for which nothing that is assumed here is given."""
+def set_aside() -> Iterator[list[_Choice]]:
+    """Run another program, for which nothing that is assumed or chosen here is given.
+
+    It gives the choices that the program makes. Once it has run, those of its claims are gone,
+    and what is left are those that made the formulas that it defines.
+    """
     given_here, moving, cases, path = _now.given[:], _now.moving, _now.cases, _now.path
+    chosen = _now.choices
     _now.given[:], _now.moving, _now.cases, _now.path = [], frozenset(), None, []
+    _now.choices = []
     try:
-        yield
+        yield _now.choices
     finally:
         _now.given[:], _now.moving, _now.cases, _now.path = given_here, moving, cases, path
+        _now.choices = chosen
+
+
+def take_choices(chosen: Sequence[_Choice]) -> None:
+    """Remember the choices of another program, whose formulas this one uses."""
+    if _now.choices is not None:
+        _now.choices.extend(chosen)
 
 
 def _has_a_case(example: list[Claim]) -> bool:
@@ -3647,6 +3956,17 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
     finally:
         del _now.given[before:]
     keep_shown(Shown("numbers", given=tuple(_now.given), always=(claim,), proofs=(proof,)))
+    asked_in = sys._getframe(1)
+    if (
+        _now.choices is not None
+        and claim.of.top
+        and not _now.moving
+        and not _is_totum(asked_in)
+        and may_be_caught(asked_in)
+    ):
+        # Where it fails, the program would go on in its `except`, so this picks the other way.
+        said = f"'{claim}' was shown{_placed_in(asked_in)} inside a `try`, which may pick a formula"
+        _now.choices.append(_Choice(claim, said))
     return True
 
 
@@ -4788,6 +5108,7 @@ def _lasts(
     if not strict and not weak:
         raise ChemError("say what lasts, as in always=[x > 0]")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
+    _choices_hold("lasts", changing, nature)
     follows = _as_claims(so, "so")
     starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
     starts += [f"at every moment: '{claim}'" for claim in nature]
@@ -4965,6 +5286,7 @@ def gronwall(
     `always`, `never_falls`, `using`, and `example` are as in `lasts`, for what else is needed.
     """
     changing = _rates(rates)
+    _choices_hold("gronwall", changing, _as_claims(throughout, "throughout"))
     made = {"formula": formula, "grows_by": grows_by, "adds": adds, "starts_below": starts_below}
     mine: dict[str, Unknown] = {}
     for word, value in made.items():
@@ -5085,6 +5407,7 @@ def lift_angle(
     if xs.dimension != zs.dimension:
         raise ChemError(f"the point '({xs}, {zs})' has two units, and no angle")
     nature = _as_claims(throughout, "throughout")
+    _choices_hold("lift_angle", {*changing, name.number}, nature)
     # The nonvanishing has to come from what is true at every moment, as `lasts` takes it, and not
     # from what is given of an unknown that moves, which may be true only at the start.
     moving = {*changing, name.number}
@@ -5416,6 +5739,7 @@ def happens(
     if _mentions(rate, changing):
         raise ChemError(f"'{rate}' changes with time, and `by` has to be a fixed rate")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
+    _choices_hold("happens", changing, nature)
     assumed = [f"at every moment until then: '{claim}'" for claim in nature]
     seen = [goal.of, *(claim.of for claim in nature)]
     still = _taken_as_fixed(changing, [count, rate], seen)
@@ -5536,6 +5860,7 @@ def hits(
         if late.dimension != timer.dimension:
             raise ChemError(f"`deadline` has to have the unit of the clock '{timer}'")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
+    _choices_hold("hits", changing, nature)
     assumed = [f"at every moment until then: '{claim}'" for claim in nature]
     # Both are shown by whoever uses this, such as `joined`, but a theorem on its own rests on them.
     assumed.append(f"at the start: '{Claim(-height, '>')}'")
@@ -5684,6 +6009,7 @@ def settles(
     if _mentions(bound, changing):
         raise ChemError(f"'{bound}' changes with time, and what it never passes has to be fixed")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
+    _choices_hold("settles", changing, nature)
     before, was_moving = _now.given[:], _now.moving
     fixed = [claim for claim in before if not _mentions(claim.of, changing)]
     taken = {limit.number, margin.number}
@@ -6384,6 +6710,7 @@ def _repeats(
     assume([f"at every step: {claim}" for claim in assumed], caller)
     before, was_moving = _now.given[:], _now.moving
     changing = {*after, *(name.number for name in fresh)}
+    _choices_hold("repeats", changing)
     fixed = [claim for claim in before if not _mentions(claim.of, changing)]
     _now.moving = was_moving | after.keys()
     try:

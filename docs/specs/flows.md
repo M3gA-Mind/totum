@@ -91,6 +91,10 @@ All numbers in the file are exact fractions, as strings. A float, `1e3`, or a fr
 
 ## Limits
 
+- A formula of the rates may not be picked by what is given about something that moves, or by what it is
+  `above`, as with `max(x, -x)` in `with given(x > 0):`. `encloses` asks each such choice again without that,
+  and refuses the motion if it is no longer shown, as [`reaches`](orbits.md#limits) does.
+
 - One start, and one stretch of time. It says nothing of other starts, of a time past the end, or of what the
   motion comes back to. `joined` does not take it, so nothing builds on it yet. Another rule would have to say how
   to put it with a theorem of `lasts`, and that has not been written.

@@ -33,6 +33,7 @@ from totum.prover import (
     Unknown,
     _about_motion,
     _as_claims,
+    _choices_hold,
     _formula,
     _is_met,
     _is_plain_zero,
@@ -95,7 +96,7 @@ def reaches(
     one shorter, as `steps` of `encloses` does. It is there so that a motion with no end in sight
     is given up, and it says so when it is: a long motion needs more of them.
     """
-    motion = _read(rates, start, within, digits, bends, steps)
+    motion = _read("reaches", rates, start, within, digits, bends, steps)
     claims = _as_claims(goal if isinstance(goal, list | tuple) else [goal], "goal")
     _check_goal(claims)
     still = motion.still(claims)
@@ -138,7 +139,7 @@ def arrival(
 
     `digits`, `bends`, and `steps` are as for `reaches`.
     """
-    motion = _read(rates, start, within, digits, bends, steps)
+    motion = _read("arrival", rates, start, within, digits, bends, steps)
     claims = _as_claims(goal if isinstance(goal, list | tuple) else [goal], "goal")
     _check_goal(claims)
     asked = [_formula(one) for one in _listed(of, "of", "formulas")]
@@ -182,9 +183,10 @@ class _Motion:
 
 
 def _read(
-    rates: object, start: object, within: object, digits: int, bends: int, steps: int
+    word: str, rates: object, start: object, within: object, digits: int, bends: int, steps: int
 ) -> _Motion:
     changing = _rates(rates)
+    _choices_hold(word, changing)
     if not changing:
         raise ChemError("nothing moves; say how each unknown changes, such as [(place, speed)]")
     if type(digits) is not int or not 1 <= digits <= 100:

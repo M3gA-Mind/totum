@@ -38,6 +38,7 @@ from totum.prover import (
     Unknown,
     _about_motion,
     _as_claims,
+    _choices_hold,
     _formula,
     _itself,
     _listed,
@@ -82,7 +83,7 @@ def encloses(
 
     It says nothing of any other start, or of a time past the end. Nothing builds on it yet.
     """
-    motion = _read(rates, start, time, digits, steps)
+    motion = _read("encloses", rates, start, time, digits, steps)
     claims = {word: _claims(found, word) for word, found in (("goal", goal), ("always", always))}
     still = [*motion.still(claims["goal"], claims["always"])]
     assume(
@@ -125,7 +126,7 @@ def enclosure(
     It bounds each formula in `of` from both sides, or else each unknown that has a rate. It shows
     nothing by itself: give the claims, or rounder ones that you can read, to `encloses`.
     """
-    motion = _read(rates, start, time, digits, steps)
+    motion = _read("enclosure", rates, start, time, digits, steps)
     asked = [_formula(one) for one in _listed(of, "of", "formulas")]
     if any(one is None or one.below or not _plain(one) for one in asked):
         raise ChemError("`of` takes polynomials, with no division or root")
@@ -197,8 +198,11 @@ def _claims(found: object, word: str) -> list[Claim]:
     return claims
 
 
-def _read(rates: object, start: object, time: object, digits: int, steps: int) -> _Motion:
+def _read(
+    word: str, rates: object, start: object, time: object, digits: int, steps: int
+) -> _Motion:
     changing = _rates(rates)
+    _choices_hold(word, changing)
     if not changing:
         raise ChemError("nothing moves; say how each unknown changes, such as [(place, speed)]")
     if type(digits) is not int or not 1 <= digits <= 60:
