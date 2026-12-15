@@ -1,5 +1,6 @@
 """Exact waves of a symbolic angle: the trig circle, with no error and no float."""
 
+import dataclasses
 import json
 import math
 import random
@@ -996,6 +997,79 @@ def test_an_angle_made_of_an_integral_holds_the_names_at_its_ends() -> None:
         ]
     )
     assert 1 in certificates._wave_angle_atoms(atoms)
+
+
+_WITHOUT_ATOMS = frozenset({"kind", "name", "above", "wave", "opaque", "between"})
+"""The fields of an atom that hold no other atom."""
+
+_X: certificates.Polynomial = {((0, 1),): Fraction(1)}
+
+_HOLDING_X: dict[str, list[Any]] = {
+    "of": [_X],
+    "value": [_X],
+    "antiderivative": [_X],
+    "factor": [_X],
+    "members": [(_X,)],
+    "by": [0],
+    "against": [0],
+    **{ends: [{0: {}}, {1: _X}] for ends in ("rates", "at_from", "at_to")},
+}
+"""For each field that can hold another atom, ways in which it holds the unknown x, atom 0."""
+
+_KINDS = (
+    *("unknown", "whole", "floor", "root", "inverse", "exp", "log", "pi", "whole_turn"),
+    *("sin", "cos", "integral", "open", "least"),
+)
+
+
+def test_each_field_of_an_atom_says_whether_it_holds_others() -> None:
+    """A field added later has to be placed here, and so is tried by the test below."""
+    named = {one.name for one in dataclasses.fields(certificates.Atom)}
+    assert named == set(_HOLDING_X) | _WITHOUT_ATOMS
+
+
+@pytest.mark.parametrize("kind", _KINDS)
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        pytest.param(field, value, id=f"{field}{n}")
+        for field, values in _HOLDING_X.items()
+        for n, value in enumerate(values)
+    ],
+)
+def test_an_unknown_anywhere_in_an_angle_may_not_be_replaced(
+    kind: str, field: str, value: Any
+) -> None:
+    """Whatever the kind of the atom in the angle, and wherever it keeps x, x is held."""
+    atoms = [
+        certificates.Atom("unknown", "x"),
+        certificates.Atom("unknown", "y"),
+        certificates.Atom(kind, **{field: value}),
+        certificates.Atom("sin", of={((2, 1),): Fraction(1)}),
+    ]
+    assert 0 in certificates._wave_angle_atoms(atoms)
+
+
+def test_a_theorem_with_a_wave_is_used_with_a_formula_for_a_name_outside_its_angle() -> None:
+    data = written(
+        """
+u = angle("u")
+a, c = unknown("a"), unknown("c")
+
+@theorem
+def inner():
+    with given(a >= 0):
+        return show(a + 1 - sin(u) >= 0)
+
+@theorem
+def it():
+    with given(c * c >= 0):
+        return show(c * c + 1 - sin(u) >= 0, using=[inner.where([(a, c * c)])])
+"""
+    )
+    uses = [step for one in data["statements"] for proof in one["proofs"] for step in proof]
+    assert any(step[0] == "use" for step in uses)
+    assert not certificates.check(data).problems
 
 
 @pytest.mark.parametrize("parameter", ["pi_angle", "k", "whole_turn(k)", "sin(v)"])

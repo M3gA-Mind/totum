@@ -52,7 +52,8 @@ angle.
   ([ADR 57](../../adr/0057-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)).
 - A theorem with one of these atoms may be placed only with that same atom, and not with another formula of the
   same kind. An angle whose wave the theorem uses may not be replaced either, as the wave would then stand for one
-  that was not shown.
+  that was not shown. Nor may anything that the angle is made of, all the way down, whatever the kind of atom: an
+  unknown under a root, below a line, in a member of a `least`, or anywhere in an integral.
 
 ## Steps
 

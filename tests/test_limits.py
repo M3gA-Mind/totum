@@ -419,8 +419,8 @@ def test_says_what_settles_in_words() -> None:
         "w is where v settles",
         "given: e > 0",
         "at every moment: v >= 0 and -a >= 0",
-        "so, at some later moment: -v + w + e > 0",
-        "so, from some moment on: v - w >= 0 and -v + w + e > 0 and w >= 0",
+        "so, at the start or later, unless the motion ends first: -v + w + e > 0",
+        "so, from that moment on: v - w >= 0 and -v + w + e > 0 and w >= 0",
     ]
     assert lines[2] == "e never changes"
 
@@ -572,4 +572,7 @@ def test_catches_a_limit_that_rests_on_what_is_assumed_of_it(
 def test_only_what_settles_or_is_joined_has_limits() -> None:
     data = slows()
     data["statements"][0]["rule"] = "lasts"
+    assert "field that its rule does not read" in certificates.check(data).problems[0]
+    for field in ("margin", "bound", "falls"):
+        del data["statements"][0][field]
     assert "nothing settles by this rule" in certificates.check(data).problems[0]
