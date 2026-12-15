@@ -355,13 +355,17 @@ def test_a_law_out_of_range_that_is_caught_chooses() -> None:
 
 
 def test_a_theorem_that_hands_a_chosen_formula_to_another_keeps_its_choices() -> None:
+    """What `x` is `above` holds in every claim, but not where `x` moves. A choice made by it in one
+    theorem that sets a name outside itself is kept for the program. With `given`, the theorem
+    itself is refused: see `test_choices_stay_inside.py`."""
     more = """
+    x = unknown("x", above=0)
+
     @theorem
     def it_is_its_size():
         global pull
-        with given(x > 0):
-            pull = max(x, -x)  # chosen
-            return show(pull == x)
+        pull = max(x, -x)  # chosen
+        return show(pull == x)
     """
     body = theorem(f"return {FALLS}\n")
     said = answered("- 2 x > 0", body, more)

@@ -5,8 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **65 are covered, 9 in part, and 27 not at all**.
-these, 101 entries are about physics or chemistry: **67 are covered, 8 in part, and 26 not at all**.
+these, 103 entries are about physics or chemistry: **69 are covered, 9 in part, and 25 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
