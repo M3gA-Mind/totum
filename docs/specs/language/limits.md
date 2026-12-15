@@ -84,6 +84,10 @@ claim that it cannot show, with a case if it finds one.
 - A power of an unknown that is not a whole number or a half is `exp` of a `log`, so its base has to be shown above
   zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint. See
   [a power that is not a whole number](../exp-log/powers.md).
+- A claim that chose by what is given in it, or by the side of an `if`, must change nothing outside itself. It
+  is looked at through names, lists, dicts, sets, objects, classes, functions, iterators, and generators, but not
+  into objects of Totum, objects written in C, or an error that the program catches. A cache of `functools`
+  forgets instead. See [ADR 69](../../adr/0069-choices-stay-in-their-claim.md).
 - `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no index
   range with a symbolic length, and no change of a least, and it cannot be put in for another name. See
   [least and greatest](../finite-sets.md).

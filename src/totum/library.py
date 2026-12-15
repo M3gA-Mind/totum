@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from totum.checker import OLD_SUFFIX, SUFFIX, Result, check_file
 from totum.errors import ChemError
-from totum.prover import take_choices
+from totum.prover import reached, take_choices
 
 _HERE = Path(__file__).parent
 # An installed package carries the library inside it; a checkout keeps it beside the package.
@@ -77,4 +77,5 @@ def use(name: str) -> SimpleNamespace:
         problems = (f"{path}:{p.line}: {p.message}" for p in result.problems)
         raise ChemError("\n  ".join([f"'{name}' has problems", *problems]))
     take_choices(result.choices)
+    reached(result.public, name)
     return result.public

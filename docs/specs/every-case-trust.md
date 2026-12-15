@@ -45,6 +45,12 @@ part of what the number is, and is not listed, except for a number that is new a
   refuses the motion if one is not shown ([ADR 65](../adr/0065-ask-choices-again-where-things-move.md)). What
   only lets the work go on is not kept: an `assert` that holds, a law's range that holds, and Totum's own checks.
   Which is which is read from the program's code, where the question was asked.
+- That a choice stays in its claim. What is given, and the side of an `if` that took cases, end with the claim,
+  and a formula that they picked does not. So once a claim makes such a choice, what the program can reach
+  outside it is looked at, and again when it ends. If it changed, and a choice is not shown without what is given,
+  the claim is refused, and stays refused if the program catches the error. A cache of `functools` forgets what
+  it worked out. What can be reached, and what is not seen, such as what only an object of Totum holds, is in
+  [ADR 69](../adr/0069-choices-stay-in-their-claim.md).
 - What can never be true is refused. From `x > 1` and `x < 0` anything follows. So one case has to meet all that is
   given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
 
@@ -109,6 +115,9 @@ give each other a value, so that `x' = 1` from 0 kept `x` at 0. `1 / x > 0` last
 not below zero while it has a value. `exp(1 / x) - 2 > 0` did too, in the prover only. And an open integral that
 moves could jump, in a claim or in a share. Each claim with `>` now has a value from those before it, and such an
 integral may not move there. See [ADR 66](../adr/0066-what-lasts-keeps-its-value.md).
+
+An eleventh: a theorem that picked such a formula under `given`, and left it in a list, a name, or a cache for the
+next theorem, which then showed it with nothing given. The four programs of that review are refused now.
 
 `joined`:
 
