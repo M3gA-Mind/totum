@@ -60,8 +60,9 @@
   the edge of a black hole, with a picture of one
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
-- how stars burn and age, with the Sun from its birth on, helium burning in a giant's core, what
-  their light tells, and how far away things are, up to exploding stars half way across the universe
+- how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the
+  mass below which fusion fails, helium burning in a giant's core, what their light tells, and how far
+  away things are, up to exploding stars half way across the universe
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
@@ -98,7 +99,7 @@
 - simulations over time that use reaction rates
 - more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
   measured
-- the rest of astronomy and the cosmos: giants that burn helium, stars lighter than 0.9 suns, dust between
+- the rest of astronomy and the cosmos: giants that burn helium, why 0.35 suns is where stars stop boiling all through, dust between
   the stars, inflation and the heights of the peaks in the oldest light, and the crust of a neutron star
 - proofs for every case that need three or more given things multiplied, and the library's rates,
   equilibria, and decay written with the exponentials and logarithms of an unknown

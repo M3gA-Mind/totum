@@ -12,6 +12,7 @@ Planets and their moons, here and at other stars, and stars, what they leave beh
 | [`giants`](giants.totum.py) | What a star does when its hydrogen is gone: three heliums make carbon at a rate that grows as the 41st power of the heat, a core that pushes with electrons cannot cool and so runs away, and the white dwarf that each star leaves. The tip and the horizontal branch are read from models. |
 | [`neutron_stars`](neutron_stars.totum.py) | Neutron stars with the force between neutrons, taken from nuclei: how heavy and how large they are, next to pulsars. |
 | [`solar_system`](solar_system.totum.py) | The Sun, its eight planets, and the large moons: where they are, what they weigh, and how they pull on each other. |
+| [`small_stars`](small_stars.totum.py) | Red dwarfs that boil all through, held to eclipsing binaries; why burning by protons stops near 0.07 to 0.083 suns; and lifetimes that outlast the universe. |
 | [`star_fusion`](star_fusion.totum.py) | How stars burn: nuclei that tunnel together, the power that frees, and the neutrinos that reach us. |
 | [`star_interiors`](star_interiors.totum.py) | The inside of a star, built shell by shell: the squeeze and heat in its middle, and the energy that binds it. |
 | [`star_opacity`](star_opacity.totum.py) | How much the hot gas inside a star stands in the way of its light, from published tables. |
