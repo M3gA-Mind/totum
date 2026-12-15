@@ -280,6 +280,32 @@ def test_a_junction_doped_the_same_inexact_amount_on_both_sides_has_a_range() ->
     assert not bands.junction_step.applies(ROOM, ni, ni, nc, nv, gap)
 
 
+def test_the_junction_law_holds_across_its_range_against_the_step_found_from_the_bands() -> None:
+    """Germanium at 1500 n_i and at the edge of the range: the carriers that heat makes change
+    the step by parts in a million, and the law has to carry that, not only its rounding."""
+    bands = use("bands")
+    nc = nv = quantity("1e25 m^-3")
+    gap = quantity("0.66 eV")
+    ni = bands.intrinsic_density(ROOM, gap, nc, nv)
+    for times in (501, 1500, 10000):
+        side = ni * times
+        step = bands.junction_step.raw(ROOM, side, side, nc, nv, gap)
+        assert bands.junction_voltage.applies(step, ROOM, side, side, ni, nc, nv)
+        assert bands.junction_voltage(step, ROOM, side, side, ni, nc, nv)
+
+
+def test_the_junction_law_still_refuses_a_step_that_is_off_by_more_than_the_carriers_of_heat() -> (
+    None
+):
+    bands = use("bands")
+    nc = nv = quantity("1e25 m^-3")
+    ni = bands.intrinsic_density(ROOM, quantity("0.66 eV"), nc, nv)
+    side = ni * 1500
+    formula = bands.built_in_voltage(ROOM, side, side, ni)
+    assert bands.junction_voltage(formula, ROOM, side, side, ni, nc, nv)
+    assert not bands.junction_voltage(formula + quantity("1 uV"), ROOM, side, side, ni, nc, nv)
+
+
 def test_a_band_that_is_crowded_makes_the_junction_and_mass_action_ranges_false() -> None:
     """Each carrier is held against the states of its own band, and not only of the valence band."""
     bands = use("bands")
