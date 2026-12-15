@@ -104,7 +104,7 @@
 - proofs for every case that need three or more given things multiplied, and the library's rates,
   equilibria, and decay written with the exponentials and logarithms of an unknown
 - the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
-  bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands, and
+  bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other
 - the rest of the small scale: the tensor force between nucleons, larger molecules and atoms heavier
   than oxygen in computed molecules, many atoms that sway together, and quantum computers whose gates fail
