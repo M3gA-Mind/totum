@@ -44,7 +44,7 @@
   how molecules such as water swing as a whole, and molecules of any shape, with the symmetry of each swing
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
-  fades, and the noise of heat and of counting
+  fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it
 - quantum states that change in time, with a proven error: leaks, lost phases, and phases from loops
