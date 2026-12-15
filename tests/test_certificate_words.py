@@ -372,23 +372,24 @@ A, B = by_parts(t, e, [(t, 1), (e, edot)], by=t, start=0, end=1, at_start=[(e, 0
 
 @theorem
 def it():
-    return lasts([(z, 1), (p, B * p)], always=[p > 0])
+    return lasts([(p, B * p)], always=[p > 0])
 """
 
 
 def test_says_nothing_never_changes_of_a_name_that_an_integral_binds() -> None:
+    """What the integral binds, `e` and `edot`, is not a name that the motion leaves be."""
     lines = said(written(SHARED))["it"]
-    assert lines[:2] == [
-        "z changes at the rate 1",
+    assert lines[0] == (
         "p changes at the rate p * integral(e dt from 0 to 1, as e goes from 0 to z at the rate "
-        "edot)",
-    ]
-    assert not any("never change" in line for line in lines)
+        "edot)"
+    )
+    assert "z never changes" in lines
+    assert not any(line.startswith(("e never", "edot never")) for line in lines)
 
 
 def test_still_says_that_a_name_that_is_also_free_never_changes() -> None:
-    lines = said(written(SHARED.replace("lasts([(z, 1)", "lasts([(z, edot)")))["it"]
-    assert "edot never changes" in lines
+    lines = said(written(SHARED.replace("(p, B * p)", "(p, B * p * edot)")))["it"]
+    assert "edot, z never change" in lines
 
 
 def test_says_that_a_name_with_a_bound_that_is_used_never_changes() -> None:
