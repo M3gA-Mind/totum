@@ -37,7 +37,7 @@ def _mine(word: str, value: object) -> Unknown:
 def _given(claim: object, word: str, why: str) -> None:
     """Ask that the claim follows from what the theorem is given, or refuse, and say why."""
     try:
-        shown = bool(claim)
+        shown = claim._is_so() if isinstance(claim, Claim) else bool(claim)
     except ChemError:
         shown = False
     if not shown:
