@@ -65,6 +65,9 @@ These are errors, and never a guess:
 - `cross` of any size but 3.
 - `det` of a matrix that is not square, or larger than 6 by 6. A cofactor sum has n! terms.
 - A vector times a vector with `*`. Say `dot` or `cross`.
+- A formula, a number or a quantity added to or subtracted from a vector or matrix, or divided by one.
+  Only a vector is divided, by a number: `u / k`, never `k / u`.
+- A vector or matrix scaled by a float. Say `exact(...)`.
 - A matrix times a vector or matrix of the wrong size, or times anything else with `@`.
 - Entries whose units do not add. `dot` of a length with a time is as wrong as `r + t`.
 

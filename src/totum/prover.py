@@ -286,6 +286,17 @@ def _reduce_waves(a: Polynomial) -> Polynomial:
         current = {monomial: number for monomial, number in total.items() if number}
 
 
+class Scaled:
+    """What a formula scales entry by entry: a vector or a matrix (see `vectors.py`).
+
+    It is here, and not in `vectors.py`, because that module imports this one. A formula leaves
+    the product with such a thing to it, as `Vector.__rmul__` and `Matrix.__rmul__` do the work.
+    """
+
+    __slots__ = ()
+    kind = "an array"
+
+
 class Unknown(OwnArithmetic):
     """A formula in unknown numbers: one polynomial over a product of others.
 
@@ -359,6 +370,12 @@ class Unknown(OwnArithmetic):
     def _with(self, other: object, action: str) -> Unknown:
         value = _formula(other)
         if value is None:
+            if isinstance(other, Scaled):
+                raise ChemError(
+                    f"cannot {action} {other.kind} and an unknown: "
+                    f"{action} {other.kind} only with {other.kind}, "
+                    "or multiply it by the unknown to scale it"
+                )
             raise ChemError(f"cannot {action} {other!r} and an unknown: it is not an exact number")
         if _is_plain_zero(value):
             # A plain 0, from which `sum` starts. It may be what is left of a root.
@@ -418,6 +435,8 @@ class Unknown(OwnArithmetic):
     def __mul__(self, other: object) -> Unknown:
         value = _formula(other)
         if value is None:
+            if isinstance(other, Scaled):
+                return NotImplemented  # `Vector.__rmul__` and `Matrix.__rmul__` scale it.
             raise ChemError(f"cannot multiply an unknown by {other!r}: it is not an exact number")
         below = dict(self.below)
         for key, power in value.below.items():
@@ -524,6 +543,11 @@ class Unknown(OwnArithmetic):
     def __truediv__(self, other: object) -> Unknown:
         value = _formula(other)
         if value is None:
+            if isinstance(other, Scaled):
+                raise ChemError(
+                    f"cannot divide an unknown by {other.kind}: "
+                    f"divide {other.kind} by the unknown instead, which scales it"
+                )
             raise ChemError(f"cannot divide an unknown by {other!r}: it is not an exact number")
         return self * value._inverse()
 
