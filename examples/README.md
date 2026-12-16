@@ -40,6 +40,7 @@ program and fails if that comment is out of date.
 | [`reading_a_genome.totum.py`](reading_a_genome.totum.py) | Reads a made-up genome, as 23andMe gives it, and says what is known of five variants in it: copies, and what was measured about each molecule, with sources. Never health. |
 | [`searching_graphs.totum.py`](searching_graphs.totum.py) | A small search for laws about flat carbon molecules, which keeps each guess and what broke it in a [record](searching_graphs.jsonl). |
 | [`shortcuts.totum.py`](shortcuts.totum.py) | Why formulas are worth having: they give what nature does without following every step. |
+| [`spin_keeps_a_distance.totum.py`](spin_keeps_a_distance.totum.py) | The lemma of `central_pulls` on its own: with spin squared at most r^2 times speed squared and an energy of at most 0, a body at one moment is at least l2 / (2 mu) from the centre. A bound from below, not a distance reached. |
 | [`nearby_motions_drift_apart.totum.py`](nearby_motions_drift_apart.totum.py) | Two paths of one law, one of them pushed a little: Gronwall's inequality bounds how far apart they get, with and without the exponential. |
 | [`the_limit_of_a_row.totum.py`](the_limit_of_a_row.totum.py) | Two numbers that are within `first / 2^n` of each other for each n are the same: a claim for each n, shown with one n that is large enough. |
 | [`sliding_puck.totum.py`](sliding_puck.totum.py) | A puck on ice that nobody has measured: its speed settles at some number, and unless that is zero, it passes every mark. |
