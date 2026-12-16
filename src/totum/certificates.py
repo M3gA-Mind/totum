@@ -2251,6 +2251,9 @@ _KIND_WORDS = {
 }
 
 
+_PUT_FOR = {"exp": "e to a power", "log": "a log"}
+
+
 def _in_words(kind: str) -> str:
     """An atom's kind as a sentence says it."""
     return _KIND_WORDS[kind]
@@ -2324,17 +2327,24 @@ def _formula_key(atoms: Sequence[Atom], a: Polynomial, known: dict[int, Key] | N
     return tuple(terms)
 
 
-def _same_atom(run: Run, other: Statement, there: int, value: Polynomial) -> bool:
-    """Whether a formula here is exactly the atom that another statement has there."""
+def _lone_atom(value: Polynomial) -> int | None:
+    """The atom that a formula is exactly, with the number 1 and the power 1, or None."""
     if len(value) != 1:
-        return False
+        return None
     [(monomial, number)] = value.items()
     if number != 1 or len(monomial) != 1 or monomial[0][1] != 1:
-        return False
-    here = monomial[0][0]
-    return run.atoms[here].kind == other.atoms[there].kind and _atom_key(
-        run.atoms, here
-    ) == _atom_key(other.atoms, there)
+        return None
+    return monomial[0][0]
+
+
+def _same_atom(run: Run, other: Statement, there: int, value: Polynomial) -> bool:
+    """Whether a formula here is exactly the atom that another statement has there."""
+    here = _lone_atom(value)
+    return (
+        here is not None
+        and run.atoms[here].kind == other.atoms[there].kind
+        and _atom_key(run.atoms, here) == _atom_key(other.atoms, there)
+    )
 
 
 def _written_with(one: Atom) -> set[int]:
@@ -2377,6 +2387,14 @@ class Placed:
     and the fact says that it is not below zero. For one over something, it is a formula
     that gives 1 times that. It is null for what is not needed.
 
+    For e to a power, or a log, the entry is exactly one atom here, with the number 1 and the
+    power 1, of the same kind, and its power, or what it is the log of, is the one there with the
+    formulas put in. So e to a power stands for e to the power that is put in, and a log for the
+    log of what is put in, and for nothing else: not for 2 times it, nor its square, nor a plain
+    unknown, nor the other kind. The entry is read with `Run.read`, so it has a value here: a log
+    has one by `exists`, by being taken for true with a value, or by being in the rates of a
+    motion. An integral, a least, and a floor are still refused.
+
     A sine, a cosine, pi, a whole number, and a whole turn are not free: each may stand only for
     the same one, and never for a formula that merely has the same kind. Nor may an angle that a
     wave is made of be replaced, as the wave would then no longer be the one that was shown. That
@@ -2400,10 +2418,6 @@ class Placed:
                 atom.kind not in ("integral", "open", "least"),
                 "an integral or a least is not put in for another value yet",
             )
-            _ask(
-                atom.kind not in ("exp", "log"),
-                "e to a power, or a log, is not put in for another value yet",
-            )
             _ask(atom.kind != "floor", "a floor is not put in for another value yet")
             if atom.kind in _FIXED_ATOMS and not (
                 atom.kind == "whole" and there not in turn_counts
@@ -2416,6 +2430,20 @@ class Placed:
             elif atom.kind == "whole":
                 value = run.read(entry)
                 _ask(_whole_valued(run.atoms, value), "a whole number is only for a whole number")
+            elif atom.kind in ("exp", "log"):
+                # It stands for e to a power, or a log, of what it is of here, and for nothing
+                # else: not 2 times it, nor its square, nor a plain unknown, nor the other kind.
+                value = run.read(entry)
+                lone = _lone_atom(value)
+                _ask(
+                    lone is not None and run.atoms[lone].kind == atom.kind,
+                    f"{_PUT_FOR[atom.kind]} may stand only for {_PUT_FOR[atom.kind]}, by itself",
+                )
+                assert lone is not None
+                _ask(
+                    run.same(run.atoms[lone].of, self.put(atom.of)),
+                    "it is e to another power" if atom.kind == "exp" else "it is another log",
+                )
             elif atom.kind == "root":
                 value, why = run.read(entry[0]), run.fact(entry[1])
                 _ask(why[0] in (">", ">=") and run.same(why[1], value), "a root may be below zero")

@@ -6918,7 +6918,7 @@ def _above(name: _Name) -> Claim:
 
 def _put_into(claim: Claim, by: Mapping[int, Unknown]) -> Claim:
     """The claim with formulas put in. What was defined there need not be here, so ask again."""
-    result = Claim(_replaced(claim.of, by), claim.kind)
+    result = Claim(_replaced(claim.of, by, True), claim.kind)
     if not _is_defined(result.of):
         raise ChemError(f"'{result}' may divide by zero here, or take a root of what is below it")
     return result
@@ -7248,9 +7248,9 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False)
     by has to be shown not to be zero, and what a root is taken of not to be below it.
 
     With `with_e`, e to a power and a log are made again too, and a log needs what it is the log
-    of to be shown above zero where it is asked for. Only `intervals.py` asks for it, to write a
-    formula at an end of an interval or along a segment. A theorem is still not put in for other
-    names so (`where`, `repeats`, `joined`), as the second checker has no step that does it.
+    of to be shown above zero where it is asked for. `intervals.py` asks for it, to write a
+    formula at an end of an interval or along a segment, and so do `where` and `joined`. The second
+    checker takes that by ADR 72. `repeats` and an event do not ask for it, so they still refuse.
     """
     if not _mentions(formula, by):
         return formula

@@ -89,9 +89,11 @@ larger e" uses two. Where a claim does not have all of them, the prover makes th
 
 ## What it does not do
 
-- It does not put `exp(u)` or `log(u)` in for another name. These are refused: a theorem with an `exp` in
-  it used with other formulas for its unknowns, an event whose step has one, and `repeats` or `for_each_n`
-  with one in them. The checker refuses an `exp` or `log` atom that `use` would put in.
+- It puts `exp(u)` or `log(u)` in for another name in `where` and `joined`, and the second checker takes it
+  ([ADR 72](../adr/0072-put-e-and-log-in-for-other-formulas.md)): `exp(u)` becomes `exp` of what `u` is put for,
+  and a log becomes the log of it, where that is shown above zero. These are still refused by the prover: an event
+  whose step has one, and `repeats` or `for_each_n` with one in them. The checker would take a file for all three,
+  and refuses `kept` with one.
 - It does not follow them in tubes. `reaches` has tubes for roots and one over something. An `exp` or a
   `log` in it is refused.
 - It makes e to the opposite power only for a sum of logs. `exp(x) * (1 - x) <= 1` for `x < 1` needs

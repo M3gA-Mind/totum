@@ -294,9 +294,10 @@ def test_refuses_a_log_at_an_end_where_it_has_no_value() -> None:
         """)
 
 
-def test_a_theorem_with_e_is_still_not_put_in_for_another_name() -> None:
-    """Only an end of an interval is put into e and log. `where` is as it was."""
-    result = results("""
+def test_a_theorem_with_e_is_put_in_for_another_name() -> None:
+    """It was refused before ADR 72, as the second checker had no rule for it. Now `where` may
+    put e to a power for it, and the second checker accepts the file."""
+    accepted("""
         @theorem
         def first():
             return show(exp(a) > 0)
@@ -305,8 +306,6 @@ def test_a_theorem_with_e_is_still_not_put_in_for_another_name() -> None:
         def it():
             return show(exp(b) > 0, using=[first.where([(a, b)])])
         """)
-    assert not result.ok
-    assert "cannot be put in for another name yet" in str(result.problems[0])
 
 
 # --- The second checker, with a file that was changed. ---

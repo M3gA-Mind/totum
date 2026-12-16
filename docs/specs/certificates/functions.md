@@ -18,8 +18,15 @@ each asks what its law needs.
   in a theorem, or by being in the rates of a motion, as a root does.
 - The change of `exp P` is `exp P` times the change of `P`. The change of `log P` is the change of `P` times one
   over `P`, which has to be an atom of the statement.
-- An `exp` or `log` atom is not put in for another value by `use`, an event, or `repeats`, and `reaches` has no
-  tube for one.
+- An `exp` or `log` atom is put in for another value by `use`, an event, `repeats`, and a link of `joined`, by
+  one rule ([ADR 72](../../adr/0072-put-e-and-log-in-for-other-formulas.md)). Its entry is exactly one atom here,
+  with the number 1 and the power 1, of the same kind, whose power (for a log, what it is the log of) is the one
+  there with the formulas put in. It has a value here, as for any entry, and a log has one in only the three ways
+  above: `exists` with a fact `>`, being taken for true with a value, or being in the rates of a motion. Anything
+  else is refused: another power, a plain unknown, a number, 2 times it, its square, it plus one, a log for an
+  `exp`, a root, or one over something. The prover writes it for `where` and `joined`. For `repeats` and an event it
+  still refuses, so only a file written by hand has one. `reaches` has no tube for one, and an integral, a least,
+  and a floor are still refused.
 - A proof may have atoms that its claim does not have, such as `{"exp": []}` for e to the power 0, or the log of e
   to a power. The prover makes them where a law needs a name
   ([ADR 55](../../adr/0055-names-that-the-laws-of-e-and-log-need.md)). The checker treats them as any other atom,

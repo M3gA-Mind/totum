@@ -84,8 +84,8 @@ All four pass. Before [ADR 61](../../adr/0061-a-power-that-is-not-a-whole-number
 ## Where it stops
 
 - It has the limits of `exp` and `log` that are [listed on the parent page](../exp-log.md#what-it-does-not-do):
-  a formula with such a power is not put in for another name, and `repeats`, `for_each_n`, an event, and
-  `reaches` refuse it.
+  `repeats`, `for_each_n`, an event, and `reaches` refuse it. `where` and `joined` take it, with the log of
+  a base shown above zero where it is put in.
 - A half and a third are two rules. `sqrt(p) == exp(log(p) / 2)` is shown, but takes over a minute, which
   is why a half is the root. A quarter does not meet a root of a root: `sqrt(sqrt(p)) == p ** exact("1/4")`
   was not shown in 95 s.

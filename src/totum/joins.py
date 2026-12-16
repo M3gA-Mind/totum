@@ -499,7 +499,7 @@ def _settled(told: _Told, placed: Placed, limits: Mapping[int, Unknown]) -> dict
     found = dict(told.limits)
     for number, of in limits.items():
         name = _limit_here(number, placed)
-        here = _replaced(of, placed.by)
+        here = _replaced(of, placed.by, True)
         early = told.waiting - found.keys()
         if _mentions(here, early):
             raise ChemError(f"'{here}' has a limit in it that was not shown to be there before")
@@ -626,7 +626,7 @@ def _about_this_motion(
                 value = _in_place_of(name, placed)
                 followed.append(value)
                 here = value.change(told.rates)
-                there = _replaced(rates[number], placed.by) if number in rates else here * 0
+                there = _replaced(rates[number], placed.by, True) if number in rates else here * 0
                 if not _is_one_formula(here, there):
                     why = _why_the_rate(name, number in rates)
                     changes[number] = _need(_same(here, there, name), why, told.helpers)
