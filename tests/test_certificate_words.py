@@ -353,16 +353,18 @@ def one_is_not_the_other():
 def test_integrals_by_parts_print_their_ends_and_what_changes_along() -> None:
     lines = said(written(BY_PARTS))
     path = "as e goes from e0 to {} at the rate edot"
-    first, second = (
-        f"open_integral(0 dt from 0 to 1, {path.format(end)}) "
-        f"+ integral(edot dt from 0 to 1, {path.format(end)})"
+    (open1, whole1), (open2, whole2) = (
+        (
+            f"open_integral(0 dt from 0 to 1, {path.format(end)})",
+            f"integral(edot dt from 0 to 1, {path.format(end)})",
+        )
         for end in ("e1", "e2")
     )
     assert lines["two_differ_by_one"][-1] == (
-        f"so: {first} - {second.replace(' + ', ' - ')} - 1 == 0"
+        f"so: {open1} - {open2} + {whole1} - {whole2} - 1 == 0"
     )
     assert lines["one_is_not_the_other"][-1] == (
-        f"so: {first} - integral(edot dt from 0 to 1) - 1 == 0"
+        f"so: {open1} - integral(edot dt from 0 to 1) + {whole1} - 1 == 0"
     )
 
 

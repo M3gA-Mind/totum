@@ -28,6 +28,11 @@ Each statement has a table of atoms. An atom is one of these, and is made of ear
 | `{"whole_turn": P}` | the exact angle `2 pi` times a whole number P, which has only whole atoms and whole numbers |
 | `{"sin": P}`, `{"cos": P}` | the exact sine or cosine of the angle P, made of earlier atoms |
 
+The atoms of what the statement says come first, and then those that only its proofs need. The checker prints the
+terms of a formula in the order of the atoms, so this keeps
+[one text for one statement](../certificates.md#one-statement-one-text). It does not ask for that order: a file with
+another is checked as well, and prints its terms in its own.
+
 A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2", [[0, 2], [1, 1]]]]` is
 `-(1/2) x^2 y`. A claim is `[">", P]`, which says that P is above zero. The others are `>=`, `==`, and `!=`.
 

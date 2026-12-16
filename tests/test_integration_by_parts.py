@@ -334,7 +334,8 @@ def test_forged_step_with_a_wrong_apartness_fact_is_refused() -> None:
     data = _k7()
     [_step] = _walk(data)
     # The fact that is named has to be about the gap between the ends, and not one near it.
-    gap = _poly(("-1", [[_name(data, "th"), 1]]), ("1", [[_kind(data, "whole_turn"), 1]]))
+    terms = [("-1", [[_name(data, "th"), 1]]), ("1", [[_kind(data, "whole_turn"), 1]])]
+    gap = _poly(*sorted(terms, key=lambda term: term[1]))
     near = [*gap, ["1", []]]
     text = json.dumps(data).replace(json.dumps(gap), json.dumps(near))
     forged = json.loads(text)
