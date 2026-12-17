@@ -3463,16 +3463,34 @@ def _cases(
             yield case
     between = {name.number: _left_open(name, claims) for name in names}
     settled = _settled(claims, {name.number for name in names})
-    if not settled and not any(between.values()):
+    if settled or any(between.values()):
+        for n in range(min(tries, 20)):
+            case = {}
+            for name in names:
+                points = between[name.number]
+                case[name.number] = points[n % len(points)] if points else drawn(name)
+            for x, by, rest in settled:
+                if share := _at(by, case):
+                    case[x] = -_at(rest, case) / share
+            if (
+                all(_in_bounds(name, case[name.number]) for name in names)
+                and _keeps_whole(case)
+                and _is_met(claims, case)
+            ):
+                yield case
+    # Last, so every case the ways above find is still found first and reads as it did. Drawing the
+    # names apart cannot meet claims that tie them together, and reading one name at a time cannot
+    # either: `x + y == 5` with `x - y == 1` holds at one point, and brackets around the two leave a
+    # thin band. Those are linear, so they are solved rather than searched for.
+    equations = _linear_equations(claims, {name.number for name in names})
+    if not equations:
         return
-    for n in range(min(tries, 20)):
-        case = {}
-        for name in names:
-            points = between[name.number]
-            case[name.number] = points[n % len(points)] if points else drawn(name)
-        for x, by, rest in settled:
-            if share := _at(by, case):
-                case[x] = -_at(rest, case) / share
+    for _ in range(min(tries, 20)):
+        drawn_now = {name.number: drawn(name) for name in names}
+        case = _solved(equations, drawn_now)
+        if case is None:
+            return  # The equations disagree, so no draw of the free names will meet them.
+        case = {**drawn_now, **case}
         if (
             all(_in_bounds(name, case[name.number]) for name in names)
             and _keeps_whole(case)
@@ -3519,6 +3537,100 @@ def _left_open(name: _Name, claims: Sequence[Claim]) -> list[Fraction]:
     if low[0] == high[0]:
         return ends[:1] if len(ends) == 2 else []
     return [*ends, (low[0] + high[0]) / 2, (2 * low[0] + high[0]) / 3]
+
+
+def _linear_parts(claim: Claim) -> tuple[dict[int, Fraction], Fraction] | None:
+    """The coefficients and the constant of a claim that is linear in plain names, or None."""
+    if claim.of.below:
+        return None
+    coefficients: dict[int, Fraction] = {}
+    constant = Fraction(0)
+    for monomial, number in claim.of.top.items():
+        if monomial == ONE:
+            constant = number
+        elif len(monomial) == 1 and monomial[0][1] == 1:
+            coefficients[monomial[0][0]] = number
+        else:
+            return None
+    return (coefficients, constant) if coefficients else None
+
+
+def _linear_equations(claims: Sequence[Claim], plain: set[int]) -> list[tuple[dict[int, Fraction], Fraction]]:
+    """Equations that say where the claims put each linear form, as coefficients and a constant.
+
+    An equality gives its form outright. A form the claims bracket on both sides is aimed at the
+    middle of the bracket, which is a point of the region whenever the bracket has width. Drawing
+    the names apart cannot find such a region: `x + y == 5` with `x - y == 1` meets at one point,
+    and brackets around the two make a thin band that independent draws miss.
+    """
+    equations: list[tuple[dict[int, Fraction], Fraction]] = []
+    ends: dict[tuple[tuple[int, Fraction], ...], list[Fraction | None]] = {}
+    for claim in claims:
+        parts = _linear_parts(claim)
+        if parts is None:
+            continue
+        coefficients, constant = parts
+        if not set(coefficients) <= plain:
+            continue
+        if claim.kind == "==":
+            equations.append((coefficients, constant))
+            continue
+        if claim.kind not in (">", ">="):
+            continue
+        # Name the form by its coefficients over the first one, so a form and its negative share a
+        # key and their two bounds meet. Dividing by a negative turns a floor into a ceiling.
+        first = min(coefficients)
+        scale = coefficients[first]
+        key = tuple(sorted((x, c / scale) for x, c in coefficients.items()))
+        at = -constant / scale
+        side = ends.setdefault(key, [None, None])
+        if scale > 0:
+            side[0] = at if side[0] is None else max(side[0], at)
+        else:
+            side[1] = at if side[1] is None else min(side[1], at)
+    for key, (low, high) in ends.items():
+        if low is not None and high is not None and low <= high:
+            equations.append((dict(key), -(low + high) / 2))
+    return equations
+
+
+def _solved(
+    equations: Sequence[tuple[dict[int, Fraction], Fraction]], drawn: _Case
+) -> _Case | None:
+    """Values that meet every equation, each name it does not settle keeping its drawn one."""
+    names = sorted({x for coefficients, _ in equations for x in coefficients})
+    rows = [[c.get(x, Fraction(0)) for x in names] + [-constant] for c, constant in equations]
+    pivots: dict[int, int] = {}
+    row = 0
+    for column in range(len(names)):
+        take = next((i for i in range(row, len(rows)) if rows[i][column]), None)
+        if take is None:
+            continue
+        rows[row], rows[take] = rows[take], rows[row]
+        head = rows[row][column]
+        rows[row] = [value / head for value in rows[row]]
+        for i, other in enumerate(rows):
+            if i != row and other[column]:
+                times = other[column]
+                rows[i] = [a - times * b for a, b in zip(other, rows[row], strict=True)]
+        # The row's index, not the row: later columns rebind it while eliminating.
+        pivots[column] = row
+        row += 1
+        if row == len(rows):
+            break
+    if any(not any(one[:-1]) and one[-1] for one in rows):
+        return None  # The equations disagree, so no case meets them all.
+    case = {x: drawn[x] for i, x in enumerate(names) if i not in pivots and x in drawn}
+    if len(case) + len(pivots) < len(names):
+        return None  # A free name was not drawn, so its value is not known.
+    for column, index in pivots.items():
+        one = rows[index]
+        total = one[-1]
+        for i, x in enumerate(names):
+            if i != column and one[i]:
+                total -= one[i] * case[x]
+        case[names[column]] = total
+    return case
 
 
 def _settled(claims: Sequence[Claim], plain: set[int]) -> list[tuple[int, Polynomial, Polynomial]]:
