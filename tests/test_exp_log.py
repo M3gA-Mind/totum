@@ -42,6 +42,7 @@ X = poly(("1", atom(0)))
 Y = poly(("1", atom(1)))
 X_PLUS_Y = poly(("1", atom(0)), ("1", atom(1)))
 ONE = poly(("1", ()))
+X_PLUS_ONE = poly(("1", atom(0)), ("1", ()))
 
 
 def claim_of(kind: str, *terms: tuple[str, tuple[tuple[int, int], ...]]) -> list[Any]:
@@ -352,8 +353,12 @@ def test_refuses_an_atom_of_a_kind_that_is_not_known() -> None:
     assert "nothing is known of atoms of the kind 'sinh'" in why(data)
 
 
-def test_refuses_to_put_e_to_a_power_in_for_another_value() -> None:
-    """A later statement cannot put anything for an atom of the kind exp: that is not yet sound."""
+def test_refuses_the_number_one_in_for_e_to_a_power() -> None:
+    """A later statement may put e to a power for it, and nothing else, not even the number 1.
+
+    It was refused for every entry before ADR 72. The number 1 is what e to the power 0 is, but
+    the entry says that it stands for e to a power of x, which is not 1 for each x.
+    """
     first = {
         "rule": "numbers",
         "atoms": [*UNKNOWNS[:1], {"exp": X}],
@@ -370,7 +375,7 @@ def test_refuses_to_put_e_to_a_power_in_for_another_value() -> None:
     }
     theorem = {"name": "it", "file": "", "shows": [1]}
     data = {"format": 1, "theorems": [theorem], "statements": [first, second]}
-    assert "not put in for another value yet" in why(data)
+    assert why(data) == "it: e to a power may stand only for e to a power, by itself"
 
 
 @pytest.mark.parametrize("kind", ["exp", "log"])
@@ -401,19 +406,29 @@ def forged_repeats(entry: Any) -> dict[str, Any]:
     )
 
 
-@pytest.mark.parametrize("entry", [None, ONE, poly(("1", atom(1)))])
-def test_refuses_a_step_that_changes_what_e_to_a_power_is_of(entry: Any) -> None:
-    """x grows by 1 and e^x is kept as it was, which is not a state that this step can make."""
-    problems = certificates.check(forged_repeats(entry)).problems
-    assert problems
-    assert "not put in for another value yet" in problems[0] or "needed" in problems[0]
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        (None, "nothing is said of an atom that is needed"),
+        (ONE, "e to a power may stand only for e to a power, by itself"),
+        (poly(("1", atom(1))), "it is e to another power"),
+    ],
+)
+def test_refuses_a_step_that_changes_what_e_to_a_power_is_of(entry: Any, message: str) -> None:
+    """x grows by 1 and e^x is kept as it was, which is not a state that this step can make.
+
+    The last entry is e^x itself, an atom of the right kind. At the start x is 0 there, so it
+    stands for e^0, and e^x is another power.
+    """
+    assert certificates.check(forged_repeats(entry)).problems == [f"it: {message}"]
 
 
 @pytest.mark.parametrize(
     ("entry", "message"),
     [
         (None, "nothing is said of an atom that is needed"),
-        (ONE, "not put in for another value yet"),
+        (ONE, "e to a power may stand only for e to a power, by itself"),
+        (poly(("1", atom(1))), "it is e to another power"),
     ],
 )
 def test_refuses_an_event_that_changes_what_e_to_a_power_is_of(entry: Any, message: str) -> None:
@@ -436,3 +451,51 @@ def test_refuses_an_event_that_changes_what_e_to_a_power_is_of(entry: Any, messa
         ],
     )
     assert message in why(data)
+
+
+def event_that_jumps(entries: list[Any], atoms: list[Any], steps: list[Any]) -> dict[str, Any]:
+    """x climbs, and jumps by 5 at an event. e^x is not below 0 before it, and has to be after."""
+    e = poly(("1", atom(1)))
+    jump = poly(("1", atom(0)), ("5", ()))
+    event = {
+        "steps": [[0, jump]],
+        "when": [],
+        "proofs": [{"into": [jump, *entries], "steps": steps}],
+    }
+    return by_hand(
+        "lasts",
+        atoms=atoms,
+        rates=[[0, ONE]],
+        start=[[">=", e]],
+        always=[[">=", e]],
+        proofs=[[["exp", 1], ["sum", ">=", e, [["1", [0], []]]]]],
+        events=[event],
+    )
+
+
+def test_accepts_an_event_that_puts_e_to_the_power_after_the_jump_for_e_to_a_power() -> None:
+    """After the jump x is x + 5, and e^(x + 5), an atom of its own, stands for e^x."""
+    after = {"exp": poly(("1", atom(0)), ("5", ()))}
+    atoms = [*EXPS[:1], {"exp": X}, after]
+    steps = [["exp", 2], ["sum", ">=", poly(("1", atom(2))), [["1", [0], []]]]]
+    accepted(event_that_jumps([poly(("1", atom(2))), None], atoms, steps))
+
+
+def test_accepts_a_step_that_puts_e_to_the_power_after_it_for_e_to_a_power() -> None:
+    """x starts at 0 and grows by 1 a step. e^x is above 0 at the start, with e^0 for it, and
+    after each step, with e^(x + 1) for it."""
+    e = poly(("1", atom(1)))
+    atoms = [*UNKNOWNS[:1], {"exp": X}, {"exp": []}, {"exp": poly(("1", atom(0)), ("1", ()))}]
+    data = by_hand(
+        "repeats",
+        atoms=atoms,
+        always=[[">", e]],
+        first=[[0, []]],
+        after=[[0, poly(("1", atom(0)), ("1", ()))]],
+        new=[],
+        proofs=[
+            {"into": [[], poly(("1", atom(2))), None, None], "steps": [["exp", 2]]},
+            {"into": [X_PLUS_ONE, poly(("1", atom(3))), None, None], "steps": [["exp", 3]]},
+        ],
+    )
+    accepted(data)

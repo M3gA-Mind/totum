@@ -1111,7 +1111,7 @@ class _Writer:
                 elif kind == "inverse":
                     value = 1 / _put_in(made_of[0], by)
                 else:
-                    value = _one_put_in(made_of, by)
+                    value = _one_put_in(made_of, by, True)
             if kind == "inverse" and value is of:
                 formula = _alone(self.table.inverse(*made_of))
             else:

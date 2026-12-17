@@ -1,6 +1,9 @@
 # 61. A power that is not a whole number
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR 72](0072-put-e-and-log-in-for-other-formulas.md) changes "It has the limits of
+  `exp` and `log`": `where` and `joined` put such a power in for another name now, and the checker no longer
+  refuses it with "is not put in for another value yet". `repeats`, `for_each_n`, an event, and `reaches` still
+  refuse it in the prover.
 - **Date:** 2026-12-14
 
 ## Context

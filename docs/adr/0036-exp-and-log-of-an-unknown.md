@@ -1,6 +1,7 @@
 # 36. Take e to a power and the log of an unknown
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR 72](0072-put-e-and-log-in-for-other-formulas.md) changes what it says about
+  putting an `exp` or `log` in for another value: `use`, `where`, and `joined` take it now.
 - **Date:** 2026-12-14
 
 ## Context
