@@ -25,7 +25,7 @@ from totum import (
     vector,
 )
 from totum.checker import check
-from totum.units import Quantity
+from totum.units import Quantity, quantity
 from totum.witness import Book
 
 U = [unknown(n) for n in "abc"]
@@ -387,3 +387,105 @@ def test_a_vector_does_not_change_and_cannot_be_a_key() -> None:
     assert isinstance((x / 2)[0], Fraction)
     assert matrix([1, 2], [3, 4]).shape == (2, 2)
     assert repr(x) == "vector(1, 2)"
+
+
+# --- A formula, a quantity or a fraction scales a vector and a matrix from either side. ---
+
+
+def _grid(x: Any, y: Any) -> Matrix:
+    return matrix([x, y], [y, x])
+
+
+def test_a_formula_on_the_left_scales_a_vector_as_on_the_right() -> None:
+    k, p, q = unknown("k"), unknown("p"), unknown("q")
+    assert k * vector(p, q) == vector(p, q) * k == vector(k * p, k * q)
+
+
+def test_a_formula_on_the_left_scales_a_matrix_as_on_the_right() -> None:
+    k, p, q = unknown("k"), unknown("p"), unknown("q")
+    assert k * _grid(p, q) == _grid(p, q) * k == _grid(k * p, k * q)
+
+
+def test_a_product_a_sum_and_a_negation_scale_a_vector_from_the_left() -> None:
+    k, p, q = unknown("k"), unknown("p"), unknown("q")
+    for factor in (k * p, k + p, -k, k * k * p):
+        assert factor * vector(p, q) == vector(factor * p, factor * q)
+        assert factor * _grid(p, q) == _grid(factor * p, factor * q)
+
+
+def test_a_fraction_and_a_whole_number_scale_from_either_side() -> None:
+    u = vector(1, 2)
+    assert Fraction(1, 2) * u == u * Fraction(1, 2) == vector(Fraction(1, 2), 1)
+    assert 3 * u == u * 3 == vector(3, 6)
+    assert Fraction(1, 2) * _grid(2, 4) == _grid(2, 4) * Fraction(1, 2) == _grid(1, 2)
+
+
+def test_a_quantity_scales_a_vector_and_a_matrix_from_either_side() -> None:
+    length = quantity("3 m")
+    u = vector(1, 2)
+    assert length * u == u * length == vector(length, 2 * length)
+    assert length * _grid(1, 2) == _grid(1, 2) * length == _grid(length, 2 * length)
+
+
+def test_a_formula_with_a_unit_scales_a_vector_from_the_left() -> None:
+    t = unknown("t", "s")
+    assert t * vector(1, 2) == vector(t, 2 * t)
+
+
+def test_a_claim_about_a_formula_times_a_vector_is_proved() -> None:
+    result = check(
+        "from totum import *\n"
+        'k, a, b = unknown("k"), unknown("a"), unknown("b")\n'
+        "@theorem\n"
+        "def scaling_from_the_left():\n"
+        "    return show(k * vector(a, b) == vector(a, b) * k)\n",
+        "left.totum.py",
+    )
+    assert not result.problems
+
+
+@pytest.mark.parametrize(
+    ("make", "message"),
+    [
+        (lambda k, u: u * u, r"a vector is scaled by a number: use dot\(u, v\) or cross\(u, v\)"),
+        (lambda k, u: k + u, "cannot add a vector and an unknown: add a vector only with a vector"),
+        (lambda k, u: u + k, "cannot add a vector and k: add a vector only with a vector"),
+        (lambda k, u: k - u, "cannot subtract a vector and an unknown"),
+        (lambda k, u: u - k, "cannot subtract a vector and k"),
+        (
+            lambda k, u: k / u,
+            "cannot divide an unknown by a vector: divide a vector by the unknown",
+        ),
+        (lambda k, u: 2 / u, "cannot divide 2 by a vector: a vector is divided by a number"),
+        (lambda k, u: u * 1.5, r"not the float 1.5: use exact\(\.\.\.\)"),
+        (lambda k, u: 1.5 * u, r"not the float 1.5: use exact\(\.\.\.\)"),
+    ],
+)
+def test_a_vector_is_refused_where_it_cannot_be_scaled_with_a_message_to_act_on(
+    make: Any, message: str
+) -> None:
+    k = unknown("k")
+    with pytest.raises(ChemError, match=message):
+        make(k, vector(unknown("p"), unknown("q")))
+
+
+@pytest.mark.parametrize(
+    ("make", "message"),
+    [
+        (lambda k, m: k + m, "cannot add a matrix and an unknown: add a matrix only with a matrix"),
+        (lambda k, m: m + k, "cannot add a matrix and k: add a matrix only with a matrix"),
+        (
+            lambda k, m: k / m,
+            "cannot divide an unknown by a matrix: divide a matrix by the unknown",
+        ),
+        (lambda k, m: 2 / m, "cannot divide 2 by a matrix: a matrix is divided by a number"),
+        (lambda k, m: m * 1.5, "not the float 1.5"),
+        (lambda k, m: m * m, "a matrix is scaled by a number: multiply matrices with @"),
+    ],
+)
+def test_a_matrix_is_refused_where_it_cannot_be_scaled_with_a_message_to_act_on(
+    make: Any, message: str
+) -> None:
+    k = unknown("k")
+    with pytest.raises(ChemError, match=message):
+        make(k, _grid(unknown("p"), unknown("q")))

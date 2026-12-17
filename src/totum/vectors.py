@@ -17,7 +17,7 @@ from functools import reduce
 from typing import Any, overload
 
 from totum.errors import ChemError
-from totum.prover import Unknown
+from totum.prover import Scaled, Unknown
 from totum.units import Quantity
 
 _LARGEST_DETERMINANT = 6
@@ -64,6 +64,12 @@ def _real_matrix(m: object, action: str) -> Matrix:
     return m
 
 
+def _refuse_float(x: object, what: str) -> None:
+    """A float is rounded, so it can scale nothing exactly."""
+    if isinstance(x, float | complex):
+        raise ChemError(f"{what} is scaled by an exact number, not the float {x!r}: use exact(...)")
+
+
 def _is_scalar(x: object) -> bool:
     return not isinstance(x, Vector | Matrix) and not isinstance(x, Iterable | str)
 
@@ -80,10 +86,11 @@ def _sum(terms: Iterable[Any]) -> Any:
     return reduce(lambda a, b: a + b, terms)
 
 
-class Vector:
+class Vector(Scaled):
     """A fixed number of entries. Add, subtract, negate, and scale it; `dot`, `cross` do more."""
 
     __slots__ = ("entries",)
+    kind = "a vector"
     entries: tuple[Any, ...]
     __hash__ = None  # type: ignore[assignment]  # `==` below is a claim, so it cannot be a key.
 
@@ -113,7 +120,10 @@ class Vector:
 
     def _same_size(self, other: object, action: str) -> Vector:
         if not isinstance(other, Vector):
-            raise ChemError(f"cannot {action} a vector and {other!r}")
+            raise ChemError(
+                f"cannot {action} a vector and {other!r}: {action} a vector only with a vector, "
+                "or multiply it by a number to scale it"
+            )
         if len(other) != len(self):
             raise ChemError(f"cannot {action} vectors of size {len(self)} and {len(other)}")
         return other
@@ -132,6 +142,7 @@ class Vector:
         return Vector(-a for a in self.entries)
 
     def __mul__(self, other: object) -> Vector:
+        _refuse_float(other, "a vector")
         if not _is_scalar(other):
             raise ChemError("a vector is scaled by a number: use dot(u, v) or cross(u, v)")
         _real_vector(self, "scale")
@@ -145,6 +156,9 @@ class Vector:
             raise ChemError("a vector is divided by a number")
         return Vector(_divided(a, other) for a in self.entries)
 
+    def __rtruediv__(self, other: object) -> Vector:
+        raise ChemError(f"cannot divide {other} by a vector: a vector is divided by a number")
+
     def __eq__(self, other: object) -> bool:
         """Whether every entry is equal, as each entry's own `==` decides it."""
         if not isinstance(other, Vector):
@@ -153,10 +167,11 @@ class Vector:
         return all(a == b for a, b in zip(self.entries, o.entries, strict=True))
 
 
-class Matrix:
+class Matrix(Scaled):
     """A fixed grid of entries, with a row at a time. Multiply with `@`."""
 
     __slots__ = ("rows",)
+    kind = "a matrix"
     rows: tuple[tuple[Any, ...], ...]
     __hash__ = None  # type: ignore[assignment]
 
@@ -184,7 +199,10 @@ class Matrix:
 
     def _same_shape(self, other: object, action: str) -> Matrix:
         if not isinstance(other, Matrix):
-            raise ChemError(f"cannot {action} a matrix and {other!r}")
+            raise ChemError(
+                f"cannot {action} a matrix and {other!r}: {action} a matrix only with a matrix, "
+                "or multiply it by a number to scale it"
+            )
         if other.shape != self.shape:
             raise ChemError(f"cannot {action} matrices of shape {self.shape} and {other.shape}")
         return other
@@ -207,6 +225,7 @@ class Matrix:
         return Matrix([-a for a in r] for r in self.rows)
 
     def __mul__(self, other: object) -> Matrix:
+        _refuse_float(other, "a matrix")
         if not _is_scalar(other):
             raise ChemError("a matrix is scaled by a number: multiply matrices with @")
         return Matrix([a * other for a in r] for r in self.rows)
@@ -218,6 +237,9 @@ class Matrix:
         if not _is_scalar(other):
             raise ChemError("a matrix is divided by a number")
         return Matrix([_divided(a, other) for a in r] for r in self.rows)
+
+    def __rtruediv__(self, other: object) -> Matrix:
+        raise ChemError(f"cannot divide {other} by a matrix: a matrix is divided by a number")
 
     @overload
     def __matmul__(self, other: Vector) -> Vector: ...
