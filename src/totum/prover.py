@@ -3555,7 +3555,9 @@ def _linear_parts(claim: Claim) -> tuple[dict[int, Fraction], Fraction] | None:
     return (coefficients, constant) if coefficients else None
 
 
-def _linear_equations(claims: Sequence[Claim], plain: set[int]) -> list[tuple[dict[int, Fraction], Fraction]]:
+def _linear_equations(
+    claims: Sequence[Claim], plain: set[int]
+) -> list[tuple[dict[int, Fraction], Fraction]]:
     """Equations that say where the claims put each linear form, as coefficients and a constant.
 
     An equality gives its form outright. A form the claims bracket on both sides is aimed at the
