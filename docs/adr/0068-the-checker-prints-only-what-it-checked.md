@@ -1,6 +1,9 @@
 # 68. The second checker prints only what it checked
 
-- **Status:** Accepted
+- **Status:** Accepted. A later change (2026-12-17): `joined` passes `sure` on only if each link that it waits for
+  carries each unknown that moves in it, by following it or adding it up from what is followed. Before, an
+  unknown that `reaches` did not follow could end the motion first and the words still left the condition out, as
+  for `w' = w^2` beside a clock. See "`reaches` shows that the motion goes on" below.
 - **Date:** 2026-12-15
 
 ## Context
@@ -30,9 +33,10 @@ it gets there, then ..." and "and if it gets there, nothing ends it".
 
 **`reaches` shows that the motion goes on, and the checker passes that on.** Its tubes hold every motion up to the
 goal, so none ends before. A `Statement` has `sure` for that. `joined` has it where each statement that it waits
-for has it, and `comes_back` where the statement that it builds on has it, and each only if it has nothing in
-`throughout`. A claim at every moment may stop being true first, and the motion ends there: a fall that
-`reaches` shows to get to `h == -5`, joined with `throughout=[h >= 0]`, keeps the condition. What is given is about
+for has it and carries each unknown that moves in the join (see the Status), and `comes_back` where the statement
+that it builds on has it, and each only if it has nothing in `throughout`. A claim at every moment may stop being
+true first, and the motion ends there: a fall that `reaches` shows to get to `h == -5`, joined with
+`throughout=[h >= 0]`, keeps the condition. What is given is about
 nothing that moves, in all three, so it cannot end the motion. Then the words leave the condition out.
 So [the spring that goes round](../specs/rounds.md) still reads "and then nothing ends it", as it waits for
 `reaches`. This adds no step that a proof may use: `sure` changes only the words.

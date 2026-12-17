@@ -37,10 +37,21 @@ The words say no more than was checked:
 
 - "unless the motion ends first" is there for `happens`, `hits`, `settles`, and a `joined` that waits for one of
   them. They do not show that the motion goes on until then, so a motion that ends before, as `x' = x^2` from 1
-  does at `t = 1`, meets them. `reaches` does show it, and so does a `joined` that waits only for `reaches`,
-  if it has nothing in `throughout`. Then the words leave it out. A claim at every moment may stop being true
+  does at `t = 1`, meets them. `reaches` does show it, for the unknowns that it follows. So does a `joined` that
+  waits only for `reaches`, or for a `joined` that is sure itself, if it has nothing in `throughout` and the whole
+  motion goes on as long. Then the words leave the condition out. A claim at every moment may stop being true
   before the goal, and the motion ends there: `throughout=[h >= 0]` on a fall to `h == -5` keeps the condition.
   "At the start or later" may be the start itself.
+- A `joined` may have more unknowns than the `reaches` that it waits for. Take a clock that `reaches` shows to get
+  to 5, joined into `y' = 1` and `w' = w^2` from `y = 0` and `w = 1`, with `once=[y == 5]`. Then `w = 1 / (1 -
+  y)` has no value at `y = 1`, the motion ends there, and `y` never gets to 5. The words keep the condition. They
+  leave it out only if, for each goal that it waits for, each unknown that moves is one of two kinds. It is
+  followed by that goal's theorem, put in for an unknown with a rate there as that unknown alone, not as a formula
+  such as `2 * y`. Or its rate is a polynomial of unknowns that are of those kinds or never change, with nothing
+  of itself in it, so that it is added up from them: `z' = y`, or a second clock. A root, a division, an `exp`,
+  or an unknown that may be any number at each moment leaves it out of both. The rule says "no" to `w' = w`,
+  which does go on for ever: a "no" only keeps a condition that is true. With two goals in a row, each has to
+  cover all the unknowns by itself. This changes the words only: no proof is refused for it.
 - A name is said to never change only where it stands for one number. The parameter of an integral does not, nor
   what changes along an integral by parts.
 - An integral by parts prints how each unknown goes along it: `integral(e dt from 0 to 1, as e goes from 0 to z at

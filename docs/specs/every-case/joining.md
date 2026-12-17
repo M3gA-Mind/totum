@@ -63,7 +63,10 @@ reached, and what was true only before it is forgotten. So the order matters, an
 - `always` is what is then shown for every moment from the last one reached, and `once` for that moment itself.
 - `start` and `throughout` are assumed, and not shown. `--evidence` lists them. Nothing else that the theorems
   assume is left over. A `sorry` in one of them is passed on.
-- `--evidence` also lists each goal that the motion has to go on for, as it may end before.
+- `--evidence` also lists each goal that the motion has to go on for, as it may end before. It lists it also after
+  `reaches`, which follows only the unknowns that it is about: the second checker leaves the condition out of its
+  words only where each unknown of this motion is followed by it or added up from those that are
+  ([the words](../certificates.md)).
 - A theorem that used `show`, or a comparison by itself, counts for every moment if what it was given is true at
   every moment, and otherwise for the one that has been reached.
 - What a theorem showed is kept whole, whatever else the theorem says. If it showed several things, those that do

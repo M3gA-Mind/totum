@@ -159,8 +159,9 @@ next theorem, which then showed it with nothing given. The four programs of that
   does so without a jump, but for the events that it is given. It does not find what a collision does: that has to
   be given as an event. It does not take it that a claim keeps its value: each claim in `always` has to have one
   from those before it. That a motion goes on for ever is shown only by [`comes_back`](rounds.md), for one that is
-  back where it began, and only if what it builds on shows that the motion gets back, as `reaches` does, with no
-  claim in `throughout` that could end it before. Built on
+  back where it began, and only if what it builds on shows that the motion gets back, as `reaches` does for what
+  it follows, and the rest of the motion goes on as long, with no claim in `throughout` that could end it before.
+  Built on
   `happens` or `hits`, it says that if the motion gets back, it goes on for ever.
 - Nothing shows that an event happens, and `happens` knows no events. So that a ball does come down
   again is not shown. [`hits`](first-hits.md) shows that a level comes to zero, and by when, but not that an event

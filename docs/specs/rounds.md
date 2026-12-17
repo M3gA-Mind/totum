@@ -104,8 +104,9 @@ so, from that moment on: x and v are what they were one turn before, where a tur
 and then nothing ends it: one motion from that start goes on for ever
 ```
 
-Here the theorem that it builds on waits for `reaches`, which shows that the motion gets back and does not end
-first, and neither has a claim in `throughout` that could end it before. Built on one that waits for `happens` or `hits`, which do not show that, the last lines are conditional.
+Here the theorem that it builds on waits for `reaches`, which follows each unknown of the motion, shows that the
+motion gets back and does not end first, and neither has a claim in `throughout` that could end it before.
+Built on one that waits for `happens` or `hits`, which do not show that, the last lines are conditional.
 Take `x' = x^2` from `x = 1`, with a clock, and a theorem by `happens` that `x` is 1 again at `t = 5`:
 
 ```text

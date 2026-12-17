@@ -2521,7 +2521,8 @@ class Statement:
       with `a` above 0 by `given`, so it is true for large `grows`.
     - "reaches": the same as "happens", for motions that start in a box and are followed there. And
       the motion does not end first: the moment of `goal` comes. `sure` says that, and "joined" and
-      "comes_back" have it too where all that they wait for has it.
+      "comes_back" have it too where all that they wait for has it, and a "joined" also follows or
+      adds up each unknown that moves in it (`_carried`).
     - "encloses": `start` says exactly where each unknown begins, and `rates` are polynomials. Then
       the motion exists and is the only one from the start, for the whole `time`. At every moment
       from 0 to `time`, all of `always` is true, and at the moment `time`, all of `goal` is. Each
@@ -2574,10 +2575,14 @@ class Statement:
     """For "encloses": how long the motion is followed, from the start."""
     sure: bool = False
     """That the moment of `goal` comes, as the motion does not end before it. "reaches" shows
-    that. "joined" and "comes_back" pass it on from what they wait for, but only if they have no
-    `throughout`: a claim at every moment may stop being true first, and the motion ends there.
-    What is given is about nothing that moves, in each of the three. Without `sure`, they say only
-    that the motion gets there, or ends first."""
+    that, for the unknowns that it follows. "joined" passes it on from what it waits for, but only
+    if it has no `throughout`, as a claim at every moment may stop being true first and the
+    motion ends there, and only if each link that it waits for carries each unknown that moves in
+    the join (`_carried`): one that no link follows may have no value before the goal, as `w` in
+    `w' = w^2` has none at `y = 1` beside a clock that gets to 5. "comes_back" takes `sure` from
+    the statement that it builds on, and has no `throughout` that ends it. What is given is about
+    nothing that moves, in each of the three. Without `sure`, they say only that the motion gets
+    there, or ends first."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -3210,11 +3215,51 @@ def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     _ask(not s.bounds & after.keys(), "a bound is used of what changes")
 
 
+def _carried(s: Statement, followed: set[int]) -> bool:
+    """Whether each unknown that moves here is sure to go on up to the goal of one link.
+
+    `followed` holds the unknowns that the link follows: each is, as one atom with the number 1 and
+    the power 1, what was put in for an unknown with a rate there. Then the statement that it
+    builds on shows that this unknown goes on up to the goal. It is the unknown in the tubes of
+    `reaches`, or one of a `joined` that is `sure` itself, and what is put in for it moves by the
+    rate there (checked in `_check_joined`), so by the theorem of Picard and Lindelof it is that
+    path as long as this motion goes on, and a motion that stays in a tube has not ended.
+
+    Any other unknown here is carried if its rate is a polynomial of plain unknowns each of which
+    is carried or fixed, and which has no atom of itself in it: no root, no division, no `exp`, no
+    unknown that has no rate and is not fixed. It is then the integral of a continuous function
+    of time, over a finite time, so it has a value up to the goal. The sums are closed in steps, so
+    an unknown that leans on another that is not carried is not carried either, nor two that lean
+    on each other.
+
+    If one is left over, it may end the motion first, as `w' = w^2` from 1 does at the moment
+    `w = 1 / (1 - t)` has no value. It is not shown here that it does not, and "no" is the safe
+    answer: `w' = w` goes on for ever, and is still left over.
+    """
+    carried = followed & s.rates.keys()
+    more = True
+    while more:
+        more = False
+        for atom, rate in s.rates.items():
+            # Carried and fixed are unknowns, so a root or a division in the rate is not among
+            # them. An unknown that is not carried yet is not among them either: that is what
+            # keeps out its own rate, and two that lean on each other.
+            if atom not in carried and _atoms_in(rate) <= carried | s.fixed:
+                carried.add(atom)
+                more = True
+    return carried >= s.rates.keys()
+
+
 def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Statements about this motion, one after another. See `joined`.
 
     `ever` holds what is true from the moment that has been reached on, and `now` what is true at
     that moment. What other statements say may have no value here until that is shown.
+
+    `sure` is set at the end. The goal comes, and the motion does not end first, if each link that
+    waits for a goal has that goal sure, there is nothing in `throughout`, and each such link
+    carries each unknown that moves here (`_carried` says what that takes). Nothing is refused
+    for it: only the words change.
 
     What is taken for true of a limit does not count until a statement has shown that there is one.
     `settled` holds those that are there, each for the formula that settles at it.
@@ -3244,9 +3289,12 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         run = at(link["fits"], False)
         placed = Placed(run, other, link["into"])
         changes = dict(link["changes"])
+        following: set[int] = set()  # What this link follows as it is: see `_carried`.
         for atom in {*other.rates, *other.fixed}:
             value = placed.put(_atom(atom))
             followed.append(value)
+            if atom in other.rates:
+                following |= {one for one in _atoms_in(value) if value == _atom(one)}
             needed: set[int] = set()
             change = _change(s.atoms, value, s.rates, needed)
             gap = _add(change, placed.put(other.rates.get(atom, {})), -1)
@@ -3276,8 +3324,9 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
             settled[limit] = known
         if other.goal and not other.at_once:
             begun, now, waits = [], [], True
-            # The motion gets to the moment that this waits for only if it gets to each of them.
-            sure = sure and other.sure
+            # The motion gets to the moment that this waits for only if it gets to each of them,
+            # and if each unknown here goes on as long: each link has to show that by itself.
+            sure = sure and other.sure and _carried(s, following)
         now += says["goal"]
         ever += says["always"]
     # If it does not say so, `always` would be read as true from the first moment on.
@@ -3292,7 +3341,8 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         _shows(at(steps, number >= len(s.always)), kind, wanted)
     _check_fixed(s, *followed)
     # A claim at every moment may stop being true first, and the motion ends there. What is given
-    # is about nothing that moves (`_check_fixed`), so it cannot.
+    # is about nothing that moves (`_check_fixed`), so it cannot. Nor can an unknown that no link
+    # follows: `_carried` asks for each link.
     s.sure = waits and sure and not s.throughout
 
 
