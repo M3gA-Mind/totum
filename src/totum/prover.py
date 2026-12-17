@@ -3487,10 +3487,10 @@ def _cases(
         return
     for _ in range(min(tries, 20)):
         drawn_now = {name.number: drawn(name) for name in names}
-        case = _solved(equations, drawn_now)
-        if case is None:
+        solved = _solved(equations, drawn_now)
+        if solved is None:
             return  # The equations disagree, so no draw of the free names will meet them.
-        case = {**drawn_now, **case}
+        case = {**drawn_now, **solved}
         if (
             all(_in_bounds(name, case[name.number]) for name in names)
             and _keeps_whole(case)
