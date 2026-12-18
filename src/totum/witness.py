@@ -1481,6 +1481,17 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**data, "counts": [_data(count), _data(rate)], "proofs": proofs}
 
 
+def _write_returns(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    data = _motion(table, shown)[1]
+    assert shown.counts is not None
+    cycle, by = (table.formula(one) for one in shown.counts)
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    # The one proof is that the net change over the cycle is zero. The checker works that
+    # integral out again from the rates, so it needs the cycle variable and its length.
+    proofs = [_Writer(book, table, whole, moving).end(proof) for proof in _proofs(shown)]
+    return {**data, "counts": [_data(cycle), _data(by)], "proofs": proofs}
+
+
 def _write_hits(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     """That the rise is above zero, that the level rises that fast, and that it has a value."""
     rates, data = _motion(table, shown)
@@ -1851,6 +1862,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "each_n": _write_each_n,
     "lasts": _write_lasts,
     "happens": _write_happens,
+    "returns": _write_returns,
     "hits": _write_hits,
     "settles": _write_settles,
     "repeats": _write_repeats,

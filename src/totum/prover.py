@@ -6334,6 +6334,7 @@ def returns(
             throughout=nature,
             goal=[goal],
             proofs=[proof],
+            counts=(cycle, start),
         )
     )
     return True
