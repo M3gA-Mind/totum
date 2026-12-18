@@ -1430,7 +1430,7 @@ def _in_proportion(
 
 def _write_eventually(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     """That the distance to the goal is strictly decreasing, so the goal is reached and stays."""
-    _, data = _motion(table, shown)
+    rates, data = _motion(table, shown)
     whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
     proofs = [_Writer(book, table, whole, moving).end(proof) for proof in _proofs(shown)]
     return {**data, "proofs": proofs}
