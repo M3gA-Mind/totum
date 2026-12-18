@@ -6168,9 +6168,7 @@ def eventually(
             )
         falls = gap.change(changing) if _is_defined(gap) else None
         if falls is None or not _is_defined(falls):
-            raise ChemError(
-                f"'{gap}' or its change may have no value before the goal is met"
-            )
+            raise ChemError(f"'{gap}' or its change may have no value before the goal is met")
         # Show that the gap is strictly decreasing: -change(gap) > 0.
         # This means the distance to the goal shrinks whenever it is positive,
         # and stays at or below zero once the goal is met.
