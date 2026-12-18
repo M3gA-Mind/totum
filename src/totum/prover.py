@@ -8,7 +8,8 @@ case, and not for a test of some.
 of things known to be above or at zero. A search finds the list, and `_adds_up` multiplies it out
 and compares. So a fault in the search can lose a proof, but not make a false one. What is left to
 trust is the arithmetic of formulas here and in `polynomials.py`, the rule for roots in `_shown`,
-`Unknown.change`, `_replaced`, and the rules in `lasts`, `happens`, `settles`, and `repeats`.
+`Unknown.change`, `_replaced`, and the rules in `lasts`, `happens`, `settles`, `repeats`, and
+`returns`.
 """
 
 import dis
@@ -6233,6 +6234,141 @@ def happens(
         )
     )
     return True
+
+
+def returns(
+    goal: object,
+    rates: object,
+    cycles: object,
+    by: object,
+    throughout: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show that a variable returns to its starting value after a complete cycle.
+
+    `rates` says how the unknowns change. `cycles` names the variable that goes through the cycle,
+    starting at `by` and decreasing to 0. The goal is a claim like `x == 0` that says what x equals
+    at the start. After the cycle (when the cycle variable reaches 0), x has returned to its
+    starting value.
+
+    Take the scallop theorem: q changes at rate -1, so q goes from Q to 0. x changes at a rate
+    that integrates to zero over [0, Q], so x returns to its starting value:
+
+        returns(x == 0, [(q, -1), (x, -k * (q - Q / 2))], cycles=q, by=Q)
+
+    **Why that is enough.** The cycle variable q starts at Q (the `by` parameter) and decreases at
+    rate -1 to 0. The net change in x over the cycle is the integral of dx/dt with respect to q
+    from 0 to Q. When this integral is zero, x returns to its starting value.
+
+    For polynomial rates f(q) = sum(a_i * q^i), the integral from 0 to Q is
+    sum(a_i * Q^(i+1)/(i+1)). The prover verifies this is zero.
+
+    `throughout` holds what is true at every moment. It is assumed, and not shown, as in
+    `happens`. Unknowns without a rate are taken as fixed as they are there, and `using` and
+    `example` help in the same way.
+    """
+    if not isinstance(goal, Claim):
+        raise ChemError(f"the goal is one claim about unknown numbers, such as x == 0, not {goal}")
+    changing = _rates(rates)
+    cycle = _formula(cycles)
+    cycle_name = _alone(cycle)
+    if cycle_name is None or cycle_name.number not in changing:
+        raise ChemError(f"`cycles` takes a single unknown that changes, such as q, not {cycles!r}")
+    start = _formula(by)
+    if start is None:
+        raise ChemError(f"`by` takes a formula or an exact number, not {by!r}")
+    start_name = _alone(start)
+    if start_name is None:
+        raise ChemError(f"`by` takes a single unknown, such as Q, not {by!r}")
+    dq_dt = changing[cycle_name.number]
+    if dq_dt.top != {(): Fraction(-1)} or dq_dt.below:
+        raise ChemError(
+            f"the cycle variable '{cycles}' must change at the rate -1, not {dq_dt}"
+        )
+    return_var = goal.of
+    dx_dt = return_var.change(changing)
+    if dx_dt is None or not dx_dt.top:
+        raise ChemError(f"'{return_var}' does not change in this motion, so it has nothing to return to")
+    nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
+    _choices_hold("returns", changing, nature)
+    assumed = [f"at every moment: '{claim}'" for claim in nature]
+    seen = [goal.of, *(claim.of for claim in nature)]
+    still = _taken_as_fixed(changing, [cycle, start], seen)
+    assumed += _said_of_fixed(still)
+    assume(assumed, sys._getframe(1).f_code)
+    _ask_for_a_start(nature, _as_claims(example, "example"), changing, "all claims of `throughout`")
+    before, was_moving = _now.given[:], _now.moving
+    fixed = [claim for claim in before if not _mentions(claim.of, changing)]
+    _now.given[:] = fixed
+    _now.moving = was_moving | changing.keys()
+    try:
+        for _ in nature:
+            _use_if_defined(nature)
+        for claim in nature:
+            if not _is_defined(claim.of):
+                raise ChemError(f"'{claim}' may divide by zero, so say in `throughout` why not")
+        if not _has_a_case(_as_claims(example, "example")):
+            raise ChemError(
+                "no state was found that meets all claims of `throughout`. If there is one, name "
+                "it with example=[x == 2, ...]"
+            )
+        # Compute the net change over the cycle: Δx = ∫_0^Q (dx/dt) dq when dq/dt = -1.
+        integral_poly = _integrate_wrt_q(dx_dt.top, cycle_name.number, start_name.number)
+        net_change = Unknown(integral_poly, dx_dt.below, return_var.dimension)
+        zero = Claim(net_change, "==")
+        proof = _proof_with(zero, helpers)
+        if not proof:
+            raise ChemError(
+                f"cannot show that the net change of '{return_var}' over the cycle is zero; "
+                f"the integral from 0 to {start_name.text} of its rate is {net_change}"
+            )
+    finally:
+        _now.given[:], _now.moving = before, was_moving
+    keep_shown(
+        _about_motion(
+            "returns",
+            changing,
+            still,
+            fixed,
+            throughout=nature,
+            goal=[goal],
+            proofs=[proof],
+        )
+    )
+    return True
+
+
+def _integrate_wrt_q(
+    poly: Polynomial, q_num: int, Q_num: int
+) -> Polynomial:
+    """Integrate a polynomial in unknowns w.r.t. q from 0 to Q.
+
+    For each term a * q^n * rest, the definite integral from 0 to Q is
+    a * Q^(n+1) / (n+1) * rest, where rest is the part of the monomial without q.
+
+    poly: the Polynomial representing dx/dt
+    q_num: the number of the cycle variable
+    Q_num: the number of Q (the upper limit, a simple unknown)
+    """
+    result: dict[Monomial, Fraction] = {}
+    for monomial, coeff in poly.items():
+        q_exp = 0
+        rest: dict[int, int] = {}
+        for num, exp in monomial:
+            if num == q_num:
+                q_exp = exp
+            else:
+                rest[num] = rest.get(num, 0) + exp
+        # Integrate: ∫_0^Q q^n * rest dq = Q^(n+1)/(n+1) * rest
+        new_coeff = coeff * Fraction(1, q_exp + 1)
+        rest[Q_num] = rest.get(Q_num, 0) + (q_exp + 1)
+        new_monomial = tuple(sorted((num, exp) for num, exp in rest.items() if exp))
+        if new_monomial in result:
+            result[new_monomial] += new_coeff
+        else:
+            result[new_monomial] = new_coeff
+    return {k: v for k, v in result.items() if v != 0}
 
 
 def hits(
