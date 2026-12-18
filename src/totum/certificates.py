@@ -2634,7 +2634,6 @@ _FIELDS = {
     "each_n": {"each", "large", "varies", "grows", "proofs"},
     "lasts": {*_MOTION, "events", "values", "proofs"},
     "happens": {*_MOTION, "counts", "proofs"},
-    "returns": {*_MOTION, "proofs"},
     "hits": {*_MOTION, "counts", "clocked", "proofs"},
     "settles": {*_MOTION, "limits", "margin", "bound", "falls", "proofs"},
     "repeats": {"first", "after", "new", "proofs"},

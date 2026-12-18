@@ -357,7 +357,6 @@ _PROVING = (
     "lasts",
     "happens",
     "hits",
-    "returns",
     "settles",
     "reaches",
     "encloses",
