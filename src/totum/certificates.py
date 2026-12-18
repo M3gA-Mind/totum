@@ -3177,8 +3177,10 @@ def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
 
 def _check_eventually(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Until the goal is met, the distance to it is strictly decreasing, and it stays met."""
-    _ask(len(s.goal) == 1 and not s.always and not s.start,
-         "one goal eventually becomes true and stays true")
+    _ask(
+        len(s.goal) == 1 and not s.always and not s.start,
+        "one goal eventually becomes true and stays true",
+    )
     [(kind, goal)] = s.goal
     opposite = {"==": ("!=", goal), "!=": ("==", goal)}.get(
         kind, (_OPPOSITE.get(kind, ""), _add({}, goal, -1))
@@ -3188,13 +3190,9 @@ def _check_eventually(s: Statement, data: Json, before: Sequence[Statement]) -> 
     # The gap is the amount by which the goal is not yet met.
     # For f >= 0: gap = -f (positive when f < 0).
     # For f <= 0: gap = f (positive when f > 0).
-    if kind == ">=":
+    if kind == ">=" or kind == ">":
         gap = _add({}, goal, -1)  # -f
-    elif kind == ">":
-        gap = _add({}, goal, -1)  # -f
-    elif kind == "<=":
-        gap = goal  # f
-    elif kind == "<":
+    elif kind == "<=" or kind == "<":
         gap = goal  # f
     else:
         _ask(False, f"eventually takes >=, <=, > or <, not {kind!r}")
