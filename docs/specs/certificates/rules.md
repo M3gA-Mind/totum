@@ -29,12 +29,13 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
 | `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
 | `comes_back` | that a statement before it, about the same motion, says that each unknown but a clock is at a later moment what it was at the start. It reads no proof. See [going round](../rounds.md) |
+| `tells` | that a method divides by nothing that may be zero, keeps what it has to, and counts down where it goes on, each without a motion, and that what each answer says is true of the motion, as for `joined`. See [a method](#a-method) |
 | `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. See [boxes](../flows.md) |
 
 Each rule reads `rule`, `atoms`, `given`, `always`, `start`, `throughout`, and `goal`, and the fields of its own:
 `_FIELDS` in `certificates.py` lists them. A field that its rule does not read is refused, as are those of a link,
 an event, or a step. Each statement says something: a claim in `always` or `goal`, or, for `encloses`, that the
-motion goes on for its time.
+motion goes on for its time, or, for `tells`, an ending.
 
 The checker works out the other side of `on` itself: of `>` it is `<=`, of `>=` it is `<`, and `==` and `!=` are
 each the other's. A number is on one side or the other, so the two are every case. The file does not say which
@@ -46,7 +47,8 @@ Why each rule is enough:
 - `cases`, in [taking cases](../cases.md),
 - `reaches`, in [following motions](../orbits.md),
 - `encloses`, in [boxes](../flows.md),
-- `comes_back`, in [going round](../rounds.md).
+- `comes_back`, in [going round](../rounds.md),
+- `tells`, in [one method for every start](../methods.md#why-it-is-so).
 
 `reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which
 powers are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a
@@ -129,6 +131,26 @@ later moment. No other rule may have that field. It has no proofs. The checker f
 in that statement, and asks that the two have the same rates, that this one takes for true all that the other does,
 and that its `goal` has nothing that the other does not show. The rest it asks of the statement itself: a clock, a
 start that is one place, and a goal that is that place again. [Going round](../rounds.md) says why that is enough.
+
+## A method
+
+A `tells` statement has `endings`, and a `method`. `fixed` are the exact numbers of the start. Each ending has its `name`, the
+unknowns in `some`, and what it `says`: a list of parts with `each`, `goal`, and `always`. The words are made of these. The
+checker reads them also without a `method`, so a question can be put in words before it is answered.
+
+The `method` is in no words. `starts` has what each number that it keeps in mind is at first, `value` that this has a value,
+`keeps` the claims that it keeps, and `first` that they are so at first. `count` is what counts down and by how much, and
+`sure` that the latter is above zero. `tree` is one of these:
+
+| Field | What the rest of it has |
+| --- | --- |
+| `ask` | a claim, with `value` that it has one, and what follows in `yes` and `no` |
+| `go_on` | what each number becomes, with `value`, a proof of each claim in `keeps` after that, that the `count` is not below zero, and that it `falls` |
+| `statement` | the number of a `tells` statement before it, whose method goes on from there, with what stands for its atoms in `into`, and facts for what it was `given` and for its `bounds`, from `steps` |
+| `say` | the number of an ending, with the number chosen for each in `some`, and for each part in `says` the `links`, `proofs`, and `limits` of a `joined` statement, which the checker writes itself |
+
+Each in `some` is a list of three: the unknown, the formula for it, and the one less the other as the proofs have it. The
+checker asks that the last two fit.
 
 ## Words with no rule of their own
 

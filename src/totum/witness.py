@@ -31,9 +31,11 @@ from totum.certificates import (
 )
 from totum.errors import ChemError
 from totum.intervals import Increase
+from totum.methods import Asked, Method, Place, Went, WentBy
 from totum.prover import (
     _PLAIN,
     ByLeast,
+    ByRates,
     ByRoot,
     Claim,
     FromCircle,
@@ -526,8 +528,11 @@ class _Writer:
             self.signs[atom, "exp"] = self.add("exp", atom)
             self.exist.add(atom)
             return True
-        why = self.why_it_exists(atom, given)
-        if why is None and atom in self._closed(self.moves):
+        moves = atom in self._closed(self.moves)
+        # In a motion, all that is in the rates has a value. So a long search for why is only for
+        # what they do not have, and for what is given just so, which says more.
+        why = self.why_it_exists(atom, given) if not moves or self._is_given(atom, given) else None
+        if why is None and moves:
             self.steps.append(["moving"])
             self.exist |= self._closed(self.moves)
             return True
@@ -540,6 +545,15 @@ class _Writer:
         if one.kind == "log":
             self.signs[atom, "log"] = fact
         return True
+
+    def _is_given(self, atom: int, given: Sequence[Claim]) -> bool:
+        """Whether a claim is about just what an atom is a root of, or one over, up to a number."""
+        of = self.table.atoms[atom].of
+        for claim in given:
+            one = self.table.formula(claim.of)
+            if one.keys() == of.keys() and len({one[m] / of[m] for m in of}) == 1:
+                return True
+        return False
 
     def _closed(self, atoms: set[int]) -> set[int]:
         found, waiting = set(), list(atoms)
@@ -711,11 +725,22 @@ class _Writer:
             fact = self.use(claim.shown_by, self._before(claim, given))
         elif isinstance(claim.shown_by, Kept):
             fact = self.kept(claim, claim.shown_by, given)
+        elif isinstance(claim.shown_by, ByRates):
+            fact = self.by_rates(claim)
         else:
             fact = self._taken(claim, self._before(claim, given))
         self.claims[id(claim)] = fact
         self.keep.append(claim)
         return fact
+
+    def by_rates(self, claim: Claim) -> int:
+        """That something is not zero, as it times one over it is 1, and a rate has the latter."""
+        base = self.table.inverse(claim.of.top)
+        if base not in self.exist:
+            self.steps.append(["moving"])
+            self.exist |= self._closed(self.moves)
+        one = self.add("sum", ">", _data(_ONE), [["1", [], []]])
+        return self.add("nonzero", _data(self.table.formula(claim.of)), _data(_alone(base)), one)
 
     def _before(self, claim: Claim, given: Sequence[Claim]) -> list[Claim]:
         """What was given before a claim. Only that may show that the claim has a value."""
@@ -1210,6 +1235,8 @@ class Book:
             statement["atoms"] = table.data()
             # Atoms that were found later have no entry there.
             placed = statement["proofs"] if shown.rule == "repeats" else []
+            if shown.rule == "tells":
+                placed = _placed_in(statement["method"])
             placed += [one for jump in statement.get("events", []) for one in jump["proofs"]]
             for proof in placed:
                 proof["into"] += [None] * (len(table.atoms) - len(proof["into"]))
@@ -1240,6 +1267,8 @@ def _say(table: _Table, shown: Shown) -> None:
             table.formula(formula)
     said = [*shown.given, *shown.each, *shown.large, *(one for j in shown.events for one in j.when)]
     said += [*shown.throughout, *shown.start, *shown.goal, *shown.always]
+    for one in shown.endings:
+        said += [claim for part in one.parts for claim in (*part.once, *part.always)]
     for claim in said if shown.on is None else [*said, shown.on]:
         table.claim(claim)
 
@@ -1333,12 +1362,20 @@ def _rate_of(
     return _change(table.atoms, formula, rates, needed), needed
 
 
+def _asked(shown: Shown, rates: dict[int, Polynomial]) -> set[int]:
+    """The atoms of the rates, if a proof was asked to lean on their values, and else none."""
+    proofs = [one.rest if isinstance(one, InProportion) else one for one in shown.proofs]
+    used = any(isinstance(claim.shown_by, ByRates) for one in proofs for claim in one.given)
+    return {atom for rate in rates.values() for atom in _atoms_in(rate)} if used else set()
+
+
 def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     """The proofs of what does not fall, of what lasts, of what follows, and for each event."""
     rates, data = _motion(table, shown)
     moving = frozenset(shown.rates or {})
     lasting = shown.start
     weak = [claim for claim in lasting if claim.kind == ">="]
+    asked = _asked(shown, rates)
     proofs: list[Any] = []
     for n, proof in enumerate(shown.proofs):
         if isinstance(proof, InProportion):
@@ -1346,11 +1383,11 @@ def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         elif n < len(weak):
             goal = table.formula(weak[n].of)
             whole = _one_of([*shown.given, *shown.throughout, *lasting])
-            writer = _Writer(book, table, whole, moving)
+            writer = _Writer(book, table, whole, moving, asked)
             proofs.append(writer.end(proof, _rate_of(table, goal, rates)[1]))
         elif n < len(lasting):
             whole = _one_of([*shown.given, *shown.throughout])
-            proofs.append(_Writer(book, table, whole, moving).end(proof))
+            proofs.append(_Writer(book, table, whole, moving, asked).end(proof))
         else:
             whole = _one_of([*shown.given, *shown.throughout, *lasting])
             proofs.append(_Writer(book, table, whole, moving).end(proof))
@@ -1417,8 +1454,9 @@ def _in_proportion(
     share = table.formula(proof.share)
     _, needed = _rate_of(table, table.formula(proof.claim.of), rates)
     whole = _one_of([*shown.given, *shown.throughout, *shown.start])
-    rest = _Writer(book, table, whole, moving).end(proof.rest, needed | _atoms_in(share))
-    value = _Writer(book, table, _one_of([*shown.given, *shown.throughout]), moving)
+    asked = _asked(shown, rates)
+    rest = _Writer(book, table, whole, moving, asked).end(proof.rest, needed | _atoms_in(share))
+    value = _Writer(book, table, _one_of([*shown.given, *shown.throughout]), moving, asked)
     value.let_exist(_atoms_in(share), proof.given)
     return {
         "lasts": table.claim(proof.claim),
@@ -1686,6 +1724,127 @@ def _write_comes_back(book: Book, table: _Table, shown: Shown) -> dict[str, Any]
     return {"back": book.number(shown.back), **_motion(table, shown)[1]}
 
 
+def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    method = shown.method
+    assert isinstance(method, Method)
+    _, data = _motion(table, shown)
+    moving = frozenset(shown.rates or {})
+
+    def writer(known: Sequence[Claim]) -> _Writer:
+        # No motion is at hand where a method works out its numbers, so it has no rates to lean on.
+        return _Writer(book, table, _one_of(known), moving)
+
+    def pairs(values: Mapping[int, Unknown]) -> list[Any]:
+        return [[table.name(_names[n]), _data(table.formula(one))] for n, one in values.items()]
+
+    def values(known: Sequence[Claim], formulas: Iterable[Unknown]) -> list[Step]:
+        """That each of these formulas has a value."""
+        one = writer(known)
+        one.let_exist({atom for of in formulas for atom in _atoms_in(table.formula(of))}, known)
+        return one.steps
+
+    def put_in(
+        known: Sequence[Claim], of: Unknown, to: Mapping[int, Unknown], proof: Proof
+    ) -> dict[str, Any]:
+        """A proof about a formula, once each number is what a step makes it."""
+        one = writer(known)
+        into = one.into(table, [table.formula(of)], to, proof.given)
+        needed = {atom for new in to.values() for atom in _atoms_in(table.formula(new))}
+        needed |= _atoms_in(table.formula(proof.claim.of))
+        return {"into": into, "steps": one.end(proof, needed)}
+
+    def place(node: Place) -> dict[str, Any]:
+        known = node.known
+        if isinstance(node, Asked):
+            return {
+                "ask": table.claim(node.claim),
+                "value": values(known, [node.claim.of]),
+                "yes": place(node.yes),
+                "no": place(node.no),
+            }
+        if isinstance(node, Went):
+            assert method.count is not None
+            count, _ = method.count
+            kept = zip(method.keeps, node.keeps, strict=True)
+            return {
+                "go_on": pairs(node.after),
+                "value": values(known, node.after.values()),
+                "keeps": [put_in(known, claim.of, node.after, proof) for claim, proof in kept],
+                "count": writer(known).end(node.count),
+                "falls": put_in(known, count, node.after, node.falls),
+            }
+        if isinstance(node, WentBy):
+            number = book.number(node.shown)
+            there, one = book.tables[number], writer(known)
+            given = [one.proof(proof) for proof in node.given]
+            needed = [there.formula(claim.of) for claim in node.shown.given]
+            return {
+                "statement": number,
+                "into": one.into(there, needed, {}, known),
+                "given": given,
+                "bounds": one.bounds(there, {}),
+                "steps": one.steps,
+            }
+        parts = []
+        for part in node.parts:
+            joined = _write_joined(book, table, part)
+            limits = [
+                [table.name(_names[n]), _data(table.formula(of))] for n, of in part.limits.items()
+            ]
+            proof = {word: joined[word] for word in ("at_once", "links", "proofs")}
+            parts.append({**proof, "limits": limits})
+        less = [claim.of for claim in node.named]
+        some = zip(pairs(node.some), less, strict=True)
+        return {
+            "say": node.which,
+            "some": [[*pair, _data(table.formula(of))] for pair, of in some],
+            "value": values(known, [*node.some.values(), *less]),
+            "says": parts,
+        }
+
+    first = zip(method.keeps, method.first, strict=True)
+    count = None
+    if method.count is not None:
+        count = [_data(table.formula(one)) for one in method.count]
+    told = {
+        "starts": pairs(method.begins),
+        "value": values(shown.given, method.begins.values()),
+        "keeps": [table.claim(claim) for claim in method.keeps],
+        "first": [put_in(shown.given, claim.of, method.begins, proof) for claim, proof in first],
+        "count": count,
+        "sure": [] if method.sure is None else writer(shown.given).end(method.sure),
+        "tree": place(method.tree),
+    }
+    endings = [
+        {
+            "name": one.name,
+            "some": [table.name(_names[n]) for n in one.some],
+            "says": [
+                {
+                    "each": [table.name(_names[n]) for n in part.for_each],
+                    "goal": [table.claim(claim) for claim in part.once],
+                    "always": [table.claim(claim) for claim in part.always],
+                }
+                for part in one.parts
+            ],
+        }
+        for one in shown.endings
+    ]
+    return {**data, "endings": endings, "method": told}
+
+
+def _placed_in(method: dict[str, Any]) -> list[Any]:
+    """Every proof in a method that puts formulas in for its own unknowns."""
+    found, waiting = list(method["first"]), [method["tree"]]
+    while waiting:
+        node = waiting.pop()
+        if "ask" in node:
+            waiting += [node["yes"], node["no"]]
+        elif "go_on" in node:
+            found += [*node["keeps"], node["falls"]]
+    return found
+
+
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "numbers": _write_numbers,
     "cases": _write_cases,
@@ -1699,4 +1858,5 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "reaches": _write_reaches,
     "encloses": _write_encloses,
     "comes_back": _write_comes_back,
+    "tells": _write_tells,
 }

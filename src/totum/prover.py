@@ -23,7 +23,7 @@ from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import comb, isqrt, lcm
 from types import CodeType, FrameType
-from typing import Protocol, cast
+from typing import Any, Protocol, cast
 
 from totum.certificates import _plain_name
 from totum.errors import ChemError
@@ -1386,6 +1386,15 @@ class Kept:
     at: str
     needs: tuple[Proof, ...]
     """Of each claim that it was given, then, but at the start, of each that it takes at a step."""
+
+
+@dataclass(frozen=True, eq=False)
+class ByRates:
+    """A claim is that something is not zero, and a rate of the motion divides by it.
+
+    A motion obeys its rates at every moment, so all that is in them has a value then. It ends
+    before something that a rate divides by gets to zero, as at a collision.
+    """
 
 
 @dataclass(frozen=True, eq=False)
@@ -2809,7 +2818,7 @@ class Claim:
         """Claim that `of` is `kind` zero. `sides` is for one that compares two formulas: the
         larger one, then the smaller. `monotone.py` reads them, and nothing else does."""
         self.of, self.kind, self.sides = of, kind, sides
-        self.shown_by: Proof | Use | Kept | None = None
+        self.shown_by: Proof | Use | Kept | ByRates | None = None
         """Why it may be used, if it is not assumed but follows from what was given before it."""
         self.same_as: Claim | None = None
         self._parts: Polynomial | None = None
@@ -2830,7 +2839,7 @@ class Claim:
             facts.append(_Fact(add({}, top, -1), False, FromClaim(self, split, True)))
         return facts
 
-    def once_shown(self, by: Proof | Use | Kept) -> Claim:
+    def once_shown(self, by: Proof | Use | Kept | ByRates) -> Claim:
         """The same claim, to be given to what comes next, with why it is so."""
         known = Claim(self.of, self.kind)
         known.shown_by, known.same_as = by, self
@@ -5394,6 +5403,9 @@ def lasts(
     given about it, or if it is `above` a number. Any other may be another number at each moment.
 
     `using` holds claims that help. Each is shown first, wherever it can be, from those before it.
+    With `r != 0` there, for an `r` that a rate divides by, `r > 0` may last where it else would
+    not: a motion obeys its rates for as long as it goes on, so it ends before `r` gets to zero.
+    That is why one has to ask for it. With `x' = -1/x`, what lasts is true, and soon over.
 
     At least one state has to meet all of these at once, or they would show anything. It is looked
     for, and `example` names one as it does for `given`.
@@ -5455,6 +5467,7 @@ def _lasts(
         raise ChemError("say what lasts, as in always=[x > 0]")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     _choices_hold("lasts", changing, nature)
+    helpers, divided_by = _not_zero_by_rates(helpers, changing)
     follows = _as_claims(so, "so")
     _ask_for_a_start([*nature, *strict, *weak], _as_claims(example, "example"), changing, _LASTS)
     starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
@@ -5496,7 +5509,7 @@ def _lasts(
         # Each claim with > has a value from those before it, and they are written in that order.
         strict = _in_order_of_values(strict, fixed, nature, changing)
         both = (*strict, *weak)
-        _now.given[:] = fixed
+        _now.given[:] = [*fixed, *divided_by]
         _now.given.extend(strict)
         _use_if_defined(nature)
         proofs: list[Proof | InProportion] = []
@@ -5512,7 +5525,7 @@ def _lasts(
             _use_if_defined(nature)
         while_true = _now.given[:]
         # At that one time, a formula may divide by what has just become zero. It says nothing then.
-        _now.given[:] = fixed
+        _now.given[:] = [*fixed, *divided_by]
         just_true = [Claim(claim.of, ">=") for claim in strict]
         for _ in range(len(strict) + len(weak) + len(nature)):
             _use_if_defined([*just_true, *weak, *nature])
@@ -5575,6 +5588,11 @@ def _lasts(
     followed += [proof.share for proof in proofs if isinstance(proof, InProportion)]
     still = _taken_as_fixed(changing, followed, seen)
     assume(_said_of_fixed(still), caller)
+    ends = [str(claim.of) for claim in divided_by]
+    assume(
+        [f"the motion ends before '{one}' gets to zero, as a rate divides by it" for one in ends],
+        caller,
+    )
     keep_shown(
         _about_motion(
             "lasts",
@@ -5589,6 +5607,26 @@ def _lasts(
         )
     )
     return True
+
+
+def _not_zero_by_rates(
+    helpers: Sequence[Claim], changing: Mapping[int, Unknown]
+) -> tuple[list[Claim], list[Claim]]:
+    """The claims that help, without those that the rates show, and then these.
+
+    The rates show that what moves and is divided by in them is not zero at any moment. A rate of 0
+    divides by nothing, however it was written: `0 / x` has a value where `x` is zero.
+    """
+    dividing = [rate for rate in changing.values() if rate.top]
+    bases = {_key(key.base): key.base for rate in dividing for key in rate.below}
+    others, shown = [], []
+    for claim in helpers:
+        base = bases.get(_key(claim.of.top)) if claim.kind == "!=" and not claim.of.below else None
+        if base is None or not _mentions(claim.of, changing):
+            others.append(claim)
+        else:
+            shown.append(Claim(Unknown(base, {}, _PLAIN), "!=").once_shown(ByRates()))
+    return others, shown
 
 
 def _in_order_of_values(
@@ -6810,6 +6848,10 @@ class Shown:
     """For "each_n": the one among them that passes every number."""
     back: Shown | None = None
     """For "comes_back": what says that the motion is where it began, at a later moment."""
+    endings: tuple[Any, ...] = ()
+    """For "tells": the answers that the method may give, each an `Ending` of `methods.py`."""
+    method: object = None
+    """For "tells": the `Method` of `methods.py`, with its proofs."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")
@@ -6960,6 +7002,11 @@ def _used(what: Usable | Placed, caller: CodeType) -> list[Claim]:
         raise ChemError(
             f"theorem '{placed.of.name}' says that a motion goes round, and nothing builds on it "
             "yet: it can only be read as it is"
+        )
+    if not numbers and all(one.rule == "tells" for one in about):
+        raise ChemError(
+            f"theorem '{placed.of.name}' says that a method tells how a motion ends, and nothing "
+            "builds on it yet: it can only be read as it is"
         )
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")

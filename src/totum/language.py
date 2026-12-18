@@ -35,6 +35,13 @@ from totum.intervals import increases as increases
 from totum.intervals import mean_value as mean_value
 from totum.intervals import taylor_bound as taylor_bound
 from totum.joins import comes_back as comes_back
+from totum.methods import answers as answers
+from totum.methods import asks as asks
+from totum.methods import ending as ending
+from totum.methods import goes_by as goes_by
+from totum.methods import goes_on as goes_on
+from totum.methods import says as says
+from totum.methods import tells as tells
 from totum.prover import Guard, Usable
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
@@ -356,6 +363,7 @@ _PROVING = (
     "joined",
     "repeats",
     "comes_back",
+    "tells",
     "gronwall",
     "lift_angle",
     "for_each_n",

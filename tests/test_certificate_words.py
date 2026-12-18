@@ -484,6 +484,7 @@ FIELDS = {
     "reaches": "proofs",
     "encloses": "proofs",
     "comes_back": "proofs",
+    "tells": "proofs",
 }
 
 

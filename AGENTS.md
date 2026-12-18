@@ -43,6 +43,7 @@ src/totum/
 ├── witness.py      # writes proofs down, step by step
 ├── certificates.py # checks written proofs, and shares no code with what found them
 ├── joins.py        # puts theorems about one motion together, and says when it goes round
+├── methods.py      # shows that one method tells how a motion ends, for every exact start
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts
 ├── orbits.py       # follows every motion from a box, for `certificates.py` to check each step
 ├── gaps.py         # writes the rates of a motion with the gaps between unknowns, such as x - y

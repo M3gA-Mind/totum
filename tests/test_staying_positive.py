@@ -1,13 +1,15 @@
 """What shrinks in proportion to itself never reaches zero, and what reaches zero is refused."""
 
+import json
 from collections.abc import Iterator
 
 import pytest
 
-from totum import ChemError, given, lasts, sqrt, unknown
+from totum import ChemError, certificates, given, lasts, sqrt, unknown
 from totum.checker import check
 from totum.evidence import gather
 from totum.prover import nothing_given
+from totum.witness import Book
 
 
 @pytest.fixture(autouse=True)
@@ -207,3 +209,75 @@ def test_a_root_may_be_part_of_the_share() -> None:
     with given(x >= 0):
         rate = -(sqrt(x) ** 3)
     assert lasts([(x, rate)], always=[x > 0])
+
+
+# --- What a rate divides by, for who asks. ---
+
+ENDS = """
+from totum import *
+x, y, v = unknown("x"), unknown("y"), unknown("v")
+g = unknown("g")
+
+
+@theorem
+def it():
+    with given(x > 0, y > 0):
+        return lasts({claim})
+"""
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "[(x, -1 / x)], always=[x > 0], using=[x != 0]",
+        "[(x, v), (v, -g / x**2)], always=[x > 0], using=[x != 0]",
+        "[(x, x / y), (y, -1)], always=[x > 0, y > 0], using=[y != 0]",
+        "[(x, -1 / x), (y, 0)], always=[x > 0], never_falls=[y >= 1], using=[x != 0]",
+        "[(x, 0), (y, -y / sqrt(x))], always=[y > 0], using=[sqrt(x) != 0]",
+        "[(x, -1), (y, -y / sqrt(x))], always=[x > 0, y > 0], using=[sqrt(x) != 0]",
+        # A rate is taken as it is written, and printed so: x y (1 / x) has no value where x is 0.
+        "[(x, -1), (y, x * y / x)], always=[x > 0], using=[x != 0]",
+    ],
+)
+def test_what_a_rate_divides_by_stays_above_zero_for_who_asks(claim: str) -> None:
+    """The motion ends before it gets to zero. The second checker follows each proof by itself."""
+    result = check(ENDS.format(claim=claim), "ends.totum.py")
+    assert result.problems == []
+    book = Book()
+    assert all([book.add(one) for one in result.theorems])
+    assert certificates.check(json.loads(json.dumps(book.data()))).problems == []
+    [evidence] = result.evidence
+    assert any("the motion ends before '" in one for one in evidence.assumed)
+    asked = claim[: claim.index(", using=")]
+    assert len(check(ENDS.format(claim=asked), "ends.totum.py").problems) == 1
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        # Nothing divides by x here, so it gets to zero and goes on.
+        "[(x, -1)], always=[x > 0], using=[x != 0]",
+        "[(x, -1), (y, 1 / y)], always=[x > 0], using=[x != 0]",
+        # Nor here, however it is written.
+        "[(x, -1), (y, 0 / x)], always=[x > 0], using=[x != 0]",
+        "[(x, -1), (y, (x - x) / x)], always=[x > 0], using=[x != 0]",
+        "[(x, -sqrt(x))], always=[x > 0], using=[x != 0]",
+        # It is never zero, and that says nothing of 1, nor of another unknown.
+        "[(x, -1 / x)], always=[x > 1], using=[x != 0]",
+        "[(x, -1 / x)], always=[x > 1], using=[x != 0, x != 1]",
+        "[(x, -1 / x), (y, -1)], always=[y > 0], using=[x != 0]",
+        # It falls until the motion ends.
+        "[(x, -1 / x)], always=[x > 0], never_falls=[x >= 1], using=[x != 0]",
+    ],
+)
+def test_asking_shows_nothing_that_is_false(claim: str) -> None:
+    [refused] = check(ENDS.format(claim=claim), "ends.totum.py").problems
+    assert "cannot show that" in refused.message
+
+
+def test_an_event_may_still_put_it_at_zero() -> None:
+    """The rates say nothing of where an event puts it."""
+    claim = "[(x, -1 / x)], always=[x > 0], using=[x != 0], events=[event([(x, {to})])]"
+    [refused] = check(ENDS.format(claim=claim.format(to=0)), "ends.totum.py").problems
+    assert "'x > 0' is not kept by the event 'x -> 0'" in refused.message
+    assert check(ENDS.format(claim=claim.format(to="x + 1")), "ends.totum.py").problems == []

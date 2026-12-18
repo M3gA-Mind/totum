@@ -173,6 +173,39 @@ def joined(
         use_theorem(one.of.name, one.of.evidence, caller, assumed=False)
     what = "all claims of `start` and `throughout`"
     _ask_for_a_start([*begun, *nature], _as_claims(example, "example"), changing, what)
+    shown, said = put_together(
+        placed,
+        changing,
+        begun,
+        nature,
+        wanted,
+        at_last,
+        _as_claims(using, "using"),
+        _as_claims(example, "example"),
+    )
+    assume(said, caller)
+    settle(_as_limits(shown.limits))
+    keep_shown(shown)
+    return True
+
+
+def put_together(
+    placed: Sequence[Placed],
+    changing: dict[int, Unknown],
+    begun: Sequence[Claim],
+    nature: Sequence[Claim],
+    wanted: Sequence[Claim],
+    at_last: Sequence[Claim],
+    helpers: list[Claim],
+    example: list[Claim] | None = None,
+) -> tuple[Shown, list[str]]:
+    """What `joined` does once it has read what it was told: what is shown, and what that assumes.
+
+    What is given now is given of the motion too. `tells` asks for this as well, for each answer of
+    a method, and has no `example` then: what is known of the numbers by then may fit no start, if
+    the method never gets there. Then what is shown is true of no motion, and harms nothing. It
+    also has only the claims that the answer says, and not all that is known of their moment.
+    """
     before, was_moving = _now.given[:], _now.moving
     fixed = [claim for claim in before if not _mentions(claim.of, changing)]
     _now.moving = was_moving | changing.keys()
@@ -181,12 +214,12 @@ def joined(
         _take(nature, "throughout")
         ever = _now.given[:]
         _take(begun, "start")
-        if not _has_a_case(_as_claims(example, "example")):
+        if example is not None and not _has_a_case(example):
             raise ChemError(
                 "no state was found that meets all claims of `start` and `throughout`. If there is "
                 "one, name it with example=[x == 2, ...]"
             )
-        told = _Told(changing, ever, _now.given[len(ever) :], _as_claims(using, "using"))
+        told = _Told(changing, ever, _now.given[len(ever) :], helpers)
         told.waiting = {
             _limit_here(number, one).number
             for one in placed
@@ -207,9 +240,13 @@ def joined(
         for one in placed:
             waited += _follow(told, one)
         # What was reached by waiting is a goal too. It is known, so showing it again is quick.
-        goal = [*told.now, *at_last] if told.later else at_last
-        if told.limits and said:
-            _ask_for_a_case(told, _as_claims(example, "example"))
+        goal = [*told.now, *at_last] if told.later and example is not None else [*at_last]
+        if told.later and not goal:
+            raise ChemError(
+                "that is shown only from a later moment on, and it has to be so from the start on"
+            )
+        if told.limits and said and example is not None:
+            _ask_for_a_case(told, example)
         proofs = [
             told.need(claim, Placed(Usable()), "it is what is to be shown", moment)
             for claims, moment in ((wanted, False), (goal, True))
@@ -223,25 +260,21 @@ def joined(
     still = _taken_as_fixed(changing, told.followed, seen)
     goes_on = [f"the motion goes on until: '{claim}'" for claim in waited]
     unnamed = [name for name in still if name.number not in told.limits]
-    assume([*_said_of_fixed(unnamed), *goes_on, *_said_of_limits(told.limits)], caller)
-    settle(_as_limits(told.limits))
-    keep_shown(
-        _about_motion(
-            "joined",
-            changing,
-            still,
-            fixed,
-            start=begun,
-            throughout=nature,
-            always=wanted,
-            goal=goal,
-            at_once=not told.later,
-            proofs=proofs,
-            links=told.links,
-            limits=told.limits,
-        )
+    shown = _about_motion(
+        "joined",
+        changing,
+        still,
+        fixed,
+        start=begun,
+        throughout=nature,
+        always=wanted,
+        goal=goal,
+        at_once=not told.later,
+        proofs=proofs,
+        links=told.links,
+        limits=told.limits,
     )
-    return True
+    return shown, [*_said_of_fixed(unnamed), *goes_on, *_said_of_limits(told.limits)]
 
 
 _WAITS = ("happens", "hits", "joined", "reaches")
@@ -554,7 +587,7 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
         one
         for one in placed.of.shown
         if isinstance(one, Shown)
-        and one.rule not in ("repeats", "each_n", "encloses", "comes_back")
+        and one.rule not in ("repeats", "each_n", "encloses", "comes_back", "tells")
     ]
     if not about and any(
         isinstance(one, Shown) and one.rule == "encloses" for one in placed.of.shown
@@ -569,6 +602,11 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
         raise ChemError(
             f"theorem '{placed.of.name}' says that a motion goes round, which `joined` does not "
             "take yet: build on the theorem that it was made from"
+        )
+    if not about and any(isinstance(one, Shown) and one.rule == "tells" for one in placed.of.shown):
+        raise ChemError(
+            f"theorem '{placed.of.name}' says that a method tells how a motion ends, which "
+            "`joined` does not take: build on the theorems that it was made from"
         )
     if not about:
         raise ChemError(
