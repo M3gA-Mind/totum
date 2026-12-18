@@ -16,6 +16,12 @@ def force(charge_a, charge_b, distance):
     return _k * charge_a * charge_b / distance**2
 
 
+def force_exact(charge_a, charge_b, distance):
+    """Coulomb force between two point charges, using exact rational k."""
+    k_exact = quantity("8.9875517923e9 N m^2 C^-2")
+    return k_exact * charge_a * charge_b / distance**2
+
+
 @law
 def coulomb_law(force_, charge_a, charge_b, distance):
     """The force between charges at rest falls with the square of the distance."""
@@ -56,6 +62,12 @@ def potential(charges, place):
 def potential_energy(charge_a, charge_b, distance):
     """The energy stored in a pair of charges, set to zero far apart."""
     return _k * charge_a * charge_b / distance
+
+
+def potential_energy_exact(charge_a, charge_b, distance):
+    """Coulomb potential energy between two point charges, using exact rational k."""
+    k_exact = quantity("8.9875517923e9 N m^2 C^-2")
+    return k_exact * charge_a * charge_b / distance
 
 
 def closest_approach(charge_a, charge_b, energy):
