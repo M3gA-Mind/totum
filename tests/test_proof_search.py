@@ -258,6 +258,21 @@ def test_a_case_is_found_in_a_narrow_gap() -> None:
         assert show(w**2 > 841)
 
 
+def test_a_case_is_found_when_claims_tie_two_names_together() -> None:
+    """Drawing the names apart, or reading one at a time, never meets a claim about both."""
+    x, y = unknown("x"), unknown("y")
+    assert prover._a_case([x + y == 5, x - y == 1]) is not None
+    # The same system as brackets: a thin band, not a point, so it is not exactness that was wrong.
+    near = Fraction(1, 100)
+    band = [x + y > 5 - near, x + y < 5 + near, x - y > 1 - near, x - y < 1 + near]
+    assert prover._a_case(band) is not None
+    z = unknown("z")
+    assert prover._a_case([x + y + z == 6, x - y == 0, z - y == 1]) is not None
+    # Claims that disagree still have no case, however they are written.
+    assert prover._a_case([x + y == 5, x + y == 6]) is None
+    assert prover._a_case([x + y > 5, x + y < 4]) is None
+
+
 def test_a_gap_that_is_closed_has_no_case() -> None:
     w = unknown("w", above=0)
     with pytest.raises(ChemError, match="no case was found"), given(w > 29, w < 29):
