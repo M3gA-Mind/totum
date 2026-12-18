@@ -244,7 +244,7 @@ def joined(
     return True
 
 
-_WAITS = ("happens", "hits", "joined", "reaches", "eventually")
+_WAITS = ("happens", "hits", "joined", "reaches")
 """The rules that say that something is so at a later moment, and nothing of where it settles."""
 
 

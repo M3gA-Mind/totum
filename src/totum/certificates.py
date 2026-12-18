@@ -50,7 +50,7 @@ FORMAT = 1
 _KINDS = (">", ">=", "==", "!=")
 _NUMBERS = ("numbers", "cases")
 _OPPOSITE = {">": ">=", ">=": ">"}
-_MOTIONS = ("lasts", "happens", "hits", "settles", "joined", "reaches", "eventually")
+_MOTIONS = ("lasts", "happens", "hits", "settles", "joined", "reaches")
 
 
 class Refused(Exception):
@@ -2598,7 +2598,6 @@ _FIELDS = {
     "numbers": {"proofs"},
     "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
-    "eventually": {*_MOTION, "proofs"},
     "lasts": {*_MOTION, "events", "values", "proofs"},
     "happens": {*_MOTION, "counts", "proofs"},
     "hits": {*_MOTION, "counts", "clocked", "proofs"},
@@ -2752,7 +2751,6 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "cases": _check_cases,
         "each_n": _check_each_n,
         "lasts": _check_lasts,
-        "eventually": _check_eventually,
         "happens": _check_happens,
         "hits": _check_hits,
         "settles": _check_settles,
@@ -3046,44 +3044,6 @@ def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
             _ask(placed.by[atom] == steps.get(atom, _atom(atom)), "an event makes another state")
         needed = {atom for one in steps.values() for atom in _atoms_in(one)}
         _shows(run, kind, placed.put(goal), needed)
-
-
-def _check_eventually(s: Statement, data: Json, before: Sequence[Statement]) -> None:
-    """Until the goal is met, the distance to it is strictly decreasing, and it stays met."""
-    _ask(len(s.goal) == 1 and not s.always and not s.start,
-         "one goal eventually becomes true and stays true")
-    [(kind, goal)] = s.goal
-    opposite = {"==": ("!=", goal), "!=": ("==", goal)}.get(
-        kind, (_OPPOSITE.get(kind, ""), _add({}, goal, -1))
-    )
-    needed: set[int] = set()
-    _ask(len(data["proofs"]) == 1, "one thing has to be shown")
-    # The gap is the amount by which the goal is not yet met.
-    # For f >= 0: gap = -f (positive when f < 0).
-    # For f <= 0: gap = f (positive when f > 0).
-    if kind == ">=":
-        gap = _add({}, goal, -1)  # -f
-    elif kind == ">":
-        gap = _add({}, goal, -1)  # -f
-    elif kind == "<=":
-        gap = goal  # f
-    elif kind == "<":
-        gap = goal  # f
-    else:
-        _ask(False, f"eventually takes >=, <=, > or <, not {kind!r}")
-    falls = _change(s.atoms, gap, s.rates, needed)
-    # Show that the gap is strictly decreasing: -change(gap) > 0.
-    shrinking = _add({}, falls, -1)  # -change(gap)
-    for steps, (wanted, of), more in zip(
-        data["proofs"],
-        ((">", shrinking),),
-        (needed,),
-        strict=True,
-    ):
-        run = _run(s, steps, before)
-        _allow(run, [*s.given, *s.throughout], [opposite])
-        _shows(run, wanted, of, more)
-    _check_fixed(s, goal)
 
 
 def _check_happens(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -4361,7 +4321,6 @@ def in_words(s: Statement) -> list[str]:
         "repeats": "so, after any number of steps",
         "lasts": "so, from then on",
         "settles": "so, from that moment on",
-        "eventually": "so, from that moment on",
         "joined": "so, from that moment on" if waits else "so, from then on",
     }
     encloses = s.rule == "encloses"
