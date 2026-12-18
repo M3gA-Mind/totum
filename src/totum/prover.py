@@ -6132,6 +6132,7 @@ def _after(claim: Claim, one: Event, where: str) -> Claim:
 def eventually(
     goal: object,
     rates: object,
+    by: object,
     throughout: Sequence[object] = (),
     using: Sequence[object] = (),
     example: Sequence[object] = (),
@@ -6139,16 +6140,20 @@ def eventually(
     """Show that something becomes true in the end and stays true.
 
     `rates` says how the unknowns change. `goal` is a claim that eventually becomes true
-    and then stays true for the rest of the motion. This shows, for every state in which
-    `goal` is not yet true:
+    and then stays true for the rest of the motion. The distance to the goal is how far it is
+    from true: `-f` for a goal `f >= 0` or `f > 0`, and `f` for `f <= 0` or `f < 0`. `by` is a
+    rate that does not change with time. This shows:
 
-    1. The distance to the goal is strictly decreasing.
+    1. `by` is above zero.
+    2. In every state in which `goal` is not yet true, the distance falls at a rate of at least
+       `by`.
 
-    **Why that is enough.** The distance is bounded below by zero and strictly decreasing,
-    so it must reach zero. Once it is zero, the same decrease keeps it from rising again,
-    so the goal stays true from then on. This is the counterpart of `lasts` (which shows
-    something stays true from the start): it shows that something becomes true and stays
-    true from that moment on.
+    **Why that is enough.** While the goal is not true, the distance is at least zero, and by 2
+    it has fallen by at least `by` times the time gone. So the goal is true at some moment no
+    later than the distance at the start over `by`. Once it is true it stays true: to leave it,
+    the distance would have to rise while above zero, where 2 says it falls. Falling alone would
+    not do: x' = -x falls and never reaches 0. For a goal that is only reached in the limit,
+    such as x <= 0 there, state it as x <= eps with `by` = eps, as near as you like.
 
     `throughout` holds what is true at every moment until then. It is assumed, and not
     shown. It can be what `lasts` showed, or a fact of nature. The evidence of the theorem
@@ -6172,7 +6177,12 @@ def eventually(
     _choices_hold("eventually", changing, nature)
     assumed = [f"at every moment until then: '{claim}'" for claim in nature]
     seen = [goal.of, *(claim.of for claim in nature)]
-    still = _taken_as_fixed(changing, [goal.of], seen)
+    rate = _formula(by)
+    if rate is None:
+        raise ChemError("`by` takes a formula or an exact number")
+    if _mentions(rate, changing):
+        raise ChemError(f"'{rate}' changes with time, and `by` has to be a fixed rate")
+    still = _taken_as_fixed(changing, [goal.of, rate], seen)
     assumed += _said_of_fixed(still)
     assume(assumed, sys._getframe(1).f_code)
     _ask_for_a_start(nature, _as_claims(example, "example"), changing, "all claims of `throughout`")
@@ -6206,16 +6216,24 @@ def eventually(
                 f"eventually takes a comparison such as x <= 0 or x >= 0, not '{goal.kind}'"
             )
         falls = gap.change(changing) if _is_defined(gap) else None
+        fits = falls is None or falls.dimension == rate.dimension
+        if not fits and not any(_is_plain_zero(one) for one in (falls, rate) if one is not None):
+            raise ChemError(
+                f"`by` has the wrong unit: it is how much '{gap}' falls in each unit of time, so "
+                f"it has the unit of its change, which is '{falls}'"
+            )
+        steady = _proof_with(Claim(rate, ">"), helpers) if _is_defined(rate) else None
+        if not steady:
+            raise ChemError(f"cannot show that '{rate}' is above zero, and `by` has to be")
         if falls is None or not _is_defined(falls):
             raise ChemError(f"'{gap}' or its change may have no value before the goal is met")
-        # Show that the gap is strictly decreasing: -change(gap) > 0.
-        # This means the distance to the goal shrinks whenever it is positive,
-        # and stays at or below zero once the goal is met.
-        steady = _proof_with(Claim(-falls, ">"), helpers)
-        if not steady:
+        # Falling alone is not enough (x' = -x never reaches 0): the distance to the goal has
+        # to fall at least as fast as the fixed rate `by` until the goal is met.
+        falling = _proof_with(Claim(-falls - rate, ">="), helpers)
+        if not falling:
             raise ChemError(
-                f"'{gap}' may not be strictly decreasing: its change is {falls}. "
-                "The distance to the goal must shrink when it is not yet met"
+                f"'{gap}' may fall more slowly than '{rate}' before the goal is met: "
+                f"its change is {falls}"
             )
     finally:
         _now.given[:], _now.moving = before, was_moving
@@ -6227,7 +6245,8 @@ def eventually(
             fixed,
             throughout=nature,
             goal=[goal],
-            proofs=[steady],
+            proofs=[steady, falling],
+            counts=(gap, rate),
         )
     )
     return True

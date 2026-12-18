@@ -2632,7 +2632,7 @@ _FIELDS = {
     "numbers": {"proofs"},
     "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
-    "eventually": {*_MOTION, "proofs"},
+    "eventually": {*_MOTION, "counts", "proofs"},
     "lasts": {*_MOTION, "events", "values", "proofs"},
     "happens": {*_MOTION, "counts", "proofs"},
     "returns": {*_MOTION, "proofs"},
@@ -3176,7 +3176,7 @@ def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
 
 
 def _check_eventually(s: Statement, data: Json, before: Sequence[Statement]) -> None:
-    """Until the goal is met, the distance to it is strictly decreasing, and it stays met."""
+    """Until the goal is met, the distance to it falls at a fixed rate, and it stays met."""
     _ask(
         len(s.goal) == 1 and not s.always and not s.start,
         "one goal eventually becomes true and stays true",
@@ -3186,7 +3186,6 @@ def _check_eventually(s: Statement, data: Json, before: Sequence[Statement]) -> 
         kind, (_OPPOSITE.get(kind, ""), _add({}, goal, -1))
     )
     needed: set[int] = set()
-    _ask(len(data["proofs"]) == 1, "one thing has to be shown")
     # The gap is the amount by which the goal is not yet met.
     # For f >= 0: gap = -f (positive when f < 0).
     # For f <= 0: gap = f (positive when f > 0).
@@ -3196,19 +3195,23 @@ def _check_eventually(s: Statement, data: Json, before: Sequence[Statement]) -> 
         gap = goal  # f
     else:
         _ask(False, f"eventually takes >=, <=, > or <, not {kind!r}")
-    falls = _change(s.atoms, gap, s.rates, needed)
-    # Show that the gap is strictly decreasing: -change(gap) > 0.
-    shrinking = _add({}, falls, -1)  # -change(gap)
+    count, rate = (_polynomial(one, len(s.atoms)) for one in data["counts"])
+    # The file names the distance it counts down, and it has to be the one the goal gives.
+    _ask(not _add(count, gap, -1), "the distance to the goal is the one the goal gives")
+    _ask(not _unknowns(s.atoms, rate) & s.rates.keys(), "the rate has to be fixed")
+    # Falling alone is not enough (x' = -x never reaches 0): -change(gap) - rate >= 0, rate > 0.
+    falls = _add(_add({}, _change(s.atoms, gap, s.rates, needed), -1), rate, -1)
+    _ask(len(data["proofs"]) == 2, "two things have to be shown")
     for steps, (wanted, of), more in zip(
         data["proofs"],
-        ((">", shrinking),),
-        (needed,),
+        ((">", rate), (">=", falls)),
+        (set(), needed),
         strict=True,
     ):
         run = _run(s, steps, before)
         _allow(run, [*s.given, *s.throughout], [opposite])
         _shows(run, wanted, of, more)
-    _check_fixed(s, goal)
+    _check_fixed(s, goal, rate)
 
 
 def _check_happens(s: Statement, data: Json, before: Sequence[Statement]) -> None:

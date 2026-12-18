@@ -1467,11 +1467,17 @@ def _in_proportion(
 
 
 def _write_eventually(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
-    """That the distance to the goal is strictly decreasing, so the goal is reached and stays."""
-    _, data = _motion(table, shown)
+    """That the distance to the goal falls at a fixed rate, so the goal is reached and stays."""
+    rates, data = _motion(table, shown)
+    assert shown.counts is not None
+    gap, rate = (table.formula(one) for one in shown.counts)
+    _, needed = _rate_of(table, gap, rates)
     whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
-    proofs = [_Writer(book, table, whole, moving).end(proof) for proof in _proofs(shown)]
-    return {**data, "proofs": proofs}
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, atoms)
+        for proof, atoms in zip(_proofs(shown), (set(), needed), strict=True)
+    ]
+    return {**data, "counts": [_data(gap), _data(rate)], "proofs": proofs}
 
 
 def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
