@@ -6272,8 +6272,8 @@ def returns(
         raise ChemError(f"the goal is one claim about unknown numbers, such as x == 0, not {goal}")
     changing = _rates(rates)
     cycle = _formula(cycles)
-    cycle_name = _alone(cycle)
-    if cycle_name is None or cycle_name.number not in changing:
+    cycle_name = _alone(cycle) if cycle is not None else None
+    if cycle is None or cycle_name is None or cycle_name.number not in changing:
         raise ChemError(f"`cycles` takes a single unknown that changes, such as q, not {cycles!r}")
     start = _formula(by)
     if start is None:
@@ -6283,13 +6283,13 @@ def returns(
         raise ChemError(f"`by` takes a single unknown, such as Q, not {by!r}")
     dq_dt = changing[cycle_name.number]
     if dq_dt.top != {(): Fraction(-1)} or dq_dt.below:
-        raise ChemError(
-            f"the cycle variable '{cycles}' must change at the rate -1, not {dq_dt}"
-        )
+        raise ChemError(f"the cycle variable '{cycles}' must change at the rate -1, not {dq_dt}")
     return_var = goal.of
     dx_dt = return_var.change(changing)
     if dx_dt is None or not dx_dt.top:
-        raise ChemError(f"'{return_var}' does not change in this motion, so it has nothing to return to")
+        raise ChemError(
+            f"'{return_var}' does not change in this motion, so it has nothing to return to"
+        )
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     _choices_hold("returns", changing, nature)
     assumed = [f"at every moment: '{claim}'" for claim in nature]
@@ -6339,9 +6339,7 @@ def returns(
     return True
 
 
-def _integrate_wrt_q(
-    poly: Polynomial, q_num: int, Q_num: int
-) -> Polynomial:
+def _integrate_wrt_q(poly: Polynomial, q_num: int, Q_num: int) -> Polynomial:
     """Integrate a polynomial in unknowns w.r.t. q from 0 to Q.
 
     For each term a * q^n * rest, the definite integral from 0 to Q is
