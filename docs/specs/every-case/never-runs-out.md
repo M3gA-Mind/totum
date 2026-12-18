@@ -70,6 +70,10 @@ also adds the share times the formula.
 - A share that has no value where the unknown is zero is refused, as the unknown may reach zero in a finite time.
   `x' = -x / x^2` is `x` times `-1 / x^2`, and empties `x` as `x' = -1 / x` does. Only tests check this, as the
   random motions in [what to trust](../every-case-trust.md) have no share without a value.
+- With `using=[x != 0]` it is shown, if a rate divides by `x`. A motion goes on only while its rates have a value, so this
+  one ends before `x` gets to zero, as a fall to a point that pulls with `1 / r^2` does. What is shown is then true for
+  as long as the motion goes on, which may not be long. So `lasts` does it only if it is asked to, and `--evidence`
+  says `the motion ends before 'x' gets to zero, as a rate divides by it`.
 - Where a formula is 0 and its change can be below zero, the claim is refused with that case. A cup that cools
   towards 0 K, and not towards the room, says `cannot show that 'T - room > 0' lasts: where 'T - room' is 0, its
   change can be below zero, as for T = 2, k = 1/1000, room = 2`.

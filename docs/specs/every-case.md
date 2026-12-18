@@ -40,6 +40,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `settles(formula, rates, at=w, within=e, never_below=...)` | [what never rises and has a floor](every-case/in-the-end.md#what-it-settles-at) comes as near as you like to one number `w` |
 | `joined([a, b], rates, start=[...], always=[...])` | [theorems about one motion, put together](every-case/joining.md), with each join checked |
 | `comes_back(theorem, rates, clock=t)` | [a motion that is back where it began](rounds.md) goes round for ever |
+| `tells(rates, start=[...], endings=[...], method=...)` | [one method](methods.md) says how a motion ends, for every exact start, and always stops |
 | `theorem.where([(x, 2 * y)])` | a theorem with [formulas in for its unknowns](every-case/joining.md#formulas-for-unknowns), for `joined` and for `using` |
 | `gronwall(g, rates, grows_by=K, adds=c, starts_below=a, growth=E, total=W)` | [how fast two motions drift apart](growth.md): if `g' <= K g + c`, then `g < a E + W` |
 | `lift_angle(x, z, rates, theta, throughout=[...])` | [an angle that moves with a point](angle-lift.md) that stays off the origin: a match `x = e cos theta`, `z = e sin theta` at the start lasts |

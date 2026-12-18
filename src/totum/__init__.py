@@ -53,6 +53,7 @@ from totum.language import (
 )
 from totum.library import use
 from totum.mechanisms import Mechanism, arrow, mechanism, site
+from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
 from totum.molecules import *
 from totum.orbits import arrival, reaches
 from totum.prover import (
@@ -135,9 +136,11 @@ __all__ = [
     "amount",
     "amplitude",
     "angle",
+    "answers",
     "anticlockwise",
     "arrival",
     "arrow",
+    "asks",
     "balance",
     "balanced",
     "bond",
@@ -159,6 +162,7 @@ __all__ = [
     "electron",
     "encloses",
     "enclosure",
+    "ending",
     "event",
     "exact",
     "exact_log",
@@ -167,6 +171,8 @@ __all__ = [
     "formula",
     "geometric_sum",
     "given",
+    "goes_by",
+    "goes_on",
     "greatest",
     "gronwall",
     "happens",
@@ -213,6 +219,7 @@ __all__ = [
     "rule",
     "same_bonds",
     "sample",
+    "says",
     "settles",
     "show",
     "simulate",
@@ -222,6 +229,7 @@ __all__ = [
     "sorry",
     "sqrt",
     "taylor_bound",
+    "tells",
     "theorem",
     "thing",
     "transpose",
