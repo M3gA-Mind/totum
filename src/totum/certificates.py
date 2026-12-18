@@ -2634,6 +2634,7 @@ _FIELDS = {
     "each_n": {"each", "large", "varies", "grows", "proofs"},
     "lasts": {*_MOTION, "events", "values", "proofs"},
     "happens": {*_MOTION, "counts", "proofs"},
+    "returns": {*_MOTION, "counts", "proofs"},
     "hits": {*_MOTION, "counts", "clocked", "proofs"},
     "settles": {*_MOTION, "limits", "margin", "bound", "falls", "proofs"},
     "repeats": {"first", "after", "new", "proofs"},
@@ -2875,6 +2876,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "each_n": _check_each_n,
         "lasts": _check_lasts,
         "happens": _check_happens,
+        "returns": _check_returns,
         "hits": _check_hits,
         "settles": _check_settles,
         "repeats": _check_repeats,
@@ -3196,6 +3198,57 @@ def _check_happens(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         _allow(run, [*s.given, *s.throughout], [opposite])
         _shows(run, wanted, of, more)
     _check_fixed(s, count, rate)
+
+
+def _only_atom(one: Polynomial, what: str) -> int:
+    """The atom of a formula that is one unknown and nothing else."""
+    _ask(len(one) == 1, f"`{what}` is one unknown")
+    [(monomial, number)] = one.items()
+    _ask(number == 1 and len(monomial) == 1, f"`{what}` is one unknown")
+    _ask(monomial[0][1] == 1, f"`{what}` is one unknown")
+    return monomial[0][0]
+
+
+def _integral_over_cycle(rate: Polynomial, cycle: int, upper: int) -> Polynomial:
+    """Integrate a formula over `cycle`, from zero to `upper`.
+
+    Each term `a q^n rest` gives `a/(n+1) upper^(n+1) rest`. It is worked out here, from the
+    rates of the motion, and not read from anything the prover wrote down.
+    """
+    total: Polynomial = {}
+    for monomial, number in rate.items():
+        powers = dict(monomial)
+        power = powers.pop(cycle, 0)
+        powers[upper] = powers.get(upper, 0) + power + 1
+        made = tuple(sorted((atom, each) for atom, each in powers.items() if each))
+        total[made] = total.get(made, Fraction(0)) + number / (power + 1)
+    return {monomial: number for monomial, number in total.items() if number}
+
+
+def _check_returns(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """A formula is back where it began after a cycle, because its net change over one is zero.
+
+    See `returns` in `prover.py`. The cycle variable counts down to zero from `by` at the rate
+    -1, so the net change of the formula is the integral of its rate over that variable, from
+    zero to `by`. Both the rate and the integral are worked out again here from the rates of the
+    motion, so nothing rests on what the search found.
+    """
+    _ask(len(s.goal) == 1 and not s.always and not s.start, "one formula comes back to its start")
+    [(kind, goal)] = s.goal
+    _ask(kind == "==", "a formula that comes back is equal to what it was")
+    cycle, by = (_polynomial(one, len(s.atoms)) for one in data["counts"])
+    turning, length = _only_atom(cycle, "cycles"), _only_atom(by, "by")
+    _ask(turning in s.rates, "the cycle variable has to change")
+    _ask(s.rates[turning] == {(): Fraction(-1)}, "the cycle variable counts down at the rate -1")
+    _ask(length not in s.rates, "the length of the cycle has to be fixed")
+    _ask(turning != length, "the cycle variable is not its own length")
+    needed: set[int] = set()
+    net = _integral_over_cycle(_change(s.atoms, goal, s.rates, needed), turning, length)
+    _ask(len(data["proofs"]) == 1, "one thing has to be shown")
+    [steps] = data["proofs"]
+    run = _run(s, steps, before)
+    _allow(run, [*s.given, *s.throughout], [])
+    _shows(run, "==", net, needed)
 
 
 def _check_hits(s: Statement, data: Json, before: Sequence[Statement]) -> None:
