@@ -23,12 +23,6 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
 
-### `particles`
-
-| Program | Things and state | Laws | Holds when | Deeper theory | Status |
-| --- | --- | --- | --- | --- | --- |
-| `symmetries` | free fields, a radial quartic potential, and light hadrons | phase currents, Goldstone modes, finite-mode energy signs, CPT, and isospin | free fields, a broken global O(N) minimum, and the light-flavor quark model | `dirac`, `hadrons`, `particles` | planned |
-
 ### `information`
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
