@@ -25,6 +25,8 @@ water = molecule(H * 2 + O)
 burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 # An assert is a claim on one line. `exact` keeps 18.015 from being rounded.
 assert mass(water) == exact("18.015")
+
+
 # A theorem is a claim with a name, and can take several steps.
 @theorem
 def oxygen_runs_out():
@@ -33,6 +35,8 @@ def oxygen_runs_out():
     after = simulate([burn], 5 * methane + 6 * oxygen, steps=100)
     # Each methane uses two oxygen, so three burn and two are left over.
     return amount(oxygen, after) == 0 and amount(methane, after) == 2
+
+
 # The program starts here, but only if every claim above is true.
 @main
 def burn_methane():
@@ -90,6 +94,8 @@ Checking a program runs it as Python, so only check programs you trust.
 
 ```python totum
 n = unknown("n")
+
+
 @theorem
 def odd_numbers_add_to_a_square():
     return indexed(n, lambda i: i.sum(2 * i.position + 1) == n**2)
