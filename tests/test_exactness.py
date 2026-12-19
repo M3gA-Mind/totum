@@ -65,5 +65,10 @@ def test_oversized_fraction_power_is_refused_before_exponentiation(
         pytest.fail("the size check must run before exponentiation")
 
     monkeypatch.setattr(Fraction, "__pow__", must_not_raise_to_power)
-    with pytest.raises(ChemError, match="exact result exceeds 1000000 bits"):
-        power(Fraction(1, 2), 1_700_000)
+    with pytest.raises(ChemError, match="exact result exceeds 2000000 bits"):
+        power(Fraction(1, 2), 2_700_000)
+
+
+def test_exact_power_can_keep_the_binomial_library_denominator() -> None:
+    result = power(Fraction(99_997, 100_000), 99_998)
+    assert result.denominator.bit_length() == 1_660_931

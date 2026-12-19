@@ -47,10 +47,10 @@ their arithmetic. [2022 CODATA values](https://physics.nist.gov/cuu/pdf/all.pdf#
 Python stores a fraction as a reduced numerator and denominator. A fraction close to one can
 still take a great deal of space if both parts are large.
 
-For example, `quantity("0.5") ** 1_000_000` is refused because its denominator needs
-1,000,001 bits. The [limits example](limits.md#limits) shows the diagnostic.
+For example, `quantity("0.5") ** 2_000_000` is refused because its denominator needs
+2,000,001 bits. The [limits example](limits.md#limits) shows the diagnostic.
 
-Totum allows up to 1,000,000 bits per integer, numerator, or denominator when it evaluates
+Totum allows up to 2,000,000 bits per integer, numerator, or denominator when it evaluates
 exact `/` and `**` in a program, creates an exact `Quantity`, or converts one with `.to(...)`.
 The limit applies to the reduced result, so factors that cancel in one step can keep it small.
 Every accepted result is exact. For a calculation that only needs a bound, you can choose

@@ -14,9 +14,11 @@ materializes both parts, even if the result is a tiny number. The older implemen
 
 ## Decision
 
-Allow up to 1,000,000 bits, about 125 kB per part, in a reduced result of exact division or
+Allow up to 2,000,000 bits, about 250 kB per part, in a reduced result of exact division or
 an exact power in a Totum program, an exact quantity, or a conversion using `.to(...)`.
-This puts a limit below the historical oversized fraction and leaves room for exact work.
+The library's binomial example needs a 1,660,931-bit denominator before it multiplies
+the probabilities together. Two million bits accommodates that exact calculation and
+bounds unchecked growth in these operations.
 Refuse a larger result with a diagnostic. Rounding an exact result into a ball would change
 the comparisons a program can make, including equality, so callers choose bounded
 arithmetic when their calculation allows it.

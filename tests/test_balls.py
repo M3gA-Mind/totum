@@ -186,9 +186,9 @@ def test_nonlinear_product_keeps_shared_linear_terms_and_bounds_remainder() -> N
 
 def test_exact_quantity_arithmetic_refuses_oversized_results() -> None:
     half = quantity("0.5 m")
-    below_limit = half**999_999
+    below_limit = half**1_999_999
     assert below_limit.error == 0
-    assert below_limit.value.denominator.bit_length() == 1_000_000
+    assert below_limit.value.denominator.bit_length() == 2_000_000
     assert (below_limit / below_limit).value == 1
-    with pytest.raises(ChemError, match="exact result exceeds 1000000 bits"):
+    with pytest.raises(ChemError, match="exact result exceeds 2000000 bits"):
         below_limit * half

@@ -30,8 +30,8 @@ def four_refusals():
     refused(lambda: read_smiles("CC.O"))
     # An exact amplitude of a 1009th of a turn would take too long to write down.
     refused(lambda: turn(1 / 1009))
-    # This exact power needs a denominator with over a million bits.
-    refused(lambda: quantity("0.5") ** 1_000_000)
+    # This exact power needs a denominator with over two million bits.
+    refused(lambda: quantity("0.5") ** 2_000_000)
 ```
 
 It prints:
@@ -40,7 +40,7 @@ It prints:
 the coefficients are not unique: this combines independent reactions
 cannot read the SMILES 'CC.O': it holds several substances; read each part between dots on its own
 an exact amplitude cannot hold 1009 steps around the circle, as it would be too slow; use phase(angle), which has a bound on its error
-exact result exceeds 1000000 bits; keep the calculation in smaller numbers
+exact result exceeds 2000000 bits; keep the calculation in smaller numbers
 ```
 
 ## Laws and models
@@ -89,7 +89,7 @@ proof.
 ## Numbers and amplitudes
 
 - Exact division and powers in a program, exact quantities, and their unit conversions
-  allow up to 1,000,000 bits in each part of a reduced result. See [size of exact
+  allow up to 2,000,000 bits in each part of a reduced result. See [size of exact
   results](numbers.md#size-of-exact-results).
 
 - `celsius(x)` makes a temperature point from a plain Celsius coordinate. Kelvin `Quantity` values are

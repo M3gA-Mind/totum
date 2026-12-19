@@ -201,7 +201,7 @@ In Python alone the first line is false, because `1 / 10` is rounded there.
 | `2j` | refused the same way: write `amplitude(0, 2)` |
 | `a / b` of whole numbers | an exact fraction; by zero it is the error `division by zero` |
 | `a ** b` of whole numbers | exact, also when `b` is negative |
-| Exact `/` and `**` above the [size limit](language/numbers.md#size-of-exact-results) | `exact result exceeds 1000000 bits; keep the calculation in smaller numbers` |
+| Exact `/` and `**` above the [size limit](language/numbers.md#size-of-exact-results) | `exact result exceeds 2000000 bits; keep the calculation in smaller numbers` |
 | `2 ** (1 / 2)` | an error: `2 to the power 1/2 is not exact; use sqrt(x), or exp(y * log(x)) for x ** y` |
 | `quantity("3 m") ** exact("2")` | a power that comes to a whole number is taken, however it is written; `quantity("4 m^2") ** exact("1/2")` is the error above |
 | `p ** y`, `2 ** n` of an unknown | a formula: [a power that is not a whole number](exp-log/powers.md) |

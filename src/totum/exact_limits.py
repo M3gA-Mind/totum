@@ -4,7 +4,7 @@ from fractions import Fraction
 
 from totum.errors import ChemError
 
-EXACT_BITS = 1_000_000
+EXACT_BITS = 2_000_000
 """Largest bit length of an integer or either part of a reduced fraction."""
 
 
