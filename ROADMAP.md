@@ -15,6 +15,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
 - quantities with checked dimensions and named kinds, and programs that build on other programs
+- [a size limit](docs/specs/language/numbers.md#size-of-exact-results) on exact scalar division and powers,
+  exact quantities, and their unit conversions
 - measured numbers, roots, exponentials, and waves with guaranteed error bounds. Arctangent, the error
   function, Gamma, tangent, and hyperbolic functions have bounded numeric values and symbolic derivatives.
 - [indexed sums and products](docs/specs/series.md#indexed-families-sums-and-products) with
@@ -169,6 +171,8 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
 - proving statements for all reactions at once.
   [Formal reaction networks](docs/specs/networks.md) now give exact stoichiometry,
   conservation, deficiency, and mass-action rates from a finite list of reactions.
+  [Open networks](docs/specs/networks.md#a-network-with-a-boundary) check internal atom and
+  charge balance and record exact, unit-bearing exchange bounds. Steady-state flux claims come next.
 - saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
   can be described, and a law can say which of its products wins where that was measured
   ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction
