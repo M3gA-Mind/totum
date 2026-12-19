@@ -225,8 +225,9 @@ def the_peak_of_the_potential_approaches_the_light_ring():
     ring = _curved.photon_sphere_radius(1)
     gap = _curved.photon_sphere_radius(mass_) - mass_ * peak
     example = [mass_ == 2, degree == 0, peak == 8 / 3]
-    with given(degree >= 0, peak >= 8 / 3, peak <= ring, example=example), given(
-        _peak_polynomial(angular, peak) == 0, example=example
+    with (
+        given(degree >= 0, peak >= 8 / 3, peak <= ring, example=example),
+        given(_peak_polynomial(angular, peak) == 0, example=example),
     ):
         return show(gap > 0) and show((9 + 8 * angular) * gap <= 3 * mass_)
 
