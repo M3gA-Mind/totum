@@ -288,8 +288,7 @@ path, and `noise` how much a reading trembles from heat and from counting.
 
 ## Build on the laws of nature
 
-The library describes the physical world, from quarks to the expansion of the universe. `use` brings
-in one part of it:
+The library describes the physical world, from quarks to the expansion of the universe. Use `use` to bring in one part of it.
 
 ```python totum
 hydrogen_atom = use("hydrogen")
@@ -312,7 +311,7 @@ def look_at_a_hydrogen_lamp():
     print(red.show("nm"))
 ```
 
-The [map of the library](specs/world.md) shows every part and what it rests on.
+The [map of the library](specs/world.md) shows every part and what it rests on. For a proof about a whole curve, see how [Michaelis–Menten saturation](../src/lib/chemistry/catalysts.totum.py) gives a substrate threshold for any positive gap from top speed.
 
 ## Make a black hole
 

@@ -4,18 +4,13 @@
 
 In Totum you write down something you believe about the world, and the computer checks it. You can
 say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
-to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the
-checker names the line and says what is wrong.
+to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the checker names the line and says what is wrong.
 
-The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
-the expansion of the universe. Your own programs can build on any of them.
+The laws of nature come with it, written in the language itself: over 180 programs, from quarks to the expansion of the universe. Your own programs can build on any of them.
 
-For a mathematical tumour model, `use("tumour_populations")` checks claims about
-the populations under stated assumptions. See the
-[limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
+For a mathematical tumour model, `use("tumour_populations")` checks claims about the populations under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
-Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
-names end in `.totum.py`.
+Totum is written inside Python, so a little Python is enough to read its `.totum.py` programs.
 
 Euclidean points use exact coordinates too: the squared distance from `(0, 0)` to `(3, 4)` is exactly `25`.
 
@@ -164,9 +159,12 @@ fields, motion, astronomy, and the cosmos. `use` brings in one program by name. 
 
 ```python totum
 gases = use("gases")
+catalysts = use("catalysts")
 phases = use("phases")
 # The two-state binding equations give half occupancy at unit activity.
-assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
+assert catalysts.hill_occupancy(1, 1 / 2, 1 / 2)
+# At the Michaelis constant, the enzyme works at half speed.
+assert catalysts.saturation(1, 1, 2, 1) == 1
 
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
@@ -177,14 +175,9 @@ assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
-
-Some programs go down to the equations. One checks a field against Maxwell's equations. Another
-works out the curvature of spacetime around a black hole, and finds that Einstein's equation holds
-exactly.
+The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and which theory takes over there. A computed range is checked when you use its law.
+The library certifies that the Michaelis–Menten curve rises and approaches its top speed. It also certifies how concentration changes DNA melting temperature and Nernst and Goldman–Hodgkin–Katz voltages, that Hodgkin–Huxley gates stay between zero and one, and that the Jukes–Cantor probabilities solve their rate equation.
+One program checks a field against Maxwell's equations. Another works out the curvature of spacetime around a black hole and finds that Einstein's equation holds exactly.
 
 ### Formulas, compared with the real thing
 
