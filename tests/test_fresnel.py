@@ -1,6 +1,8 @@
 """Power fractions at a boundary of transparent dielectrics."""
 
-from totum import exact, use
+import pytest
+
+from totum import ChemError, exact, use
 
 
 def test_grazing_limits_keep_the_finite_power_ratios() -> None:
@@ -29,3 +31,12 @@ def test_brewster_tangent_is_certified_by_the_p_amplitude() -> None:
     assert not brewster.applies(1, 0, tangent)
     assert brewster.standing == "derived"
     assert brewster.declaration is not None and brewster.declaration.proof is not None
+
+
+@pytest.mark.parametrize("value", [False, True])
+def test_fresnel_numeric_arguments_refuse_truth_values(value: bool) -> None:
+    optics = use("polarization")
+    with pytest.raises(ChemError, match="cosine_out.*must be a number"):
+        optics.fresnel_amplitudes(1, 2, 1, value)
+    with pytest.raises(ChemError, match="index_b.*must be a number"):
+        optics.glare_angle_tangent(1, value)
