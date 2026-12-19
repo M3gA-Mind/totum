@@ -483,7 +483,7 @@ def _mm_scales(substrate, enzyme, binds, unbinds, turns_over):
     """Relaxation, product depletion, enzyme smallness, and saturation in model units."""
     binding_rate = binds * substrate
     relaxation = binding_rate + unbinds + turns_over
-    wait = 12 / (relaxation + unbinds)
+    wait = 12 / (relaxation + unbinds + turns_over)
     small = binds * enzyme / relaxation
     return relaxation * wait, small * turns_over * wait, small, binding_rate / relaxation
 
@@ -499,7 +499,7 @@ def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
     """Step the mass-action equations, then read the instantaneous product rate.
 
     Start with free enzyme and substrate and no complexes or product. Read the
-    rate after five quarters of 12 / (kon [S0] + 2 koff + kcat) seconds.
+    rate after five quarters of 12 / (kon [S0] + 2 koff + 2 kcat) seconds.
     """
     scales = _mm_scales(substrate, enzyme, binds, unbinds, turns_over)
 
@@ -535,8 +535,8 @@ _mm_over = (
 
 def _plenty(substrate, enzyme, binds, unbinds, turns_over):
     """Positive substrate, enzyme, binding and turnover, and nonnegative unbinding. Enzyme is at
-    most 1/1000 of Km + [S0], and 24 kcat [E0] / ((kon [S0] + 2 koff + kcat) (Km + [S0])) is at most
-    1/250.
+    most 1/1000 of Km + [S0], and 24 kcat [E0] / ((kon [S0] + 2 koff + 2 kcat) (Km + [S0])) is at
+    most 1/250.
 
     The first bound controls substrate held by the enzyme. The second controls substrate loss
     through product formation during twice the waiting time.
@@ -549,9 +549,9 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
         unbinds >= 0 * unbinds,
         turns_over > 0 * turns_over,
         relaxation > 0 * turns_over,
-        relaxation + unbinds > 0 * turns_over,
+        relaxation + unbinds + turns_over > 0 * turns_over,
         1000 * binds * enzyme <= relaxation,
-        6000 * turns_over * binds * enzyme <= relaxation * (relaxation + unbinds),
+        6000 * turns_over * binds * enzyme <= relaxation * (relaxation + unbinds + turns_over),
     )
 
 
