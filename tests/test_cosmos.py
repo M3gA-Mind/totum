@@ -1220,6 +1220,33 @@ def test_geodesic_rates_raise_momenta_with_off_diagonal_entries() -> None:
         assert show(rate == expected)
 
 
+def test_birkhoff_checks_static_vacuum_across_a_radial_interval() -> None:
+    result = _checked(
+        """
+def radial(r):
+    return 1 - 2 / r
+
+def clock(r):
+    return 4 * radial(r)
+
+def radial_with_matter(r):
+    return 1 + (r - 4) ** 4
+
+@theorem
+def the_vacuum_converse_uses_the_whole_radial_profile():
+    t, r, u, angle = event()
+    with given(r >= 4, r <= 8, u > -1, u < 1, example=[r == 4, u == 0]):
+        assert not einstein.birkhoff_static_vacuum.applies(
+            radial_with_matter, radial_with_matter, t, r, u, angle, 4
+        )
+        assert not einstein.birkhoff_static_vacuum.applies(clock, radial, t, r, u, angle, 2)
+        return show(einstein.birkhoff_static_vacuum(clock, radial, t, r, u, angle, 4))
+"""
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
 @pytest.mark.xdist_group("scalar_fields")
 def test_separated_wave_solves_the_wave_equation_for_every_event(
     scalar_field_proofs: dict[str, Any],

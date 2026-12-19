@@ -70,6 +70,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
   derivation, and exact circular-orbit proofs for every positive mass
+- Thomas–Wigner rotation certified for perpendicular Lorentz boosts, and the static Birkhoff converse checked on supplied rational profiles
 - scalar waves in the Schwarzschild exterior, with exact separation, a single potential peak
   approaching the photon sphere, and a local mode energy balance
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart

@@ -15,13 +15,47 @@ def gamma(speed):
     return 1 / sqrt(1 - (speed / _c) ** 2)
 
 
+def boost_range(beta, stretch):
+    """The boost is subluminal, with its positive Lorentz factor."""
+    return beta > -1, beta < 1, stretch > 0, stretch**2 * (1 - beta**2) == 1
+
+
+def _boost_component(beta, stretch, time, along):
+    """Transform the component along the boost, with time in units of length."""
+    return stretch * (along - beta * time)
+
+
+_boost = tuple(unknown(name) for name in ("beta", "stretch", "ct", "along", "seen_along"))
+
+
+def _boost_range(beta, stretch, time, along, seen_along):
+    """The boost is subluminal, with its positive Lorentz factor."""
+    return boost_range(beta, stretch)
+
+
+# https://www.fourmilab.ch/etexts/einstein/specrel/www/
+@law(
+    when=_boost_range,
+    over=_boost,
+    source="Einstein, On the Electrodynamics of Moving Bodies (1905), §3",
+)
+def lorentz_boost_component(beta, stretch, time, along, seen_along):
+    """The component along an axial Lorentz boost changes by stretch * (along - beta * ct).
+
+    The coordinates are expressed in a common length unit. The same rule transforms ct
+    when the two input coordinates are interchanged. Transverse coordinates stay fixed.
+    """
+    return seen_along == _boost_component(beta, stretch, time, along)
+
+
 def seen_from(separation, speed):
     """The same two events, seen from a frame moving at `speed` (the Lorentz transformation)."""
     time, distance = separation
     stretch = gamma(speed)
+    beta = speed / _c
     return (
-        stretch * (time - speed * distance / _c**2),
-        stretch * (distance - speed * time),
+        _boost_component(beta, stretch, distance / _c, time),
+        _boost_component(beta, stretch, _c * time, distance),
     )
 
 
@@ -61,6 +95,17 @@ def length_contraction(moving, at_rest, speed):
 
 # Three fifths of light speed, at which gamma is exactly 5/4.
 _three_fifths = _c * exact("3/5")
+
+
+@theorem
+def the_axial_boost_changes_both_coordinates():
+    """A unit displacement simultaneous in the first frame need not stay simultaneous."""
+    beta, stretch = 3 / 5, 5 / 4
+    return (
+        lorentz_boost_component(beta, stretch, 0, 1, 5 / 4)
+        and lorentz_boost_component(beta, stretch, 1, 0, -3 / 4)
+        and not lorentz_boost_component.applies(1, stretch, 0, 1, 5 / 4)
+    )
 
 
 @theorem
