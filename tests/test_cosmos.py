@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, certificates, exact, exp, measured, quantity, use
+from totum import ChemError, agrees, certificates, exact, exp, measured, quantity, sqrt, use
 from totum.checker import check
 from totum.library import LIBRARY
 from totum.units import middle
@@ -789,3 +789,43 @@ def test_the_argument_of_the_example_is_made_of_library_theorems(
     assert "_holes.entropy_given_to_the_world" in source
     result = check(source, str(NOT_COLD))
     assert result.ok, result.problems
+
+
+def test_friedmann_includes_radiation_curvature_and_vacuum() -> None:
+    expansion = use("expansion")
+    # At a = 1/2 the four contributions to a^4 H^2/H0^2 are 1/8, 1/4, -1/16, 5/128.
+    assert expansion.friedmann_constraint(
+        exact("45/128"), exact("1/2"), exact("1/2"), exact("1/8"), exact("-1/4"), exact("5/8")
+    )
+    assert expansion.friedmann_acceleration(
+        exact("-1/4") + exact("5/128"), exact("1/2"), exact("1/2"), exact("1/8"), exact("5/8")
+    )
+
+
+def test_flat_friedmann_has_a_checked_derivation_and_keeps_the_old_rate() -> None:
+    expansion = use("expansion")
+    assert expansion.flat_friedmann.standing == "derived"
+    assert expansion.flat_friedmann(exact("9/32"), exact("1/2"), exact("1/2"))
+    size = exact("1/2")
+    predicted = middle(expansion.hubble_constant) * sqrt(1 + 7 * middle(expansion.matter_share))
+    assert agrees(expansion.expansion_rate(size), predicted)
+    assert expansion.friedmann(predicted, size)
+    assert not expansion.friedmann(-predicted, size)
+    assert not expansion.friedmann.applies(expansion.hubble_constant, exact("1/100"))
+
+
+def test_cmb_rulers_distinguish_last_scattering_from_drag() -> None:
+    cmb = use("cmb_perturbations")
+    assert cmb.drag_redshift < 1089
+    assert cmb.bao_ruler(140 * use("expansion").megaparsec, cmb.drag_redshift) is False
+    assert cmb.bao_ruler(cmb.drag_sound_horizon(), cmb.drag_redshift)
+    assert not cmb.bao_ruler.applies(cmb.drag_sound_horizon(), -1)
+
+
+def test_sachs_wolfe_sign_and_silk_diffusion_coefficient() -> None:
+    cmb = use("cmb_perturbations")
+    assert cmb.sachs_wolfe(exact("-3e-6"), exact("-1e-6"))
+    assert not cmb.sachs_wolfe(exact("-3e-6"), exact("1e-6"))
+    assert cmb.diffusion_per_distance(0, quantity("1 m^-1")) == exact("8/45") * quantity("1 m")
+    with pytest.raises(ChemError, match="positive opacity"):
+        cmb.diffusion_per_distance(0, quantity("0 m^-1"))

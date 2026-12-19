@@ -406,6 +406,12 @@ turn each other's orbits a little, and leave 42 arcseconds a century of Mercury'
 [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py)
 leave the young universe with the helium that is seen, and three times too much lithium.
 
+The [Friedmann equations](https://tinyhumansai.github.io/totum/library/expansion/) count matter, radiation, curvature, and vacuum energy. In a radiation-only universe, the normalized squared rate a⁴(H/H₀)² is one even at half today's size.
+
+```python totum
+assert use("expansion").friedmann_constraint(1, exact("1/2"), 0, 1, 0, 0)
+```
+
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments)
