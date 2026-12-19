@@ -239,7 +239,7 @@ checks that the library tries every law here both inside its range and outside i
 | `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
 | `smoluchowski_flux` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
 | `boltzmann_density_gradient` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
-| `einstein_diffusion` | `equilibrium_diffusion` | Positive density, mobility, and thermal energy, with zero flux and the axis pointing up the density gradient. |
+| `einstein_diffusion` | `equilibrium_diffusion` | Positive density, mobility, and thermal energy, with zero flux and uphill density. |
 | `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
