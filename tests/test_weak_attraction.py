@@ -339,3 +339,18 @@ def test_true_is_not_the_number_of_an_atom_or_of_electrons() -> None:
             orbitals.Molecule([(H, (0, 0, 0))], **wrong)
     with pytest.raises(ChemError, match="`rounds` is a whole number from 1 up, not True"):
         pair.part([0, 1], rounds=True)
+
+
+def test_d3_interaction_excludes_the_ghost_atoms_of_each_fragment() -> None:
+    orbitals, pull = use("molecular_orbitals"), use("cloud_attraction")
+    functionals = use("density_functionals")
+    half = exact("0.7")
+    pair = orbitals.Molecule([(H, (x, 0, z)) for z in (0, 6) for x in (half, -half)], rich=True)
+    plain, ts = pull.hold(pair, 2, functionals.sloped)
+    same_plain, d3 = pull.hold(pair, 2, functionals.sloped, dispersion="d3")
+    # simple-dftd3 1.7.0 at the same positions, with ATM disabled.
+    assert abs(d3 - exact("-0.00016872583510943445")) < exact("1e-11")
+    assert abs(plain - same_plain) < exact("1e-12")
+    assert abs(d3 - ts) > exact("1e-6")
+    with pytest.raises(ChemError, match="choose dispersion"):
+        pull.hold(pair, 2, functionals.sloped, dispersion="unknown")

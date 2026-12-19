@@ -48,7 +48,15 @@ def test_a_missing_frequency_is_refused_and_says_which_atom() -> None:
 
 def test_damped_sways_match_an_independent_calculation() -> None:
     sway = use("swaying_together")
-    atoms = [sway.argon(0, 0, 0), sway.argon(0, 0, sway.ARGON_DISTANCE)]
-    found = sway.damped_energy(atoms, [exact("3.55"), exact("3.55")], exact("0.81"))
-    assert found < 0
-    assert abs(found - sway.sway_energy(atoms)) > exact("0.0001")
+    atoms = [sway.argon(0, 0, 0), sway.argon(0, 0, sway.ARGON_DISTANCE), sway.argon(0, 8, 3)]
+    found = sway.damped_energy(atoms, [exact("3.55")] * 3, exact("0.81"))
+    # NumPy eigvalsh applied to the nine-mode Hamiltonian, computed offline.
+    assert abs(found - exact("-0.0007756507116023492")) < exact("1e-11")
+    assert found.error < exact("1e-11")
+
+
+def test_damping_vanishes_at_long_range() -> None:
+    sway = use("swaying_together")
+    atoms = [sway.argon(0, 0, 0), sway.argon(0, 0, 25), sway.argon(0, 0, 50)]
+    found = sway.damped_energy(atoms, [exact("3.55")] * 3, exact("0.81"))
+    assert abs(found - sway.sway_energy(atoms)) < exact("1e-12")
