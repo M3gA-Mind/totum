@@ -59,7 +59,7 @@ The reason is a domain annotation, not a proof. It must be nonempty text, and a 
 computed range when one can be stated.
 
 `use("gases")` looks for `gases.totum.py` beside your program first, then in every folder of
-the library. Names that start with `_` stay private. The
+the library. A program of yours cannot share a name with a library program: `use` refuses it and asks you to rename yours. Names that start with `_` stay private. The
 [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
 lists every program in the library, what it claims, and where it holds.
 

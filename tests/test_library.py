@@ -384,6 +384,61 @@ def test_adenosine_is_conserved_for_every_flux() -> None:
     )
 
 
+def test_the_core_network_reuses_the_glycolysis_reactions_of_the_pathways_program() -> None:
+    core = use("ecoli_core")
+    pathways = use("pathways")
+    model = core.core_network
+    names = ("HEX1", "PGI", "PFK", "FBA", "TPI", "GAPD", "PGK", "PGM", "ENO", "PYK")
+    assert tuple(core.glycolysis_reactions) == names
+    for identifier, (step, _) in zip(names, pathways.glycolysis, strict=True):
+        assert core.glycolysis_reactions[identifier] is step
+        left, right = model.reactions[core.reaction_ids.index(identifier)]
+        for counts, side in ((left, step.reactants), (right, step.products)):
+            assert {
+                species: n for species, n in zip(model.composition, counts, strict=True) if n
+            } == side.amounts
+
+
+def test_the_core_network_cites_every_reaction_and_exchange() -> None:
+    core = use("ecoli_core")
+    model = core.core_network
+    assert len(model.species) == 73
+    assert len(model.exchange_columns) == 20
+    assert len(core.reaction_ids) == len(model.reactions) == 135
+    assert sum(not name.endswith("_reverse") for name in core.reaction_ids) == 96
+    assert len(set(core.reaction_ids)) == len(core.reaction_ids)
+    assert set(core.reaction_sources) == set(core.reaction_ids)
+    for identifier, sources in core.reaction_sources.items():
+        assert sources, identifier
+        reaction_id = identifier.removesuffix("_reverse")
+        source_id = "FORt" if reaction_id == "FORti" else reaction_id
+        source_model = "iML1515" if reaction_id in {"HEX1", "GLCt2pp"} else "e_coli_core"
+        assert f"https://biggdata.ucsd.edu/models/{source_model}/reactions/{source_id}" in sources
+    for index, entry in model.exchange_columns:
+        assert core.reaction_ids[index] == "EX_" + entry.species
+
+
+def test_the_core_network_proofs_replay_from_certificates() -> None:
+    result = check_once(LIBRARY / "cells" / "ecoli_core.totum.py")
+    assert not result.problems
+    assert not result.unproved
+    names = {
+        "adenylates_are_conserved",
+        "nicotinamide_cofactors_are_conserved",
+        "carbon_moves_only_through_exchanges",
+        "phosphorus_moves_only_through_exchanges",
+        "lactate_yield_is_at_most_two_per_glucose",
+        "the_nitrogen_free_medium_cannot_supply_glutamate",
+    }
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert book.add(theorem), theorem.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
+
+
 def test_one_layer_greenhouse_at_most_doubles_t4() -> None:
     result = check_file(LIBRARY / "earth" / "greenhouse.totum.py")
     assert not result.problems
@@ -432,18 +487,18 @@ def test_a_gene_sequence_reaches_its_reaction_through_translation(
     assert name == proved.name
     assert any(step.startswith("exact translation: ") for step in steps)
     assert any(step.startswith("exact Boolean rule: ") and "enabled" in step for step in steps)
-    assert any(step.startswith("cited: Saccharomyces cerevisiae") for step in steps)
+    assert any(step.startswith("cited: 'Saccharomyces cerevisiae") for step in steps)
 
     assert main(["--certified", "--evidence", str(path)]) == 0
     output = capsys.readouterr().out
     assert "[certified]" in output
-    assert "exact translation: ADH1 spells its cited protein" in output
+    assert "exact translation: the 'ADH1' coding sequence ATGTCTATC" in output
     assert "exact Boolean rule:" in output
-    assert "cited: Saccharomyces cerevisiae" in output
+    assert "cited: 'Saccharomyces cerevisiae" in output
 
     for index, changed, reason in (
         (1, "M", "translation differs"),
-        (2, "", "cite each protein"),
+        (2, "", "give the citation of each protein's function"),
     ):
         tampered = deepcopy(data)
         [entry] = tampered["statements"][0]["gene_reaction"]["genes"].values()
@@ -455,6 +510,31 @@ def test_a_gene_sequence_reaches_its_reaction_through_translation(
     tampered["statements"][0]["gene_reaction"]["enabled"] = False
     [problem] = certificates.check(tampered).problems
     assert "Boolean gene rule gives a different result" in problem
+
+
+def test_a_made_up_genetic_code_and_gene_do_not_read_as_adh1() -> None:
+    """Every codon read as alanine, with a gene CCCGGGTAA and a protein MA, once gave the words
+    of the real ADH1 certificate, which say nothing of the code, the gene, or the protein."""
+    path = LIBRARY / "cells" / "cells_gene_reactions.totum.py"
+    result = check_once(path)
+    [proved] = [t for t in result.theorems if t.name == "the_adh1_gene_enables_ethanol_oxidation"]
+    book = Book()
+    assert book.add(proved, str(path))
+    honest = json.loads(json.dumps(book.data()))
+    forged = deepcopy(honest)
+    gene = forged["statements"][0]["gene_reaction"]
+    gene["code"] = dict.fromkeys(gene["code"], "A") | {"TAA": "*"}
+    gene["starts"] = ["CCC"]
+    [entry] = gene["genes"].values()
+    entry[:2] = ["CCCGGGTAA", "MA"]
+    [(_, [real])] = certificates.check(honest).theorems
+    [(_, [made_up])] = certificates.check(forged).theorems
+    assert real != made_up
+    standard = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"
+    assert any(standard in line for line in real)
+    cells = use("cells_gene_reactions")
+    assert any(str(cells.adh1_gene) in line for line in real)
+    assert any(str(cells.adh1) in line for line in real)
 
 
 def test_a_protein_with_no_cited_function_is_refused() -> None:
@@ -731,7 +811,8 @@ def test_driven_atoms_use_angular_scattering_width_and_ordinary_ramsey_width() -
 def test_the_light_shift_bound_handles_weak_and_uncertain_drives() -> None:
     atoms = use("driven_atoms")
     assert atoms.light_shift(exact("1e-30"), exact(2))
-    assert atoms.light_shift(measured("1.00(1)", "test input"), exact(2))
+    fixture = source("synthetic-light-shift-input", "Synthetic light-shift input")
+    assert atoms.light_shift(measured("1.00(1)", fixture), exact(2))
 
 
 def test_chemical_conservation_laws_explain_their_model_domain() -> None:

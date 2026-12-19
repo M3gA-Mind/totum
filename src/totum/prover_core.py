@@ -92,6 +92,7 @@ from totum.units import (
 from totum.units import agrees as _agrees
 
 if TYPE_CHECKING:
+    from totum.complex_gamma import _ComplexRule
     from totum.prover_integrals import _Integral, _Open
 
 
@@ -137,6 +138,8 @@ class _Name:
     """For a natural log: what it is the log of, in the same way. It was shown above zero."""
     arg: Unknown | None = None
     """For e to a power, or a log: the formula that is its power, or that it is the log of."""
+    complex_rule: _ComplexRule | None = None
+    complex_partner: int | None = None
     analytic: str | None = None
     analytic_of: Polynomial | None = None
     least: tuple[Polynomial, ...] | None = None
@@ -863,6 +866,12 @@ class Unknown(OwnArithmetic):
                             f"an integral by parts depends on {free.text}, which changes here, "
                             "and how it changes is not known"
                         )
+            elif name.complex_rule is not None:
+                if any(
+                    Unknown(arg, {}, _PLAIN).change(rates).top
+                    for arg in name.complex_rule.arguments
+                ):
+                    raise ChemError("rates of complex Gamma and its integrals are not supported")
             elif name.analytic is not None:
                 assert name.arg is not None
                 inner = name.arg.change(rates)
@@ -989,6 +998,7 @@ def _is_unknown(name: _Name) -> bool:
         and name.exp is None
         and name.log is None
         and name.trig is None
+        and name.complex_rule is None
         and name.analytic is None
         and not name.pi_symbol
         and not name.whole_turn
@@ -1040,6 +1050,8 @@ def _said_of_forgotten(name: _Name) -> str:
     """Why a root or a log that cancelled still counts, for a message."""
     if name.log is not None:
         where = f"{_text(name.log)} is above zero"
+    elif name.complex_rule is not None:
+        where = "its complex Gamma domain conditions hold"
     elif name.analytic_of is not None:
         where = f"{_text(name.analytic_of)} is above zero"
     else:
@@ -1074,6 +1086,8 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                         for one in (*name.opened.at_from.values(), *name.opened.at_to.values())
                     ]
                     waiting.append(name.opened.of)
+                elif name.complex_rule is not None:
+                    waiting.extend(name.complex_rule.arguments)
                 elif name.least is not None:
                     waiting += list(name.least)
                 else:
@@ -1444,6 +1458,23 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
             facts.append(_Fact(gap, False, FromName(name, "exp bound")))
         elif name.pi_symbol:
             facts.append(_Fact(alone, True, FromName(name, "pi sign")))
+        elif name.complex_rule is not None:
+            rule = name.complex_rule
+            equations = [
+                add(_multiply(alone, _in_parts(factor)), _in_parts(result), -1)
+                for factor, result in rule.equations
+            ]
+            if rule.norm is not None and name.complex_partner is not None:
+                norm: Polynomial = {
+                    ((name.number, 2),): Fraction(1),
+                    ((name.complex_partner, 2),): Fraction(1),
+                }
+                equations.append(add(norm, _in_parts(rule.norm), -1))
+            for index, gap in enumerate(equations):
+                facts.append(_Fact(gap, False, FromName(name, "complex equation", index)))
+                facts.append(
+                    _Fact(add({}, gap, -1), False, FromName(name, "complex equation turned", index))
+                )
         elif name.analytic == "gamma":
             facts.append(_Fact(alone, True, FromName(name, "gamma sign")))
         elif name.log is not None:
@@ -2691,6 +2722,10 @@ def _is_defined_value(formula: Unknown) -> bool:
         (name.sure or name.square is None or _shown(name.square, False) is not None)
         and (name.log is None or _shown(name.log, True) is not None)
         and (
+            name.complex_rule is None
+            or all(_is_shown(claim) for claim in name.complex_rule.conditions)
+        )
+        and (
             name.analytic not in _POSITIVE_ARGUMENT
             or _shown(name.analytic_of or {}, True) is not None
         )
@@ -3278,6 +3313,8 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
                     one = exp(of(one_name.exp))
                 elif one_name.log is not None:
                     one = log(of(one_name.log))
+                elif one_name.complex_rule is not None:
+                    raise ChemError("the checker has no numeric bound for complex Gamma proofs")
                 elif one_name.analytic is not None:
                     from totum.functions import atan, erf, gamma, pi
 
@@ -3396,6 +3433,7 @@ def _cases(
         and name.exp is None
         and name.log is None
         and name.trig is None
+        and name.complex_rule is None
         and name.analytic is None
         and not name.pi_symbol
         and not name.whole_turn
@@ -4482,6 +4520,7 @@ def _instance_counterexample(
                 and name.exp is None
                 and name.log is None
                 and name.trig is None
+                and name.complex_rule is None
                 and name.analytic is None
                 and not name.pi_symbol
                 and not name.whole_turn
@@ -4922,6 +4961,7 @@ def _is_ordinary_name(name: _Name) -> bool:
         and name.exp is None
         and name.log is None
         and name.trig is None
+        and name.complex_rule is None
         and name.analytic is None
         and not name.pi_symbol
         and not name.whole
@@ -5245,6 +5285,7 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
         name = _names[number]
         if (
             name.trig is not None
+            or name.complex_rule is not None
             or name.analytic is not None
             or name.pi_symbol
             or name.whole
@@ -5635,6 +5676,7 @@ def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
             raise ChemError(f"`{word}` takes only a single unknown for each formula, not {pair[0]}")
         if (
             name.trig is not None
+            or name.complex_rule is not None
             or name.analytic is not None
             or name.pi_symbol
             or name.whole
@@ -5733,6 +5775,10 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) ->
         return Unknown(
             one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere, one.needs
         )
+    if name.complex_rule is not None and any(
+        _mentions(Unknown(arg, {}, _PLAIN), by) for arg in name.complex_rule.arguments
+    ):
+        raise ChemError("substitution into a complex Gamma rule is not supported")
     if name.analytic is not None and name.arg is not None and _mentions(name.arg, by):
         return analytic(_replaced(name.arg, by, with_e), name.analytic)
     if name.integral is not None and _total_integral(name.integral):
@@ -5748,7 +5794,12 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) ->
             put = wave(_replaced(angle, by, with_e), name.trig)
             assert put is not None
             return put
-    partial = name.square is not None or name.log is not None or name.analytic in _POSITIVE_ARGUMENT
+    partial = (
+        name.square is not None
+        or name.log is not None
+        or name.complex_rule is not None
+        or name.analytic in _POSITIVE_ARGUMENT
+    )
     alone = Unknown(
         {((name.number, 1),): Fraction(1)},
         {},
