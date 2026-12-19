@@ -120,9 +120,18 @@ def the_derived_equilibrium_stops_the_rate():
     return forward * (total - limit) - reverse * limit == 0
 ```
 
-`equilibrium` exactly solves an affine rate in one changing state, provided its slope cannot be
-zero. It refuses a nonlinear rate, or one that depends on another changing state. The same motion
+`equilibrium` exactly solves affine rates in up to six changing states when the rate matrix is
+provably nonsingular. It refuses nonlinear rates or a matrix that may be singular. The same motion
 can be passed to `lasts`, `settles`, `happens`, or `reaches` in place of the inline rate pairs.
+The returned point is stationary; this does not show that the motion approaches it or is stable. The
+same exact solve handles coupled affine rates when the whole matrix is nonsingular:
+
+```python totum
+x, y = unknown("x"), unknown("y")
+coupled = motion([(x, 1 - 2 * x + y), (y, x - 2 * y)])
+assert coupled.equilibrium(x) == exact("2/3")
+assert coupled.equilibrium(y) == exact("1/3")
+```
 
 ## Draw a molecule
 

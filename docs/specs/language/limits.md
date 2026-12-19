@@ -61,9 +61,9 @@ proof.
   or rises, and `rising` looks at only some sums. See [finding what lasts](../discovery.md).
 - `simulate` fires the first reaction in the list whose reactants are all present. It has no rates,
   temperatures, or equilibria.
-- `Motion.equilibrium` solves only a one-state affine rate with a slope known not to be zero. It
-  refuses nonlinear rates and rates that depend on another changing state; mass-action motions
-  can still be passed to motion proofs, but their equilibria are not solved here. See
+- `Motion.equilibrium` solves affine rates for at most six states when their matrix is provably
+  nonsingular. It refuses nonlinear rates or a matrix that may be singular. A zero rate at the
+  derived point does not show that the motion approaches it or is stable. See
   [laws and worlds](laws.md#reusing-a-motion-in-proofs).
 - A world knows no events, such as a collision, other than what its rules do at each tick. See
   [worlds](../worlds.md).

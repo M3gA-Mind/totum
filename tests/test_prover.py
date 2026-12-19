@@ -170,6 +170,47 @@ def test_an_equilibrium_is_derived_not_declared() -> None:
     assert model.equilibrium(amount) == forward * total / (forward + reverse)
 
 
+def test_a_coupled_affine_equilibrium_solves_and_checks_every_rate() -> None:
+    x, y = unknown("x"), unknown("y")
+    model = motion([(x, 1 - 2 * x + y), (y, x - 2 * y)])
+
+    assert model.equilibrium(x) == exact("2/3")
+    assert model.equilibrium(y) == exact("1/3")
+
+
+def test_a_proven_parameter_range_can_make_the_coupled_matrix_nonsingular() -> None:
+    x, y = unknown("x"), unknown("y")
+    rate = unknown("rate", above=0)
+    model = motion([(x, 1 - rate * x + y), (y, rate * x - 2 * y)])
+
+    assert model.equilibrium(x) == 2 / rate
+    assert model.equilibrium(y) == 1
+
+
+def test_a_coupled_equilibrium_refuses_a_matrix_that_may_be_singular() -> None:
+    x, y, rate = unknown("x"), unknown("y"), unknown("rate")
+    model = motion([(x, rate * x + 1), (y, -y)])
+
+    with pytest.raises(ChemError, match="rate matrix may be singular"):
+        model.equilibrium(x)
+
+
+def test_a_coupled_equilibrium_refuses_nonlinear_rates() -> None:
+    x, y = unknown("x"), unknown("y")
+    model = motion([(x, 1 - x * y), (y, x - 2 * y)])
+
+    with pytest.raises(ChemError, match="nonlinear rate"):
+        model.equilibrium(x)
+
+
+def test_a_coupled_equilibrium_refuses_more_states_than_the_determinant_limit() -> None:
+    states = [unknown(f"x{index}") for index in range(7)]
+    model = motion([(state, 1 - state) for state in states])
+
+    with pytest.raises(ChemError, match="more than 6 states"):
+        model.equilibrium(states[0])
+
+
 def test_motion_equilibrium_refuses_a_nonlinear_rate() -> None:
     amount = unknown("amount")
     model = motion([(amount, 1 - amount**2)])

@@ -4643,8 +4643,9 @@ class Motion:
 
     The rates are formulas in the states and any fixed parameters. Adding motions sums rates for
     shared states and keeps rates for distinct states. The same value can be passed to `lasts`,
-    `happens`, `settles`, and the other words that take rates. For a one-state affine rate,
-    `equilibrium(state)` derives the unique point where that rate is zero.
+    `happens`, `settles`, and the other words that take rates. For affine rates in at most six
+    states, `equilibrium(state)` derives that coordinate of the unique point where every rate is
+    zero, when the rate matrix is provably nonsingular.
     """
 
     rates: tuple[tuple[Unknown, Unknown], ...]
@@ -4655,7 +4656,7 @@ class Motion:
         return tuple(state for state, _ in self.rates)
 
     def equilibrium(self, state: Unknown) -> Unknown:
-        """Derive the unique equilibrium of a one-state affine rate, if it exists."""
+        """Derive one coordinate of a unique affine equilibrium, if it exists."""
         return _motion_equilibrium(self, state)
 
     def __add__(self, other: object) -> Motion | NotImplementedType:
@@ -4692,13 +4693,26 @@ def motion(rates: object) -> Motion:
 
 
 def _motion_equilibrium(moving: Motion, state: Unknown) -> Unknown:
-    """Solve an affine one-state rate for its zero, keeping all parameters exact."""
+    """Solve affine motion rates for their zero, keeping all parameters exact."""
     name = _alone(state)
     if name is None:
         raise ChemError(f"an equilibrium needs one state unknown, not {state!r}")
-    rate = next((rate for variable, rate in moving.rates if variable == state), None)
-    if rate is None:
+    state_numbers = set()
+    for variable, _ in moving.rates:
+        variable_name = _alone(variable)
+        if variable_name is not None:
+            state_numbers.add(variable_name.number)
+    if name.number not in state_numbers:
         raise ChemError(f"'{state}' is not a state in this motion")
+    if len(state_numbers) > 1:
+        return _coupled_motion_equilibrium(moving, name.number)
+    rate = None
+    for variable, candidate in moving.rates:
+        variable_name = _alone(variable)
+        if variable_name is not None and variable_name.number == name.number:
+            rate = candidate
+            break
+    assert rate is not None
     if rate.below:
         raise ChemError(
             f"cannot derive an equilibrium from '{rate}', which has a denominator; "
@@ -4741,6 +4755,93 @@ def _motion_equilibrium(moving: Motion, state: Unknown) -> Unknown:
         raise ChemError(
             f"cannot derive an equilibrium because the rate's slope '{gradient}' may be zero"
         ) from error
+
+
+def _coupled_motion_equilibrium(moving: Motion, requested: int) -> Unknown:
+    """Solve and check a small affine system of rates with Cramer's rule."""
+    from totum.vectors import Matrix, det
+
+    states = [_alone(state) for state, _ in moving.rates]
+    if any(state is None for state in states):
+        raise ChemError("a coupled equilibrium needs one unknown per motion state")
+    names = [state.number for state in states if state is not None]
+    if len(names) != len(set(names)):
+        raise ChemError("cannot derive a coupled equilibrium from repeated state rates")
+    if len(names) > 6:
+        raise ChemError("cannot derive a coupled equilibrium for more than 6 states")
+    by_state = {number: column for column, number in enumerate(names)}
+    rows: list[list[Unknown]] = []
+    constants: list[Unknown] = []
+    for state, rate in moving.rates:
+        if not _is_plain(rate):
+            raise ChemError(
+                f"cannot derive a coupled equilibrium from non-polynomial rate '{rate}'"
+            )
+        state_name = _alone(state)
+        assert state_name is not None
+        constant: dict[Monomial, Fraction] = {}
+        coefficients: list[dict[Monomial, Fraction]] = [{} for _ in names]
+        for monomial, coefficient in rate.top.items():
+            powers = dict(monomial)
+            present = [(number, powers.pop(number)) for number in names if number in powers]
+            if len(present) > 1 or (present and present[0][1] != 1):
+                raise ChemError(f"cannot derive a coupled equilibrium from nonlinear rate '{rate}'")
+            if present:
+                number, _ = present[0]
+                reduced = tuple(sorted(powers.items()))
+                column = by_state[number]
+                coefficients[column][reduced] = (
+                    coefficients[column].get(reduced, Fraction(0)) + coefficient
+                )
+            else:
+                constant[monomial] = coefficient
+        intercept = Unknown(constant, {}, rate.dimension)
+        if _mentions(intercept, names):
+            raise ChemError(
+                f"cannot derive a coupled equilibrium for '{state}': a rate coefficient depends "
+                "on a changing state"
+            )
+        constants.append(-intercept)
+        row = []
+        for coefficient_terms, (variable, _) in zip(coefficients, moving.rates, strict=True):
+            value = Unknown(
+                coefficient_terms,
+                {},
+                tuple(a - b for a, b in zip(rate.dimension, variable.dimension, strict=True)),
+            )
+            if _mentions(value, names):
+                raise ChemError(
+                    f"cannot derive a coupled equilibrium for '{state}': a rate coefficient "
+                    "depends on a changing state"
+                )
+            row.append(value)
+        rows.append(row)
+    determinant = det(Matrix(rows))
+    solutions: list[Unknown] = []
+    for column, (state, _) in enumerate(moving.rates):
+        replaced = [
+            [*row[:column], constant, *row[column + 1 :]]
+            for row, constant in zip(rows, constants, strict=True)
+        ]
+        try:
+            value = det(Matrix(replaced)) / determinant
+        except ChemError as error:
+            raise ChemError(
+                "cannot derive a coupled equilibrium because its rate matrix may be singular"
+            ) from error
+        if value.dimension != state.dimension and not _is_plain_zero(value):
+            raise ChemError(
+                f"cannot derive a coupled equilibrium for '{state}': the units do not match"
+            )
+        solutions.append(value)
+    substitutions = dict(zip(names, solutions, strict=True))
+    for _, rate in moving.rates:
+        residual = _replaced(rate, substitutions)
+        if residual.top or not _is_defined(residual):
+            raise ChemError(
+                f"cannot verify the coupled equilibrium: '{rate}' does not vanish there"
+            )
+    return solutions[by_state[requested]]
 
 
 def _rates(rates: object) -> dict[int, Unknown]:

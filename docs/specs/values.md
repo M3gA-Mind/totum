@@ -17,7 +17,7 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Algebraic` | `turn` | an exact number made of turns, which may be complex |
 | `Amplitude` | `amplitude`, `phase` | a complex number whose two parts are quantities |
 | `Unknown` | `unknown`, `angle`, `integer`, and arithmetic with them | a formula in numbers that nobody has chosen |
-| `Motion` | `motion`, `+` | immutable state and rate pairs; addition sums rates of shared states, and an affine one-state rate can derive its equilibrium |
+| `Motion` | `motion`, `+` | immutable state and rate pairs; addition sums rates of shared states; `model.equilibrium(state)` derives a coordinate of a nonsingular affine system of up to six states |
 | `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list, or grid, of numbers or formulas |
 | `Structure` | `H * 2 + O` | a formula: which atoms, and not how they are joined |
 | `Species` | `molecule`, `ion`, `read_smiles`, `read_inchi`, `water` | one substance |
