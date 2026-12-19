@@ -4,7 +4,8 @@
 
 Totum checks whether a reaction balances or a satellite stays in orbit. If a claim fails, it points to the line and explains why.
 Python files ending in `.totum.py` can build on over 180 programs, from quarks to the expansion of the universe.
-Euclidean points use exact coordinates, so the squared distance from `(0, 0)` to `(3, 4)` is `25`. For mathematical tumour models and their assumptions, see the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
+Euclidean points use exact coordinates, so the squared distance from `(0, 0)` to `(3, 4)` is `25`.
+The `tumour_populations` library checks mathematical claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
@@ -107,7 +108,8 @@ def odd_numbers_add_to_a_square():
 
 ### Molecules with bonds
 
-Drinking alcohol and an old anaesthetic share a formula. Draw their bonds with `-` to tell them apart.
+A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old
+anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
 
 ```python totum
 # Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
@@ -145,11 +147,12 @@ time = water_in_mug * heat_needed * quantity("80 K") / kettle
 # Grams and degrees cancel, and watts are joules per second, so a time is left.
 assert quantity("41 s") < time < quantity("42 s")
 ```
-Measured numbers carry their error. The checker reports when it is too large to decide a claim.
+
+Measured numbers carry their error. The checker reports when the error is too large to decide a claim.
 
 ## The laws of nature
 
-[`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) covers fields from particle physics to life and cosmology. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+[`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) covers fields from particle physics to life and cosmology. `use` brings in a program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry proofs from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
 gases = use("gases")
@@ -157,8 +160,6 @@ catalysts = use("catalysts")
 # The two-state binding equations give half occupancy at unit activity.
 assert catalysts.hill_occupancy(1, 1 / 2, 1 / 2)
 assert catalysts.saturation(1, 1, 2, 1) == 1  # Half speed at the Michaelis constant.
-# In a shared gamete pool, an allele at frequency 1/4 gives a mixed pair with frequency 3/8.
-assert use("populations").hardy_weinberg_heterozygote_frequency(3 / 8, 1 / 4)
 # A square lattice returns after four quarter turns.
 assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), (0, 1)), 4)
 
@@ -175,8 +176,12 @@ assert phases.state(oxygen) == phases.gas
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
 ```
 
-The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. [Life models](https://github.com/tinyhumansai/totum/tree/main/src/lib/life) include proofs of the SIR threshold, logistic approach to capacity, Lotka–Volterra conservation, and Hardy–Weinberg in one generation.
-The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole.
+The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole.
+[Life models](https://github.com/tinyhumansai/totum/tree/main/src/lib/life) certify SIR thresholds and conservation, logistic convergence, Lotka–Volterra conservation, and Hardy–Weinberg frequencies. With an allele at frequency 1/4 in a shared gamete pool, the mixed-pair frequency is 3/8.
+
+```python totum
+assert use("populations").hardy_weinberg_heterozygote_frequency(3 / 8, 1 / 4)
+```
 
 ### Formulas, compared with the real thing
 
