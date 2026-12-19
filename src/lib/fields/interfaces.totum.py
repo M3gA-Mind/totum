@@ -199,7 +199,7 @@ def quarter_wave_reflection(power, incident, film, substrate):
 def _conductor_range(permeability, conductivity, omega):
     """Permeability, conductivity, and angular frequency are positive in magnetic diffusion."""
     for value, unit in ((permeability, "H/m"), (conductivity, "S/m"), (omega, "Hz")):
-        number, zero = _as_quantity(value), quantity(0, unit)
+        number, zero = _as_quantity(value), quantity(f"0 {unit}")
         if number is None or number.dimension != zero.dimension or not number > zero:
             return False
     return True
