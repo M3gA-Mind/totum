@@ -1,3 +1,7 @@
+---
+description: Follow yeast ADH1 from DNA to a certified network claim and see where cell models need biological evidence.
+---
+
 # Limits of cell models
 
 A mathematical model describes selected processes under stated assumptions. A proof establishes
@@ -25,8 +29,10 @@ describe where the available evidence supports each kind of claim.
   amounts are changing. [Glycolysis network](../../src/lib/cells/cells_metabolism.totum.py).
 - **Population changes.** A claim about a population's share, bounds, or long-term behaviour
   follows from the specified rates and starting conditions. See the
-  [hypothetical tumour population model](../../src/lib/cells/README.md) and the
-  [shared-medium equations](../../src/lib/cells/README.md#populations-on-a-shared-medium).
+  [hypothetical tumour population model](../../src/lib/cells/README.md#mixed-populations-under-treatment)
+  for selection among pre-existing types and return to an untreated equilibrium. The
+  exposure theorem integrates a constant abstract signal through a fixed observation time.
+  See also the [shared-medium equations](../../src/lib/cells/README.md#populations-on-a-shared-medium).
   The Gompertz and logistic curves describe the cited mouse tumour data. The medium model's
   proofs give no evidence for either fitted curve.
 - **Fits and optima.** A fit describes data through a chosen equation. Report a cell-model
@@ -39,29 +45,82 @@ See the [review of metabolic and whole-cell models](../research/biology/README.m
 
 ## Gene rules and their evidence
 
-Check that baker’s yeast ADH1 enables ethanol oxidation in the model.
+Follow the public baker’s yeast ADH1 coding sequence to a steady-state claim. The cited
+enzyme activity enables ethanol oxidation. A one-reaction network then asks whether it can
+sustain acetaldehyde output with ethanol available and no supply of NAD⁺.
 
 ```python totum
 cells, code, amino = use("cells_gene_reactions"), use("genetic_code"), use("amino_acids")
 assert code.encodes(cells.adh1_gene, cells.adh1 + protein("*"), code.standard)
 assert str(formula(amino.formula_of(cells.adh1))) == "C1644H2585N441O490S15"
 
+metabolites = use("metabolites")
+oxidation = cells.ethanol_oxidation
 annotations = {"ADH1": cells.adh1_annotation}
 present = {"ADH1": cells.adh1_gene}
-assert cells.reaction_enabled(
-    cells.ethanol_oxidation, cells.adh1_rule, present, annotations, code.standard
+gene_evidence = cells.gene_reaction_data(
+    oxidation, cells.adh1_rule, present, annotations, code.standard
 )
+
+species = {
+    "ethanol": ethanol,
+    "NAD+": metabolites.nad,
+    "acetaldehyde": read_smiles("CC=O"),
+    "NADH": metabolites.nadh,
+    "proton": metabolites.proton,
+}
+names = {molecule: name for name, molecule in species.items()}
+sides = tuple(
+    {names[molecule]: count for molecule, count in side.amounts.items()}
+    for side in (oxidation.reactants, oxidation.products)
+)
+limit = quantity("1 mmol/s")
+bath = medium(
+    "ethanol feed without NAD+",
+    [
+        exchange("ethanol", taken_up=limit),
+        exchange("NAD+", taken_up=quantity("0 mmol/s")),
+        exchange("acetaldehyde", given_off=limit),
+        exchange("NADH", given_off=limit),
+        exchange("proton", given_off=limit),
+    ],
+)
+model = network([sides], composition=species, medium=bath)
+
+
+@theorem
+def adh1_enables_ethanol_oxidation():
+    return show_gene_reaction(gene_evidence, enabled=True)
+
+
+@theorem
+def oxidation_cannot_sustain_acetaldehyde_output():
+    return cannot_make(model, bath, "acetaldehyde")
 ```
 
-`use("cells_gene_reactions")` provides `catalyses(chain, reaction, organism=..., source=...)`.
-Supply a balanced reaction and a reference for the measured activity in the named organism.
-UniProtKB links the baker’s yeast Adh1 sequence (P00330) to Ganzhorn and colleagues' ethanol
-activity assay. Utekal and colleagues also assayed a recombinant, tagged copy of S288C Adh1. RefSeq NM_001183340.1 supplies the public ADH1 coding sequence. The certificate
-reports the exact translation and the exact Boolean result alongside that cited activity.
-[UniProtKB](https://www.uniprot.org/uniprotkb/P00330/entry),
-[primary assay](https://pubmed.ncbi.nlm.nih.gov/8463307/),
-[S288C assay](https://doi.org/10.2478/s11756-014-0376-6),
-[RefSeq](https://www.ncbi.nlm.nih.gov/nuccore/NM_001183340.1).
+1. **Exact translation and formula.** Under the standard genetic code, the RefSeq coding
+   sequence spells the UniProtKB chain. Counting atoms in that unmodified chain gives the
+   formula in the second assertion.
+   [RefSeq NM_001183340.1](https://www.ncbi.nlm.nih.gov/nuccore/NM_001183340.1),
+   [UniProtKB P00330](https://www.uniprot.org/uniprotkb/P00330/entry).
+2. **Cited activity and exact enablement.** The ethanol activity assay supplies the enzyme
+   assignment recorded by `catalyses`. Utekal and colleagues also assayed a recombinant,
+   tagged copy of S288C Adh1. Given the assignment and the supplied sequence, the single-gene
+   rule `(("ADH1",),)` enables the reaction. The gene certificate records the citation and
+   rechecks the translation and Boolean rule.
+   [Primary assay](https://pubmed.ncbi.nlm.nih.gov/8463307/),
+   [S288C assay](https://doi.org/10.2478/s11756-014-0376-6).
+3. **Declared network and medium.** The program copies the coefficients of the same reaction
+   into one network column and checks atom and charge balance. The hypothetical medium allows
+   ethanol uptake and secretion of each product, each up to 1 mmol/s. The NAD⁺ exchange is
+   closed in both directions. The model contains only ethanol oxidation, so it has no reaction
+   to regenerate NAD⁺.
+4. **Certified consequence.** Each turnover consumes one NAD⁺ and makes one acetaldehyde.
+   Their sum is constant under the internal reaction. The medium supplies neither species,
+   so steady state forces acetaldehyde output to zero. Zero flux satisfies the constraints.
+   The proof checker replays the conservation witness using the written matrix and the list of
+   species the medium can supply. Flux and growth in living yeast require evidence about the
+   rest of its metabolism. [Production at steady state](networks.md#production-at-steady-state).
 
 Pass a rule such as `(("a", "b"), ("c",))` to `reaction_enabled`. The first alternative requires
 both genes and the second requires only `c`. A gene is absent when its key is omitted from the

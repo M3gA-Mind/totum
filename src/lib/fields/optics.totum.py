@@ -19,13 +19,25 @@ def _wide(opening, wavelength, *_case):
     return opening > 100 * wavelength
 
 
-@law
+def _angles_from_the_normal(*angles):
+    """Each angle is from 0 to a right angle, measured from the line at right angles to the
+    surface.
+    """
+    return all(0 <= angle <= pi / 2 for angle in angles)
+
+
+@law(when=_angles_from_the_normal)
 def reflection(angle_in, angle_out):
     """A mirror sends light back at the angle at which it came."""
     return agrees(angle_in, angle_out)
 
 
-@law
+def _a_bend_between_two_materials(index_a, angle_a, index_b, angle_b):
+    """Both indices are above zero, and each angle is from 0 to a right angle from the normal."""
+    return index_a > 0 and index_b > 0 and _angles_from_the_normal(angle_a, angle_b)
+
+
+@law(when=_a_bend_between_two_materials)
 def snell(index_a, angle_a, index_b, angle_b):
     """Light bends where it changes speed."""
     return agrees(index_a * sin(angle_a), index_b * sin(angle_b))
@@ -55,7 +67,14 @@ def image_distance(focal, object_distance):
     return 1 / (1 / focal - 1 / object_distance)
 
 
-@law
+def _slits_and_light(order, wavelength, spacing, angle):
+    """The wavelength and the spacing are above zero, and the angle is within a right angle of
+    straight ahead.
+    """
+    return wavelength > 0 * wavelength and spacing > 0 * spacing and -pi / 2 <= angle <= pi / 2
+
+
+@law(when=_slits_and_light)
 def grating(order, wavelength, spacing, angle):
     """Slits send light to the angles at which neighbouring paths differ by whole waves."""
     _counting.no_truth_values(order=order)
@@ -87,6 +106,23 @@ def sharpest_angle(wavelength, opening):
 
 # Green light of 550 nm, and air, whose index is taken to be 1.
 _green, _air = quantity("550 nm"), exact(1)
+
+
+@theorem
+def light_is_measured_from_the_normal_in_a_material_with_an_index():
+    """An angle past a right angle, below 0, or an index of zero is refused, not found to fail."""
+    return (
+        reflection.applies(pi / 6, pi / 6)
+        and not reflection.applies(pi / 6, 2 * pi / 3)
+        and not reflection.applies(-pi / 6, pi / 6)
+        and snell.applies(_air, pi / 4, sqrt(2), pi / 6)
+        and not snell.applies(0 * _air, pi / 4, sqrt(2), pi / 6)
+        and not snell.applies(_air, pi, sqrt(2), pi / 6)
+        and grating.applies(1, _green, 2 * _green, pi / 6)
+        and grating.applies(-1, _green, 2 * _green, -pi / 6)
+        and not grating.applies(1, _green, 0 * _green, pi / 6)
+        and not grating.applies(1, _green, 2 * _green, pi)
+    )
 
 
 @theorem

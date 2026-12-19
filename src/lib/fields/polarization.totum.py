@@ -56,7 +56,12 @@ def brightness(state):
     return _m.average(_m.identity(2) * amplitude(1), state)
 
 
-@law
+@law(
+    always=(
+        "The angle is the one between the filter and light that shakes along one line, "
+        "and the share is cos^2 of it at every angle."
+    )
+)
 def malus(share, angle):
     """A filter passes cos^2 of the angle between it and the light (Malus)."""
     return agrees(share, cos(angle) ** 2)
@@ -74,7 +79,12 @@ def stokes(state):
     return tuple(_m.average(s, state) for s in (z, x, y))
 
 
-@law
+def _a_filter_and_a_beam(filter_, state):
+    """The filter is a matrix of two by two, and the state is a column of two amplitudes."""
+    return filter_.shape == (2, 2) and state.shape == (2, 1)
+
+
+@law(when=_a_filter_and_a_beam)
 def filters_only_take_away(filter_, state):
     """No filter makes light brighter."""
     left, before = brightness(filter_ @ state), brightness(state)
@@ -83,25 +93,6 @@ def filters_only_take_away(filter_, state):
 
 # Turning the light about its own path, as a matrix. Its eigenvalues are the photon's spin.
 helicity = _m.pauli_y
-
-
-def glare_angle_tangent(index_a, index_b):
-    """The tangent of the angle at which reflected light shakes in one direction (Brewster)."""
-    return index_b / index_a
-
-
-def _tangential_reflection(incident, outgoing):
-    """The electric reflection amplitude for a pair of tangential admittances."""
-    return (incident - outgoing) / (incident + outgoing)
-
-
-def reflected(index_a, index_b, cosine_in, cosine_out):
-    """The shares reflected, for shaking across the plane of the rays and within it (Fresnel)."""
-    across = _tangential_reflection(index_a * cosine_in, index_b * cosine_out)
-    # For the p wave, multiply both admittances n/cos(theta) by the two
-    # cosines before taking the ratio. This also gives the finite grazing limit.
-    within = _tangential_reflection(index_a * cosine_out, index_b * cosine_in)
-    return across**2, within**2
 
 
 _admittance_in, _admittance_out = unknown("Y_in"), unknown("Y_out")
@@ -113,7 +104,40 @@ _matching_case = [
     _reflection == -1 / 5,
     _transmission == 4 / 5,
 ]
-_MAXWELL_INTERFACE = "MIT 6.974, Spring 2006, §2.2.3, Fresnel Reflection"
+_MAXWELL_INTERFACE = "Ellingson, Electromagnetics II, §1.4, Electromagnetic Field Theory: A Review"
+_electric_before, _electric_after = unknown("E_before", "V/m"), unknown("E_after", "V/m")
+_magnetic_before, _magnetic_after = (
+    unknown("n_cross_H_before", "A/m"),
+    unknown("n_cross_H_after", "A/m"),
+)
+_surface_current = unknown("K_free", "A/m")
+_electric_unit, _magnetic_unit = quantity("1 V/m"), quantity("1 A/m")
+
+
+@law(
+    always="Across fixed interfaces with a finite rate of change of magnetic flux density.",
+    over=(_electric_before, _electric_after),
+    source=_MAXWELL_INTERFACE,
+    agreement=True,
+)
+def tangential_electric_jump(electric_before, electric_after):
+    """A tangential electric component matches across a fixed interface (Faraday's law)."""
+    return electric_before, electric_after
+
+
+@law(
+    always="Across fixed interfaces with finite displacement current density.",
+    over=(_magnetic_before, _magnetic_after, _surface_current),
+    source=_MAXWELL_INTERFACE,
+    agreement=True,
+)
+def tangential_magnetic_jump(magnetic_before, magnetic_after, surface_current):
+    """The jump in the cross product of n and H equals the free surface current.
+
+    The normal n points from the first medium into the second. This condition follows from
+    the Ampère-Maxwell law on a vanishing loop across the interface.
+    """
+    return magnetic_after - magnetic_before, surface_current
 
 
 def _propagates(incident, outgoing, reflected, transmitted):
@@ -121,13 +145,37 @@ def _propagates(incident, outgoing, reflected, transmitted):
     return incident > 0, outgoing > 0
 
 
-@law(when=_propagates, over=_interface, source=_MAXWELL_INTERFACE)
+@law(
+    when=_propagates,
+    over=_interface,
+    from_=[
+        (
+            tangential_electric_jump,
+            ((1 + _reflection) * _electric_unit, _transmission * _electric_unit),
+        )
+    ],
+    example=_matching_case,
+)
 def tangential_electric_is_continuous(incident, outgoing, reflected, transmitted):
     """At a planar interface, the tangential electric amplitudes match across the boundary."""
     return 1 + reflected == transmitted
 
 
-@law(when=_propagates, over=_interface, source=_MAXWELL_INTERFACE)
+@law(
+    when=_propagates,
+    over=_interface,
+    from_=[
+        (
+            tangential_magnetic_jump,
+            (
+                _admittance_in * (1 - _reflection) * _magnetic_unit,
+                _admittance_out * _transmission * _magnetic_unit,
+                0 * _magnetic_unit,
+            ),
+        )
+    ],
+    example=_matching_case,
+)
 def tangential_magnetic_is_continuous(incident, outgoing, reflected, transmitted):
     """The backward reflected wave contributes with the opposite sign to the tangential field."""
     return incident * (1 - reflected) == outgoing * transmitted
@@ -152,6 +200,80 @@ def fresnel_transmission(incident, outgoing, reflected, transmitted):
 def fresnel_preserves_power(incident, outgoing, reflected, transmitted):
     """Incident power equals the reflected and transmitted powers for propagating real waves."""
     return incident == incident * reflected**2 + outgoing * transmitted**2
+
+
+def _tangential_amplitudes(incident, outgoing):
+    """Solve the Fresnel reflection law and the tangential electric boundary condition."""
+    reflection = (incident - outgoing) / (incident + outgoing)
+    return reflection, 1 + reflection
+
+
+def fresnel_amplitudes(index_a, index_b, cosine_in, cosine_out):
+    """Signed (reflection, transmission) pairs for s and then p tangential electric fields.
+
+    The media are transparent and nonmagnetic. The cosines are those of the incident and
+    refracted rays, measured from the normal. A negative real amplitude reverses the field's
+    phase by half a turn. When one cosine vanishes, the pairs are their grazing limits.
+    """
+    _counting.no_truth_values(
+        index_a=index_a, index_b=index_b, cosine_in=cosine_in, cosine_out=cosine_out
+    )
+    across = _tangential_amplitudes(index_a * cosine_in, index_b * cosine_out)
+    # For p, multiply both admittances n/cos(theta) by the product of the cosines.
+    within = _tangential_amplitudes(index_a * cosine_out, index_b * cosine_in)
+    return across, within
+
+
+def reflected(index_a, index_b, cosine_in, cosine_out):
+    """The shares reflected, for shaking across the plane of the rays and within it (Fresnel)."""
+    across, within = fresnel_amplitudes(index_a, index_b, cosine_in, cosine_out)
+    return across[0] ** 2, within[0] ** 2
+
+
+_index_a, _index_b, _tangent = (unknown(name) for name in ("n_a", "n_b", "tan_in"))
+
+
+def _brewster_range(index_a, index_b, tangent):
+    """Both indices and the candidate tangent are positive."""
+    return index_a > 0, index_b > 0, tangent > 0
+
+
+@law(
+    when=_brewster_range,
+    over=(_index_a, _index_b, _tangent),
+    from_=[(fresnel_reflection, (_index_a * _tangent, _index_b, 0, 1))],
+    example=[_index_a == 1, _index_b == 4 / 3, _tangent == 4 / 3],
+)
+def brewster_tangent(index_a, index_b, tangent):
+    """The complementary ray angles with zero p reflection obey n_a tan(theta_in) = n_b.
+
+    With complementary angles the outgoing cosine is the incident sine. Scale both p
+    admittances by the outgoing cosine so they become n_a tan(theta_in) and n_b.
+    Zero reflection requires them to be equal. The equality also satisfies Snell's law,
+    since the outgoing sine is the incident cosine. With equal indices every angle
+    has zero reflection.
+    """
+    return index_a * tangent == index_b
+
+
+def glare_angle_tangent(index_a, index_b):
+    """The tangent of the angle at which reflected light shakes in one direction (Brewster)."""
+    _counting.no_truth_values(index_a=index_a, index_b=index_b)
+    # Solve brewster_tangent for the incident tangent.
+    return index_b / index_a
+
+
+@theorem
+def a_surface_current_changes_the_tangential_magnetic_field():
+    """A sheet current changes the tangential H field while the tangential E field matches."""
+    electric = 2 * _electric_unit
+    before, after = _magnetic_unit, 3 * _magnetic_unit
+    return (
+        tangential_electric_jump(electric, electric)
+        and not tangential_electric_jump(electric, -electric)
+        and tangential_magnetic_jump(before, after, 2 * _magnetic_unit)
+        and not tangential_magnetic_jump(before, after, -2 * _magnetic_unit)
+    )
 
 
 @theorem
@@ -214,6 +336,20 @@ def a_filter_twice_is_a_filter_once():
         _m.same(once @ once, once)
         and _m.observable(once)
         and filters_only_take_away(once, circular(1))
+    )
+
+
+@theorem
+def a_filter_takes_two_amplitudes_and_gives_two():
+    """A filter of three by three, or a state of three amplitudes, is refused, not found to fail."""
+    once, beam = filter_at(exact(1)), circular(1)
+    three = _m.identity(3)
+    return (
+        filters_only_take_away.applies(once, beam)
+        and not filters_only_take_away.applies(three, beam)
+        and not filters_only_take_away.applies(
+            once, _m.column(amplitude(1), amplitude(0), amplitude(0))
+        )
     )
 
 
@@ -302,7 +438,13 @@ def at_one_angle_glare_shakes_only_one_way():
 
     # The share that shakes within the plane of the rays is exactly zero.
     across, within = reflected(exact(1), exact("4/3"), cosine, sine)
-    return sine / cosine == tangent and agrees(after, exact("3/5")) and within == 0 < across
+    return (
+        brewster_tangent(exact(1), exact("4/3"), tangent)
+        and not brewster_tangent.applies(exact(1), 0, tangent)
+        and sine / cosine == tangent
+        and agrees(after, exact("3/5"))
+        and within == 0 < across
+    )
 
 
 @theorem

@@ -395,7 +395,12 @@ def _nothing(table):
     return all(x == 0 for row in table for x in row)
 
 
-@law
+@law(
+    always=(
+        "Einstein's equation is local: a curvature exists only where the metric is smooth with "
+        "an inverse, and the law holds at every such event."
+    )
+)
 def empty_space(curvature):
     """Without matter the averaged curvature vanishes: R_ab = 0. Tides remain."""
     return _nothing(curvature.ricci)
@@ -446,13 +451,23 @@ def birkhoff_static_vacuum(time_factor, radial_factor, t, r, u, angle, reference
     return mass_gap**2 + clock_gap**2 == 0
 
 
-@law
+@law(
+    always=(
+        "Every entry of the Riemann tensor is a coordinate expression at one event, and flat "
+        "space has all of them zero in any coordinates."
+    )
+)
 def has_no_curvature(curvature):
     """Without curvature every entry of the Riemann tensor is zero, in any coordinates."""
     return all(x == 0 for a in curvature.riemann for b in a for c in b for x in c)
 
 
-@law
+@law(
+    always=(
+        "With a cosmological constant and no matter, Einstein's equation gives the trace at "
+        "every event of a smooth metric (Kottler)."
+    )
+)
 def dark_energy_curves_space(curvature, stretch):
     """With a cosmological constant L and no matter, R_ab = L g_ab, and so R = 4 L (Kottler).
 
@@ -464,7 +479,12 @@ def dark_energy_curves_space(curvature, stretch):
     ) and (curvature.scalar == 4 * stretch)
 
 
-@law
+@law(
+    always=(
+        "Maxwell's equations are local and take the same form at every event of a smooth "
+        "metric, with the connection corrected for the curved paths."
+    )
+)
 def field_obeys_maxwell(curvature, field):
     """Maxwell's equations on the curved background: dF = 0 and the divergence of F is zero.
 
@@ -495,7 +515,12 @@ def field_obeys_maxwell(curvature, field):
     )
 
 
-@law
+@law(
+    always=(
+        "Einstein's equation with the stress of an electromagnetic field holds at every event "
+        "of a smooth metric, in units with G = c = 1."
+    )
+)
 def field_curves_space(curvature, field):
     """An electromagnetic field curves space: G_ab = 8 pi T_ab, with T_ab the stress of the field.
 
@@ -519,7 +544,12 @@ def field_curves_space(curvature, field):
     )
 
 
-@law
+@law(
+    always=(
+        "Einstein's equation with the stress of a perfect fluid holds at every event of a "
+        "smooth metric, whatever the density and pressure."
+    )
+)
 def matter_tells_space_how_to_curve(curvature, density, pressure, motion):
     """G_ab = 8 pi T_ab, for a fluid with this density and pressure.
 

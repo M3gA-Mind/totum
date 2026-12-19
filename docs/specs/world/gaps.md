@@ -23,12 +23,6 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
 
-### `information`
-
-| Program | Things and state | Laws | Holds when | Deeper theory | Status |
-| --- | --- | --- | --- | --- | --- |
-| `fault_tolerant_surface_code` | surface-code qubits under phase and bit faults | logical failure rates and a threshold over growing codes | finite sizes that can be summed and checked | `faulty_mending` | planned |
-
 ### `nuclei`
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
@@ -131,6 +125,11 @@ and feasibility proofs, and populations sharing a substrate.
 - **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
   The isolated elastic scattering line shape is covered, and the qubit library exports standard
   gates to OpenQASM 3. Predicting long-lived resonance poles from potentials remains open.
-  Weakly repulsive condensates have a quadratic spectrum and sound speed. The faulty-measurement
-  and gate model covers repetition codes against bit flips.
+  Weakly repulsive condensates have a quadratic spectrum, sound speed, and a Thomas–Fermi
+  ground state in a harmonic trap. The radial Gross–Pitaevskii calculation checks isotropic
+  energies. Finite temperature, dipolar forces, and corrections beyond mean field remain open.
+  The faulty gate model covers repetition-code bit
+  flips. The stabilizer memory model covers bit and phase faults with faulty readings, including
+  the distance-3 and distance-5 surface codes. Finite-size crossings are certified for independent
+  data faults and a perfect final syndrome. The infinite-family circuit-level threshold remains open.
   [Issue 93](https://github.com/tinyhumansai/totum/issues/93)

@@ -15,6 +15,10 @@ Use `fresnel(x)` for the two bounded Fresnel integrals at a numeric, dimensionle
 when the antiderivative has a checked exponential tail. The [Euler integral rule](integrals.md#power-law-integrals-with-an-oscillating-tail)
 also checks ordinary convergence and Abel limits for oscillating power laws, using [complex Gamma](language/functions.md#complex-gamma).
 
+A [derived law](language/laws.md#core-derived-and-empirical-laws) names checked theorems
+and symbolic laws in `from_=`. The [limits for laws](language/limits.md#laws-and-models)
+describe the proof obligations and supported formulas.
+
 ## Programs
 
 A program is a Python file named `*.totum.py`. It is given every word of Totum, every element, and every

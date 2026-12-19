@@ -98,6 +98,9 @@ Exact numbers are Python's whole numbers and fractions. [A program divides exact
 so `1 / 3` is a `Fraction`. Exact division and powers, exact quantities, and their unit conversions
 follow the [size limit for exact results](language/numbers.md#size-of-exact-results).
 
+Use `0` and `1` for numbers. Library numeric arguments refuse the truth values `False` and
+`True` with `ChemError`. See [the numeric limits](language/limits.md#numbers-and-amplitudes).
+
 A `Quantity` is a number of SI base units. What it holds is exact, even when the number is not: the bounds
 are fractions. Some units also name a physical kind. `quantity("1 Hz")` is a frequency and
 `quantity("1 Bq")` is an activity; `quantity("1 J")` is energy. A torque can be made as

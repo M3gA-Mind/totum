@@ -200,7 +200,7 @@ def plasma_period(density):
 
 
 @law
-def radio_reflection(reflected, frequency, peak_density):
+def radio_reflection(reflected: bool, frequency, peak_density):
     """A wave sent up is turned back exactly when its frequency is below the plasma frequency.
 
     Approximate: it leaves out the Earth's field and collisions, which absorb waves.
@@ -418,7 +418,7 @@ def _little_light_and_a_table(ignites, density, temperature, confinement, reacti
 
 
 @law(when=_little_light_and_a_table)
-def lawson_criterion(ignites, density, temperature, confinement, reactivity):
+def lawson_criterion(ignites: bool, density, temperature, confinement, reactivity):
     """A deuterium-tritium plasma ignites exactly when n T tau is at least 12 T^2 / (<sigma v> E).
 
     E is the energy of the helium nucleus. Approximate: light given off by the electrons is left

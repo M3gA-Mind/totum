@@ -946,7 +946,12 @@ def test_the_crust_model_requires_a_central_density_in_range(density: str) -> No
 
 @pytest.mark.parametrize("steps", [31, 513, exact("128"), True])
 def test_the_crust_model_requires_an_integer_shell_count(steps: int | Fraction) -> None:
-    with pytest.raises(ChemError, match="integer from 32 to 512 steps per region"):
+    message = (
+        "`steps` must be a number, not True"
+        if steps is True
+        else "integer from 32 to 512 steps per region"
+    )
+    with pytest.raises(ChemError, match=message):
         use("neutron_star_crust").build(quantity("1e18 kg m^-3"), steps)
 
 

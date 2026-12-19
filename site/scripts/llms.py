@@ -113,6 +113,7 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
                 "docs/research/gaps/README.md",
                 "A dated audit of current capabilities and open gaps.",
             ),
+            ("docs/research/gravity/papers.md", ""),
         ],
     ),
     (

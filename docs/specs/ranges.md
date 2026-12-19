@@ -5,7 +5,7 @@ description: How far each formula and law in the library can be trusted, and how
 
 The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart. The Carter constant in `geodesics` is conserved exactly for arbitrary initial momenta while a Kerr geodesic stays in this subextremal exterior chart. The proof includes timelike and null geodesics. `geodesics.rates` uses a smooth symmetric metric with entries that Totum can differentiate and a determinant shown to be nonzero. Conservation holds while the path stays in that chart. For an equatorial timelike Schwarzschild circle at radius 4 around a unit mass, the rates are constant and there is no Runge–Kutta truncation error. The first eight steps preserve the sampled energy, angular momentum, and mass shell exactly. See [metal fit ranges](ranges/metal-fits.md) for tensile hardening, hot compression, and fatigue. See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) include the checked ranges for magnetic-dipole radiation and pulsar spin-down. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges. The Kerr last-orbit energy has a strict local minimum at fixed spin for `1 < r/M <= 9`. At `r/M = 1` the timelike formula is singular and the extremal exterior energy has a one-sided minimum. Above `r/M = 9` the formula gives a spin with magnitude greater than the mass. Both equatorial light rings use `M > 0` and `|a| < M`.
 
-See [cell population ranges](ranges/chemistry-and-life.md#cell-populations) for the shared-substrate proofs and tumour fits.
+See [cell population ranges](ranges/chemistry-and-life.md#cell-populations) for the shared-substrate proofs, mixed populations under treatment, and tumour fits.
 
 In `ecoli_core`, the knockout result uses steady state, the published biomass drain, the cited
 Boolean reaction rules, and the aerobic glucose model medium. Glucose, ammonium, and phosphate
@@ -71,6 +71,7 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 | `phenomenological_fail` | `faulty_mending` | List every one of the faults on the qubits and the readings, and add up the loss. | 0 | A line of 3, 5, or 7 qubits has at most 16 readings in all, and each chance is 0 to 1/2. |
 | `circuit_fail` | `faulty_mending` | List every fault of every step of the circuit, run it through, and add up the loss. | 0 | A line of 3, 5, or 7 qubits has at most 16 readings in all, and each chance is 0 to 1/2. |
 | `mended_each_round_fail` | `faulty_mending` | List every fault, and mend round by round with the lighter error, the way it is said. | 0 | A line of 3, 5, or 7 qubits is followed for 1 to 12 rounds, and each chance is 0 to 1/2. |
+| `retained_success` | `fault_tolerant_surface_code` | Apply Pauli gates to stabilizer tables event by event, then count corrected eigenvalues. | 0 | A Code is read for at least one round across at most 256 fault locations and 200,000 retained histories. Use exact unitless chances from 0 to 1/2, with the Pauli chances summing to at most 1, decoder best or final_only, and basis Z or X. |
 | `tunnelling_chance` | `wells` | Follow the wave of a particle through the barrier, one thin slice at a time. | 0.0001 | The energy is above zero and below the barrier, which is far below the rest energy. |
 | `well_energy` | `wells` | Guess the energy of a level, follow the wave out, and count where it crosses zero. | 0.0001 | The well holds this level and 8 at most, and its depth is far below the rest energy. |
 | `narrow_well_binding` | `wells` | Guess how far below the rim the lowest level lies, and follow the wave out of the well. | 0.015 | The phase to the edge, squared, is from 1e-6 to 0.01, and the depth is far below m c^2. |
@@ -147,6 +148,7 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 | `polarization_by_formula` | `self_polarizing_beams` | Change the polarization by the two flip rates, in 400 steps with a midpoint rule. | 1e-05 | The beam is in range, and the time is from 0 to 5 times the build-up time. |
 | `polarization_of_a_bunch` | `self_polarizing_beams` | Give 20000 electrons a die each, and flip each with the chance of its rate in a step. | 0.04 | The beam is in range, and the time is from 1 to 2 times the build-up time. |
 | `bogoliubov_energy` | `paired_excitations` | Subtract two lowest occupation-sector eigenvalues of the 15-state pair Hamiltonian. | 1e-06 | Both inputs are energies, the push is positive, and kinetic energy is from one quarter to 50 times the push. |
+| `isotropic_thomas_fermi_energy` | `trapped_condensates` | Minimize the radial Gross-Pitaevskii energy on an oscillator-length grid. | 0.07 | An isotropic trap with N a / a_ho from 50 to 100. |
 | `larmor_power` | `radiating_charges` | Fly 1 km out and add up the flow of energy through 128 patches of equal solid angle. | 0.005 | The charge moves at under a fortieth of the speed of light. |
 | `fall_time` | `radiating_charges` | Follow a classical hydrogen electron as it radiates, until it is a hundredth as far out. | 0.02 | The orbit is over 100 classical electron radii wide, so the electron moves under 0.1 c. |
 | `short_dipole_resistance` | `radiating_charges` | Add up a wire whose current falls in a straight line from the feed point to each tip. | 0.01 | The antenna is at most a tenth of a wavelength long. |
@@ -194,13 +196,17 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole. Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library. `reaction_heats.heat` accepts balanced reactions of the eleven gases listed in the [world map](world.md#chemistry) at absolute zero. Its bound covers rounding and the measured swings only.
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See [non-equilibrium ranges](ranges/fluctuations.md) for stochastic motion, response, and work relations. See also [transport ranges](ranges/transport.md), [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md). In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule applies to a balanced reaction with cited assignments for every gene in one organism. See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits. See the [linear and nonlinear wave ranges](ranges/waves.md) for the wave equation, interfaces, and traveling profiles.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See [non-equilibrium ranges](ranges/fluctuations.md) for stochastic motion, response, and work relations. See also [transport ranges](ranges/transport.md), [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md). In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule applies to a balanced reaction with cited assignments for every gene in one organism. The [ADH1 walkthrough](cell-model-limits.md#gene-rules-and-their-evidence) gives the separate medium and steady-state assumptions for the network proof. See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits. See the [linear and nonlinear wave ranges](ranges/waves.md) for the wave equation, interfaces, and traveling profiles.
 
-See the [gravity ranges](ranges/gravity.md) for Schwarzschild and the null focusing hypotheses.
+See the [gravity ranges](ranges/gravity.md) for spherical trapping, null focusing, and the assumptions of the horizon area law. See the [plane-interface ranges](ranges/dielectrics.md) for evanescent waves, thin films, skin depth, and images.
 
 See the [astronomy ranges](ranges/astronomy.md) for stars and compact stars.
 
 See the [information ranges](ranges/information.md) for entanglement, circuits, and stabilizer tables.
+
+See the [particle ranges](ranges/particles.md) for quarks, neutrino flight, and lepton decay.
+
+See the [field law ranges](ranges/field-laws.md) for coils, optics, scattering, and the fields of Maxwell.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -343,7 +349,7 @@ See the [information ranges](ranges/information.md) for entanglement, circuits, 
 | `a_boiling_star_is_lit_by_protons` | `small_stars` | The star has 0.35 suns or less, and the electrons in its middle are not far above ideal. |
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
 | `birkhoff_static_vacuum` | `einstein_equations` | Exact rational static spherical profiles with positive radii and time and inverse radial factors, away from the polar axes, and zero Ricci curvature as an identity in radius. |
-| `edges_never_shrink` | `rotating_black_holes` | Every hole has a mass above zero and a turn of at most its mass. |
+| `edges_never_shrink` | `rotating_black_holes` | The early and carried areas and the margin are positive. If the carried area fell, the margin is at most the loss. The late cut contains at least the carried area. |
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
 | `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
 | `hubble_law` | `expansion` | The galaxy moves away at less than a tenth of the speed of light. |
@@ -420,6 +426,7 @@ See the [information ranges](ranges/information.md) for entanglement, circuits, 
 | `bogoliubov_keeps_commutators` | `paired_excitations` | The matrix has even square size, exact rational entries, and preserves the symplectic form. |
 | `bogoliubov_spectrum` | `paired_excitations` | The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, at most a tenth of its atoms thermally depleted, and 0 <= p a < hbar/10. The comparison takes an energy. |
 | `bogoliubov_sound` | `paired_excitations` | The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, and at most a tenth of its atoms thermally depleted. The comparison takes a speed. |
+| `thomas_fermi_condensate` | `trapped_condensates` | Positive whole atom count, mass, scattering length and three angular frequencies; zero temperature and repulsive contact interactions; N a / a_ho at least 50, chemical potential at least three level spacings along every axis, and peak n a^3 below 1/1000. |
 | `larmor` | `radiating_charges` | The charge moves at under a fortieth of the speed of light. |
 | `raoult` | `solutions` | The solvent is more than nine tenths of the molecules, and at most all of them. |
 | `henry` | `solutions` | The dissolved gas is under 0.1 mol/L, which is under 0.2% of the molecules. |
@@ -448,7 +455,7 @@ See the [information ranges](ranges/information.md) for entanglement, circuits, 
 | `lowest_pka_leaves` | `carbon_acids` | All were measured in one solvent, and one has a pKa at least two units below every other. |
 | `hammett` | `carbon_acids` | A meta group, or para with sigma from -0.25 to 0.3, in water, with an anchor above 0.3. |
 | `more_carbons_steady_the_cation` | `carbon_cations` | Both are plain alkyl cations (no double bond beside the charge); `more` has more carbons. |
-| `markovnikov` | `carbon_cations` | The alkene is drawn, and a measured energy is listed for every cation a proton can make. |
+| `markovnikov` | `carbon_cations` | The case is ionic HX addition without peroxides or other radical initiation, to a drawn hydrocarbon alkene with a sourced gas-phase energy for every candidate cation. |
 | `the_roads_run_in_opposite_orders` | `carbon_cations` | Both alkyl groups have a rate on both roads, and `more` has more carbons by the carbon. |
 | `a_hydride_shift_goes_to_the_steadier_cation` | `carbon_cations` | A measured energy is listed for both cations. |
 | `huckel_and_mobius` | `closing_rings` | The ring has 3 or more atoms, and an even number of electrons, no more than the atoms. |
@@ -482,6 +489,21 @@ See the [information ranges](ranges/information.md) for entanglement, circuits, 
 See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanics ranges](ranges/mechanics.md) for fixed-energy paths, Hamiltonian area, Kepler orbits, and elasticity. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) include the checked ranges for magnetic-dipole radiation and pulsar spin-down. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, driven systems, and density uniqueness. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges. See [Schwarzschild scalar waves and ringing](ranges/cosmology.md#schwarzschild-scalar-waves-and-ringing) for the potential and Schutz–Will ranges.
 
 See [field symmetry ranges](ranges/field-symmetries.md) for the free-field and light-hadron laws.
+
+### Finite-size code crossings
+
+`code_thresholds.crossing` uses an odd distance from 3 and increasing exact unitless chances
+from 0 to 1/2. Supply one polynomial per size, for at most 64 locations. The open search range
+must contain exactly one sign-changing tie. Endpoint ties and tangencies are excluded. The
+certified interval has width at most 1/1000000. The bundled `final_only_counts` uses a Code, a
+positive whole number of rounds, and basis Z or X, with at most 64 fault locations and 16,384
+final syndrome/parity classes.
+
+`faulty_mending.scaled_fail` uses an odd distance from 3, an exact unitless chance strictly
+between zero and the threshold, and an exact prefactor. A crossing
+interval uses its lower endpoint. `distance_for` also needs an exact target strictly between
+zero and one and searches through distance 100001. The reported distance is for the formula,
+whose loss is checked against the exact curves in `code_thresholds`.
 
 ## Schwarzschild scalar waves
 

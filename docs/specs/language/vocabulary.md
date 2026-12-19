@@ -186,7 +186,8 @@ Words that state a rule of nature, and a formula that replaces a simulation. See
 | --- | --- |
 | `@law` | tests a concrete case, or gives a comparison when called with unknown numbers |
 | `@law(when=range)` | the same, for a law whose range can be computed |
-| `@law(over=..., source=...)`, `@law(over=..., fitted_on=...)`, `@law(over=..., from_=...)` | declare a [core, empirical, or derived law](laws.md#core-derived-and-empirical-laws) |
+| `@law(over=..., source=...)`, `@law(over=..., fitted_on=...)` | declare a [core or empirical law](laws.md#core-derived-and-empirical-laws) |
+| `@law(over=..., from_=...)` | prove a [derived law](laws.md#core-derived-and-empirical-laws) from symbolic laws and checked theorems |
 | `@law(always=reason)` | states why a law has no narrower range |
 | `@law(..., context=..., assuming=...)`, `@law(..., agreement=True)` | share variables in a derivation, or compare observations with bounded error |
 | `@reduction(of=raw, tried=cases, within=share)` | states a formula that replaces a simulation, with trials and an optional proof against an exact motion |

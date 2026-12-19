@@ -138,7 +138,12 @@ def ring_pieces(radius, count, height=None):
     return result
 
 
-@law
+@law(
+    always=(
+        "The force on a straight wire in an even field is the current times the wire's length "
+        "vector crossed with the field, for every current, wire, and field."
+    )
+)
 def force_on_wire(force, current, length, field):
     """A straight wire of current in an even field is pushed at right angles to both: I L x B."""
     push = _magnetism.cross(length, field)
@@ -151,14 +156,24 @@ def moment_of_loop(current, area):
     return (0 * current * area, 0 * current * area, current * area)
 
 
-@law
+@law(
+    always=(
+        "In an even field the torque on a moment is the moment crossed with the field, "
+        "for every moment and every field."
+    )
+)
 def magnetic_torque(torque, moment, field):
     """A magnetic moment in a field is turned towards it: the torque is moment x field."""
     push = _magnetism.cross(moment, field)
     return all(agrees(t, p) for t, p in zip(torque, push, strict=True))
 
 
-@law
+@law(
+    always=(
+        "In an even field the energy of a moment is minus its dot product with the field, "
+        "for every moment and every field."
+    )
+)
 def magnetic_energy(energy, moment, field):
     """A moment in a field has energy -m . B: least when aligned, most when opposed."""
     return agrees(energy, -_dot(moment, field))

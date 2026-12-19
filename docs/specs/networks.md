@@ -254,6 +254,7 @@ formal network, a closed boundary forces the first reaction to stop.
 ```python totum
 model = network([({"feed": 1}, {"product": 1})])
 closed = medium("closed", [])
+assert model.boundary_species == ()
 
 
 @theorem

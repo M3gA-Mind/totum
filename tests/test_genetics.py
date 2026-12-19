@@ -91,7 +91,7 @@ def test_chargaff_need_not_hold_for_one_strand(nucleic_acids: SimpleNamespace) -
     [
         (0, "T", "place 0 is not one of the bases 1 to 444"),
         (445, "T", "place 445 is not one of the bases 1 to 444"),
-        (True, "T", "place True is not one of the bases"),
+        (True, "T", "`place` must be a number, not True"),
         (20, "U", "a base of DNA is A, C, G, or T, not 'U'"),
         (20, "AT", "a base of DNA is A, C, G, or T, not 'AT'"),
         (20, "A", "base 20 is already A, so nothing changes"),

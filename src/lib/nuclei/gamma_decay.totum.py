@@ -57,7 +57,19 @@ def carries(order, kind):
     return (-1) ** (order if kind == ELECTRIC else order + 1)
 
 
-@law
+def _a_photon_between_two_states(before, after, order, kind):
+    """The order is a whole number from 1, the kind is electric or magnetic, and each state has a
+    spin of 0 or more and a parity of 1 or -1.
+    """
+    return (
+        isinstance(order, int)
+        and order >= 1
+        and kind in (ELECTRIC, MAGNETIC)
+        and all(spin >= 0 and parity in (1, -1) for spin, parity in (before, after))
+    )
+
+
+@law(when=_a_photon_between_two_states)
 def photon_allowed(before, after, order, kind):
     """Angular momentum and parity are conserved. States are written as (spin, parity)."""
     _counting.no_truth_values(order=order)
@@ -190,6 +202,16 @@ def each_order_is_far_slower_than_the_last():
     """
     rates = [single_particle_rate(k, ELECTRIC, quantity("1 MeV"), 125) for k in (1, 2, 3, 4)]
     return all(a > 10_000 * b for a, b in _pairwise(rates))
+
+
+@theorem
+def a_photon_has_a_whole_order_and_a_kind():
+    """Order 0, or a kind that is neither electric nor magnetic, is refused and not found wrong."""
+    two, zero = (exact(2), 1), (exact(0), 1)
+    return photon_allowed.applies(two, zero, 2, ELECTRIC) and not any(
+        photon_allowed.applies(two, zero, order, kind)
+        for order, kind in ((0, ELECTRIC), (2, "gravitational"), (exact("1/2"), MAGNETIC))
+    )
 
 
 @theorem

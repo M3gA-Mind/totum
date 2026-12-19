@@ -1,5 +1,6 @@
 """The programs in the documentation must do what the text around them says."""
 
+import ast
 import re
 from pathlib import Path
 
@@ -154,6 +155,38 @@ def test_a_link_to_a_part_of_a_page_finds_its_heading() -> None:
     assert checked > 50
 
 
+def test_the_black_hole_papers_link_to_library_theorems() -> None:
+    research = DOCS / "research"
+    assert "(gravity/papers.md)" in (research / "README.md").read_text(encoding="utf-8")
+    page = (research / "gravity/papers.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| \[.*? \| ([^|]+) \|", page, re.M)
+    assert len(rows) == 11
+
+    cosmos = DOCS.parent / "src/lib/cosmos"
+    theorems = {}
+    for path in cosmos.glob("*.totum.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        theorems[path.name.removesuffix(".totum.py")] = {
+            node.name
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef)
+            and any(
+                (isinstance(mark, ast.Name) and mark.id == "theorem")
+                or (
+                    isinstance(mark, ast.Call)
+                    and isinstance(mark.func, ast.Name)
+                    and mark.func.id == "theorem"
+                )
+                for mark in node.decorator_list
+            )
+        }
+    for row in rows:
+        references = re.findall(r"`([a-z_]+)\.([a-z_0-9]+)`", row)
+        assert references, row
+        for program, theorem in references:
+            assert theorem in theorems.get(program, set()), f"{program}.{theorem}"
+
+
 def test_each_rule_of_a_proof_file_has_one_row() -> None:
     """Two rows for one rule would say two things about what a checker has to ask."""
     page = (DOCS / "specs/certificates/rules.md").read_text(encoding="utf-8")
@@ -224,6 +257,29 @@ def test_the_readme_switch_proves_reachability_and_the_attractor(
     ]
 
 
+def test_the_cell_walkthrough_replays_gene_enablement_and_the_network_claim(
+    tmp_path: Path,
+) -> None:
+    page = (DOCS / "specs/cell-model-limits.md").read_text(encoding="utf-8")
+    (source,) = re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
+    program = tmp_path / "adh1.totum.py"
+    program.write_text(source, encoding="utf-8")
+    proofs = tmp_path / "proofs.json"
+    assert main(["--no-sorry", "--proofs", str(proofs), str(program)]) == 0
+    proof = certificates.check_file(proofs)
+    assert not proof.problems
+    theorems = dict(proof.theorems)
+    (gene,) = theorems["adh1_enables_ethanol_oxidation"]
+    (production,) = theorems["oxidation_cannot_sustain_acetaldehyde_output"]
+    assert any(step.startswith("exact translation: the 'ADH1' coding sequence") for step in gene)
+    assert any(step.startswith("exact Boolean rule: ") and "enabled" in step for step in gene)
+    assert any(step.startswith("cited: 'Saccharomyces cerevisiae") for step in gene)
+    assert "reaction 1: 'NAD+' + 'ethanol' -> 'NADH' + 'acetaldehyde' + 'proton'" in production
+    assert production[-1].startswith(
+        "'acetaldehyde' is not weakly producible from 'ethanol' by conservation of "
+    )
+
+
 def test_the_readme_shows_what_the_checker_says(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -241,7 +297,7 @@ def test_the_readme_shows_what_the_checker_says(
         assert f"```text\n{(printed.out + printed.err).rstrip()}\n```" in README
 
 
-@pytest.mark.parametrize(("page", "programs"), [("values", 4), ("command", 2), ("networks", 3)])
+@pytest.mark.parametrize(("page", "programs"), [("values", 4), ("command", 2), ("networks", 4)])
 def test_the_programs_that_specify_values_networks_and_the_command_pass(
     page: str, programs: int
 ) -> None:

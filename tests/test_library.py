@@ -12,7 +12,7 @@ import pytest
 from library_observations import Called, Observations, Tried
 from test_law_graph import check_law_graph
 from test_law_inventory import check_law_inventory
-from test_truth_values import check_truth_value_calls, check_truth_value_exceptions
+from test_truth_values import check_truth_value_calls
 from test_world import check_ranges, check_reductions
 
 from totum import (
@@ -766,7 +766,6 @@ def test_library_partition(
     check_reductions(roots)
     check_law_graph(roots)
     check_law_inventory(roots)
-    check_truth_value_exceptions(roots)
     library_observations.record(
         part, tried_by_the_library, check_truth_value_calls(called_by_the_library)
     )
@@ -1910,7 +1909,7 @@ def test_states_are_the_same_if_two_groups_are_solved_together() -> None:
 def test_classical_partition_divides_out_particle_labels() -> None:
     statistical = use("statistical_mechanics")
     assert statistical.indistinguishable_partition(3, 4) == exact("81/24")
-    with pytest.raises(ChemError, match="nonnegative whole particle count"):
+    with pytest.raises(ChemError, match=r"`particles` must be a number, not True"):
         statistical.indistinguishable_partition(3, True)
     with pytest.raises(ChemError, match=r"single_particle_partition.*must be a number"):
         statistical.indistinguishable_partition(True, 4)

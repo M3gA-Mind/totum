@@ -41,6 +41,15 @@ source(
     year=1999,
 )
 
+hau_1998_sodium_images = source(
+    "hau-1998-sodium-images",
+    "Hau et al., Near-resonant spatial images of confined Bose-Einstein condensates "
+    "in a 4-Dee magnetic bottle",
+    year=1998,
+    doi="10.1103/PhysRevA.58.R54",
+)
+
+
 planck_2018_i = source(
     "planck-2018-i",
     "Planck 2018 results I",
@@ -1470,6 +1479,26 @@ source(
     "Siiskonen et al., Phys. Med. Biol. 56 (2011) 2367-2374, IAEA Stopping Power Sn2011",
     year=2011,
     url="https://doi.org/10.1088/0031-9155/56/8/003",
+)
+
+source(
+    "woo-2007-mgf2",
+    "Woo et al., Wideband Antireflection Coatings of Porous MgF₂ Films",
+    doi="10.3938/JKPS.51.1501",
+    year=2007,
+)
+source(
+    "kennelly-1915-copper",
+    "Kennelly, Laws and Pierce, Experimental Researches on Skin Effect in Conductors, Table III",
+    doi="10.1109/PAIEE.1915.6590785",
+    year=1915,
+)
+source(
+    "liew-2014-copper-loss",
+    "Liew et al., Signal Transmission Loss due to Copper Surface Roughness in "
+    "High-Frequency Region",
+    url="https://www.electronics.org/system/files/technical_resource/E15%26S25_02.pdf",
+    year=2014,
 )
 
 source(

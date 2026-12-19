@@ -102,7 +102,9 @@ These names are available to every program:
 `there_is`, `unstable_at`.
 
 `indexed`, `sum_prefix`, `product_prefix`, `atan`, `tan`, `sinh`, `cosh`, `tanh`, `erf`, `gamma`,
-`lower_gamma`, `gamma_median`, `complex_gamma`, `gamma_axis_norm`, `gamma_integral`.
+`lower_gamma`, `gamma_median`, `complex_gamma`, `gamma_axis_norm`, `gamma_integral`, `fresnel`.
+
+`two_state_relaxation` gives exact two-state equilibrium and relaxation.
 
 `check_crystallographic_certificate`, `check_exponential_certificate`, `check_krawczyk_certificate`.
 

@@ -1,5 +1,5 @@
 ---
-description: Where the checked scalar and Dirac field symmetries, currents, and mode identities apply.
+description: Where the checked scalar and Dirac field symmetries, currents, mode identities, and relativistic field laws apply, and their assumptions.
 ---
 
 # Field symmetry ranges

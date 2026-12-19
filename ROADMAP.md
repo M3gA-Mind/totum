@@ -84,12 +84,15 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and a separate comparison against Keio glucose-minimal growth readings
 - [chemostat growth](src/lib/cells/README.md#growth-in-a-chemostat), with a certified dilution equality and uptake ceiling, a measured yield comparison, and marked Monod and Pirt fits
 - [populations sharing a substrate](src/lib/cells/README.md#populations-on-a-shared-medium), with certified feed bounds and equilibrium or washout, and empirical LM2-4 tumour fits
-- certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
-  under stated assumptions about growth and losses
+- [mixed populations sharing a substrate](src/lib/cells/README.md#mixed-populations-under-treatment),
+  with certified selection under unequal losses, recovery to the untreated equilibrium above
+  break-even, and exposure over a fixed observation window
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
   conservation of energy, angular momentum, and the mass shell in Schwarzschild spacetime
 - [null focusing](src/lib/cosmos/causal_structure.totum.py), with Raychaudhuri checked across the
-  Schwarzschild horizon and an affine first-hit bound under null convergence
+  Schwarzschild horizon, trapped spheres in Schwarzschild and subextremal Reissner–Nordström,
+  Penrose's spherical focusing step, and horizon area comparisons under supplied causal
+  and generator transport assumptions
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
@@ -123,6 +126,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - exact bosonic Bogoliubov commutators, the spectrum of a dilute condensate, and its sound speed
   compared with corrected sodium pulse measurements
+- Thomas–Fermi ground states in three-dimensional harmonic traps, with radial Gross–Pitaevskii
+  energy trials, an in-trap sodium size comparison, and axial sound from the computed peak density
 - the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
   transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
 - liquid-drop quadrupole stiffness and the inverse-speed limit of a single absorption resonance,
@@ -132,6 +137,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it. Circuits built from standard gates can be exported to OpenQASM 3.
+- stabilizer memory loss with bit, phase, and reading faults, including the rotated distance-3 and
+  distance-5 patches, with exact probabilities or bounds from omitted faults.
+- certified finite-size logical loss crossings for repetition lines and rotated surface patches
+  with independent faults and a perfect final syndrome
 - quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
@@ -158,6 +167,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
   the edge of a black hole, with a picture of one. SLy4 gives a cold neutron star's inner and
   outer crust, their thicknesses, and the mass of the crust
+- [Classic black hole results](docs/research/gravity/papers.md) with checked Kerr identities,
+  conditional horizon area and spherical focusing proofs, and Hawking and Unruh mode
+  occupation. The ledger records the premises and links to the open tool gaps.
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
 - how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the
@@ -172,6 +184,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - [frequency-dependent permittivity](docs/specs/world.md#fields), bounded glass indices, and prism deviation
+- [planar electromagnetic interfaces](src/lib/fields/interfaces.totum.py), with Fresnel amplitudes, evanescent waves, thin films, etalons, skin depth, and grounded-plane images
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, vapor gaps and lifetimes of hovering puddles, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
@@ -187,8 +200,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
   light that they set free, with the spectrum that COBE saw; how galaxies turn; and where
   Sérsic profiles follow and miss measured galaxy light
-- Hawking and Unruh temperatures from bosonic horizon mode mixing, and the quarter in the
-  black-hole entropy from the Kerr first law
+- Hawking and Unruh temperatures from the checked Fourier mixing ratio of bosonic horizon modes,
+  and the quarter in black-hole entropy from the Kerr first law
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - rational crystal faces, interfacial angles checked against independent calcite goniometry, and measured salt forms and mixed cells
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
@@ -220,7 +233,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
   one base does, amino acids and the mass of a protein, and when two strands of DNA melt
 - gene-to-reaction rules with exact translation and Boolean alternatives over cited enzyme
-  assignments, including a replayable proof for yeast ADH1 and ethanol oxidation
+  assignments, with a [yeast ADH1 walkthrough](docs/specs/cell-model-limits.md#gene-rules-and-their-evidence)
+  that certifies zero steady-state acetaldehyde output in a one-reaction network without NAD⁺ supply
 - a person's genome, from the raw file of 23andMe or AncestryDNA, read against five cited variants
   with a measured effect on a molecule each; never health
 
@@ -263,7 +277,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other
 - the rest of the small scale: the tensor force between nucleons, larger molecules, atoms of
-  molecules and of crystals that sway together, and the surface code where gates fail, with its threshold
+  molecules and of crystals that sway together, and the circuit-level threshold of growing surface codes
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as atoms heavier than oxygen in computed

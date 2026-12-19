@@ -89,7 +89,9 @@ def test_openqasm_uses_the_exact_matrix_over_the_gate_name(q: Any) -> None:
 
 def test_openqasm_validates_the_register_and_its_operands(q: Any) -> None:
     assert q.openqasm(1).endswith("qubit[1] q;\nreset q;\n")
-    for number in (True, 0, -1, HALF):
+    with pytest.raises(ChemError, match=r"^`number` must be a number, not True$"):
+        q.openqasm(True)
+    for number in (0, -1, HALF):
         with pytest.raises(ChemError, match="whole number of qubits from 1 up"):
             q.openqasm(number)
     with pytest.raises(ChemError, match="measure must be True or False"):
