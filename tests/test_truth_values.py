@@ -7,7 +7,7 @@ from types import GeneratorType
 import pytest
 from library_observations import Called
 
-from totum import ChemError, Law, Reduction, library, use
+from totum import ChemError, Law, Reduction, library, quantity, use
 from totum.library import LIBRARY, check_once
 
 ANY_NUMBER = {
@@ -176,3 +176,16 @@ def test_it_is_written_where_each_program_can_find_it() -> None:
     with pytest.raises(ChemError, match="`charge` must be a number, not False"):
         use("counting").no_truth_values(protons=1, charge=False)
     use("counting").no_truth_values(protons=1, charge=0)
+
+
+@pytest.mark.parametrize("truth", [False, True])
+@pytest.mark.parametrize("parameter", ["population", "capacity", "growth"])
+def test_logistic_populations_refuse_boolean_numbers(parameter: str, truth: bool) -> None:
+    model = use("populations")
+    rate = quantity("1 s^-1")
+    arguments = {"population": 1, "capacity": 2, "growth": rate, parameter: truth}
+    error = f"`{parameter}` must be a number, not {truth}"
+    with pytest.raises(ChemError, match=error):
+        model.logistic_rate(**arguments)
+    with pytest.raises(ChemError, match=error):
+        model.logistic_growth_rate(rate, *arguments.values())

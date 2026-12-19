@@ -219,7 +219,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `populations` | an abstract population, its positive carrying capacity, and a positive growth coefficient | the polynomial logistic rate; a population that starts between zero and its capacity stays there | the exact logistic model with positive capacity and growth coefficient; no population data or fitted rates | - | defined |
+| `populations` | an abstract population, its positive carrying capacity, and a positive growth coefficient | the polynomial logistic rate; a population that starts between zero and its capacity stays there | the exact logistic model with positive capacity and growth coefficient; no population data or fitted rates | `counting` | defined |
 
 ## Matter in bulk
 
