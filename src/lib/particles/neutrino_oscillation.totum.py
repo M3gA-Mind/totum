@@ -116,7 +116,14 @@ def from_the_sun(energy, electrons=_SUN_CENTER):
     return rest**2 * two_kinds + _best[2] ** 2
 
 
-@law
+def _a_flight(start, distance, energy):
+    """The kind is electron, muon, or tau, the distance is not below zero, and the energy is above
+    zero.
+    """
+    return start in KINDS and distance >= 0 * distance and energy > 0 * energy
+
+
+@law(when=_a_flight)
 def nothing_is_lost(start, distance, energy):
     """A neutrino is always found as one of the three kinds."""
     return agrees(sum(chance(start, end, distance, energy) for end in KINDS), 1)
@@ -130,6 +137,16 @@ def three_kinds_always_add_up():
     # A reactor, the T2K beam, and a trip through the whole Earth.
     trips = (("2 km", "4 MeV"), ("295 km", "600 MeV"), ("12742 km", "5 GeV"))
     return all(nothing_is_lost(kind, quantity(d), quantity(e)) for kind in KINDS for d, e in trips)
+
+
+@theorem
+def a_flight_has_no_negative_length_and_a_neutrino_has_energy():
+    """A neutrino of another kind, a flight backwards, and one with no energy are refused."""
+    far, energy = quantity("295 km"), quantity("600 MeV")
+    return nothing_is_lost.applies("muon", far, energy) and not any(
+        nothing_is_lost.applies(*case)
+        for case in (("photon", far, energy), ("muon", -far, energy), ("muon", far, 0 * energy))
+    )
 
 
 @theorem
