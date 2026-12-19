@@ -153,12 +153,7 @@ def pair_diagram(first, second, out, out_other):
     return total / 4 / _dot(whole, whole) ** 2
 
 
-def _light_scattered_by_an_electron(squared, before, after, cosine):
-    """Both energies are above zero, and the cosine is from -1 to 1."""
-    return before > 0 * before and after > 0 * after and -1 <= cosine <= 1
-
-
-@law(when=_light_scattered_by_an_electron)
+@law
 def klein_nishina(squared, before, after, cosine):
     """Light of energy `before` leaves an electron with `after`, at an angle with this cosine."""
     return agrees(squared, 2 * (after / before + before / after - (1 - cosine**2)))

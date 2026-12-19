@@ -17,12 +17,7 @@ def wavelength_at_energy(mass_, kinetic_energy):
     return wavelength(_relativity.momentum_from_kinetic_energy(mass_, kinetic_energy))
 
 
-def _a_wave_that_travels(wavelength_, momentum):
-    """The wavelength and the momentum are above zero."""
-    return wavelength_ > 0 * wavelength_ and momentum > 0 * momentum
-
-
-@law(when=_a_wave_that_travels)
+@law
 def de_broglie(wavelength_, momentum):
     """Wavelength times momentum is the Planck constant."""
     return agrees(wavelength_ * momentum, _constants.planck)
@@ -74,12 +69,7 @@ def opening_amplitude(centre, width, spot, distance, wavelength_, strips=40):
     return amplitude(_widen(average.re, missed), _widen(average.im, missed))
 
 
-def _two_spreads(position_spread, momentum_spread):
-    """Both spreads are not below zero."""
-    return position_spread >= 0 * position_spread and momentum_spread >= 0 * momentum_spread
-
-
-@law(when=_two_spreads)
+@law
 def uncertainty(position_spread, momentum_spread):
     """No state has both a sharp position and a sharp momentum (Heisenberg).
 

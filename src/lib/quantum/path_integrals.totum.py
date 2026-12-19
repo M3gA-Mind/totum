@@ -87,12 +87,7 @@ def action(places, potential, slice_):
     return total
 
 
-def _a_path_with_a_place_between_its_ends(places, potential, slice_):
-    """The path has a place between its two ends."""
-    return len(places) >= 3
-
-
-@law(when=_a_path_with_a_place_between_its_ends)
+@law
 def phase_stands_still(places, potential, slice_):
     """No small change of any place between the two ends changes the action, to first order.
 
@@ -101,6 +96,9 @@ def phase_stands_still(places, potential, slice_):
     every way comes to look as if it took one. Checked here is the first order alone, and not how
     much the paths further away cancel.
     """
+    if len(places) < 3:
+        raise ChemError("a path needs a place between its two ends")
+
     # The places between the ends become unknowns, so that the action can be
     # differentiated.
     inner = _calculus.variables(*places[1:-1], order=1)

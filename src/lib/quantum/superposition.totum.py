@@ -18,23 +18,13 @@ def chance_if_recorded(amplitudes):
     return sum(amplitude_.probability for amplitude_ in amplitudes)
 
 
-def _some_amplitudes(probability, amplitudes):
-    """There is at least one amplitude."""
-    return len(amplitudes) > 0
-
-
-@law(when=_some_amplitudes)
+@law
 def amplitudes_add(probability, amplitudes):
     """If nothing records how an outcome came about, add the amplitudes and then square."""
     return agrees(probability, chance(amplitudes))
 
 
-def _some_recorded_amplitudes(probability, amplitudes):
-    """There is at least one amplitude."""
-    return len(amplitudes) > 0
-
-
-@law(when=_some_recorded_amplitudes)
+@law
 def recorded_chances_add(probability, amplitudes):
     """If something records how it came about, square each amplitude and then add."""
     return agrees(probability, chance_if_recorded(amplitudes))
@@ -46,12 +36,7 @@ def chances(state):
     return {outcome: (amplitude_ * turn(0)).probability for outcome, amplitude_ in state.items()}
 
 
-def _a_state_with_outcomes(state):
-    """The state lists at least one outcome."""
-    return len(state) > 0
-
-
-@law(when=_a_state_with_outcomes)
+@law
 def state_is_complete(state):
     """The chances of all outcomes of a state add up to 1."""
     return agrees(sum(chances(state).values()), 1)

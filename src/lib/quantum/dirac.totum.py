@@ -56,19 +56,7 @@ _unit = _m.identity(4) * amplitude(1)
 _nothing = _unit * 0
 
 
-def _four_matrices_of_four(matrices):
-    """The argument is four square matrices of four by four."""
-    return len(matrices) == 4 and all(
-        isinstance(a, _m.Matrix) and a.shape == (4, 4) for a in matrices
-    )
-
-
-def _a_spinor_and_a_momentum(state, energy, momentum, mass_):
-    """The state is a column of four amplitudes, and the momentum has three parts."""
-    return isinstance(state, _m.Matrix) and state.shape == (4, 1) and len(momentum) == 3
-
-
-@law(when=_a_spinor_and_a_momentum, when=_four_matrices_of_four)
+@law
 def clifford_rule(matrices):
     """Any two of the four anticommute, and each squares to plus or minus one.
 

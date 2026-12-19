@@ -35,17 +35,7 @@ def energy_here(psi, potential):
     return potential - laplacian(psi).value / (2 * psi.value)
 
 
-@law(
-    always=(
-        "The equation holds for every state and every Hamiltonian, including one that varies with"
-        " time."
-    ),
-    always=(
-        "The equation holds for every state of definite energy, in every potential that does not "
-        "change in time, at every point where the wave has second slopes."
-    ),
-    source="Schrödinger, Quantisierung als Eigenwertproblem I, doi:10.1002/andp.19263840404",
-)
+@law(source="Schrödinger, Quantisierung als Eigenwertproblem I, doi:10.1002/andp.19263840404")
 def stationary(wave, potential, energy, points):
     """A state of definite energy solves the equation at every point. The case names a few.
 
@@ -59,7 +49,7 @@ def stationary(wave, potential, energy, points):
     )
 
 
-@law(always="A particle is never found inside a hard wall, so every wave is zero at every wall.")
+@law
 def ends_at_walls(wave, walls):
     """A wave is zero at a hard wall, as a particle is never found there. The case names each."""
     return all(agrees(wave(*_calculus.variables(*at)).value, 0) for at in walls)
@@ -130,12 +120,7 @@ def moves_as_schrodinger_says(real, imaginary, potential, points, *, time_depend
     return all(holds(at) for at in points)
 
 
-@law(
-    always=(
-        "The continuity equation holds for every solution of the Schrödinger equation with a real"
-        " potential, at every point where the wave has slopes."
-    )
-)
+@law
 def probability_flows(real, imaginary, points):
     """Chance is never lost. Where it falls, it has flowed away (the continuity equation).
 

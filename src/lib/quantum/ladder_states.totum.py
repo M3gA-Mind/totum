@@ -104,12 +104,7 @@ def commuted(first, second, state):
     return added(first(second(state)), scaled(second(first(state)), -1))
 
 
-def _a_state_with_some_length(state):
-    """The state has some length: it is not empty and not all zero."""
-    return not _m.is_zero((_superposition.overlap(state, state) * turn(0)).re)
-
-
-@law(when=_a_state_with_some_length)
+@law
 def uncertain(state):
     """The spreads of place and momentum multiply to at least 1/2, or 1/4 when squared."""
     product = spread_squared(placed, state) * spread_squared(pushed, state)
@@ -168,7 +163,7 @@ def later(state, angle):
     return {n: x * phase(-(n + _half) * angle) for n, x in state.items()}
 
 
-@law(always="The product rule gives it for every wave with a slope, at every point.")
+@law
 def place_and_momentum_do_not_commute(wave, points):
     """x (p f) - p (x f) = i f for every wave f, as p is -i times the slope.
 
@@ -184,7 +179,7 @@ def place_and_momentum_do_not_commute(wave, points):
     return all(holds(at) for at in points)
 
 
-@law(always="The product rule gives it for every potential and wave with a slope, at every point.")
+@law
 def slopes_push(potential, wave, points):
     """p (V f) - V (p f) = -i V' f: momentum changes at the rate of the force -V' (Ehrenfest).
 

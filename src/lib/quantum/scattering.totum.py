@@ -283,14 +283,6 @@ _x, _separation, _u, _v = (unknown(s) for s in ("detuning", "separation", "real"
 
 
 @law(
-    always=(
-        "The two equations are the parts of one equation that defines a pure elastic pole, so "
-        "they hold at every detuning on it."
-    ),
-    always=(
-        "The two equations are the parts of one equation that defines a pure elastic pole, so "
-        "they hold at every detuning on it."
-    ),
     over=(_x, _u, _v),
     source="J. R. Taylor, Scattering Theory (1972), §20, pure Breit-Wigner pole",
 )
@@ -300,7 +292,8 @@ def elastic_pole_real(detuning, real, imaginary):
 
 
 @law(
-    over=(_x, _u, _v), source="J. R. Taylor, Scattering Theory (1972), §20, pure Breit-Wigner pole"
+    over=(_x, _u, _v),
+    source="J. R. Taylor, Scattering Theory (1972), §20, pure Breit-Wigner pole",
 )
 def elastic_pole_imaginary(detuning, real, imaginary):
     """The imaginary part of (x + i)(u + i v) = -1 for a pure elastic pole."""
@@ -514,14 +507,10 @@ def area_by_angle(shifts, k, slices=60):
     return 2 * pi * total * 2 / (3 * slices)
 
 
-def _a_wave_that_leaves_the_beam(area, k, forward):
-    """The wave number is above zero."""
-    return k > 0 * k
-
-
-@law(when=_a_wave_that_leaves_the_beam)
+@law
 def optical_theorem(area, k, forward):
     """The total area is (4 pi / k) Im f(0): what leaves the beam is shown by the forward wave."""
+    _need(k=k)
     return abs(area - 4 * pi / k * forward) < area / 10**4
 
 

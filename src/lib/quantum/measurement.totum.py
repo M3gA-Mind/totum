@@ -25,16 +25,7 @@ def effect(way):
     return way.dagger @ way
 
 
-def _some_results_on_one_space(ways):
-    """There is at least one result, and each is a matrix with the same number of rows and
-    columns.
-    """
-    return len(ways) > 0 and all(
-        isinstance(way, _m.Matrix) and way.shape == ways[0].shape for way in ways
-    )
-
-
-@law(when=_some_results_on_one_space)
+@law
 def results_are_complete(ways):
     """Something is always found: K-dagger K added over all results changes nothing."""
     first, *rest = (effect(way) for way in ways)
@@ -84,17 +75,7 @@ def spread_squared(a, rho):
     return _mixed.average(a @ a, rho) - _mixed.average(a, rho) ** 2
 
 
-def _two_observables_and_a_state(a, b, rho):
-    """Both are observables and rho is a state, all of one size."""
-    return (
-        _m.observable(a)
-        and _m.observable(b)
-        and _mixed.is_state(rho)
-        and a.shape == b.shape == rho.shape
-    )
-
-
-@law(when=_two_observables_and_a_state)
+@law
 def no_two_sharp(a, b, rho):
     """The spreads of two observables multiply to at least half the average of their commutator.
 

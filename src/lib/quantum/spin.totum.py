@@ -62,7 +62,7 @@ def measure(state, angle):
     return {name: _superposition.overlap(end, state).probability for name, end in ends}
 
 
-@law(always="Born's rule gives this chance for a spin of one half, at every angle from its axis.")
+@law
 def half_angle(chance_up, angle):
     """A spin is found up, at an angle from its own axis, with chance cos^2(angle / 2)."""
     return agrees(chance_up, cos(_half * angle) ** 2)
@@ -105,12 +105,7 @@ def chsh(correlate, first_angles, second_angles):
     return correlate(a, b) - correlate(a, b2) + correlate(a2, b) + correlate(a2, b2)
 
 
-@law(
-    always=(
-        "Bell's bound holds for every local hidden-variable model of the four correlations. "
-        "Quantum totals may break it, and the law is then false."
-    )
-)
+@law
 def local_limit(total):
     """If each result were fixed in advance and locally, the CHSH sum would be at most 2 (Bell).
 
@@ -119,11 +114,7 @@ def local_limit(total):
     return agrees(abs(total), 2) or abs(total) < 2
 
 
-@law(
-    always=(
-        "Tsirelson's bound holds for every quantum state and every choice of the four measurements."
-    )
-)
+@law
 def quantum_limit(total):
     """No quantum state takes the CHSH sum beyond 2 sqrt(2) (Tsirelson)."""
     most = 2 * _root(2)
