@@ -39,6 +39,7 @@ src/totum/
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── prover.py       # unknown numbers, and proofs of what holds for every one of them
 ├── prover_proofs.py # records of how a proof was found, used by the prover
+├── prover_iterations.py # proof from claims for each natural number and one large enough
 ├── branches.py     # taking cases: each way through an `if` on unknowns, run by itself
 ├── outside.py      # what a claim can reach outside itself, and whether it changed it
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof

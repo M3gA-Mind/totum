@@ -54,6 +54,7 @@ from totum.polynomials import (
     times,
 )
 from totum.prover_events import Event as Event
+from totum.prover_iterations import for_each_n as _for_each_n
 from totum.prover_proofs import (
     ByLeast as ByLeast,
 )
@@ -6931,6 +6932,88 @@ def _proof_with(claim: Claim, helpers: Sequence[Claim]) -> Proof | None:
 # --- For each n, and an n that is large enough. ---
 
 
+class _IterationRuntime:
+    """The core number-proof operations used by `prover_iterations` without a reverse import."""
+
+    @property
+    def given(self) -> list[Claim]:
+        return _now.given
+
+    @property
+    def plain_dimension(self) -> Dimension:
+        return _PLAIN
+
+    def new_number(self, value: object, word: str) -> _Name:
+        return _new_number(value, word)
+
+    def listed(self, values: object, word: str, what: str) -> list[object]:
+        return _listed(values, word, what)
+
+    def is_claim(self, value: object) -> bool:
+        return isinstance(value, Claim)
+
+    def as_claims(self, values: Sequence[object], word: str) -> list[Claim]:
+        return _as_claims(values, word)
+
+    def mentions(self, formula: Unknown, numbers: set[int]) -> bool:
+        return _mentions(formula, numbers)
+
+    def is_defined(self, formula: Unknown) -> bool:
+        return _is_defined(formula)
+
+    def all_names_in(self, *polynomials: Polynomial) -> list[_Name]:
+        return _all_names_in(*polynomials)
+
+    def written_out(self, polynomial: Polynomial) -> Polynomial:
+        return _written_out(polynomial)
+
+    def with_dimension(self, polynomial: Polynomial, like: Unknown) -> Unknown:
+        return Unknown(polynomial, {}, like.dimension)
+
+    def has_a_case(self, example: list[Claim]) -> bool:
+        return _has_a_case(example)
+
+    def help_from(self, using: Sequence[object], caller: CodeType) -> list[Polynomial]:
+        return _help_from(using, caller)
+
+    def prove_claim(self, claim: object, hints: Sequence[Polynomial]) -> Proof | None:
+        if not isinstance(claim, Claim):
+            raise ChemError("for_each_n takes a comparison of unknowns, such as x > 0")
+        return claim.proof(hints)
+
+    def not_shown(self, claim: Claim) -> ChemError:
+        return _not_shown(claim)
+
+    def assume_each_n(self, claims: Sequence[Claim], caller: CodeType) -> None:
+        assume([f"for each n: '{one}'" for one in claims], caller)
+
+    def keep_each_n(
+        self,
+        given: Sequence[Claim],
+        claim: Claim,
+        proof: Proof,
+        each: Sequence[Claim],
+        large: Sequence[Claim],
+        changing: set[int],
+        grows: int,
+    ) -> None:
+        keep_shown(
+            Shown(
+                "each_n",
+                given=tuple(given),
+                always=(claim,),
+                proofs=(proof,),
+                each=tuple(each),
+                large=tuple(large),
+                varies=frozenset(changing),
+                grows=grows,
+            )
+        )
+
+
+_ITERATION_RUNTIME = _IterationRuntime()
+
+
 def for_each_n(
     count: object,
     claim: object,
@@ -6967,109 +7050,17 @@ def for_each_n(
     that a row is possible, and `example=[...]` names one. **That is no proof that there is a
     row for each n.** If there is none, the claim is true and says nothing, as with `given`.
     """
-    caller = sys._getframe(1).f_code
-    grown = _new_number(count, "count")
-    if grown.dimension != _PLAIN:
-        raise ChemError(f"{grown.text} counts, so make it without a unit")
-    others = [_new_number(one, "varying") for one in _listed(varying, "varying", "unknowns")]
-    changing = {grown.number, *(name.number for name in others)}
-    if not isinstance(claim, Claim):
-        raise ChemError(f"for_each_n takes a comparison of unknowns, such as x > 0, not {claim!r}")
-    each_n, large_n = _as_claims(each, "each"), _as_claims(large, "large")
-    if not each_n:
-        raise ChemError("say what is true for each n, as in each=[x <= c]")
-    if not large_n:
-        raise ChemError("say how large it has to be, as in large=[n * a - b >= 0]")
-    rest = _now.given[:]
-    for one in (claim, *rest):
-        if _mentions(one.of, changing):
-            raise ChemError(
-                f"'{one}' is about a number that changes with n. The claim, and what is given, "
-                "have to be about numbers that are the same for each n"
-            )
-    _large_from_some_n(grown, large_n, rest, changing)
-    before = len(_now.given)
-    try:
-        _now.given.extend(each_n)
-        _require_values(each_n)
-        if not _has_a_case(_as_claims(example, "example")):
-            raise ChemError(
-                "no case was found in which what is given and each of `each` are true, so there "
-                "may be no row. If there is one, name it with example=[x == 2, ...]"
-            )
-        _now.given.extend(large_n)
-        _require_values(large_n)
-        proof = claim.proof(_help_from(using, caller))
-        if not proof:
-            raise _not_shown(claim)
-    finally:
-        del _now.given[before:]
-    assume([f"for each n: '{one}'" for one in each_n], caller)
-    keep_shown(
-        Shown(
-            "each_n",
-            given=tuple(rest),
-            always=(claim,),
-            proofs=(proof,),
-            each=tuple(each_n),
-            large=tuple(large_n),
-            varies=frozenset(changing),
-            grows=grown.number,
-        )
+    return _for_each_n(
+        count,
+        claim,
+        each,
+        large,
+        varying,
+        using,
+        example,
+        runtime=_ITERATION_RUNTIME,
+        caller=sys._getframe(1).f_code,
     )
-    return True
-
-
-def _require_values(claims: Sequence[Claim]) -> None:
-    for claim in claims:
-        if not _is_defined(claim.of):
-            raise ChemError(f"'{claim}' may divide by zero, so give what rules that out")
-
-
-def _large_from_some_n(
-    grown: _Name, large: Sequence[Claim], given: Sequence[Claim], changing: Container[int]
-) -> None:
-    """Each claim of `large` is true from some n on: of the first degree, with a sign given."""
-    for claim in large:
-        if claim.kind not in (">", ">="):
-            raise ChemError(f"`large` takes claims with >= or >, and not '{claim}'")
-        value = claim.of
-        names = _all_names_in(value.top)
-        if value.below or any(
-            name.square is not None
-            or name.inverse is not None
-            or name.least is not None
-            or name.exp is not None
-            or name.log is not None
-            for name in names
-        ):
-            raise ChemError(f"'{claim}' has to be sums and products of unknowns, with no division")
-        slope: dict[Monomial, Fraction] = {}
-        rest: dict[Monomial, Fraction] = {}
-        for monomial, number in value.top.items():
-            powers = dict(monomial)
-            power = powers.pop(grown.number, 0)
-            if power > 1:
-                raise ChemError(
-                    f"'{claim}' has to be of the first degree in {grown.text}, as in n * a + b"
-                )
-            (slope if power else rest)[tuple(sorted(powers.items()))] = number
-        if any(name.number in changing for name in _all_names_in(slope, rest)):
-            raise ChemError(f"'{claim}' is about what changes with n, apart from {grown.text}")
-        constant_sign = set(slope) <= {ONE} and slope.get(ONE, Fraction(0)) > 0
-        if not constant_sign and not any(
-            one.kind == ">" and not one.of.below and not _written_out(add(one.of.top, slope, -1))
-            for one in given
-        ):
-            need = _with_dimension(slope, value)
-            raise ChemError(
-                f"what multiplies {grown.text} in '{claim}' has to be given above 0, or there may "
-                f"be no {grown.text} that is large enough: give '{need} > 0'"
-            )
-
-
-def _with_dimension(top: Polynomial, like: Unknown) -> Unknown:
-    return Unknown(top, {}, like.dimension)
 
 
 # --- What was shown, for other theorems to build on. ---
