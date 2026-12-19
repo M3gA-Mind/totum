@@ -668,9 +668,9 @@ def a_gaussian_spreads_and_its_phase_changes_away_from_the_waist():
 def rg58_matches_its_pulse_delay_and_echo():
     """An RG-58 line gives 196.9 Mm/s and 49.61 ohms from independently measured L and C.
 
-    johnson-graham-2003, report a
+    Johnson and Graham, High-Speed Signal Propagation (2003), Fig. 2.7, report a
     10-inch RG-58/U specimen measured shorted for L and open for C. Jensign's
-    [RG-58A/U pulse test](jensign-coax-pulse)
+    [RG-58A/U pulse test](https://www.jensign.com/Discovery/cablespeed/index.html)
     uses a different assembly of the same cable family. A 464-inch round trip took
     59.6 ns, about 0.26 ns below the central prediction and consistent with the
     reading bounds. The nominal 50-ohm load is 0.39 ohms
@@ -678,8 +678,8 @@ def rg58_matches_its_pulse_delay_and_echo():
     The predicted voltage echo is 0.39 percent of the incident pulse, below about
     2 percent readable on the trace (one tenth of a 200 mV division for a 1 V pulse).
     """
-    lc_source = "Johnson and Graham, High-Speed Signal Propagation (2003), Fig. 2.7"
-    pulse_source = "https://www.jensign.com/Discovery/cablespeed/index.html"
+    lc_source = "johnson-graham-2003"
+    pulse_source = "jensign-coax-pulse"
     # The sources give no instrument uncertainty. Allow half a last reported digit,
     # rounded outwards to what measured() can represent. These are reading bounds.
     specimen = quantity("0.254 m")
