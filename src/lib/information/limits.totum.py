@@ -55,8 +55,8 @@ def _real(value):
     return value.re if isinstance(value, Amplitude | Algebraic) else value
 
 
-def _spectrum(rho):
-    """Keep exact eigenvalues when possible, with enclosures for the other cases."""
+def _spectrum(rho, candidates=()):
+    """Keep exact eigenvalues when possible, checking any proposed spectrum."""
     size = rho.shape[0]
     if all(_m.is_zero(x) for i, row in enumerate(rho.rows) for j, x in enumerate(row) if i != j):
         return [_real(rho.rows[i][i]) for i in range(size)]
@@ -65,6 +65,15 @@ def _spectrum(rho):
         return [1] + [0] * (size - 1)
     if size == 2:
         # The two eigenvalues sum to one and their squares sum to the purity.
+        pair = [p for p in candidates if not _m.is_zero(p)]
+        if (
+            len(pair) == 2
+            and all(_chance(p) for p in pair)
+            and _exact_plain(purity)
+            and sum(pair) == 1
+            and sum(p**2 for p in pair) == purity
+        ):
+            return pair
         gap = _m.best_root(2 * purity - 1)
         return [(1 - gap) / 2, (1 + gap) / 2]
     return _mixed.spectrum(rho)
@@ -137,15 +146,21 @@ def _holevo_gap(ensemble, ways):
     for part in rest:
         first += part
     # I(X:Y) = H(Y) - sum_x p(x) H(Y|X=x); use the Born rule for all those outcomes.
-    entropy_weights = {first.rows: (1, first)}
-    classical = [(-1, _measurement.chances(ways, first))]
+    mean_chances = _measurement.chances(ways, first)
+    entropy_weights = {first.rows: (1, first, mean_chances)}
+    classical = [(-1, mean_chances)]
     for chance, rho in ensemble:
         if chance == 0:
             continue
-        weight, _ = entropy_weights.get(rho.rows, (0, rho))
-        entropy_weights[rho.rows] = weight - chance, rho
-        classical.append((chance, _measurement.chances(ways, rho)))
-    quantum = ((weight, _spectrum(rho)) for weight, rho in entropy_weights.values() if weight != 0)
+        chances = _measurement.chances(ways, rho)
+        weight, _, _ = entropy_weights.get(rho.rows, (0, rho, chances))
+        entropy_weights[rho.rows] = weight - chance, rho, chances
+        classical.append((chance, chances))
+    quantum = (
+        (weight, _spectrum(rho, chances))
+        for weight, rho, chances in entropy_weights.values()
+        if weight != 0
+    )
     return _entropy_sum(*quantum, *classical)
 
 
@@ -179,6 +194,21 @@ def _is_three_qubits(rho):
     return _density(rho, 8)
 
 
+def _outer_qubits_are_independent_given_middle_bit(rho):
+    """Check for independent outer states within each classical middle-qubit block."""
+    blocks = ((0, 1, 4, 5), (2, 3, 6, 7))
+    if any(not _m.is_zero(rho.rows[i][j]) for i in blocks[0] for j in blocks[1]):
+        return False
+    for indices in blocks:
+        block = _m.Matrix([[rho.rows[i][j] for j in indices] for i in indices])
+        a, c = (_mixed.part(block, (2, 2), (k,)) for k in (0, 1))
+        # For an unnormalized product block, both sides carry the square of its weight.
+        # The identity also covers zero-weight blocks.
+        if not _m.same(block * _real(block.trace), _m.together(a, c)):
+            return False
+    return True
+
+
 def _conditional_information(rho):
     """The strong-subadditivity gap from partial traces."""
     sizes = (2, 2, 2)
@@ -186,6 +216,10 @@ def _conditional_information(rho):
     a, c = (_mixed.part(rho, sizes, (k,)) for k in (0, 2))
     # If A or C is independent of the rest, the entropies cancel by tensor-product additivity.
     if _m.same(rho, _m.together(a, bc)) or _m.same(rho, _m.together(ab, c)):
+        return 0
+    # With a classical B, conditional information is the weighted mutual information
+    # of the AC blocks. Each product block has zero mutual information.
+    if _outer_qubits_are_independent_given_middle_bit(rho):
         return 0
     b = _mixed.part(rho, sizes, (1,))
     return _entropy_sum(
@@ -210,7 +244,8 @@ def strong_subadditivity(rho):
     See Lieb and Ruskai (1973),
     https://doi.org/10.1063/1.1666274. The universal derivation waits on matrix logarithms and
     relative-entropy data processing in the prover (#321). The concrete comparison raises
-    when the entropy enclosures cannot decide it.
+    when the entropy enclosures cannot decide it. For a classical middle bit in the supplied
+    basis, exact product states of AC conditioned on that bit give zero.
     """
     return _conditional_information(rho) >= 0
 
@@ -408,7 +443,7 @@ def a_three_qubit_superposition_has_one_bit_of_conditional_information():
     state = _mixed.pure(ghz)
     return (
         strong_subadditivity(state)
-        and abs(conditional_information(state) - 1) < exact("1e-12")
+        and conditional_information(state) == 1
         and strong_subadditivity(_m.identity(8) / 8)
         and not strong_subadditivity.applies(_m.identity(4) / 4)
     )

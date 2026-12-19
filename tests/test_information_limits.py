@@ -27,12 +27,16 @@ def test_an_ensemble_of_identical_mixed_states_has_no_holevo_gap() -> None:
     assert limits.holevo_bound([(half, state), (half, state)], ways)
 
 
-def test_unequally_likely_orthogonal_letters_saturate_holevo_in_a_rotated_basis() -> None:
+@pytest.mark.parametrize("algebraic_prior", [False, True])
+def test_unequally_likely_orthogonal_letters_saturate_holevo_in_a_rotated_basis(
+    algebraic_prior: bool,
+) -> None:
     limits, matrices = use("limits"), use("matrices")
-    half, quarter = exact("1/2"), exact("1/4")
+    half = exact("1/2")
+    prior = matrices.root(half) if algebraic_prior else exact("1/4")
     up = matrices.Matrix([[half, half], [half, half]])
     down = matrices.identity(2) - up
-    ensemble = [(quarter, up), (1 - quarter, down)]
+    ensemble = [(prior, up), (1 - prior, down)]
     assert limits.holevo_gap(ensemble, [up, down]) == 0
     assert limits.holevo_bound(ensemble, [up, down])
 
@@ -66,6 +70,34 @@ def test_independent_outer_qubit_gives_exactly_zero_conditional_information() ->
     for state in (matrices.together(outer, pair), matrices.together(pair, outer)):
         assert limits.conditional_information(state) == 0
         assert limits.strong_subadditivity(state)
+
+
+def test_outer_qubits_independent_given_the_middle_have_exactly_zero_information() -> None:
+    limits, matrices = use("limits"), use("matrices")
+    # Both outer qubits depend on B but A and C are independent within each B block.
+    chances = [
+        Fraction(1, 2)
+        * (Fraction(1, 3) if a == b else Fraction(2, 3))
+        * (Fraction(2, 5) if c == b else Fraction(3, 5))
+        for a in range(2)
+        for b in range(2)
+        for c in range(2)
+    ]
+    state = matrices.diagonal(*chances)
+    hadamard = (matrices.pauli_x + matrices.pauli_z) * matrices.root(Fraction(1, 2))
+    rotate_outer = matrices.together(matrices.together(hadamard, matrices.identity(2)), hadamard)
+    for rho in (state, rotate_outer @ state @ rotate_outer.dagger):
+        assert limits.strong_subadditivity.applies(rho)
+        assert limits.conditional_information(rho) == 0
+        assert limits.strong_subadditivity(rho)
+
+
+def test_classical_middle_does_not_remove_correlations_between_outer_qubits() -> None:
+    limits, matrices = use("limits"), use("matrices")
+    half = Fraction(1, 2)
+    state = matrices.diagonal(half, 0, 0, 0, 0, half, 0, 0)
+    assert limits.conditional_information(state) == 1
+    assert limits.strong_subadditivity(state)
 
 
 def test_quantum_phase_information_counts_independent_and_entangled_probes() -> None:
