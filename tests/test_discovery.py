@@ -22,6 +22,7 @@ from totum import (
 )
 from totum import given as assuming
 from totum.checker import Result, check
+from totum.evidence import gather
 from totum.library import LIBRARY, check_once
 from totum.prover import Unknown, _is_plain_zero, _value, _written_out
 from totum.witness import Book
@@ -100,7 +101,10 @@ def test_kept_finds_carters_constant_from_kerr_geodesics() -> None:
     delta = r**2 - 2 * mass * r + spin**2
     metric = einstein.kerr(mass, spin)
 
-    with assuming(spin**2 < mass**2, r > mass, delta > 0, u > -1, u < 1):
+    with (
+        gather("discovery", test_kept_finds_carters_constant_from_kerr_geodesics.__code__),
+        assuming(spin**2 < mass**2, r > mass, delta > 0, u > -1, u < 1),
+    ):
         [found] = geodesics.discover_carters_constant(mass, spin, coordinates, momenta)
         with assuming(det(matrix(*metric(*coordinates))) < 0):
             shell = geodesics.mass_shell(metric, coordinates, momenta)
