@@ -50,6 +50,8 @@ from totum.functions import atan as atan
 from totum.functions import cosh as cosh
 from totum.functions import erf as erf
 from totum.functions import gamma as gamma
+from totum.functions import gamma_median as gamma_median
+from totum.functions import lower_gamma as lower_gamma
 from totum.functions import sinh as sinh
 from totum.functions import tan as tan
 from totum.functions import tanh as tanh
