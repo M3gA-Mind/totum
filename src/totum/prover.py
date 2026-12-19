@@ -151,6 +151,9 @@ class _Now(threading.local):
         self.refused: list[tuple[int, str]] = []
         """Claims of the program that runs now which were refused for what they changed, with
         their lines. They stay refused if the program catches the error."""
+        self.proved: list[tuple[Claim, Proof]] | None = None
+        """Each claim that `show` shows, with its proof, while something listens: a help that is a
+        function shows what it returns where it is called, and that proof is kept for the claim."""
 
 
 class _Watch(Protocol):
@@ -4327,6 +4330,8 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
             proof = term_by_term(claim, hints)
         if not proof:
             raise _not_shown(claim)
+        if _now.proved is not None:
+            _now.proved.append((claim, proof))
     finally:
         del _now.given[before:]
     keep_shown(Shown("numbers", given=tuple(_now.given), always=(claim,), proofs=(proof,)))

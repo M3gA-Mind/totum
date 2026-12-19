@@ -1146,3 +1146,119 @@ def test_a_written_end_that_was_changed_is_refused() -> None:
     # At three times the angle the wave is another one, and the goal is no longer what is shown.
     step[3] = [["3", [[0, 1]]]]
     assert certificates.check(data).problems
+
+
+def test_a_taylor_bound_uses_a_help_whose_proof_needs_theorems_at_the_end_and_the_runner() -> None:
+    """A help that is a function shows what it returns with theorems, as `show(..., using=[...])`.
+
+    That search alone does not find the proof, so the claim has to be asked of the runner inside
+    each order, and of the end where the top claim is, and not from the claim as it was written.
+    The distance from a point of a segment is at least s times the distance of its start, so the
+    root has a value there, and the second derivative of the distance is at most r^2 / (s d).
+    """
+    accepted("""
+        from fractions import Fraction
+
+        x = unknown("x")
+        y = unknown("y")
+        r = unknown("r")
+        s = unknown("s")
+        t = unknown("t")
+        u = unknown("u")
+        v = unknown("v")
+        dist = sqrt(x ** 2 + y ** 2)
+        dist2 = x ** 2 + y ** 2
+
+        A1, A2, B1, B2 = unknown("A1"), unknown("A2"), unknown("B1"), unknown("B2")
+        A, D, E = unknown("A"), unknown("D"), unknown("E")
+
+
+        @theorem
+        def reverse_triangle_2d():
+            return show(
+                sqrt((A1 + B1) ** 2 + (A2 + B2) ** 2)
+                >= sqrt(A1 ** 2 + A2 ** 2) - sqrt(B1 ** 2 + B2 ** 2)
+            )
+
+
+        @theorem
+        def bound_by_scaled_root():
+            with given(D >= 0, E >= 0, A ** 2 <= D ** 2 * E):
+                return show(A <= D * sqrt(E))
+
+
+        @theorem
+        def tr_root_eq():
+            with given(t >= 0, r >= 0):
+                return show(sqrt((t * r) ** 2 + 0 ** 2) == t * r)
+
+
+        @theorem
+        def dist_minus_tr_bound():
+            with given(
+                dist > 0, t >= 0, r >= 0, example=[x == 2, y == 0, t == Fraction(1, 2), r == 1]
+            ):
+                rt = reverse_triangle_2d.where([(A1, x), (A2, y), (B1, t * r), (B2, 0)])
+                eq = tr_root_eq
+                return show(sqrt((x + t * r) ** 2 + y ** 2) >= dist - t * r, using=[rt, eq])
+
+
+        @theorem
+        def r_le_scaled_dist():
+            with given(
+                s < 1, r >= 0, r ** 2 <= (1 - s) ** 2 * dist2,
+                example=[x == 2, y == 0, r == 1, s == Fraction(1, 2)],
+            ):
+                bound = bound_by_scaled_root.where([(A, r), (D, 1 - s), (E, dist2)])
+                return show(r <= (1 - s) * dist, using=[bound])
+
+
+        @theorem
+        def segment_stays_beyond_sR():
+            # |Y + t h| >= s|Y| for 0 <= t <= 1, s = 1-theta, |h| <= theta|Y|: the lemma the `using`
+            # hint below needs, substituting taylor_bound's runner in for `t`.
+            with given(
+                dist > 0, s > 0, s < 1, r >= 0, r ** 2 <= (1 - s) ** 2 * dist2, t >= 0, t <= 1,
+                example=[x == 2, y == 0, r == 1, s == Fraction(1, 2), t == Fraction(1, 2)],
+            ):
+                far = dist_minus_tr_bound
+                close = r_le_scaled_dist
+                return show(sqrt((x + t * r) ** 2 + y ** 2) >= s * dist, using=[far, close, t])
+
+
+
+        @theorem
+        def distance_second_derivative():
+            def seg(w):
+                placed = segment_stays_beyond_sR.where([(t, w)])
+                claim = sqrt((x + w * r) ** 2 + y ** 2) >= s * dist
+                show(claim, using=[placed])
+                return claim
+
+            with given(
+                dist > 0, s > 0, s < 1, r >= 0, r ** 2 <= (1 - s) ** 2 * dist2,
+                example=[x == 2, y == 0, r == 1, s == Fraction(1, 2)],
+            ):
+                f = sqrt((x + t * r) ** 2 + y ** 2)
+                bound = r ** 2 / (s * dist)
+                claims = taylor_bound(f, by=t, at=0, end=1, order=1, bound=bound, using=[seg])
+                return show(claims[0])
+    """)
+
+
+def test_refuses_a_taylor_bound_whose_help_only_took_its_claim_for_true() -> None:
+    """A help that shows its claim inside `with given(it)` has not shown it where it is used."""
+    refused_by_prover("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                f = (u**2 + 1).square_root()
+
+                def help(x):
+                    claim = x**2 + 1 >= 2
+                    with given(claim):
+                        show(claim)
+                    return claim
+
+                return show(all(taylor_bound(f, by=u, at=0, end=b, order=1, bound=1, using=[help])))
+        """)
