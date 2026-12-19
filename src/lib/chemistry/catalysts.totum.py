@@ -280,12 +280,13 @@ _mm_parameter_range = [
     _mm_share > 0,
     _mm_share < 1,
 ]
+_mm_initial_claims = [name == value for name, value in _mm_start]
 _mm_example = [
     _mm_on == 8,
     _mm_drain == 1 / 1000,
     _mm_small == 1 / 1000,
     _mm_share == 1 / 2,
-    *[name == value for name, value in _mm_start],
+    *_mm_initial_claims,
 ]
 
 
@@ -365,7 +366,7 @@ _mm_gap_tube = _mm_grow * (_mm_bound + _mm_loss - 1) >= -1
 @theorem
 def _mm_complex_tracks_the_initial_saturation():
     """Multiplying the complex deficit by the integrating factor gives a Gronwall bound."""
-    on, drain, small, share = _mm_parameters
+    on, drain, _small, share = _mm_parameters
     time, bound, depletion, grow = _mm_time, _mm_bound, _mm_depletion, _mm_grow
     with given(*_mm_parameter_range, example=_mm_example):
         return lasts(
@@ -398,7 +399,7 @@ def _mm_taylor_bounds():
 
 @theorem
 def _mm_transient_has_decayed():
-    """Since relaxation is at least six, the relaxation factor grows at least as exp(6 t)."""
+    """The relaxation factor exceeds the seventh Taylor polynomial of exp(6 t)."""
     with given(_mm_on >= 6, example=_mm_example):
         return lasts(
             [(_mm_time, 1), _mm_factor_rates[-1]],
@@ -431,7 +432,7 @@ def _mm_error_envelope():
                 _mm_transient_has_decayed,
             ],
             _mm_motion(*_mm_parameters),
-            start=_mm_example[-len(_mm_start) :],
+            start=_mm_initial_claims,
             throughout=_mm_clock_range,
             always=[_mm_bound <= 1, _mm_gap_tube, _mm_taylor_bounds()[-1]],
             example=_mm_example,
