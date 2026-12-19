@@ -33,13 +33,11 @@ slow_speed = quantity("2200 m/s")
 _a, _z, _s, _c, _k = (unknown(name) for name in ("A", "Z", "surface", "coulomb", "curvature"))
 
 
-def _positive_costs(surface, coulomb, curvature):
-    """The surface cost is above zero, and the Coulomb cost is not below zero."""
-    return surface > 0, coulomb >= 0
-
-
 @law(
-    when=_positive_costs,
+    always=(
+        "A small quadrupole deformation changes each cost by a fixed share of its spherical value, "
+        "so the identity holds for any size of the costs."
+    ),
     over=(_s, _c, _k),
     source="Bohr and Wheeler, Phys. Rev. 56, 426 (1939), https://doi.org/10.1103/PhysRev.56.426",
 )

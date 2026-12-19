@@ -19,7 +19,6 @@ description: Where the checked nuclear binding, decay, fission, capture, and sto
 | `bethe_bloch` | `stopping` | Protons in liquid water with kinetic energies from 4758 to 15243 keV, inclusive. |
 | `mass_formula_surface` | `binding` | The nucleus has at least 40 protons and neutrons. |
 | `mass_formula_coulomb` | `binding` | The nucleus has at least one proton. |
-| `liquid_drop_deformation` | `fission` | The surface cost is above zero, and the Coulomb cost is not below zero. |
 | `split_is_complete` | `fission` | The nuclei have protons and mass numbers, and the loose neutrons are a whole number, not below zero. |
 | `exponential_decay` | `decay` | The half-life is above zero, and the time and the numbers of nuclei are not below zero. |
 | `photon_allowed` | `gamma_decay` | The order is a whole number from 1, the kind is electric or magnetic, and each state has a spin of 0 or more and a parity of 1 or -1. |
