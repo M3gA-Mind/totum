@@ -17,6 +17,13 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `random_worlds` | physical states subject to random kicks and correlated errors | stochastic motion and shared error sources | stated noise distribution and range | `errors` | planned |
 
+### `bulk`
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `fluctuations` | overdamped motion, probability currents, and near-equilibrium response | Langevin, Fokker–Planck, Boltzmann stationarity, fluctuation–dissipation, Kramers, Green–Kubo, and Onsager | constant mobility and diffusion for the overdamped model, a high barrier for escape, and linear response around equilibrium | `equilibrium_diffusion`, `constants` | planned |
+| `markov_fluctuations` | driven finite reversible Markov chains | detailed balance, Jarzynski, and Crooks | positive exact Boltzmann weights and a finite switching protocol at one bath temperature | - | planned |
+
 ### `quantum`
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
