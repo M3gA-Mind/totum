@@ -390,6 +390,7 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | `geodesics` | free fall from a four by four metric | affine Hamiltonian rates; Schwarzschild keeps energy, axial angular momentum, and the mass shell | a smooth chart where the metric is invertible | `einstein_equations`, `hamiltonian_motion` | defined |
 | `rotating_black_holes` | black holes with mass and turn | the last orbit; dragging of space; the four laws of black holes for every mass and turn below it (first law, Smarr's formula, the irreducible mass, the pull that falls to zero at full turn); area never shrinks; temperature and entropy | the hole is far larger than a Planck length; the area law needs holes of mass above zero with a turn of at most the mass, and classical matter (null energy condition), so Hawking radiation breaks it | `einstein_equations`, `sources` | defined |
 | `hawking_quanta` | free bosonic modes at a horizon | frequency mixing and commutator normalization give Bose–Einstein occupation at T = κ / 2π and Unruh temperature at T = a / 2π; the Kerr first law fixes one quarter of the area as entropy in Planck units | late-time stationary horizon with κ > 0, positive frequency measured along the horizon, and negligible back-reaction, or uniform acceleration; exterior scattering is outside the calculation; the entropy uses zero additive constant | `rotating_black_holes`, `identical_particles` | defined |
+| `black_hole_fields` | one massless scalar mode outside a Schwarzschild black hole | metric wave operator, exact radial separation, positive Regge–Wheeler potential with one peak approaching the photon sphere, and local energy balance | positive mass, exterior away from the polar axis, and nonnegative harmonic degree; whole-mode energy conservation requires finite energy and zero flux at both ends | `einstein_equations`, `curved_spacetime` | defined |
 | `black_hole_paths` | light and bodies close to a black hole, still or turning | a steering rule that matches the curvature exactly; a sampled circle keeps the geodesic constants; the shadow, the last orbit, falling in, and the way light winds round | the path stays over the equator, and the thing is far lighter than the hole | `einstein_equations`, `geodesics`, `sources` | defined |
 | `gravitational_waves` | two masses that circle each other, with the Hulse–Taylor pulsar period as a reference | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations`, `sources` | defined |
 | `expansion` | the averaged universe, with matter, radiation, curvature and a cosmological constant | Hubble's law, the two Friedmann equations with their flat matter-and-Λ case, and growth of the curvature share during deceleration | homogeneous and isotropic space, with pressureless matter, relativistic radiation and constant vacuum energy | `curved_spacetime`, `sources` | defined |
@@ -484,9 +485,7 @@ The library cannot define these, and does not guess:
 
 ## What cannot be computed
 
-Known laws do not make everything computable. Describing many quantum particles exactly takes
-effort that grows exponentially with their number, so a glass of water cannot be simulated
-from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only
+Known laws do not make everything computable. Describing many quantum particles exactly takes effort that grows exponentially with their number, so a glass of water cannot be simulated from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only
 circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
 states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem
 about qubits is checked for the number of them that it names, and its docstring says why a finite
@@ -494,12 +493,10 @@ check covers every state, where it does. Turbulent and chaotic motion loses its 
 experiment uses the level of theory that suits it.
 
 A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the
-processes somebody wrote down, with constants borrowed from other organisms, and none has a range
-that can be computed. They help to find where biology is misunderstood, not to predict.
+processes somebody wrote down, with constants borrowed from other organisms, and none has a range that can be computed. They help to find where biology is misunderstood, not to predict.
 
 ## Outside this map
 
-The map covers specific models of living systems and the Earth. Whole-cell predictions and
-personal health predictions remain outside its scope. For a person's genome, the library covers
+The map covers specific models of living systems and the Earth. Whole-cell predictions and personal health predictions remain outside its scope. For a person's genome, the library covers
 variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
 and [ADR 79](../adr/0079-map-life-earth-and-statistics.md). The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level claims would need.
