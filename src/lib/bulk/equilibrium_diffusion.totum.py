@@ -46,7 +46,9 @@ def boltzmann_density_gradient(rho, gradient, force, mobility, thermal, diffusio
 
 
 def _equilibrium(rho, gradient, force, mobility, thermal, diffusion, flux):
-    """Positive density, mobility, and thermal energy, with zero flux and uphill density."""
+    """Positive density, mobility, and thermal energy, with zero flux
+    and positive density gradient.
+    """
     return rho > 0, mobility > 0, thermal > 0, flux == 0, gradient > 0
 
 
