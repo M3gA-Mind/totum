@@ -184,10 +184,12 @@ from totum import arrival as arrival
 from totum import arrow as arrow
 from totum import asks as asks
 from totum import aspirin as aspirin
+from totum import at_most as at_most
 from totum import atan as atan
 from totum import balance as balance
 from totum import balanced as balanced
 from totum import benzene as benzene
+from totum import blocked as blocked
 from totum import bond as bond
 from totum import bromine as bromine
 from totum import butane as butane
@@ -225,6 +227,7 @@ from totum import cosh as cosh
 from totum import cosine as cosine
 from totum import count as count
 from totum import counted_geometric_sum as counted_geometric_sum
+from totum import coupled as coupled
 from totum import cross as cross
 from totum import crystallographic_restriction as crystallographic_restriction
 from totum import decibels as decibels

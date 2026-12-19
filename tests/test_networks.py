@@ -20,8 +20,9 @@ from totum import (
     unknown,
     water,
 )
-from totum.checker import check
+from totum.checker import check, check_file
 from totum.chemistry import Mixture
+from totum.library import LIBRARY
 from totum.witness import Book
 
 
@@ -538,3 +539,113 @@ def test_feasible_required_flux_can_force_net_uptake_of_the_target() -> None:
     [statement] = data["statements"]
     assert statement["production"]["kind"] == "optimum"
     assert "above by -1/500 mol/s" in certificates.check(data).theorems[0][1][0][-1]
+
+
+def test_atp_per_glucose_has_a_certified_ceiling() -> None:
+    result = check_file(LIBRARY / "cells" / "cells_metabolism.totum.py")
+    assert result.ok, result.problems
+    [ceiling] = [
+        theorem
+        for theorem in result.theorems
+        if theorem.name == "atp_per_glucose_has_a_certified_ceiling"
+    ]
+    book = Book()
+    assert book.add(ceiling)
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert [name for name, _ in replayed.theorems] == [ceiling.name]
+    yield_check = check(
+        """
+model = use("cells_metabolism")
+fermentation = model.fermentation_network
+hydrolysis = model.atp_hydrolysis_index
+ceiling = at_most(fermentation, fermentation.medium, {hydrolysis: 1, "glucose": 2})
+assert ceiling == quantity("0 mol/s")
+assert at_most(fermentation, fermentation.medium, {hydrolysis: 1}) == quantity("2 mmol/s")
+"""
+    )
+    assert yield_check.ok, yield_check.problems
+
+
+def test_a_blocked_reaction_is_certified_and_a_carrying_one_is_not() -> None:
+    reactions = '[({"feed": 1}, {"product": 1}), ({"product": 1}, {"trapped": 1})]'
+    exchanges = (
+        'exchange("feed", taken_up=quantity("1 mol/s")), '
+        'exchange("product", given_off=quantity("1 mol/s"))'
+    )
+    data = _production_proof(reactions, "blocked(model, 1, medium=bath)", exchanges)
+    proofs = [statement["production"] for statement in data["statements"]]
+    assert len(proofs) == 2
+    assert {tuple(tuple(term) for term in proof["formula"]) for proof in proofs} == {
+        ((1, "1"),),
+        ((1, "-1"),),
+    }
+    result = check(
+        f"""
+model = network({reactions})
+bath = medium("test bath", [{exchanges}])
+assert not blocked(model, 0, medium=bath)
+assert not blocked(model, "feed", medium=bath)
+assert blocked(model, 0)
+assert not coupled(model, "feed", 0, -2, medium=bath)
+"""
+    )
+    assert result.ok, result.problems
+
+
+def test_a_signed_flux_ratio_is_certified_in_both_directions() -> None:
+    data = _production_proof(
+        '[({"feed": 2}, {"product": 1})]',
+        'coupled(model, "feed", 0, -2, medium=bath)',
+        'exchange("feed", taken_up=quantity("1 mol/s")), '
+        'exchange("product", given_off=quantity("1 mol/s"))',
+    )
+    proofs = [statement["production"] for statement in data["statements"]]
+    assert len(proofs) == 2
+    assert all(proof["kind"] == "flux_bound" for proof in proofs)
+    assert {frozenset(dict(proof["formula"]).items()) for proof in proofs} == {
+        frozenset({0: "2", "feed": "1"}.items()),
+        frozenset({0: "-2", "feed": "-1"}.items()),
+    }
+
+
+def test_a_linear_flux_ceiling_respects_exact_coefficients_bounds_and_units() -> None:
+    data = _production_proof(
+        '[({"feed": 1}, {"product": 1})]',
+        'at_most(model, bath, {0: 1 / 2, "feed": 2}, '
+        'flux_bounds={0: (quantity("2 mmol/kg/s"), None)}) == quantity("-3 mmol/kg/s")',
+        'exchange("feed", taken_up=quantity("4 mmol/kg/s")), '
+        'exchange("product", given_off=quantity("4 mmol/kg/s"))',
+    )
+
+    [statement] = data["statements"]
+    proof = statement["production"]
+    assert proof["kind"] == "flux_bound"
+    assert certificates.check_linear_program_certificate(proof["program"])
+
+    changed_formula = deepcopy(data)
+    changed_formula["statements"][0]["production"]["formula"][0][1] = "100"
+    assert certificates.check(changed_formula).problems
+
+    dual = proof["program"]["dual"]
+    proof["program"]["dual"] = ["0"] * len(dual)
+    assert certificates.check(data).problems
+
+
+@pytest.mark.parametrize(
+    "program",
+    [
+        """
+model = network([({"A": 1}, {"B": 1}), ({"B": 1}, {"A": 1})])
+at_most(model, medium("closed", []), {0: 1})
+""",
+        """
+model = network([({"A": 1}, {"B": 1})])
+at_most(model, medium("closed", []), {0: 1}, flux_bounds={0: (quantity("1 mol/s"), None)})
+""",
+    ],
+)
+def test_an_unbounded_or_infeasible_flux_program_has_no_finite_maximum(program: str) -> None:
+    result = check(program)
+    assert not result.ok
+    assert "no finite steady-state flux maximum" in str(result.problems)

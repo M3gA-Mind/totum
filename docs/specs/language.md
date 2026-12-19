@@ -224,6 +224,10 @@ under the stated bounds. Use `weakly_producible(model, nutrients, species)` to c
 matrix with every internal reaction reversible. [Production in a network](networks.md#production-at-steady-state)
 shows what each certificate says.
 
+Use `at_most(model, medium, formula)` to find the exact maximum of a linear flux formula.
+Use `blocked(model, reaction)` to certify zero flux and `coupled(model, left, right, ratio)`
+to certify a fixed relation between two fluxes. See [flux bounds at steady state](networks.md#flux-bounds-at-steady-state).
+
 ## The parts of the reference
 
 Use `show(claim, sos=True)` with `totum[sos]` to search for an exact sum of squares for a

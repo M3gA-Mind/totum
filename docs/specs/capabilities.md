@@ -113,7 +113,8 @@ These names are available to every program:
 `celsius`, `decibels`, `exchange`, `fit`, `medium`, `network`, `ph`, `read_csv_table`, `source`.
 `check_balance`, `consistent`, and `no_atp_cycle` check reaction networks.
 `cannot_make` and `weakly_producible` give checked production claims for
-[reaction networks](networks.md#production-at-steady-state).
+[reaction networks](networks.md#production-at-steady-state). `at_most`, `blocked`, and
+`coupled` certify [steady-state flux bounds and relations](networks.md#flux-bounds-at-steady-state).
 
 ### Types and errors
 

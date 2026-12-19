@@ -46,7 +46,7 @@ The program named holds the law or a theorem that shows it.
 | Faraday's laws | `electromagnetism` |
 | Faxén's law | `uneven_flow` |
 | Fermat's principle | `least_time` |
-| Fermi's golden rule | `time_evolution` |
+| Fermi's golden rule | `perturbation`, `time_evolution` |
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
@@ -75,7 +75,7 @@ The program named holds the law or a theorem that shows it.
 | Lenz's law | `electromagnetism` |
 | Maxwell's equations and relations | `electromagnetism`, `maxwell` (including monochromatic fields in matter), `fundamental_thermodynamics` |
 | MSW effect | `neutrino_oscillation` |
-| Nernst equation | `electrochemistry` |
+| Nernst equation | `electrochemistry` (thermodynamic voltage and kinetic proof), `electrode_kinetics` (zero-current balance) |
 | Newton's laws | `mechanics`, `heat_flow` |
 | Noether's theorem | `least_action` |
 | Ohm's law | `circuits` |
@@ -97,7 +97,7 @@ The program named holds the law or a theorem that shows it.
 | Umov effect | `rough_surfaces` |
 | Van der Waals equation | `gases` |
 | Von Neumann entropy | `mixed_states` |
-| Vlasov equation | `plasma_waves` |
+| Vlasov equation | `plasma_waves`, `charged_crowds` |
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 
