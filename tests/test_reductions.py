@@ -654,10 +654,13 @@ def unchanged():
     with given(n > 0):
         return lasts(rates, always=[], never_falls=[y >= n, y <= n])
 
-@reduction(of=raw, tried=[(2,)], within=0, when=positive, over=(n,), model=model, proof=unchanged)
 def short(n):
     "Read the unchanged input."
     return n + OFFSET
+
+decorator = reduction(of=raw, tried=[(2,)], within=0, when=positive, over=(n,),
+                      model=model, proof=unchanged)
+short = decorator(short)
 
 @theorem
 def uses_short():
@@ -672,6 +675,10 @@ def test_a_reduction_proves_its_formula_against_the_exact_model() -> None:
     assert item.proof is not None
     assert result.evidence[-1].proved_reduction
     assert not result.evidence[-1].reduction
+    assert (
+        str(result.evidence[-1])
+        == "theorem 'uses_short': rests on reductions with proved error bounds"
+    )
 
 
 @pytest.mark.parametrize(
@@ -681,6 +688,11 @@ def test_a_reduction_proves_its_formula_against_the_exact_model() -> None:
         ("proof=unchanged", "proof=unrelated", "error bound"),
         ("[(y, n), (clock, 0)]", "[(y, n + 1), (clock, 0)]", "error bound"),
         ("return n > 0", "return n >= 0", "error bound"),
+        (
+            "return rates, [(y, n), (clock, 0)], (clock, 1), y",
+            "return rates, [(y, n), (clock, 0)], (clock, 1), short(n)",
+            "the exact model calls its own reduction formula",
+        ),
     ],
 )
 def test_proved_reductions_reject_a_mismatched_proof(
