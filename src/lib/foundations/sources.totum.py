@@ -7,6 +7,32 @@ illustrative readings identify the examples that supply those numbers.
 
 codata_2022 = source("nist-codata-2022")
 
+source(
+    "franchini-2015-growth",
+    "Franchini, Ihssen and Egli, Effect of Global Regulators RpoS and Cyclic-AMP/CRP",
+    url="https://doi.org/10.1371/journal.pone.0133793",
+    year=2015,
+)
+source(
+    "esquerre-2014-growth",
+    "Esquerré et al., Dual role of transcription and transcript stability in E. coli",
+    url="https://doi.org/10.1093/nar/gkt1150",
+    year=2014,
+)
+source(
+    "folsom-carlson-2015-carbon",
+    "Folsom and Carlson, Physiological, biomass elemental composition and proteomic analyses "
+    "of E. coli",
+    url="https://doi.org/10.1099/mic.0.000118",
+    year=2015,
+)
+source(
+    "sauer-1999-growth",
+    "Sauer et al., Metabolic flux ratio analysis of E. coli central carbon metabolism",
+    url="https://doi.org/10.1128/JB.181.21.6679-6688.1999",
+    year=1999,
+)
+
 planck_2018_i = source(
     "planck-2018-i",
     "Planck 2018 results I",
@@ -45,6 +71,12 @@ source(
 )
 
 source("abbott-2016", "Abbott et al., PRL 116, 241102", year=2016)
+source(
+    "abbott-2016-ringdown",
+    "Abbott et al., PRL 116, 221101",
+    year=2016,
+    doi="10.1103/PhysRevLett.116.221101",
+)
 
 source("adelberger-2011", "Adelberger et al., Rev. Mod. Phys. 83, 195", year=2011)
 
@@ -64,6 +96,53 @@ source(
 )
 
 source("aoyama-2018", "Aoyama et al. 2018", year=2018)
+
+source(
+    "aragon-hahn-2006-protein-transport",
+    "Aragon and Hahn, Precise Boundary Element Computation of Protein Transport Properties",
+    edition="Biophysical Journal 91, 1591, Tables 2 and 3",
+    year=2006,
+    doi="10.1529/biophysj.105.078188",
+)
+
+source(
+    "erickson-2009-hemoglobin-sedimentation",
+    "Erickson, Size and Shape of Protein Molecules at the Nanometer Level",
+    edition="Biological Procedures Online 11, 32, Table 4",
+    year=2009,
+    doi="10.1007/s12575-009-9008-x",
+)
+
+source(
+    "colvin-1952-lysozyme-transport-quoted",
+    "Colvin's lysozyme transport coefficients as reproduced in Physical Chemistry of Food Process",
+    edition="Vol. 2, Table 7-3",
+    url="https://dokumen.pub/physical-chemistry-of-food-process-vol-2-first-edition.html",
+)
+
+source(
+    "colvin-1952-lysozyme-volume-quoted",
+    "Colvin's lysozyme specific volume as quoted by Sophianopoulos et al.",
+    edition="Journal of Biological Chemistry 237, 1109",
+    year=1962,
+    doi="10.1016/S0021-9258(18)60292-3",
+)
+
+source(
+    "brulle-schneider-stimming-2012",
+    "Brülle, Schneider and Stimming, Fundamental Investigation of the HER on a Pt(111) Surface",
+    edition="Zeitschrift für Physikalische Chemie 226, 919, Figure 2",
+    year=2012,
+    doi="10.1524/zpch.2012.0249",
+)
+
+source(
+    "hoth-2023-nist-f3",
+    "Hoth et al., NIST-F3, a Cesium Fountain Frequency Reference",
+    edition="PTTI, section II",
+    year=2023,
+    doi="10.33012/2023.18691",
+)
 
 source("armen-2007", "G. B. Armen, Hall Effect Experiment, Univ. of Tennessee, 2007", year=2007)
 
@@ -106,6 +185,13 @@ source(
 )
 
 source("bauld-isobutane", "Bauld, UT Austin, statistics.htm: chlorination of isobutane")
+
+source(
+    "ben-dor-2002-shock-reflection",
+    "Ben-Dor et al., Prog. Aerosp. Sci. 38, 347-387",
+    year=2002,
+    doi="10.1016/S0376-0421(02)00009-X",
+)
 
 source("benedict-2007", "Benedict and others, AJ 133, 1810", year=2007)
 
@@ -608,6 +694,13 @@ source(
     "CRC Handbook, Bond Dissociation Energies (Luo): copy at wiki.ch.ic.ac.uk CCbonddiss.pdf",
 )
 
+source(
+    "lyne-2015-crab",
+    "Lyne et al., 45 years of rotation of the Crab pulsar",
+    year=2015,
+    doi="10.1093/mnras/stu2118",
+)
+
 source("machta-hughes-1970", "Machta and Hughes 1970, oxygen in dry air", year=1970)
 
 source(
@@ -667,6 +760,12 @@ source(
     "nasa-earth-fact-sheet",
     "NASA Earth Fact Sheet",
     url="https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html",
+)
+
+source(
+    "nasa-mercury-fact-sheet",
+    "NASA Mercury Fact Sheet, Orbital Parameters",
+    url="https://nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html?level=1",
 )
 
 source(
@@ -1248,4 +1347,171 @@ source(
     "Keysight, Techniques for Advanced Cable Testing",
     edition="5992-0604",
     url="https://www.keysight.com/zz/en/assets/7018-04773/application-notes/5992-0604.pdf",
+)
+
+cumin_aisi321_2023 = source(
+    "cumin-aisi321-2023",
+    "Cumin et al., Statistical analysis of different mathematical models for stress-strain "
+    "curves of AISI 321 stainless steel",
+    year=2023,
+    url="https://hrcak.srce.hr/300999",
+)
+
+maric_aisi321_2022 = source(
+    "maric-aisi321-2022",
+    "Marić et al., Quality Analysis of AISI 321 Welds of Bellow Compensators Used in Shipbuilding",
+    year=2022,
+    doi="10.3390/jmse10040452",
+)
+
+xu_7050_2026 = source(
+    "xu-7050-2026",
+    "Xu et al., Effects of Hot Compression Parameters on Flow Behavior and Microstructural "
+    "Evolution of 7050 Aluminum Alloy",
+    year=2026,
+    doi="10.3390/met16070733",
+)
+
+dantuono_fatigue_2019 = source(
+    "dantuono-fatigue-2019",
+    "D'Antuono, An analytical relation between Weibull's and Basquin's laws for smooth and "
+    "notched specimens and application to constant amplitude fatigue",
+    year=2019,
+    url="https://arxiv.org/abs/1909.10741",
+)
+
+waterloo_sae1015_keshavan = source(
+    "waterloo-sae1015-keshavan",
+    "Waterloo FD&E archive, normalized SAE 1015 tensile data digitized from Keshavan's 1967 thesis",
+    url="https://fde.uwaterloo.ca/Fde/Materials/Steel/Lowcarbon/sae1015KeshavanTens.html",
+)
+
+waterloo_sae1045_rexnord = source(
+    "waterloo-sae1045-rexnord",
+    "SAE FD&E and Rexnord, normalized SAE 1045 strain-life data, Waterloo FD&E archive",
+    year=1999,
+    url="https://fde.uwaterloo.ca/Fde/Materials/Steel/Sae1045/sae1045_187BHN.html",
+)
+
+illg_naca_tn_3866 = source(
+    "illg-naca-tn-3866",
+    "Illg, Fatigue tests on notched and unnotched sheet specimens",
+    edition="NACA Technical Note 3866",
+    year=1956,
+    url="https://ntrs.nasa.gov/citations/19930084699",
+)
+
+source(
+    "safford-1960-boron",
+    "Safford et al., Phys. Rev. 119, 1291 (1960), IAEA EXFOR 11234004",
+    year=1960,
+    url="https://github.com/IAEA-NDS/exfor_master/blob/main/exforall/112/11234.x4",
+)
+
+source(
+    "siiskonen-2011-water",
+    "Siiskonen et al., Phys. Med. Biol. 56 (2011) 2367-2374, IAEA Stopping Power Sn2011",
+    year=2011,
+    url="https://doi.org/10.1088/0031-9155/56/8/003",
+)
+
+source(
+    "fresnel-crew-1900",
+    "Fresnel, Memoir on the Diffraction of Light, in Crew, The Wave Theory of Light",
+    year=1900,
+    url="https://archive.org/details/wavetheoryofligh00crewrich",
+)
+
+source(
+    "bernardin-mudawar-1999",
+    "Bernardin and Mudawar, The Leidenfrost Point",
+    year=1999,
+    url="https://engineering.purdue.edu/mudawar/files/articles-all/1999/1999_10.pdf",
+)
+
+source(
+    "biance-clanet-quere-2003",
+    "Biance, Clanet, and Quéré, Leidenfrost drops",
+    year=2003,
+    doi="10.1063/1.1572161",
+)
+
+source(
+    "li-weisensee-2022",
+    "Li and Weisensee, Droplet impact and Leidenfrost dynamics on a heated post",
+    year=2022,
+    url="https://arxiv.org/abs/2209.07784",
+)
+
+source(
+    "pacheco-vazquez-2021",
+    "Pacheco-Vázquez et al., The triple Leidenfrost effect",
+    year=2021,
+    url="https://arxiv.org/abs/2107.00438",
+)
+
+source(
+    "handbook-of-mineralogy",
+    "Handbook of Mineralogy, Mineral Data Publishing",
+    url="https://www.handbookofmineralogy.org/",
+)
+source(
+    "wright-goniometer-1913",
+    "F. E. Wright, An electrical goniometer furnace, J. Wash. Acad. Sci. 3, 396-401",
+    year=1913,
+    url="https://archive.org/details/yearbookcarnegie121913carn",
+)
+source(
+    "britannica-quartz-1911",
+    "Encyclopædia Britannica, Quartz",
+    year=1911,
+    url="https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Quartz",
+)
+source(
+    "ahtee-1969",
+    "M. Ahtee, Lattice constants of some binary alkali halide solid solutions, "
+    "Ann. Acad. Sci. Fennicae A VI 313, 1-11, via the Crystallography Open Database",
+    year=1969,
+    url="https://www.crystallography.net/cod/9009742.html",
+)
+source(
+    "barrett-wallace-1954",
+    "W. T. Barrett and W. E. Wallace, Studies of NaCl-KCl Solid Solutions. I, JACS 76, 366-369",
+    year=1954,
+    doi="10.1021/ja01631a014",
+)
+
+source(
+    "barrett-meyer-1964",
+    "Barrett and Meyer, X-Ray Diffraction Study of Solid Argon",
+    year=1964,
+    url="https://pubs.aip.org/aip/jcp/article-abstract/41/4/1078/208500",
+)
+
+source(
+    "may-berg-moldover-2007",
+    "May, Berg and Moldover, viscosity ratios for argon, krypton, xenon and helium",
+    year=2007,
+    url="https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=830996",
+)
+
+source(
+    "nieto-de-castro-roder-1981",
+    "Nieto de Castro and Roder, Absolute Determination of the Thermal Conductivity of Argon",
+    year=1981,
+    url="https://nvlpubs.nist.gov/nistpubs/jres/086/jresv86n3p293_A1b.pdf",
+)
+
+source(
+    "nist-argon-atomic-weight",
+    "NIST Atomic Weights and Isotopic Compositions for Argon",
+    url="https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Ar",
+)
+
+source(
+    "nist-asd-5.12",
+    "Kramida, Ralchenko, Reader, and NIST ASD Team, NIST Atomic Spectra Database",
+    edition="5.12",
+    year=2024,
+    url="https://physics.nist.gov/cgi-bin/ASD/levels_form.html",
 )

@@ -17,6 +17,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`conservation`](conservation.totum.py) | What a reaction cannot change: atoms, charge, and mass. |
 | [`coupled_clusters`](coupled_clusters.totum.py) | Electrons that dodge each other in larger molecules, such as benzene, and where that method fails. |
 | [`covalent_bonds`](covalent_bonds.totum.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
+| [`crystal_shapes`](crystal_shapes.totum.py) | Rational intercepts and angles of lattice planes in every crystal system, with X-ray cells checked against face angles. Of 13 like-salt pairs, 12 share a form. Vegard’s cubic interpolation is compared with measured solid solutions. |
 | [`d3_dispersion`](d3_dispersion.totum.py) | D3(BJ) dispersion for finite H, C, N, and O geometries, with PBE and PBE0 parameters. |
 | [`density_functionals`](density_functionals.totum.py) | Molecules from electron densities, with three rules for how electrons dodge each other and where these fail. See [the finite-chain density proof](../quantum/density_and_potential.totum.py). |
 | [`dodging_pairs`](dodging_pairs.totum.py) | What electrons gain by dodging each other, one pair at a time: rough but quick, so that they can have many more orbitals. |
@@ -27,6 +28,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`equilibrium`](equilibrium.totum.py) | Where a reversible reaction settles: mass action, and equilibrium as the point where Gibbs energy stops falling. |
 | [`flat_molecules`](flat_molecules.totum.py) | How the links or double bonds of a flat molecule limit how many levels lie above 1, between -1 and 1, or at zero, for all shapes at once. The proofs are by an AI, and nobody has checked them. |
 | [`gaussian_orbitals`](gaussian_orbitals.totum.py) | Orbitals spread over several nuclei, and the integrals a molecule needs, with bounds; small pushes can be left out, and the bound grows to cover them. |
+| [`glowing_molecules`](glowing_molecules.totum.py) | Exact fluorescence and triplet arrivals from excited-state ladders, with Kasha and El-Sayed rate bounds, event-by-event comparisons, and measured lifetimes and yields. |
 | [`heat_and_pressure`](heat_and_pressure.totum.py) | What temperature and pressure do to a balance and a heat: Kirchhoff's law from NIST-JANAF fits, van 't Hoff and Gibbs-Helmholtz, the Haber constant carried from 298 K to measurements at 1000 K and above, Le Chatelier for pressure, Maxwell's relations, Joule's law for a gas, a Debye solid at 0 K. |
 | [`ion_pairs`](ion_pairs.totum.py) | Ions that pair (Bjerrum's distance and integral, and magnesium sulfate's measured coefficients reached once the pairs are taken out of Davies' law), the critical micelle concentration of sodium alkyl sulfates (Klevens' rule) with the tension of the soap above it, and two water dipoles held against the measured binding of the water dimer, which they miss by a fifth. |
 | [`ionic_crystals`](ionic_crystals.totum.py) | A salt's energy by adding its ions: Madelung's sum, Born-Lande against the measured Born-Haber cycle (NaCl, KCl, NaF, AgCl), with its gap stated for each salt, and the radius-ratio rule with its exceptions. |
@@ -48,6 +50,16 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`titrations`](titrations.totum.py) | Several balances at once: the charge balance of an acid with up to three protons, or of a mixture of acids, solved as an enclosure; titration curves with their equivalence points (acetic, phosphoric, citric); phosphate and carbonate buffers at pH 6.865 and 10.012; and activity coefficients by Guentelberg and Davies against sodium chloride, with magnesium sulfate where they fail. |
 | [`swaying_together`](swaying_together.totum.py) | All atoms swaying at once, as coupled dipoles with a certain bound on the energy: London's pairs and the triples of Axilrod and Teller as its first two orders, and what is left for argon in a line, a triangle, a needle, and a plane. Short-range damping is available for molecules. |
 | [`weak_attractions`](weak_attractions.totum.py) | The weak pulls between molecules (dipole-dipole, Keesom, Debye, London) held against raw sums, with argon's pair, the Lennard-Jones shape, and a crude comparison that leaves water boiling 100 K later than its weak pulls suggest. |
+
+## Fluorescence yield
+
+With assumed decay rates, `glowing_molecules` computes the exact photon yield of an excited state.
+
+```python totum
+glow = use("glowing_molecules")
+rung = glow.state(quantity("0 s^-1"), quantity("2 s^-1"), quantity("1 s^-1"))
+assert glow.fluorescence_yield(glow.ladder(rung)) == exact("2/3")
+```
 
 ## How to check
 
