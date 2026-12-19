@@ -1504,6 +1504,19 @@ def _log_enclosure(argument: Fraction) -> tuple[Fraction, Fraction]:
     )
 
 
+def _rational_log_facts(*formulas: Polynomial) -> list[_Fact]:
+    """Offer numerical enclosures only after the exact identities have been tried."""
+    facts = []
+    for name in _all_names_in(*formulas):
+        if name.log is None or set(name.log) != {ONE} or name.log[ONE] <= 0:
+            continue
+        low, high = _log_enclosure(name.log[ONE])
+        alone = _one(name)
+        facts.append(_Fact(add(alone, constant(-low)), False, FromName(name, "log lower")))
+        facts.append(_Fact(add(constant(high), alone, -1), False, FromName(name, "log upper")))
+    return facts
+
+
 def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> list[_Fact]:
     """All that is given, and what the names in it and in `about` say of themselves.
 
@@ -1571,12 +1584,6 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
             # The log of x is not above x - 1. It has a value only where x is above zero.
             gap = add(add(name.log, constant(-1)), alone, -1)
             facts.append(_Fact(gap, False, FromName(name, "log bound")))
-            if helped and set(name.log) == {ONE} and name.log[ONE] > 0:
-                low, high = _log_enclosure(name.log[ONE])
-                facts.append(_Fact(add(alone, constant(-low)), False, FromName(name, "log lower")))
-                facts.append(
-                    _Fact(add(constant(high), alone, -1), False, FromName(name, "log upper"))
-                )
         elif name.integral is not None:
             # The fundamental theorem makes the integral its antiderivative at the ends.
             gap = add(alone, name.integral.value, -1)
@@ -2202,6 +2209,12 @@ def _found(
         # claim that was shown without them is shown as before.
         helped = _with_signs(_known(goal, *hints, split=split, helped=True))
         parts = _searched(goal, strict, hints, helped, sorted(goal), quick=True)
+        if parts is None:
+            enclosures = _rational_log_facts(goal, *hints, *(fact.of for fact in known))
+            if enclosures:
+                parts = _searched(
+                    goal, strict, hints, [*helped, *enclosures], sorted(goal), quick=True
+                )
     if parts is not None:
         return Sum(goal, strict, parts)
     alone = _one_fact(goal, strict, known)
