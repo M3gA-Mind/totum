@@ -468,23 +468,15 @@ Both slits open, 3000 electrons
 
 ## What a checked claim means
 
-Claims are checked by exact computation, or with guaranteed bounds on the error of measured numbers,
-roots, and waves. Hidden rounding never decides one.
+Totum checks claims by exact computation or guaranteed error bounds. A proof can cover [every value of an unknown](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [take cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or follow [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md). A [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay the proof.
 
-There are limits. A theorem is a fact about the molecules and mixtures that it names. It can hold for
-[every mass, distance, or speed at once](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [by cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or for
-[every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and
-[a second program can check its proof](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md). It cannot be about every
-reaction. Totum takes core laws as given. It checks the proofs of derived laws against their premises. It also cannot know whether a balanced reaction really happens. An
-[early decision](https://github.com/tinyhumansai/totum/blob/main/docs/adr/0002-embed-the-language-in-python.md)
-explains why, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) has what is missing. A program can also [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess), and
-[leave a step of a proof open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
+In a theorem, `return there_is(y > x, witness=[(y, x + 1)])` exhibits a larger number for any `x`. A numerical claim can also be [refuted with an exact point](https://tinyhumansai.github.io/totum/specs/language/claims/#existential-claims-and-refutations).
+
+Totum takes core laws as given and checks derived laws against their premises. Balancing a reaction alone cannot establish that it happens. See the [early design decision](https://github.com/tinyhumansai/totum/blob/main/docs/adr/0002-embed-the-language-in-python.md) and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md). A program can also [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess) or [leave proof steps open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
 
 ## Use it with an agent
 
-The whole language fits on one page, published as plain text at
-[`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). Give that to your agent. The checker
-prints `file:line: error: message`, exits with code 1, and reports every false claim in one run.
+Give your agent [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). The checker prints `file:line: error: message`, exits with code 1, and reports every false claim in one run.
 
 ## Work on Totum
 

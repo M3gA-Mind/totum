@@ -31,7 +31,8 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | Rule | What is shown |
 | --- | --- |
 | LP certificate | a feasible primal and a dual bound with equal objective, or a normalized Farkas ray; exact arithmetic is replayed by `check_linear_program_certificate` |
-| `there_is` | one exact point that meets every given and the claim; the checker evaluates it directly |
+| `there_is` | one exact point that meets every given and the claim, evaluated directly |
+| `there_is_by` | polynomial terms for the bound unknowns, with proofs of the substituted givens, declared bounds, and claim |
 | `refutes` | one exact point that meets every given and makes its numerical claim false |
 | `numbers` | each claim, from what is given |
 | `finite_states` | reachability, invariance, or the attractors of an explicit Boolean graph. The checker walks its edges and verifies its strongly connected components. See [finite state graphs](../finite-states.md). |

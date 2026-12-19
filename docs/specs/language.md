@@ -33,6 +33,9 @@ A [law](language/laws.md) tests a concrete case. A law expressed as a comparison
 be evaluated on unknown numbers after its range has been established in the proof. A classified
 law names its source, fitted data, or the laws from which it follows.
 
+A numerical claim can exhibit a [witness or counterexample](language/claims.md#existential-claims-and-refutations).
+Use a polynomial term to choose a value for each admissible input to an existential claim.
+
 ## Measurements in proofs
 
 `measured_unknown(name, value)` turns a measured `Quantity` into an unknown whose possible values

@@ -161,6 +161,9 @@ them, and adds a line:
 proofs.json: ok (1 theorems about every case, checked again)
 ```
 
+Certificates also carry [existential witnesses and refutations](language/claims.md#existential-claims-and-refutations).
+The proof reader displays the chosen terms or point values and whether the comparison holds or fails.
+
 A theorem about every case whose proof cannot be written down is an error. Theorems that only work with
 numbers have no proof to write, and are not counted.
 

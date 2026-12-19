@@ -67,8 +67,8 @@ def the_oxygen_runs_out():
 
 One of these is wrong, as ethanol is heavier than water. Turn its `<` around.
 
-An open theorem about unknowns needs one exact example. The example checks the givens and the goal
-at those values, but it is not a proof for every value:
+An open theorem about unknowns needs an exact example. It checks the givens and goal at those values.
+A witness can instead prove that a suitable value exists for every input:
 
 ```python totum
 x = unknown("x")
@@ -78,18 +78,18 @@ x = unknown("x")
 def x_is_positive():
     with stated("x is positive"):
         return show(x > 0)
+
+
+@theorem
+def every_number_has_a_larger_one():
+    y = unknown("y")
+    return there_is(y > x, witness=[(y, x + 1)])
 ```
 
-Numbers are exact. `18.015` would be rounded by the computer, so write `exact("18.015")`, and
-`1 / 10 + 2 / 10 == 3 / 10` is simply true.
-
-For a bounded motion, `encloses` checks a tube from one exact start, and `reaches` checks a path
-from its starting box. An exact example for either must meet that start; the verified path checks
-its goal within the stated interval.
-
-Give an unknown a role and a short description to make its place in a claim clear. `--evidence`
-shows the unknowns named by each theorem, grouped by role. A formula that only names an expression
-can be declared with `role="derived"` and `definition=formula`; the proof uses the formula directly.
+Write `exact("18.015")` to keep the decimal exact. Whole-number division is exact too.
+An example for `encloses` or `reaches` must meet the verified path's starting conditions.
+`--evidence` lists unknowns by role. An unknown declared with `role="derived"` and `definition=formula`
+stands for that formula in the proof.
 
 ## Reuse a motion and derive its equilibrium
 
