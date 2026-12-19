@@ -232,9 +232,10 @@ _RESIDUAL_LIMIT = exact("0.1")
 
 def _holdout(name, inner, outer):
     """Fit first, upper middle and last in the calibration window; return all other residuals."""
-    rows = [
-        (row["radius"], row["V magnitude"]) for row in _PHOTOMETRY.rows if row["galaxy"] == name
-    ]
+    rows = sorted(
+        ((row["radius"], row["V magnitude"]) for row in _PHOTOMETRY.rows if row["galaxy"] == name),
+        key=lambda row: row[0].value,
+    )
     window = [row for row in rows if inner <= row[0] <= outer]
     chosen = (window[0], window[len(window) // 2], window[-1])
     (r1, m1), (r2, m2), (r3, m3) = [(r.value, m.value) for r, m in chosen]
@@ -255,10 +256,13 @@ def _holdout(name, inner, outer):
         raise ChemError("the calibration magnitudes do not bracket a Sérsic index from 1 to 20")
     for _ in range(36):
         mid = (low + high) / 2
-        if mismatch(mid) < 0:
+        gap = mismatch(mid)
+        if gap.most < 0:
             low = mid
-        else:
+        elif gap.least > 0:
             high = mid
+        else:
+            raise ChemError("cannot settle the sign of the middle calibration residual")
     offset, slope = coefficients((low + high) / 2)
 
     @fit(using=tuple(cell for row in chosen for cell in row))
@@ -275,11 +279,15 @@ def _holdout(name, inner, outer):
 
 def _misses(residuals):
     """List every radius and the sign of the residual outside the stated limit."""
-    return [
-        (radius, 1 if gap > _RESIDUAL_LIMIT else -1)
-        for radius, gap in residuals
-        if not abs(gap) <= _RESIDUAL_LIMIT
-    ]
+    misses = []
+    for radius, gap in residuals:
+        if gap > _RESIDUAL_LIMIT:
+            misses.append((radius, 1))
+        elif gap < -_RESIDUAL_LIMIT:
+            misses.append((radius, -1))
+        elif not abs(gap) <= _RESIDUAL_LIMIT:
+            raise ChemError(f"cannot classify the residual at radius {radius}")
+    return misses
 
 
 # Every missed radius, grouped by whether the curve predicts brighter or fainter light.

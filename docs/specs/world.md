@@ -452,9 +452,7 @@ for it here. Tests require the programs in the library tables to be defined.
 
 ## What is still missing
 
-The [planned-program map](world/gaps.md#planned-programs) lists proposals by library layer and
-gives the theories they need. The [gaps in the library](world-gaps.md) explain the limits of
-existing programs. The [coverage audit](../research/coverage/README.md) proposes what to build first.
+The [planned-program map](world/gaps.md#planned-programs) lists proposals by layer and gives the theories they need. The [gaps in the library](world-gaps.md) explain the limits of existing programs. The [coverage audit](../research/coverage/README.md) proposes what to build first.
 
 ## What nobody knows
 
@@ -477,8 +475,7 @@ The library cannot define these, and does not guess:
   below. The viscosity of many liquids fits a law that is infinite at a temperature T0, but the data stop 30
   K or more above it, so it is not known that the viscosity ever diverges. Kauzmann's argument says the entropy
   of the liquid would meet the crystal's, and nobody can wait long enough to see what stops it.
-- **Enzyme rates:** the turnover number of most enzymes. Even in *E. coli*, the best-studied
-  organism, about nine in ten pairs of an enzyme and its reaction have never been measured.
+- **Enzyme rates:** the turnover number of most enzymes. Even in *E. coli*, the best-studied organism, about nine in ten pairs of an enzyme and its reaction have never been measured.
 
 ## What cannot be computed
 
