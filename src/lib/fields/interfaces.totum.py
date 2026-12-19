@@ -1,0 +1,361 @@
+"""Light, eddy currents and static charge at plane electromagnetic boundaries.
+
+The normal field jumps complement the tangential boundary laws in polarization.
+The optical formulas use coherent monochromatic waves in lossless media. The
+conductor models use a uniform half-space or a perfectly conducting grounded plane.
+"""
+
+from totum.units import as_quantity as _as_quantity
+
+_polarization = use("polarization")
+
+_MAXWELL = "MIT 6.013 Electromagnetics and Applications, §2.6.4, Boundary conditions"
+_d_before, _d_after = unknown("D_before", "C/m^2"), unknown("D_after", "C/m^2")
+_surface_charge = unknown("surface_charge", "C/m^2")
+_b_before, _b_after = unknown("B_before", "T"), unknown("B_after", "T")
+
+
+@law(
+    always="The jump law holds for all normal displacement fields and free surface charges.",
+    over=(_d_before, _d_after, _surface_charge),
+    source=_MAXWELL,
+    agreement=True,
+)
+def normal_displacement_jump(before, after, surface_charge):
+    """The normal electric displacement increases by the free surface charge density."""
+    return after - before, surface_charge
+
+
+@law(
+    always="The jump law holds for all normal magnetic flux densities.",
+    over=(_b_before, _b_after),
+    source=_MAXWELL,
+    agreement=True,
+)
+def normal_magnetic_jump(before, after):
+    """Normal magnetic flux is continuous across an interface."""
+    return after, before
+
+
+def _optical_number(value):
+    """Whether a value is a dimensionless number."""
+    number = _as_quantity(value)
+    return number is not None and number.dimension == quantity("1").dimension
+
+
+def _above_critical(index_in, index_out, sine_in):
+    """The indices are positive, incidence is below grazing, and n_in sin(i) exceeds n_out."""
+    return (
+        all(_optical_number(x) for x in (index_in, index_out, sine_in))
+        and index_in > 0
+        and index_out > 0
+        and 0 < sine_in < 1
+        and index_in * sine_in > index_out
+    )
+
+
+def _normal_decay(index_in, index_out, sine_in):
+    """The positive imaginary normal wave number in units of the vacuum wave number."""
+    return sqrt((index_in * sine_in) ** 2 - index_out**2)
+
+
+def evanescent_reflection(index_in, index_out, sine_in):
+    """Return signed complex s and p tangential electric reflection amplitudes.
+
+    Use fields proportional to exp(i(kz − ωt)) with depth z into the second medium.
+    Both indices are positive and the incidence is above critical and below grazing.
+    """
+    if not _above_critical(index_in, index_out, sine_in):
+        raise ChemError(
+            "evanescent reflection needs incidence above the critical angle and below grazing"
+        )
+    cosine = sqrt(1 - sine_in**2)
+    decay = _normal_decay(index_in, index_out, sine_in)
+    across_in = index_in * cosine
+    within_in = index_in / cosine
+    across_out = amplitude(0, decay)
+    within_out = amplitude(0, -(index_out**2) / decay)
+    return (
+        (across_in - across_out) / (across_in + across_out),
+        (within_in - within_out) / (within_in + within_out),
+    )
+
+
+def _total_reflection_range(power, index_in, index_out, sine_in):
+    """The indices are positive, incidence is below grazing, and n_in sin(i) exceeds n_out."""
+    return _optical_number(power) and _above_critical(index_in, index_out, sine_in)
+
+
+@law(when=_total_reflection_range)
+def total_internal_reflection(power, index_in, index_out, sine_in):
+    """Above critical and below grazing, both reflected power fractions are one.
+
+    The outgoing wave has imaginary normal wave number and no mean normal power.
+    Certification from the wave dispersion relation and complex Maxwell matching waits
+    on #321 for composing the square-root branch with a complex-amplitude law.
+    """
+    return all(
+        agrees(power, r.probability) and agrees(r.probability, 1)
+        for r in evanescent_reflection(index_in, index_out, sine_in)
+    )
+
+
+def _evanescent_range(depth, wavelength, index_in, index_out, sine_in):
+    """The vacuum wavelength is positive and incidence is above critical and below grazing."""
+    length = quantity("1 m").dimension
+    depth, wavelength = _as_quantity(depth), _as_quantity(wavelength)
+    return (
+        depth is not None
+        and depth.dimension == length
+        and wavelength is not None
+        and wavelength.dimension == length
+        and wavelength > 0
+        and _above_critical(index_in, index_out, sine_in)
+    )
+
+
+@law(when=_evanescent_range)
+def evanescent_depth(depth, wavelength, index_in, index_out, sine_in):
+    """The field drops by 1/e in λ₀/(2π sqrt(n_in² sin²(i) − n_out²)) beyond critical.
+
+    This is field-amplitude depth. Certification from Maxwell dispersion and the
+    decaying outgoing wave waits on #321 for named square-root and exponential laws.
+    """
+    return agrees(depth, wavelength / (2 * pi * _normal_decay(index_in, index_out, sine_in)))
+
+
+def _film_range(power, incident, film, substrate, round_trip_cosine):
+    """The three wave admittances are positive and the round-trip cosine is in [-1, 1]."""
+    return (
+        all(_optical_number(x) for x in (power, incident, film, substrate, round_trip_cosine))
+        and min(incident, film, substrate) > 0
+        and -1 <= round_trip_cosine <= 1
+    )
+
+
+def _film_power(incident, film, substrate, round_trip_cosine):
+    """Evaluate one film's reflected power from its two signed interface amplitudes."""
+    (front, _), _ = _polarization.fresnel_amplitudes(incident, film, 1, 1)
+    (back, _), _ = _polarization.fresnel_amplitudes(film, substrate, 1, 1)
+    interference = 2 * front * back * round_trip_cosine
+    return (front**2 + back**2 + interference) / (1 + (front * back) ** 2 + interference)
+
+
+@law(when=_film_range)
+def film_reflection(power, incident, film, substrate, round_trip_cosine):
+    """One coherent lossless film reflects |(r₀₁ + r₁₂ e^{iφ})/(1 + r₀₁ r₁₂ e^{iφ})|².
+
+    Supply the tangential wave admittances for one polarization, and cos(φ)
+    for the phase of the full round trip in the film. At normal incidence the
+    admittances can be the three indices for nonmagnetic media, and φ = 4π n d/λ₀.
+    Certification from both Maxwell interfaces waits on #321 for complex propagation
+    between the boundaries and summing the reflected wave series.
+    """
+    return agrees(power, _film_power(incident, film, substrate, round_trip_cosine))
+
+
+def _etalon_range(power, mirror_power, round_trip_cosine):
+    """Equal lossless mirrors have 0 ≤ R < 1 and the round-trip cosine is in [-1, 1]."""
+    return (
+        all(_optical_number(x) for x in (power, mirror_power, round_trip_cosine))
+        and 0 <= mirror_power < 1
+        and -1 <= round_trip_cosine <= 1
+    )
+
+
+@law(when=_etalon_range)
+def fabry_perot_transmission(power, mirror_power, round_trip_cosine):
+    """A lossless symmetric Fabry–Perot transmits (1−R)²/[(1−R)²+2R(1−cos φ)].
+
+    The round-trip phase φ includes both reflection phases. Certification from
+    the interface matching waits on #321 for the named coherent wave series.
+    """
+    open_power = 1 - mirror_power
+    return agrees(
+        power, open_power**2 / (open_power**2 + 2 * mirror_power * (1 - round_trip_cosine))
+    )
+
+
+def _quarter_wave_range(power, incident, film, substrate):
+    """The three indices are positive for a lossless quarter-wave layer at normal incidence."""
+    return (
+        all(_optical_number(x) for x in (power, incident, film, substrate))
+        and min(incident, film, substrate) > 0
+    )
+
+
+@law(when=_quarter_wave_range)
+def quarter_wave_reflection(power, incident, film, substrate):
+    """A lossless quarter-wave layer has zero reflection when n_film² = n_in n_out.
+
+    The round-trip phase is π. This returns the reflection at that design wavelength
+    even when the film index cannot be chosen to cancel reflection completely.
+    Certification from the two-interface film law waits on #321 for its complex
+    propagation premise.
+    """
+    return film_reflection(power, incident, film, substrate, -1)
+
+
+def _conductor_range(permeability, conductivity, omega):
+    """Permeability, conductivity, and angular frequency are positive in magnetic diffusion."""
+    for value, unit in ((permeability, "H/m"), (conductivity, "S/m"), (omega, "Hz")):
+        number, zero = _as_quantity(value), quantity(0, unit)
+        if number is None or number.dimension != zero.dimension or not number > zero:
+            return False
+    return True
+
+
+def skin_depth(permeability, conductivity, omega):
+    """The 1/e amplitude depth in a uniform conducting half-space, dropping displacement current."""
+    if not _conductor_range(permeability, conductivity, omega):
+        raise ChemError(
+            "skin depth needs positive permeability, conductivity, and angular frequency"
+        )
+    return sqrt(2 / (permeability * conductivity * omega))
+
+
+def _skin_range(depth, permeability, conductivity, omega):
+    """Positive permeability, conductivity and angular frequency in a conducting half-space."""
+    number = _as_quantity(depth)
+    return (
+        number is not None
+        and number.dimension == quantity("1 m").dimension
+        and _conductor_range(permeability, conductivity, omega)
+    )
+
+
+@law(when=_skin_range)
+def conducting_skin_depth(depth, permeability, conductivity, omega):
+    """Magnetic diffusion in a conducting half-space gives depth sqrt(2/(μ σ ω)).
+
+    This model neglects displacement current, so use it for σ much larger than εω.
+    Certification from the bulk Maxwell equations waits on #321 for the complex
+    diffusion mode and its outgoing, exponentially decaying branch.
+    """
+    return agrees(depth, skin_depth(permeability, conductivity, omega))
+
+
+def eddy_current(surface, depth, skin):
+    """Return a tangential eddy current at depth z, as J(0) exp((-1+i)z/δ).
+
+    Surface current here means the volume current density at z = 0.
+    The phasor convention is exp(-iωt).
+    """
+    depth, skin = _as_quantity(depth), _as_quantity(skin)
+    zero = quantity("0 m")
+    if (
+        depth is None
+        or skin is None
+        or depth.dimension != zero.dimension
+        or skin.dimension != zero.dimension
+        or depth < zero
+        or not skin > zero
+    ):
+        raise ChemError("eddy current needs a nonnegative depth and a positive skin depth")
+    if not isinstance(surface, Amplitude) or surface.re.dimension != quantity("1 A/m^2").dimension:
+        raise ChemError("eddy current needs a surface current density amplitude")
+    position = depth / skin
+    return surface * exp(-position) * phase(position)
+
+
+def _place_in_half_space(place):
+    """Whether a point has three length coordinates and positive height."""
+    zero = quantity("0 m")
+    return (
+        isinstance(place, (list, tuple))
+        and len(place) == 3
+        and all(isinstance(x, Quantity) and x.dimension == zero.dimension for x in place)
+        and place[2] > zero
+    )
+
+
+def plane_image(charge, place):
+    """Return the real charge and its opposite mirror for a grounded conductor at z = 0."""
+    if not _place_in_half_space(place):
+        raise ChemError("the charge must have three length coordinates above the grounded plane")
+    if not isinstance(charge, Quantity) or charge.dimension != quantity("1 C").dimension:
+        raise ChemError("the image source must be a quantity of charge")
+    x, y, z = place
+    return ((charge, (x, y, z)), (-charge, (x, y, -z)))
+
+
+def _image_range(potential, charge, place, point):
+    """The source and observation points are above the grounded plane and distinct."""
+    return (
+        isinstance(charge, Quantity)
+        and charge.dimension == quantity("1 C").dimension
+        and isinstance(potential, Quantity)
+        and potential.dimension == quantity("1 V").dimension
+        and _place_in_half_space(place)
+        and _place_in_half_space(point)
+        and not all(agrees(a, b) for a, b in zip(place, point, strict=True))
+    )
+
+
+@law(when=_image_range)
+def grounded_plane_potential(potential, charge, place, point):
+    """Above a grounded conducting plane, the potential is that of a charge and its image.
+
+    Opposite charges at mirrored locations give zero potential on the plane
+    and solve the exterior Poisson problem. Certification waits on #321 for
+    the uniqueness of the Dirichlet boundary-value problem.
+    """
+    return agrees(potential, _electrostatics.potential(plane_image(charge, place), point))
+
+
+_electrostatics = use("electrostatics")
+
+
+@theorem
+def a_critical_ray_has_no_finite_evanescent_depth():
+    """At critical incidence the imaginary normal wave number is zero."""
+    wavelength = quantity("600 nm")
+    args = (wavelength, wavelength, 2, 1)
+    return (
+        not evanescent_depth.applies(*args, 1 / 2)
+        and evanescent_depth(wavelength / (2 * pi * sqrt(exact("39/25"))), *args[1:], 4 / 5)
+        and total_internal_reflection(1, 2, 1, 4 / 5)
+        and not total_internal_reflection.applies(1, 2, 1, 1 / 2)
+    )
+
+
+@theorem
+def matched_quarter_wave_coating_and_lossless_etalon():
+    """A matching film cancels at a quarter wave and an etalon passes on resonance."""
+    return (
+        quarter_wave_reflection(0, 1, 2, 4)
+        and not quarter_wave_reflection.applies(0, 1, 0, 4)
+        and film_reflection(9 / 25, 1, 2, 4, 1)
+        and not film_reflection.applies(0, 1, 2, 4, 2)
+        and fabry_perot_transmission(1, 1 / 2, 1)
+        and not fabry_perot_transmission.applies(1, 1, 1)
+    )
+
+
+@theorem
+def eddy_current_loses_one_e_fold_at_the_skin_depth():
+    """The current amplitude drops by 1/e with one radian of phase lag."""
+    mu, sigma, omega = quantity("1 H/m"), quantity("2 S/m"), quantity("1 Hz")
+    depth = skin_depth(mu, sigma, omega)
+    current = amplitude(quantity("1 A/m^2"))
+    return (
+        conducting_skin_depth(depth, mu, sigma, omega)
+        and not conducting_skin_depth.applies(depth, mu, sigma, 0 * omega)
+        and agrees(eddy_current(current, depth, depth).probability, current.probability * exp(-2))
+    )
+
+
+@theorem
+def mirrored_charge_grounds_the_plane():
+    """Equal distances to the opposite charges give zero potential on the conducting plane."""
+    zero, metre = quantity("0 m"), quantity("1 m")
+    charge, place = quantity("1 nC"), (zero, zero, metre)
+    plane, above = (metre, zero, zero), (zero, zero, 2 * metre)
+    charges = plane_image(charge, place)
+    return (
+        agrees(_electrostatics.potential(charges, plane), quantity("0 V"))
+        and grounded_plane_potential(
+            _electrostatics.potential(charges, above), charge, place, above
+        )
+        and not grounded_plane_potential.applies(quantity("0 V"), charge, place, plane)
+    )
