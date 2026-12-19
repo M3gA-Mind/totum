@@ -7,6 +7,8 @@ In the sharp-front limit the meniscus moves with that velocity. At equilibrium i
 has a constant logarithmic slope against r^2, which gives Svedberg's molar mass (1926).
 """
 
+from itertools import pairwise as _pairwise
+
 from totum import *
 
 _constants = use("constants")
@@ -124,7 +126,9 @@ def every_closed_grid_step_keeps_the_total_amount():
 
 
 def _positive_radius(density, s, D, omega, place, time):
-    """The density is a function, radius and diffusivity are positive, and time and spin are nonnegative."""
+    """The density is a function, radius and diffusivity are positive,
+    and time and spin are nonnegative.
+    """
     return (
         callable(density)
         and all(
@@ -190,7 +194,7 @@ def _front(radius, sigma, time):
 
 @theorem
 def the_sharp_front_follows_the_radial_drift():
-    """With diffusion neglected, the characteristic starts at the meniscus and obeys r' = s omega^2 r."""
+    """With diffusion neglected, the front starts at the meniscus and obeys r' = s omega^2 r."""
     radius = unknown("meniscus", "m", above=0)
     s, omega = unknown("s", "s", above=0), unknown("omega", "s^-1", above=0)
     time = unknown("time", "s")
@@ -240,7 +244,7 @@ def svedberg_mass_follows_from_a_common_mobility():
     s = unknown("s", "s")
     with given(
         1 - v * rho != 0,
-        D == mobility * _R * T / _constants.avogadro,
+        _diffusion.spread_rate(T, 1 / mobility) == D,
         s == mobility * mass * (1 - v * rho) / _constants.avogadro,
     ):
         return show(_mass(s, D, v, rho, T) == mass)
@@ -264,10 +268,14 @@ def zero_flux_fixes_the_equilibrium_logarithmic_slope():
     mobility = unknown("mobility", "m s^-1 N^-1", above=0)
     thermal = unknown("thermal", "J", above=0)
     force = _drift(s, omega) * r / mobility
+    exponent = _exponent(s, D, omega, inner, r)
     with given(_equilibrium.smoluchowski_flux(c, gradient, force, mobility, thermal, D, 0)):
-        from_flux = show(gradient == c * partial(_exponent(s, D, omega, inner, r), r))
-    return from_flux and show(
-        partial(_exponent(s, D, omega, inner, r), r) == 2 * r * _drift(s, omega) / (2 * D)
+        from_flux = show(gradient == c * partial(exponent, r))
+    profile = exp(exponent)
+    with given(r == inner):
+        normalized = show(profile == 1)
+    return (
+        from_flux and normalized and show(D * partial(profile, r) == _drift(s, omega) * r * profile)
     )
 
 
@@ -294,7 +302,7 @@ _PARTICLES = 1 << 60
 
 def _sector(first, count, sigma, dt, steps):
     faces = [first + i for i in range(count + 1)]
-    volumes = [(b**2 - a**2) / 2 for a, b in zip(faces[:-1], faces[1:], strict=True)]
+    volumes = [(b**2 - a**2) / 2 for a, b in _pairwise(faces)]
     total_volume = sum(volumes)
     amounts = [int(_PARTICLES * volume / total_volume) for volume in volumes]
     interior = faces[1:-1]
@@ -333,7 +341,10 @@ def _exact_quantities(values, units):
 
 
 def _front_is_clear(s, D, omega, meniscus, bottom, time):
-    """Exact positive inputs, with the meniscus inside the bottom. A slice is narrower than D / (s omega^2 bottom). The front travels over 40 D / (s omega^2 meniscus) and leaves room for five diffusion spreads and the bottom pile-up."""
+    """Exact positive inputs, with the meniscus inside the bottom. A slice is narrower than
+    D / (s omega^2 bottom). The front travels over 40 D / (s omega^2 meniscus) and leaves
+    room for five diffusion spreads and the bottom pile-up.
+    """
     if not _exact_quantities(
         (s, D, omega, meniscus, bottom, time), ("s", "m^2/s", "s^-1", "m", "m", "s")
     ):
@@ -391,7 +402,9 @@ def _ratio_by_cells(s, D, omega, inner, outer):
 
 
 def _slope_is_mild(s, D, omega, inner, outer):
-    """Exact inputs with positive diffusivity, nonnegative spin, and outward ordered radii. All slices lie outside the axis and the density changes by less than a factor of exp(3)."""
+    """Exact inputs with positive diffusivity, nonnegative spin, and outward ordered radii.
+    All slices lie outside the axis and the density changes by less than a factor of exp(3).
+    """
     if not _exact_quantities((s, D, omega, inner, outer), ("s", "m^2/s", "s^-1", "m", "m")):
         return False
     return (
@@ -438,3 +451,57 @@ def lamm_accepts_the_equilibrium_profile_away_from_the_axis():
     return lamm_equation(density, s, D, omega, radius, time) and not lamm_equation.applies(
         density, s, D, omega, quantity("0 cm"), time
     )
+
+
+_ARAGON = "Aragon and Hahn (2006), Biophys. J. 91, 1591, https://pmc.ncbi.nlm.nih.gov/articles/PMC1544285/"
+_ERICKSON = "Erickson (2009), Table 4, https://doi.org/10.1007/s12575-009-9008-x"
+_COLVIN = "Colvin (1952), https://doi.org/10.1139/v52-100"
+_COLVIN_SD = "Physical Chemistry of Foods, vol. 2, Table 7-3, https://dokumen.pub/physical-chemistry-of-food-process-vol-2-first-edition.html"
+_COLVIN_V = "Sophianopoulos et al. (1962), p. 1109, https://doi.org/10.1016/S0021-9258(18)60292-3"
+_WATER_20 = _fluids.water_density
+_T20 = quantity("293.15 K")
+
+
+@theorem
+def haemoglobin_mass_from_transport_is_about_three_percent_low():
+    """The reported s and D give about 62.8 kg/mol, 2.8% below 64.6 from the 1HHO structure.
+
+    Erickson tabulates 4.4 S. UBC CHEM 305 gives 4.31 S, a difference of 0.09 S used here
+    as a bound on s, without a reported experimental uncertainty. Aragon and Hahn cite
+    Sanders et al. (light scattering) for D and Svedberg and Pedersen for v. Their inputs
+    come from different sources. The comparison assumes the same tetramer in water at 20 C.
+    The D bound uses the scale of the oxy/deoxy difference (6.78 versus 6.68 in Table 3),
+    and the specific volume bound assumes two last-place digits as standard uncertainty.
+    """
+    s = measured(
+        "4.40(3)e-13 s",
+        f"{_ERICKSON}; UBC CHEM 305, https://groups.chem.ubc.ca/straus/C305_Sedimentation.pdf",
+    )
+    D = measured("6.78(4)e-11 m^2/s", f"{_ARAGON}, Table 3, experimental oxyhaemoglobin A")
+    v = measured("0.749(2) cm^3/g", f"{_ARAGON}, Table 2, experimental oxyhaemoglobin")
+    reference = quantity("64.6 kg/mol")  # Aragon and Hahn, Table 2, tetramer from 1HHO.
+    prediction = svedberg_mass(s, D, v, _WATER_20, _T20)
+    return agrees(prediction, reference) and exact(
+        "0.027"
+    ) < 1 - prediction.value / reference.value < exact("0.029")
+
+
+@theorem
+def lysozyme_mass_from_transport_is_about_two_percent_low():
+    """Colvin's reported coefficients give about 14.0 kg/mol, 2.2% below the 2CDS value of 14.3.
+
+    Colvin measured s and D in the same study, corrected to water at 20 C. His original
+    tables were inaccessible. The central s and D are reproduced in Physical Chemistry of
+    Foods, and his v in Sophianopoulos et al. The brackets here cover rounding of those
+    reproduced numbers only. The draft's experimental bounds of roughly 15% in mass could
+    not be checked, so the checked discrepancy concerns the central estimate. Colvin's
+    abstract reports 14.1 +/- 0.5 kg/mol from his own analysis of the same measurements.
+    The independent reference is the structural mass in Aragon and Hahn's Table 2.
+    """
+    s = measured("1.870(2)e-13 s", f"{_COLVIN}, as quoted in {_COLVIN_SD}")
+    D = measured("10.40(2)e-11 m^2/s", f"{_COLVIN}, as quoted in {_COLVIN_SD}")
+    v = measured("0.6880(2) cm^3/g", f"{_COLVIN}, as quoted in {_COLVIN_V}")
+    reference = quantity("14.3 kg/mol")  # Aragon and Hahn, Table 2, lysozyme from 2CDS.
+    prediction = svedberg_mass(s, D, v, _WATER_20, _T20)
+    miss = 1 - prediction.value / reference.value
+    return prediction.measured and exact("0.02") < miss < exact("0.025")
