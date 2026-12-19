@@ -146,6 +146,7 @@ def test_the_checker_refuses_a_region_that_is_not_made_of_half_planes() -> None:
 def test_the_checker_refuses_a_claim_about_the_places_among_what_is_given() -> None:
     data = written()
     data["statements"][0]["given"] = [[">", [["1", [[0, 1]]]]]]
+    data["statements"][0]["witness"] = [[0, "1"]]
     assert "what is given is about the places" in why(data)
 
 

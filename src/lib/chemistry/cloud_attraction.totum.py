@@ -32,7 +32,6 @@ electrons move freely. Lengths are in Bohr radii and energies in hartrees.
 from itertools import permutations as _permutations
 from itertools import product as _product
 from math import isqrt as _isqrt
-from weakref import WeakKeyDictionary as _WeakKeyDictionary
 
 _columns = use("columns")
 _constants = use("constants")
@@ -274,17 +273,24 @@ def _alike(molecule_, kept):
     return False
 
 
-# Parts of molecules already solved, by molecule and by the atoms kept, for as long as the molecule
-# is in use.
-_parts = _WeakKeyDictionary()
+# Keep parts for the eight most recently used molecules. This bound prevents cached molecules and
+# their orbital tables from keeping an otherwise finished calculation alive.
+_PART_CACHE_LIMIT = 8
+_parts = {}
 
 
 def _part(molecule_, kept):
     """`molecule_.part(kept)`, solved once for each molecule and atoms kept."""
-    found = _parts.setdefault(molecule_, {})
-    if tuple(kept) not in found:
-        found[tuple(kept)] = molecule_.part(kept)
-    return found[tuple(kept)]
+    found = _parts.pop(molecule_, {})
+    key = tuple(kept)
+    result = found.get(key)
+    if result is None:
+        result = molecule_.part(kept)
+        found[key] = result
+    _parts[molecule_] = found
+    if len(_parts) > _PART_CACHE_LIMIT:
+        del _parts[next(iter(_parts))]
+    return result
 
 
 def hold(molecule_, count, functional, **points):

@@ -1,6 +1,6 @@
 """How the behaviour of many particles follows from counting, in thermal equilibrium."""
 
-from random import Random as _Random
+from math import comb as _count
 
 # Planck's constant, the speed of light, and Boltzmann's constant, which turns a
 # temperature into an energy.
@@ -121,33 +121,30 @@ def stefan_boltzmann(power, area, temperature):
     return agrees(power, _constants.stefan_boltzmann * area * temperature**4)
 
 
-def _pass_quanta_around(level, average):
-    """Give 500 particles the same energy, let them trade it at random, and count who has what.
+def _quanta_at_equilibrium(level, average):
+    """Count how 500 particles can share their quanta when each trade is reversible.
 
-    In each trade, one particle picked at random hands a quantum to another, if it has any. After
-    50,000 trades to forget the start, the share with `level` quanta is averaged over 200,000.
+    A uniformly chosen particle gives one quantum to another uniformly chosen particle if the
+    giver has one. Each trade between different states has the same probability as its reverse.
+    All allocations can reach each other by moving one quantum at a time, and picking the same
+    particle twice leaves the state as it was. So the allocations have a uniform stationary
+    distribution, reached from any start. Count them by inserting 499 separators in the quanta.
+    To fix the first particle's share, count the allocations of what is left to 499 particles.
     """
-    # A fixed seed, so that every run makes the same trades.
-    draw, people = _Random(1), 500
-    held = [average] * people
-    having, total = people * (level == average), 0
-
-    # `having` counts the particles with `level` quanta, kept up to date at each
-    # trade.
-    for trade in range(250_000):
-        giver, taker = draw.randrange(people), draw.randrange(people)
-        if held[giver] and giver != taker:
-            for one, change in ((giver, -1), (taker, 1)):
-                having -= held[one] == level
-                held[one] += change
-                having += held[one] == level
-        if trade >= 50_000:
-            total += having
-    return exact(total) / (200_000 * people)
+    _counting.no_truth_values(level=level, average=average)
+    people = 500
+    level, total = exact(level), people * exact(average)
+    if level < 0 or total < 0 or level.denominator != 1 or total.denominator != 1:
+        raise ChemError("the level and total energy must each be nonnegative whole quanta")
+    if level > total:
+        return exact(0)
+    all_allocations = _count(int(total) + people - 1, people - 1)
+    allocations_at_level = _count(int(total - level) + people - 2, people - 2)
+    return exact(allocations_at_level) / all_allocations
 
 
 @reduction(
-    of=_pass_quanta_around,
+    of=_quanta_at_equilibrium,
     tried=[(0, 1), (1, 1), (3, 1), (0, 4), (6, 4)],
     within=exact("0.03"),
 )

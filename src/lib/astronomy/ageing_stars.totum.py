@@ -31,7 +31,6 @@ library, the last two are off by 5% and 6%.
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import pairwise
-from math import ceil
 
 from totum.units import middle
 
@@ -759,7 +758,8 @@ def older(star, time, careful="0.06"):
         fastest = max(middle(x) for pieces in burned for *_, x in pieces)
 
         # Whole parts of what is left, so that the last one is not a sliver.
-        parts = max(1, ceil((ahead * fastest / careful).value))
+        steps = (ahead * fastest / careful).value
+        parts = max(1, -((-steps.numerator) // steps.denominator))
         part = middle(ahead / parts)
 
         # A step that fails is halved, until it is too small to make sense.

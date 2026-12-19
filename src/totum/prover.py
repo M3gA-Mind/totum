@@ -142,6 +142,8 @@ class _Now(threading.local):
     def __init__(self) -> None:
         """Start with nothing."""
         self.given: list[Claim] = []
+        self.given_case: dict[int, Fraction] | None = None
+        """An assignment already checked against the active `given` block."""
         self.moving: frozenset[int] = frozenset()
         """Names that change with time, so that a bound on their start says nothing of later."""
         self.asking: list[object] = []
@@ -329,6 +331,7 @@ class Unknown(OwnArithmetic):
     """
 
     __slots__ = (
+        "_construction",
         "_declaration",
         "below",
         "dimension",
@@ -383,6 +386,8 @@ class Unknown(OwnArithmetic):
         """How it was written, as a guide for `monotone.py`. A formula's meaning is its top and
         what it is divided by. A shape decides nothing, and a search that follows a wrong one
         only loses time: everything that it finds is shown from the top and the bottom."""
+        self._construction: Shape | None = None
+        """An operation whose inputs the certificate can replay directly."""
 
     def as_quantity(self) -> Quantity | None:
         """There is no one number to give."""
@@ -557,7 +562,9 @@ class Unknown(OwnArithmetic):
             top = constant(1)
             for key, n in self.below.items():
                 top = _multiply(top, _power(key.base, n))
-            return Unknown(top, dict(self.below), dimension, good, None, everywhere, self.needs)
+            result = Unknown(top, dict(self.below), dimension, good, None, everywhere, self.needs)
+            result.shape = ("^", self, power)
+            return result
         below = {key: n * power for key, n in self.below.items()}
         pieces: _Pieces = {frozenset(): constant(1)}
         for _ in range(power):
@@ -657,7 +664,9 @@ class Unknown(OwnArithmetic):
             number = top.get(ONE, Fraction(0))
             exact = Fraction(isqrt(number.numerator), isqrt(number.denominator))
             if exact**2 == number:
-                return Unknown(constant(exact), below, half, True, None, even, self.needs)
+                rooted = Unknown(constant(exact), below, half, True, None, even, self.needs)
+                rooted.shape = ("sqrt", self)
+                return rooted
         root = _roots.get(_key(top))
         if root is None:
             inside = tuple(power // 2 for power in _dimension(top))
@@ -677,14 +686,18 @@ class Unknown(OwnArithmetic):
             raise ChemError(f"cannot take exp of {self}: its unit is not 1, so divide by a unit")
         power = _in_parts(self)
         if not power:
-            return Unknown(constant(1), {}, _PLAIN, True, None, True, self.needs)
+            folded = Unknown(constant(1), {}, _PLAIN, True, None, True, self.needs)
+            folded._construction = ("exp", self)
+            return folded
         one = _exps.get(_key(power))
         if one is None:
             one = _named(f"exp({_text(power)})", _PLAIN, exp=power, arg=self)
             _exps[_key(power)] = one
         # It is so for every value of what it is made of: nothing is divided by or rooted here.
         alone: Polynomial = {((one.number, 1),): Fraction(1)}
-        return Unknown(alone, {}, _PLAIN, True, None, self.everywhere, self.needs)
+        result = Unknown(alone, {}, _PLAIN, True, None, self.everywhere, self.needs)
+        result._construction = ("exp", self)
+        return result
 
     def logarithm(self) -> Unknown:
         """The natural log, which has a value where this is above zero, and is refused otherwise.
@@ -709,13 +722,17 @@ class Unknown(OwnArithmetic):
             return None
         number = _in_parts(self)
         if number == constant(1):
-            return Unknown({}, {}, _PLAIN, True, None, True, self.needs)
+            found = Unknown({}, {}, _PLAIN, True, None, True, self.needs)
+            found._construction = ("log", self)
+            return found
         one = _logs.get(_key(number))
         if one is None:
             one = _named(f"log({_text(number)})", _PLAIN, log=number, arg=self)
             _logs[_key(number)] = one
         alone: Polynomial = {((one.number, 1),): Fraction(1)}
-        return Unknown(alone, {}, _PLAIN, needs=self.needs | {one.number})
+        found = Unknown(alone, {}, _PLAIN, needs=self.needs | {one.number})
+        found._construction = ("log", self)
+        return found
 
     def _has_sure_roots(self) -> bool:
         """Whether each root in this formula has a value in every case."""
@@ -4369,19 +4386,21 @@ class given:
         before = len(_now.given)
         _now.given.extend(self._claims)
         try:
-            found = _has_a_case(self._example)
+            found = _case_for(self._example)
         except BaseException:
             del _now.given[before:]  # The block never opens, so nothing in it is given.
             raise
-        if not found:
+        if found is None:
             everything = " and ".join(f"'{claim}'" for claim in _now.given)
             del _now.given[before:]
             raise ChemError(
                 f"no case was found in which {everything}. If there is "
                 "one, name it with example=[x == 2, ...], with a number for each unknown"
             )
+        self._previous_case, _now.given_case = _now.given_case, found
 
     def __exit__(self, *failure: object) -> None:
+        _now.given_case = self._previous_case
         first = len(_now.given) - len(self._claims)
         last = _now.given[max(first, 0) :]
         if first < 0 or any(a is not b for a, b in zip(last, self._claims, strict=True)):
@@ -4444,6 +4463,7 @@ def set_aside() -> Iterator[list[_Choice]]:
     """
     given_here, moving, cases, path = _now.given[:], _now.moving, _now.cases, _now.path
     chosen, watch, used, refused = _now.choices, _now.watch, _now.used, _now.refused
+    given_case, _now.given_case = _now.given_case, None
     _now.given[:], _now.moving, _now.cases, _now.path = [], frozenset(), None, []
     _now.choices, _now.watch, _now.used, _now.refused = [], None, [], []
     try:
@@ -4452,6 +4472,7 @@ def set_aside() -> Iterator[list[_Choice]]:
         _now.given[:], _now.moving, _now.cases, _now.path = given_here, moving, cases, path
         _now.choices, _now.watch, _now.used = chosen, watch, used
         _now.refused = refused
+        _now.given_case = given_case
 
 
 def take_choices(chosen: Sequence[_Choice]) -> None:
@@ -4461,11 +4482,14 @@ def take_choices(chosen: Sequence[_Choice]) -> None:
 
 
 def _has_a_case(example: list[Claim]) -> bool:
+    return _case_for(example) is not None
+
+
+def _case_for(example: list[Claim]) -> _Case | None:
+    """Check an exact assignment supplied as equalities, or find one if none was supplied."""
     if not example:
-        return (
-            _a_case(_now.given, 5000) is not None
-        )  # Being refused for bad luck is worse than slow.
-    return _case_for_example(example, _now.given) is not None
+        return _a_case(_now.given, 5000)  # Being refused for bad luck is worse than slow.
+    return _case_for_example(example, _now.given)
 
 
 def _case_for_example(example: Sequence[Claim], given: Sequence[Claim]) -> _Case | None:
@@ -4492,19 +4516,12 @@ def _case_for_example(example: Sequence[Claim], given: Sequence[Claim]) -> _Case
     for name in _all_names_in(
         *(a for c in given for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
-        if (
-            name.square is None
-            and name.integral is None
-            and name.opened is None
-            and name.exp is None
-            and name.log is None
-            and name.trig is None
-            and not name.pi_symbol
-            and not name.whole_turn
-            and name.number not in case
-        ):
+        if _is_unknown(name) and name.number not in case:
             raise ChemError(f"the example gives no number for {name.text}")
     if not all(_in_bounds(_names[number], value) for number, value in case.items()):
+        return None
+    above = (None if number in _now.moving else _names[number].above for number in case)
+    if not all(low is None or value > low for low, value in zip(above, case.values(), strict=True)):
         return None
     return case if _is_met(given, case) else None
 
@@ -6609,9 +6626,9 @@ def _keep_through(
     # That is not used below. An event that cannot be followed would keep any claim at all.
     before = len(_now.given)
     _now.given.extend(_after(claim, one, "`throughout`") for claim in nature)
-    lands = _has_a_case(example)
+    lands = _case_for(example)
     del _now.given[before:]
-    if not lands:
+    if lands is None:
         raise ChemError(
             f"no state was found from which the event '{one}' leads to one where all of "
             "`throughout` is true, so no flight could follow it. If there is one, name it with "
@@ -6633,7 +6650,7 @@ def _keep_through(
             )
         proofs.append(proof)
         _now.given.append(later.once_shown(proof))
-    return Jump(one.steps, one.when, tuple(proofs))
+    return Jump(one.steps, one.when, tuple(proofs), lands)
 
 
 def _after(claim: Claim, one: Event, where: str) -> Claim:
@@ -6916,8 +6933,8 @@ def returns(
     `happens`. Unknowns without a rate are taken as fixed as they are there, and `using` and
     `example` help in the same way.
     """
-    if not isinstance(goal, Claim):
-        raise ChemError(f"the goal is one claim about unknown numbers, such as x == 0, not {goal}")
+    if not isinstance(goal, Claim) or goal.kind != "==":
+        raise ChemError(f"the goal is one claim of equality, such as x == 0, not {goal}")
     changing = _rates(rates)
     cycle = _formula(cycles)
     cycle_name = _alone(cycle) if cycle is not None else None
@@ -6927,8 +6944,11 @@ def returns(
     if start is None:
         raise ChemError(f"`by` takes a formula or an exact number, not {by!r}")
     start_name = _alone(start)
-    if start_name is None:
+    if start_name is None or not _is_unknown(start_name):
         raise ChemError(f"`by` takes a single unknown, such as Q, not {by!r}")
+    if start_name.number in changing:
+        raise ChemError("the length of the cycle has to be fixed, so leave it out of the rates")
+    at_start = [cycle == start, start >= 0, goal]
     dq_dt = changing[cycle_name.number]
     if dq_dt.top != {(): Fraction(-1)} or dq_dt.below:
         raise ChemError(f"the cycle variable '{cycles}' must change at the rate -1, not {dq_dt}")
@@ -6938,14 +6958,34 @@ def returns(
         raise ChemError(
             f"'{return_var}' does not change in this motion, so it has nothing to return to"
         )
+    turning = cycle_name.number
+    if any(one.number == turning for one in _all_names_in(*(key.base for key in dx_dt.below))):
+        raise ChemError(
+            "keep the cycle variable out of the denominator of the rate that is added up"
+        )
+    other_moving = {n for n, rate in changing.items() if n != turning and rate.top}
+    if _mentions(dx_dt, other_moving):
+        raise ChemError(
+            "the rate that is added up depends on another moving unknown; hold it fixed"
+        )
+    if any(
+        name.number != turning and _mentions(_itself(name), {turning})
+        for name in _names_in(dx_dt.top)
+    ):
+        raise ChemError("write the rate as a polynomial in the cycle variable")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     _choices_hold("returns", changing, nature)
     assumed = [f"at every moment: '{claim}'" for claim in nature]
     seen = [goal.of, *(claim.of for claim in nature)]
-    still = _taken_as_fixed(changing, [cycle, start], seen)
+    still = _taken_as_fixed(changing, [cycle, start, return_var, dx_dt], seen)
     assumed += _said_of_fixed(still)
     assume(assumed, sys._getframe(1).f_code)
-    _ask_for_a_start(nature, _as_claims(example, "example"), changing, "all claims of `throughout`")
+    _ask_for_a_start(
+        [*at_start, *nature],
+        _as_claims(example, "example"),
+        changing,
+        "the start of the cycle and all claims of `throughout`",
+    )
     before, was_moving = _now.given[:], _now.moving
     fixed = [claim for claim in before if not _mentions(claim.of, changing)]
     _now.given[:] = fixed
@@ -6964,6 +7004,8 @@ def returns(
         # Compute the net change over the cycle: Δx = ∫_0^Q (dx/dt) dq when dq/dt = -1.
         integral_poly = _integrate_wrt_q(dx_dt.top, cycle_name.number, start_name.number)
         net_change = Unknown(integral_poly, dx_dt.below, return_var.dimension)
+        if not _is_defined(dx_dt):
+            raise ChemError("the rate that is added up must have a value throughout the cycle")
         zero = Claim(net_change, "==")
         proof = _proof_with(zero, helpers)
         if not proof:
@@ -6979,8 +7021,9 @@ def returns(
             changing,
             still,
             fixed,
+            start=at_start,
             throughout=nature,
-            goal=[goal],
+            goal=[cycle == 0, goal],
             proofs=[proof],
             counts=(cycle, start),
         )
@@ -7642,6 +7685,8 @@ class Shown:
     """For "root": the formula, the unknown that runs, the ends, the rise, and the root."""
     weight: Unknown | None = None
     """For "dulac": the formula that the two rates are weighed by before their divergence."""
+    given_case: _Case | None = field(default_factory=lambda: _now.given_case, compare=False)
+    """A candidate witness checked by the program where it gave its assumptions."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")
@@ -7697,6 +7742,7 @@ class Jump:
     steps: Mapping[int, Unknown]
     when: tuple[Claim, ...]
     proofs: tuple[Proof, ...]
+    case: _Case
 
 
 @dataclass(frozen=True, eq=False)

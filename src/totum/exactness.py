@@ -7,9 +7,13 @@ ones, and everything it compares is checked. Code outside the program, such as P
 """
 
 import ast
+from collections.abc import Iterable
 from fractions import Fraction
 from math import gcd
-from typing import Any
+from math import prod as _product
+from math import sumprod as _sum_products
+from operator import index as _index
+from typing import Any, SupportsIndex, cast
 
 from totum.errors import ChemError
 from totum.units import Quantity, _coprime
@@ -21,6 +25,16 @@ _NUMBERS = (int, Fraction, float, complex)
 _PLAIN = {int, bool, str, Fraction, Quantity, type(None)}
 """What most values in a comparison are. Nothing in here can be a float or hold one."""
 _COLLECTIONS = {list, tuple, set, frozenset, dict}
+
+
+def integer_product(numbers: Iterable[SupportsIndex], /) -> int:
+    """Multiply exact integer-like inputs, rejecting floats and numeric fallbacks."""
+    return cast(int, _product(map(_index, numbers)))
+
+
+def integer_sumprod(left: Iterable[SupportsIndex], right: Iterable[SupportsIndex], /) -> int:
+    """Add products of exact integer-like inputs, rejecting floats and numeric fallbacks."""
+    return cast(int, _sum_products(map(_index, left), map(_index, right)))
 
 
 def divide(a: Any, b: Any) -> Any:

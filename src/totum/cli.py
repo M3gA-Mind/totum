@@ -11,8 +11,8 @@ from runpy import run_path
 from totum import certificates
 from totum.checker import OLD_SUFFIX, SUFFIX, Problem, Result, run
 from totum.errors import ChemError
-from totum.evidence import Sorry
-from totum.language import Law
+from totum.evidence import Evidence, Sorry
+from totum.language import Law, Theorem
 from totum.library import check_once, forget
 from totum.questions import REJECTED
 from totum.records import Record, frozen, take_written
@@ -54,6 +54,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
     )
     parser.add_argument(
         "--evidence", action="store_true", help="say what each assertion and theorem rests on"
+    )
+    parser.add_argument(
+        "--certified",
+        action="store_true",
+        help="fail if a theorem is not checked from a proof file",
     )
     parser.add_argument(
         "--reductions", action="store_true", help="say how each formula compares with raw physics"
@@ -126,9 +131,27 @@ def _check(options: argparse.Namespace) -> int:
                         "or an assertion",
                     )
                 )
+            trust = (
+                {
+                    id(theorem.evidence): _trust_labels(theorem, theorem.evidence, result, file)
+                    for theorem in result.theorems
+                }
+                if (options.evidence or options.certified) and not result.problems
+                else {}
+            )
+            uncertified = [
+                theorem
+                for theorem in result.theorems
+                if options.certified
+                and not result.problems
+                and (
+                    "certified" not in trust[id(theorem.evidence)]
+                    or bool(theorem.evidence.outside_modules or theorem.evidence.sorry)
+                )
+            ]
             # A program that is refused for its gaps is not started. Its @main can have more.
             refused = result.unproved if options.no_sorry and not result.problems else []
-            problems = result.problems or ([] if refused else run(result))
+            problems = result.problems or ([] if refused or uncertified else run(result))
             if options.no_sorry and not problems:
                 refused = result.unproved
             for problem in problems:
@@ -136,7 +159,17 @@ def _check(options: argparse.Namespace) -> int:
             for gap in refused:
                 message = f"{gap.claim} is not finished, still to show: {gap.why}"
                 print(f"{_place(gap, file)}: error: {message}", file=sys.stderr)
-            if not problems and not refused:
+            for theorem in uncertified:
+                outside = (
+                    f" and imports {', '.join(sorted(theorem.evidence.outside_modules))}"
+                    if theorem.evidence.outside_modules
+                    else ""
+                )
+                print(
+                    f"{file}: error: theorem '{theorem.name}' is not certified{outside}",
+                    file=sys.stderr,
+                )
+            if not problems and not refused and not uncertified:
                 laws = f"{len(result.laws)} laws, " if result.laws else ""
                 n = len(result.reductions)
                 reductions = f"{n} reductions, " if n else ""
@@ -150,7 +183,16 @@ def _check(options: argparse.Namespace) -> int:
                 print(f"{file}: {outcome} ({counts}{_rests_on(result)})")
                 if options.evidence:
                     for evidence in result.evidence:
-                        print(f"  {evidence}")
+                        modules = (
+                            f"; outside modules: {', '.join(sorted(evidence.outside_modules))}"
+                            if evidence.outside_modules
+                            else ""
+                        )
+                        labels = trust.get(id(evidence))
+                        if labels is None:
+                            labels = _trust_labels(None, evidence, result, file)
+                        summary, line, details = str(evidence).partition("\n")
+                        print(f"  {summary} [{', '.join(labels)}{modules}]{line}{details}")
                         if evidence.unknowns:
                             for role in ("state", "parameter", "constant", "tolerance", "derived"):
                                 members = [one for one in evidence.unknowns if one.role == role]
@@ -182,7 +224,7 @@ def _check(options: argparse.Namespace) -> int:
                         print(f"  {_described_law(law)}")
             for name, n in take_written().items():
                 print(f"  {n} {'entry' if n == 1 else 'entries'} written to {name}")
-            failed = failed or bool(problems or refused)
+            failed = failed or bool(problems or refused or uncertified)
             if options.proofs and not problems:
                 failed = not _written(result, file, book) or failed
     if options.proofs:
@@ -203,6 +245,35 @@ def _described_law(law: Law) -> str:
     if law.source:
         return f"{label}, {law.source}"
     return label
+
+
+def _certified(theorem: Theorem, result: Result, file: Path) -> bool:
+    """Whether a directly written proof is accepted independently."""
+    if result.direct_proofs.get(id(theorem)) is not theorem:
+        return False
+    book = Book()
+    try:
+        book.add(theorem, str(file))
+    except NotWritten:
+        return False
+    checked = certificates.check(book.data())
+    return not checked.problems and any(name == theorem.name for name, _ in checked.theorems)
+
+
+def _trust_labels(
+    theorem: Theorem | None, evidence: Evidence, result: Result, file: Path
+) -> list[str]:
+    """Classify a claim by its checked proof and the premises it uses."""
+    labels = (
+        ["certified"] if theorem is not None and _certified(theorem, result, file) else ["computed"]
+    )
+    if evidence.outside_modules:
+        labels.append("outside")
+    if evidence.measured or evidence.reduction or evidence.law:
+        labels.append("law")
+    if evidence.sorry:
+        labels.append("open")
+    return labels
 
 
 def _written(result: Result, file: Path, book: Book) -> bool:

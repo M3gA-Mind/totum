@@ -60,6 +60,9 @@ class Evidence:
     reduction: bool = False
     """A formula stood in for raw physics that it was compared with in a few cases only."""
 
+    law: bool = False
+    """The claim used a stated law of nature."""
+
     steps: bool = False
     """A world was followed in steps of time, whose error has no bound."""
 
@@ -83,10 +86,13 @@ class Evidence:
 
     fixed_unknowns: set[str] = field(default_factory=set)
     """Names fixed by a given linear equality, and therefore candidates for a definition."""
+    outside_modules: set[str] = field(default_factory=set)
+    """Imported modules outside the exact standard-library allowlist."""
 
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
+        relied += ["laws"] * self.law
         relied += ["steps in time"] * self.steps
         relied += ["the trig circle"] * self.trig
         relied += ["sorry"] * bool(self.sorry)
@@ -154,6 +160,7 @@ def note(
     reduction: bool = False,
     steps: bool = False,
     trig: bool = False,
+    law: bool = False,
 ) -> None:
     """Record what a step relied on, if a claim is being checked."""
     # Only the innermost claim is credited: an outer one does not rest on what an inner one tried.
@@ -164,6 +171,7 @@ def note(
         evidence.reduction |= reduction
         evidence.steps |= steps
         evidence.trig |= trig
+        evidence.law |= law
 
 
 def mark_fixed_unknown(name: str) -> None:
@@ -292,8 +300,10 @@ def rest_on(other: Evidence, assumed: bool = True) -> None:
         reduction=other.reduction,
         steps=other.steps,
         trig=other.trig,
+        law=other.law,
     )
     if _open:
+        _open[-1].evidence.outside_modules.update(other.outside_modules)
         _add(other.sorry, _open[-1].evidence.sorry)
         _add(other.assumed if assumed else [], _open[-1].evidence.assumed)
         settle(other.limits if assumed else {})

@@ -105,6 +105,8 @@ claim that it cannot show, with a case if it finds one.
   and [examples for unknowns](../language.md#examples-for-unknowns).
 - A root or a log that cancels is still asked to have a value, as a division that cancels is. See
   [what cancels still counts](../every-case-trust.md#what-cancels-still-counts).
+- The rate added up by [`returns`](../returns.md) must be a polynomial in the countdown with
+  fixed coefficients. A division by the countdown or dependence on another moving unknown is refused.
 
 ## Integrals
 
@@ -143,3 +145,11 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 - A program is checked by `totum`, which gives it Totum's names. `python file.totum.py` does not, unless the
   program starts with `from totum import *`. Ruff and editors cannot see the given names either, so a misspelt one
   is found when the checker runs the program. See [the command](../command.md).
+- `--evidence` records imported modules while a program runs, including modules imported with
+  `__import__` and modules reached through `use`. The allowed standard-library roots are `array`, `bisect`,
+  `collections`, `copy`, `dataclasses`, `fractions`, `functools`, `itertools`, `operator`, `textwrap`, `types`,
+  and `zlib`, as well as `totum`. Direct imports of `comb`, `factorial`, `gcd`, `isqrt`, `lcm`, and `perm`
+  from `math` are allowed. `import math`, other imports from `math`, `random`, and `decimal` are outside imports.
+  This records imports observed during execution. `--certified` independently rechecks a theorem that
+  directly returns a supported proof word. The return can be inside `with given(...)` and use the
+  original Totum words. Other Python control flow remains in the execution of the program.

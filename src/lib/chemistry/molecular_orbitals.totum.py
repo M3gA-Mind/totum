@@ -16,8 +16,9 @@ Lengths are in Bohr radii and energies in hartrees.
 from collections.abc import Iterable as _Iterable
 from functools import lru_cache as _remembered
 from itertools import compress as _compress
-from math import sumprod as _sumprod
 from operator import itemgetter as _itemgetter
+
+from totum.exactness import integer_sumprod as _sumprod
 
 _atoms = use("many_electrons")
 _constants = use("constants")

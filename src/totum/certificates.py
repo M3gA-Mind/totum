@@ -32,10 +32,10 @@ import json
 import re
 import sys
 import unicodedata
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
-from itertools import product
+from itertools import permutations, product
 from math import comb, isqrt
 from pathlib import Path
 from typing import Any
@@ -2671,6 +2671,8 @@ class Statement:
     goal: list[Claim]
     rates: dict[int, Polynomial]
     fixed: set[int]
+    witness: dict[int, Fraction] = field(default_factory=dict)
+    """An exact assignment that meets every given claim."""
     bounds: set[int] = field(default_factory=set)
     at_once: bool = False
     """For "joined": that `goal` is true at the first moment, and not only at some later one."""
@@ -2719,7 +2721,8 @@ def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
         _ask(atoms[atom].kind == "unknown", "only an unknown changes or is fixed by itself")
 
 
-_CLAIMS = frozenset(("rule", "atoms", "given", "always", "start", "throughout", "goal"))
+_CLAIM_FIELDS = ("given", "always", "start", "throughout", "goal")
+_CLAIMS = frozenset(("rule", "atoms", "witness", "construction", *_CLAIM_FIELDS))
 _MOTION = frozenset(("rates", "fixed"))
 _GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
 _FIELDS = {
@@ -2746,7 +2749,7 @@ _OPEN = {"numbers": frozenset({"proofs"}), "tells": frozenset({"method"})}
 """The rules whose statements can be open (`stated`), with the fields of their proofs, which an
 open one is without."""
 _PARTS = {
-    "lasts": ("events", {"steps", "when", "proofs"}),
+    "lasts": ("events", {"steps", "when", "proofs", "witness"}),
     "joined": (
         "links",
         {
@@ -2811,6 +2814,162 @@ def _read_fields(data: Json) -> None:
                     _only(proof, ("steps", "into"), "a proof has a field that is not read")
 
 
+def _read_witness(witness_data: Json) -> dict[int, Fraction]:
+    """Read a list of exact assignments, without duplicate atoms."""
+    _ask(isinstance(witness_data, list), "a witness is a list of exact values")
+    witness: dict[int, Fraction] = {}
+    for pair in witness_data:
+        _ask(
+            isinstance(pair, list) and len(pair) == 2 and type(pair[0]) is int,
+            "a witness gives each unknown one exact value",
+        )
+        atom, value = pair
+        _ask(atom not in witness, "a witness gives each unknown only once")
+        witness[atom] = _fraction(value, "a witness value is not exact")
+    return witness
+
+
+def _read_construction(
+    atoms: Sequence[Atom], records: Json, claims: dict[str, list[Claim]]
+) -> None:
+    """Rebuild recorded polynomials from exact arithmetic operations in dependency order."""
+    _ask(isinstance(records, list), "construction records must be a list")
+    seen: set[tuple[str, int]] = set()
+
+    def earlier(known: list[Polynomial], index: Json) -> Polynomial:
+        _ask(
+            type(index) is int and 0 <= index < len(known),
+            "a construction reads an earlier operation",
+        )
+        return known[index]
+
+    def entries(known: list[Polynomial], row: Json, size: int) -> list[Polynomial]:
+        _ask(isinstance(row, list) and len(row) == size, "a construction row has the wrong size")
+        return [earlier(known, entry) for entry in row]
+
+    for record in records:
+        _ask(isinstance(record, list) and len(record) == 3, "a construction names one claim")
+        field, index, operations = record
+        _ask(type(field) is str and field in claims, "a construction names a given or result")
+        _ask(type(index) is int and 0 <= index < len(claims[field]), "there is no such claim")
+        _ask((field, index) not in seen, "a claim has two constructions")
+        seen.add((field, index))
+        _ask(isinstance(operations, list) and bool(operations), "a construction has operations")
+        known: list[Polynomial] = []
+
+        for operation in operations:
+            match operation:
+                case ["number", value]:
+                    result = _number(_fraction(value, "a construction number has to be exact"))
+                case ["atom", atom]:
+                    _ask(
+                        type(atom) is int
+                        and 0 <= atom < len(atoms)
+                        and atoms[atom].kind in ("unknown", "whole"),
+                        "a construction atom is an unknown",
+                    )
+                    result = _atom(atom)
+                case ["+", left, right]:
+                    result = _add(earlier(known, left), earlier(known, right))
+                case ["*", left, right]:
+                    result = _times(earlier(known, left), earlier(known, right))
+                case ["neg", part]:
+                    result = _add({}, earlier(known, part), -1)
+                case ["^", part, power]:
+                    _ask(
+                        type(power) is int and power >= 0,
+                        "a construction power is nonnegative and whole",
+                    )
+                    result = _power(earlier(known, part), power)
+                case ["inv", part]:
+                    divisor = earlier(known, part)
+                    _ask(set(divisor) == {()}, "a construction divisor must be a nonzero number")
+                    result = _number(1 / divisor[()])
+                case ["sqrt", part]:  # Older proof files record only an exact rational root.
+                    root = _exact_square_root(earlier(known, part))
+                    _ask(root is not None, "a construction square root must be an exact number")
+                    assert root is not None
+                    result = _number(root)
+                case ["sqrt", part, atom]:
+                    argument = earlier(known, part)
+                    if atom is None:
+                        root = _exact_square_root(argument)
+                        _ask(root is not None, "a construction square root must be an exact number")
+                        assert root is not None
+                        result = _number(root)
+                    else:
+                        _ask(
+                            type(atom) is int
+                            and 0 <= atom < len(atoms)
+                            and atoms[atom].kind == "root"
+                            and bool(argument)
+                            and atoms[atom].of == argument,
+                            "the construction does not match the square root argument",
+                        )
+                        result = _atom(atom)
+                case ["log", part, atom]:
+                    argument = earlier(known, part)
+                    if atom is None:
+                        _ask(argument == _number(1), "a construction log without an atom is log(1)")
+                        result = {}
+                    else:
+                        _ask(
+                            type(atom) is int
+                            and 0 <= atom < len(atoms)
+                            and atoms[atom].kind == "log"
+                            and atoms[atom].of == argument,
+                            "the construction does not match the logarithm argument",
+                        )
+                        result = _atom(atom)
+                case ["exp", part, atom]:
+                    argument = earlier(known, part)
+                    _ask(
+                        (atom is None and not argument)
+                        or (
+                            type(atom) is int
+                            and 0 <= atom < len(atoms)
+                            and atoms[atom].kind == "exp"
+                            and bool(argument)
+                            and atoms[atom].of == argument
+                        ),
+                        "the construction does not match the exponential argument",
+                    )
+                    result = _number(Fraction(1)) if atom is None else _atom(atom)
+                case ["cross", axis, left, right]:
+                    _ask(type(axis) is int and 0 <= axis < 3, "a cross product has three axes")
+                    u, v = entries(known, left, 3), entries(known, right, 3)
+                    j, k = (axis + 1) % 3, (axis + 2) % 3
+                    result = _add(_times(u[j], v[k]), _times(u[k], v[j]), -1)
+                case ["det", rows]:
+                    _ask(
+                        isinstance(rows, list) and 1 <= len(rows) <= 6,
+                        "a construction determinant has one to six rows",
+                    )
+                    size = len(rows)
+                    matrix = [entries(known, row, size) for row in rows]
+                    result = _determinant_construction(matrix)
+                case _:
+                    raise Refused("there is no such polynomial construction operation")
+            known.append(result)
+        _ask(
+            known[-1] == claims[field][index][1],
+            "the construction does not match the written polynomial",
+        )
+
+
+def _determinant_construction(matrix: list[list[Polynomial]]) -> Polynomial:
+    """Multiply along each permutation of the columns and add with its parity."""
+    size = len(matrix)
+    total: Polynomial = {}
+    for columns in permutations(range(size)):
+        inversions = sum(columns[i] > columns[j] for i in range(size) for j in range(i + 1, size))
+        term = _number(Fraction(1))
+        for row, column in zip(matrix, columns, strict=True):
+            term = _times(term, row[column])
+        total = _add(total, term, -1 if inversions % 2 else 1)
+    return total
+
+
 def _read_statement(data: Json) -> Statement:
     _read_fields(data)
     atoms = _read_atoms(data["atoms"])
@@ -2825,6 +2984,8 @@ def _read_statement(data: Json) -> Statement:
         _ask(all(kind in _KINDS for kind, _ in found), "a claim is of no known kind")
         return found
 
+    stated = {field: claims(field) for field in _CLAIM_FIELDS}
+    each, large = claims("each"), claims("large")
     rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
     fixed = set(data.get("fixed", []))
     _ask(
@@ -2857,7 +3018,6 @@ def _read_statement(data: Json) -> Statement:
         _ask(time > 0, "the time is not above zero")
     else:
         _ask("time" not in data, "only what is enclosed has a time")
-    each, large = claims("each"), claims("large")
     varies = data.get("varies", [])
     grows = data.get("grows")
     _ask(
@@ -2872,13 +3032,14 @@ def _read_statement(data: Json) -> Statement:
     statement = Statement(
         data["rule"],
         atoms,
-        given=claims("given"),
-        always=claims("always"),
-        start=claims("start"),
-        throughout=claims("throughout"),
-        goal=claims("goal"),
+        given=stated["given"],
+        always=stated["always"],
+        start=stated["start"],
+        throughout=stated["throughout"],
+        goal=stated["goal"],
         rates=rates,
         fixed=fixed,
+        witness=_read_witness(data.get("witness", [])),
         at_once=at_once,
         limits=limits,
         each=each,
@@ -3002,6 +3163,8 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "no_closed_orbit": _check_no_closed_orbit,
     }
     _ask(statement.rule in rules, f"there is no rule {statement.rule!r}")
+    if statement.given or statement.witness:
+        _check_witness(statement.atoms, statement.given, statement.witness)
     rules[statement.rule](statement, data, before)
     # The least that a statement says: a claim, or, for "encloses", that the motion goes on, or, for
     # "tells", an ending.
@@ -3010,6 +3173,75 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         or statement.rule == "encloses",
         "it says nothing",
     )
+
+
+def _check_witness(
+    atoms: Sequence[Atom],
+    claims: Sequence[Claim],
+    witness: dict[int, Fraction],
+    moving: Container[int] = (),
+) -> None:
+    """Check an exact rational assignment against every given claim."""
+    reachable = _reachable(atoms, *(of for _, of in claims))
+    _ask(
+        set(witness) == {atom for atom in reachable if atoms[atom].kind in ("unknown", "whole")},
+        "the witness gives a value for every unknown in the givens, and no others",
+    )
+    for atom, value in witness.items():
+        name = atoms[atom]
+        _ask(
+            atom in moving or name.above is None or value > name.above,
+            "the witness is at or below the declared bound",
+        )
+        _ask(name.kind != "whole" or value.denominator == 1, "the witness must give a whole number")
+    values = {atom: (value, value) for atom, value in witness.items()}
+
+    def evaluate(formula: Polynomial) -> Interval:
+        return _interval_of(formula, values, most_power=None)
+
+    for atom in sorted(reachable - values.keys()):
+        one = atoms[atom]
+        if one.kind == "least":
+            members = [evaluate(member) for member in one.members]
+            values[atom] = (min(low for low, _ in members), min(high for _, high in members))
+            continue
+        _ask(
+            one.kind in ("inverse", "root", "floor", "sin", "cos", "exp", "log"),
+            "the checker cannot evaluate an atom in this witness exactly",
+        )
+        low, high = evaluate(one.of)
+        if one.kind == "inverse":
+            _ask(high < 0 or low > 0, "an inverse may divide by zero in a witness")
+            values[atom] = (1 / high, 1 / low)
+        elif one.kind == "root":
+            _ask(low >= 0, "a root may be below zero in a witness")
+            values[atom] = (_witness_root(low)[0], _witness_root(high)[1])
+        elif one.kind == "floor":
+            values[atom] = (Fraction(low.__floor__()), Fraction(high.__floor__()))
+        else:
+            _ask(
+                low == high == (1 if one.kind == "log" else 0),
+                "the witness gives an inexact function value",
+            )
+            value = Fraction(one.kind in ("exp", "cos"))
+            values[atom] = (value, value)
+
+    for kind, formula in claims:
+        low, high = evaluate(formula)
+        holds = {">": low > 0, ">=": low >= 0, "==": low == high == 0, "!=": low > 0 or high < 0}
+        _ask(holds[kind], "the witness does not meet every given")
+
+
+def _witness_root(value: Fraction) -> Interval:
+    """Enclose a nonnegative rational's square root with integer arithmetic."""
+    exact = _exact_square_root({(): value})
+    if exact is not None:
+        return exact, exact
+    # Scale small inputs too, so a positive root always has a positive lower endpoint.
+    size = max(0, value.denominator.bit_length() - value.numerator.bit_length())
+    scale = 1 << (96 + (size + 1) // 2)
+    low = isqrt(value.numerator * scale**2 // value.denominator)
+    return Fraction(low, scale), Fraction(low + 1, scale)
 
 
 def _check_open(s: Statement) -> None:
@@ -3408,6 +3640,12 @@ def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     _ask(bool(steps) and steps.keys() <= s.rates.keys(), "only what has a rate jumps at an event")
     when = [(kind, _polynomial(of, n)) for kind, of in data["when"]]
     _ask(all(kind in _KINDS for kind, _ in when), "a claim is of no known kind")
+    _check_witness(
+        s.atoms,
+        [*s.given, *s.throughout, *s.start, *when],
+        _read_witness(data.get("witness", [])),
+        s.rates,
+    )
     s.events.append((steps, when))
     proofs = data["proofs"]
     _ask(len(proofs) == len(s.start), "each claim needs a proof that the event keeps it")
@@ -3519,22 +3757,39 @@ def _check_returns(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     zero to `by`. Both the rate and the integral are worked out again here from the rates of the
     motion, so nothing rests on what the search found.
     """
-    _ask(len(s.goal) == 1 and not s.always and not s.start, "one formula comes back to its start")
-    [(kind, goal)] = s.goal
+    _ask(len(s.goal) == 2 and not s.always, "one formula comes back at the end of the cycle")
+    cycle_end, (kind, goal) = s.goal
     _ask(kind == "==", "a formula that comes back is equal to what it was")
     cycle, by = (_polynomial(one, len(s.atoms)) for one in data["counts"])
     turning, length = _only_atom(cycle, "cycles"), _only_atom(by, "by")
     _ask(turning in s.rates, "the cycle variable has to change")
     _ask(s.rates[turning] == {(): Fraction(-1)}, "the cycle variable counts down at the rate -1")
-    _ask(length not in s.rates, "the length of the cycle has to be fixed")
+    _ask(
+        s.atoms[length].kind == "unknown" and length not in s.rates,
+        "the cycle length is a fixed unknown",
+    )
     _ask(turning != length, "the cycle variable is not its own length")
+    _ask(
+        s.start == [("==", _add(cycle, by, -1)), (">=", by), (kind, goal)],
+        "the cycle starts at its length, with the goal equal to its starting value",
+    )
+    _ask(cycle_end == ("==", cycle), "the cycle ends at zero")
     needed: set[int] = set()
-    net = _integral_over_cycle(_change(s.atoms, goal, s.rates, needed), turning, length)
+    rate = _change(s.atoms, goal, s.rates, needed)
+    coefficients = _atoms_in(rate) - {turning}
+    fixed_dependencies = _unknowns(s.atoms, *(_atom(atom) for atom in coefficients))
+    _ask(turning not in fixed_dependencies, "the rate is a polynomial in the cycle variable")
+    _ask(
+        not any(s.rates.get(atom) for atom in fixed_dependencies),
+        "the rate depends on another moving unknown",
+    )
+    _check_fixed(s, goal, by, rate)
+    net = _integral_over_cycle(rate, turning, length)
     _ask(len(data["proofs"]) == 1, "one thing has to be shown")
     [steps] = data["proofs"]
     run = _run(s, steps, before)
     _allow(run, [*s.given, *s.throughout], [])
-    _shows(run, "==", net, needed)
+    _shows(run, "==", net, needed | _atoms_in(rate))
 
 
 def _check_hits(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -4870,13 +5125,15 @@ def _power_interval(a: Interval, power: int) -> Interval:
     return (low, high)
 
 
-def _interval_of(a: Polynomial, box: dict[int, Interval]) -> Interval:
+def _interval_of(
+    a: Polynomial, box: dict[int, Interval], *, most_power: int | None = _MOST_POWER
+) -> Interval:
     """An interval that holds the formula at every point of the box. It may be wider than needed."""
     low = high = Fraction(0)
     for monomial, number in a.items():
         part: Interval = (Fraction(1), Fraction(1))
         for atom, power in monomial:
-            _ask(power <= _MOST_POWER, "a power is too high to be followed")
+            _ask(most_power is None or power <= most_power, "a power is too high to be followed")
             part = _times_interval(part, _power_interval(box[atom], power))
         part = _scaled(part, number)
         low, high = low + part[0], high + part[1]
@@ -5415,6 +5672,11 @@ def check(data: Json) -> Checked:
                     cited = _Cited(statements)
                     _check(statement, one, cited)
                     rest = frozenset().union(*(rests[n] for n in cited.read))
+                if "construction" in one:
+                    claims = {field: getattr(statement, field) for field in _CLAIM_FIELDS}
+                    if statement.rule == "each_n":
+                        claims.update(each=statement.each, large=statement.large)
+                    _read_construction(statement.atoms, one["construction"], claims)
             except Exception as error:  # A file that cannot be read is refused, whatever is wrong.
                 why = error if isinstance(error, Refused) else f"it cannot be read: {error!r}"
                 problems.append(f"{names.get(number, 'a step')}: {why}")

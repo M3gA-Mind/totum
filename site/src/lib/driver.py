@@ -17,7 +17,13 @@ FILENAME = "/programs/program.totum.py"
 MARKS = [
     field.name
     for field in fields(Evidence)
-    if field.name not in ("claim", "paths", "unknowns", "fixed_unknowns")
+    if field.name not in (
+        "claim",
+        "paths",
+        "unknowns",
+        "fixed_unknowns",
+        "outside_modules",
+    )
 ]
 
 
@@ -37,6 +43,8 @@ def _claim(kind, name, about="", evidence=None):
             }
             for one in evidence.unknowns
         ]
+    if evidence is not None and evidence.outside_modules:
+        found["outside_modules"] = sorted(evidence.outside_modules)
     return found
 
 

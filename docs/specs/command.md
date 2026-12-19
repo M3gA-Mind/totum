@@ -88,6 +88,7 @@ Every option goes with any other, and before or after the paths.
 | --- | --- |
 | `--evidence` | under each program, what each assertion and theorem rests on, and the unknowns named by each theorem |
 | `--laws` | each law's standing, with its source or the law applications it uses |
+| `--certified` | an error for a theorem that does not have certified evidence |
 | `--reductions` | how far each formula was from the raw physics, and how much time it saves |
 | `--records` | each record of a search, with the claims that no case broke |
 | `--frozen` | an error if a search would change the file of its record |
@@ -96,16 +97,17 @@ Every option goes with any other, and before or after the paths.
 | `--proofs FILE` | writes each proof about every case to `FILE`, and checks them all again from that file |
 | `--llms` | prints the guide for an agent, and checks nothing; give it no path |
 
-The first three and `--sorries` only say more. `--frozen`, `--no-sorry`, and `--proofs` can make the command
-exit with 1. CI holds them in its tests: it checks `src/lib` with `--no-sorry --proofs`, and runs each
-example once, held to all three.
+`--evidence`, `--laws`, `--reductions`, and `--sorries` only say more. `--certified`, `--frozen`,
+`--no-sorry`, and `--proofs` can make the command exit with 1. CI holds them in its tests: it checks
+`src/lib` with `--no-sorry --proofs`, and runs each example once, held to all three.
 
-`--evidence` lists every claim, with those that rest on nothing more:
+`--evidence` lists every claim and its trust label. It reports the qualified names of outside modules
+the program imports while checking, including imports made by programs it loads with `use`:
 
 ```text
 rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
-  assert electron_mass < quantity("1e-30 kg"): rests on measurements
-  theorem 'a_number_above_one_is_below_its_square': rests on assumptions
+  assert electron_mass < quantity("1e-30 kg"): rests on measurements [computed, law]
+  theorem 'a_number_above_one_is_below_its_square': rests on assumptions [certified]
     given: '- 1 + x > 0'
     parameter: x (no description)
 ```

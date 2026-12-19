@@ -109,6 +109,16 @@ def test_markovnikov_is_not_asked_where_a_cation_has_no_measured_energy() -> Non
     _refused("no radical is listed", lambda: c.cation_energy("cyclopropyl"))
 
 
+def test_exact_cation_walk_counts_absorbing_starts_and_refuses_bad_reach() -> None:
+    c = use("carbon_cations")
+    raw = c.inverted_share.raw(1)
+    assert raw.value == exact("1/2")
+    assert raw.error < exact("5e-9")
+    assert c.inverted_share.gap(1).most < exact("1.1e-8")
+    _refused("the box reach must be a whole number from 1 up", lambda: c.inverted_share.raw(0))
+    _refused("the box reach must be a whole number from 1 up", lambda: c.inverted_share.raw(True))
+
+
 def test_both_hands_come_out_of_the_road_through_a_cation() -> None:
     c, k = use("carbon_cations"), use("reaction_kinds")
     cation = ion(C(H, F, C(H * 3), charge=1))

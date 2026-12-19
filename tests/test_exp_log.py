@@ -54,8 +54,20 @@ UNKNOWNS: list[Any] = [{"name": "x"}, {"name": "y"}]
 EXPS: list[Any] = [*UNKNOWNS, {"exp": X}, {"exp": Y}, {"exp": X_PLUS_Y}]
 
 
-def numbers(atoms: list[Any], always: list[Any], steps: list[Any], given: list[Any] = ()) -> Any:  # type: ignore[assignment]
-    return by_hand(atoms=atoms, given=list(given), always=[always], proofs=[steps])
+def numbers(
+    atoms: list[Any],
+    always: list[Any],
+    steps: list[Any],
+    given: list[Any] = (),
+    witness: list[tuple[int, str]] = (),
+) -> Any:
+    return by_hand(
+        atoms=atoms,
+        given=list(given),
+        witness=[[atom, value] for atom, value in witness],
+        always=[always],
+        proofs=[steps],
+    )
 
 
 # --- What is certified. ---
@@ -92,14 +104,14 @@ def test_e_to_the_log_of_a_number_above_zero_is_that_number() -> None:
     atoms = [*UNKNOWNS, {"log": X}, {"exp": poly(("1", atom(2)))}]
     goal = claim_of("==", ("1", atom(3)), ("-1", atom(0)))
     steps = [["given", ">", X, False], ["exists", 2, 0], ["exp", 3], ["exp_log", 3, 2]]
-    accepted(numbers(atoms, goal, steps, [[">", X]]))
+    accepted(numbers(atoms, goal, steps, [[">", X]], [(0, "1")]))
 
 
 def test_e_to_a_power_climbs_strictly() -> None:
     goal = claim_of(">", ("1", atom(2)), ("-1", atom(3)))
     diff = poly(("1", atom(0)), ("-1", atom(1)))
     steps = [["given", ">", diff, False], ["exp", 2], ["exp", 3], ["exp_mono", 2, 3, 0]]
-    accepted(numbers(EXPS[:4], goal, steps, [[">", diff]]))
+    accepted(numbers(EXPS[:4], goal, steps, [[">", diff]], [(0, "2"), (1, "1")]))
 
 
 def test_a_log_climbs_strictly_where_both_have_a_value() -> None:
@@ -114,14 +126,14 @@ def test_a_log_climbs_strictly_where_both_have_a_value() -> None:
         ["log_mono", 2, 3, 0],
     ]
     goal = claim_of(">", ("1", atom(2)), ("-1", atom(3)))
-    accepted(numbers(atoms, goal, steps, [[">", diff], [">", Y]]))
+    accepted(numbers(atoms, goal, steps, [[">", diff], [">", Y]], [(0, "2"), (1, "1")]))
 
 
 def test_the_log_of_a_number_is_not_above_it_less_one() -> None:
     atoms = [*UNKNOWNS, {"log": X}]
     goal = claim_of(">=", ("1", atom(0)), ("-1", ()), ("-1", atom(2)))
     steps = [["given", ">", X, False], ["exists", 2, 0], ["log_bound", 2]]
-    accepted(numbers(atoms, goal, steps, [[">", X]]))
+    accepted(numbers(atoms, goal, steps, [[">", X]], [(0, "1")]))
 
 
 def test_a_proof_with_e_and_log_is_read_back_in_words() -> None:
@@ -204,7 +216,8 @@ def test_refuses_the_log_of_what_is_not_shown_above_zero(kind: str, what: str) -
     atoms = [*UNKNOWNS[:1], {"log": X}]
     goal = claim_of(">=", ("1", atom(0)), ("-1", ()), ("-1", atom(1)))
     steps = [["given", kind, X, False], ["exists", 1, 0], ["log_bound", 1]]
-    data = numbers(atoms, goal, steps, [[kind, X]])
+    sample = {">=": "1", "==": "0", "!=": "1"}[kind]
+    data = numbers(atoms, goal, steps, [[kind, X]], [(0, sample)])
     assert why(data) == "it: that does not give it a value", what
 
 
@@ -220,14 +233,16 @@ def test_refuses_the_log_of_a_number_whose_shown_formula_is_another() -> None:
     atoms = [*UNKNOWNS, {"log": Y}]
     steps = [["given", ">", X, False], ["exists", 2, 0]]
     goal = claim_of(">", ("1", atom(0)))
-    assert why(numbers(atoms, goal, steps, [[">", X]])) == "it: that is shown of another formula"
+    assert why(numbers(atoms, goal, steps, [[">", X]], [(0, "1")])) == (
+        "it: that is shown of another formula"
+    )
 
 
 def test_refuses_to_give_e_to_a_power_a_value_by_exists() -> None:
     atoms = [*UNKNOWNS[:1], {"exp": X}]
     steps = [["given", ">", X, False], ["exists", 1, 0]]
     assert "that does not give it a value" in why(
-        numbers(atoms, claim_of(">", ("1", atom(0))), steps, [[">", X]])
+        numbers(atoms, claim_of(">", ("1", atom(0))), steps, [[">", X]], [(0, "1")])
     )
 
 
@@ -282,14 +297,18 @@ def test_refuses_e_to_the_log_of_another_number() -> None:
     atoms = [*UNKNOWNS, {"log": Y}, {"exp": poly(("1", atom(2)))}]
     steps = [["given", ">", Y, False], ["exists", 2, 0], ["exp", 3], ["exp_log", 3, 2]]
     goal = claim_of("==", ("1", atom(3)), ("-1", atom(0)))
-    assert why(numbers(atoms, goal, steps, [[">", Y]])) == "it: a proof shows something else"
+    assert why(numbers(atoms, goal, steps, [[">", Y]], [(1, "1")])) == (
+        "it: a proof shows something else"
+    )
 
 
 def test_refuses_e_to_a_log_that_is_of_another_formula_than_the_one_named() -> None:
     atoms = [*UNKNOWNS, {"log": X}, {"exp": Y}]
     steps = [["given", ">", X, False], ["exists", 2, 0], ["exp", 3], ["exp_log", 3, 2]]
     goal = claim_of("==", ("1", atom(3)), ("-1", atom(0)))
-    assert why(numbers(atoms, goal, steps, [[">", X]])) == "it: e is not to the power of that log"
+    assert why(numbers(atoms, goal, steps, [[">", X]], [(0, "1")])) == (
+        "it: e is not to the power of that log"
+    )
 
 
 def test_refuses_the_log_of_e_to_the_power_of_another() -> None:
@@ -304,7 +323,7 @@ def test_refuses_monotonicity_from_the_wrong_difference() -> None:
     goal = claim_of(">", ("1", atom(2)), ("-1", atom(3)))
     wrong = poly(("1", atom(1)), ("-1", atom(0)))
     steps = [["given", ">", wrong, False], ["exp", 2], ["exp", 3], ["exp_mono", 2, 3, 0]]
-    data = numbers(EXPS[:4], goal, steps, [[">", wrong]])
+    data = numbers(EXPS[:4], goal, steps, [[">", wrong]], [(0, "1"), (1, "2")])
     assert why(data) == "it: that is shown of other powers"
 
 
@@ -313,7 +332,7 @@ def test_refuses_monotonicity_from_a_difference_that_may_be_zero_for_a_strict_cl
     goal = claim_of(">", ("1", atom(2)), ("-1", atom(3)))
     diff = poly(("1", atom(0)), ("-1", atom(1)))
     steps = [["given", ">=", diff, False], ["exp", 2], ["exp", 3], ["exp_mono", 2, 3, 0]]
-    data = numbers(EXPS[:4], goal, steps, [[">=", diff]])
+    data = numbers(EXPS[:4], goal, steps, [[">=", diff]], [(0, "1"), (1, "1")])
     assert why(data) == "it: a proof shows something else"
 
 
@@ -321,7 +340,7 @@ def test_refuses_monotonicity_from_a_difference_that_is_not_ordered() -> None:
     diff = poly(("1", atom(0)), ("-1", atom(1)))
     steps = [["given", "!=", diff, False], ["exp", 2], ["exp", 3], ["exp_mono", 2, 3, 0]]
     goal = claim_of(">", ("1", atom(2)), ("-1", atom(3)))
-    data = numbers(EXPS[:4], goal, steps, [["!=", diff]])
+    data = numbers(EXPS[:4], goal, steps, [["!=", diff]], [(0, "2"), (1, "1")])
     assert why(data) == "it: that does not say a power is above another"
 
 
@@ -338,14 +357,18 @@ def test_refuses_the_log_bound_for_a_log_of_a_number_that_is_not_above_zero() ->
     atoms = [*UNKNOWNS[:1], {"log": X}]
     goal = claim_of(">=", ("1", atom(0)), ("-1", ()), ("-1", atom(1)))
     steps = [["given", ">=", X, True], ["exists", 1, 0], ["log_bound", 1]]
-    assert why(numbers(atoms, goal, steps, [[">=", X]])) == "it: that does not give it a value"
+    assert why(numbers(atoms, goal, steps, [[">=", X]], [(0, "1")])) == (
+        "it: that does not give it a value"
+    )
 
 
 def test_refuses_the_step_for_the_wrong_kind_of_atom() -> None:
     goal = claim_of(">=", ("1", atom(2)), ("-1", ()), ("-1", atom(0)))
     atoms = [*UNKNOWNS, {"log": X}]
     steps = [["given", ">", X, False], ["exists", 2, 0], ["exp_bound", 2]]
-    assert "only for an atom of the kind exp" in why(numbers(atoms, goal, steps, [[">", X]]))
+    assert "only for an atom of the kind exp" in why(
+        numbers(atoms, goal, steps, [[">", X]], [(0, "1")])
+    )
 
 
 def test_refuses_an_atom_of_a_kind_that_is_not_known() -> None:
@@ -446,6 +469,7 @@ def test_refuses_an_event_that_changes_what_e_to_a_power_is_of(entry: Any, messa
             {
                 "steps": [[0, jump]],
                 "when": [],
+                "witness": [[0, "0"]],
                 "proofs": [{"into": [jump, entry], "steps": [["exp", 1]]}],
             }
         ],
@@ -460,6 +484,7 @@ def event_that_jumps(entries: list[Any], atoms: list[Any], steps: list[Any]) -> 
     event = {
         "steps": [[0, jump]],
         "when": [],
+        "witness": [[0, "0"]],
         "proofs": [{"into": [jump, *entries], "steps": steps}],
     }
     return by_hand(
