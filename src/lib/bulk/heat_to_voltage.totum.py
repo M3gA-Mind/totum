@@ -562,9 +562,11 @@ def platinum_thomson_heat_and_the_roberts_scale_share_kelvin():
     observed = measured("-8.6(2) uV/K", "amagai-platinum-thomson", temperature=_ROOM, sample="Pt")
     a, b, c, d = values
     finite_difference = _ROOM * (-11 * a + 18 * b - 9 * c + 2 * d) / (300 * _K)
-    return quantity("-9.3 uV/K") < finite_difference < quantity("-9.1 uV/K") and quantity(
-        "-1.3 uV/K"
-    ) < finite_difference - observed < quantity("0.1 uV/K")
+    miss = finite_difference - observed
+    return (
+        finite_difference.least <= quantity("-9.23 uV/K").value <= finite_difference.most
+        and miss.least <= quantity("-0.63 uV/K").value <= miss.most
+    )
 
 
 @theorem
