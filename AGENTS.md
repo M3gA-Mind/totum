@@ -114,7 +114,9 @@ uv run pytest -n 4 --dist loadgroup --cov=totum
 The tests take over an hour on one core, so run them on several, as CI does. Each process checks the
 library programs that its own tests need. The library audit assigns every program to one partition
 and checks each partition's full `use` closure in one process. Add audits of every program to
-`test_library_partition` so they share those checks. The group markers need pytest-xdist 3.9 or later.
+`test_library_partition` so they share those checks. Mark a spot check with
+`@pytest.mark.library_program("layer/program")` to run it after the partition that checks its program.
+The group markers need pytest-xdist 3.9 or later.
 
 The tests also do what `uv run totum --no-sorry --proofs proofs.json src/lib examples` does. They check
 the library that way, and run each example once, with nothing unfinished and its proofs checked again.
