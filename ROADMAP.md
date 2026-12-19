@@ -28,6 +28,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   exact quantities, and their unit conversions
 - measured numbers, roots, exponentials, and waves with guaranteed error bounds. Arctangent, the error
   function, Gamma, tangent, and hyperbolic functions have bounded numeric values and symbolic derivatives.
+- [ordinary and Abel integrals of oscillating power laws](docs/specs/integrals.md#power-law-integrals-with-an-oscillating-tail),
+  with exact complex Gamma components and imaginary-axis reflection
 - [indexed sums and products](docs/specs/series.md#indexed-families-sums-and-products) with
   certificates for identities at every finite prefix length
 - registered measurement sources and reported conditions that travel through arithmetic and appear in claim evidence
@@ -68,6 +70,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [Sokolov–Ternov spin polarization](src/lib/quantum/self_polarizing_beams.totum.py) from certified two-state relaxation, with measured build-up times and their gaps
 - [conserved pools in a glycolysis network](src/lib/cells/cells_metabolism.totum.py),
   proved for every reaction flux with explicit accounting for exchanges, plus certified steady-state ATP yield and blocked export
+- a [cited E. coli core network](src/lib/cells/ecoli_core.totum.py), with checked molecular
+  structures, conserved pools, a D-lactate yield ceiling, and precursor infeasibility without nitrogen uptake
 - [chemostat growth](src/lib/cells/README.md#growth-in-a-chemostat), with a certified dilution equality and uptake ceiling, a measured yield comparison, and marked Monod and Pirt fits
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
@@ -84,6 +88,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   approaching the photon sphere, a local mode energy balance, and first-order Schutz–Will
   ringing compared with the GW150914 damped-sinusoid fit
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
+- the fixed-spin energy minimum at the last equatorial Kerr orbit and the two equatorial light
+  rings from affine geodesic rates for every subextremal spin
 - Maupertuis’s fixed-energy paths and Jacobi length for smooth conservative systems, with bounded
   searches against Newton’s harmonic and Kepler paths
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
@@ -114,7 +120,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
-  made in advance explains it
+  made in advance explains it. Circuits built from standard gates can be exported to OpenQASM 3.
 - quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
@@ -219,6 +225,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses
+
+- additive properties of solid compounds, with Kopp's heat capacities checked against 19 solids
+  in the [chemistry library](src/lib/chemistry/README.md#heat-capacity-of-solid-compounds)
 
 - molecular dispersion with Tkatchenko-Scheffler pairs, D3(BJ), or finite coupled oscillators
   in the [chemistry library](docs/specs/world.md#chemistry)

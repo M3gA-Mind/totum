@@ -22,6 +22,7 @@ from totum.certificates import (
     check_routh_hurwitz_certificate,
 )
 from totum.chemistry import Mixture, Reaction, Species, Structure, electron
+from totum.complex_gamma import complex_gamma, gamma_axis_norm, gamma_integral
 from totum.errors import ChemError, TheoremError
 from totum.fitting import fit
 from totum.flows import encloses, enclosure
@@ -310,6 +311,7 @@ __all__ = [
     "check_state_certificate",
     "clockwise",
     "comes_back",
+    "complex_gamma",
     "conserved",
     "consistent",
     "continuous_markov_chain",
@@ -350,6 +352,8 @@ __all__ = [
     "formula",
     "fresnel",
     "gamma",
+    "gamma_axis_norm",
+    "gamma_integral",
     "gamma_median",
     "geometric_sum",
     "given",

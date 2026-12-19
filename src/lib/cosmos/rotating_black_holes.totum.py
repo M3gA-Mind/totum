@@ -4,7 +4,9 @@ A black hole has only a mass, a turn, and a charge. It drags space around with i
 never shrinks in a collision, just as disorder never shrinks, and quantum mechanics says that
 this is no accident: a black hole has an entropy, a temperature, and an end.
 
-Where no units are given, G = c = 1 and lengths are in units of the mass.
+Where no units are given, G = c = 1 and lengths are in units of the mass. The energy of
+an equatorial timelike circle is least at the last stable orbit. For light, the Kerr
+geodesic rates give an equatorial ring in each direction at every subextremal spin.
 
 The four laws of black holes are proved here for every mass above zero and every turn below the
 mass, not at chosen holes: the first law, the formula of Smarr, the irreducible mass of
@@ -25,6 +27,7 @@ _gravity, _hbar = _constants.gravitational, _constants.reduced_planck
 _curved = use("curved_spacetime")
 _einstein = use("einstein_equations")
 _expansion = use("expansion")
+_geodesics = use("geodesics")
 _orbits = use("orbits")
 _stars = use("stars")
 
@@ -79,16 +82,25 @@ def orbit_pace(distance, turn):
     return 1 / (sqrt(distance) ** 3 + turn)
 
 
+def _orbit_energy_terms(root, turn):
+    """The numerator and squared denominator of the circular orbit energy."""
+    return root**3 - 2 * root + turn, root**3 * (root**3 - 3 * root + 2 * turn)
+
+
 def orbit_energy(distance, turn):
-    """The energy of such an orbit, as a share of m c^2."""
-    root = _calculus.root(distance)
-    slow = turn / root**3
-    return (1 - 2 / distance + slow) / _calculus.root(1 - 3 / distance + 2 * slow)
+    """The energy of an equatorial timelike circular orbit, as a share of m c^2."""
+    numerator, radicand = _orbit_energy_terms(_calculus.root(distance), turn)
+    return numerator / _calculus.root(radicand)
+
+
+def _last_orbit_turn(root, other_root):
+    """The Bardeen, Press and Teukolsky branch in terms of the two positive roots."""
+    return root * (4 - other_root) / 3
 
 
 def turn_with_last_orbit(distance):
-    """The turn for which this is the last circle that does not fall in (Bardeen and others)."""
-    return sqrt(distance) * (4 - sqrt(3 * distance - 2)) / 3
+    """The signed spin for a last equatorial orbit, with 1 <= distance <= 9 for Kerr."""
+    return _last_orbit_turn(sqrt(distance), sqrt(3 * distance - 2))
 
 
 def temperature(mass_):
@@ -208,24 +220,84 @@ def circles_follow_from_the_curvature():
     )
 
 
+def _energy_slope_numerator(numerator, radicand, rates):
+    """Clear 2 D sqrt(D) from the derivative of N / sqrt(D)."""
+    return 2 * change(numerator, rates) * radicand - numerator * change(radicand, rates)
+
+
+def _last_orbit_polynomial(s, turn):
+    """The zero of the fixed-spin energy slope, with s = sqrt(r)."""
+    return s**4 - 6 * s**2 + 8 * turn * s - 3 * turn**2
+
+
 @theorem
-def inside_the_last_orbit_everything_falls():
-    """The energy of a circle is least there. Without turn it is at 6, and at full turn, at 1."""
-    radii = [exact(x) for x in ("2", "4", "6", "8")]
+def the_energy_derivatives_reduce_to_the_last_orbit_polynomial():
+    """Clear the positive denominators in the first and second energy derivatives.
 
-    def is_last(distance, turn):
-        """Whether the energy of a circle is least at this distance."""
-        return agrees(_calculus.slope(lambda r: orbit_energy(r, turn), distance), 0)
-
-    return (
-        all(
-            is_last(x, turn_with_last_orbit(x))
-            and agrees(orbit_energy(x, turn_with_last_orbit(x)) ** 2, 1 - 2 / (3 * x))
-            for x in radii
-        )
-        and agrees(turn_with_last_orbit(exact(6)), 0)
-        and agrees(turn_with_last_orbit(exact(1)), 1)
+    Write E = N / sqrt(D) and r = s^2, with s > 0 and D > 0. A prime differentiates
+    in s at fixed spin. Then E' = H / (2 D sqrt(D)), with H = 2 N' D - N D'.
+    At H = 0, the sign of the radial second derivative is the sign of H', since
+    dE/dr = E' / (2 s). The polynomial identities give H = 2 s^2 P and
+    H' = 4 s P + 8 D / s, where P is the last-orbit polynomial.
+    """
+    s, turn = unknown("s", above=0), unknown("a")
+    rates = [(s, 1)]
+    numerator, radicand = _orbit_energy_terms(s, turn)
+    polynomial = _last_orbit_polynomial(s, turn)
+    gradient = _energy_slope_numerator(numerator, radicand, rates)
+    return show(gradient == 2 * s**2 * polynomial) and show(
+        change(gradient, rates) == 4 * s * polynomial + 8 * radicand / s
     )
+
+
+@theorem
+def the_last_orbit_is_least_energy_for_every_radius():
+    """The last orbit locally minimizes energy at fixed spin for 1 < r <= 9 in units of M.
+
+    Name s = sqrt(r) and q = sqrt(3 r - 2). At a = s (4 - q) / 3 the energy slope
+    vanishes, its second derivative is positive, and E^2 = 1 - 2 / (3 r).
+    These polynomial identities also hold for r > 9, where the spin has magnitude
+    greater than one. At r = 1 the positive denominator vanishes. See
+    `the_last_orbit_at_full_prograde_spin_is_a_boundary` for that endpoint.
+    Bardeen, Press and Teukolsky (1972), ApJ 178, 347, equations (2.12) and (2.20).
+    """
+    s, q = unknown("s", above=1), unknown("q", above=1)
+    with given(q**2 == 3 * s**2 - 2, example=[s == 3, q == 5]):
+        turn = _last_orbit_turn(s, q)
+        numerator, radicand = _orbit_energy_terms(s, turn)
+        delta = (s**2 - 1) ** 2 + turn**2 - 1
+        return (
+            show(_last_orbit_polynomial(s, turn) == 0)
+            and show(radicand > 0, using=[radicand == s**4 * (q - 1) ** 2 / 3])
+            and show(3 * s**2 * numerator**2 == (3 * s**2 - 2) * radicand)
+            and show(delta > 0, using=[delta == 4 * s**2 * (q - 1) ** 2 / 9])
+            and show(1 - turn**2 == (q - 1) ** 3 * (5 - q) / 27)
+        )
+
+
+@theorem
+def the_last_orbit_at_full_prograde_spin_is_a_boundary():
+    """At r = a = 1, the timelike formula is singular and its exterior limit is least.
+
+    At fixed a = 1, cancel a common factor s - 1 outside the horizon. The resulting
+    energy extends to s = 1 with square 1/3 and a strictly positive one-sided slope.
+    The cancellation gives equation (2.14) of Bardeen, Press and Teukolsky (1972).
+    """
+    s = unknown("s")
+    with given(s >= 1):
+        numerator, radicand = _orbit_energy_terms(s, 1)
+        reduced_numerator, reduced_radicand = s**2 + s - 1, s**3 * (s + 2)
+        rates = [(s, 1)]
+        gradient = _energy_slope_numerator(reduced_numerator, reduced_radicand, rates)
+        turn = turn_with_last_orbit(exact(1))
+        return (
+            turn == 1
+            and _last_orbit_polynomial(exact(1), turn) == 0
+            and show(numerator == (s - 1) * reduced_numerator)
+            and show(radicand == (s - 1) ** 2 * reduced_radicand)
+            and show(reduced_radicand > 0)
+            and show(gradient > 0, using=[gradient == 2 * s**2 * (s + 3)])
+        )
 
 
 @theorem
@@ -521,13 +593,134 @@ def black_holes_fade_away():
     )
 
 
+def _light_ring_polynomial(root, signed_turn):
+    """The Kerr equatorial light ring equation, with turn signed along the circle."""
+    return root**3 - 3 * root + 2 * signed_turn
+
+
 @theorem
-def light_can_circle_at_one_and_a_half_radii():
-    """At r = 3 M light goes round, which makes the dark disk look 27^(1/2) M wide."""
-    # Light on a circle at 3: its pace squared, from the metric.
-    table = _einstein.Curvature(_einstein.kerr(1, 0), (0, 3, 0, 0))
-    squared = -table.metric[0][0] / table.metric[3][3]
-    return squared == exact("1/27") and (table.paths[1][0][0] + squared * table.paths[1][3][3] == 0)
+def kerr_light_rings_for_every_spin():
+    """For each direction, the light-ring cubic has one exterior root at r/M = s².
+
+    For M > 0 and |a| < M, use signed turn a/M for increasing azimuth and -a/M for
+    decreasing azimuth. The cubic is strictly increasing for s > 1. The signs at the
+    ends certify a root with 1 < s < 2. For positive a the increasing-azimuth circle
+    is prograde. For negative a the decreasing-azimuth circle is prograde.
+    """
+    # The lower end exceeds 1, so the slope has a strictly positive lower bound on
+    # the closed root-search interval even when the turn is very close to extremal.
+    gap = unknown("gap", above=0)
+    s, ring = unknown("s"), unknown("ring")
+    signed_turn = 1 - gap
+    start = 1 + gap / 4
+    with given(gap < 2):
+        show(_light_ring_polynomial(2, signed_turn) > 0)
+        root_between(
+            _light_ring_polynomial(s, signed_turn),
+            by=s,
+            start=start,
+            end=2,
+            rising_by=gap,
+            at=ring,
+        )
+        high = unknown("high")
+        with given(high > s, s > 1):
+            return show(
+                _light_ring_polynomial(high, signed_turn) > _light_ring_polynomial(s, signed_turn),
+                using=[(high - s) * (high**2 + high * s + s**2 - 3) > 0],
+            )
+
+
+def _equatorial_geodesic_numerators(distance, turn, energy, angular):
+    """Return the radial potential, its slope, and the time and azimuthal numerators."""
+    edge = distance**2 - 2 * distance + turn**2
+    pull = (distance**2 + turn**2) * energy - turn * angular
+    offset = angular - turn * energy
+    potential = pull**2 - edge * offset**2
+    slope = 4 * distance * energy * pull - (2 * distance - 2) * offset**2
+    time = (distance * (distance**2 + turn**2) + 2 * turn**2) * energy - 2 * turn * angular
+    azimuth = 2 * turn * energy + (distance - 2) * angular
+    return potential, slope, time, azimuth
+
+
+@theorem
+def the_equatorial_light_rings_follow_the_geodesic_rates():
+    """A root of the light-ring cubic gives a future-directed, equatorial null circle.
+
+    Write s for the square root of r/M, and d = 1 or -1 for the sign of its azimuthal
+    motion. At each root with 1 < s < 2, the normalized spin is d s (3 - s²)/2 and
+    the circle is in the exterior. In mass units, set the photon energy to 1 and its
+    axial angular momentum to a + d s³. Its radial potential and its radial slope at
+    fixed momenta vanish, so the mass shell is null and the affine rates keep the
+    radius and all four momenta constant.
+
+    Rescaling lengths and time by M changes the metric by an overall constant M².
+    The paths therefore apply for any positive M, with t and r in units of M.
+    """
+    coordinates = tuple(unknown(name) for name in ("t", "r", "u", "phi"))
+    _, r, u, _ = coordinates
+    momenta = tuple(unknown(name) for name in ("p_t", "p_r", "p_u", "p_phi"))
+    p_t, p_r, p_u, p_phi = momenta
+    turn = unknown("a")
+    metric = _einstein.kerr(1, turn)
+    edge = r**2 - 2 * r + turn**2
+
+    def equator(t, r, u, phi):
+        """The Kerr metric on the equator, extended with zero polar slopes."""
+        return metric(t, r, exact(0), phi)
+
+    # The equatorial extension has the same metric and first derivatives at u = 0.
+    # The affine rates use only these, so the extension gives the full rates there.
+    with given(r > 1, edge > 0):
+        with given(u == 0):
+            for row in metric(*coordinates):
+                for entry in row:
+                    show(change(entry, [(u, 1)]) == 0)
+        determinant = det(matrix(*equator(*coordinates)))
+        show(determinant == -(r**4))
+        show(determinant < 0, using=[determinant == -(r**4)])
+        with given(determinant < 0):
+            shell = _geodesics.mass_shell(equator, coordinates, momenta)
+            dt, dr, du, dphi, dpt, dpr, dpu, dpphi = (
+                rate for _, rate in _geodesics.rates(equator, coordinates, momenta)
+            )
+            potential, slope, time, azimuth = _equatorial_geodesic_numerators(r, turn, -p_t, p_phi)
+            weight = r**2 * edge
+            transverse = edge**2 * p_r**2 + edge * p_u**2
+            value = transverse - potential
+            show(weight * shell == value)
+            show(r * edge * dt == time)
+            show(r**2 * dr == edge * p_r)
+            show(r**2 * du == p_u)
+            show(r * edge * dphi == azimuth)
+            value_slope = change(transverse, [(r, 1)]) - slope
+            radial = value * change(weight, [(r, 1)]) - weight * value_slope
+            show(2 * weight**2 * dpr == radial)
+            show(dpt == 0)
+            show(dpu == 0)
+            show(dpphi == 0)
+
+    # Write r = s² after taking its slope. The turn and angular momentum stay fixed
+    # when differentiating with respect to r.
+    s = unknown("s", above=1)
+    radius = s**2
+    with given(s < 2):
+        for way in (1, -1):
+            spin = way * s * (3 - s**2) / 2
+            show(_light_ring_polynomial(s, way * spin) == 0)
+            angular = spin + way * s**3
+            delta = radius**2 - 2 * radius + spin**2
+            show(radius > 1)
+            show(delta == radius * (radius - 1) ** 2 / 4)
+            show(delta > 0, using=[delta == radius * (radius - 1) ** 2 / 4])
+            potential, radial_slope, time, azimuth = _equatorial_geodesic_numerators(
+                radius, spin, 1, angular
+            )
+            show(potential == 0)
+            show(radial_slope == 0)
+            show(time * (radius - 1) == radius * delta * (radius + 3))
+            show(azimuth * s * (radius - 1) == 2 * way * radius * delta)
+    return True
 
 
 @theorem

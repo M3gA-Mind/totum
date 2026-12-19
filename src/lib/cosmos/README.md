@@ -21,7 +21,7 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | [`inflation`](inflation.totum.py) | The hypothesized quadratic inflaton, slow-roll conditions and growth measured in e-folds. |
 | [`light_nuclei`](light_nuclei.totum.py) | Eleven nuclear reactions, one by one: helium and deuterium come out as they are seen, and lithium three times too high. |
 | [`oldest_light`](oldest_light.totum.py) | The glow of the sky: its photons and perfect blackbody, when atoms would have formed in balance (Saha, 18% too early; see `first_atoms`), three measurements of the dipole, and the sound horizon, spot angle, first peak and flatness. |
-| [`rotating_black_holes`](rotating_black_holes.totum.py) | Black holes that turn and why they are warm: horizons never shrink, and the four laws of black holes, with Smarr's formula and the irreducible mass, hold for every mass and turn. |
+| [`rotating_black_holes`](rotating_black_holes.totum.py) | The energy minimum at the last equatorial timelike orbit, both equatorial light rings at subextremal spin, and the four laws of black holes, including Smarr's formula and the irreducible mass. |
 
 ## Free fall in a metric
 
