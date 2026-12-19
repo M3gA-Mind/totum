@@ -188,7 +188,7 @@ This is a bug fix and ships with a regression test written first.
 
 *Dyadic midpoints and the shared check cache are described in
 [ADR 0007](../adr/0007-hold-inexact-numbers-as-balls.md). The exact size limit is described in
-[ADR 0090](../adr/0090-refuse-oversized-exact-results.md).*
+[ADR 0098](../adr/0098-refuse-oversized-exact-results.md).*
 
 The cost is the representation, not Python and not exactness. In measured order of value
 ([compilation/measurements.md](compilation/measurements.md), [compilation/caching-plan.md](compilation/caching-plan.md)):

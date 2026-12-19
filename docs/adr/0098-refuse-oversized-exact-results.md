@@ -1,4 +1,4 @@
-# 90. Refuse oversized exact results
+# 98. Refuse oversized exact results
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
