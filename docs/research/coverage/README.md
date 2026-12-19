@@ -16,8 +16,8 @@
    built since. Antiferromagnets in mean field and the magnetism of free electrons are there.
    Magnets that remember are covered for one grain and one wall, but not for real coercive fields.
    See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 82 are covered, 4 in part, and
-   15 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 83 are covered, 4 in part, and
+   14 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)
@@ -112,7 +112,7 @@ The detailed gaps and likely core laws are in the [world map backlog](../../spec
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
 | Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `hamiltonian_motion`, `moving_bodies`, `tides`, `tidal_friction`, `rubbing`, `guided_motion` | wet or rolling friction; drag by the square of the speed |
-| Waves and sound | Part | `waves`: strings, sound speed, beats, the Doppler shift, and water waves. `shoaling_waves`. `elasticity`: P and S speeds compared with granite and the Rayleigh cubic | Love waves, waves that spread in two or three dimensions, and shock waves in front of a body |
+| Waves and sound | Part | `waves`: linear dispersion, phase and group velocity, string and pipe modes, acoustic intensity and level, and interface scattering. `shoaling_waves`: gravity waves over changing depth. `nonlinear_waves`: KdV, Burgers, Kelvin–Helmholtz and Rayleigh–Taylor. `elasticity`: P and S speeds and the Rayleigh cubic | Love waves, waves that spread in two or three dimensions, shock waves in front of a body, and generalized boundary-value certificates |. `leaning_shocks` covers planar oblique shocks and steady wall reflection
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `guided_waves`, `radiating_charges` | optical fibres, insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `opposite_spins`, `remembering_magnets`, `magnetic_moments`, `superconductivity`, `magnetic_circuits` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering`, `least_time`, `photocurrents`, `rough_surfaces` | how a prism spreads color, fibers, light that changes its own color in a crystal |
@@ -128,7 +128,7 @@ The detailed gaps and likely core laws are in the [world map backlog](../../spec
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas`, `uneven_flow`, `ideal_flow`, `seeping_flow` | liquids that do not wet, the flow of rising warm fluid past its onset, lift of real wings, turbulence |
 | Solids | Part | `solids`, `bands`, `semiconductors`, `waves_of_atoms`, `crystal_bands`, `electron_gas`, `conduction`, `superconductivity`, `elasticity` | bands from a calculated potential, other crystals, tight binding, the fractional Hall effect, weak inversion and bipolar transistors, and elastic boundary-value proofs |
 | Soft matter | Part | `polymers`, `glasses` | liquid crystals, gels, foams, aged glasses, metallic and polymer glasses |
-| Plasma | Part | `plasma`, `starlight`, `star_fusion` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
+| Plasma | Part | `plasma`, `plasma_waves`, `charged_crowds`, `starlight`, `star_fusion` | measured warm-wave damping, nonlinear conducting-fluid motion and the balance of forces in a fusion machine |
 | Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `small_stars`, `giants`, `starlight`, `compact_stars`, `neutron_stars`, `neutron_star_crust`, `accretion`, `galaxies`, `distances`, `expansion` | the flash itself and the later shells of giants, how stars make elements past helium, how changes in core composition affect the heaviest neutron stars, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `light_nuclei`, `first_atoms`, `oldest_light`, `expansion` with curvature and radiation, `inflation` with quadratic slow roll, and `cmb_perturbations` with the horizon test, ordinary Sachs-Wolfe, Silk diffusion and the DESI BAO ruler | the temperature and polarization power spectra, and the integrated Sachs-Wolfe effect |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
