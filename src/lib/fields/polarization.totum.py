@@ -340,6 +340,18 @@ def a_filter_twice_is_a_filter_once():
 
 
 @theorem
+def a_filter_takes_two_amplitudes_and_gives_two():
+    """A filter of three by three, or a state of three amplitudes, is refused, not found to fail."""
+    once, beam = filter_at(exact(1)), circular(1)
+    three = _m.identity(3)
+    return (
+        filters_only_take_away.applies(once, beam)
+        and not filters_only_take_away.applies(three, beam)
+        and not filters_only_take_away.applies(once, _m.column(amplitude(1), amplitude(0), amplitude(0)))
+    )
+
+
+@theorem
 def a_quarter_wave_plate_makes_light_go_round():
     """At 45 degrees it turns a straight shake into a circle, and a second one turns it back."""
     plate = retarder(pi / 4, pi / 2)

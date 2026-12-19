@@ -346,7 +346,14 @@ def lienard_power(charge_, velocity, acceleration):
     return _integrated_power(charge_**2 * proper_squared / (8 * pi * _eps * _c**3))
 
 
-@law
+def _slower_than_light(power, charge_, velocity, acceleration):
+    """The velocity is below the speed of light, and it and the acceleration have three components."""
+    _three("velocity", velocity)
+    _three("acceleration", acceleration)
+    return _dot(velocity, velocity) < _c**2
+
+
+@law(when=_slower_than_light)
 def lienard(power, charge_, velocity, acceleration):
     """The power is q^2 gamma^6 (a^2 - (v x a)^2 / c^2) / (6 pi eps0 c^3), at any speed below c."""
     return agrees(power, lienard_power(charge_, velocity, acceleration))
