@@ -8,9 +8,10 @@ The [map of the world](world.md) says what each program of the library claims. T
 
 ## Shortcuts that were compared
 
-Each shortcut was compared with the physics it replaces, with interactions worked out one by one. It differed
-by at most the share under "Within". The comparison runs with the library tests. The raw physics runs
-independently of the shortcut.
+A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
+one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
+and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
+formula it checks, even through another function.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -163,8 +164,6 @@ independently of the shortcut.
 | `share_sent_along` | `rough_surfaces` | Photons leave a hole in a box that is full of light going every way, equally. | 0.01 | The sideways travel is at most 6 times the downward one, which is within 80.6 degrees. |
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
-
-The raw physics is a model too. Library tests keep these tables in step with the code.
 
 ## Ranges that are checked
 

@@ -2,9 +2,10 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-Totum checks whether a reaction balances, a satellite stays in orbit, and other claims about nature.
-It reports failed claims with their line numbers. A `.totum.py` program can use over 180 library
-programs, from quarks to the expansion of the universe.
+Totum checks claims such as whether a reaction balances or whether a satellite stays in orbit.
+It names the line and explains what went wrong when a claim fails. Programs are Python files with
+the extension `.totum.py`. They can build on over 180 programs for the laws of nature, from quarks
+to the expansion of the universe.
 
 Euclidean points have exact coordinates. The squared distance from `(0, 0)` to `(3, 4)` is `25`.
 The `tumour_populations` library checks mathematical claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
@@ -363,8 +364,7 @@ assert limits.product_phase_information([1 / 2, 1 / 2]) == 2
 assert limits.pure_phase_information(2, {0: 1 / 2, 2: 1 / 2}) == 4
 ```
 
-See the [phase limits](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/limits.totum.py)
-and [exact quantum circuits, including Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py).
+See [the phase limits](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/limits.totum.py) and [Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py).
 
 ### Laws that a search found
 
