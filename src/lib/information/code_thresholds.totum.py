@@ -8,11 +8,14 @@ rotated surface patches. They make no claim about a limit.
 Dennis et al. (arXiv:quant-ph/0110143) analyze asymptotic topological memories, including
 independent data faults with perfect syndrome readings. That noise assumption is shared by the
 patch example, which uses a finite rotated planar geometry and a minimum-weight decoder.
-Their quoted random-bond Ising critical point uses optimal decoding. Fowler et al.
+Their Sec. IV G also reports about 0.104(1) for a minimum-weight chain in the
+infinite random-bond model and 0.1094(2) at the Nishimori point for optimal decoding.
+Those are bulk critical probabilities. Here the boundaries and the finite sizes enter the sum.
+Fowler et al.
 (arXiv:1208.0928, Fig. 4 and Eq. 11) use a noisy stabilizer circuit and a different decoder.
 Neither paper supplies a crossing or a fit parameter here.
 
-Google Quantum AI (Nature 638, 920–926, Fig. 1) report suppression Lambda = 2.14(2) on Willow.
+Google Quantum AI (Nature 638, 920-926, Fig. 1) report suppression Lambda = 2.14(2) on Willow.
 It is a ratio of fitted per-cycle losses with circuit faults, leakage removal and a neural
 decoder. Here the ratio is for loss after a specified storage time under independent Pauli
 faults, with a perfect final syndrome. There is no same-noise device comparison.
@@ -20,6 +23,7 @@ faults, with a perfect final syndrome. There is no same-noise device comparison.
 
 from fractions import Fraction as _Fraction
 from functools import cache as _cache
+from itertools import pairwise as _pairwise
 from itertools import zip_longest as _zip_longest
 from math import comb as _comb
 from math import gcd as _gcd
@@ -143,7 +147,7 @@ def _odd_roots(poly):
 def _variations(chain, p):
     signs = [_value(poly, p) for poly in chain]
     signs = [a > 0 for a in signs if a]
-    return sum(a != b for a, b in zip(signs, signs[1:], strict=False))
+    return sum(a != b for a, b in _pairwise(signs))
 
 
 def crossing(family, noise, distance, low=0, high=_HALF):
@@ -156,8 +160,8 @@ def crossing(family, noise, distance, low=0, high=_HALF):
     a rate-dependent decoder needs a different representation when it changes its decisions.
 
     Count sign-changing roots with Sturm's theorem, then check the isolated simple root
-    with root_in within 256 subdivisions. The interval has width at most 1/1000000. Endpoint ties and
-    tangencies are excluded, and coincident curves have no sign-changing crossing.
+    with root_in within 256 subdivisions. The interval has width at most 1/1000000.
+    Endpoint ties and tangencies are excluded. Coincident curves have no sign-changing crossing.
     """
     if not _distance(distance):
         raise ChemError("use an odd whole number for the distance, from 3 up")
@@ -314,7 +318,7 @@ def surface_counts(code, distance):
 
 @theorem
 def the_two_repetition_crossings_move_down():
-    """The 3–5 crossing is near 0.048642, and the 5–7 crossing near 0.040712.
+    """The 3-5 crossing is near 0.048642, and the 5-7 crossing near 0.040712.
 
     Store the bit for 1, 2 and 3 rounds, respectively, and decode the perfect final syndrome.
     A single bit sees the parity of its flips over those rounds. Check the two ends of each
@@ -325,16 +329,16 @@ def the_two_repetition_crossings_move_down():
         low, high = crossing(repetition_code, repetition_counts, d)
         brackets.append((low, high))
 
-        def pair(p):
+        def pair(p, distance):
             return tuple(
                 _faulty.phenomenological_fail(
                     k, 1, _faulty.an_unprotected_bit_fails((k - 1) // 2, p), 0
                 )
-                for k in (d, d + 2)
+                for k in (distance, distance + 2)
             )
 
-        small_low, large_low = pair(low)
-        small_high, large_high = pair(high)
+        small_low, large_low = pair(low, d)
+        small_high, large_high = pair(high, d)
         if not (small_low > large_low and small_high < large_high):
             return False
     return exact("0.048641") < brackets[0][0] < brackets[0][1] < exact("0.048643") and exact(
@@ -344,7 +348,7 @@ def the_two_repetition_crossings_move_down():
 
 @theorem
 def the_rotated_patches_cross_at_one_round():
-    """The 3–5 bit-loss crossing is between 0.092515 and 0.092517.
+    """The 3-5 bit-loss crossing is between 0.092515 and 0.092517.
 
     Enumerate all histories independently for distance 3 and check the distance-5 sum
     against the retained-history bounds. The distance-7 syndrome table is beyond this sum.
@@ -371,7 +375,8 @@ def the_rotated_patches_cross_at_one_round():
 def a_crossing_can_size_a_patch_but_the_fit_misses_the_sums():
     """Fit the prefactor once to distance 3 at p = 1/1000, using the lower crossing bound.
 
-    The Fowler exponent is kept at (d + 1) / 2. At p = 1/50 the distance-3 formula with
+    The leading powers of the exact curves agree with the Fowler exponents, 2 and 3.
+    At p = 1/50 the distance-3 formula with
     this prefactor exceeds the exact loss. At p = 1/1000, it predicts enough suppression
     at distance 5 to reach 1/4000000. The exact distance-5 loss exceeds that target.
     """
@@ -381,7 +386,11 @@ def a_crossing_can_size_a_patch_but_the_fit_misses_the_sums():
     prefactor = loss(small, p) / _faulty.scaled_fail(3, bracket, 1, p)
     target = exact("1/4000000")
     return (
-        _faulty.distance_for(target, bracket, prefactor, p) == 5
+        small[:2] == (0, 0)
+        and small[2] > 0
+        and large[:3] == (0, 0, 0)
+        and large[3] > 0
+        and _faulty.distance_for(target, bracket, prefactor, p) == 5
         and _faulty.scaled_fail(5, bracket, prefactor, p) <= target < loss(large, p)
         and _faulty.scaled_fail(3, bracket, prefactor, p) == loss(small, p)
         and _faulty.scaled_fail(3, bracket, prefactor, other) > loss(small, other)

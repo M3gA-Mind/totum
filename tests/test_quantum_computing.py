@@ -582,3 +582,26 @@ def test_final_counts_match_the_exact_history_sum_for_two_rounds(
         predicted,
         predicted,
     )
+
+
+def test_repetition_at_fixed_storage_time_has_no_interior_crossing() -> None:
+    thresholds = use("code_thresholds")
+
+    def noise(code: Any, _: int) -> tuple[int, ...]:
+        return thresholds.final_only_counts(code, 2, "Z")
+
+    with pytest.raises(ChemError, match="no crossing"):
+        thresholds.crossing(thresholds.repetition_code, noise, 3)
+
+
+def test_sizing_requires_a_chance_below_the_lower_crossing_bound() -> None:
+    thresholds = use("code_thresholds")
+    faulty = use("faulty_mending")
+    bounds = thresholds.crossing(thresholds.repetition_code, thresholds.repetition_counts, 3)
+    target, factor = exact("1/100"), exact("1/10")
+    p = bounds[0] / 10
+    assert faulty.distance_for(target, bounds, factor, p) == faulty.distance_for(
+        target, bounds[0], factor, p
+    )
+    with pytest.raises(ChemError, match="below the threshold"):
+        faulty.distance_for(target, bounds, factor, bounds[0])
