@@ -102,14 +102,16 @@ angle.
 ## Words that name every premise
 
 Someone who holds only the file trusts a theorem through its words. Most rules print the formulas that they
-checked. Five rules write words of their own from data that the file gives: `finite_states`, `gene_reaction`,
-`linear_program`, `hopf`, and `network_production`. The checker lists them as `_EXPLICIT_WORDS`. It refuses a
+checked. Six rules write words of their own from data that the file gives: `finite_spectrum`, `finite_states`,
+`gene_reaction`, `linear_program`, `hopf`, and `network_production`. The checker lists them as `_EXPLICIT_WORDS`. It refuses a
 statement of any other rule that writes its own words, and a statement of one of these that writes none.
 
 The words of such a rule name every premise that it replays: each field that it reads, apart from a witness
 that only shows how the claim holds. So two statements in the same words rest on the same data, and one file
 cannot hold two claims that seem to contradict each other because they are about two networks or two codes.
 
+- `finite_spectrum` prints the real and imaginary parts of the Hamiltonian and the polynomial, or the hoppings
+  and the number of particles of a chain. Its witness is `parents`.
 - `finite_states` prints every state and every transition.
 - `linear_program` prints every constraint and the objective. Its witnesses are `primal`, `dual`, and `ray`.
 - `hopf` prints both rates and the point.

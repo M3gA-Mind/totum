@@ -1,8 +1,8 @@
 # ADR 100. Words name every premise a rule replays
 
 Someone who holds only a proof file trusts each theorem through the words that `certificates.check` returns.
-Five rules write those words themselves from data in the file: `finite_states`, `gene_reaction`,
-`linear_program`, `hopf`, and `network_production`. Three of them checked their data and then left it out of
+Six rules write those words themselves from data in the file: `finite_spectrum`, `finite_states`,
+`gene_reaction`, `linear_program`, `hopf`, and `network_production`. Three of them checked their data and then left it out of
 their words. `network_production` named only the target, the nutrients and the medium. It did not name the
 matrix, the reaction bounds or the exchange limits. `gene_reaction` said "the supplied genetic code" and
 printed no code, no coding sequence and no protein. So one accepted file could say that reaction 1 carries
