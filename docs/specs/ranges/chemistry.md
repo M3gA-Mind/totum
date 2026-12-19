@@ -12,7 +12,7 @@ These laws cover how reactions settle and how fast they go, and the shapes, bond
 | `kinetic_isotope_ceiling` | `barriers` | The wavenumbers are not below zero, the light bond swings at least as fast as the heavy one, and the temperature is above zero. |
 | `catalyst_leaves_equilibrium` | `catalysts` | All four rate constants are above zero. |
 | `langmuir_isotherm` | `catalysts` | The sticking and the pressure are not below zero, and the leaving rate is above zero. |
-| `kinetically_perfect` | `catalysts` | The specificity is above zero, as measured, whatever the error bound. |
+| `kinetically_perfect` | `catalysts` | The specificity is above zero at its measured value, whatever its error bound. |
 | `are_levels` | `conjugation` | The rows are equally long, and the table is equal to its own dagger. |
 | `surely_bound` | `covalent_bonds` | The number of atoms is a whole number, not below zero. |
 | `electrolysis` | `electrochemistry` | Each particle takes a whole number of electrons, from 1, and the mass and the charge are not below zero. |

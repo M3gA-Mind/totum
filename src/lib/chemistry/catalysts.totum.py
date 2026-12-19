@@ -847,7 +847,7 @@ _PERFECT = quantity("100000000 L/mol/s")
 
 
 def _an_enzyme_that_does_something(specificity):
-    """The specificity is above zero, as measured, whatever the error bound."""
+    """The specificity is above zero at its measured value, whatever its error bound."""
     return specificity.value > 0
 
 

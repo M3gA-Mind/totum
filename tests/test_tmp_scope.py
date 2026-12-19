@@ -15,7 +15,9 @@ def test_scope(tried_by_the_library: Tried) -> None:
         if path.stem.removesuffix(".totum") not in SCOPE:
             continue
         result = check_once(path)
-        assert result.ok, result.problems
+        if not result.ok:
+            bad.append(("problems", path.stem, result.problems))
+            continue
         for law in result.laws:
             file = law.test.__code__.co_filename
             if law.when is None or Path(file).resolve() != path.resolve():
