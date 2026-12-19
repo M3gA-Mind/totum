@@ -4,16 +4,10 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
-- Status: accepted. A test keeps every line here the same as the code.
-
-The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail.
-
 ## Shortcuts that were compared
 
-A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
-one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
-and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
-formula it checks, even through another function.
+The listed share is the largest allowed difference from the underlying model. Each comparison
+runs when the library is checked. The underlying model cannot call the formula under test.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -167,11 +161,8 @@ formula it checks, even through another function.
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
 
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave
-in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
-given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
-Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
-ones to add are those whose raw physics is already in the library.
+The [map of the world](world.md) lists the models behind these comparisons. They build on deeper
+laws such as Newton's equations for hard balls and Schrödinger's equation for a wave in a well.
 
 ## Ranges that are checked
 
@@ -193,6 +184,15 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
 | `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
 | `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
+| `central_field_radial` | `hydrogen` | The radius is positive and the orbital angular momentum is nonnegative. |
+| `coulomb_level` | `hydrogen` | The principal number is at least one, with positive charge and Rydberg energy. |
+| `spin_orbit_zeeman_block` | `fine_structure` | The orbital number is at least one, both spin projections fit, and spin-orbit is positive. |
+| `paschen_back_relation` | `fine_structure` | The orbital number is at least one, both spin projections fit, and spin-orbit is positive. |
+| `projected_electric_dipole` | `fine_structure` | The principal quantum number is two in the degenerate Coulomb model. |
+| `linear_stark_relation` | `fine_structure` | The principal quantum number is two in the degenerate Coulomb model. |
+| `moseley_k_alpha` | `atomic_spectra` | The atomic number is at least two and the Rydberg energy is positive. |
+| `sodium_quantum_defect` | `atomic_spectra` | Neutral sodium ns₁/₂ levels with integer n from 8 to 12 inclusive. |
+| `wigner_eckart` | `angular_momentum` | Both states and the tensor component have allowed angular projections. |
 | `fine_structure_rule` | `fine_structure` | The nucleus has at most 10 protons. |
 | `spin_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
 | `magnetic_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
