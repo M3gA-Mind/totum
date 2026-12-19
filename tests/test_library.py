@@ -296,6 +296,55 @@ def test_adenosine_is_conserved_for_every_flux() -> None:
     )
 
 
+def test_the_core_network_reuses_the_glycolysis_reactions_of_the_pathways_program() -> None:
+    core = use("ecoli_core")
+    pathways = use("pathways")
+    model = core.core_network
+    names = ("HEX1", "PGI", "PFK", "FBA", "TPI", "GAPD", "PGK", "PGM", "ENO", "PYK")
+    assert tuple(core.glycolysis_reactions) == names
+    for identifier, (step, _) in zip(names, pathways.glycolysis, strict=True):
+        assert core.glycolysis_reactions[identifier] is step
+        left, right = model.reactions[core.reaction_ids.index(identifier)]
+        for counts, side in ((left, step.reactants), (right, step.products)):
+            assert {species: n for species, n in zip(model.composition, counts) if n} == side.amounts
+
+
+def test_the_core_network_cites_every_reaction_and_exchange() -> None:
+    core = use("ecoli_core")
+    model = core.core_network
+    assert len(model.species) == 73
+    assert len(model.exchange_columns) == 20
+    assert len(core.reaction_ids) == len(model.reactions)
+    assert len(set(core.reaction_ids)) == len(core.reaction_ids)
+    assert set(core.reaction_sources) == set(core.reaction_ids)
+    for identifier, sources in core.reaction_sources.items():
+        assert sources, identifier
+        assert all(url.startswith("https://") for url in sources), identifier
+    for index, entry in model.exchange_columns:
+        assert core.reaction_ids[index] == "EX_" + entry.species
+
+
+def test_the_core_network_proofs_replay_from_certificates() -> None:
+    result = check_once(LIBRARY / "cells" / "ecoli_core.totum.py")
+    assert not result.problems
+    assert not result.unproved
+    names = {
+        "adenylates_are_conserved",
+        "nicotinamide_cofactors_are_conserved",
+        "carbon_moves_only_through_exchanges",
+        "phosphorus_moves_only_through_exchanges",
+        "lactate_yield_is_at_most_two_per_glucose",
+        "the_nitrogen_free_medium_cannot_supply_glutamate",
+    }
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert book.add(theorem), theorem.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
+
+
 def test_one_layer_greenhouse_at_most_doubles_t4() -> None:
     result = check_file(LIBRARY / "earth" / "greenhouse.totum.py")
     assert not result.problems

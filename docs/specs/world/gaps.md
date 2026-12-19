@@ -116,6 +116,7 @@ organism model with feasibility and yield bounds is tracked in
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
+| `ecoli_core` | cited central metabolism and exchanges | pools, yield, and precursor infeasibility | stated media and reaction directions | `metabolites`, `pathways` | planned |
 | `cells_growth` | growth and substrate use under specified conditions | consequences of stated growth equations, with fitted parameters identified | the named model and its stated range and conditions | `populations` | planned |
 | `cells_populations` | hypothetical populations sharing a medium | bounds and long-term behaviour under stated population equations | stated division, loss, and medium assumptions | `populations`, `cells_growth` | planned |
 
