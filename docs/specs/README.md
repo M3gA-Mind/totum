@@ -49,6 +49,7 @@ A page that grows past about 250 lines becomes a short parent page with parts in
 - [`flows.md`](flows.md): how one motion from an exact start is held in boxes, with its existence and
   uniqueness checked.
 - [`first-hits.md`](first-hits.md): how to show that something first comes to zero, and by when.
+- [`roots.md`](roots.md): how to show that a formula has exactly one root between two ends.
 - [`vectors.md`](vectors.md): how a vector or a small matrix is written out as scalar formulas, so that every
   claim about one is an ordinary claim.
 - [`discovery.md`](discovery.md): how Totum looks for what a motion never changes, and for why something lasts.

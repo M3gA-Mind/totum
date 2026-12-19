@@ -14,6 +14,7 @@ Classical motion for things much slower than light, plus relativistic energy and
 | [`mechanics`](mechanics.totum.py) | Motion, force, and gravity at low speed: Newton's second and third laws, momentum, and energy of motion. |
 | [`moving_bodies`](moving_bodies.totum.py) | Bodies in a world with a clock: each rule adds one push, and the pushes give where they are at any time, forwards or backwards. An estimate, as the clock moves in ticks. |
 | [`orbits`](orbits.totum.py) | Orbits of a light body around a heavy one: Kepler's third law and equal areas. |
+| [`collinear_orbits`](collinear_orbits.totum.py) | Three masses on a line that turn together and keep their shape (Euler): the pulls fit one turning exactly where Euler's quintic is zero, and for any three masses above zero there is one such ratio of gaps, shown with `root_between`. |
 | [`oscillations`](oscillations.totum.py) | Springs and pendulums without friction: the small-pendulum period and where it stops holding. |
 | [`rubbing`](rubbing.totum.py) | Dry friction, and swings with drag: when a block slides, the three kinds of damping and Q, the steady swing under a push, resonance, its lag and its width. Two measured pairs of metals. |
 | [`relativity`](relativity.totum.py) | Energy and momentum at any speed, without gravity: how they fit together, and where Newton falls short. |

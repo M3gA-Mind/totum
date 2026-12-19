@@ -87,6 +87,7 @@ from totum.prover import (
 from totum.questions import Question, Verdict, question
 from totum.records import Record, record
 from totum.reductions import Reduction, reduction
+from totum.roots import root_between
 from totum.sequences import Sequence, dna, protein, read_fasta, rna
 from totum.series import geometric_sum, power_series_tail
 from totum.smiles import read_smiles, write_smiles
@@ -219,6 +220,7 @@ __all__ = [
     "ring",
     "rising",
     "rna",
+    "root_between",
     "rule",
     "same_bonds",
     "sample",
