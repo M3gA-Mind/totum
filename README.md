@@ -153,7 +153,7 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-[`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself, from particles and chemistry to fields, motion, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+[`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself, from particles and chemistry to fields, motion, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/). [Guided waves](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/guided_waves.totum.py) covers transmission lines, rectangular guides and cavities, and Gaussian beams.
 
 ```python totum
 gases = use("gases")
@@ -182,7 +182,7 @@ assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), qua
 ```
 
 The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges.
-The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole. [Guided waves](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/guided_waves.totum.py) covers transmission lines, rectangular guides and cavities, and Gaussian beams.
+The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns.
 
 ### Formulas, compared with the real thing
 

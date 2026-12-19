@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 
-[ADR 88](0088-check-elementary-rates-in-motions.md) extends the rates to division, exponential, and log.
+[ADR 95](0095-check-elementary-rates-in-motions.md) extends the rates to division, exponential, and log.
 
 ## Context
 

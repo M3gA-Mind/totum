@@ -153,6 +153,40 @@ outer horizon radii.
 | #399 | Null normals from a trapped sphere satisfy the focusing bound, in particular the outgoing family. | Both initial expansions are negative, with the same congruence, curvature and continuation conditions as in #398. This is the spherical focusing step in Penrose's argument. |
 | #399 | Expansion on a supplied future horizon is nonnegative and its transported area element cannot decrease. | Smooth affine generators with zero twist and null convergence, continuation past the prospective focal deadline and the causal restriction on focal points stated above. To derive `rotating_black_holes.edges_never_shrink`, also supply the generator-to-cut comparison and its range. Radial Schwarzschild calculations alone cannot establish the rotating merger claim. |
 
+## Further decisions from the earlier record
+
+An earlier record of the same issue, written on the gravity epic branch, was merged into this
+one. It decided the following, which the sections above do not state.
+
+- **One ray with an unknown start stands for the family.** Totum never holds a congruence as a
+  field or a manifold. What is shown for every start in a range is shown for every ray of the
+  family, which is the form `lasts` and `hits` already have, and needs no PDE
+  ([#292](https://github.com/tinyhumansai/totum/issues/292)). Its area is never written: `theta`
+  is the rate of the logarithm of the area, so `pi` does not enter.
+- **The claim is on `1/theta`, never on `theta`.** At a focal point `theta` goes to minus
+  infinity and nothing in Totum is an infinite value. A bound on `theta` would need a value
+  there.
+- **The affine scale has no unit.** Giving `k` another scale `c` turns `lam` into `c lam` and
+  `theta0` into `theta0 / c`. A theorem states that the product `theta0 lam` does not change, so
+  that `2 / abs(theta0)` means the same in every scale.
+- **Time orientation inside `r < 2M`.** There `t` is not a time, so the future sign is put on
+  `rdot` in the chart, and both radial families have `rdot < 0`.
+- **Raychaudhuri's equation for any metric is a core law** with its source (Wald, section 9.2;
+  Hawking and Ellis, section 4.1) and its range. It is derived, not stated, in the radial case.
+  Deriving it for any congruence needs the commutator of the Riemann tensor, and is not done.
+- **Not covered:** Kerr's trapped surfaces, which are not spheres and have no radial rays; and
+  any claim that needs `pi`, `G` or `hbar` as measured values in a proof for every case
+  ([#271](https://github.com/tinyhumansai/totum/issues/271)). The leaves work in `G = c = 1`.
+- **Decided against:** dropping the null energy condition or the no-end-point range so that a
+  claim shows more. A theorem that holds without them would be false, and a law that breaks them
+  is shown to fail by a theorem. A word for "every spacetime" was also refused, since nothing
+  could check it and Totum would seem to have shown what it only said.
+- **Measured before deciding (2026-12-19).** For radial light with `theta = 2 rdot / r` and
+  `rdot' = 0`, the prover shows `theta' == -theta^2 / 2` and the second checker passes it. For
+  `q' = 1/2 + q^2 (s + k)` with `s >= 0` and `k >= 0` throughout, `hits` shows that `q` reaches
+  zero by `lam0 - 2 q0`. Without `k >= 0` the prover refuses with
+  `'q' may rise more slowly than '1/2'`.
+
 ## Consequences
 
 The planned [world map entry](../specs/world/gaps.md#planned-programs) records
