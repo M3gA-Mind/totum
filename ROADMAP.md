@@ -104,6 +104,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the
   mass below which fusion fails, helium burning in a giant's core, what their light tells, and how far
   away things are, up to exploding stars half way across the universe
+- Friedmann expansion with curvature and radiation, causal horizons, quadratic slow-roll
+  inflation, the ordinary Sachs-Wolfe shift, Silk diffusion, and a BAO ruler checked against DESI
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - [frequency-dependent permittivity](docs/specs/world.md#fields), bounded glass indices, and prism deviation
@@ -161,8 +163,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
   measured
 - the rest of astronomy and the cosmos: the flash of helium itself and the later shells of giants, why
-  0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), inflation and the heights of
-  the peaks in the oldest light, and the crust of a neutron star
+  0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), the temperature and polarization power spectra of
+  the oldest light, and the crust of a neutron star
 - the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other

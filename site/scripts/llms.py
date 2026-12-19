@@ -122,6 +122,7 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
                 "The map of every program in the library: its laws, its range, and its status.",
             ),
             ("docs/specs/ranges.md", ""),
+            ("docs/specs/ranges/cosmology.md", ""),
             ("src/lib/README.md", "The library's layers, and how `use` finds a program."),
         ],
     ),
