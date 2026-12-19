@@ -62,8 +62,6 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
-- the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
-  transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
@@ -78,6 +76,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   swings of bonds, to a few percent when electrons dodge each other, the angles between them, and
   how molecules such as water swing as a whole, and molecules of any shape, with the symmetry of each swing
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
+- the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
+  transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
