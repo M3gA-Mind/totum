@@ -418,10 +418,9 @@ def sodium_sound_residuals():
 
     Digitized centers (density in 10^14 cm^-3, speed in mm/s) are (0.80, 5.4) and (7.4, 10.0).
     The parenthesized digits read the plotted statistical bars to the displayed precision;
-    they omit systematic errors. The nominal misses are about +2.2 and +0.1 mm/s. Totum’s
+    they omit systematic errors. The nominal misses are about +2.2 and +0.1 mm/s. Totum's
     three-standard-uncertainty intervals contain zero at both points. The erratum notes that
-    decompressing the trap makes it
-    less elongated, where the axial approximation may break down.
+    decompressing the trap makes it less elongated, where the axial approximation may break down.
     """
     sodium = use("isotopes").isotope(Na, 23).mass
     length = quantity("2.75 nm")  # Nominal spectroscopic input, quoted in the original paper.
