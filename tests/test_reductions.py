@@ -691,6 +691,13 @@ def test_a_reduction_proof_can_substitute_its_parameters() -> None:
     assert result.ok, result.problems
 
 
+def test_a_proof_factory_can_use_what_the_range_guarantees() -> None:
+    source = _PROVED.replace("proof=unchanged", "proof=lambda n: unchanged.where([(n, n**2 / n)])")
+    source = source.replace("[(y, n), (clock, 0)]", "[(y, n**2 / n), (clock, 0)]")
+    result = check(source.replace("n + OFFSET", "n**2 / n"))
+    assert result.ok, result.problems
+
+
 def test_the_command_distinguishes_proved_bounds_and_trials(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
