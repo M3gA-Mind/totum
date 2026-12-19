@@ -169,7 +169,12 @@ def fourier(*places):
     return tuple(steps)
 
 
-@law
+def _a_register(count):
+    """The number of qubits is a whole number, one or more."""
+    return isinstance(count, int) and count >= 1
+
+
+@law(when=_a_register)
 def is_a_fourier_sum(count):
     """The circuit gives each outcome y the amplitude exp(2 pi i x y / 2^n) / root(2^n)."""
     _counting.no_truth_values(count=count)

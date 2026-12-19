@@ -8,6 +8,14 @@ illustrative readings identify the examples that supply those numbers.
 codata_2022 = source("nist-codata-2022")
 
 source(
+    "benzekry-2014-breast-growth",
+    "Benzekry et al., Classical Mathematical Models for Description and Prediction "
+    "of Experimental Tumor Growth",
+    doi="10.1371/journal.pcbi.1003800",
+    year=2014,
+)
+
+source(
     "franchini-2015-growth",
     "Franchini, Ihssen and Egli, Effect of Global Regulators RpoS and Cyclic-AMP/CRP",
     url="https://doi.org/10.1371/journal.pone.0133793",
@@ -1607,6 +1615,26 @@ source(
     "deac-metal-thermopower",
     "I. Deac, Transport Phenomena, lecture 6, thermopower table from Mizutani",
     url="https://phys.ubbcluj.ro/~iosif.deac/courses/TPS/transport_phenomena_6.pdf#page=21",
+)
+
+source(
+    "kumagai-fujiwara-1983-sphere",
+    "Kumagai and Fujiwara, On the Motion of Spheres in Fluid at Low Reynolds Numbers, Part 1",
+    doi="10.1299/jsme1958.26.1900",
+    year=1983,
+)
+source(
+    "saddoughi-veeravalli-1994-spectra",
+    "Saddoughi and Veeravalli, Local isotropy in turbulent boundary layers at high Reynolds number",
+    doi="10.1017/S0022112094001370",
+    year=1994,
+)
+source(
+    "hu-koochesfahani-2011-cylinder",
+    "Hu and Koochesfahani, Thermal effects on the wake of a heated circular cylinder "
+    "operating in mixed convection regime",
+    doi="10.1017/jfm.2011.313",
+    year=2011,
 )
 
 keio_glucose_2006 = source(

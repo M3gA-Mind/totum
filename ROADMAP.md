@@ -4,6 +4,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 ## Works today
 
+- Viscous flow covers thin-layer momentum, a checked Blasius wall-shear enclosure, Oseen sphere
+  drag against falling-sphere measurements, and empirical inertial spectra and cylinder shedding.
+
 - [editor types for the names given to programs](docs/specs/command.md#let-your-editor-know-the-names)
 - molecules, ions, and reactions built from variables; exact molar masses; atom and charge counts
 - reactions checked for balance, and a solver that finds coefficients
@@ -16,8 +19,12 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
+- free scalar and Dirac phase currents, the Goldstone count for a broken radial quartic at every
+  field dimension, finite free-mode energy signs, and light-hadron isospin
 - finite canonical and grand-canonical ensembles, ideal-gas entropy, the Sommerfeld heat-capacity term,
   and a bounded Lennard-Jones second virial coefficient
+- [overdamped thermal motion and finite Markov work protocols](docs/specs/ranges/fluctuations.md),
+  with checked Johnson–Nyquist and Onsager derivations and exact Jarzynski and Crooks relations
 - Boltzmann transport in relaxation time, dilute hard-sphere gas transport compared with argon,
   and certified steady Drude and Wiedemann–Franz model relations
 - [Seebeck path integrals](src/lib/bulk/heat_to_voltage.totum.py) with certified closed-path cancellation, NIST thermocouple references, Mott thermopower and Ioffe efficiency
@@ -76,6 +83,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [certified gene knockouts](docs/specs/networks.md#gene-essentiality) with a published biomass objective
   and a separate comparison against Keio glucose-minimal growth readings
 - [chemostat growth](src/lib/cells/README.md#growth-in-a-chemostat), with a certified dilution equality and uptake ceiling, a measured yield comparison, and marked Monod and Pirt fits
+- [populations sharing a substrate](src/lib/cells/README.md#populations-on-a-shared-medium), with certified feed bounds and equilibrium or washout, and empirical LM2-4 tumour fits
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked

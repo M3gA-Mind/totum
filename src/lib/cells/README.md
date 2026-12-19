@@ -16,6 +16,7 @@ coefficients. [McGehee and Mori 2024](https://doi.org/10.1038/s41540-024-00461-2
 | [`core_metabolites`](core_metabolites.totum.py) | Draws the species in the archived E. coli core and checks their formulas and charges. |
 | [`ecoli_core`](ecoli_core.totum.py) | Reuses the glycolysis reactions in a cited E. coli K-12 core. It proves conserved pools and a D-lactate yield ceiling. Removing ammonium uptake blocks net L-glutamate production. On an aerobic glucose model medium, five model genes are essential for the biomass objective. |
 | [`cells_growth`](cells_growth.totum.py) | At positive steady biomass, net growth equals dilution. Glucose uptake caps biomass production by carbon balance. Monod and Pirt are empirical fits. |
+| [`cells_populations`](cells_populations.totum.py) | Biomass stays nonnegative and within the shared medium's supply. It approaches a positive equilibrium or washes out. Gompertz and logistic fits describe LM2-4 breast carcinoma xenograft growth. |
 
 ## E. coli core metabolism
 
@@ -80,3 +81,40 @@ Scott and Hwa's proteome-allocation relations are empirical. A resource-allocati
 the form of the relationships under its assumptions. Its slopes and offsets still require
 measurements. This program leaves those relations for separate fits.
 [Scott and Hwa 2011](https://doi.org/10.1016/j.copbio.2011.04.014).
+
+## Populations on a shared medium
+
+```python
+cells = use("cells_populations")
+assert cells.medium_rates(1, 2, 3, 2, 1, 1) == (2, -2)
+```
+
+The arguments are biomass, substrate, substrate concentration in the feed, uptake coefficient,
+death rate, and dilution rate. The result gives the biomass rate first and the substrate rate
+second. Biomass and substrate use a common normalized resource unit. In this example division
+adds four units of biomass, death recycles one, and dilution removes one. The net substrate
+rate accounts for uptake, recycling, and a feed concentration one unit above the vessel's.
+
+The vessel tracks substrate concentration over time. The [glycolysis medium](cells_metabolism.totum.py)
+specifies permitted exchange fluxes. Converting a vessel concentration to a flux bound would
+require a flow and a conversion from the normalized resource unit.
+
+The model assumes a fixed-volume, well-mixed vessel with cell-free feed, linear uptake, unit
+conversion yield, and immediate recycling of dead biomass. If the total starts at the feed
+concentration, the total stays there. Biomass and substrate stay nonnegative, so neither
+can exceed the feed concentration. On that conserved total the two rates reduce exactly to
+one polynomial equation for biomass. The break-even substrate is (death + dilution) / uptake. A seeded vessel settles
+to biomass equal to feed minus break-even when that difference is positive. At or below
+break-even, the biomass tends to zero and the substrate tends to feed. With no initial
+biomass, the vessel stays cell-free at any feed concentration.
+
+Use `cells.gompertz_tumour_volume(time)` or `cells.logistic_tumour_volume(time)` for the
+empirical curves fitted to LM2-4 breast carcinoma xenograft volumes in female SCID mice.
+Pass a time such as `quantity("20 day")` measured from implantation. Both functions accept
+days 18 through 38 inclusive, the observed span in five breast tumour experiments with
+34 animals. The study fixed starting volume at
+1 mm³ for both models. The CSV records that starting volume and the reported median fit
+coefficients. The Gompertz coefficients have inter-animal coefficients of variation of
+18.4% and 26.4%. The logistic capacity and growth coefficient have coefficients of variation
+of 31.4% and 10.2%. The logistic model fit these data poorly and the authors excluded it
+from forecasting. Neither curve has a prediction error bound. [Benzekry et al. 2014, equations 2 and 4 and Table 4](https://doi.org/10.1371/journal.pcbi.1003800).

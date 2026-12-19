@@ -597,7 +597,12 @@ def ionization_energy(atom):
     return (lowest(atom, without(filled, *max(filled))).energy - lowest(atom).energy) * hartree
 
 
-@law
+def _helium_to_potassium(atom):
+    """The atom is one from helium (2) to potassium (19), with the best functions in the table."""
+    return len(atom.atoms) == 1 and 2 <= _isotopes.atomic_number(atom) <= 19
+
+
+@law(when=_helium_to_potassium)
 def predicts_ionization(atom):
     """Approximate: to 15%, as it leaves out how electrons dodge each other."""
     return abs(ionization_energy(atom) / _trends.ionization_energy(atom) - 1) < exact("0.15")
@@ -649,6 +654,14 @@ def the_second_row_follows_from_the_equation():
     row = (Li, Be, B, C, N, O, F, Ne)
     return all(predicts_ionization(a) for a in row) and (
         quantity("5.3 eV") < ionization_energy(Li) < quantity("5.4 eV")
+    )
+
+
+@theorem
+def calcium_is_off_by_a_sixth_so_the_prediction_stops_at_potassium():
+    """Calcium comes out 16% low, so it is outside the range, and so are hydrogen and chromium."""
+    return predicts_ionization.applies(K) and not any(
+        predicts_ionization.applies(atom) for atom in (H, Ca, Cr, water)
     )
 
 
