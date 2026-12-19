@@ -184,9 +184,6 @@ checks that the library tries every law here both inside its range and outside i
 
 | Law | Program | Holds when |
 | --- | --- | --- |
-| `spin_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
-| `magnetic_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
-| `lande_relation` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
 | `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
@@ -199,6 +196,9 @@ checks that the library tries every law here both inside its range and outside i
 | `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
 | `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
 | `fine_structure_rule` | `fine_structure` | The nucleus has at most 10 protons. |
+| `spin_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
+| `magnetic_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
+| `lande_relation` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
 | `harder_to_ionize_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
 | `smaller_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
 | `larger_and_looser_below` | `periodic_trends` | The two atoms have the same number of outer electrons, in different rows. |
