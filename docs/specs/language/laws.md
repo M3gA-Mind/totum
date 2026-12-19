@@ -171,6 +171,7 @@ These laws declare why their claim holds throughout the model they describe. The
 - `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
 - `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
 - `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.
+- `probability_rate` (`schrodinger`): The product rule for squared amplitude holds for every solution of the equation.
 - `dirac_component` (`dirac`): The free equation holds at all momenta and both signs of energy.
 - `dirac_step_continuity` (`dirac`): A finite step keeps each component of a Dirac spinor continuous.
 - `dirac_step_current` (`dirac`): This is the current equation for real spinor coefficients in one helicity block.
