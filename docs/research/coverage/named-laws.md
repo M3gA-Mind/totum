@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **89 are covered, 6 in part, and 6 not at all**.
+these, 101 entries are about physics or chemistry: **90 are covered, 5 in part, and 6 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -65,6 +65,7 @@ The program named holds the law or a theorem that shows it.
 | Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
 | Hund's rules | `atomic_terms` |
+| Huygens-Fresnel principle | `near_diffraction` |
 | Joule's laws | `circuits`, `heat_and_pressure` |
 | Jurin's law | `surfaces` |
 | Kasha's rule | `glowing_molecules` |
@@ -114,7 +115,6 @@ The program named holds the law or a theorem that shows it.
 | --- | --- |
 | Boltzmann equation | relaxation-time approximation in `transport` |
 | Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
-| Huygens-Fresnel principle | flat openings far away only |
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
 | Maupertuis's principle | in the form of Euler and Lagrange |
 | Seebeck effect | linear response in `transport` with supplied transport coefficients |

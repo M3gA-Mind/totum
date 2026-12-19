@@ -116,7 +116,6 @@ organism model with feasibility and yield bounds is tracked in
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `cells_growth` | growth and substrate use under specified conditions | consequences of stated growth equations, with fitted parameters identified | the named model and its stated range and conditions | `populations` | planned |
 | `cells_populations` | hypothetical populations sharing a medium | bounds and long-term behaviour under stated population equations | stated division, loss, and medium assumptions | `populations`, `cells_growth` | planned |
 
 ## Older issue lists
@@ -128,7 +127,7 @@ organism model with feasibility and yield bounds is tracked in
   temperature and polarization power spectra, and planet formation remain open.
   [Issue 90](https://github.com/tinyhumansai/totum/issues/90)
 - **Named laws.** Beer–Lambert, Gay-Lussac, Gibbs–Helmholtz, Joule, Le Chatelier, Maxwell relations,
-  and Pascal are covered. The named-law audit lists four partial laws and the missing measurements.
+  and Pascal are covered. The named-law audit lists three partial laws and the missing measurements.
   [Named laws audit](../../research/coverage/named-laws.md) and
   [issue 91](https://github.com/tinyhumansai/totum/issues/91)
 - **Reaction heats and mixtures.** Methane's formation heat now uses ATcT, and the mixtures example
