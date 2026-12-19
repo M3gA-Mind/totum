@@ -102,7 +102,7 @@ def theta_beta_mach(ratio, mach, slope, turn):
 
 
 def _peak(h, a, b):
-    total = b + h * a
+    c = 1 + h * a / b
     k = (c + sqrt(c**2 + 8 * c)) / 2
     return sqrt((k + 1) / h)
 
@@ -263,9 +263,12 @@ def the_stationary_lean_gives_the_unique_largest_turn():
         stationary = a + (h * a + 3 * b) * r**2 - h * b * r**4
         assert h * stationary == total * (k + 2) - b * k**2
         assert stationary == 0
-        coefficient = r * b * k * s + a + b * r**2
+        coefficient = r * b * (h * r**2 - 1) * s + a + b * r**2
         difference = r * ((h * r**2 - 1) * s * (a + b * s**2) - (h * s**2 - 1) * r * (a + b * r**2))
-        return show(coefficient > 0) and show(difference == (s - r) ** 2 * coefficient)
+        assert difference == (s - r) ** 2 * coefficient + s * (r - s) * stationary
+        return show(difference == (s - r) ** 2 * coefficient) and show(
+            coefficient > 0, using=[h * r**2 - 1 > 0, r, b, h * r**2 - 1, s, a]
+        )
 
 
 def _grid_range(ratio, mach, slope):
