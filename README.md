@@ -163,11 +163,9 @@ assert electrodes.marcus_barrier(reorganization, -reorganization) == quantity("0
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
 phases = use("phases")  # Liquid or gas at room conditions.
-assert phases.state(water) == phases.liquid
-assert phases.state(oxygen) == phases.gas
-assert use("guided_waves").characteristic_impedance(
-    quantity("2 ohm"), quantity("4 H/m"), quantity("1 F/m")
-)
+assert (phases.state(water), phases.state(oxygen)) == (phases.liquid, phases.gas)
+waves = use("guided_waves")
+assert waves.characteristic_impedance(quantity("2 ohm"), quantity("4 H/m"), quantity("1 F/m"))
 assert use("symmetries").goldstone_modes(4, 1, 1) == 3  # Goldstone modes at the broken minimum.
 # Isotropic elasticity gives the tensile stress under a small uniform dilation.
 assert use("elasticity").bulk_modulus(quantity("90 MPa"), quantity("90 GPa"), exact("1/1000"))
