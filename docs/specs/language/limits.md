@@ -183,6 +183,11 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   with negative rational slope. Substitution of the integration variable uses a polynomial map
   with finite ends. Theorem placement uses the endpoint value of a total integral.
   See [definite integrals](../integrals.md).
+- [`gamma_integral`](../integrals.md#power-law-integrals-with-an-oscillating-tail) handles the
+  power-law family with `Re s > 0` and `Re b > 0`, or nonzero purely imaginary `b` of known sign.
+  The latter requires `Re s < 1` for ordinary convergence, or `abel=True` for the Abel limit.
+  Only the principal branch is supported. Complex Gamma rules have no numeric examples, rates
+  with changing arguments, or substitution into their arguments.
 - `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic
   end a value only for an antiderivative that is zero where the wave is. See
   [the size of a wave](../integrals/waves.md#what-it-does-not-do).

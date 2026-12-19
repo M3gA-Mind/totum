@@ -2094,6 +2094,32 @@ def test_complex_gamma_rules_replay(known: str, claim: str) -> None:
     assert not certificates.check(one(claim, known)).problems
 
 
+def test_euler_transform_checks_both_components_in_the_open_right_half_plane() -> None:
+    data = written("""
+        @theorem
+        def the_euler_transform():
+            integral_re, integral_im = gamma_integral(a, y, b, z)
+            gamma_re, gamma_im = complex_gamma(a, y)
+            angle = atan(z / b)
+            log_radius = log(b**2 + z**2) / 2
+            scale = exp(y * angle - a * log_radius)
+            phase = -a * angle - y * log_radius
+            show(integral_re == scale * (gamma_re*cos(phase) - gamma_im*sin(phase)))
+            return show(integral_im == scale * (gamma_re*sin(phase) + gamma_im*cos(phase)))
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_reflection_norm_is_the_squared_size_of_gamma_on_the_imaginary_axis() -> None:
+    data = written("""
+        @theorem
+        def the_norm():
+            real, imag = complex_gamma(0, -a)
+            return show(real**2 + imag**2 == gamma_axis_norm(-a))
+        """)
+    assert not certificates.check(data).problems
+
+
 def test_the_mixing_ratio_follows_from_the_fourier_coefficients_for_every_frequency() -> None:
     data = written("""
         @theorem
@@ -2178,7 +2204,7 @@ def test_a_hand_written_gamma_integral_cannot_claim_the_wrong_value() -> None:
             ]
         ],
     )
-    assert "another" in why(data)
+    assert "a proof shows something else" in why(data)
 
 
 def test_forged_gamma_reflection_cannot_include_the_pole() -> None:

@@ -271,3 +271,33 @@ The original polynomial rule is [ADR 33](../adr/0033-definite-integrals-and-ftc.
 wave composition is [ADR 35](../adr/0035-wave-aware-ftc-composition.md). e to a power, logs, division, and
 roots are [ADR 60](../adr/0060-integrals-of-e-logs-division-and-roots.md).
 [ADR 93](../adr/0093-check-exponential-tails-of-integrals.md) describes the limit and placement checks.
+
+## Power-law integrals with an oscillating tail
+
+Use `gamma_integral(a, y, r, w)` for the real and imaginary parts of the
+integral of `x**(s - 1) * exp(-b*x)` over the positive real ray, where
+`s = a + i*y` and `b = r + i*w`.
+
+```python totum
+@theorem
+def a_fourier_power_integral():
+    real, imag = gamma_integral(exact("1/2"), 0, 0, 1)
+    return show(real == gamma(exact("1/2") + 0 * pi_angle) * cos(pi_angle/4)) and show(imag == -real)
+```
+
+Use dimensionless exact numbers or real formulas. The checker needs `a > 0`
+for convergence at zero. With `r > 0` the tail is absolutely convergent.
+With `r == 0`, establish the sign of `w`. For the ordinary improper integral
+also establish `a < 1`. Use `abel=True` to take the limit with added damping
+`exp(-epsilon*x)` as positive `epsilon` decreases to zero. This gives a value
+on the imaginary axis for every `a > 0`, including `a = 1`, where the ordinary
+improper integral diverges. The rule excludes `b = 0` and `r < 0`.
+
+The certified formula is `Gamma(s) * exp(-s * Log(b))`. The principal
+`Log(b)` has real part `log(r**2 + w**2)/2` and imaginary part
+`atan(w/r)` in the open half-plane, or `sign(w)*pi/2` on its boundary.
+The proof also gives the sum of the squares of the components as
+`abs(Gamma(s))**2 * exp(2 * Re(-s * Log(b)))`, using the ordinary
+exponential addition law to combine the square of the scale.
+See [complex Gamma](language/functions.md#complex-gamma) and
+[ADR 100](../adr/0100-check-complex-gamma-integrals.md).

@@ -70,6 +70,17 @@ t = unknown("t")
 assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 ```
 
+An [oscillating power law](https://tinyhumansai.github.io/totum/specs/integrals/#power-law-integrals-with-an-oscillating-tail) can
+have an Abel limit even when its ordinary integral diverges. The Abel integral of
+`exp(-i*x)` from zero to infinity is `-i`.
+
+```python totum
+@theorem
+def a_damped_fourier_mode():
+    real, imag = gamma_integral(1, 0, 0, 1, abel=True)
+    return show(real == 0) and show(imag == -1)
+```
+
 For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, exact("3/2"), 2)])` gives `[(0, 1), (2, 1)]` as the (J, count) pairs.
 
 ## Install it

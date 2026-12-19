@@ -48,6 +48,7 @@ src/totum/
 ├── prover_proofs.py # records of how a proof was found, used by the prover
 ├── prover_events.py # events that interrupt a motion and proofs that claims survive each jump
 ├── prover_finite_sets.py # least and greatest of finite sets of formulas
+├── complex_gamma.py # checked Euler integrals, Abel limits, and Gamma reflection
 ├── prover_integrals.py # definite integrals, integration by parts, and interval proofs
 ├── prover_iterations.py # proof from claims for each natural number and one large enough
 ├── prover_motion.py # records of what a motion claim showed

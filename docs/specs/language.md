@@ -10,7 +10,8 @@ The [real functions](language/functions.md) include `atan`, `erf`, `gamma`, `tan
 and `tanh`, with numeric bounds and derivative rules for formulas.
 
 [Integrals](integrals.md) can change variables by a polynomial map, or extend to positive infinity
-when the antiderivative has a checked exponential tail.
+when the antiderivative has a checked exponential tail. The [Euler integral rule](integrals.md#power-law-integrals-with-an-oscillating-tail)
+also checks ordinary convergence and Abel limits for oscillating power laws, using [complex Gamma](language/functions.md#complex-gamma).
 
 ## Programs
 

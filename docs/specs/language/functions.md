@@ -57,3 +57,20 @@ that are hidden inside a function argument.
 Definitions follow the NIST Digital Library of Mathematical Functions.
 [Arctangent](https://dlmf.nist.gov/4.23.E3), [error function](https://dlmf.nist.gov/7.2.E1),
 [Gamma](https://dlmf.nist.gov/5.2.E1).
+
+## Complex Gamma
+
+`complex_gamma(a, y)` gives a pair of exact formulas for the real and
+imaginary parts of `Gamma(a + i*y)`. It accepts `a > 0`, or `a == 0`
+with `y != 0`. On the imaginary axis it uses
+`Gamma(i*y) = Gamma(1 + i*y)/(i*y)`.
+
+`gamma_axis_norm(y)` gives an exact formula for `abs(Gamma(i*y))**2`
+when `y != 0`. Reflection certifies
+`gamma_axis_norm(y) * y * sinh(pi_angle*y) == pi_angle`.
+The cross-multiplied form uses the exact symbolic angle `pi_angle`.
+
+These are symbolic proof rules. Complex Gamma components have no numeric
+enclosures or derivative rules, and their arguments cannot be changed
+through theorem placement. To apply the principal-branch Euler formula to
+an integral, use [`gamma_integral`](../integrals.md#power-law-integrals-with-an-oscillating-tail).
