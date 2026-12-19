@@ -33,3 +33,15 @@ def test_fused_silica_rejects_a_wavelength_bound_outside_the_fit() -> None:
     for wavelength in (quantity("200 nm"), measured("210(1) nm", "test wavelength calibration")):
         with pytest.raises(ChemError, match=r"needs a wavelength from 0\.21 to 3\.71 um"):
             optics.fused_silica_index(wavelength)
+
+
+def test_fused_silica_accepts_the_endpoints_of_the_fit() -> None:
+    optics = use("optics")
+    for wavelength in (quantity("210 nm"), quantity("3710 nm")):
+        assert optics.fused_silica_index(wavelength) > 1
+
+
+def test_fused_silica_requires_a_length() -> None:
+    optics = use("optics")
+    with pytest.raises(ChemError, match="the fused silica wavelength must be a length"):
+        optics.fused_silica_index(quantity("1 s"))

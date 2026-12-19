@@ -263,11 +263,15 @@ _silica_bands = (
 def fused_silica_index(wavelength):
     """Malitson's Sellmeier fit for fused silica at 20 °C, from 0.21 to 3.71 µm in vacuum.
 
-    The returned bound covers evaluating the fit. Sample-to-sample differences are
+    The entire wavelength bound must stay in this range. The returned bound covers
+    evaluating the fit. Sample-to-sample differences are
     separate, as in the comparison with the plate measured by Lee and colleagues.
     Coefficients: https://doi.org/10.1364/JOSA.55.001205
     """
-    if not quantity("0.21 um") <= wavelength <= quantity("3.71 um"):
+    low, high = quantity("0.21 um"), quantity("3.71 um")
+    if not isinstance(wavelength, Quantity) or wavelength.dimension != low.dimension:
+        raise ChemError("the fused silica wavelength must be a length")
+    if wavelength.least < low.least or wavelength.most > high.most:
         raise ChemError("the fused silica fit needs a wavelength from 0.21 to 3.71 um")
     return use("dielectrics").sellmeier_index(wavelength, _silica_bands)
 
