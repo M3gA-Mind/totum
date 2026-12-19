@@ -80,6 +80,7 @@ export function Outcome({
                 sources,
                 contexts,
                 witnesses,
+                reasons,
               },
               i,
             ) => (
@@ -110,6 +111,13 @@ export function Outcome({
                   <span className="opacity-70">
                     , resting on {rests.map((r) => RESTS[r]).join(" and ")}
                   </span>
+                )}
+                {reasons && (
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {reasons.map((reason) => (
+                      <li key={reason}>{reason}</li>
+                    ))}
+                  </ul>
                 )}
                 {witnesses && (
                   <div className="mt-2 text-sm">

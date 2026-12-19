@@ -10,6 +10,7 @@ from pathlib import PurePath
 sys.path.insert(0, "/totum/src")
 
 from totum import checker
+from totum.certificates import _production_words
 from totum.evidence import Evidence
 from totum.prover_motion import Shown
 
@@ -57,7 +58,7 @@ def _claim(kind, name, about="", evidence=None):
 
 
 def _theorem(theorem):
-    """Describe a theorem and any exhibited assignments."""
+    """Describe a theorem, its production reasons, and any exhibited assignments."""
     claim = _claim("theorem", theorem.name, theorem.statement, theorem.evidence)
     witnesses = [
         ", ".join(assignments)
@@ -66,6 +67,14 @@ def _theorem(theorem):
     ]
     if witnesses:
         claim["witnesses"] = list(dict.fromkeys(witnesses))
+    reasons = [
+        reason
+        for statement in theorem.shown
+        if isinstance(statement, Shown) and statement.production is not None
+        for reason in _production_words(statement.production)
+    ]
+    if reasons:
+        claim["reasons"] = list(dict.fromkeys(reasons))
     return claim
 
 

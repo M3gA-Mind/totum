@@ -369,3 +369,22 @@ def uses_a_reassigned_name():
         "- theorems: shadows_the_shared_unknown, declarations_that_require_execution, "
         "shadows_the_constructor, uses_a_reassigned_name",
     ]
+
+
+def test_reports_why_a_network_cannot_make_a_species(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    found = check_program(
+        """
+model = network([({"feed": 1}, {"product": 1})])
+
+@theorem
+def no_product_without_feed():
+    return cannot_make(model, medium("empty", []), "product")
+"""
+    )
+    assert found["problems"] == []
+    assert found["claims"][0]["reasons"] == [
+        "'product' is not weakly producible from no nutrients "
+        "by conservation of a weighted pool of 'feed', 'product'"
+    ]
