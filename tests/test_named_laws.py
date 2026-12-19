@@ -827,3 +827,9 @@ def test_tabulated_coefficient_integrates_the_linear_interpolant() -> None:
     assert heat.temperature_integral([(ref, quantity("305 K"), quantity("320 K"))]) == quantity(
         "52.5 uV"
     )
+
+
+def test_positive_generator_efficiency_at_tiny_figure_of_merit() -> None:
+    heat = use("heat_to_voltage")
+    result = heat.generator_efficiency(exact("1e-100"), quantity("600 K"), quantity("300 K"))
+    assert result.least > 0
