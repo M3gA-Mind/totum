@@ -77,7 +77,7 @@ def _expected_work_factor(weights, chains, initial_partition):
     """Sum forward probabilities times exp(-work / (k T)) by final state."""
     weighted = [w / initial_partition for w in weights[0]]
     size = len(weighted)
-    for old, new, chain in zip(weights, weights[1:], chains, strict=False):
+    for old, new, chain in zip(weights[:-1], weights[1:], chains, strict=True):
         p = chain.transition.rows
         switched = [weighted[i] * new[i] / old[i] for i in range(size)]
         weighted = [sum(switched[i] * p[i][j] for i in range(size)) for j in range(size)]
@@ -110,7 +110,9 @@ def _path_weights(weights, chains, path, initial_partition, final_partition):
     forward = weights[0][path[0]] / initial_partition
     reverse = weights[-1][path[-1]] / final_partition
     work_factor = 1
-    for old, new, chain, i, j in zip(weights, weights[1:], chains, path, path[1:], strict=False):
+    for old, new, chain, i, j in zip(
+        weights[:-1], weights[1:], chains, path[:-1], path[1:], strict=True
+    ):
         p = chain.transition.rows
         forward *= p[i][j]
         reverse *= p[j][i]
@@ -132,7 +134,9 @@ def crooks(weights, chains, path):
     waits on extending #349 beyond scalar polynomial laws.
     """
     initial_partition, final_partition = sum(weights[0]), sum(weights[-1])
-    forward, reverse, work = _path_weights(weights, chains, path, initial_partition, final_partition)
+    forward, reverse, work = _path_weights(
+        weights, chains, path, initial_partition, final_partition
+    )
     return forward * work * initial_partition == reverse * final_partition
 
 
@@ -143,7 +147,7 @@ _initial, _weight, _left, _right, _ratio = (
 
 @theorem
 def weighted_paths_telescope():
-    """With detailed balance before and after each edge, the path products telescope.
+    """At each switch and reversible transition, the path products telescope.
 
     Left accumulates the initial weight and each forward probability
     times its work factor. Right accumulates the reverse probabilities.
@@ -193,6 +197,21 @@ def a_switch_replaces_the_old_boltzmann_weight():
 
 
 @theorem
+def summing_weighted_masses_gives_the_partition_ratio():
+    """Any number of weighted masses sum to the final over initial partition sum."""
+    total_weight = unknown("total_weight")
+    one_mass, one_weight = unknown("one_mass"), unknown("one_weight")
+    with given(_partition > 0):
+        return repeats(
+            [(_mass, _mass + one_mass), (total_weight, total_weight + one_weight)],
+            start=[(_mass, 0), (total_weight, 0)],
+            keeps=[_partition * _mass == total_weight],
+            new=[one_mass, one_weight],
+            each=[_partition * one_mass == one_weight],
+        )
+
+
+@theorem
 def work_on_a_reversible_chain():
     """Two nontrivial switches preserve the work identities, including an absent path."""
     weights = ((1, 3), (2, 1), (1, 4))
@@ -201,6 +220,8 @@ def work_on_a_reversible_chain():
     chains = (first, second)
     return (
         jarzynski(weights, chains)
+        and _expected_work_factor(weights, chains, 4) == exact("5/4")
+        and _path_weights(weights, chains, (0, 1, 1), 4, 5) == (exact("1/16"), exact("2/5"), 8)
         and crooks(weights, chains, (0, 1, 1))
         and crooks(weights, chains, (0, 1, 0))
         and not crooks.applies(weights, chains, (0, 1))
