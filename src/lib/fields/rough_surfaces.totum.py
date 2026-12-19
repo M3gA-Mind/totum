@@ -11,7 +11,6 @@ does not follow albedo to the power -1: the range of Umov's law below says how f
 
 from fractions import Fraction as _F
 from functools import cache as _cache
-from math import ceil as _ceil
 
 from totum import *
 from totum.units import middle
@@ -59,6 +58,13 @@ def _in_front(angle):
     return abs(angle) < pi / 2
 
 
+def _ceil_fraction(value):
+    """The least whole number above an exact fraction or integer."""
+    if not isinstance(value, int | _F):
+        raise TypeError(f"must be real number, not {type(value).__name__}")
+    return -((-value.numerator) // value.denominator)
+
+
 def _arriving(slope):
     """Count photons that reach a hole in the floor within a set path, all moving the same way.
 
@@ -73,7 +79,9 @@ def _arriving(slope):
         if height**2 * (1 + slope**2) > _REACH**2:
             return found
         shift = (row * _STAGGER) % 1
-        found += _ceil(_HOLE - slope * height - shift) - _ceil(-slope * height - shift)
+        found += _ceil_fraction(_HOLE - slope * height - shift) - _ceil_fraction(
+            -slope * height - shift
+        )
         row += 1
 
 
