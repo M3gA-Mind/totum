@@ -139,18 +139,24 @@ def future_radial_null_expansions():
     lapse = unknown("f")
     outgoing_scale = unknown("outgoing_scale", above=0)
     ingoing_scale = unknown("ingoing_scale", above=0)
-    outgoing_r = lapse * outgoing_scale / 2
-    ingoing_r = -ingoing_scale
-    future_r = lapse / 2 - 1
-    show(-lapse + 2 * future_r == -2)
-    show(-lapse * outgoing_scale**2 + 2 * outgoing_scale * outgoing_r == 0)
-    show(-lapse * outgoing_scale + outgoing_scale * future_r + outgoing_r == -outgoing_scale)
-    show(0 * ingoing_r == 0)
-    show(ingoing_r < 0)
+    outgoing_normal = (outgoing_scale, lapse * outgoing_scale / 2)
+    ingoing_normal = (0, -ingoing_scale)
+    future = (1, lapse / 2 - 1)
+
+    def inner(left, right):
+        left_v, left_r = left
+        right_v, right_r = right
+        return -lapse * left_v * right_v + left_v * right_r + left_r * right_v
+
+    show(inner(future, future) == -2)
+    show(inner(outgoing_normal, outgoing_normal) == 0)
+    show(inner(ingoing_normal, ingoing_normal) == 0)
+    show(inner(future, outgoing_normal) == -outgoing_scale)
+    show(inner(future, ingoing_normal) == -ingoing_scale)
     outgoing, ingoing = radial_null_expansions(radius, lapse, outgoing_scale, ingoing_scale)
     area = radius**2
-    return show(outgoing == change(area, [(radius, outgoing_r)]) / area) and show(
-        ingoing == change(area, [(radius, ingoing_r)]) / area
+    return show(outgoing == change(area, [(radius, outgoing_normal[1])]) / area) and show(
+        ingoing == change(area, [(radius, ingoing_normal[1])]) / area
     )
 
 
@@ -170,38 +176,10 @@ def schwarzschild_interior_spheres_are_trapped():
         return show(outgoing < 0) and show(ingoing < 0)
 
 
-def _charged_expansion_signs(inside_inner_horizon):
-    """Check the expansions on one of the two strict interior intervals."""
-    mass_, radius = unknown("M", above=0), unknown("r", above=0)
-    charge_, gap = unknown("Q"), unknown("gap", above=0)
-    outgoing_scale = unknown("outgoing_scale", above=0)
-    ingoing_scale = unknown("ingoing_scale", above=0)
-    inner, outer = mass_ - gap, mass_ + gap
-    interval = [radius < inner] if inside_inner_horizon else [inner < radius, radius < outer]
-    with given(
-        charge_**2 > 0,
-        gap**2 == mass_**2 - charge_**2,
-        *interval,
-        example=[
-            mass_ == 5,
-            charge_ == 4,
-            gap == 3,
-            radius == (1 if inside_inner_horizon else 4),
-            outgoing_scale == 1,
-            ingoing_scale == 1,
-        ],
-    ):
-        # The ingoing chart keeps the lapse of the static Reissner-Nordström metric.
-        lapse = 1 - 2 * mass_ / radius + charge_**2 / radius**2
-        factors = (radius - inner) * (radius - outer) / radius**2
-        show(lapse == factors)
-        outgoing, ingoing = radial_null_expansions(radius, lapse, outgoing_scale, ingoing_scale)
-        show(radius < outer)
-        if inside_inner_horizon:
-            show(factors > 0)
-            return show(outgoing > 0, using=[lapse == factors, factors > 0]) and show(ingoing < 0)
-        show(factors < 0)
-        return show(outgoing < 0, using=[lapse == factors, factors < 0]) and show(ingoing < 0)
+def _charged_expansions(radius, mass_, charge_, outgoing_scale, ingoing_scale):
+    """Use the Reissner-Nordström lapse in the ingoing chart."""
+    lapse = 1 - 2 * mass_ / radius + charge_**2 / radius**2
+    return radial_null_expansions(radius, lapse, outgoing_scale, ingoing_scale)
 
 
 @theorem
@@ -211,7 +189,25 @@ def reissner_nordstrom_between_horizons_is_trapped():
     In geometric units M > 0 and 0 < |Q| < M. The horizons are r_± = M ± sqrt(M^2-Q^2).
     Both null normals may be scaled by any positive factor. The horizons are excluded.
     """
-    return _charged_expansion_signs(False)
+    mass_, radius = unknown("M", above=0), unknown("r", above=0)
+    charge_, gap = unknown("Q"), unknown("gap", above=0)
+    outgoing_scale = unknown("outgoing_scale", above=0)
+    ingoing_scale = unknown("ingoing_scale", above=0)
+    inner, outer = mass_ - gap, mass_ + gap
+    with given(
+        charge_**2 > 0,
+        gap**2 == mass_**2 - charge_**2,
+        inner < radius,
+        radius < outer,
+        example=[mass_ == 5, charge_ == 4, gap == 3, radius == 4],
+    ):
+        outgoing, ingoing = _charged_expansions(
+            radius, mass_, charge_, outgoing_scale, ingoing_scale
+        )
+        factored = (radius - inner) * (radius - outer) * outgoing_scale / radius**3
+        show(outgoing == factored)
+        show(factored < 0)
+        return show(outgoing < 0, using=[outgoing == factored, factored < 0]) and show(ingoing < 0)
 
 
 @theorem
@@ -224,7 +220,25 @@ def reissner_nordstrom_below_inner_horizon_is_untrapped():
     The inner horizon is a Cauchy horizon in the maximal extension, so global
     hyperbolicity, a hypothesis of Penrose's incompleteness theorem, fails there.
     """
-    return _charged_expansion_signs(True)
+    mass_, radius = unknown("M", above=0), unknown("r", above=0)
+    charge_, gap = unknown("Q"), unknown("gap", above=0)
+    outgoing_scale = unknown("outgoing_scale", above=0)
+    ingoing_scale = unknown("ingoing_scale", above=0)
+    inner, outer = mass_ - gap, mass_ + gap
+    with given(
+        charge_**2 > 0,
+        gap**2 == mass_**2 - charge_**2,
+        radius < inner,
+        example=[mass_ == 5, charge_ == 4, gap == 3, radius == 1],
+    ):
+        outgoing, ingoing = _charged_expansions(
+            radius, mass_, charge_, outgoing_scale, ingoing_scale
+        )
+        factored = (inner - radius) * (outer - radius) * outgoing_scale / radius**3
+        show(radius < outer)
+        show(outgoing == factored)
+        show(factored > 0)
+        return show(outgoing > 0, using=[outgoing == factored, factored > 0]) and show(ingoing < 0)
 
 
 def inverse_expansion_rate(q, shear_squared, ricci):

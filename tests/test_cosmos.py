@@ -1033,17 +1033,19 @@ def test_the_pull_at_the_edge_is_above_zero_until_full_turn(
 
 
 def test_the_area_law_names_its_range() -> None:
-    """The law is refused for holes that do not exist, and says that radiation breaks it."""
-    holes = use("rotating_black_holes")
-    one, naked = [(exact(1), exact(0))], (exact(1), exact(2))
-    assert holes.edges_never_shrink.applies(one, (exact(2), exact(1)))
-    assert not holes.edges_never_shrink.applies(one, naked)
-    assert not holes.edges_never_shrink.applies([(exact(-1), exact(0))], (exact(1), exact(0)))
-    with pytest.raises(ChemError, match="turn of at most its mass"):
-        holes.edges_never_shrink(one, naked)
-    words = " ".join((holes.edges_never_shrink.statement).split())
+    """The area law requires enough lookahead and an image contained in the late cut."""
+    law = use("rotating_black_holes").edges_never_shrink
+    assert law(2, 2, 3, 1)
+    assert law(2, 2, 2, 1)
+    assert not law(2, 1, 1, 1)
+    for case in ((0, 1, 2, 1), (1, 0, 2, 1), (1, 1, 2, 0), (2, 1, 1, 2), (2, 2, 1, 1)):
+        assert not law.applies(*case)
+        with pytest.raises(ChemError, match="margin is at most the loss"):
+            law(*case)
+    words = " ".join(law.statement.split())
     assert "null energy condition" in words
-    assert "Hawking radiation" in words
+    assert "no future end points" in words
+    assert "disjoint images" in words
 
 
 def test_shining_shrinks_the_edge_of_a_turning_hole(black_hole_proofs: dict[str, Any]) -> None:

@@ -19,6 +19,7 @@ from totum.units import middle
 use("sources")
 
 _calculus = use("calculus")
+_causal = use("causal_structure")
 _constants = use("constants")
 _boltzmann, _c = _constants.boltzmann, _constants.speed_of_light
 _gravity, _hbar = _constants.gravitational, _constants.reduced_planck
@@ -109,11 +110,6 @@ def life_left(mass_):
     return 5120 * pi * _gravity**2 * mass_**3 / (_hbar * _c**4)
 
 
-def _real_holes(before, after):
-    """Every hole has a mass above zero and a turn of at most its mass."""
-    return all(mass_ > 0 and abs(turn) <= mass_ for mass_, turn in (*before, after))
-
-
 def heat_per_entropy(mass_, turn, share, circle):
     """The energy that one unit of entropy costs a hole whose entropy is `share` times its area.
 
@@ -133,21 +129,49 @@ def entropy_given_to_the_world(heat, hole, room):
     return heat / hole - heat / room
 
 
-@law(when=_real_holes)
-def edges_never_shrink(before, after):
-    """In a collision the total area of the edges cannot go down (Hawking, 1971).
-
-    Each black hole is a mass and a turn. The proof is Hawking's: light rays that leave the edge
-    spread out, and that needs the null energy condition, that matter never has a negative energy
-    for light that passes through it (Raychaudhuri's equation). Matter that obeys it is all that
-    classical physics has. So the law is for classical matter, and for holes that have settled.
-    It is broken by Hawking radiation (1974): quantum fields near the edge do not obey the null
-    energy condition, a hole that shines loses mass, and its edge shrinks, as
-    `shining_shrinks_the_edge_of_a_turning_hole` shows for every hole. The law also leaves out
-    the light that slowly escapes in any collision.
+def _merger_area_range(early_area, carried_area, late_area, margin):
+    """The early and carried areas and the margin are positive. If the carried area fell,
+    the margin is at most the loss. The late cut contains at least the carried area.
     """
-    total = sum(edge_area(*hole) for hole in before)
-    return agrees(total, edge_area(*after)) or total < edge_area(*after)
+    loss = early_area - carried_area
+    return (
+        early_area > 0,
+        carried_area > 0,
+        margin > 0,
+        loss * (loss - margin) >= 0,
+        late_area >= carried_area,
+    )
+
+
+_early, _carried, _late, _margin = (
+    unknown(name) for name in ("early_area", "carried_area", "late_area", "focusing_margin")
+)
+
+
+@law(
+    when=_merger_area_range,
+    over=(_early, _carried, _late, _margin),
+    from_=[(_causal.transported_horizon_area_never_shrinks, (_early, _carried, _margin))],
+    example=[_early == 2, _carried == 2, _late == 3, _margin == 1],
+)
+def edges_never_shrink(early_area, carried_area, late_area, margin):
+    """The total area of the horizon cuts cannot go down in a merger (Hawking, 1971).
+
+    Supply the early total area, the area of its image in the late cut under generator
+    transport, the late total area, and the finite focusing margin. All four can use
+    the same normalization, such as division by 8 pi. For settled Kerr cuts compute
+    the early and late totals with area_over_8pi, for positive masses and turns of
+    magnitude at most the mass.
+
+    Assume the null energy condition, smooth achronal horizon generators with no
+    future end points continuing through the focusing lookahead, and disjoint images
+    of the early components in the late cut. The generator map and its area measure
+    are supplied by the geometry. The early and carried areas and the margin are
+    positive. If the carried area fell, the margin is at most the loss. The late cut
+    contains at least the carried area. Hawking radiation can violate the null energy
+    condition, as shown by the effective flux in causal_structure.
+    """
+    return late_area >= early_area
 
 
 _mass_change = unknown("dM")
@@ -398,12 +422,13 @@ def shining_shrinks_the_edge_of_a_turning_hole():
 
 
 @theorem
-def the_area_law_is_refused_for_holes_that_cannot_be():
-    """A turn above the mass would show no edge at all, and a mass at zero or below, no hole."""
+def the_area_law_checks_transport_and_lookahead():
+    """Refuse insufficient lookahead or a transported image larger than the late cut."""
     return (
-        edges_never_shrink.applies([(exact(1), exact(0))], (exact(2), exact(1)))
-        and not edges_never_shrink.applies([(exact(1), exact(0))], (exact(1), exact(2)))
-        and not edges_never_shrink.applies([(exact(-1), exact(0))], (exact(1), exact(0)))
+        edges_never_shrink(2, 2, 3, 1)
+        and not edges_never_shrink(2, 1, 1, 1)
+        and not edges_never_shrink.applies(2, 1, 1, 2)
+        and not edges_never_shrink.applies(2, 2, 1, 1)
     )
 
 
@@ -475,8 +500,8 @@ def the_first_collision_seen_obeyed_the_area_law():
     # The least mass with the area of the first two.
     least = sqrt(exact("35.8") ** 2 + exact("29.1") ** 2)
     return (
-        edges_never_shrink(before, after)
-        and not edges_never_shrink(before, (exact(45), exact(0)))
+        sum(area_over_8pi(*hole) for hole in before) < area_over_8pi(*after)
+        and area_over_8pi(exact(45), 0) < sum(area_over_8pi(*hole) for hole in before)
         and exact(46) < least < exact(47)
     )
 
