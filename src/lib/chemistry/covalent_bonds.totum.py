@@ -273,10 +273,10 @@ def two_hydrogen_atoms_form_a_bond():
 @theorem
 def equal_spins_do_not_bond():
     """Electrons with equal spins cannot both be in the middle (Pauli), so the atoms repel."""
-    # Two electrons with spin up in one place break the exclusion rule; and at
-    # 1, 2, and 3 Bohr radii, the best state of equal spins lies above two
-    # atoms.
-    return not _identical.exclusion({"the middle, spin up": 2}) and not any(
+    # Two electrons with spin up in one place break the exclusion rule (the
+    # occupation of "the middle, spin up" is 2); and at 1, 2, and 3 Bohr radii,
+    # the best state of equal spins lies above two atoms.
+    return not _identical.exclusion([2]) and not any(
         surely_bound(two_electrons(exact(d), equal_spins=True), 2) for d in (1, 2, 3)
     )
 
