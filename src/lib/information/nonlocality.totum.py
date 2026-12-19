@@ -45,7 +45,12 @@ def bell_operator(a, a2, b, b2):
     return _m.together(a, b - b2) + _m.together(a2, b + b2)
 
 
-@law
+def _a_gate_that_leaves_the_far_qubit_alone(state, what, far):
+    """The chances of the state add up to 1, and the gate leaves the far qubit alone."""
+    return _superposition.state_is_complete(state) and far not in what.places
+
+
+@law(when=_a_gate_that_leaves_the_far_qubit_alone)
 def no_message(state, what, far):
     """Nothing done to one qubit changes what can be seen of another (no signalling).
 
@@ -53,8 +58,6 @@ def no_message(state, what, far):
     first too, since a result that nobody passes on is like a gate with another system.
     """
     _counting.no_truth_values(far=far)
-    if far in what.places:
-        raise ChemError("the gate must leave the far qubit alone")
 
     # What the far qubit looks like before and after:
     # its own matrix, with the rest forgotten.

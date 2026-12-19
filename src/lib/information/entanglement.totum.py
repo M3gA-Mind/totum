@@ -304,6 +304,26 @@ def losing_one_qubit_breaks_a_cat_but_not_a_lone_one():
 
 
 @theorem
+def the_laws_of_sharing_refuse_what_is_no_state_or_no_tangle():
+    """A state whose chances do not add up, a qubit that is not there, and a tangle of 2 are refused."""
+    whole = _q.run(_q.start(2), _q.hadamard(0))
+    half = {(0, 0): exact(1) / 2}
+    return (
+        stands_alone.applies(whole, 0)
+        and one_partner_at_a_time.applies(1, 1, 1)
+        and not any(
+            (
+                stands_alone.applies(half, 0),
+                stands_alone.applies(whole, 2),
+                stands_alone.applies(whole, 0, 0),
+                one_partner_at_a_time.applies(2, 0),
+                one_partner_at_a_time.applies(1, -1),
+            )
+        )
+    )
+
+
+@theorem
 def entanglement_cannot_be_shared_freely():
     """The cat shares all of it among the three at once, and the lone one all of it in pairs."""
 
