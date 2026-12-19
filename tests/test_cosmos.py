@@ -1218,3 +1218,53 @@ def test_geodesic_rates_raise_momenta_with_off_diagonal_entries() -> None:
     motion = geodesics.rates(lambda *_: table, coordinates, momenta)
     for (_, rate), expected in zip(motion, (p_z, p_x, p_y, p_t + p_z, 0, 0, 0, 0), strict=True):
         assert show(rate == expected)
+
+
+@pytest.fixture(scope="module")
+def causal_proofs() -> dict[str, Any]:
+    path = LIBRARY / "cosmos/causal_structure.totum.py"
+    result = check(path.read_text(encoding="utf-8"), str(path))
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        book.add(one)
+    for law in result.laws:
+        book.add_law(law)
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_converging_light_focuses_within_two_over_theta(causal_proofs: dict[str, Any]) -> None:
+    proved(
+        causal_proofs,
+        "inverse_expansion_is_the_reciprocal_before_the_hit",
+        "converging_initial_expansion_sets_the_deadline",
+        "inverse_expansion_hits_zero",
+        "the_focusing_deadline_rescales_with_the_affine_parameter",
+    )
+
+
+def test_raychaudhuri_holds_for_radial_light_in_schwarzschild_at_every_event(
+    causal_proofs: dict[str, Any],
+) -> None:
+    proved(causal_proofs, "radial_schwarzschild_obeys_raychaudhuri")
+
+
+def test_focusing_is_refused_without_the_null_energy_condition(
+    causal_proofs: dict[str, Any],
+) -> None:
+    proved(causal_proofs, "negative_curvature_can_prevent_focusing")
+    result = check(
+        """
+causal = use("causal_structure")
+
+@theorem
+def focus_despite_negative_curvature():
+    q = unknown("q")
+    return hits(q, [(q, causal.inverse_expansion_rate(q, 0, -1 / 2))], rising_by=1 / 2)
+""",
+        "negative_null_curvature.totum.py",
+    )
+    [problem] = result.problems
+    assert "may rise more slowly" in problem.message
