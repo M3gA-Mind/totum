@@ -2,6 +2,7 @@
 
 _constants = use("constants")
 _counting = use("counting")
+_elasticity = use("elasticity")
 
 # R, the gas constant, and k, Boltzmann's constant, which turns a temperature
 # into an energy.
@@ -48,18 +49,8 @@ def reflected(layers, wavelength, spacing, angle):
     )
 
 
-def _small_strain(stress, stiffness, strain):
-    """The solid stretches by less than a thousandth."""
-    return abs(strain) < exact("1/1000")
-
-
-@law(when=_small_strain)
-def hooke(stress, stiffness, strain):
-    """A solid stretches in proportion to the force per area on it.
-
-    `stiffness` is Young's modulus. Beyond small strains, solids bend for good or break.
-    """
-    return agrees(stress, stiffness * strain)
+# The uniaxial law follows from isotropic elasticity.
+hooke = _elasticity.hooke
 
 
 def heat_capacity(temperature, einstein_temperature):

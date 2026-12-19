@@ -228,7 +228,20 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `gibbs_phase_rule` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
 | `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
-| `hooke` | `solids` | The solid stretches by less than a thousandth. |
+| `isotropic_hooke` | `elasticity` | The strain component has magnitude below 1/1000 and the diagonal trace below 3/1000. |
+| `poisson_ratio` | `elasticity` | The bulk and shear moduli are positive, and Poisson's ratio is between -1 and 1/2. |
+| `youngs_modulus` | `elasticity` | The bulk and shear moduli are positive. |
+| `bulk_modulus` | `elasticity` | The volume strain has magnitude below 3/1000 and the bulk modulus is positive. |
+| `shear_modulus` | `elasticity` | The engineering shear strain has magnitude below 2/1000 and the shear modulus is positive. |
+| `hooke` | `elasticity` | The strain has magnitude below one thousandth. |
+| `beam_bending` | `elasticity` | Positive modulus, area moment and outer distance, with strain magnitude below 1/1000. |
+| `euler_buckling` | `elasticity` | Young's modulus, the second area moment, and the effective column length are positive. |
+| `_torsion_with_polar_moment` | `elasticity` | Positive radius, shear modulus and polar area moment, and surface strain below 2/1000. |
+| `round_rod_torsion` | `elasticity` | The radius and shear modulus are positive and the surface shear strain is below 2/1000. |
+| `p_wave_speed` | `elasticity` | Speed, bulk modulus, shear modulus, and density are positive. |
+| `s_wave_speed` | `elasticity` | Speed, shear modulus, and density are positive. |
+| `rayleigh_wave_speed` | `elasticity` | Rayleigh speed is positive and sub-shear, and the inferred bulk modulus is positive. |
+| `griffith_fracture` | `elasticity` | Tensile stress, Young's modulus, crack half-length, and surface energy are positive. |
 | `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
 | `matches_simulation` | `electron_gas` | The spacing is at most 100 Bohr radii. At about that, electrons settle into a crystal. |
 | `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
@@ -471,30 +484,4 @@ A test keeps each line the same as the code, and checks that the library tries e
 
 ## Laws with no narrower range
 
-These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
-
-- `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
-- `independent_errors_add_as_squares` (`errors`): For independent errors with finite variances, the variance of their sum is the sum of their variances.
-- `readings_are_consistent` (`errors`): The three-sigma chi-square cutoff defines this test of consistency for readings with stated spreads.
-- `product_rule` (`calculus`): The product rule is an exact identity wherever both derivatives exist.
-- `fundamental_theorem` (`calculus`): The fundamental theorem equates the integral of a derivative with the endpoint change when that integral exists.
-- `observable` (`matrices`): A Hermitian matrix is exactly the condition for an operator to be observable.
-- `unitary` (`matrices`): A unitary matrix is exactly a square transformation that preserves inner products and total probability.
-- `chances_add_to_one` (`probability`): A probability distribution assigns shares between 0 and 1 that sum to one by definition.
-- `independent` (`probability`): Independence is defined by the product rule for joint probability.
-- `either` (`probability`): The probability of a union is the sum of both chances less their intersection.
-- `no_state_is_below_the_lowest` (`variation`): For a Hermitian Hamiltonian, positive-definite overlaps, and a nonzero state, the Rayleigh quotient is at least the least energy.
-- `conserved` (`least_action`): A quantity is conserved along a motion exactly when its time derivative is zero.
-- `newton_second` (`mechanics`): In Newtonian mechanics, net force is defined as mass times acceleration.
-- `newton_third` (`mechanics`): For a pairwise Newtonian interaction, the two forces are equal and opposite.
-- `equal_areas` (`orbits`): Angular momentum is conserved under a central force, so radius times transverse speed is constant along the orbit.
-- `energy_momentum` (`relativity`): A free body's energy, momentum, and rest mass obey the exact mass-shell identity in special relativity.
-- `torque_spins_up` (`turning_bodies`): For rotation about a fixed axis with constant moment of inertia, torque is inertia times angular acceleration.
-- `angular_momentum_kept` (`turning_bodies`): With zero external torque, angular momentum conservation keeps the sum of inertia times spin unchanged.
-- `parallel_axes` (`turning_bodies`): For parallel axes, the moment of inertia differs by the body's mass times the square of the distance between them.
-- `allowed_transition` (`hydrogen`): The electric-dipole selection rule requires the orbital quantum number to change by one and the magnetic quantum number by at most one.
-- `respects_exclusion` (`shells`): The Pauli exclusion principle limits each subshell to its number of available states.
-- `beats` (`waves`): The envelope of two tones has a beat frequency equal to the absolute difference of their frequencies.
-- `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
-- `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
-- `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.
+See the [laws that apply throughout their model](ranges/always.md).

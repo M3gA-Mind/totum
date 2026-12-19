@@ -165,10 +165,7 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
-describes the world in the language itself. There is a folder each for particles, quantum
-mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
-fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+`use` loads one program by name from [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib). Follow the named premises of [derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
 gases = use("gases")
@@ -183,12 +180,11 @@ assert quantity("22.7 L") < volume < quantity("22.8 L")
 # Is it a liquid or a gas in an ordinary room?
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
+# Isotropic elasticity gives the tensile stress under a small uniform dilation.
+assert use("elasticity").bulk_modulus(quantity("90 MPa"), quantity("90 GPa"), exact("1/1000"))
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
+The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, the theory it builds on, and the gaps. A law with a computed range refuses cases outside it.
 
 Some programs go down to the equations. One checks a field against Maxwell's equations. Another
 works out the curvature of spacetime around a black hole, and finds that Einstein's equation holds
@@ -196,10 +192,7 @@ exactly.
 
 ### Formulas, compared with the real thing
 
-A formula is a shortcut for something that happens step by step. The library checks its shortcuts
-against a simulation: light bouncing between pushed mirrors must give E = m c^2, molecules colliding
-in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula
-answers alone, often thousands of times faster.
+The library compares shortcuts with simulations. Light bouncing between pushed mirrors gives E = m c^2, colliding molecules give the ideal gas law, and two stars pulling on each other give Kepler's law.
 
 ```python totum
 orbits = use("orbits")
@@ -216,8 +209,7 @@ year = orbits.two_body_period(*stars)
 assert orbits.two_body_period.gap(*stars) < exact("0.0001")
 ```
 
-A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes
-for a whole time. `encloses` follows it in steps, and the checker works every box out again.
+`encloses` proves that a unique motion from an exact start stays in a sequence of boxes. The checker recomputes each box.
 
 ```python totum
 # Where a weight on a spring is, and how fast it moves.

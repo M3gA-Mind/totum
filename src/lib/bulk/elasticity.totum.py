@@ -1,0 +1,710 @@
+"""Small-strain elasticity of isotropic solids in three Cartesian directions."""
+
+_tensors = use("tensors")
+_source = "Landau and Lifshitz, Theory of Elasticity, 3rd ed., sections 2 to 4"
+_limit = exact("1/1000")
+_zero_stress = quantity("0 Pa")
+_stress, _bulk, _shear, _young = (
+    unknown(name, "Pa") for name in ("stress", "bulk modulus", "shear modulus", "Young modulus")
+)
+_strain, _spherical, _poisson = (
+    unknown(name) for name in ("strain", "diagonal trace", "Poisson ratio")
+)
+
+
+def _small_component(stress, strain, spherical_strain, bulk, shear):
+    """The strain component has magnitude below 1/1000 and the diagonal trace below 3/1000."""
+    return (
+        -_limit < strain,
+        strain < _limit,
+        -3 * _limit < spherical_strain,
+        spherical_strain < 3 * _limit,
+    )
+
+
+def _stress_component(strain, spherical_strain, bulk, shear):
+    """Calculate the stress component from the volumetric and shear response."""
+    return 2 * shear * strain + (bulk - 2 * shear / 3) * spherical_strain
+
+
+@law(
+    when=_small_component,
+    over=(_stress, _strain, _spherical, _bulk, _shear),
+    source=_source,
+    agreement=True,
+)
+def isotropic_hooke(stress, strain, spherical_strain, bulk, shear):
+    """An isotropic solid has stress σᵢⱼ = 2G εᵢⱼ + (K - 2G/3) δᵢⱼ tr ε.
+
+    Take the trace of the strain tensor for a diagonal component and zero for a
+    shear component. K is the bulk modulus and G the shear modulus. The strain
+    component has magnitude below 1/1000 and the diagonal trace below 3/1000.
+    Positive K and G describe a stable material.
+    """
+    return stress, _stress_component(strain, spherical_strain, bulk, shear)
+
+
+def stress_tensor(strain, bulk, shear):
+    """Compute the symmetric stress tensor in pascals from a dimensionless 3 by 3 strain table.
+
+    Supply a symmetric Cartesian strain tensor with each component below a thousandth in
+    magnitude, and positive bulk and shear moduli. Entries are in row order. A positive
+    normal stress is a pull. The table keeps quantities and their bounds without packing.
+    """
+    if strain.sizes != (3, 3):
+        raise ChemError("the strain tensor needs a 3 by 3 table")
+    entries = strain.entries
+    for i, j in ((1, 3), (2, 6), (5, 7)):
+        if entries[i] is not entries[j] and entries[i] != entries[j]:
+            raise ChemError("the strain tensor must be symmetric")
+    if not all(abs(x) < _limit for x in entries):
+        raise ChemError("the strain components must be below a thousandth in magnitude")
+    if not all(_positive_moduli(0, bulk, shear)):
+        raise ChemError("the bulk and shear moduli must be positive")
+
+    trace = entries[0] + entries[4] + entries[8]
+    diagonal = [_stress_component(entries[k], trace, bulk, shear) for k in (0, 4, 8)]
+    xy, xz, yz = (_stress_component(entries[k], 0, bulk, shear) for k in (1, 2, 5))
+    xx, yy, zz = diagonal
+    return _tensors.Table((3, 3), (xx, xy, xz, xy, yy, yz, xz, yz, zz))
+
+
+_divergence = unknown("stress divergence component", "N/m^3")
+_force = unknown("body force density component", "N/m^3")
+
+
+@law(
+    always="A body at rest has zero net force density in each direction.",
+    over=(_divergence, _force),
+    source=_source,
+    agreement=True,
+)
+def static_equilibrium(divergence, body_force):
+    """In static equilibrium each component of div(stress) + body force is zero.
+
+    Supply the sum over j of the x_j derivatives of stress_ij and the body force per volume
+    in the same direction. Applying equilibrium directly to a stress field waits on partial
+    derivatives (#292).
+    """
+    return divergence + body_force, quantity("0 N/m^3")
+
+
+def _positive_moduli(value, bulk, shear):
+    """The bulk and shear moduli are positive."""
+    return bulk > _zero_stress, shear > _zero_stress
+
+
+def _poisson_range(poisson, bulk, shear):
+    """The bulk and shear moduli are positive, and Poisson's ratio is between -1 and 1/2."""
+    return (*_positive_moduli(poisson, bulk, shear), poisson > -1, poisson < exact("1/2"))
+
+
+# Set the axial strain to a small positive value and the two transverse strains
+# to minus Poisson's ratio times that strain. The transverse stress is zero.
+_pull = exact("1/4000")
+_trace = _pull * (1 - 2 * _poisson)
+_lateral = (isotropic_hooke, (_zero_stress, -_pull * _poisson, _trace, _bulk, _shear))
+
+
+@law(
+    when=_poisson_range,
+    over=(_poisson, _bulk, _shear),
+    from_=[_lateral],
+    example=[_poisson == 0, _bulk == quantity("2 Pa"), _shear == quantity("3 Pa")],
+    agreement=True,
+)
+def poisson_ratio(poisson, bulk, shear):
+    """The lateral contraction per axial extension in a pull is nu = (3K - 2G)/(6K + 2G).
+
+    The bulk and shear moduli are positive, and Poisson's ratio is between -1 and 1/2.
+    """
+    return 2 * poisson * (3 * bulk + shear), 3 * bulk - 2 * shear
+
+
+def _lateral_strain_range(young, bulk, shear, poisson):
+    """The material has a Poisson ratio above minus one and below one half."""
+    return poisson > -1, poisson < exact("1/2")
+
+
+@law(
+    when=_positive_moduli,
+    over=(_young, _bulk, _shear),
+    context=(_poisson,),
+    assuming=_lateral_strain_range,
+    from_=[_lateral, (isotropic_hooke, (_young * _pull, _pull, _trace, _bulk, _shear))],
+    example=[
+        _young == quantity("6 Pa"),
+        _poisson == 0,
+        _bulk == quantity("2 Pa"),
+        _shear == quantity("3 Pa"),
+    ],
+    agreement=True,
+)
+def youngs_modulus(young, bulk, shear):
+    """Young's modulus for a pull with free lateral faces is E = 9KG/(3K + G).
+
+    The bulk and shear moduli are positive. The axial stress divided by the axial
+    strain gives E, and the lateral stress vanishes.
+    """
+    return young * (3 * bulk + shear), 9 * bulk * shear
+
+
+def _small_dilation(stress, bulk, volume_strain):
+    """The volume strain has magnitude below 3/1000 and the bulk modulus is positive."""
+    return -3 * _limit < volume_strain, volume_strain < 3 * _limit, bulk > _zero_stress
+
+
+@law(
+    when=_small_dilation,
+    over=(_stress, _bulk, _spherical),
+    from_=[(isotropic_hooke, (_stress, _spherical / 3, _spherical, _bulk, _bulk))],
+    agreement=True,
+)
+def bulk_modulus(stress, bulk, volume_strain):
+    """Under uniform dilation, mean tensile stress equals K times the volume strain.
+
+    The volume strain has magnitude below 3/1000 and the bulk modulus is positive.
+    """
+    return stress, bulk * volume_strain
+
+
+def _small_shear(stress, shear, engineering_strain):
+    """The engineering shear strain has magnitude below 2/1000 and the shear modulus is positive."""
+    return -2 * _limit < engineering_strain, engineering_strain < 2 * _limit, shear > _zero_stress
+
+
+@law(
+    when=_small_shear,
+    over=(_stress, _shear, _strain),
+    from_=[(isotropic_hooke, (_stress, _strain / 2, 0, _shear, _shear))],
+    agreement=True,
+)
+def shear_modulus(stress, shear, engineering_strain):
+    """Shear stress equals G times the engineering shear strain, twice the tensor shear strain.
+
+    The engineering shear strain has magnitude below 2/1000 and the shear modulus is positive.
+    """
+    return stress, shear * engineering_strain
+
+
+def _small_strain(stress, stiffness, strain):
+    """The strain has magnitude below one thousandth."""
+    return -_limit < strain, strain < _limit
+
+
+def _elastic_constants(stress, stiffness, strain, bulk, shear, poisson):
+    """The two stiffnesses are positive, with a Poisson ratio from -1 to 1/2."""
+    return bulk > quantity("0 Pa"), shear > quantity("0 Pa"), poisson > -1, poisson < exact("1/2")
+
+
+@law(
+    when=_small_strain,
+    over=(_stress, _young, _strain),
+    context=(_bulk, _shear, _poisson),
+    assuming=_elastic_constants,
+    from_=[
+        (youngs_modulus, (_young, _bulk, _shear, _poisson)),
+        (poisson_ratio, (_poisson, _bulk, _shear)),
+        (
+            isotropic_hooke,
+            (_stress, _strain, (1 - 2 * _poisson) * _strain, _bulk, _shear),
+        ),
+    ],
+    example=[
+        _stress == quantity("100 MPa"),
+        _young == quantity("200 GPa"),
+        _strain == exact("1/2000"),
+        _bulk == quantity("100 GPa"),
+        _shear == quantity("600 GPa") / 7,
+        _poisson == exact("1/6"),
+    ],
+    agreement=True,
+)
+def hooke(stress, stiffness, strain):
+    """A solid stretches in proportion to the force per area on it.
+
+    The strain has magnitude below one thousandth. The lateral faces are free,
+    so the two transverse strains are -Poisson's ratio times the axial strain and
+    `stiffness` is Young's modulus.
+    """
+    return stress, stiffness * strain
+
+
+@theorem
+def volume_and_shear_strain_give_different_stresses():
+    """An isotropic dilation leaves three equal normal stresses and the shear terms match G."""
+    bulk, shear = quantity("90 GPa"), quantity("30 GPa")
+    return (
+        bulk_modulus(quantity("90 MPa"), bulk, exact("1/1000"))
+        and shear_modulus(quantity("20 MPa"), shear, exact("1/1500"))
+        and not bulk_modulus.applies(_zero_stress, bulk, exact("3/1000"))
+        and not shear_modulus.applies(_zero_stress, shear, exact("-2/1000"))
+    )
+
+
+@theorem
+def a_pull_can_expand_the_solid_sideways():
+    """For K = 1 GPa and G = 3 GPa, Young's modulus is 4.5 GPa and nu = -1/4."""
+    bulk, shear = quantity("1 GPa"), quantity("3 GPa")
+    return (
+        youngs_modulus(quantity("4.5 GPa"), bulk, shear)
+        and poisson_ratio(exact("-1/4"), bulk, shear)
+        and not youngs_modulus.applies(quantity("4.5 GPa"), _zero_stress, shear)
+        and not poisson_ratio.applies(exact("1/2"), bulk, shear)
+        and isotropic_hooke(quantity("0 Pa"), 0, 0, bulk, shear)
+        and not isotropic_hooke.applies(quantity("0 Pa"), _limit, 0, bulk, shear)
+    )
+
+
+@theorem
+def gravity_is_balanced_by_a_stress_gradient():
+    """A compressive stress that decreases upwards balances a downwards body force."""
+    weight = quantity("25 kN/m^3")
+    return static_equilibrium(weight, -weight) and not static_equilibrium(weight, weight)
+
+
+_moment = unknown("bending moment", "N m")
+_second_moment = unknown("second area moment", "m^4")
+_curvature = unknown("beam curvature", "m^-1")
+_outer_distance = unknown("outer fiber distance", "m")
+_outer_strain = _curvature * _outer_distance
+
+
+def _slender_beam(moment, young, second_moment, curvature, outer_distance):
+    """Positive modulus, area moment and outer distance, with strain magnitude below 1/1000."""
+    strain = curvature * outer_distance
+    return (
+        young > _zero_stress,
+        second_moment > quantity("0 m^4"),
+        outer_distance > quantity("0 m"),
+        -_limit < strain,
+        strain < _limit,
+    )
+
+
+@law(
+    always="Axial stress is linear in distance from the neutral line in this resultant.",
+    over=(_moment, _outer_distance, _second_moment, _stress),
+    source="Landau and Lifshitz, Theory of Elasticity, 3rd ed., Bending of rods",
+)
+def _bending_resultant(moment, outer_distance, second_moment, outer_stress):
+    """Integrating y times stress sigma = outer_stress y / outer_distance gives M c = sigma I."""
+    return moment * outer_distance == outer_stress * second_moment
+
+
+def _beam_material(
+    moment, young, second_moment, curvature, outer_distance, stress, bulk, shear, poisson
+):
+    """Use the stable elastic material of the uniaxial law."""
+    return _elastic_constants(stress, young, curvature * outer_distance, bulk, shear, poisson)
+
+
+@law(
+    when=_slender_beam,
+    over=(_moment, _young, _second_moment, _curvature, _outer_distance),
+    context=(_stress, _bulk, _shear, _poisson),
+    assuming=_beam_material,
+    from_=[
+        (hooke, (_stress, _young, _outer_strain, _bulk, _shear, _poisson)),
+        (_bending_resultant, (_moment, _outer_distance, _second_moment, _stress)),
+    ],
+    example=[
+        _moment == quantity("6 N m"),
+        _young == quantity("6000 Pa"),
+        _second_moment == quantity("1 m^4"),
+        _curvature == quantity("0.001 m^-1"),
+        _outer_distance == quantity("0.5 m"),
+        _stress == quantity("3 Pa"),
+        _bulk == quantity("2000 Pa"),
+        _shear == quantity("3000 Pa"),
+        _poisson == 0,
+    ],
+    agreement=True,
+)
+def beam_bending(moment, young, second_moment, curvature, outer_distance):
+    """A slender Euler-Bernoulli beam has signed bending moment E I times curvature.
+
+    Use the sign of the curvature for the sign of the moment. Cross sections
+    stay plane and normal to the neutral line, with negligible transverse shear.
+    Young's modulus, second area moment, and outer distance from the neutral
+    line are positive. The outer axial strain has magnitude below 1/1000.
+    Axial strain is linear in distance from the neutral line. Integrating axial
+    stress times this distance gives the outer stress times I / outer_distance.
+    """
+    return moment, young * second_moment * curvature
+
+
+def _column_range(load, young, second_moment, effective_length):
+    """Young's modulus, the second area moment, and the effective column length are positive."""
+    return (
+        young > _zero_stress
+        and second_moment > quantity("0 m^4")
+        and effective_length > quantity("0 m")
+    )
+
+
+def _buckling_load(young, second_moment, effective_length):
+    return pi**2 * young * second_moment / effective_length**2
+
+
+@law(when=_column_range)
+def euler_buckling(load, young, second_moment, effective_length):
+    """An ideal Euler column first buckles at load pi² E I / (K L)².
+
+    Use a straight, slender, prismatic elastic column under centered compression,
+    with negligible imperfections and buckling before yield. The second moment
+    of area I is about the weakest bending axis. K L is the effective length,
+    with K = 1 for pinned ends, 2 for one fixed end and one free end, and 1/2
+    for two fixed ends. The modulus, area moment, and effective length are positive.
+    The derivation needs the least eigenvalue of the beam boundary-value
+    problem, beyond the partial-derivative work in #292.
+    """
+    return agrees(load, _buckling_load(young, second_moment, effective_length))
+
+
+_torque = unknown("torque", "N m")
+_radius = unknown("rod radius", "m")
+_polar_moment = unknown("polar area moment", "m^4")
+_twist = unknown("twist per length", "m^-1")
+
+
+def _small_twist(torque, shear, radius, twist_rate, polar_moment):
+    """Positive radius, shear modulus and polar area moment, and surface strain below 2/1000."""
+    strain = radius * twist_rate
+    return (
+        shear > _zero_stress,
+        radius > quantity("0 m"),
+        polar_moment > quantity("0 m^4"),
+        -2 * _limit < strain,
+        strain < 2 * _limit,
+    )
+
+
+@law(
+    always="This is the torque resultant of a shear stress linear in radius.",
+    over=(_torque, _radius, _polar_moment, _stress),
+    source="Landau and Lifshitz, Theory of Elasticity, 3rd ed., Torsion of rods",
+)
+def _torsion_resultant(torque, radius, polar_moment, surface_stress):
+    """Integrating r times shear stress tau = surface_stress r / radius gives T radius = tau J."""
+    return torque * radius == surface_stress * polar_moment
+
+
+@law(
+    when=_small_twist,
+    over=(_torque, _shear, _radius, _twist, _polar_moment),
+    context=(_stress,),
+    from_=[
+        (_torsion_resultant, (_torque, _radius, _polar_moment, _stress)),
+        (shear_modulus, (_stress, _shear, _radius * _twist)),
+    ],
+    example=[
+        _torque == quantity("1 N m"),
+        _shear == quantity("1000 Pa"),
+        _radius == quantity("1 m"),
+        _twist == quantity("0.001 m^-1"),
+        _polar_moment == quantity("1 m^4"),
+        _stress == quantity("1 Pa"),
+    ],
+    agreement=True,
+)
+def _torsion_with_polar_moment(torque, shear, radius, twist_rate, polar_moment):
+    """A solid round rod in uniform torsion has torque G J times twist per length.
+
+    Use a straight prismatic circular rod, away from its ends. The radius, shear
+    modulus, and polar area moment J are positive. The magnitude of the engineering
+    shear strain at the surface is below 2/1000. Use the sign of the twist for the
+    sign of the torque. Each circular section rotates as a plane, so shear strain
+    and stress are linear in radius. Integrating radius times the shear stress gives
+    surface stress times J / radius. For a circle, use `round_rod_polar_moment(radius)`.
+    """
+    return torque, shear * polar_moment * twist_rate
+
+
+def round_rod_polar_moment(radius):
+    """Calculate the polar moment of area pi R⁴ / 2 of a solid disk of positive radius."""
+    if not radius > quantity("0 m"):
+        raise ChemError("the rod radius must be positive")
+    return pi * radius**4 / 2
+
+
+def _round_rod_range(torque, shear, radius, twist_rate):
+    """The radius and shear modulus are positive and the surface shear strain is below 2/1000."""
+    return (
+        shear > _zero_stress and radius > quantity("0 m") and radius * abs(twist_rate) < 2 * _limit
+    )
+
+
+@law(when=_round_rod_range)
+def round_rod_torsion(torque, shear, radius, twist_rate):
+    """A solid round rod in uniform torsion has torque G (pi R⁴ / 2) times twist per length.
+
+    Use a straight prismatic circular rod, away from its ends. The radius and
+    shear modulus are positive, and the magnitude of the engineering shear strain
+    at the surface is below 2/1000. Use the sign of the twist for the sign of the torque.
+    The certified circular-section law uses the polar moment of the disk of the given radius.
+    """
+    return _torsion_with_polar_moment(
+        torque, shear, radius, twist_rate, round_rod_polar_moment(radius)
+    )
+
+
+@theorem
+def radial_moment_of_a_disk():
+    """Integrating r² over concentric annuli gives J / (2 pi) = R⁴ / 4."""
+    r = unknown("radial coordinate", "m")
+    antiderivative = r**4 / 4
+    return show(change(antiderivative, [(r, 1)]) == r**3) and show(
+        integral(antiderivative, [(r, 1)], by=r, start=quantity("0 m"), end=_radius)
+        == _radius**4 / 4
+    )
+
+
+def _p_wave_range(speed, bulk, shear, density):
+    """Speed, bulk modulus, shear modulus, and density are positive."""
+    return (
+        speed > quantity("0 m/s")
+        and bulk > _zero_stress
+        and shear > _zero_stress
+        and density > quantity("0 kg/m^3")
+    )
+
+
+def _s_wave_range(speed, shear, density):
+    """Speed, shear modulus, and density are positive."""
+    return speed > quantity("0 m/s") and shear > _zero_stress and density > quantity("0 kg/m^3")
+
+
+def _p_wave_speed(bulk, shear, density):
+    return sqrt(_stress_component(1, 1, bulk, shear) / density)
+
+
+def _s_wave_speed(shear, density):
+    return sqrt(shear / density)
+
+
+@law(when=_p_wave_range)
+def p_wave_speed(speed, bulk, shear, density):
+    """A longitudinal plane wave travels at sqrt((K + 4G/3) / density).
+
+    The wave is of small amplitude in a homogeneous isotropic linear elastic
+    solid. Speed, bulk modulus, shear modulus, and density are positive.
+    The derivation uses the axial part of isotropic Hooke with no transverse
+    strain and the spatial derivative of stress in momentum balance. Its
+    checked partial derivative step waits on #292.
+    """
+    return agrees(speed, _p_wave_speed(bulk, shear, density))
+
+
+@law(when=_s_wave_range)
+def s_wave_speed(speed, shear, density):
+    """A transverse plane wave travels at sqrt(G / density).
+
+    The wave is of small amplitude in a homogeneous isotropic linear elastic
+    solid. Speed, shear modulus, and density are positive. The derivation uses
+    only shear stress in momentum balance. Its checked partial derivative
+    step waits on #292.
+    """
+    return agrees(speed, _s_wave_speed(shear, density))
+
+
+def _rayleigh_range(speed, p_speed, s_speed):
+    """Rayleigh speed is positive and sub-shear, and the inferred bulk modulus is positive."""
+    return (
+        quantity("0 m/s") < speed < s_speed
+        and p_speed > quantity("0 m/s")
+        and 4 * s_speed**2 < 3 * p_speed**2
+    )
+
+
+def _rayleigh_cubic(ratio_squared, speed_ratio_squared):
+    r, b = ratio_squared, speed_ratio_squared
+    return r**3 - 8 * r**2 + (24 - 16 * b) * r - 16 * (1 - b)
+
+
+@law(when=_rayleigh_range)
+def rayleigh_wave_speed(speed, p_speed, s_speed):
+    """A Rayleigh wave on a traction-free isotropic half-space has a speed set by a cubic.
+
+    Put r = (speed / s_speed)² and b = (s_speed / p_speed)². Then
+    r³ - 8r² + (24 - 16b)r - 16(1 - b) = 0. The surface-wave speed is positive
+    and below the shear speed. The P speed is positive and 4 S² < 3 P², as for
+    positive bulk modulus. The derivation from decaying elastic waves and zero
+    surface traction waits on partial derivatives and boundary conditions (#292).
+    """
+    return agrees(_rayleigh_cubic((speed / s_speed) ** 2, (s_speed / p_speed) ** 2), 0)
+
+
+@theorem
+def the_rayleigh_cubic_has_one_sub_shear_root():
+    """For 0 < b < 3/4, the Rayleigh cubic has one root between 0 and 1."""
+    r, b, root = (
+        unknown(name) for name in ("squared speed ratio", "squared S to P ratio", "Rayleigh root")
+    )
+    end = exact("15/16")
+    with given(b > 0, b < 3 / 4):
+        with given(r >= 0, r <= end):
+            # Divide the cubic by (1 - r), which is positive here.
+            rising = 16 * b - r**2 + 7 * r - 17 + 1 / (1 - r)
+            show(rising * (1 - r) == _rayleigh_cubic(r, b))
+        with given(end <= r, r <= 1):
+            show(_rayleigh_cubic(r, b) > 0)
+        return root_between(rising, by=r, start=0, end=end, rising_by=5, at=root)
+
+
+def _brittle_plate(stress, young, half_crack, surface_energy):
+    """Tensile stress, Young's modulus, crack half-length, and surface energy are positive."""
+    return (
+        stress > _zero_stress
+        and young > _zero_stress
+        and half_crack > quantity("0 m")
+        and surface_energy > quantity("0 J/m^2")
+    )
+
+
+@law(when=_brittle_plate)
+def griffith_fracture(stress, young, half_crack, surface_energy):
+    """A central crack in a brittle plate can extend when pi a stress² / E reaches 2 gamma.
+
+    Use a through crack of half-length a in a thin, isotropic linear-elastic plate
+    wide compared with the crack, under remote tension normal to it. The crack
+    tip's process zone is small relative to a, and the work of growth goes into
+    the two new surfaces. Tensile stress, Young's modulus, crack half-length,
+    and surface energy gamma are positive. Elastic energy released per area is
+    pi a stress² / E. The derivation of that release rate from the elastic
+    crack-tip boundary-value problem waits on #292 and boundary-value proofs.
+    """
+    return pi * half_crack * stress**2 >= 2 * young * surface_energy
+
+
+@theorem
+def slender_beams_bend_and_ideal_columns_buckle():
+    """Small elastic bending and ideal pinned-column buckling hold in their declared ranges."""
+    young = quantity("6 GPa")
+    second_moment = quantity("1e-7 m^4")
+    curvature = quantity("0.01 m^-1")
+    moment = quantity("6 N m")
+    length = quantity("1 m")
+    load = quantity("600 N") * pi**2
+    return (
+        beam_bending(moment, young, second_moment, curvature, quantity("0.05 m"))
+        and not beam_bending.applies(moment, young, second_moment, curvature, quantity("0.1 m"))
+        and euler_buckling(load, young, second_moment, length)
+        and not euler_buckling.applies(load, young, second_moment, quantity("0 m"))
+    )
+
+
+@theorem
+def a_small_twist_gives_a_torque():
+    """A uniform twist of a thin circular rod gives torque proportional to twist rate."""
+    shear = quantity("6 GPa")
+    radius = quantity("0.01 m")
+    small = quantity("0.01 m^-1")
+    large = quantity("0.2 m^-1")
+    torque = quantity("0.3 N m", kind="torque") * pi
+    return (
+        round_rod_torsion(torque, shear, radius, small)
+        and not round_rod_torsion.applies(torque, shear, radius, large)
+        and _torsion_with_polar_moment(torque, shear, radius, small, round_rod_polar_moment(radius))
+        and not _torsion_with_polar_moment.applies(
+            torque, shear, radius, large, round_rod_polar_moment(radius)
+        )
+    )
+
+
+@theorem
+def plane_waves_and_surface_waves_have_distinct_speeds():
+    """Longitudinal motion is faster than shear, and the Rayleigh root is below shear speed."""
+    bulk, shear = quantity("11 GPa"), quantity("3 GPa")
+    density = quantity("3000 kg/m^3")
+    s_speed = quantity("1000 m/s")
+    p_speed = s_speed * sqrt(5)
+    surface_p = s_speed * 16 / sqrt(133)
+    surface_speed = s_speed * sqrt(3) / 2
+    return (
+        p_wave_speed(p_speed, bulk, shear, density)
+        and not p_wave_speed.applies(p_speed, bulk, shear, -density)
+        and s_wave_speed(s_speed, shear, density)
+        and not s_wave_speed.applies(s_speed, shear, -density)
+        and rayleigh_wave_speed(surface_speed, surface_p, s_speed)
+        and not rayleigh_wave_speed.applies(s_speed, surface_p, s_speed)
+    )
+
+
+@theorem
+def increasing_tension_can_extend_a_brittle_crack():
+    """A central crack in an ideal brittle plate needs enough released energy for both surfaces."""
+    young, half_crack = quantity("10 GPa"), quantity("1 mm")
+    surface_energy = quantity("1 J/m^2")
+    low, high = quantity("2 MPa"), quantity("3 MPa")
+    return (
+        griffith_fracture(high, young, half_crack, surface_energy)
+        and not griffith_fracture(low, young, half_crack, surface_energy)
+        and not griffith_fracture.applies(-high, young, half_crack, surface_energy)
+    )
+
+
+@theorem
+def steel_column_buckles_below_the_ideal_load():
+    """Euler predicts 99.57 lbf for the pin-ended steel columns that failed at 96 and 97 lbf.
+
+    Dally et al., Mechanics I: Statics, Appendix D-2, Table LR3. The columns were
+    compressed until buckling and a load cell independently recorded failure. The
+    report adopts a nominal Young's modulus of 30 million psi. Using the reported
+    dimensions, Euler is 3.7% and 2.6% high relative to the two readings. The load
+    bounds account for rounding to whole pounds-force. Instrument error is unreported.
+    """
+    report = source(
+        "dally-statics-buckling",
+        "Dally et al., Mechanics I: Statics, Appendix D-2, Table LR3",
+        url="https://huginn.eng.umd.edu/ebooks/staticsF2016/resources/_pdfs_/StaticsF16S17__.pdf",
+    )
+    inch = quantity("25.4 mm")
+    pound_force = quantity("0.45359237 kg") * quantity("9.80665 m/s^2")
+    young = 30_000_000 * pound_force / inch**2
+    second_moment = inch * (inch / 8) ** 3 / 12
+    predicted = _buckling_load(young, second_moment, 22 * inch)
+
+    first = measured("96.0(2)", report) * pound_force
+    second = measured("97.0(2)", report) * pound_force
+    first_gap, second_gap = predicted / first - 1, predicted / second - 1
+    return (
+        exact("0.036") < first_gap.value < exact("0.038")
+        and exact("0.025") < second_gap.value < exact("0.027")
+        and exact("0.01") < first_gap < exact("0.05")
+        and exact("0.01") < second_gap < exact("0.05")
+    )
+
+
+@theorem
+def comparing_granite_wave_speeds_with_static_moduli():
+    """Static tests on 130 m level pink granite predict 5453 m/s for P and 3190 m/s for S.
+
+    Eberhardt et al. (1998), Canadian Geotechnical Journal 35, 222-233, Tables 2, 3 and 5.
+    The acoustic measurements give 4890 and 3030 m/s. Young's modulus comes from the
+    axial stress-strain slope and Poisson's ratio from the strain response between
+    crack closure and initiation. Neither used the acoustic speeds. Predictions at the
+    reported means are 11.5% and 5.3% high, respectively. The reported specimen standard
+    deviations are used as uncertainties here, and the resulting intervals overlap.
+    """
+    report = source(
+        "eberhardt-granite",
+        "Eberhardt et al., Identifying crack initiation and propagation thresholds in brittle rock",
+        year=1998,
+        doi="10.1139/cgj-35-2-222",
+    )
+    young = measured("66.1(25) GPa", report)
+    poisson = measured("0.24(3)", report)
+    density = measured("2620(10) kg/m^3", report)
+    bulk = young / (3 * (1 - 2 * poisson))
+    shear = young / (2 * (1 + poisson))
+    measured_p = measured("4890(190) m/s", report)
+    measured_s = measured("3030(120) m/s", report)
+    p_gap = _p_wave_speed(bulk, shear, density) - measured_p
+    s_gap = _s_wave_speed(shear, density) - measured_s
+    return (
+        exact("0.11") < p_gap.value / measured_p.value < exact("0.12")
+        and exact("0.05") < s_gap.value / measured_s.value < exact("0.06")
+        and abs(p_gap.value) <= p_gap.error
+        and abs(s_gap.value) <= s_gap.error
+    )
