@@ -77,7 +77,8 @@ def euler_equations(density, mass, momentum, energy):
     of its flux. The fluxes are rho u, rho u ⊗ u + p I, and (E + p)u, where E includes
     internal and kinetic energy. Apply the momentum comparison for each component.
     Integrating these equations across a stationary planar front gives the flux balances.
-    Checking that integration on flow fields waits on #292.
+    Checking the flux jump from the local equations requires integration across a
+    discontinuity, beyond the pointwise partial-derivative proofs in #292. See #321.
     """
     pairs = (mass, momentum, energy)
     rate_units = (quantity("1 kg/m^3/s"), quantity("1 Pa/m"), quantity("1 Pa/s"))
@@ -198,8 +199,9 @@ def gas_sound_speed(index, pressure, density, speed):
     """Small isentropic disturbances of an ideal gas travel at sqrt(gamma p / rho).
 
     The linearized Euler mass and momentum equations give a² = dp/drho at fixed entropy.
-    The ideal-gas isentrope gives dp/drho = gamma p / rho. The certificate for the
-    linearization and traveling-wave derivative waits on #292.
+    The ideal-gas isentrope gives dp/drho = gamma p / rho. A named-law certificate
+    still needs to connect the small-amplitude linearization to the local field equations
+    and differentiate the isentrope at a variable heat capacity ratio. See #321.
     """
     return agrees(speed, ideal_gas_sound_speed(index, pressure / density))
 
@@ -337,9 +339,9 @@ def prandtl_meyer(index, mach, angle):
     """Compare the turning angle in radians from sonic flow through an ideal expansion fan.
 
     In two-dimensional steady inviscid flow, the difference between two values is the
-    turn between the corresponding Mach numbers. The characteristic equation through the fan
-    waits on #292. Its integrated form also
-    needs symbolic arctangent support (#289).
+    turn between the corresponding Mach numbers. The certificate needs the characteristic
+    equation from the Euler field equations and an interval proof using square roots and
+    arctangents. Named-law certificates still require polynomial comparisons. See #321.
     """
     speed = sqrt(mach**2 - 1)
     scale = sqrt((index + 1) / (index - 1))
