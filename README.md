@@ -262,6 +262,21 @@ def a_supercritical_hopf():
     return hopf_at(rates, [x, y], mu, [0, 0, 0], kind="supercritical", crossing="increasing")
 ```
 
+### Oblique shocks and wall reflection
+
+Find the change in pressure, density, and flow direction across a planar shock.
+
+```python totum
+shocks = use("leaning_shocks")
+turn, pressure, density, downstream = shocks.oblique_jump(exact("5/3"), 3, 1)
+assert turn == exact("7/17") and pressure == exact("43/8")
+```
+
+The lean and turn are tangents. The example uses Mach 3 monatomic gas and a 45° front.
+The library certifies the largest possible turn and checks when a second shock can cancel it
+at a wall. In one Mach 4.96 wind-tunnel experiment, regular reflection broke down 2.1°
+before the model's detachment angle. [Oblique shocks and reflection](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/leaning_shocks.totum.py).
+
 ### Let time run
 
 Some things have no formula. Put them into a world, say which rules act on them, and go to any moment, forwards or backwards:

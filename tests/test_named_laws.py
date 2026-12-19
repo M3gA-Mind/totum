@@ -110,3 +110,33 @@ def test_what_makes_no_sense_is_refused(
 ) -> None:
     with pytest.raises(ChemError, match=message):
         call(use(program))
+
+
+def test_a_leaning_shock_in_monatomic_gas_has_an_exact_jump() -> None:
+    shocks = use("leaning_shocks")
+    ratio = exact("5/3")
+    # Mach 3 at 45 degrees gives normal Mach squared 9/2 and normal speed ratio 5/12.
+    turn, pressure, density, downstream = shocks.oblique_jump(ratio, 3, 1)
+    assert (turn, pressure, density, downstream) == (
+        exact("7/17"),
+        exact("43/8"),
+        exact("12/5"),
+        exact("507/215"),
+    )
+    assert shocks.largest_turn(ratio, 3) > turn
+    assert not shocks.detachment_criterion(ratio, 3, 1)
+    assert shocks.mach_reflection(ratio, 3, 1)
+
+
+@pytest.mark.parametrize("bad", ["1", None, True, quantity("1 m")])
+def test_a_leaning_shock_refuses_non_numeric_or_unitful_slopes(bad: object) -> None:
+    shocks = use("leaning_shocks")
+    with pytest.raises(ChemError, match="slope.*must be a plain number without a unit"):
+        shocks.oblique_jump(shocks.air, 3, bad)
+
+
+@pytest.mark.parametrize("bad", [0, -1])
+def test_a_leaning_shock_refuses_nonpositive_slopes(bad: int) -> None:
+    shocks = use("leaning_shocks")
+    with pytest.raises(ChemError, match="must lean steeper"):
+        shocks.oblique_jump(shocks.air, 3, bad)

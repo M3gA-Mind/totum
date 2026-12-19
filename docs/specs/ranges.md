@@ -19,6 +19,7 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
 | `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
+| `oblique_turn` | `leaning_shocks` | March the steady Euler fluxes through 256 cells normal to a planar front, with energy diffusion. | 1e-09 | Exact rational inputs, a heat-capacity ratio from 11/10 to 5/3, and normal Mach squared from 3/2 to 16. |
 | `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other in rational steps with rounded state. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, in rational steps with rounded grids and pressure modes, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
 | `spread_of_mean` | `errors` | Draw 4000 sets of readings, average each set, and see how far the averages scatter. | 0.05 | Always. |
@@ -183,6 +184,11 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `theta_beta_mach` | `leaning_shocks` | The heat-capacity ratio and Mach number exceed one, the lean is steeper than sound, and the turn is dimensionless. |
+| `detachment_criterion` | `leaning_shocks` | The heat-capacity ratio and Mach number exceed one, and the lean is steeper than sound. |
+| `regular_reflection` | `leaning_shocks` | A steady incident compression shock leaves supersonic gas that a second shock can turn back along the wall, and the supplied reflected lean is steeper than sound. |
+| `mach_reflection` | `leaning_shocks` | A steady incident compression shock leaves gas that no second compression shock can turn back along the wall. |
+| `von_neumann_criterion` | `leaning_shocks` | A steady incident compression shock leaves supersonic gas that a second shock can turn back along the wall. |
 | `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
