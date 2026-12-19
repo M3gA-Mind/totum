@@ -91,7 +91,7 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 | Option | What it adds |
 | --- | --- |
 | `--evidence` | under each program, what each assertion and theorem rests on, and the unknowns named by each theorem |
-| `--laws` | each law's standing, with its source or the law applications it uses |
+| `--laws` | each law's standing, with its source or its law and theorem premises |
 | `--certified` | exits with 1 for a theorem without certified evidence or with outside imports |
 | `--reductions` | proved error bounds against exact models and the results and speed of raw physics trials |
 | `--records` | each record of a search, with the claims that no case broke |
@@ -156,7 +156,8 @@ The theorem's unknowns are grouped by role and include their declared descriptio
 by a linear `given` equality is marked as a candidate for a formula definition.
 
 `--laws` prints the derivation graph as a list of laws with their dependencies. Core laws
-name their sources and empirical laws name their fitted data. A law written with the
+name their sources, empirical laws name their fitted data, and derived laws name their
+law applications and premise theorems. A law written with the
 concrete form can cite a source or fitted data without providing a symbolic premise. With `--proofs FILE`,
 classified declarations and derivation proofs are written and checked again.
 

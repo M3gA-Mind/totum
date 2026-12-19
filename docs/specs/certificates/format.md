@@ -223,13 +223,24 @@ that use it. Each entry has a `name`, `file`, `standing` and `source`. The stand
 empty `uses`, `ranges` and `proof` fields. The derived entry records its dependencies
 in place of a separate source.
 
-Each entry has its own table of `atoms`, all unbounded unknowns. Its `parameters`
-list every atom once in argument order. The `range` lists comparisons and `claim`
-is the comparison the law states. Each item in `uses` is a pair containing an earlier
-law index and one polynomial per parameter of that earlier law. The `ranges`
-contain one list of proof steps for each instantiated dependency condition, in order.
-The `proof` contains the steps for the declared conclusion. Both kinds of proof
-use the current law's atom table.
+Each entry has its own table of `atoms` and a `parameters` list of its unbounded
+unknowns in argument order. The atom table can also hold the functions used in
+the law's formulas. The `range` lists comparisons and `claim` is the comparison
+the law states. For analytic laws, `domains` supplies one list of domain proof steps
+for each range comparison and then one for the claim. Only the last proof can use
+the law's range.
+
+Each law application in `uses` starts with an earlier law index and one formula
+per parameter of that law. An analytic application appends an atom placement
+and the proof steps that justify it. The reader checks those placements in the
+way it checks placed theorem atoms, with the arguments of each function put in.
+A theorem application has a `theorem` index into the top-level `theorems` array,
+a `claim` in the law's atoms, and a `proof` of the application. Its final `use` step
+identifies the statement proved by that theorem and checks its hypotheses here.
+
+The `ranges` contain one list of proof steps for each instantiated law premise
+condition, in order. The `proof` contains the steps for the declared conclusion.
+These proofs use the current law's atom table.
 
 With proof context, `arguments` is the length of the public prefix of `parameters`
 and `caller_ranges` is the length of the public prefix of `range`. The checker
@@ -240,7 +251,7 @@ equality. Its results are concrete checks and do not enter the derivation certif
 
 A classified concrete law with no symbolic declaration has `claim: null` and no
 atoms, range formulas, dependencies, or proofs. This records its provenance.
-A dependency reference must point to an earlier law with a symbolic proposition.
+A law premise must point to an earlier law with a symbolic proposition.
 
 ## Complex Gamma steps
 

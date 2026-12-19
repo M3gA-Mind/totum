@@ -185,8 +185,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
   light that they set free, with the spectrum that COBE saw; how galaxies turn; and where
   Sérsic profiles follow and miss measured galaxy light
-- Hawking and Unruh temperatures from bosonic horizon mode mixing, and the quarter in the
-  black-hole entropy from the Kerr first law
+- Hawking and Unruh temperatures from the checked Fourier mixing ratio of bosonic horizon modes,
+  and the quarter in black-hole entropy from the Kerr first law
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - rational crystal faces, interfacial angles checked against independent calcite goniometry, and measured salt forms and mixed cells
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
