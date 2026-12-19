@@ -151,12 +151,20 @@ def lamm_equation(density, s, D, omega, place, time):
     Give a density function taking radius and time and supporting the calculus operations.
     The test is local. Closed walls additionally require zero current through each wall.
     """
-    r, t = _calculus.variables(place, time, order=2)
-    c = density(r, t)
-    gradient = _calculus.derivative(c, 0).value
-    curvature = _calculus.derivative(c, 0, 0).value
+    metre, second = quantity("1 m"), quantity("1 s")
+    r, t = _calculus.variables(place / metre, time / second, order=2)
+    # Differentiate along dimensionless axes. The coefficients have the density's
+    # units, including zero coefficients omitted by the sparse Taylor series.
+    c = 0 * r + density(r * metre, t * second)
+
+    def coefficient(*axes):
+        value = _calculus.derivative(c, *axes).value
+        return 0 * c.value if _number(value) and value == 0 else value
+
+    gradient = coefficient(0) / metre
+    curvature = coefficient(0, 0) / metre**2
     rate = _lamm_rate(place, c.value, gradient, curvature, _drift(s, omega), D)
-    return agrees(_calculus.derivative(c, 1).value, rate)
+    return agrees(coefficient(1) / second, rate)
 
 
 @theorem
