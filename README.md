@@ -2,20 +2,17 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-In Totum you write down something you believe about the world, and the computer checks it. You can
-say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
-to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the
-checker names the line and says what is wrong.
+In Totum you write down something you believe about the world, and the computer checks it. You can say that a reaction
+balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks to a magnet, or that changing one letter of a
+gene changes the protein. If a claim is false, the checker names the line and says what is wrong.
 
 The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
 the expansion of the universe. Your own programs can build on any of them.
 
-For a mathematical tumour model, `use("tumour_populations")` checks claims about
-the populations under stated assumptions. See the
-[limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
+For a mathematical tumour model, `use("tumour_populations")` checks claims about the populations under stated assumptions.
+See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
-Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
-names end in `.totum.py`.
+Totum is written inside Python, so a little Python is enough to read it. Programs are files whose names end in `.totum.py`.
 
 Euclidean points use exact coordinates too: the squared distance from `(0, 0)` to `(3, 4)` is exactly `25`.
 
@@ -77,9 +74,8 @@ CH4 + 2 O2 -> CO2 + 2 H2O
 burn.totum.py: ok (1 assertions, 1 theorems)
 ```
 
-Now forget the two numbers in the reaction, and write
-`burn = reaction(methane + oxygen >> carbon_dioxide + water)`. The checker counts the atoms and
-tells you which ones do not add up:
+Now forget the two numbers in the reaction, and write `burn = reaction(methane + oxygen >> carbon_dioxide + water)`. The
+checker counts the atoms and tells you which ones do not add up:
 
 ```text
 burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
@@ -106,10 +102,9 @@ totum burn.totum.py
 totum my_programs
 ```
 
-A fresh check runs the program as Python, so only check programs you trust. For repeat
-checks of a reproducible program without side effects, run
-`totum --program-cache .totum-cache src/lib/chemistry/conservation.totum.py`. Use `--no-cache` to check afresh.
-See the [command reference](https://tinyhumansai.github.io/totum/specs/command/).
+A fresh check runs the program as Python, so only check programs you trust. For repeat checks of a reproducible program
+without side effects, run `totum --program-cache .totum-cache src/lib/chemistry/conservation.totum.py`. Use `--no-cache` to
+check afresh. See the [command reference](https://tinyhumansai.github.io/totum/specs/command/).
 
 ## What you can write
 
@@ -135,9 +130,8 @@ assert drinking_alcohol == read_smiles("OCC")
 
 ### Numbers with units
 
-Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
-exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
-whole things.
+Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is exact: `1 / 10` is one
+tenth, and not the nearest number a computer can store. Use `//` to count whole things.
 
 Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps
 those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and
@@ -180,21 +174,18 @@ assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
+Most laws only hold within a range. Where the range can be computed, using a law outside it is an error. The [map of the
+world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists every program, where its laws stop holding,
+which theory takes over there, and what is still missing.
 
-Some programs go down to the equations. One checks a field against Maxwell's equations. Another
-works out the curvature of spacetime around a black hole, and finds that Einstein's equation holds
-exactly.
+Some programs go down to the equations. One checks a field against Maxwell's equations. Another works out the curvature of
+spacetime around a black hole, and finds that Einstein's equation holds exactly.
 
 ### Formulas, compared with the real thing
 
-A formula is a shortcut for something that happens step by step. The library checks its shortcuts
-against a simulation: light bouncing between pushed mirrors must give E = m c^2, molecules colliding
-in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula
-answers alone, often thousands of times faster.
+A formula is a shortcut for something that happens step by step. The library checks its shortcuts against a simulation: light
+bouncing between pushed mirrors must give E = m c^2, molecules colliding in a box the ideal gas law, and two stars pulling on
+each other Kepler's law. After that the formula answers alone, often thousands of times faster.
 
 ```python totum
 orbits = use("orbits")
@@ -241,8 +232,7 @@ every exact start, whether a ball thrown up from a planet comes back, and that i
 
 ### Let time run
 
-Some things have no formula. Put them into a world, say which rules act on them, and go to any
-moment, forwards or backwards:
+Some things have no formula. Put them into a world, say which rules act on them, and go to any moment, forwards or backwards:
 
 ```python totum
 bodies = use("moving_bodies")

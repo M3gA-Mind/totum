@@ -110,8 +110,8 @@ directory trusted: a stored passing verdict stands in for running the independen
 
 Use `--program-cache DIR` for repeated checks of deterministic programs. A summary or
 diagnostic marked `[cached verdict]` came from a previous check. Totum matches the program
-bytes, the paths and bytes in its transitive `use` dependencies, and the toolchain. The
-toolchain includes the Python version, platform, Totum version and checker sources, and
+bytes, the resolved target of each `use` call, the bytes in its transitive dependencies, and the
+toolchain. The toolchain includes the Python version, platform, Totum version and checker sources, and
 arithmetic precision. Keep the directory trusted. Unreadable or invalid entries are checked afresh.
 
 Only the ordinary summary check and `--no-sorry` use program verdicts. Requests for proof

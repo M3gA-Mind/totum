@@ -142,25 +142,38 @@ class Verdict:
     problems: list[Problem]
 
 
+type _Source = tuple[str, tuple[Path, ...]]
+
+
+@dataclass(frozen=True)
+class ProgramInputs:
+    """Sources and resolved use edges that determine a verdict and its cache filename."""
+
+    entry: Path
+    sources: dict[Path, _Source]
+
+
 class ProgramCache:
     """Read and write source-verdict files in a trusted directory."""
 
     def __init__(self, directory: Path) -> None:
         """Prepare this invocation to look up verdicts for its toolchain."""
         self.directory = directory
+        self._checked_sources: dict[Path, _Source] = {}
         self.identity: str | None
         try:
             self.identity = _toolchain()
         except OSError:
             self.identity = None
 
-    def entry(self, program: Path) -> Path | None:
-        """Find the cache path for this source and all files its literal uses resolve to."""
+    def inputs(self, program: Path) -> ProgramInputs | None:
+        """Identify this source and the complete graph of its resolved literal uses."""
         if self.identity is None:
             return None
-        sources: dict[Path, str] = {}
-        pending = [program.resolve()]
+        sources: dict[Path, _Source] = {}
         try:
+            root = program.resolve()
+            pending = [root]
             while pending:
                 path = pending.pop()
                 if path in sources:
@@ -171,18 +184,43 @@ class ProgramCache:
                 uses = _uses(source)
                 if uses is None:
                     return None
-                sources[path] = hashlib.sha256(source).hexdigest()
-                pending.extend(library._resolve_use(name, str(path)) for name in uses)
+                resolved = tuple(library._resolve_use(name, str(path)) for name in uses)
+                sources[path] = hashlib.sha256(source).hexdigest(), resolved
+                pending.extend(resolved)
         except ChemError, OSError, SyntaxError, UnicodeError, ValueError:
             return None
         key = _digest(
             (
                 self.identity,
-                str(program.resolve()),
-                sorted((str(path), digest) for path, digest in sources.items()),
+                str(root),
+                [
+                    (str(path), digest, tuple(map(str, resolved)))
+                    for path, (digest, resolved) in sorted(sources.items())
+                ],
             )
         )
-        return self.directory / f"program-{key}.json"
+        return ProgramInputs(self.directory / f"program-{key}.json", sources)
+
+    def discard_stale_exports(self, inputs: ProgramInputs) -> None:
+        """Clear live results if a file in this closure changed or was checked outside it."""
+        if any(
+            path in library._checked and self._checked_sources.get(path) != source
+            for path, source in inputs.sources.items()
+        ):
+            library._checked.clear()
+            self._checked_sources.clear()
+
+    def confirm(self, program: Path, inputs: ProgramInputs) -> bool:
+        """Associate live results with their inputs only when the graph still matches."""
+        if self.inputs(program) != inputs:
+            # The just-computed exports may no longer match any of the recorded inputs.
+            library._checked.clear()
+            self._checked_sources.clear()
+            return False
+        self._checked_sources.update(
+            (path, source) for path, source in inputs.sources.items() if path in library._checked
+        )
+        return True
 
 
 def read_verdict(path: Path) -> Verdict | None:

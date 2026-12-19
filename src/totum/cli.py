@@ -131,8 +131,11 @@ def _check(options: argparse.Namespace) -> int:
             print(f"{path}: error: no *{SUFFIX} programs here", file=sys.stderr)
             failed = True
         for file in files:
-            entry = cache.entry(file) if cache is not None else None
-            cached = read_verdict(entry) if entry is not None else None
+            inputs = cache.inputs(file) if cache is not None else None
+            cached = None
+            if cache is not None and inputs is not None:
+                cache.discard_stale_exports(inputs)
+                cached = read_verdict(inputs.entry)
             if cached is not None:
                 for problem in cached.problems:
                     print(
@@ -248,16 +251,17 @@ def _check(options: argparse.Namespace) -> int:
             written = take_written()
             if (
                 cache is not None
-                and entry is not None
+                and inputs is not None
+                and cache.confirm(file, inputs)
                 and not refused
                 and not written
                 and not result.records
                 and not result.outside_imports
                 and not result.unproved
                 and result.main is None
-                and cache.entry(file) == entry
             ):
-                write_verdict(entry, Verdict("" if problems else _summary(result), problems))
+                verdict = Verdict("" if problems else _summary(result), problems)
+                write_verdict(inputs.entry, verdict)
             for name, n in written.items():
                 print(f"  {n} {'entry' if n == 1 else 'entries'} written to {name}")
             failed = failed or bool(problems or refused or uncertified)

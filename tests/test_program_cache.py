@@ -129,3 +129,50 @@ def test_a_corrupt_verdict_is_checked_afresh(
     output = capsys.readouterr()
     assert "this is false" in output.err
     assert "cached verdict" not in output.err
+
+
+def test_a_verdict_uses_the_current_dependency_bytes_even_in_one_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    child = tmp_path / "changed_child.totum.py"
+    updater = tmp_path / "change_child.totum.py"
+    parent = tmp_path / "changed_parent.totum.py"
+    child.write_text("answer = 42\n")
+    updater.write_text(
+        f"with open({str(child)!r}, 'w') as stream:\n    stream.write('answer = 43\\n')\n"
+    )
+    parent.write_text("assert use('changed_child').answer == 43\n")
+    cache = ["--program-cache", str(tmp_path / "cache")]
+
+    assert main([*cache, str(child), str(updater), str(parent)]) == 0
+    capsys.readouterr()
+    assert main([*cache, str(parent)]) == 0
+    assert "cached verdict" in capsys.readouterr().out
+
+
+def test_a_verdict_keys_each_use_resolution_within_its_closure(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = tmp_path / "first.totum.py"
+    second = tmp_path / "second.totum.py"
+    first.write_text("answer = 42\n")
+    second.write_text("answer = 43\n")
+    left, right = (tmp_path / f"{name}.totum.py" for name in ("left_alias", "right_alias"))
+    left.symlink_to(first)
+    right.symlink_to(second)
+    program = tmp_path / "resolution.totum.py"
+    program.write_text(
+        "assert use('left_alias').answer == 42\nassert use('right_alias').answer == 43\n"
+    )
+    arguments = ["--program-cache", str(tmp_path / "cache"), str(program)]
+
+    assert main(arguments) == 0
+    capsys.readouterr()
+    left.unlink()
+    right.unlink()
+    left.symlink_to(second)
+    right.symlink_to(first)
+    assert main(arguments) == 1
+    output = capsys.readouterr()
+    assert "this is false" in output.err
+    assert "cached verdict" not in output.out + output.err
