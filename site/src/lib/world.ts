@@ -1,7 +1,7 @@
 /** The map of the world in `docs/specs/`, read from its tables. */
 
 import checked from "../../../docs/specs/ranges.md?raw"
-import shortcuts from "../../../docs/specs/ranges/reductions.md?raw"
+import flowRanges from "../../../docs/specs/ranges/compressible-flow.md?raw"
 import source from "../../../docs/specs/world.md?raw"
 
 export type Theory = {
@@ -72,7 +72,7 @@ export function above(name: string): string[] {
 
 /** Where each law that computes its own range can be used. */
 export const ranges = new Map(
-  rows(titled("Ranges that are checked")).map(([law, , holds]) => [
+  [...rows(titled("Ranges that are checked")), ...rows(flowRanges)].map(([law, , holds]) => [
     plain(law),
     plain(holds),
   ])
@@ -80,7 +80,7 @@ export const ranges = new Map(
 
 /** What each reduction stands in for. */
 export const reductions = new Map(
-  rows(shortcuts).map(
+  rows(titled("Shortcuts that were compared")).map(
     ([name, , raw, within, holds]) => [plain(name), { raw, within, holds }]
   )
 )

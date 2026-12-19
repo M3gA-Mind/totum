@@ -92,7 +92,8 @@ assert isinstance(phase(1), Amplitude) and isinstance(phase(1).re, Quantity)
 ```
 
 Exact numbers are Python's whole numbers and fractions. [A program divides exactly](command.md#python-in-a-program),
-so `1 / 3` is a `Fraction`. All of Python's arithmetic works on them.
+so `1 / 3` is a `Fraction`. Exact division and powers, exact quantities, and their unit conversions
+follow the [size limit for exact results](language/numbers.md#size-of-exact-results).
 
 A `Quantity` is a number of SI base units. What it holds is exact, even when the number is not: the bounds
 are fractions. Some units also name a physical kind. `quantity("1 Hz")` is a frequency and

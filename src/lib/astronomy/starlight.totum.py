@@ -20,9 +20,7 @@ _statistical = use("statistical_mechanics")
 # Hydrogen-1, whose levels give the lines of hydrogen.
 _proton = _isotopes.isotope(H, 1)
 
-# A parsec: where 1 au looks one arcsecond wide. A radian is 648000 / pi
-# arcseconds.
-_parsec = 648000 / pi * quantity("1 au")
+_parsec = _constants.parsec
 _faintest = quantity("3.0128e28 W")
 """A star with this power has absolute magnitude 0, by definition (IAU, 2015, resolution B2)."""
 
@@ -131,7 +129,7 @@ def _slow(temperature):
 
 @reduction(
     of=_count_waves_in_a_box,
-    tried=[(quantity(t),) for t in ("500 K", "5772 K", "5e7 K")],
+    tried=[(quantity("500 K"),), (_orbits.sun.temperature,), (quantity("5e7 K"),)],
     within=exact("1e-6"),
     when=_slow,
 )

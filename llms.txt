@@ -34,7 +34,7 @@ The whole guide, in one file for a model to read at once: [llms-full.txt](https:
 
 - [The world](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world.md): The map of every program in the library: its laws, its range, and its status.
 - [Shortcuts and ranges](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/ranges.md): How far each formula and law in the library can be trusted, and how each was compared with the physics it replaces.
-- [Shortcuts that were compared](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/ranges/reductions.md): Formulas checked against the step-by-step physics they replace.
+- [Compressible flow ranges](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/ranges/compressible-flow.md): Ranges checked by the Euler flow, Bernoulli, nozzle, and shock laws.
 - [The library](https://raw.githubusercontent.com/tinyhumansai/totum/main/src/lib/README.md): The library's layers, and how `use` finds a program.
 
 ## Examples
