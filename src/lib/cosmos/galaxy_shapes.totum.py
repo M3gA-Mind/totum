@@ -134,7 +134,7 @@ def circular_rings_give_the_gamma_integrand():
     the defining equation for b, and integrating to infinity gives the complete gamma.
     """
     n, b, s, re, ie, circle = (unknown(name) for name in ("n", "b", "s", "Re", "Ie", "circle"))
-    with stated("positive model parameters", n > 0, b > 0, re > 0, ie > 0, circle > 0):
+    with given(n > 0, b > 0, re > 0, ie > 0, circle > 0):
         r = re * exp(n * s)
         y = b * exp(s)
         light = ie * exp(b - y)
@@ -153,13 +153,13 @@ def circular_rings_give_the_gamma_integrand():
 def the_half_light_endpoint_is_unique():
     """The gamma endpoint equals b at r = Re, and is below or above b on either side."""
     n, b, s, re = (unknown(name) for name in ("n", "b", "s", "Re"))
-    with stated("positive model parameters", n > 0, b > 0, re > 0):
+    with given(n > 0, b > 0, re > 0):
         r, y = re * exp(n * s), b * exp(s)
-        with stated("at Re", s == 0):
+        with given(s == 0):
             at = show(r == re) and show(y == b)
-        with stated("inside Re", s < 0):
+        with given(s < 0):
             inside = show(r < re) and show(y < b)
-        with stated("outside Re", s > 0):
+        with given(s > 0):
             outside = show(r > re) and show(y > b)
         return at and inside and outside
 
@@ -173,7 +173,7 @@ def the_exponential_disc_and_de_vaucouleurs_profiles():
     vanish at infinity because each is a polynomial times exp(-y).
     """
     x, y, b, edge = (unknown(name) for name in ("x", "y", "b", "Ie"))
-    with stated("positive scale and transformed radius", x > 0, b > 0, edge > 0):
+    with given(x > 0, b > 0, edge > 0):
         profile = edge * exp(-b * (x - 1))
         disc = edge * exp(b - b * x)
         quarter = _power(x**4, exact("1/4"))
