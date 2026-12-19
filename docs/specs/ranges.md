@@ -17,9 +17,7 @@ See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the
 
 Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function.
 
-The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below also proves its 0.5% bound against the exact
-instantaneous mass-action rate at the stated reading time. Its time-stepping trials are
-a separate numerical comparison.
+The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below proves its 0.5% bound against the exact instantaneous mass-action rate at the stated reading time. The time-stepping trials give a separate numerical comparison.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |

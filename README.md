@@ -216,49 +216,9 @@ plasma and radiation laws, see the [map of the world](https://github.com/tinyhum
 
 ### Formulas, compared with the real thing
 
-A formula is a shortcut for something that happens step by step. The library checks its shortcuts against a simulation: light bouncing between pushed mirrors must give E = m c^2, molecules colliding in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula answers alone, often thousands of times faster.
+[Reductions](https://tinyhumansai.github.io/totum/reference/laws/#reductions) compare a shortcut with its simulation. Examples include Kepler's law, the ideal gas law, and the energy of light in a reflecting box.
+[Motion proofs](https://github.com/tinyhumansai/totum/blob/main/docs/specs/flows.md) can enclose a spring's position, and [return proofs](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) can show that it goes around again.
 
-```python totum
-orbits = use("orbits")
-sun = orbits.sun
-
-# Two stars as heavy as the Sun, three times as far apart as the Earth and the Sun,
-# on an orbit that is stretched a little (0.3, where 0 is a circle).
-stars = quantity("3 au"), exact("0.3"), sun.pull, sun.pull
-
-# How long one round takes, by the formula.
-year = orbits.two_body_period(*stars)
-
-# `gap` also moves the stars step by step, and says how far the formula is off.
-assert orbits.two_body_period.gap(*stars) < exact("0.0001")
-```
-
-A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes for a whole time. `encloses` follows it in steps, and the checker works every box out again.
-
-```python totum
-# Where a weight on a spring is, and how fast it moves.
-x, v = unknown("x"), unknown("v")
-
-
-@theorem
-def the_spring_after_one_unit():
-    """Let go from 1 at rest, one unit later it is near cos(1) = 0.5403."""
-    # x changes at v, and v at -x: the spring pulls back as far as it is drawn.
-    return encloses(
-        [(x, v), (v, -x)],
-        start=[x == 1, v == 0],
-        time=1,
-        steps=100,
-        goal=[x > exact("0.5402"), x < exact("0.5404")],
-        always=[x > 0, x < 2],
-    )
-```
-
-`encloses([(x, exp(-x))], start=[x == 0], time=1, steps=32, goal=[x > 2/3])`
-checks an exponential rate. Division and log work where their domains can be established, in boxes and in tubes.
-[`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows from one turn that a stiff spring goes round forever. And
-[`tells`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/methods.md) shows that one method says, for
-every exact start, whether a ball thrown up from a planet comes back, and that it always stops.
 ### Landau phase transitions
 
 The Landau model gives a zero-field susceptibility of 1/2 one degree above the critical temperature when the slope is 2.

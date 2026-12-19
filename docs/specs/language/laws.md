@@ -213,6 +213,23 @@ If a case is further off than `within`, the program stops with an error. Afterwa
 formula alone, and is an error outside its range. `fall_time.gap(height)` compares the two for another case,
 even outside the range, and `fall_time.raw(height)` runs the raw physics.
 
+For Kepler’s law, `gap` compares the period with the motion of two stars.
+
+```python totum
+orbits = use("orbits")
+sun = orbits.sun
+
+# Two stars as heavy as the Sun, three times as far apart as the Earth and the Sun,
+# on an orbit that is stretched a little (0.3, where 0 is a circle).
+stars = quantity("3 au"), exact("0.3"), sun.pull, sun.pull
+
+# How long one round takes, by the formula.
+year = orbits.two_body_period(*stars)
+
+# `gap` also moves the stars step by step, and says how far the formula is off.
+assert orbits.two_body_period.gap(*stars) < exact("0.0001")
+```
+
 `totum --reductions FILE...` says how far off each formula was, and how much time it saves:
 
 ```text
@@ -235,7 +252,8 @@ For a proved reduction, give three more arguments:
   starts at zero, and has rate one. Rates and the reference may divide by expressions
   of the fixed inputs that have a value throughout the range.
 - `proof` gives a theorem that shows invariants from the start, for example with `lasts`.
-  Use `theorem.where(...)` to put input formulas in for its parameters. Totum checks that its assumptions follow from the range, the stated start and rates, and
+  Use `theorem.where(...)` to put input formulas in for its parameters. A function taking
+  the inputs from `over` can return this placement when it depends on the range. Totum checks that its assumptions follow from the range, the stated start and rates, and
   the clock being between zero and the reading time. It then proves that the exact reference is
   positive at the reading time and that the formula differs by at most `within` times that
   reference. The second checker replays both parts.
