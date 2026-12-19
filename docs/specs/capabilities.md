@@ -54,7 +54,9 @@ These names are available to every program:
 
 `law`, `least`, `lift_angle`, `log`, `main`, `mass`, `matrix`, `mean_value`.
 
-`measured`, `mechanism`, `molecule`, `no_closed_orbit`, `norm_squared`, `phase`, `pi`, `pi_angle`, `power_series_tail`.
+`measured`, `measured_unknown`, `mechanism`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `phase`.
+
+`pi`, `pi_angle`, `power_series_tail`.
 
 `protein`, `quantity`, `question`, `reaches`, `reaction`, `read_fasta`, `read_genotypes`, `read_inchi`.
 
@@ -81,7 +83,7 @@ These names are available to every program:
 ### Types and errors
 
 `Algebraic`, `Amplitude`, `ChemError`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
-`Mechanism`, `Mixture`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
+`Mechanism`, `Mixture`, `Motion`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
 `Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
 `Verdict`, `World`.
 
