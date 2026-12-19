@@ -244,7 +244,7 @@ def svedberg_mass_follows_from_a_common_mobility():
     s = unknown("s", "s")
     with given(
         1 - v * rho != 0,
-        _diffusion.spread_rate(T, 1 / mobility) == D,
+        mobility * _constants.boltzmann * T == D,
         s == mobility * mass * (1 - v * rho) / _constants.avogadro,
     ):
         return show(_mass(s, D, v, rho, T) == mass)
