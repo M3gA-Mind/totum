@@ -1,7 +1,9 @@
 """Exact stoichiometry, connectivity, and conserved pools of formal species."""
 
 import json
+import re
 from copy import deepcopy
+from fractions import Fraction
 from typing import Any
 
 import pytest
@@ -9,6 +11,7 @@ import pytest
 from totum import (
     ChemError,
     certificates,
+    consistent,
     exchange,
     medium,
     network,
@@ -242,6 +245,100 @@ model = network(
 """
     )
     assert result.ok, result.problems
+
+
+def test_stoichiometric_consistency_needs_no_chemical_formulas() -> None:
+    result = check('assert consistent(network([({"A": 2}, {"B": 1})])) == (1, 2)')
+    assert result.ok, result.problems
+
+
+def test_a_positive_conservation_vector_cannot_hide_a_created_species() -> None:
+    result = check('consistent(network([({"A": 1}, {"A": 1, "C": 1})]))')
+    assert not result.ok
+    assert "no strictly positive conserved weights" in str(result.problems)
+
+
+@pytest.mark.parametrize(
+    ("composition", "missing"),
+    [('{"A": water}', "formula"), ('{"A": water, "B": H * 2 + O}', "charge")],
+)
+def test_a_species_with_no_formula_gives_undecided_not_balanced(
+    composition: str, missing: str
+) -> None:
+    result = check(f'check_balance(network([({{"A": 1}}, {{"B": 1}})]), {composition})')
+    assert not result.ok
+    assert f"balance cannot be decided: missing {missing} for 'B'" in str(result.problems)
+
+
+_ATP = """
+composition = {
+    "ATP": ion(C * 10 + H * 12 + N * 5 + O * 13 + P * 3, -4),
+    "ADP": ion(C * 10 + H * 12 + N * 5 + O * 10 + P * 2, -3),
+    "Pi": ion(H + O * 4 + P, -2),
+    "H+": ion(H, 1),
+    "water": water,
+}
+charged = {"ATP": 1, "water": 1}
+discharged = {"ADP": 1, "Pi": 1, "H+": 1}
+"""
+
+
+def test_a_network_that_makes_atp_from_nothing_is_refused() -> None:
+    result = check(
+        _ATP
+        + """
+model = network([
+    ({name: 2 for name in discharged}, {name: 2 for name in charged}),
+])
+no_atp_cycle(model, "ATP", "ADP", "Pi", "H+", "water", composition=composition)
+"""
+    )
+    assert not result.ok
+    assert "ATP-generating cycle with every exchange closed" in str(result.problems)
+    [problem] = result.problems
+    witness = re.search(r"hydrolysis flux ([^;]+); reaction 1: ([^)]+)", problem.message)
+    assert witness is not None
+    hydrolysis_flux, reaction_flux = map(Fraction, witness.groups())
+    assert hydrolysis_flux == 1 and reaction_flux == Fraction(1, 2)
+    model = result.names["model"]
+    probe = {"ATP": -1, "water": -1, "ADP": 1, "Pi": 1, "H+": 1}
+    for name, (change,) in zip(model.species, model.stoichiometry, strict=True):
+        assert change * reaction_flux + probe[name] * hydrolysis_flux == 0
+
+
+def test_the_core_network_is_stoichiometrically_consistent() -> None:
+    result = check(
+        _ATP
+        + """
+model = network(
+    [(charged, discharged)],
+    medium=medium("bath", [
+        *[exchange(name, taken_up=quantity("1 mol/s")) for name in charged],
+        *[exchange(name, given_off=quantity("1 mol/s")) for name in discharged],
+    ]),
+    composition=composition,
+)
+assert check_balance(model) == "Internal reactions are balanced."
+
+@theorem
+def conservation():
+    return all(weight > 0 for weight in consistent(model)) and no_atp_cycle(
+        model, "ATP", "ADP", "Pi", "H+", "water"
+    )
+"""
+    )
+    assert result.ok, result.problems
+    [theorem] = result.theorems
+    book = Book()
+    assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+    model = result.names["model"]
+    weights = consistent(model)
+    assert all(weight > 0 for weight in weights)
+    exchanges = {index for index, _ in model.exchange_columns}
+    for index, column in enumerate(zip(*model.stoichiometry, strict=True)):
+        if index not in exchanges:
+            assert sum(weight * entry for weight, entry in zip(weights, column, strict=True)) == 0
 
 
 def _production_proof(reactions: str, claim: str, exchanges: str = "") -> dict[str, Any]:

@@ -1,4 +1,4 @@
-"""DNA, RNA, and proteins written as letters, and FASTA files that hold them.
+"""DNA, RNA, and proteins as letters, read from FASTA files and gene tables.
 
 A sequence is only its letters, checked against the alphabet of its kind. What the letters mean,
 such as the genetic code or the atoms of each residue, belongs to the library in `src/lib/`.
@@ -8,7 +8,7 @@ molecule: an unknown base, a lowercase letter, a space.
 
 import sys
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import overload
 
@@ -45,12 +45,12 @@ def _refusal(kind: str, letters: str, at: int) -> str:
     if kind != "protein" and letter in "NRYKMSWBDHV":
         return (
             f"{where} is {letter!r}, which stands for more than one base; "
-            "cut the sequence there, since each base must be known"
+            "use a source that states every base"
         )
     if kind == "protein" and letter in "BJOUXZ":
         return (
             f"{where} is {letter!r}, which is not one of the 20 amino acids that the genetic "
-            "code gives; cut the protein there"
+            "code gives; use a protein sequence with known, supported amino acids"
         )
     return f"{where} is {letter!r}, and {word}(...) is written only with {', '.join(alphabet)}"
 
@@ -168,6 +168,8 @@ def beside_caller(path: str | Path, depth: int) -> Path:
     """
     if not isinstance(path, str | Path) or not str(path):
         raise ChemError(f"a file is named by its path as text, not {path!r}")
+    if "\x00" in str(path):
+        raise ChemError("give a file path without a null character")
     path = Path(path).expanduser()
     if path.is_absolute():
         return path
@@ -228,3 +230,99 @@ def read_fasta(path: str | Path, kind: Callable[[str], Sequence]) -> dict[str, S
         except ChemError as error:
             raise ChemError(f"{file.name}: {name}: {error}") from None
     return read
+
+
+@dataclass(frozen=True)
+class Gene:
+    """One contiguous coding region and its protein annotation on a stated reference build.
+
+    `start` and `end` count from 1 and include both ends on the reference. `sequence` is
+    supplied in coding order, from its own 5' end, on either strand. `protein` is the sequence
+    stated by the file.
+    """
+
+    name: str
+    build: str
+    contig: str
+    start: int
+    end: int
+    strand: str
+    sequence: Sequence = field(repr=False)
+    protein: Sequence = field(repr=False)
+
+
+_GENE_COLUMNS = ("name", "contig", "start", "end", "strand", "sequence", "protein")
+_BUILD_PREFIX = "# build:"
+
+
+def _read_gene(cells: list[str], build: str, where: str) -> Gene:
+    """Read one row without translating the DNA or making a reference lookup."""
+    if len(cells) != len(_GENE_COLUMNS):
+        raise ChemError(f"{where}: write seven tab-separated fields")
+    name, contig, first, last, strand, bases, amino_acids = cells
+    if not name.strip() or not contig.strip():
+        raise ChemError(f"{where}: give the name and contig")
+    where = f"{where}: {name}"
+    try:
+        if not all(value.isascii() and value.isdecimal() for value in (first, last)):
+            raise ValueError
+        start, end = int(first), int(last)
+    except ValueError:
+        raise ChemError(f"{where}: write start and end as positive whole numbers") from None
+    if start < 1:
+        raise ChemError(f"{where}: write start and end as positive whole numbers")
+    if start > end:
+        raise ChemError(f"{where}: start must be at or before end")
+    if strand not in ("+", "-"):
+        raise ChemError(f"{where}: write + or - for the strand")
+    try:
+        sequence = dna(bases)
+        product = protein(amino_acids)
+    except ChemError as error:
+        raise ChemError(f"{where}: {error}") from None
+    if len(sequence) % 3:
+        raise ChemError(f"{where}: {len(sequence)} bases; supply a sequence of whole codons")
+    if end - start + 1 != len(sequence):
+        raise ChemError(f"{where}: give a contiguous interval to match the coding sequence length")
+    return Gene(name, build, contig, start, end, strand, sequence, product)
+
+
+def read_gene_set(path: str | Path, kind: Callable[[str], Sequence]) -> dict[str, Gene]:
+    """Read a local UTF-8 gene table by name, with the coding sequence kind stated as `dna`.
+
+    Write `# build: BUILD` before the tab-separated header, then one contiguous coding
+    region and its annotated protein per row. A relative path is read beside the program.
+    """
+    if kind is not dna:
+        raise ChemError("say what the coding sequences hold: read_gene_set(path, dna)")
+    file = beside_caller(path, 1)
+    build = ""
+    columns_read = False
+    genes: dict[str, Gene] = {}
+    for number, line in enumerate(read_lines(file), 1):
+        where = f"{file.name}:{number}"
+        if line.startswith(_BUILD_PREFIX):
+            if build:
+                raise ChemError(f"{where}: state the reference build just once, before the header")
+            build = line.removeprefix(_BUILD_PREFIX).strip()
+            if not build:
+                raise ChemError(f"{where}: state the reference build with '# build: BUILD'")
+        elif line.startswith("#") or not line.strip():
+            continue
+        elif not build:
+            raise ChemError(f"{where}: state the reference build with '# build: BUILD'")
+        elif not columns_read:
+            if tuple(line.split("\t")) != _GENE_COLUMNS:
+                columns = ", ".join(_GENE_COLUMNS)
+                raise ChemError(f"{where}: write the tab-separated header in this order: {columns}")
+            columns_read = True
+        else:
+            gene = _read_gene(line.split("\t"), build, where)
+            if gene.name in genes:
+                raise ChemError(f"{where}: {gene.name} is named twice; give each row a unique name")
+            genes[gene.name] = gene
+    if not build:
+        raise ChemError(f"{file.name}: state the reference build with '# build: BUILD'")
+    if not genes:
+        raise ChemError(f"{file.name}: add at least one gene row after the tab-separated header")
+    return genes

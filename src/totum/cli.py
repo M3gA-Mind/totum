@@ -16,6 +16,7 @@ from totum.errors import ChemError
 from totum.evidence import Evidence, Sorry
 from totum.language import Law, Theorem
 from totum.library import check_once, forget
+from totum.prover_motion import Shown
 from totum.questions import REJECTED
 from totum.records import Record, frozen, take_written
 from totum.reductions import Reduction
@@ -187,6 +188,17 @@ def _check(options: argparse.Namespace) -> int:
                 outcome = "not finished" if result.unproved else "ok"
                 print(f"{file}: {outcome} ({counts}{_rests_on(result)})")
                 if options.evidence:
+                    gene_steps = {
+                        id(theorem.evidence): [
+                            step
+                            for statement in theorem.shown
+                            if isinstance(statement, Shown) and statement.gene_reaction is not None
+                            for step in certificates._check_gene_reaction(statement.gene_reaction)[
+                                1
+                            ]
+                        ]
+                        for theorem in result.theorems
+                    }
                     for evidence in result.evidence:
                         modules = (
                             f"; outside modules: {', '.join(sorted(evidence.outside_modules))}"
@@ -198,6 +210,8 @@ def _check(options: argparse.Namespace) -> int:
                             labels = _trust_labels(None, evidence, result, file)
                         summary, line, details = str(evidence).partition("\n")
                         print(f"  {summary} [{', '.join(labels)}{modules}]{line}{details}")
+                        for step in gene_steps.get(id(evidence), []):
+                            print(f"    {step}")
                         if evidence.unknowns:
                             for role in ("state", "parameter", "constant", "tolerance", "derived"):
                                 members = [one for one in evidence.unknowns if one.role == role]

@@ -110,7 +110,7 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 writes the proof file on every command; only replay of identical proof bytes may be reused. Keep the
 directory trusted: a stored passing verdict stands in for running the independent checker again.
 
-`--evidence` lists every claim, its trust label, and the qualified names of outside modules the
+`--evidence` lists every claim, its trust label, and gene-rule proof steps, and the qualified names of outside modules the
 program imports while checking. This includes calls to `__import__` and imports made by a helper
 from a program loaded with `use`. Every claim in a program receives the same outside-import list.
 Imports observed while checking a used program carry over to its callers. Imports made later inside
@@ -245,6 +245,14 @@ A float that reaches a comparison gets this message, whichever way it was made:
 
 `sqrt`, `exp`, `log`, `sin`, `cos`, and `pi` come with Totum. Each gives a quantity with a bound on its
 error, and never a float. [Error bounds](language/numbers.md#error-bounds) says how those compare.
+
+## Read an annotated gene set
+
+A program calls `read_gene_set("genes.tsv", dna)` to read a [gene table](sequences.md#annotated-gene-sets).
+Run the program with `totum program.totum.py`. The reader opens the file on the local machine, treats a
+relative path as relative to the program, and requires the reference build in the file. A refusal names
+the data file and, when it comes from a particular row, the row number. The command reports it at the
+line of the program that called the reader.
 
 ## Limits
 
