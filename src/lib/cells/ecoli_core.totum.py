@@ -13,8 +13,8 @@ https://github.com/opencobra/cobrapy/blob/0.29.1/src/cobra/data/textbook.xml.gz.
 The 73 species use explicit molecular drawings and the two parent compartments. Each
 reversible reaction has two directed columns in reaction_ids with the same source. PGK
 and PGM use the glycolytic orientation of pathways for the unsuffixed column. CYTBD is
-doubled to count whole oxygen molecules. Stoichiometry and directions come from the archive. The check imposes no internal flux caps or ATP maintenance
-minimum. Medium limits are exact hypothetical bounds, in mmol/s. Glucose, ammonium and
+doubled to count whole oxygen molecules. Stoichiometry and directions come from the
+archive. The check imposes no internal flux caps or ATP maintenance minimum. Medium limits are exact hypothetical bounds, in mmol/s. Glucose, ammonium and
 phosphate can enter at up to 1 each, and water and protons at up to 20 each. Oxygen is
 closed; the other extracellular species can be secreted at up to 20 each. The nitrogen-free
 variant closes ammonium uptake as well. No rate law or cellular objective is assumed.
