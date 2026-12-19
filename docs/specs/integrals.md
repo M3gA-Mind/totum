@@ -41,8 +41,24 @@ assert area == t
 `t`.
 
 A second, narrow path takes waves: polynomials in `t`, `sin(t)`, and `cos(t)`, with fixed ordinary unknown
-coefficients. Its rate map is exactly `t' = 1`, and its ends are only zero, one fixed ordinary angle, or
-`whole_turn(k)`. The parts of this topic are on their own pages:
+coefficients. It also takes products with `exp(P)`, where `P` is a polynomial in the parameter and fixed
+ordinary names. The antiderivative is supplied explicitly; the checker differentiates it independently. Its
+rate map is exactly `t' = 1`, and its ends are only zero, one fixed ordinary angle, or `whole_turn(k)`. For example,
+the antiderivative below certifies the integral of `exp(-t) * sin(t)`:
+
+```python totum
+t, a = angle("t"), angle("a")
+antiderivative = -exp(-t) * (sin(t) + cos(t)) / 2
+area = integral(antiderivative, [(t, 1)], by=t, start=0, end=a)
+
+
+@theorem
+def damped_sine_area():
+    return show(area == (1 - exp(-a) * (sin(a) + cos(a))) / 2)
+```
+
+This follows from the exact derivative of the displayed antiderivative. The same rate and end limits apply. The
+parts of this topic are on their own pages:
 
 - [The size of a wave](integrals/waves.md): `abs_wave_integral`, and windows that compare integrals.
 - [Integration by parts](integrals/by-parts.md): `by_parts`, with the boundary term worked out exactly.
@@ -129,8 +145,9 @@ The atom is a certificate, not an axiom. The checker reads all of these:
   the integral. A name that changes along the integral may not be in `F`: its path would change
   the value.
 - On the wave path, the complete rate map is exactly `by' = 1`. Every wave in `F` and in its
-  derivative is a sine or cosine of exactly `by`, not of a scaled, shifted, or nested angle. Every
-  other atom is a fixed ordinary unknown coefficient. A wave of a whole multiple of `by`, up to
+  derivative is a sine or cosine of exactly `by`, not of a scaled, shifted, or nested angle. An
+  exponential may be of a polynomial in `by` and fixed ordinary unknowns. Every other atom is a
+  fixed ordinary unknown coefficient. A wave of a whole multiple of `by`, up to
   ten, is taken, since `sin(2 * t)` is made as `2 * sin(t) * cos(t)`
   ([ADR 57](../adr/0057-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). A share
   such as `sin(t / 2)` is not.
@@ -177,8 +194,8 @@ wrong step.
 - **It does not add intervals, change variables, or perform generic substitution.**
   Those would need separate rules. [Integration by parts](integrals/by-parts.md) has its own rule, and
   [the window rule](integrals/waves.md#a-window) is the one comparison of integrals.
-- **It does not mix waves with e to a power, logs, division, or roots.** `exp(-t) * sin(t)` has no path
-  yet. Nor does `abs_wave_integral` or `by_parts` take any of them.
+- **It does not mix waves with logs, division, or roots.** The signed integral path can mix waves
+  with e to a polynomial, but `abs_wave_integral` and `by_parts` do not take that combination.
 - **An end is a polynomial in unknowns.** `end=exp(k)` and `end=exact_log(2) / k` are refused, so an
   integral does not end at a half-life yet. No end is at infinity.
 - **It does not put an integral in for another name, or use it in another theorem.** A formula may compare

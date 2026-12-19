@@ -4602,6 +4602,24 @@ def _is_wave_polynomial(formula: Unknown, by: _Name) -> bool:
     return True
 
 
+def _is_exp_wave_polynomial(formula: Unknown, by: _Name) -> bool:
+    """Whether this is a polynomial in t, sin(t), cos(t), and e to a polynomial in t."""
+    if formula.below:
+        return False
+    parameter = {((by.number, 1),): Fraction(1)}
+    for name in _names_in(formula.top):
+        if name.trig is not None:
+            angle = name.wave_angle
+            if angle is None or angle.below or angle.top != parameter:
+                return False
+        elif name.exp is not None:
+            if any(not _is_ordinary_name(inner) for inner in _all_names_in(name.exp)):
+                return False
+        elif not _is_ordinary_name(name):
+            return False
+    return True
+
+
 def _is_wave_end(formula: Unknown, by: _Name) -> bool:
     """Whether an end is zero, one fixed ordinary angle, or one direct whole turn."""
     if formula.below:
@@ -4631,14 +4649,15 @@ def integral(
         integral_a^b F' du = F(b) - F(a).
 
     `by` is the parameter and changes at the rate 1. The value is `F(end) - F(start)`. The original
-    path takes polynomials in the parameter and fixed ordinary names. A separate path takes only
-    polynomials in `t`, `sin(t)`, `cos(t)`, and fixed ordinary coefficients, on exactly the rate map
-    `t' = 1`, with zero, fixed ordinary-angle, or direct whole-turn ends.
+    path takes polynomials in the parameter and fixed ordinary names. A separate path takes
+    polynomials in `t`, `sin(t)`, and `cos(t)`, optionally multiplied by e to a polynomial in `t`
+    and fixed ordinary coefficients, on exactly the rate map `t' = 1`, with zero, fixed
+    ordinary-angle, or direct whole-turn ends.
 
-    That wave path rebuilds every endpoint wave semantically. It takes no other angle or rate, and
-    neither path takes roots, fractions, or nested integrals. A name in the value may move in the
-    surrounding motion, and then the integral moves at the rate of that value. An integral cannot
-    yet be put in for another name, or used by another theorem.
+    That wave path rebuilds every endpoint wave and exponential semantically. It takes no other
+    angle or rate. Neither path takes roots, formula denominators, or nested integrals. A name in
+    the value may move in the surrounding motion, and then the integral moves at the rate of that
+    value. An integral cannot yet be put in for another name, or used by another theorem.
     """
     formula = _formula(antiderivative)
     parameter = _formula(by)
@@ -4664,11 +4683,18 @@ def integral(
             "without that"
         )
     wave_aware = _has_wave(formula)
+    exp_wave = False
     if wave_aware:
-        if not _is_wave_polynomial(formula, name):
+        exp_wave = _has_e(formula)
+        allowed = (
+            _is_exp_wave_polynomial(formula, name)
+            if exp_wave
+            else _is_wave_polynomial(formula, name)
+        )
+        if not allowed:
             raise ChemError(
                 "a wave integral antiderivative has to be a polynomial in unknowns and "
-                "sin(t), cos(t) of its parameter t"
+                "sin(t), cos(t), and allowed e to a power of its parameter t"
             )
     elif not _is_entire(formula) and not _is_between(formula):
         raise ChemError(
@@ -4676,7 +4702,7 @@ def integral(
             "division, with no integral, least, whole number, or exact angle in it"
         )
     between = not wave_aware and not _is_entire(formula)
-    with_e = not wave_aware and _has_e(formula)
+    with_e = _has_e(formula)
     if not wave_aware and (not _is_plain(first) or not _is_plain(last)):
         raise ChemError("the start and end of an integral have to be polynomials in unknowns")
     changing = _rates(rates)
@@ -4733,8 +4759,15 @@ def integral(
     to_end = {name.number: last}
     integrand = formula.change(changing)
     if wave_aware:
-        if not _is_wave_polynomial(integrand, name):
-            raise ChemError("the wave integrand is not a polynomial in t, sin(t), and cos(t)")
+        allowed = (
+            _is_exp_wave_polynomial(integrand, name)
+            if exp_wave
+            else _is_wave_polynomial(integrand, name)
+        )
+        if not allowed:
+            raise ChemError(
+                "the wave integrand is not a polynomial in t, sin(t), cos(t), and e to a power"
+            )
     elif not _is_entire(integrand):
         raise ChemError("the integrand is not a polynomial in unknowns and in e to a power")
     # e to a power is made again at each end, as the second checker makes it.

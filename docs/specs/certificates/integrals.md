@@ -23,13 +23,15 @@ There are two conservative fragments:
   number, so nothing else is asked. Each `exp` is made again at each end, from an atom that is in the list before
   the integral, or as 1 for the power 0.
 - The wave-aware one has exactly the rate map `t' = 1` and polynomials in `t`, `sin(t)`, `cos(t)`, and fixed
-  ordinary unknown coefficients. Its ends are only zero, one fixed ordinary unknown angle, or a direct
-  `whole_turn(k)`. Roots, inverses, nested integrals and waves, other angles, and other rates are refused there.
+  ordinary unknown coefficients. It also allows `exp(P)` for a polynomial `P` in the parameter and fixed
+  ordinary names. Its ends are only zero, one fixed ordinary unknown angle, or a direct `whole_turn(k)`. Roots,
+  inverses, nested integrals and waves, other angles, and other rates are refused there.
 
-Endpoint substitution replaces the parameter and every wave together. At zero and at whole turns the checker uses
-the exact angle-level sine and cosine values. At a symbolic ordinary angle, each endpoint wave it needs must already
-be an atom before the integral, with exactly the required kind and angle. No integral value or endpoint wave value
-is written in the file for the checker to trust, so a changed end gives a newly computed value, not the old one.
+Endpoint substitution replaces the parameter, every wave, and each exponential together. At zero and at whole turns
+the checker uses the exact angle-level sine and cosine values. At a symbolic ordinary angle, each endpoint wave or
+exponential it needs must already be an atom before the integral, with exactly the required kind and argument. No
+integral value or endpoint value is written in the file for the checker to trust, so a changed end gives a newly
+computed value, not the old one.
 
 The value is a formula in the state. It moves with any name in that formula that moves in the surrounding motion,
 including by the wave chain rule. An integral cannot be put in for another atom, or used by another theorem, yet.

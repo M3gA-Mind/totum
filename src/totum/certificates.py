@@ -300,6 +300,14 @@ def _is_wave_integral_atom(atoms: Sequence[Atom], atom: int, by: int) -> bool:
     return one.kind in ("sin", "cos") and one.of == _atom(by)
 
 
+def _is_exp_wave_integral_atom(atoms: Sequence[Atom], atom: int, by: int) -> bool:
+    """Whether an atom is allowed in waves times e to a polynomial in the parameter."""
+    one = atoms[atom]
+    if _is_wave_integral_atom(atoms, atom, by):
+        return True
+    return one.kind == "exp" and all(atoms[inner].kind == "unknown" for inner in _atoms_in(one.of))
+
+
 def _is_wave_integral_end(atoms: Sequence[Atom], end: Polynomial, by: int) -> bool:
     """Whether an end is zero, one fixed ordinary angle, or a direct whole_turn(k)."""
     if not end:
@@ -339,9 +347,10 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     The original path accepts polynomials in the parameter and fixed ordinary unknowns. It also
     takes e to a power of these, with exactly the rate map t' = 1: e to a polynomial has a value
     and a rate at every number, as a polynomial has, so the theorem holds on every interval. A
-    separate path accepts only polynomials in t, sin(t), cos(t), and fixed ordinary coefficients,
-    with exactly the rate map t' = 1 and zero, fixed ordinary-angle, or direct whole-turn ends.
-    Neither takes a root, inverse, nested integral, or nested wave. The only end values in the
+    separate path accepts polynomials in t, sin(t), cos(t), and fixed ordinary coefficients, also
+    multiplied by exponentials of polynomials in t and fixed ordinary names. It has exactly the
+    rate map t' = 1 and zero, fixed ordinary-angle, or direct whole-turn ends. Neither takes a
+    root, inverse, nested integral, or nested wave. The only end values in the
     certificate are the parameter's. The rate of the antiderivative is checked against the
     integrand, and the value is recomputed as `F(end) - F(start)`, including semantic endpoint
     waves and e to a power at each end (FTC part 2).
@@ -374,19 +383,29 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     if "wave" in data:
         return _read_abs_integral(data, atoms, of, antiderivative, by, rates, at_from, at_to)
     wave_aware = any(atoms[atom].kind in ("sin", "cos") for atom in _atoms_in(antiderivative))
+    exp_wave = wave_aware and any(atoms[atom].kind == "exp" for atom in _atoms_in(antiderivative))
     with_e = False
     if wave_aware:
         _ask(set(rates) == {by}, "a wave integral has exactly the rate of its parameter")
         for one in (of, antiderivative):
             _ask(
-                all(_is_wave_integral_atom(atoms, atom, by) for atom in _atoms_in(one)),
-                "a wave integral is only a polynomial in t, sin(t), cos(t), and fixed unknowns",
+                all(
+                    (
+                        _is_exp_wave_integral_atom(atoms, atom, by)
+                        if exp_wave
+                        else _is_wave_integral_atom(atoms, atom, by)
+                    )
+                    for atom in _atoms_in(one)
+                ),
+                "a wave integral is only a polynomial in t, sin(t), cos(t), allowed e powers, "
+                "and fixed unknowns",
             )
         for one in (*at_from.values(), *at_to.values()):
             _ask(
                 _is_wave_integral_end(atoms, one, by),
                 "a wave integral end is only 0, one fixed ordinary angle, or whole_turn(k)",
             )
+        with_e = exp_wave
     else:
         for one in rates.values():
             _ask(
@@ -428,9 +447,12 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         _vanishes(atoms, _add(change, of, -1)),
         "the antiderivative does not change at the integrand",
     )
-    if wave_aware:
+    if wave_aware and not with_e:
         at_end = _put_wave_end(atoms, antiderivative, by, at_to[by])
         at_start = _put_wave_end(atoms, antiderivative, by, at_from[by])
+    elif wave_aware:
+        at_end = _at(atoms, antiderivative, by, at_to[by])
+        at_start = _at(atoms, antiderivative, by, at_from[by])
     elif with_e:
         # e to a power is made again at each end, from an atom that is in the list before this one.
         at_end = _at(atoms, antiderivative, by, at_to[by])

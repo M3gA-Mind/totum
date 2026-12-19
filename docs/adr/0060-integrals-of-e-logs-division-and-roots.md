@@ -136,7 +136,10 @@ of its parts.
 - **One way for all, with e under the proof too.** Less code in the checker. But an integral of e would need an
   order of its ends and could not move in a motion, for no reason of soundness.
 - **Every kind that `increases` takes, waves too.** A wave in a `between` integral would undo the limits of
-  ADR 35 without saying so. A damped wave, `exp(-t) sin(t)`, stays refused.
+  ADR 35 without saying so. The signed wave path was later extended narrowly: an explicit antiderivative may
+  combine `sin(t)` or `cos(t)` with `exp(P(t))`, and the checker replays its derivative and endpoint values.
+  It still refuses roots, logs, or formula denominators in that combination; see
+  [definite integrals](../specs/integrals.md).
 - **A new step word.** An integral by parts already adds a part to `integral`
   ([ADR 47](0047-integration-by-parts.md)). This follows it.
 - **Asking only that the integrand has a value.** A root at 0 has a value and no rate, so `F` would not be known

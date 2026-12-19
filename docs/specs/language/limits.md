@@ -104,13 +104,13 @@ claim that it cannot show, with a case if it finds one.
 
 An `integral` is for a narrow set of formulas, and the page on integrals gives the exact edge. The short version:
 
-- An `integral` is for polynomials and e to a power of them, with a separate path only for polynomials in `t`,
-  `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and
-  whole-turn ends.
+- An `integral` is for polynomials and e to a power of them, with a separate path for polynomials in `t`,
+  `sin(t)`, and `cos(t)` (also multiplied by e to a polynomial) on the exact rate map `t' = 1`. That path has
+  only zero, fixed ordinary-angle, and whole-turn ends.
 - With a log, a division, or a root, an integral has its value only between ends in a known order, where each of
   them has a value, and it does not move in a motion.
-- Waves do not mix with any of these, no end is at infinity, there is no generic substitution, and an integral
-  cannot be put in for another name. See [definite integrals](../integrals.md#what-it-does-not-do).
+- Waves do not mix with logs, division, or roots; no end is at infinity, there is no generic substitution, and an
+  integral cannot be put in for another name. See [definite integrals](../integrals.md#what-it-does-not-do).
 - `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic
   end a value only for an antiderivative that is zero where the wave is. See
   [the size of a wave](../integrals/waves.md#what-it-does-not-do).
