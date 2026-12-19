@@ -1130,7 +1130,9 @@ def test_black_hole_examples_use_the_library_theorems(example: str, claims: list
     path = LIBRARY.parent.parent / "examples" / f"{example}.totum.py"
     result = check(path.read_text(encoding="utf-8"), str(path))
     assert result.ok, result.problems
-    assert [evidence.claim for evidence in result.assertions] == claims
+    assert [evidence.claim for evidence in result.assertions] == [
+        f"assert {claim}" for claim in claims
+    ]
     assert not result.theorems
 
 
