@@ -7,7 +7,7 @@ sheet trajectory preserves number and momentum and has time-stepping error.
 
 The linear comparison is for a small Maxwellian density ripple. It uses the
 Vlasov transport law and the long-wave limits in `plasma_waves`. At k λ_D = 1/2
-use the full linear response. The Bohm–Gross and leading Landau expansions are
+use the full linear response. The Bohm-Gross and leading Landau expansions are
 only used in their own long-wavelength range. The comparison with Sato, Watanabe
 and Maeyama (arXiv:2102.00866, §5.1) is with a dispersion calculation.
 No measurement is compared. The publisher's copy of Malmberg and Wharton,
@@ -371,8 +371,8 @@ def _sheet_benchmark(cells, ticks, /):
             speeds.append(speed)
             weights.append(weight)
     previous, zeros = None, []
-    for i, (places, _) in enumerate(_lattice_motion(places, speeds, weights, ticks, 11 * ticks)):
-        mode = sum(w * _table_cos(x, table) for w, x in zip(weights, places, strict=True))
+    for i, (positions, _) in enumerate(_lattice_motion(places, speeds, weights, ticks, 11 * ticks)):
+        mode = sum(w * _table_cos(x, table) for w, x in zip(weights, positions, strict=True))
         if previous is not None and previous * mode < 0:
             delta = mode - previous
             zeros.append(((i - 1 - exact(previous) / delta) / ticks, abs(delta) * ticks))
