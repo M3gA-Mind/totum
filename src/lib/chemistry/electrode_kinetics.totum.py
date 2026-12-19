@@ -184,10 +184,15 @@ def a_tafel_step_multiplies_the_retained_branch_by_the_chosen_factor():
     A factor of ten gives the Tafel slope in either direction. The opposing
     branch error is covered by the anodic and cathodic Tafel laws.
     """
-    exponent = unknown("exponent")
-    factor = unknown("factor")
-    with given(factor > 0):
-        return show(exp(exponent + log(factor)) == factor * exp(exponent))
+    transfer, start = unknown("transfer"), unknown("start")
+    advance, factor = unknown("advance"), unknown("factor")
+    example = [transfer == exact("0.5"), start == 1, advance == 0, factor == 1]
+    with given(0 < transfer, transfer < 1, factor > 0, example=example):
+        with given(transfer * advance == log(factor), example=example):
+            increment = show(exp(transfer * advance) == factor)
+        with given(exp(transfer * advance) == factor, example=example):
+            branch = show(exp(transfer * (start + advance)) == factor * exp(transfer * start))
+        return increment and branch
 
 
 _energy, _lambda = unknown("energy", "J/mol"), unknown("lambda", "J/mol")
@@ -418,6 +423,7 @@ def the_marcus_crossing_moves_and_the_barrier_turns_back_up():
     low, high = marcus_barrier(scale, downhill), marcus_barrier(scale, uphill)
     return (
         marcus_surface(low, scale, early)
+        and marcus_surface(low - downhill, scale, early - 1)
         and marcus_crossing(low, scale, early, downhill)
         and marcus_activation(high, scale, exact("0.5"))
         and hammond_exergonic(low, scale, early, downhill)

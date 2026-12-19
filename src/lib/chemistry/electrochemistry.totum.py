@@ -51,7 +51,10 @@ def standard_voltage(taking, giving):
 
 
 def cell_voltage(standard, electrons, quotient, temperature=_ROOM):
-    """The voltage of a cell at any concentrations (Nernst)."""
+    """The thermodynamic Nernst voltage at a positive reaction quotient.
+
+    Use a quotient of activities. Concentrations approximate activities in dilute solutions.
+    """
     _counting.no_truth_values(electrons=electrons)
     # The quotient is products over reactants; as products build up, its
     # logarithm grows and the voltage falls by RT/(nF) for each factor of e.
@@ -191,43 +194,39 @@ def one_electron_current_is_zero_exactly_at_nernst_voltage():
         scale == quantity("1 A/m^2"),
         current == zero,
     ]
-    with given(temperature > 0, quotient > 0, scale > 0, example=example):
-        bias = exp(-u)
+    bias = exp(-u)
+    with given(temperature > 0, quotient > 0, example=example):
         voltage = standard - (_R * temperature / _faraday) * u
         equilibrium = cell_voltage(standard, 1, quotient, temperature)
+        with given(u == log(quotient), example=example):
+            at_nernst = show(voltage == equilibrium)
+        with given(voltage == equilibrium, example=example):
+            at_exponent = show(u == log(quotient))
+
+    unit_activity = [quotient == 1, u == 0]
+    with given(quotient > 0, example=unit_activity):
+        with given(quotient == exp(u), example=unit_activity):
+            exponent = show(u == log(quotient))
+            at_balance = show(quotient * bias == 1)
+        with given(u == log(quotient), example=unit_activity):
+            at_inverse = show(quotient == exp(u))
+
+    with given(quotient > 0, scale > 0, example=example):
         core = _electrode.butler_volmer(current, scale, quotient, 1, bias)
         with given(core, current == zero, example=example):
             balance = _electrode.nernst_zero_current(scale, quotient, 1, bias)
             from_current = show(balance)
             with given(balance, example=example):
                 inverse = show(quotient == exp(u))
-        log_inverse = show(log(exp(u)) == u)
-        with given(quotient == exp(u), example=example):
-            same_log = show(log(quotient) == log(exp(u)))
-        with given(log(quotient) == log(exp(u)), log(exp(u)) == u, example=example):
-            exponent = show(u == log(quotient))
-        with given(u == log(quotient), example=example):
-            at_nernst = show(voltage == equilibrium)
-
-        # At the thermodynamic voltage the normalized drop is log(Q).
-        # Evaluate the current premise at that bias to prove existence.
-        equilibrium_bias = exp(-log(quotient))
-        exp_inverse = show(exp(log(quotient)) == quotient)
-        with given(exp(log(quotient)) == quotient, example=example):
-            at_balance = show(quotient * equilibrium_bias == 1)
-        equilibrium_core = _electrode.butler_volmer(current, scale, quotient, 1, equilibrium_bias)
-        with given(equilibrium_core, quotient * equilibrium_bias == 1, example=example):
-            zero_current = show(
-                _electrode.current_at_balance(current, scale, quotient, 1, equilibrium_bias)
-            )
-        return (
-            from_current
-            and inverse
-            and log_inverse
-            and same_log
-            and exponent
-            and at_nernst
-            and exp_inverse
-            and at_balance
-            and zero_current
-        )
+        with given(core, quotient * bias == 1, example=example):
+            zero_current = show(_electrode.current_at_balance(current, scale, quotient, 1, bias))
+    return (
+        from_current
+        and inverse
+        and exponent
+        and at_nernst
+        and at_exponent
+        and at_inverse
+        and at_balance
+        and zero_current
+    )
