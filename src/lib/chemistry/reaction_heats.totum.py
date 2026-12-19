@@ -21,8 +21,9 @@ kJ/mol. With `wide=False`, electrons have fewer orbitals to choose from (Pople's
     CO2 + 4 H2 -> CH4 + 2 H2O               51     14
 
 All directions are right, but trust that only of a heat that is larger than about 15. The three with
-methane are compared less surely: NIST states no error for its measured heat, and the 5 assumed here
-gives these differences a bound of 16 to 17.
+methane used to be compared less surely: CCCBDB states no error for its heat, and the 5 assumed
+then gave these differences a bound of 16 to 17. The Active Thermochemical Tables state one (0.04
+kJ/mol), so those bounds are now 1.3 to 2.2, and `off_by` gives each difference with its bound.
 
 This set was picked among 13 that were tried, for being small and close on these five. So another
 program (PySCF) took five more reactions that had no say in that, by the same steps, with shapes,
@@ -129,8 +130,10 @@ _MORE_ATOMS = {
 # The source that each speed of swinging above is marked with.
 _WEBBOOK = "NIST Chemistry WebBook"
 
-# Heats of formation at absolute zero, from CCCBDB too. Nothing above uses them. No error is
-# stated for methane, so 5 is assumed, as in `molecules`.
+# Heats of formation at absolute zero, from CCCBDB too. Nothing above uses them. CCCBDB states no
+# error for methane, so that one is from the Active Thermochemical Tables of Argonne (version 1.228,
+# species Methane, -66.531 +- 0.042 kJ/mol at 0 K). Its limits hold for 95% of cases, so as in
+# `benzene`, half of that is the standard uncertainty.
 _FORMATION = {
     hydrogen: quantity("0 kJ/mol"),
     nitrogen: quantity("0 kJ/mol"),
@@ -138,7 +141,7 @@ _FORMATION = {
     carbon_dioxide: measured("-393.145(130) kJ/mol", "NIST CCCBDB"),
     water: measured("-238.902(29) kJ/mol", "NIST CCCBDB"),
     ammonia: measured("-38.946(350) kJ/mol", "NIST CCCBDB"),
-    methane: measured("-66.6(50) kJ/mol", "NIST CCCBDB"),
+    methane: measured("-66.531(21) kJ/mol", "ATcT 1.228"),
 }
 
 
@@ -253,6 +256,15 @@ def measured_heat(r):
     return _change(r, lambda species: _FORMATION[_known(species)])
 
 
+def off_by(r, dodging=True, wide=True):
+    """How far the heat from electrons is above the measured one, with a bound.
+
+    The bound covers the stated errors of the measured heats and swings, and not the error of the
+    method, which is what this number is for. It takes as long as `heat` does.
+    """
+    return heat(r, dodging, wide) - measured_heat(r)
+
+
 # Making ammonia from nitrogen and hydrogen: the reaction that the theorems
 # below look at.
 _make_ammonia = nitrogen + 3 * hydrogen >> 2 * ammonia
@@ -318,3 +330,26 @@ def only_balanced_reactions_of_known_shapes():
             continue
         return False
     return True
+
+
+def _off_between(r, low, high, widest):
+    """Whether `off_by` is surely between `low` and `high` kJ/mol, with a bound under `widest`."""
+    missing = off_by(r)
+    kj = quantity("1 kJ/mol")
+    return low * kj < missing < high * kj and missing.error < widest * kj.value
+
+
+@theorem
+def methane_with_a_sourced_error_tests_the_electrons():
+    """Two reactions of methane are 9.9 and 14.2 kJ/mol off, each with a bound under 2.
+
+    With the 5 kJ/mol that was assumed for the heat of methane, the bounds were 16, and the same
+    heats would have agreed with anything from 0 to 26. Now the Active Thermochemical Tables give
+    the heat of methane an error of 0.04, so the bound is that of the swings. The limits were set
+    after the results were seen.
+    """
+    carbon_monoxide_to_methane = carbon_monoxide + 3 * hydrogen >> methane + water
+    carbon_dioxide_to_methane = carbon_dioxide + 4 * hydrogen >> methane + 2 * water
+    return _off_between(carbon_monoxide_to_methane, 8, 12, 2) and _off_between(
+        carbon_dioxide_to_methane, 12, 16, 2
+    )

@@ -13,7 +13,7 @@ the search that `show` uses, from what is given.
 it cannot make a false one: if it writes a claim that does not follow, the checker refuses it.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from math import factorial
@@ -130,10 +130,39 @@ def _at_end(formula: Unknown, runner: int, end: Unknown) -> Unknown:
     return _replaced(formula, {runner: end}, True)
 
 
+def _asked(hint: Callable[[Unknown], object], place: Unknown) -> tuple[object, Proof | None]:
+    """What a help that is a function says of `place`, and the proof that it found for that.
+
+    The help may show what it returns, as `show(claim, using=[...])` with a theorem does, which a
+    search of the claim alone would not find. That proof is kept if all that it rests on is given
+    now, was shown with a reason (as a theorem used), or is something that the help showed
+    before. A proof that rests on more, such as on what
+    the help only took for true inside a `with given(...)`, is not kept: it is not a proof here.
+    """
+    seen: list[tuple[Claim, Proof]] = []
+    before, _now.proved = _now.proved, seen
+    try:
+        made = hint(place)
+    finally:
+        _now.proved = before
+    kept: list[Claim] = []
+    found = None
+    for claim, proof in seen:
+        if all(
+            rest.shown_by is not None
+            or any(one is rest or one.same_as is rest for one in (*_now.given, *kept))
+            for rest in proof.given
+        ):
+            kept.append(claim)
+            if claim is made:
+                found = proof
+    return made, found
+
+
 class Increasing(Claim):
     """The claim `F(end) - F(start) >= 0`, whose proof is that `F` does not fall between."""
 
-    __slots__ = ("end", "poly", "runner", "start", "using")
+    __slots__ = ("at_end", "end", "poly", "runner", "start", "using")
 
     def __init__(
         self,
@@ -142,8 +171,15 @@ class Increasing(Claim):
         start: Unknown,
         end: Unknown,
         using: Sequence[object] = (),
+        at_end: Sequence[Callable[[Unknown], object]] = (),
     ) -> None:
-        """Say what is shown: `poly` at `end`, less `poly` at `start`, is not below zero."""
+        """Say what is shown: `poly` at `end`, less `poly` at `start`, is not below zero.
+
+        `at_end` are helps that are functions of the runner, which are asked about the end itself,
+        as no claim above shows them there: that a root there is above zero, say. Each is shown
+        from what is given where the claim is asked, and is then given to the question whether
+        the claim has a value at its ends. One that is not shown is left out: it is a help.
+        """
         name = _alone(runner)
         assert name is not None
         if poly.below and any(len(e.top) > 1 for e in (start, end)):
@@ -158,13 +194,44 @@ class Increasing(Claim):
         super().__init__(gap, ">=")
         self.poly, self.runner, self.start, self.end = poly, runner, start, end
         self.using = tuple(using)
+        self.at_end = tuple(at_end)
 
     def proof(self, hints: Sequence[object] = (), quickly: bool = False) -> Proof | None:
         """A proof, if the ends are in order here and the rate is shown not to be below zero."""
         name = _alone(self.runner)
         assert name is not None
-        if not _is_defined(self.of):
-            return None
+        # What is said of the end by a help is shown here, from what is given here, and given on: a
+        # claim that is not shown is not used. Only then is it asked whether the ends have a value.
+        held = _now.given[:]
+        try:
+            # In order, so that a help may rest on the one before it, as `using` does.
+            for hint in self.at_end:
+                _now.given.extend(self._shown_at_end(hint))
+            if not _is_defined(self.of):
+                return None
+            return self._proof_with_ends(hints)
+        finally:
+            _now.given[:] = held
+
+    def _shown_at_end(self, hint: Callable[[Unknown], object]) -> list[Claim]:
+        """What a help that is a function of the runner says of the end, if that is shown here.
+
+        The help is called with the end and given what is given here, and not what was taken for
+        true to write the claim. It may show what it returns, as `show(claim, using=[...])` with a
+        theorem, which a search of the claim alone would not find: that proof is kept for it. Else
+        the claim is shown as it is. A claim that is not shown is not used: it is a help.
+        """
+        made, found = _asked(hint, self.end)
+        if not isinstance(made, Claim):
+            return []
+        if found is None and _is_defined(made.of):
+            found = made.proof()
+        return [] if found is None else [made.once_shown(found)]
+
+    def _proof_with_ends(self, hints: Sequence[object]) -> Proof | None:
+        """The proof, once the ends are known to have a value."""
+        name = _alone(self.runner)
+        assert name is not None
         ordered = Claim(self.end - self.start, ">=").proof()
         if ordered is None:
             return None
@@ -188,6 +255,17 @@ class Increasing(Claim):
                     if shown is None:
                         raise _not_shown(hint)
                     _now.given.append(hint.once_shown(shown))
+                elif callable(hint):
+                    # A help that is a function of the runner: asked here, of this runner, so that
+                    # what it shows is shown from what is given here and not what was taken for
+                    # true to write the claim.
+                    made, shown = _asked(hint, self.runner)
+                    if isinstance(made, Claim):
+                        if shown is None:
+                            shown = made.proof() if _is_defined(made.of) else None
+                        if shown is None:
+                            raise _not_shown(made)
+                        _now.given.append(made.once_shown(shown))
                 else:
                     raise ChemError(
                         "an interval takes claims and formulas in `using`, not theorems"
@@ -333,6 +411,8 @@ def taylor_bound(
     `by`. A claim in `using` is about one unknown, but each order has a runner of its own, so an
     item of `using` may also be a function of the runner, `lambda w: P(w) > 0`: it is called with
     the runner of each order, and its claim is shown inside, with the runners of the orders above.
+    It is also asked of `end`, for the top claim. What it shows with theorems counts, if it rests on
+    what is given there. It is not asked of `at`: give what it needs there.
 
     The claims are `bound * (end - at)^(order + 1) / (order + 1)! - (f(end) - T(end)) >= 0`
     and the same with `+`. They need `at <= end`. The bound is on the derivative of order
@@ -403,7 +483,7 @@ def taylor_bound(
             helpers: list[object] = []
             for one in using:
                 made = one(runner_here) if callable(one) else one
-                helpers.append(made)
+                helpers.append(one)
                 if callable(one):
                     # Also at the end, which is a runner of an order above, or the end itself. There
                     # it is not shown inside: the claim that has this end is asked, where it is
@@ -414,7 +494,12 @@ def taylor_bound(
             shape = room(level, runner_here) - sign * remainder(level, runner_here)
             if level < order:
                 helpers.append(chain(level + 1, sign, runner_here))
-            return Increasing(shape, runner_here, low, place, helpers)
+            # The end of the top claim is not a runner, so no claim above shows a help there. The
+            # end of a claim below is the runner above, where its help is shown already.
+            ends: list[Callable[[Unknown], object]] = (
+                [one for one in using if callable(one)] if level == 0 else []
+            )
+            return Increasing(shape, runner_here, low, place, helpers, ends)
         finally:
             _now.given[:] = held
 

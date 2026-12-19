@@ -277,7 +277,7 @@ def put_together(
     return shown, [*_said_of_fixed(unnamed), *goes_on, *_said_of_limits(told.limits)]
 
 
-_WAITS = ("happens", "hits", "joined", "reaches")
+_WAITS = ("happens", "hits", "joined", "reaches", "eventually")
 """The rules that say that something is so at a later moment, and nothing of where it settles."""
 
 

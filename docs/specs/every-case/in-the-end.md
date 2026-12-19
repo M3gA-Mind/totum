@@ -50,6 +50,34 @@ for ever and never gets to 0.
   being true first. For a goal that no motion can meet, such as a gap below zero, one of these has to come.
 - It does not say that the goal stays true after that.
 
+## When the goal itself counts down: `eventually`
+
+`eventually(goal, rates, by)` is `happens` with the distance to the goal as what counts down: `-f` for a goal
+`f >= 0` or `f > 0`, and `f` for `f <= 0` or `f < 0`. While the goal is not met, that distance has to fall at
+a rate of at least `by`, which is fixed and above zero. A drug cleared in proportion to how much is left
+never gets to zero, but it gets below any level above zero:
+
+```python totum
+# How much drug is left, the share cleared in each unit of time, and a level.
+left, cleared = unknown("c", "mol/L"), unknown("k", "s^-1", above=0)
+level = unknown("e", "mol/L", above=0)
+
+
+@theorem
+def it_gets_below_any_level():
+    """A drug cleared at a share k of what is left gets below any level e above zero."""
+    return eventually(
+        left <= level,
+        [(left, -cleared * left)],
+        by=cleared * level,
+        throughout=[left > 0],
+    )
+```
+
+While `c > e`, `c` falls at `k c`, which is at least `k e`. With `left <= quantity("0 mol/L")` as the goal it
+is refused, whatever `by` is: `c` falls for ever and never gets to 0. Once the goal is met it stays met, since
+the distance would have to rise where it is shown to fall.
+
 ## What grows in proportion to itself
 
 Some things grow faster the more there is of them, such as cells that divide. However few there are at the start, they

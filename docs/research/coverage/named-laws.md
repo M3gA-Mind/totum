@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **73 are covered, 5 in part, and 23 not at all**.
+these, 101 entries are about physics or chemistry: **79 are covered, 4 in part, and 18 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -36,7 +36,9 @@ The program named holds the law or a theorem that shows it.
 | Coulomb's law | `electrostatics` |
 | Curie's law | `magnetic_materials` |
 | Curie-Weiss law | `magnetic_materials` |
+| D'Alembert's paradox and principle | `ideal_flow` and `guided_motion` |
 | Dalton's law | `gases` |
+| Darcy's law | `seeping_flow` |
 | Dirac equation | `dirac` |
 | Doppler effect | `waves` |
 | Ehrenfest's theorem | `time_evolution` |
@@ -53,9 +55,11 @@ The program named holds the law or a theorem that shows it.
 | Green's law | `shoaling_waves` |
 | Heisenberg's uncertainty principle | `matter_waves` |
 | Hellmann-Feynman theorem | `energy_slopes` |
+| Helmholtz's theorems | `ideal_flow` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
 | Hooke's law | `solids` |
+| Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
 | Hund's rules | `many_electrons` |
 | Joule's laws | `circuits`, `heat_and_pressure` |
@@ -63,6 +67,7 @@ The program named holds the law or a theorem that shows it.
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
 | Lagrangian points | `tides` |
+| Lambert's cosine law | `rough_surfaces` |
 | Langmuir equation | `catalysts` |
 | Larmor formula | `radiating_charges` |
 | Le Chatelier's principle | `heat_and_pressure` |
@@ -87,6 +92,7 @@ The program named holds the law or a theorem that shows it.
 | Stokes' law | `viscous_flow` |
 | Stoletov's law | `photocurrents` |
 | Torricelli's law | `fluids` |
+| Umov effect | `rough_surfaces` |
 | Van der Waals equation | `gases` |
 | Von Neumann entropy | `mixed_states` |
 | Wien's law | `statistical_mechanics` |
@@ -96,7 +102,6 @@ The program named holds the law or a theorem that shows it.
 
 | Law | What is there |
 | --- | --- |
-| D'Alembert's paradox and principle | `guided_motion` holds the principle, but not that a body in a flow without friction feels no drag |
 | Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
 | Huygens-Fresnel principle | flat openings far away only |
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
@@ -106,16 +111,12 @@ The program named holds the law or a theorem that shows it.
 
 - Bogoliubov transformation
 - Boltzmann equation
-- Darcy's law
 - El-Sayed rule
 - Graham's law
 - Haüy's law
-- Helmholtz's theorems
 - Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
-- Hopkinson's law
 - Kasha's rule
 - Kopp's law
-- Lambert's cosine law
 - Lamm equation
 - Leidenfrost effect
 - Mach reflection
@@ -124,6 +125,5 @@ The program named holds the law or a theorem that shows it.
 - Sokolov-Ternov effect
 - Sommerfeld-Kossel law
 - Sérsic's law
-- Umov effect
 - Vlasov equation
 - Weinberg-Witten theorem

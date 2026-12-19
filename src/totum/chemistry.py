@@ -13,6 +13,8 @@ from totum.graphs import Graph, match
 
 
 def _whole(count: int, what: str) -> int:
+    if isinstance(count, bool):
+        raise ChemError(f"{what} must be a whole number above 0, not {count}")
     if count <= 0:
         raise ChemError(f"{what} must be positive, not {count}")
     return count
@@ -69,6 +71,9 @@ class Structure:
         isotope: int | None = None,
     ) -> Fragment:
         """This atom with others hanging from it by bonds, such as `C(H * 3)`."""
+        for name, number in (("charge", charge), ("unpaired", unpaired)):
+            if isinstance(number, bool):
+                raise ChemError(f"{name} must be a whole number, not {number}")
         (element, count), *others = self.parts
         if others or count != 1 or not isinstance(element, Element):
             raise ChemError(f"only a single atom can have others hanging from it, not {self}")
