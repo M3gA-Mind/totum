@@ -251,6 +251,11 @@ checks that the library tries every law here both inside its range and outside i
 | `hooge` | `flicker_noise` | The frequency is from 10 Hz to 30 kHz, and the sample has carriers (more than none). |
 | `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
 | `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
+| `tangential_electric_is_continuous` | `polarization` | Both wave admittances are positive. |
+| `tangential_magnetic_is_continuous` | `polarization` | Both wave admittances are positive. |
+| `fresnel_reflection` | `polarization` | Both wave admittances are positive. |
+| `fresnel_transmission` | `polarization` | Both wave admittances are positive. |
+| `fresnel_preserves_power` | `polarization` | Both wave admittances are positive. |
 | `fermat` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `equal_times` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `stoletov` | `photocurrents` | The current is below the Child and Langmuir limit of a flat gap, so no cloud forms. |

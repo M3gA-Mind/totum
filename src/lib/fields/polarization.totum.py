@@ -101,6 +101,69 @@ def reflected(index_a, index_b, cosine_in, cosine_out):
     return across**2, within**2
 
 
+_admittance_in, _admittance_out = unknown("Y_in"), unknown("Y_out")
+_reflection, _transmission = unknown("r"), unknown("t")
+_interface = (_admittance_in, _admittance_out, _reflection, _transmission)
+_matching_case = [
+    _admittance_in == 1,
+    _admittance_out == 3 / 2,
+    _reflection == -1 / 5,
+    _transmission == 4 / 5,
+]
+_MAXWELL_INTERFACE = "MIT 6.974, Spring 2006, §2.2.3, Fresnel Reflection"
+
+
+def _propagates(incident, outgoing, reflected, transmitted):
+    """Both wave admittances are positive."""
+    return incident > 0, outgoing > 0
+
+
+@law(when=_propagates, over=_interface, source=_MAXWELL_INTERFACE)
+def tangential_electric_is_continuous(incident, outgoing, reflected, transmitted):
+    """At a planar interface, the tangential electric amplitudes match across the boundary."""
+    return 1 + reflected == transmitted
+
+
+@law(when=_propagates, over=_interface, source=_MAXWELL_INTERFACE)
+def tangential_magnetic_is_continuous(incident, outgoing, reflected, transmitted):
+    """The backward reflected wave contributes with the opposite sign to the tangential field."""
+    return incident * (1 - reflected) == outgoing * transmitted
+
+
+_matching = [tangential_electric_is_continuous, tangential_magnetic_is_continuous]
+
+
+@law(when=_propagates, over=_interface, from_=_matching, example=_matching_case)
+def fresnel_reflection(incident, outgoing, reflected, transmitted):
+    """Fresnel reflection for electric amplitudes tangential to a lossless interface."""
+    return (incident + outgoing) * reflected == incident - outgoing
+
+
+@law(when=_propagates, over=_interface, from_=_matching, example=_matching_case)
+def fresnel_transmission(incident, outgoing, reflected, transmitted):
+    """Fresnel transmission for electric amplitudes tangential to a lossless interface."""
+    return (incident + outgoing) * transmitted == 2 * incident
+
+
+@law(when=_propagates, over=_interface, from_=_matching, example=_matching_case)
+def fresnel_preserves_power(incident, outgoing, reflected, transmitted):
+    """Incident power equals the reflected and transmitted powers for propagating real waves."""
+    return incident == incident * reflected**2 + outgoing * transmitted**2
+
+
+@theorem
+def normal_incidence_matches_a_pair_of_dielectrics():
+    """For admittances 1 and 3/2, reflection is -1/5 and transmission is 4/5."""
+    laws = [*_matching, fresnel_reflection, fresnel_transmission, fresnel_preserves_power]
+    valid = (1, 3 / 2, -1 / 5, 4 / 5)
+    evanescent = (1, 0, -1 / 5, 4 / 5)
+    return (
+        all(item.applies(*valid) and item(*valid) for item in laws)
+        and all(not item.applies(*evanescent) for item in laws)
+        and reflected(1, 3 / 2, 1, 1) == (1 / 25, 1 / 25)
+    )
+
+
 # A few angles in radians, to turn the filters below to.
 _angles = tuple(exact(x) for x in ("0", "1/3", "1", "2"))
 
