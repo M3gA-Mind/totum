@@ -250,6 +250,13 @@ source("del-burgo-allende-prieto-2016", "del Burgo and Allende Prieto", year=201
 source("deming-2005", "Deming et al., Nature 434, 740", year=2005)
 
 source(
+    "deming-deming-1935",
+    "Some Physical Properties of Compressed Gases. V. The Joule-Thomson Coefficient for Nitrogen",
+    year=1935,
+    doi="10.1103/PhysRev.48.448",
+)
+
+source(
     "deng-blote-2003",
     "Deng and Blote, 2003, as listed in table X of arXiv:1806.03558",
     year=2003,

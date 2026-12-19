@@ -199,6 +199,11 @@ def atp_hydrolysis_lowers_gibbs_energy():
             "ions_in_dilute_salts_follow_the_limiting_law",
             {"crc-handbook-93"},
         ),
+        (
+            "bulk/fundamental_thermodynamics",
+            "nitrogen_inversion_temperature_is_overestimated",
+            {"deming-deming-1935"},
+        ),
     ],
 )
 def test_library_theorems_keep_the_original_table_citations(
