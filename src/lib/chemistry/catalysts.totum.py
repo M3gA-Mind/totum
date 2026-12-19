@@ -253,90 +253,168 @@ def the_two_state_balance_matches_the_turnover_and_reciprocal_formulas():
     )
 
 
-# Normalized by the substrate at the start, the bound pair at that substrate,
-# and the waiting time. The latter is 12 / (kon [S0] + 2 koff + kcat).
-_mm_time, _mm_bound, _mm_product, _mm_decay = (
-    unknown("enzyme_time"),
-    unknown("enzyme_complex"),
-    unknown("enzyme_product"),
-    unknown("enzyme_transient"),
-)
-_mm_on, _mm_turn, _mm_small, _mm_share = (
+# Time is in waiting times and complex is a fraction of the complex at
+# the initial substrate. Depletion is the lost share of initial free substrate.
+_mm_time = unknown("enzyme_time")
+_mm_bound = unknown("enzyme_complex")
+_mm_depletion = unknown("enzyme_substrate_depletion")
+_mm_sink = unknown("enzyme_sink_factor")
+_mm_grow = unknown("enzyme_relaxation_factor")
+_mm_on, _mm_drain, _mm_small, _mm_share = (
     unknown("enzyme_relaxation"),
-    unknown("enzyme_turnover"),
+    unknown("enzyme_drain"),
     unknown("enzyme_smallness"),
     unknown("enzyme_saturation"),
 )
-_mm_parameters = (_mm_on, _mm_turn, _mm_small, _mm_share)
+_mm_parameters = (_mm_on, _mm_drain, _mm_small, _mm_share)
 _mm_stop = 5 / 4
-_mm_margin = 1 / 1000000
-_mm_loss = 3501 / 1000000
+_mm_loss = 7 / 2000
+_mm_start = [(_mm_time, 0), (_mm_bound, 0), (_mm_depletion, 0), (_mm_sink, 1), (_mm_grow, 1)]
+_mm_clock_range = [_mm_time >= 0, _mm_time <= _mm_stop]
+_mm_parameter_range = [
+    _mm_on >= 6, _mm_drain > 0, _mm_drain <= 1 / 500,
+    _mm_small > 0, _mm_small <= 1 / 1000, _mm_share > 0, _mm_share < 1,
+]
 _mm_example = [
-    _mm_on == 8, _mm_turn == 1, _mm_small == 1 / 1000, _mm_share == 1 / 2,
-    _mm_time == 0, _mm_bound == 0, _mm_product == 0, _mm_decay == 1,
+    _mm_on == 8, _mm_drain == 1 / 1000, _mm_small == 1 / 1000, _mm_share == 1 / 2,
+    *[name == value for name, value in _mm_start],
 ]
 
 
-def _mm_rates(on, turn, small, share, bound, product):
+def _mm_rates(on, drain, small, share, bound, depletion):
     """Mass action after eliminating free enzyme and substrate by conservation."""
-    return (
-        on * (1 - bound - small * (bound + product) * (1 - share * bound)),
-        turn * bound,
-    )
+    change = on * (1 - bound - depletion * (1 - share * bound))
+    return change, small * change + drain * bound
 
 
-def _mm_motion(on, turn, small, share):
-    """Mass action, a clock, and the comparison exponential."""
-    bound, product = _mm_rates(on, turn, small, share, _mm_bound, _mm_product)
-    return [(_mm_time, 1), (_mm_bound, bound), (_mm_product, product), (_mm_decay, -6 * _mm_decay)]
+def _mm_motion(on, drain, small, share):
+    """Mass action, a clock, and two integrating factors."""
+    bound, depletion = _mm_rates(on, drain, small, share, _mm_bound, _mm_depletion)
+    return [
+        (_mm_time, 1), (_mm_bound, bound), (_mm_depletion, depletion),
+        (_mm_sink, on * (1 - share) * _mm_sink), (_mm_grow, on * _mm_grow),
+    ]
+
+
+_mm_factor_rates = _mm_motion(*_mm_parameters)[-2:]
+_mm_positive_factors = [_mm_sink > 0, _mm_grow > 0]
+
+
+@theorem
+def _mm_factors_stay_positive():
+    """The two integrating factors start at one and stay positive."""
+    with given(*_mm_parameter_range, example=_mm_example):
+        return lasts(_mm_factor_rates, always=_mm_positive_factors, example=_mm_example)
+
+
+_mm_conservation = [
+    _mm_bound >= 0, _mm_bound <= 1,
+    _mm_depletion >= 0, _mm_depletion <= _mm_small + _mm_drain * _mm_time,
+    1 - _mm_share * _mm_bound >= 0,
+]
+
+
+@theorem
+def _mm_substrate_stays_near_its_start():
+    """Conservation bounds the complex and the depletion from binding and product formation."""
+    on, drain, small, share = _mm_parameters
+    time, bound, depletion, sink, grow = _mm_time, _mm_bound, _mm_depletion, _mm_sink, _mm_grow
+    with given(*_mm_parameter_range, example=_mm_example):
+        return lasts(
+            _mm_motion(*_mm_parameters),
+            always=[1 - depletion > 0, 1 - share * bound > 0],
+            never_falls=[
+                sink * bound >= 0,
+                depletion - small * bound >= 0,
+                grow * (1 - bound) >= 0,
+                drain * time - depletion + small * bound >= 0,
+            ],
+            throughout=[*_mm_clock_range, *_mm_positive_factors],
+            using=[
+                bound >= 0, depletion >= 0, depletion * (1 - share * bound) >= 0,
+                bound <= 1, share * bound <= share,
+                depletion <= small + drain * time, drain * time <= 1 / 400,
+            ],
+            so=_mm_conservation,
+            example=_mm_example,
+        )
+
+
+_mm_gap_tube = _mm_grow * (_mm_bound + _mm_loss - 1) >= -1
+
+
+@theorem
+def _mm_complex_tracks_the_initial_saturation():
+    """Multiplying the complex deficit by the integrating factor gives a Gronwall bound."""
+    on, drain, small, share = _mm_parameters
+    time, bound, depletion, grow = _mm_time, _mm_bound, _mm_depletion, _mm_grow
+    with given(*_mm_parameter_range, example=_mm_example):
+        return lasts(
+            _mm_motion(*_mm_parameters),
+            always=[],
+            never_falls=[_mm_gap_tube],
+            throughout=[*_mm_clock_range, *_mm_conservation, grow > 0],
+            using=[
+                drain * time <= 1 / 400,
+                depletion <= _mm_loss,
+                1 - share * bound <= 1,
+                depletion * (1 - share * bound) <= depletion,
+                depletion * (1 - share * bound) <= _mm_loss,
+                on * grow > 0,
+            ],
+            example=_mm_example,
+        )
+
+
+def _mm_taylor_bounds():
+    """Successive Taylor lower bounds for the relaxation factor."""
+    polynomial, term = 1, 1
+    bounds = [_mm_grow >= polynomial]
+    for k in range(1, 8):
+        term = term * 6 * _mm_time / k
+        polynomial += term
+        bounds.append(_mm_grow >= polynomial)
+    return bounds
+
+
+@theorem
+def _mm_transient_has_decayed():
+    """Since relaxation is at least six, the relaxation factor grows at least as exp(6 t)."""
+    with given(_mm_on >= 6, example=_mm_example):
+        return lasts(
+            [(_mm_time, 1), _mm_factor_rates[-1]],
+            always=[],
+            never_falls=_mm_taylor_bounds(),
+            throughout=[_mm_time >= 0, _mm_grow > 0],
+            using=[_mm_on * _mm_grow >= 6 * _mm_grow],
+            example=_mm_example,
+        )
 
 
 @theorem
 def _mm_error_envelope():
-    """A differential comparison bounds the mass-action complex after its fast transient.
+    """The mass-action complex stays in a checked tube around the initial-substrate approximation.
 
-    The smallness parameter is E0/(Km + S0), as in Segel and Slemrod (1989),
-    https://doi.org/10.1137/1031091. Compare the displacement-from-nullcline
-    bounds in Eilertsen, Schnell and Walcher, https://arxiv.org/abs/2305.12602.
-    Here the envelope compares with the complex at the initial substrate and
-    includes depletion over the finite time used to sample the rate.
+    The smallness parameter E0/(Km + S0) is from Segel and Slemrod (1989),
+    https://doi.org/10.1137/1031091. See also Eilertsen, Schnell and Walcher,
+    https://arxiv.org/abs/2305.12602, on bounds using the complex's displacement
+    from its nullcline. Here the tube accounts for depletion before sampling.
+    The polynomial mass-action solution extends to the sampling time because
+    the complex and substrate stay bounded. The integrating factors are linear
+    with fixed rates, so they too stay finite on that time interval.
     """
-    on, turn, small, share = _mm_parameters
-    time, bound, product, decay = _mm_time, _mm_bound, _mm_product, _mm_decay
-    d = _mm_margin
-    forcing = small * (bound + product) * (1 - share * bound)
-    # A finite Taylor polynomial bounds the exponential from below. Its product
-    # with the comparison transient never increases, since p' - 6 p <= 0.
-    poly = 1 + 6 * time + 18 * time**2 + 36 * time**3 + 54 * time**4
-    poly += (324 / 5) * (time**5 + time**6) + (1944 / 35) * time**7
-    with given(
-        on >= 6, on <= 12, turn > 0, turn <= 12,
-        small > 0, small <= 1 / 1000, small * turn <= 1 / 500,
-        share > 0, share < 1, example=_mm_example,
-    ):
-        return lasts(
+    with given(*_mm_parameter_range, example=_mm_example):
+        return joined(
+            [
+                _mm_factors_stay_positive,
+                _mm_substrate_stays_near_its_start,
+                _mm_complex_tracks_the_initial_saturation,
+                _mm_transient_has_decayed,
+            ],
             _mm_motion(*_mm_parameters),
-            always=[
-                decay > 0, bound > -d, bound < 1 + d, 1 - share * bound > 0,
-                bound > 1 - decay - _mm_loss,
-            ],
-            never_falls=[
-                product + turn * d * time >= 0,
-                turn * (1 + d) * time - product >= 0,
-                decay * poly <= 1,
-            ],
-            throughout=[time >= 0, time <= _mm_stop],
-            using=[
-                turn * time <= 15,
-                small * turn * time <= 1 / 400,
-                bound + product <= (1 + d) * (1 + turn * time),
-                1 - share * bound <= 1 + d,
-                small * (1 + d) * (1 + turn * time) <= (1 + d) * (1 / 1000 + 1 / 400),
-                (1 - share * bound) * (small * (1 + d) * (1 + turn * time)
-                                        - small * (bound + product)) >= 0,
-                small * (1 + d) * (1 + turn * time) * (1 + d - (1 - share * bound)) >= 0,
-                forcing < _mm_loss,
-            ],
+            start=_mm_example[-len(_mm_start):],
+            throughout=_mm_clock_range,
+            always=[_mm_bound <= 1, _mm_gap_tube, _mm_taylor_bounds()[-1]],
             example=_mm_example,
         )
 
@@ -346,20 +424,15 @@ def _mm_scales(substrate, enzyme, binds, unbinds, turns_over):
     binding_rate = binds * substrate
     relaxation = binding_rate + unbinds + turns_over
     wait = 12 / (relaxation + unbinds)
-    return (
-        relaxation * wait,
-        turns_over * wait,
-        binds * enzyme / relaxation,
-        binding_rate / relaxation,
-    )
+    small = binds * enzyme / relaxation
+    return relaxation * wait, small * turns_over * wait, small, binding_rate / relaxation
 
 
 def _mm_model(substrate, enzyme, binds, unbinds, turns_over):
     """The exact instantaneous production rate at five quarters of the waiting time."""
     rates = _mm_motion(*_mm_scales(substrate, enzyme, binds, unbinds, turns_over))
     rate_scale = turns_over * enzyme * (binds * substrate) / (binds * substrate + unbinds + turns_over)
-    start = [(_mm_time, 0), (_mm_bound, 0), (_mm_product, 0), (_mm_decay, 1)]
-    return rates, start, (_mm_time, _mm_stop), rate_scale * _mm_bound
+    return rates, _mm_start, (_mm_time, _mm_stop), rate_scale * _mm_bound
 
 
 def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
@@ -375,7 +448,7 @@ def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
         return _mm_rates(*scales, *state)
 
     steps = 80
-    bound, _product = _simulation.follow(rule, (0, 0), _mm_stop / steps, steps)[-1]
+    bound, _depletion = _simulation.follow(rule, (0, 0), _mm_stop / steps, steps)[-1]
     return turns_over * enzyme * scales[-1] * bound
 
 
