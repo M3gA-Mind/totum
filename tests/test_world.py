@@ -2,6 +2,7 @@
 
 import ast
 import re
+from collections import Counter
 from graphlib import TopologicalSorter
 from pathlib import Path
 
@@ -155,6 +156,12 @@ def test_each_experiment_is_a_program_that_uses_what_the_map_says() -> None:
     assert planned.keys() == written.keys()
     for name, needs in planned.items():
         assert set(NAME.findall(needs)) <= set(USE.findall(written[name])), name
+
+
+def test_each_law_range_appears_once_in_the_catalog() -> None:
+    keys = [(law, program) for law, program, _ in RANGES]
+    duplicates = sorted(key for key, count in Counter(keys).items() if count > 1)
+    assert not duplicates, f"duplicate law ranges: {duplicates}"
 
 
 def check_ranges(roots: tuple[Path, ...]) -> None:
