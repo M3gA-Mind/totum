@@ -200,6 +200,8 @@ which fluxes the checker can compare.
 
 ## Gene rules in proofs
 
+To read a local table of annotated coding regions, use [`read_gene_set(path, dna)`](sequences.md#annotated-gene-sets).
+
 Use `use("cells_gene_reactions")` to associate a protein with a reaction using `catalyses`.
 Its `gene_reaction_data` prepares public coding sequences and cited assignments for
 `show_gene_reaction(data, enabled=True)` in a theorem. The checker replays translation and the Boolean rule.

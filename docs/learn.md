@@ -428,7 +428,7 @@ assert mutations.protein_change(gene, 9, "A", code.standard) == ("nonsense", "p.
 
 The library has real genes too. Change base 20 of `code.haemoglobin_beta_gene`, from RefSeq, to T,
 and you get `p.Glu7Val`, the change behind sickle cell. [Sequences and genomes](specs/sequences.md)
-has RNA, proteins, and FASTA files, and how a raw genome file from 23andMe or AncestryDNA is read
+shows how `read_gene_set("genes.tsv", dna)["demo"]` reads a gene from an annotated table and how a raw genome file is read
 on your own computer. [The chemistry of life](../src/lib/biochemistry) has the molecules of
 metabolism and the steps of glycolysis. [Follow a gene to a reaction](specs/cell-model-limits.md#gene-rules-and-their-evidence).
 

@@ -56,6 +56,38 @@ letter 4 of dna(...) is 'N', which stands for more than one base; cut the sequen
 
 A sequence is letters, not atoms. The library turns them into molecules, masses, and proteins.
 
+## Annotated gene sets
+
+Read a local table to look up a coding region and its annotated protein by gene name. Save this
+made-up table as `genes.tsv`, with tabs between the fields.
+
+```tsv
+# Made up for an example of Totum.
+# build: demo-v1
+name	contig	start	end	strand	sequence	protein
+demo	chr1	10	18	+	ATGGCCTAA	MA
+```
+
+In a program beside that file:
+
+```python totum
+genes = read_gene_set("genes.tsv", dna)
+assert genes["demo"].sequence == dna("ATGGCCTAA")
+assert genes["demo"].protein == protein("MA")
+assert genes["demo"].build == "demo-v1"
+```
+
+Write the reference build once before the header. The reader keeps the stated build as text.
+The file is UTF-8. Blank lines and other lines starting with `#` are ignored. Each row has a
+unique gene name, a named contig (the reference sequence that carries the gene), and positive
+start and end coordinates that count from 1 and include both endpoints.
+
+The interval covers one contiguous coding region. Give its DNA in coding order from the 5′ end,
+including for a row on the `-` strand. Give the protein as amino acid letters. All letters must
+be known, the DNA must contain whole codons, and its length must match the interval. GFF3, FASTA
+annotations, split coding regions, and alternative transcripts for the same gene are outside this
+table format. Translation and checking the protein annotation belong to the library.
+
 ## Genomes
 
 `read_genotypes(path)` reads the raw data that 23andMe and AncestryDNA give their customers. Each row
