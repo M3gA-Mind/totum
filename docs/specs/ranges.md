@@ -496,6 +496,4 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 
 See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions.
 
-The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table.
-
-See the [relativistic quantum and resonance ranges](ranges/quantum.md) for free waves, step transmission, and isolated poles. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
+The checked ranges continue in [radiation and plasma](ranges/radiation-and-plasma.md) and [relativistic quantum and resonance ranges](ranges/quantum.md). See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.

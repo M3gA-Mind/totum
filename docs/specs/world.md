@@ -490,13 +490,10 @@ states behind the fractional quantum Hall effect, are out of reach for the same 
 about qubits is checked for the number of them that it names, and its docstring says why a finite
 check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time.
 
-A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the
-processes somebody wrote down, with constants borrowed from other organisms, and none has a range
-that can be computed. They help to find where biology is misunderstood, not to predict.
+Each experiment uses the level of theory that suits it. Whole-cell models list selected processes
+and often borrow constants from other organisms. They help identify gaps in understanding but have no computed range for prediction.
 
 ## Outside this map
 
-The map covers specific models of living systems and the Earth. Whole-cell predictions and
-personal health predictions remain outside its scope. For a person's genome, the library covers
-variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
-and [ADR 79](../adr/0079-map-life-earth-and-statistics.md). The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level claims would need.
+The map covers specific models of living systems and the Earth. For a person's genome, the library covers variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md) and [ADR 79](../adr/0079-map-life-earth-and-statistics.md).
+The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level predictions would need.

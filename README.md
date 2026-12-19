@@ -192,25 +192,19 @@ For a bounded glass index, use `use("optics").fused_silica_index(quantity("550 n
 
 ### Waves in a conducting plasma
 
-A small shear wave travels along a uniform magnetic field. Totum derives its speed from the ideal plasma momentum and induction equations.
+A small shear wave travels along a uniform magnetic field. Totum derives its speed from ideal plasma momentum and induction. For a warm, collisionless plasma, Totum compares the decay of a density ripple with moving sheets of charge. A positive rate means decay, in units of the plasma frequency.
 
 ```python totum
 waves = use("plasma_waves")
 assert waves.alfven_dispersion(
     quantity("3 m/s"), quantity("3 T"), quantity("1 kg/m^3"), quantity("1 N/A^2")
 )
-```
 
-The example uses exact model inputs. For context and the ranges of the other plasma and radiation laws, see the [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md).
-
-For a warm, collisionless plasma, compare the linear wave response with moving
-sheets of charge. The rate is positive for decay and is given in units of the
-plasma frequency.
-
-```python totum
 crowds = use("charged_crowds")
 assert crowds.warm_wave_damping() > exact("0.15")
 ```
+
+See the [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) for the plasma and radiation laws and their ranges.
 
 ### Formulas, compared with the real thing
 
