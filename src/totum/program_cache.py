@@ -8,6 +8,7 @@ import platform
 import sys
 from contextlib import suppress
 from dataclasses import dataclass
+from graphlib import CycleError, TopologicalSorter
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -110,6 +111,8 @@ def _uses(source: bytes) -> list[str] | None:
             calls[node.func] = argument.value
 
     for node in ast.walk(tree):
+        if isinstance(node, ast.keyword) and node.arg == "sos":
+            return None
         if isinstance(node, ast.Name) and (
             node.id in _UNCACHED_NAMES
             or node.id.startswith("__")
@@ -156,13 +159,13 @@ class ProgramInputs:
 class ProgramCache:
     """Read and write source-verdict files in a trusted directory."""
 
-    def __init__(self, directory: Path) -> None:
+    def __init__(self, directory: Path, *, no_sorry: bool) -> None:
         """Prepare this invocation to look up verdicts for its toolchain."""
         self.directory = directory
         self._checked_sources: dict[Path, _Source] = {}
         self.identity: str | None
         try:
-            self.identity = _toolchain()
+            self.identity = _digest((_toolchain(), no_sorry))
         except OSError:
             self.identity = None
 
@@ -187,6 +190,10 @@ class ProgramCache:
                 resolved = tuple(library._resolve_use(name, str(path)) for name in uses)
                 sources[path] = hashlib.sha256(source).hexdigest(), resolved
                 pending.extend(resolved)
+            # Circular-use diagnostics depend on which program started the check.
+            TopologicalSorter({path: edges for path, (_, edges) in sources.items()}).prepare()
+        except CycleError:
+            return None
         except ChemError, OSError, SyntaxError, UnicodeError, ValueError:
             return None
         key = _digest(

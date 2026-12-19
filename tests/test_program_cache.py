@@ -213,10 +213,7 @@ def test_optional_proof_search_does_not_cache_its_verdict(
 ) -> None:
     program = tmp_path / "optional_search.totum.py"
     program.write_text(
-        'x = unknown("x")\n'
-        '@theorem\n'
-        'def nonnegative():\n'
-        '    return show(x**2 >= 0, sos=True)\n'
+        'x = unknown("x")\n@theorem\ndef nonnegative():\n    return show(x**2 >= 0, sos=True)\n'
     )
     cache = tmp_path / "cache"
     main(["--program-cache", str(cache), str(program)])

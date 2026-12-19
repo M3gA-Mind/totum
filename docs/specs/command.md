@@ -115,14 +115,14 @@ directory trusted: a stored passing verdict stands in for running the independen
 Use `--program-cache DIR` for repeated checks of deterministic programs. A summary or
 diagnostic marked `[cached verdict]` came from a previous check. Totum matches the program
 bytes, the resolved target of each `use` call, the bytes in its transitive dependencies, and the
-toolchain. The toolchain includes the Python version, platform, Totum version and checker sources, and
+toolchain and the check mode. The toolchain includes the Python version, platform, Totum version and checker sources, and
 arithmetic precision. Keep the directory trusted. Unreadable or invalid entries are checked afresh.
 
 Only the ordinary summary check and `--no-sorry` use program verdicts. Requests for proof
 files, more detail, or frozen records use fresh checks. A `use` call always needs the imported
 program's live definitions, even when its own summary was cached. The cache bypasses
-programs with a `@main`, nonliteral `use` calls, or common signs of outside inputs or side
-effects, including file readers, printing, and imports beyond a small set of helpers. The
+programs with a `@main`, nonliteral or circular `use` calls, sum-of-squares search options,
+or common signs of outside inputs or side effects, including file readers, printing, and imports beyond a small set of helpers. The
 scan is a heuristic. Enable the cache only for programs whose checks have no side effects and
 depend solely on the files and toolchain above. Keep those inputs fixed while the command runs.
 Use `--no-cache` to get a fresh verdict.

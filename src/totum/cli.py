@@ -298,7 +298,7 @@ def _program_cache(options: argparse.Namespace) -> ProgramCache | None:
         )
     ):
         return None
-    return ProgramCache(options.program_cache)
+    return ProgramCache(options.program_cache, no_sorry=options.no_sorry)
 
 
 def _summary(result: Result) -> str:
