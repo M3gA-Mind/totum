@@ -285,7 +285,7 @@ _mm_on, _mm_drain, _mm_small, _mm_share = (
     unknown("enzyme_smallness", description="Total enzyme divided by initial substrate plus Km."),
     unknown("enzyme_saturation", description="Bound enzyme share at initial-substrate saturation."),
 )
-_mm_parameters = (_mm_on, _mm_drain, _mm_small, _mm_share)
+_mm_model_parameters = (_mm_on, _mm_drain, _mm_small, _mm_share)
 _mm_stop = 5 / 4
 _mm_reading_example = [_mm_time == _mm_stop, _mm_grow == 1000, _mm_bound == 1]
 _mm_loss = 7 / 2000
@@ -333,7 +333,7 @@ def _mm_motion(on, drain, small, share):
     ]
 
 
-_mm_factor_rates = _mm_motion(*_mm_parameters)[-2:]
+_mm_factor_rates = _mm_motion(*_mm_model_parameters)[-2:]
 _mm_positive_factors = [_mm_sink > 0, _mm_grow > 0]
 
 
@@ -355,11 +355,11 @@ _mm_conservation = [
 @theorem
 def _mm_substrate_stays_near_its_start():
     """Conservation bounds the complex and the depletion from binding and product formation."""
-    on, drain, small, share = _mm_parameters
+    on, drain, small, share = _mm_model_parameters
     time, bound, depletion, sink, grow = _mm_time, _mm_bound, _mm_depletion, _mm_sink, _mm_grow
     with given(*_mm_parameter_range, example=_mm_model_example):
         return lasts(
-            _mm_motion(*_mm_parameters),
+            _mm_motion(*_mm_model_parameters),
             always=[1 - depletion > 0, 1 - share * bound > 0],
             never_falls=[
                 # The first derivative is binding alone times the sink factor.
@@ -394,11 +394,11 @@ _mm_gap_tube = _mm_grow * (_mm_bound + _mm_loss - 1) >= -1
 @theorem
 def _mm_complex_tracks_the_initial_saturation():
     """Multiplying the complex deficit by the integrating factor gives a Gronwall bound."""
-    on, drain, small, share = _mm_parameters
+    on, drain, small, share = _mm_model_parameters
     time, bound, depletion, grow = _mm_time, _mm_bound, _mm_depletion, _mm_grow
     with given(on >= 6, drain <= 1 / 500, small <= 1 / 1000, share > 0, example=_mm_model_example):
         return lasts(
-            _mm_motion(*_mm_parameters),
+            _mm_motion(*_mm_model_parameters),
             always=[],
             never_falls=[_mm_gap_tube],
             throughout=[*_mm_clock_range, *_mm_conservation, grow > 0],
@@ -459,7 +459,7 @@ def _mm_error_envelope():
                 _mm_complex_tracks_the_initial_saturation,
                 _mm_transient_has_decayed,
             ],
-            _mm_motion(*_mm_parameters),
+            _mm_motion(*_mm_model_parameters),
             start=_mm_initial_claims,
             throughout=_mm_clock_range,
             always=[_mm_bound <= 1, _mm_gap_tube, _mm_taylor_bounds()[-1]],
@@ -571,7 +571,7 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
     model=_mm_model,
     example=_mm_reading_example,
     proof=lambda *inputs: _mm_error_envelope.where(
-        list(zip(_mm_parameters, _mm_scales(*inputs), strict=True))
+        list(zip(_mm_model_parameters, _mm_scales(*inputs), strict=True))
     ),
 )
 def turnover_rate(substrate, enzyme, binds, unbinds, turns_over):
