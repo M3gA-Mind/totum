@@ -13,6 +13,7 @@ from totum.errors import ChemError
 from totum.evidence import keep_shown
 from totum.linear_programs import (
     Constraint,
+    OptimumCertificate,
     _certified_optimum,
     _encode,
     _find_optimum,
@@ -537,16 +538,16 @@ def _production_model(model: ReactionNetwork, species: str) -> tuple[dict[str, A
         raise ChemError("give a reaction network made with network()")
     if type(species) is not str or species not in model.species:
         raise ChemError(f"give a target species in the network, found {species!r}")
-    boundary = {index for index, _ in model.exchange_columns}
-    matrix = [
-        [value for index, value in enumerate(row) if index not in boundary]
-        for row in model.stoichiometry
-    ]
     return {
         "species": list(model.species),
-        "matrix": matrix,
+        "matrix": _internal_matrix(model),
         "target": species,
     }, model.species.index(species)
+
+
+def _internal_matrix(model: ReactionNetwork) -> list[list[int]]:
+    columns = _internal_columns(model)
+    return [[row[index] for index in columns] for row in model.stoichiometry]
 
 
 def _solve_equations(
@@ -621,56 +622,14 @@ def cannot_make(
 ) -> bool:
     """Prove a production ceiling or infeasibility under the stated steady-state constraints."""
     data, target = _production_model(model, species)
-    if not isinstance(medium, Medium):
-        raise ChemError("give the boundary limits with medium()")
     matrix: list[list[int]] = data["matrix"]
+    rows, bounds, names, written = _steady_state_constraints(
+        model, matrix, medium, flux_bounds, target=species
+    )
+    written["target"] = species
     reactions = len(matrix[0])
-    limits, flux_unit = _reaction_flux_limits(medium, reactions, flux_bounds)
-
-    outside = {item.species: item for item in medium.exchanges}
-    if outside.keys() - set(model.species):
-        raise ChemError("each medium exchange must name a species in the network")
-    inputs = sorted(name for name, item in outside.items() if item.taken_up.value > 0)
-    names = sorted(outside.keys() | {species})
     width = reactions + 2 * len(names)
-    rows: list[tuple[Fraction, ...]] = []
-    bounds: list[Fraction] = []
-    sources: list[list[str | int]] = []
-
-    def add(row: tuple[Fraction, ...], bound: Fraction, side: str, source: int | str) -> None:
-        rows.append(row)
-        bounds.append(bound)
-        sources.append([side, source])
-
-    for name, internal in zip(model.species, matrix, strict=True):
-        boundary = [value for item in names for value in (-int(name == item), int(name == item))]
-        row = tuple(map(Fraction, [*internal, *boundary]))
-        add(row, Fraction(0), "balance+", name)
-        add(tuple(-x for x in row), Fraction(0), "balance-", name)
-    for i, (lower_text, upper_text) in enumerate(limits):
-        if lower_text is not None:
-            add(tuple(-x for x in _basis_row(width, i)), -Fraction(lower_text), "lower", i)
-        if upper_text is not None:
-            add(_basis_row(width, i), Fraction(upper_text), "upper", i)
-    for i, name in enumerate(names):
-        if name in outside:
-            item = outside[name]
-            add(_basis_row(width, reactions + 2 * i), item.given_off.value, "secretion", name)
-            add(_basis_row(width, reactions + 2 * i + 1), item.taken_up.value, "uptake", name)
-        else:
-            add(_basis_row(width, reactions + 2 * i + 1), Fraction(0), "uptake", name)
-
-    written = {
-        **data,
-        "medium": medium.name,
-        "unit": flux_unit,
-        "reaction_bounds": limits,
-        "exchanges": [
-            [name, str(outside[name].taken_up.value), str(outside[name].given_off.value)]
-            for name in sorted(outside)
-        ],
-        "rows": sources,
-    }
+    inputs = sorted(item.species for item in medium.exchanges if item.taken_up.value > 0)
 
     # Zero flux settles feasibility whenever every bound contains it.
     if any(bound < 0 for bound in bounds):
@@ -711,16 +670,210 @@ def cannot_make(
         {
             **written,
             "kind": "optimum",
-            "program": {
-                "kind": "optimum",
-                "constraints": _written_constraints(rows, tuple(bounds)),
-                "objective": list(map(str, objective)),
-                "primal": list(map(str, optimum.point)),
-                "dual": list(map(str, optimum.dual)),
-            },
+            "program": _written_optimum(rows, bounds, objective, optimum),
         }
     )
     return True
+
+
+def _steady_state_constraints(
+    model: ReactionNetwork,
+    matrix: list[list[int]],
+    medium: Medium,
+    flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None,
+    *,
+    target: str | None = None,
+) -> tuple[list[tuple[Fraction, ...]], tuple[Fraction, ...], list[str], dict[str, Any]]:
+    if not isinstance(medium, Medium):
+        raise ChemError("give the boundary limits with medium()")
+    reactions = len(matrix[0])
+    limits, flux_unit = _reaction_flux_limits(medium, reactions, flux_bounds)
+
+    outside = {item.species: item for item in medium.exchanges}
+    if outside.keys() - set(model.species):
+        raise ChemError("each medium exchange must name a species in the network")
+    names = sorted(outside.keys() if target is None else outside.keys() | {target})
+    width = reactions + 2 * len(names)
+    rows: list[tuple[Fraction, ...]] = []
+    bounds: list[Fraction] = []
+    sources: list[list[str | int]] = []
+
+    def add(row: tuple[Fraction, ...], bound: Fraction, side: str, source: int | str) -> None:
+        rows.append(row)
+        bounds.append(bound)
+        sources.append([side, source])
+
+    for name, internal in zip(model.species, matrix, strict=True):
+        boundary = [value for item in names for value in (-int(name == item), int(name == item))]
+        row = tuple(map(Fraction, [*internal, *boundary]))
+        add(row, Fraction(0), "balance+", name)
+        add(tuple(-x for x in row), Fraction(0), "balance-", name)
+    for i, (lower_text, upper_text) in enumerate(limits):
+        if lower_text is not None:
+            add(tuple(-x for x in _basis_row(width, i)), -Fraction(lower_text), "lower", i)
+        if upper_text is not None:
+            add(_basis_row(width, i), Fraction(upper_text), "upper", i)
+    for i, name in enumerate(names):
+        if name in outside:
+            item = outside[name]
+            add(_basis_row(width, reactions + 2 * i), item.given_off.value, "secretion", name)
+            add(_basis_row(width, reactions + 2 * i + 1), item.taken_up.value, "uptake", name)
+        else:
+            add(_basis_row(width, reactions + 2 * i + 1), Fraction(0), "uptake", name)
+
+    written = {
+        "species": list(model.species),
+        "matrix": matrix,
+        "medium": medium.name,
+        "unit": flux_unit,
+        "reaction_bounds": limits,
+        "exchanges": [
+            [name, str(outside[name].taken_up.value), str(outside[name].given_off.value)]
+            for name in sorted(outside)
+        ],
+        "rows": sources,
+    }
+
+    return rows, tuple(bounds), names, written
+
+
+def _written_optimum(
+    rows: list[tuple[Fraction, ...]],
+    bounds: tuple[Fraction, ...],
+    objective: tuple[Fraction, ...],
+    optimum: OptimumCertificate,
+) -> dict[str, Any]:
+    return {
+        "kind": "optimum",
+        "constraints": _written_constraints(rows, bounds),
+        "objective": list(map(str, objective)),
+        "primal": list(map(str, optimum.point)),
+        "dual": list(map(str, optimum.dual)),
+    }
+
+
+def at_most(
+    model: ReactionNetwork,
+    medium: Medium,
+    formula: Mapping[int | str, int | Fraction],
+    *,
+    flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None = None,
+) -> Quantity:
+    """Return the exact, attained upper bound on a linear steady-state flux formula."""
+    value, proof = _flux_maxima(model, medium, formula, flux_bounds, (1,))[0]
+    keep_shown(Shown("network_production", (), production=proof))
+    return value * quantity(f"1 {proof['unit']}")
+
+
+def blocked(
+    model: ReactionNetwork,
+    reaction: int | str,
+    *,
+    medium: Medium | None = None,
+    flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None = None,
+) -> bool:
+    """Certify that an ordinary reaction or signed exchange is zero at every steady state."""
+    if type(reaction) not in (int, str):
+        raise ChemError("name a zero-based ordinary reaction index or a declared exchange")
+    return _zero_flux_formula(model, medium, {reaction: 1}, flux_bounds)
+
+
+def coupled(
+    model: ReactionNetwork,
+    left: int | str,
+    right: int | str,
+    ratio: int | Fraction,
+    *,
+    medium: Medium | None = None,
+    flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None = None,
+) -> bool:
+    """Certify left flux = ratio times right flux at every steady state."""
+    if type(left) not in (int, str) or type(right) not in (int, str) or left == right:
+        raise ChemError("give two distinct flux coordinates to coupled()")
+    return _zero_flux_formula(
+        model, medium, {left: 1, right: -_flux_coefficient(ratio)}, flux_bounds
+    )
+
+
+class _NoFluxMaximum(ChemError):
+    """No attainable finite maximum exists for the stated constraints."""
+
+
+def _zero_flux_formula(
+    model: ReactionNetwork,
+    medium: Medium | None,
+    formula: Mapping[int | str, int | Fraction],
+    flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None,
+) -> bool:
+    if not isinstance(model, ReactionNetwork):
+        raise ChemError("give a reaction network made with network()")
+    if medium is None:
+        medium = model.medium or Medium(
+            "Network boundary" if model.exchange_columns else "Closed",
+            tuple(item for _, item in model.exchange_columns),
+        )
+    try:
+        maxima = _flux_maxima(model, medium, formula, flux_bounds, (1, -1))
+    except _NoFluxMaximum:
+        return False
+    if any(value != 0 for value, _ in maxima):
+        return False
+    for _, proof in maxima:
+        keep_shown(Shown("network_production", (), production=proof))
+    return True
+
+
+def _flux_coefficient(value: int | Fraction) -> Fraction:
+    if type(value) not in (int, Fraction):
+        raise ChemError("give exact rational flux coefficients")
+    return Fraction(value)
+
+
+def _flux_maxima(
+    model: ReactionNetwork,
+    medium: Medium,
+    formula: Mapping[int | str, int | Fraction],
+    flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None,
+    signs: tuple[int, ...],
+) -> list[tuple[Fraction, dict[str, Any]]]:
+    if not isinstance(model, ReactionNetwork):
+        raise ChemError("give a reaction network made with network()")
+    if not isinstance(formula, Mapping):
+        raise ChemError("give a flux formula as a map from coordinates to exact coefficients")
+    matrix = _internal_matrix(model)
+    rows, bounds, boundary, written = _steady_state_constraints(model, matrix, medium, flux_bounds)
+    reactions = len(matrix[0])
+    costs = [Fraction(0)] * (reactions + 2 * len(boundary))
+    terms: list[tuple[int | str, Fraction]] = []
+    for coordinate, coefficient in formula.items():
+        value = _flux_coefficient(coefficient)
+        if type(coordinate) is int and 0 <= coordinate < reactions:
+            costs[coordinate] = value
+        elif type(coordinate) is str and coordinate in boundary:
+            index = reactions + 2 * boundary.index(coordinate)
+            costs[index : index + 2] = [value, -value]
+        else:
+            raise ChemError("name a zero-based ordinary reaction index or a declared exchange")
+        terms.append((coordinate, value))
+
+    maxima = []
+    for sign in signs:
+        objective = tuple(sign * cost for cost in costs)
+        optimum = _find_optimum(rows, bounds, objective)
+        if optimum is None:
+            raise _NoFluxMaximum("no finite steady-state flux maximum under the stated bounds")
+        proof = {
+            **written,
+            "kind": "flux_bound",
+            "formula": [[coordinate, str(sign * value)] for coordinate, value in terms],
+            "program": _written_optimum(rows, bounds, objective, optimum),
+        }
+        _production_words(proof)
+        maximum = sum(
+            (cost * flux for cost, flux in zip(objective, optimum.point, strict=True)), Fraction()
+        )
+        maxima.append((maximum, proof))
+    return maxima
 
 
 def _reaction_flux_limits(

@@ -8757,9 +8757,7 @@ def _flux_bound_words(
             terms.append(f"({coefficient}) × {label}")
     _ask(tuple(expected) == costs, "the LP objective differs from the flux formula")
     expression = " + ".join(terms) or "0"
-    return [
-        f"in medium {medium!r}, the steady-state maximum of {expression} is {value} {unit}"
-    ]
+    return [f"in medium {medium!r}, the steady-state maximum of {expression} is {value} {unit}"]
 
 
 def _check_stability_certificate(data: object) -> None:
