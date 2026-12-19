@@ -7,6 +7,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`angular_momentum`](angular_momentum.totum.py) | Angular momentum in steps: the turning algebra for spins of any size, and how two of them add. |
 | [`cold_atoms`](cold_atoms.totum.py) | Cold bosons condense when counted levels run out, laser cooling has a Doppler and a recoil floor, and a fluid whose excitations cost more than speed times momentum flows without friction, with whirls in steps of h / m. |
 | [`decoherence`](decoherence.totum.py) | Interference that fades: records in the surroundings, stripes against knowledge of the path, and a trembling phase. |
+| [`density_and_potential`](density_and_potential.totum.py) | The ground density fixes the potential up to a constant for spinless fermions on a partly filled open chain. |
 | [`dirac`](dirac.totum.py) | The electron at any speed: the Clifford rule, the Dirac equation, antiparticles, spin, its certified free Schrödinger limit, and Klein step transmission. |
 | [`driven_atoms`](driven_atoms.totum.py) | Optical Bloch rates, steady scattering, power broadening, the light shift, and Ramsey fringes compared with a cesium fountain. |
 | [`energy_slopes`](energy_slopes.totum.py) | The slope of a level with a setting of H is the average of the slope of H in its state (Hellmann and Feynman), shown for matrices, hydrogen, a swing, a box, and the force on a proton in H2+, with where it fails: a wrong state, crossing levels, and orbitals that move with the nuclei. |

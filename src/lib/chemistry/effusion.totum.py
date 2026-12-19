@@ -4,6 +4,9 @@ In an isotropic dilute gas the particle flux to a wall is one quarter of the num
 density times the mean speed. For Maxwell velocities the square of that speed times
 the molecular mass is 8 k T / pi. Call this common energy scale e. Equal temperature
 and number density then leave only molecular mass to distinguish two fluxes.
+
+Ierardi et al. measured the flow of helium and argon into vacuum through one nano-hole
+smaller than either mean free path. Their ratio is 3.7% below the mass-law prediction.
 """
 
 use("sources")
@@ -130,3 +133,47 @@ def grahams_hydrogen_escaped_more_slowly_than_the_mass_ratio_predicts():
     )
     shortfall = 1 - observed / expected
     return exact("0.04") < shortfall < exact("0.08")
+
+
+@theorem
+def helium_passes_through_a_nano_hole_about_three_times_as_fast_as_argon():
+    """Ierardi et al. (2014) measured a He/Ar conductance ratio of 3.05 against 3.16, 3.7% low.
+
+    Tables 1 and 2 give the runs nearest 1 kPa with the same reported temperature, 296.30 K.
+    The pressures into vacuum were 999.02 and 1000.0 Pa. The conductances were 5.24 and
+    1.72 billionths of a litre per second, respectively. The primary flowmeter and mass
+    spectrometer measured the flows without Graham's law. The conductance divides out the
+    pressure difference, so its ratio compares particle rates at equal density and temperature.
+    The nominal masses are 4 and 40 u, as in the paper. The miss lies within the measurement
+    bounds. This tests the mass scaling for the same hole, assuming the same fraction of
+    molecules gets past the walls of the short pore for either gas.
+
+    The measured equivalent diameter was 184 nm (section 2), in a nominally 200 nm thick
+    membrane. The mean free paths are about 19 and 7 um at the measured pressures and
+    temperature, over 30 times either nominal dimension. The path estimates scale the pressure-path
+    products in Pfeiffer's Vacuum Technology Book, part 2, Table 1.5, by T / 273.15 K under
+    the hard-sphere approximation.
+    """
+    temperature = quantity("296.30 K")
+    # Tables 1 and 2 give expanded (k=2) relative uncertainties of 3.2% and 2.3%.
+    helium = measured("5.240000(83840)e-9 L/s", "ierardi-2014", temperature=temperature)
+    argon = measured("1.720000(19780)e-9 L/s", "ierardi-2014", temperature=temperature)
+    observed = helium / argon
+    predicted = rate_ratio(4, 40)
+    shortfall = 1 - observed / predicted
+
+    scale = temperature / quantity("273.15 K")
+    helium_path = quantity("0.0175 Pa m") / quantity("999.02 Pa") * scale
+    argon_path = quantity("0.0064 Pa m") / quantity("1000.0 Pa") * scale
+    # 2.5% standard uncertainty on diameter and about 10% on foil thickness (sections 2 and 5).
+    diameter = measured("184.0(46) nm", "ierardi-2014")
+    thickness = measured("200(20) nm", "ierardi-2014")
+    return (
+        all(
+            path > 25 * dimension
+            for path in (helium_path, argon_path)
+            for dimension in (diameter, thickness)
+        )
+        and exact("0.036") < shortfall.value < exact("0.038")
+        and agrees(observed, predicted)
+    )
