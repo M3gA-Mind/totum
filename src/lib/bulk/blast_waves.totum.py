@@ -243,14 +243,10 @@ def front_keeps_everything(index, density, speed, pressure):
     rho = quantity("1 kg/m^3")
     before = (rho, front_speed_unit, quantity("0 Pa"))
     after = (density * rho, (1 - speed) * front_speed_unit, pressure * quantity("1 Pa"))
-    limit = (index, 0, density, 1 - speed, pressure)
     return (
         _euler.euler_mass_flux(*before[:2], *after[:2])
         and _euler.euler_momentum_flux(*before, *after)
         and _euler.euler_energy_flux(index, *before, *after)
-        and _shocks.normal_shock_velocity(*limit)
-        and _shocks.normal_shock_pressure(*limit)
-        and _shocks.normal_shock_density(*limit)
     )
 
 
@@ -267,11 +263,24 @@ def the_normal_shock_limit_obeys_the_front_fluxes():
         pressure = quantity("1 Pa")
         before = (rho, speed, 0 * pressure)
         after = (rho * compression, speed * speed_ratio, pressure * scaled_pressure)
+        limit = (index, 0, compression, speed_ratio, scaled_pressure)
         return (
-            show(_euler.euler_mass_flux(*before[:2], *after[:2]))
+            show(_shocks.normal_shock_velocity(*limit))
+            and show(_shocks.normal_shock_pressure(*limit))
+            and show(_shocks.normal_shock_density(*limit))
+            and show(_euler.euler_mass_flux(*before[:2], *after[:2]))
             and show(_euler.euler_momentum_flux(*before, *after))
             and show(_euler.euler_energy_flux(index, *before, *after))
         )
+
+
+@theorem
+def the_cold_front_accepts_bounded_gas_states():
+    """A bounded value for the calibrated heat capacity ratio keeps its uncertainty."""
+    # 7/5 is the diatomic ideal-gas value. A bounded fraction tests agreement
+    # arithmetic without introducing an experimental claim.
+    index = Quantity.bounded(exact("7/5"), (0,) * 7, exact("0.001"))
+    return front_keeps_everything(index, 6, exact("5/6"), exact("5/6"))
 
 
 # Three gases: one with a ratio of 6/5, air, and a gas of single

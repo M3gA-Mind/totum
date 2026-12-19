@@ -299,6 +299,35 @@ def the_reverse_jump_loses_entropy():
 
 
 @theorem
+def the_finite_jump_converges_to_the_cold_front():
+    """The deviations from the cold jump are proportional to upstream ram-scaled pressure.
+
+    The density deviation also has a denominator that approaches the positive value
+    (gamma - 1)². The three deviations therefore vanish at fixed gamma > 1 as Mach
+    number tends to infinity.
+    """
+    with given(_g > 1, _q > 0, _g * _q < 1, example=_example[:2]):
+        cold_speed = (_g - 1) / (_g + 1)
+        cold_pressure = 2 / (_g + 1)
+        cold_density = (_g + 1) / (_g - 1)
+        speed = (_g - 1 + 2 * _g * _q) / (_g + 1)
+        pressure = (2 - (_g - 1) * _q) / (_g + 1)
+        density = 1 / speed
+        jump = (_g, _q, density, speed, pressure)
+        return (
+            show(normal_shock_velocity(*jump))
+            and show(normal_shock_pressure(*jump))
+            and show(normal_shock_density(*jump))
+            and show(speed - cold_speed == 2 * _g * _q / (_g + 1))
+            and show(cold_pressure - pressure == (_g - 1) * _q / (_g + 1))
+            and show(
+                cold_density - density
+                == 2 * _g * (_g + 1) * _q / ((_g - 1) * (_g - 1 + 2 * _g * _q))
+            )
+        )
+
+
+@theorem
 def air_at_mach_two_and_at_the_cold_limit():
     """At Mach 2, air is compressed by 8/3 and its static pressure rises by 9/2."""
     gamma = exact("7/5")

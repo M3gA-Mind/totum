@@ -25,6 +25,7 @@ def test_normal_shock_certificates_replay_from_euler_and_gas_laws() -> None:
     for name in (
         "entropy_slope_on_the_nontrivial_branch",
         "entropy_slope_is_strict_away_from_sonic",
+        "the_finite_jump_converges_to_the_cold_front",
     ):
         assert book.add(next(theorem for theorem in result.theorems if theorem.name == name))
     assert not certificates.check(book.data()).problems

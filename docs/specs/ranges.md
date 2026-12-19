@@ -172,7 +172,7 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md) and [compressible flow ranges](ranges/compressible-flow.md).
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md) and [fluid and wave ranges](ranges/compressible-flow.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -263,22 +263,16 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `identical_gas_mixing` | `statistical_mechanics` | Both amounts are positive, at the same temperature and molar volume, and have fewer than one particle per 100 thermal cells. |
 | `sommerfeld_heat_capacity` | `electron_gas` | Positive electron amount and Fermi energy, with positive kT at most one hundredth of the Fermi energy. |
 | `lennard_jones_virial_bounds` | `virial_coefficients` | Absolute temperature, minimum separation, and well depth are positive. The well depth is at most 60000 k T for the bounded exponential. |
-| `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
 | `helmholtz_ideal_pressure` | `gases` | Pressure, volume, amount, and temperature are positive. |
 | `ideal_gas` | `gases` | Pressure, volume, amount, and temperature are positive. |
 | `boyle` | `gases` | The pressures and volumes of both states are positive. |
 | `charles` | `gases` | The volumes and absolute temperatures of both states are positive. |
 | `faxen_force` | `uneven_flow` | The ball creeps: the Reynolds number of its speed against the fluid is below 0.1. |
 | `faxen_torque` | `uneven_flow` | The ball turns slowly against the fluid: the Reynolds number of its rim is below 0.1. |
-| `euler_streamline_momentum` | `ideal_flow` | The density along the streamline is positive. |
-| `isentropic_enthalpy_gradient` | `ideal_flow` | The density along the streamline is positive. |
-| `bernoulli_streamline_differential` | `ideal_flow` | The density along the streamline is positive. |
-| `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
 | `smoluchowski_flux` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
 | `boltzmann_density_gradient` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
 | `equilibrium_flux_balance` | `equilibrium_diffusion` | Positive density, mobility, and thermal energy, with zero flux and nonzero density gradient. |
 | `einstein_diffusion` | `equilibrium_diffusion` | Positive density, mobility, and thermal energy, with zero flux and nonzero density gradient. |
-| `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `johnson_nyquist` | `noise` | The highest frequency is so low that h f is below a fiftieth of k T. |
@@ -341,13 +335,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `top_precession` | `turning_bodies` | The top spins over 100 times faster than it precesses, and its sideways inertia is small. |
 | `foucault_turn` | `turning_bodies` | The pendulum swings less than 0.1 radians, and its own turn is under 1% of the Earth's. |
 | `clairaut` | `turning_bodies` | The outward acceleration at the equator is above zero, under a two-hundredth of gravity. |
-| `doppler` | `waves` | The source is slower than sound, and the listener does not run away faster than sound. |
-| `mach_cone` | `waves` | The source moves faster than sound, which is above zero. |
-| `shallow_water` | `waves` | The water is under a twentieth of a wavelength deep, and the waves are 25 cm or longer. |
-| `deep_water` | `waves` | The water is deeper than half a wavelength, and the waves are 25 cm or longer. |
-| `harmonic` | `waves` | The mode is a whole number from 1 up, and the lowest note is above zero. |
-| `closed_pipe_harmonic` | `waves` | The mode is a whole number from 1 up, and the lowest note is above zero. |
-| `green` | `shoaling_waves` | The same range as for `shoaled_height`: the end height is only what is being checked. |
 | `d_alembert` | `guided_motion` | The shift is not zero, and no constraint changes along it. |
 | `feigenbaum_scaling` | `chaos` | The last gap, between the second and third values, is below a two-hundredth. |
 | `full_map_exponent` | `chaos` | r is 4, and k is between 0 and 2^length - 1. |
@@ -358,8 +345,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `kirchhoff` | `heat_flow` | Both are for the same wavelength of light (and the same direction and polarization). |
 | `convection_onset` | `heat_flow` | The layer is warmer below and at least ten times wider than deep, so sides hardly matter. |
 | `counterflow_effectiveness` | `stream_exchange` | The exchanger has positive length and conductance, so its NTU is positive. |
-| `laminar_plate` | `convection` | The flow stays smooth along the plate: a Reynolds number below 500,000 (from the length), and motion spreads in the fluid at least 0.6 times as fast as heat does: a Prandtl number of at least 0.6. |
-| `zuber` | `convection` | The surface is at least ten times as wide as the capillary length, so the vapour leaves by waves and not by one bubble. The heat of boiling, the densities, and the tension are above zero, and the liquid is denser than its vapour. |
 | `laplace` | `surfaces` | The smaller radius of the surface is at least 1 nm, and the tension is above zero. |
 | `jurin` | `surfaces` | The tube is under two ninths of the capillary length wide, and the liquid wets it at an angle of at most 60 degrees. |
 | `kelvin` | `surfaces` | The smallest radius of the surface is at least 9 nm, and the rest are above zero. |
@@ -497,11 +482,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `carothers` | `polymers` | The extent of reaction is at least 0 and below 1, so every chain is still of a size. |
 | `vogel_fulcher_tammann` | `glasses` | The temperature gives a viscosity between the least and the most that the fit was made on. |
 | `arrhenius_flow` | `glasses` | The temperature gives a viscosity between the least and the most that the fit was made on. |
-| `kutta_joukowski` | `ideal_flow` | The flow is below three tenths of the speed of sound, so air can be taken as not squeezed. |
-| `d_alembert` | `ideal_flow` | The fluid has no friction (viscosity 0) and the flow is below 0.3 of the speed of sound. |
-| `helmholtz_tube` | `ideal_flow` | Friction has spread the vorticity by under a tenth of the radius of the tube: 400 nu t < r^2. |
-| `darcy` | `seeping_flow` | The Reynolds number of the grains is below 1, which is where flow between them is smooth. |
-| `kozeny_carman` | `seeping_flow` | The pores are open: the share of the volume that is empty is above 0 and below 1. |
 | `hopkinson` | `magnetic_circuits` | The flux density is below three quarters of the density where the material saturates. |
 | `gapped_ring_floor` | `magnetic_circuits` | The gap is at most one sixteenth of the root of the area, and the iron is above one. |
 | `gapped_ring` | `magnetic_circuits` | The gap is between one seventieth and one sixteenth of the square root of the area, the window is at least four gaps high, and the iron is above one. |

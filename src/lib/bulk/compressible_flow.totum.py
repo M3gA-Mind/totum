@@ -14,10 +14,10 @@ def _positive_densities(density1, speed1, density2, speed2):
     return density1 > 0, density2 > 0
 
 
-@law(when=_positive_densities, over=(_r1, _u1, _r2, _u2), source=_EULER)
+@law(when=_positive_densities, over=(_r1, _u1, _r2, _u2), source=_EULER, agreement=True)
 def euler_mass_flux(density1, speed1, density2, speed2):
     """Mass flux stays the same across a stationary planar inviscid flow."""
-    return density1 * speed1 == density2 * speed2
+    return density1 * speed1, density2 * speed2
 
 
 def _two_states(density1, speed1, pressure1, density2, speed2, pressure2):
@@ -28,10 +28,10 @@ def _two_states(density1, speed1, pressure1, density2, speed2, pressure2):
 _states = (_r1, _u1, _p1, _r2, _u2, _p2)
 
 
-@law(when=_two_states, over=_states, source=_EULER)
+@law(when=_two_states, over=_states, source=_EULER, agreement=True)
 def euler_momentum_flux(density1, speed1, pressure1, density2, speed2, pressure2):
     """Momentum flux includes pressure and is conserved across a stationary planar inviscid flow."""
-    return density1 * speed1**2 + pressure1 == density2 * speed2**2 + pressure2
+    return density1 * speed1**2 + pressure1, density2 * speed2**2 + pressure2
 
 
 def _two_gas_states(index, density1, speed1, pressure1, density2, speed2, pressure2):
@@ -45,7 +45,7 @@ def _scaled_energy_flux(index, density, speed, pressure):
     return speed * (2 * index * pressure + (index - 1) * density * speed**2)
 
 
-@law(when=_two_gas_states, over=(_gas_index, *_states), source=_EULER)
+@law(when=_two_gas_states, over=(_gas_index, *_states), source=_EULER, agreement=True)
 def euler_energy_flux(index, density1, speed1, pressure1, density2, speed2, pressure2):
     """Total energy flux is conserved across a stationary planar inviscid flow.
 
@@ -53,8 +53,9 @@ def euler_energy_flux(index, density1, speed1, pressure1, density2, speed2, pres
     by gamma - 1. Pressure work adds another pressure to that energy density. This comparison
     multiplies the two fluxes by 2(gamma - 1) to clear denominators.
     """
-    return _scaled_energy_flux(index, density1, speed1, pressure1) == _scaled_energy_flux(
-        index, density2, speed2, pressure2
+    return (
+        _scaled_energy_flux(index, density1, speed1, pressure1),
+        _scaled_energy_flux(index, density2, speed2, pressure2),
     )
 
 
@@ -427,27 +428,29 @@ def sound_speed_agrees_with_the_ideal_gas_temperature_form():
 
 
 @theorem
-def the_ideal_nozzle_passes_about_nine_tenths_of_a_percent_too_much_air():
-    """NIST SP 250-63, appendix calibration report, Table 1, first row.
+def the_ideal_nozzle_passes_about_one_percent_too_much_air():
+    """NIST SP 250-1046, sample calibration report, Table 1, first row.
 
-    The 677 L standard found 7.75725 g/s by measuring the mass accumulated
-    in a known volume over time. The ideal model gives 7.82678 g/s, about
-    0.0695 g/s high (0.90%). The report uses isentropic relations to convert
-    its inlet readings to stagnation values, with at most a 0.043% pressure
-    correction. The independent comparison is with the collected mass per time.
+    The 26 m³ standard found 8.5482 g/s by measuring the mass accumulated
+    in a known volume over time. The ideal model gives 8.63963 g/s, about
+    0.0914 g/s high (1.07%), with an interval of 0.060 to 0.123 g/s using
+    three standard uncertainties for the reported inputs. The conversion from inlet readings
+    to stagnation values includes a pressure correction of at most 0.05%. The collected mass and
+    elapsed time are independent of the nozzle formula.
     """
     source = (
-        "NIST SP 250-63, appendix, Table 1, https://tsapps.nist.gov/publication/get_pdf.cfm?"
-        "pub_id=830866#page=66"
+        "NIST SP 250-1046, sample calibration report, Table 1, "
+        "https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=830939#page=47"
     )
-    # The 677 L mass-flow uncertainty is at most 254 ppm (k=2), or 127 ppm standard uncertainty.
-    observed = measured("7.75725(99) g/s", source)
-    # Half a last digit for the tabulated inputs. The diameter is nominal.
-    pressure = measured("201.910(5) kPa", source)
-    temperature = measured("292.980(5) K", source)
-    diameter = quantity("0.4572 cm")
+    # The calibration report gives 0.06% standard uncertainty in mass flow.
+    observed = measured("8.5482(52) g/s", source)
+    # Published standard uncertainties of 0.02% for pressure and 0.03% for temperature,
+    # rounded up in the last digit. The throat diameter is nominal.
+    pressure = measured("200.44(5) kPa", source)
+    temperature = measured("294.72(9) K", source)
+    diameter = quantity("0.48283 cm")
     area = pi * diameter**2 / 4
-    gas_constant = _constants.gas_constant / quantity("28.9653 g/mol")
+    gas_constant = _constants.gas_constant / quantity("28.9646 g/mol")
     case = (exact("7/5"), pressure, temperature, gas_constant, area)
     ideal = _sonic_mass_flow(*case)
     excess = ideal - observed
@@ -455,5 +458,5 @@ def the_ideal_nozzle_passes_about_nine_tenths_of_a_percent_too_much_air():
         choked_mass_flow(*case, ideal)
         and not choked_mass_flow(*case, observed)
         and not choked_mass_flow.applies(*case[:-1], 0 * area, observed)
-        and quantity("0.065 g/s") < excess < quantity("0.074 g/s")
+        and quantity("0.060 g/s") < excess < quantity("0.123 g/s")
     )

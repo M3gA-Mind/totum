@@ -84,7 +84,7 @@ def _head(specific_volume, pressure, speed, height):
     ],
     agreement=True,
 )
-def bernoulli(specific_volume, p1, v1, z1, p2, v2, z2):
+def bernoulli_specific_volume(specific_volume, p1, v1, z1, p2, v2, z2):
     """Pressure work, kinetic energy and gravitational potential sum to a constant per unit mass.
 
     Use a steady inviscid streamline at fixed density. The first argument is specific volume,
@@ -92,6 +92,13 @@ def bernoulli(specific_volume, p1, v1, z1, p2, v2, z2):
     The common mass flow in the energy balance cancels, whatever its positive value.
     """
     return _head(specific_volume, p1, v1, z1), _head(specific_volume, p2, v2, z2)
+
+
+def bernoulli(density, here, there):
+    """Check Bernoulli at fixed density, with pressure, speed and height at each station."""
+    if density <= 0 * density:
+        raise ChemError("Bernoulli flow needs positive density")
+    return bernoulli_specific_volume(1 / density, *here, *there)
 
 
 def reynolds(density, speed, size, viscosity):
@@ -155,8 +162,10 @@ def water_leaves_a_tank_as_fast_as_if_it_fell():
 
     # The speed a body reaches after falling that 1 m freely.
     speed = _g * _mechanics.fall_time(depth, _g)
-    case = (_air, rest, depth, _air, speed, 0 * depth)
-    return bernoulli(1 / water_density, *case) and not bernoulli.applies(0 / water_density, *case)
+    here, there = (_air, rest, depth), (_air, speed, 0 * depth)
+    return bernoulli(water_density, here, there) and not bernoulli_specific_volume.applies(
+        0 / water_density, *here, *there
+    )
 
 
 @theorem
@@ -171,7 +180,7 @@ def a_narrow_pipe_flows_faster_at_lower_pressure():
     # Bernoulli: what the water gains in energy of motion, it loses in pressure.
     drop = water_density * (fast**2 - slow**2) / 2
     return continuity(wide, slow, narrow, fast) and bernoulli(
-        1 / water_density, _air, slow, level, _air - drop, fast, level
+        water_density, (_air, slow, level), (_air - drop, fast, level)
     )
 
 

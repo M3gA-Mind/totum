@@ -11,7 +11,7 @@ def test_bernoulli_and_stagnation_temperature_replay_from_euler() -> None:
     book = Book()
     for program, names in (
         ("compressible_flow", {"bernoulli_head", "gas_bernoulli", "stagnation_temperature_ratio"}),
-        ("fluids", {"bernoulli"}),
+        ("fluids", {"bernoulli_specific_volume"}),
     ):
         result = check_once(LIBRARY / "bulk" / f"{program}.totum.py")
         assert result.ok, result.problems
@@ -38,7 +38,7 @@ def test_nozzle_area_distinguishes_sonic_and_supersonic_sections() -> None:
 def test_incompressible_bernoulli_compares_pressure_speed_and_height() -> None:
     result = check_once(LIBRARY / "bulk" / "fluids.totum.py")
     assert result.ok, result.problems
-    bernoulli = next(law for law in result.laws if law.name == "bernoulli")
+    bernoulli = next(law for law in result.laws if law.name == "bernoulli_specific_volume")
     volume = quantity("1 m^3/kg")
     datum = quantity("0 m")
     inlet = (quantity("2 Pa"), quantity("0 m/s"), datum)
@@ -47,6 +47,17 @@ def test_incompressible_bernoulli_compares_pressure_speed_and_height() -> None:
     assert not bernoulli(volume, *inlet, *inlet[:1], *outlet[1:])
     with pytest.raises(ChemError, match="specific volume is positive"):
         bernoulli(0 * volume, *inlet, *outlet)
+
+
+def test_bernoulli_still_accepts_density_and_two_stations() -> None:
+    result = check_once(LIBRARY / "bulk" / "fluids.totum.py")
+    assert result.ok, result.problems
+    density = quantity("1 kg/m^3")
+    datum = quantity("0 m")
+    inlet = (quantity("2 Pa"), quantity("0 m/s"), datum)
+    outlet = (quantity("0 Pa"), quantity("2 m/s"), datum)
+    assert result.public.bernoulli(density, inlet, outlet)
+    assert not result.public.bernoulli(density, inlet, (inlet[0], *outlet[1:]))
 
 
 def test_local_euler_check_requires_rate_units_and_sees_a_flux_imbalance() -> None:

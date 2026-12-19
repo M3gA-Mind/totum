@@ -661,16 +661,12 @@ def the_ideal_flow_past_a_cylinder_obeys_navier_and_stokes_yet_slips():
     )
     density, far = _fluids.water_density, quantity("2 m/s")
     top = _fluids.bernoulli(
-        1 / density,
-        quantity("0 Pa"),
-        far,
-        0 * _METRE,
-        -3 * density * far**2 / 2,
-        2 * far,
-        0 * _METRE,
+        density,
+        (quantity("0 Pa"), far, 0 * _METRE),
+        (-3 * density * far**2 / 2, 2 * far, 0 * _METRE),
     )
     flat = _fluids.bernoulli(
-        1 / density, quantity("0 Pa"), far, 0 * _METRE, quantity("0 Pa"), 2 * far, 0 * _METRE
+        density, (quantity("0 Pa"), far, 0 * _METRE), (quantity("0 Pa"), 2 * far, 0 * _METRE)
     )
     return obeys and top and not flat
 
