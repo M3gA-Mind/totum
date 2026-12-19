@@ -1,0 +1,267 @@
+"""Steady oblique compression shocks and wall reflection in a calorically perfect gas.
+
+A shock leans at the tangent of its angle to the incoming flow. The heat-capacity ratio
+is constant and greater than one. The normal flow obeys the Euler jump balances and the
+tangential velocity is continuous. This gives exact rational jump relations and a unique
+maximum turn. A second shock can undo the first turn up to the detachment limit.
+
+Between the von Neumann and detachment angles the model leaves the pattern open. The
+Mach stem is idealized as a normal shock. The model omits viscosity, heat transfer,
+curved stems, and unsteady reflection. Its wind-tunnel comparison uses one experiment.
+"""
+
+from totum import *
+
+air = exact("7/5")
+_NORMAL = use("normal_shocks")
+
+
+def _plain(value):
+    return (
+        isinstance(value, Quantity)
+        and value.dimension == pi.dimension
+        or isinstance(value, int | type(exact(1)))
+        and not isinstance(value, bool)
+    )
+
+
+def _require(**values):
+    for name, value in values.items():
+        if not _plain(value):
+            raise ChemError(f"`{name}` must be a plain number without a unit, not {value!r}")
+
+
+def _supersonic(ratio, mach):
+    _require(ratio=ratio, mach=mach)
+    if not ratio > 1:
+        raise ChemError(f"the ratio of heat capacities must be above 1, not {ratio}")
+    if not mach > 1:
+        raise ChemError(f"a shock needs a Mach number above 1, not {mach}")
+
+
+def _steep(ratio, mach, slope):
+    """The heat-capacity ratio and Mach number exceed one, and the lean is steeper than sound."""
+    return (
+        all(_plain(value) for value in (ratio, mach, slope))
+        and ratio > 1
+        and mach > 1
+        and slope > 0
+        and (mach**2 - 1) * slope**2 > 1
+    )
+
+
+def _coefficients(ratio, square):
+    return square - 1, (ratio + 1) * square + 2, (ratio - 1) * square + 2
+
+
+def _turn(h, a, b, slope):
+    return 2 * (h * slope**2 - 1) / (slope * (a + b * slope**2))
+
+
+def _jump(ratio, square, slope):
+    """Return turn tangent, pressure and density ratios, and downstream Mach squared."""
+    normal = square * slope**2 / (1 + slope**2)
+    speed = (ratio - 1 + 2 / normal) / (ratio + 1)
+    pressure = (2 * ratio * normal - ratio + 1) / (ratio + 1)
+    return (
+        _turn(*_coefficients(ratio, square), slope),
+        pressure,
+        1 / speed,
+        normal * (speed**2 + 1 / slope**2) / (speed * pressure),
+    )
+
+
+def oblique_jump(ratio, mach, slope):
+    """Return turn tangent, pressure ratio, density ratio, and downstream Mach squared.
+
+    Both Mach number and heat-capacity ratio must exceed one. The positive tangent of the
+    front angle must exceed the tangent of the Mach angle, 1 / sqrt(Mach squared - 1).
+    """
+    _supersonic(ratio, mach)
+    _require(slope=slope)
+    if not _steep(ratio, mach, slope):
+        raise ChemError(f"a shock at Mach {mach} must lean steeper than 1 / sqrt(M^2 - 1)")
+    return _jump(ratio, mach**2, slope)
+
+
+def turn_slope(ratio, mach, slope):
+    """Return the tangent of the turn across the shock."""
+    return oblique_jump(ratio, mach, slope)[0]
+
+
+def _turn_range(ratio, mach, slope, turn):
+    """The heat-capacity ratio and Mach number exceed one, the lean is steeper than sound, and the turn is dimensionless."""
+    return _plain(turn) and _steep(ratio, mach, slope)
+
+
+@law(when=_turn_range)
+def theta_beta_mach(ratio, mach, slope, turn):
+    """A planar oblique compression shock turns the flow by the theta-beta-Mach relation.
+
+    The heat-capacity ratio and Mach number exceed one, the lean is steeper than sound, and
+    the turn is dimensionless. Both angles are given by their tangents.
+    """
+    return agrees(turn, turn_slope(ratio, mach, slope))
+
+
+def _peak(h, a, b):
+    c = 1 + h * a / b
+    k = (c + sqrt(c**2 + 8 * c)) / 2
+    return sqrt((k + 1) / h)
+
+
+def largest_turn(ratio, mach):
+    """Return the tangent of the unique largest turn for Mach and heat-capacity ratio above one."""
+    _supersonic(ratio, mach)
+    coefficients = _coefficients(ratio, mach**2)
+    return _turn(*coefficients, _peak(*coefficients))
+
+
+def _can_turn(turn, square, ratio):
+    if not square > 1:
+        return False
+    h, a, b = _coefficients(ratio, square)
+    # A positive turn gives a cubic in the reflected lean. There is a negative root.
+    # If all roots are real, the positive sum and negative product force two positive roots.
+    # Any positive root gives a compression shock, since h*s^2 - 1 must then be positive.
+    x, y, z, w = turn * b, -2 * h, turn * a, 2
+    return y**2 * z**2 - 4 * x * z**3 - 4 * y**3 * w - 27 * x**2 * w**2 + 18 * x * y * z * w >= 0
+
+
+def _regular(ratio, mach, slope):
+    """A steady incident compression shock leaves supersonic gas that a second shock can turn back along the wall."""
+    if not _steep(ratio, mach, slope):
+        return False
+    turn, _, _, square = _jump(ratio, mach**2, slope)
+    return _can_turn(turn, square, ratio)
+
+
+def _detached(ratio, mach, slope):
+    """A steady incident compression shock leaves gas that no second compression shock can turn back along the wall."""
+    return _steep(ratio, mach, slope) and not _regular(ratio, mach, slope)
+
+
+@law(when=_steep)
+def detachment_criterion(ratio, mach, slope):
+    """An attached reflected shock exists precisely when it can cancel the incident turn.
+
+    The heat-capacity ratio and Mach number exceed one, and the lean is steeper than sound.
+    Existence follows from the second shock's continuous turn curve and its maximum.
+    Between the von Neumann and detachment angles both patterns are possible. The criterion
+    gives no pattern selection there.
+    """
+    return _regular(ratio, mach, slope)
+
+
+def _returns_to_wall(ratio, mach, slope, reflected):
+    """A steady incident compression shock leaves supersonic gas that a second shock can turn back along the wall, and the supplied reflected lean is steeper than sound."""
+    if not _plain(reflected) or not _regular(ratio, mach, slope):
+        return False
+    square = _jump(ratio, mach**2, slope)[3]
+    return reflected > 0 and (square - 1) * reflected**2 > 1
+
+
+@law(when=_returns_to_wall)
+def regular_reflection(ratio, mach, slope, reflected):
+    """Two straight shocks give regular reflection if their opposite turns cancel.
+
+    A steady incident compression shock leaves supersonic gas that a second shock can turn
+    back along the wall, and the supplied reflected lean is steeper than sound. The reflected
+    lean is relative to the flow after the first shock. Where both patterns are possible,
+    this checks a construction of a regular reflection without choosing what forms.
+    """
+    turn, _, _, square = _jump(ratio, mach**2, slope)
+    return agrees(turn, _turn(*_coefficients(ratio, square), reflected))
+
+
+@law(when=_detached)
+def mach_reflection(ratio, mach, slope):
+    """In the steady reflection model a Mach stem is required beyond regular detachment.
+
+    A steady incident compression shock leaves gas that no second compression shock can turn
+    back along the wall. The stem is treated as normal. The model leaves the pattern open
+    between the von Neumann and detachment angles.
+    """
+    return not detachment_criterion(ratio, mach, slope)
+
+
+_g, _n, _s = unknown("ratio"), unknown("normal_mach_squared"), unknown("lean")
+_h, _a, _b = unknown("mach_squared_minus_one"), unknown("a"), unknown("b")
+_r, _k, _d = unknown("maximum_lean"), unknown("k"), unknown("discriminant_root")
+
+
+@theorem
+def the_oblique_jump_keeps_the_euler_fluxes():
+    """Certify mass, normal momentum, tangential velocity, and energy for every oblique shock."""
+    with given(_g > 1, _n > 1, _s > 0, example=[_g == air, _n == 2, _s == 1]):
+        v = (_g - 1 + 2 / _n) / (_g + 1)
+        p = (2 * _g * _n - _g + 1) / (_g + 1)
+        assert v > 0
+        assert p > 0
+        q = 1 / (_g * _n)
+        # Normalize the incident normal velocity and density to one. The tangential velocity
+        # is 1/s on both sides, so its momentum and kinetic energy cancel from the balances.
+        return (
+            show((1 / v) * v == 1)
+            and show(q + 1 == p * q + (1 / v) * v**2)
+            and show(
+                _g * q / (_g - 1) + (1 + 1 / _s**2) / 2
+                == _g * p * q * v / (_g - 1) + (v**2 + 1 / _s**2) / 2
+            )
+            and show(_n * (v**2 + 1 / _s**2) / (v * p) == (v**2 + 1 / _s**2) / (_g * q * v * p))
+        )
+
+
+@theorem
+def the_turn_is_the_cross_product_over_the_dot_product():
+    """Certify the tangent from upstream and downstream velocity in the shock frame."""
+    with given(_g > 1, _s > 0, _n > 0, example=[_g == air, _n == 4, _s == 1]):
+        normal = _n * _s**2 / (1 + _s**2)
+        v = (_g - 1 + 2 / normal) / (_g + 1)
+        assert v > 0
+        return show((1 - v) / _s / (v + 1 / _s**2) == _turn(*_coefficients(_g, _n), _s))
+
+
+@theorem
+def the_maximum_lean_is_in_the_compression_range():
+    """The positive radical gives a positive k and a stationary lean with h*r^2 = k + 1."""
+    c = 1 + _h * _a / _b
+    with given(
+        _h > 0,
+        _a > 0,
+        _b > 0,
+        _d > 0,
+        _d**2 == c**2 + 8 * c,
+        example=[_h == 1, _a == 1, _b == 1],
+    ):
+        k = (c + _d) / 2
+        return show(k > 0) and show(k**2 == c * (k + 2))
+
+
+@theorem
+def the_stationary_lean_gives_the_unique_largest_turn():
+    """Certify the maximum by factoring the turn difference for every other positive lean.
+
+    The positive square root r of (k+1)/h exists for h > 0 and k > 0. The factorization
+    has positive coefficient on either side of the maximum, so it also covers the strong
+    branch of the shock curve. At the Mach angle and at infinite lean the turn tends to zero.
+    """
+    h, a, b, r, s, k = _h, _a, _b, _r, _s, _k
+    c = 1 + h * a / b
+    with given(
+        h > 0,
+        a > 0,
+        b > 0,
+        r > 0,
+        k > 0,
+        h * r**2 == k + 1,
+        k**2 == c * (k + 2),
+        s > 0,
+        example=[h == 1, a == 1, b == 1, s == 2],
+    ):
+        stationary = a + (h * a + 3 * b) * r**2 - h * b * r**4
+        assert h * stationary == b * (c * (k + 2) - k**2)
+        assert stationary == 0
+        coefficient = r * b * k * s + a + b * r**2
+        difference = r * ((h * r**2 - 1) * s * (a + b * s**2) - (h * s**2 - 1) * r * (a + b * r**2))
+        return show(coefficient > 0) and show(difference == (s - r) ** 2 * coefficient)
