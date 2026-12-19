@@ -22,6 +22,8 @@ def is_fermion(particle):
 
 def is_spin(spin):
     """Whether `spin` is 0, 1/2, 1, 3/2, ... as a number. It never raises, so a range can use it."""
+    if isinstance(spin, bool):
+        return False
     try:
         return spin >= 0 and (2 * spin).denominator == 1
     except TypeError, AttributeError:
@@ -30,6 +32,7 @@ def is_spin(spin):
 
 def checked_spin(spin):
     """The spin as an exact fraction, or a refusal if no particle has it."""
+    _counting.no_truth_values(spin=spin)
     spin = exact(spin) if isinstance(spin, int) and not isinstance(spin, bool) else spin
     if not is_spin(spin):
         raise ChemError(
