@@ -80,6 +80,18 @@ def linear_dispersion(omega, wavenumber, speed):
     return omega**2, (speed * wavenumber) ** 2
 
 
+@law(
+    when=_forward_mode,
+    over=(_omega, _k, _c),
+    from_=[linear_dispersion],
+    example=[_omega == quantity("6 Hz"), _k == quantity("2 m^-1"), _c == quantity("3 m/s")],
+    agreement=True,
+)
+def linear_phase_velocity(omega, wavenumber, speed):
+    """The positive branch of the dispersion relation has phase speed c."""
+    return omega, speed * wavenumber
+
+
 def d_alembert(right, left, speed, place, time):
     """Superpose two twice-differentiable profiles on the infinite line.
 
@@ -135,7 +147,8 @@ def _string_speed(tension, density):
 
 _INTERFACE_SOURCE = (
     "George, Ketcheson and LeVeque, Shoaling on Steep Continental Slopes, "
-    "https://arxiv.org/abs/1901.04148, equations 1.5 and 1.6"
+    "https://arxiv.org/abs/1901.04148, equations 1.5 and 1.6, and Demanet, Wave Equations, "
+    "https://math.mit.edu/icg/resources/teaching/18.325-fall2012/notes325-oct1.pdf, section 1.4"
 )
 _y, _r, _transmitted = (unknown(name) for name in ("admittance_ratio", "reflected", "transmitted"))
 
@@ -237,12 +250,26 @@ def sound_impedance(density, speed):
     return density * speed
 
 
+_intensity = unknown("sound_intensity", "W/m^2")
+_rms_pressure = unknown("rms_pressure", "Pa")
+_impedance = unknown("acoustic_impedance", "Pa s/m")
+_SOUND_SOURCE = (
+    "OpenStax University Physics, Sound Intensity, "
+    "https://openstax.org/books/university-physics-volume-1/pages/17-3-sound-intensity"
+)
+
+
 def _positive_sound_impedance(intensity, rms_pressure, impedance):
     """The acoustic impedance is positive and the RMS pressure is nonnegative."""
-    return impedance > 0 * impedance and rms_pressure >= 0 * rms_pressure
+    return impedance > 0, rms_pressure >= 0
 
 
-@law(when=_positive_sound_impedance)
+@law(
+    when=_positive_sound_impedance,
+    over=(_intensity, _rms_pressure, _impedance),
+    source=_SOUND_SOURCE,
+    agreement=True,
+)
 def sound_intensity(intensity, rms_pressure, impedance):
     """Mean intensity of a progressive plane wave is RMS pressure squared over impedance.
 
@@ -250,11 +277,11 @@ def sound_intensity(intensity, rms_pressure, impedance):
     squared divided by the real characteristic impedance. The averaging derivation from
     the acoustic equations awaits #321.
     """
-    return agrees(intensity * impedance, rms_pressure**2)
+    return intensity * impedance, rms_pressure**2
 
 
 def sound_level(intensity):
-    """Return the intensity level in dB relative to 10⁻¹² W/m², for positive intensity."""
+    """Return the intensity level in dB relative to 10⁻¹² W/m² (OpenStax, Sound Intensity)."""
     _above_zero("sound intensity", intensity)
     return decibels(intensity / quantity("1e-12 W/m^2"))
 
@@ -545,6 +572,31 @@ def _thick(speed, wavelength, depth, gravity):
     return _gravity_waves(wavelength, depth, gravity) and depth * 2 > wavelength
 
 
+def _water_frequency(wavenumber, depth, gravity):
+    """The positive gravity-wave frequency branch."""
+    return sqrt(gravity * wavenumber * tanh(wavenumber * depth))
+
+
+def _positive_water_parameters(omega, wavenumber, depth, gravity):
+    """Angular frequency, wavenumber, depth and gravity are positive."""
+    return (
+        omega > 0 * omega
+        and wavenumber > 0 * wavenumber
+        and depth > 0 * depth
+        and gravity > 0 * gravity
+    )
+
+
+@law(when=_positive_water_parameters, source=_WAVE_SOURCE)
+def water_dispersion_relation(omega, wavenumber, depth, gravity):
+    """The positive frequency is sqrt(g k tanh(k h)) for small surface gravity waves.
+
+    Assume uniform depth, still water, and negligible surface tension. Deriving the
+    eigenmode from the free-surface and bed boundary conditions awaits #321.
+    """
+    return agrees(omega, water_dispersion(wavenumber, depth, gravity))
+
+
 def water_dispersion(wavenumber, depth, gravity):
     """Angular frequency sqrt(g k tanh(k h)) for linear surface gravity waves.
 
@@ -554,7 +606,7 @@ def water_dispersion(wavenumber, depth, gravity):
     _above_zero("wavenumber", wavenumber)
     _above_zero("depth", depth)
     _above_zero("gravity", gravity)
-    return sqrt(gravity * wavenumber * tanh(wavenumber * depth))
+    return _water_frequency(wavenumber, depth, gravity)
 
 
 def water_wave_speed(wavelength, depth, gravity):
@@ -989,6 +1041,8 @@ def wave_and_interface_laws_have_finite_ranges():
         and not wave_equation.applies(tt, xx, 0 * speed)
         and linear_dispersion(omega, k, speed)
         and not linear_dispersion.applies(omega, 0 * k, speed)
+        and linear_phase_velocity(omega, k, speed)
+        and not linear_phase_velocity.applies(omega, 0 * k, speed)
         and interface_field_continuity(3, exact("-1/2"), exact("1/2"))
         and not interface_field_continuity.applies(0, 0, 1)
         and interface_flux_continuity(3, exact("-1/2"), exact("1/2"))
@@ -1006,3 +1060,13 @@ def wave_and_interface_laws_have_finite_ranges():
 def a_linear_branch_has_slope_equal_to_its_phase_speed():
     """The nondispersive branch has constant group velocity."""
     return show(group_velocity(_c * _k, _k) == _c)
+
+
+@theorem
+def the_water_dispersion_relation_selects_the_positive_branch():
+    """Check the finite-depth relation and its positive-frequency range."""
+    k, depth, gravity = quantity("2 m^-1"), quantity("1 m"), quantity("10 m/s^2")
+    omega = sqrt(quantity("20 s^-2") * tanh(2))
+    return water_dispersion_relation(omega, k, depth, gravity) and not (
+        water_dispersion_relation.applies(-omega, k, depth, gravity)
+    )

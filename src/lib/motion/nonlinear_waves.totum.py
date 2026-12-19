@@ -107,7 +107,7 @@ def interface_dispersion(growth, upper, lower, above, below, wave_number, gravit
     shear and buoyancy.
     The derivation from linearized Euler and its kinematic and dynamic interface
     conditions remains open after #358. The pointwise PDE proofs in #292 do not
-    solve the matching problem for decaying modes on two half-spaces.
+    solve the matching problem for decaying modes on two half-spaces. See #321.
     """
     return (
         (upper + lower) ** 2 * growth**2,
