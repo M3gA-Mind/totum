@@ -99,6 +99,7 @@ from totum.tables import Column, Table, read_csv_table
 from totum.turns import Algebraic, turn
 from totum.units import (
     LogReading,
+    MeasurementContext,
     Quantity,
     Source,
     TemperaturePoint,
@@ -135,6 +136,7 @@ __all__ = [
     "LogReading",
     "Main",
     "Matrix",
+    "MeasurementContext",
     "Mechanism",
     "Mixture",
     "Quantity",

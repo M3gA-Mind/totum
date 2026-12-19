@@ -69,6 +69,7 @@ from totum import Main as Main
 from totum import Matrix as Matrix
 from totum import Mc as Mc
 from totum import Md as Md
+from totum import MeasurementContext as MeasurementContext
 from totum import Mechanism as Mechanism
 from totum import Mg as Mg
 from totum import Mixture as Mixture

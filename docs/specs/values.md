@@ -29,6 +29,7 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Sequence` | `dna`, `rna`, `protein`, `read_fasta` | a strand of DNA or RNA, or a protein, as letters |
 | `Genotypes`, `Genotype` | `read_genotypes` | a person's genotypes from a raw file, and one row of them |
 | `Source` | `source` | the named edition of a publication cited for measured values |
+| `MeasurementContext` | `measured` | exact temperature and pH readings, and an optional sample label attached to a measurement |
 | `Table`, `Column` | `read_csv_table` | columns with their units, cells as quantities or text, and source citations for measurements |
 | `Theorem`, `Law`, `Reduction`, `Main` | `@theorem`, `@law`, `@reduction`, `@main` | what a marked function becomes |
 | `Thing`, `World`, `Rule` | `thing`, `world`, `@rule` | what exists, when, and how it changes |
@@ -51,6 +52,13 @@ from fractions import Fraction
 # The gas constant, as an exact number, and the measured electron mass.
 gas_constant = quantity("8.314 J/mol/K")
 electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
+calibration = measured(
+    "1.000(1) m",
+    "illustrative gauge calibration",
+    temperature=quantity("293 K"),
+    ph=7,
+    sample="gauge A",
+)
 
 # Masses and quotients are exact fractions.
 # A quantity has a value, a unit, and an error.
@@ -62,6 +70,7 @@ assert gas_constant.dimension == (1, 2, -2, 0, -1, -1, 0)
 assert electron_mass.measured and not gas_constant.measured
 assert electron_mass.least < electron_mass.value < electron_mass.most
 assert electron_mass.most - electron_mass.value == electron_mass.error
+assert (2 * calibration).contexts == calibration.contexts
 
 # A root has an error, as it has endless digits.
 # A turn and a phase are amplitudes.
@@ -98,6 +107,7 @@ matter.
 | `q.value`, `q.error` | the middle of the bounds, and how far the true value can be from it, in SI base units |
 | `q.least`, `q.most` | the lowest and the highest that the true value can be |
 | `q.measured` | whether a number from `measured` went into it |
+| `q.contexts` | exact `MeasurementContext` values recorded with its measurements |
 | `q.dimension` | the power of each base unit, in the order kg, m, s, A, K, mol, cd |
 | `q.kind` | the named quantity kind, or `None` when only dimensions are known |
 | `q.as_kind("activity")`, `q.as_kind(None)` | the same bounded value with an explicit kind, or dimension-only |

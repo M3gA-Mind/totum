@@ -1,11 +1,13 @@
 from collections.abc import Callable
 from fractions import Fraction
+from typing import Any
 
 import pytest
 
 from totum import (
     ChemError,
     LogReading,
+    MeasurementContext,
     Quantity,
     Source,
     TemperaturePoint,
@@ -15,6 +17,7 @@ from totum import (
     ph,
     quantity,
     source,
+    sqrt,
 )
 
 
@@ -63,6 +66,43 @@ def test_measured_value_keeps_registered_source_through_arithmetic() -> None:
     combined = value * 2
     assert combined.measured
     assert combined.sources == frozenset({reference})
+
+
+def test_measurement_context_is_exact_and_survives_arithmetic() -> None:
+    context = MeasurementContext(Fraction(293), Fraction(7), "gauge A")
+    reading = measured(
+        "1.00(1) m",
+        "unit-test-reference",
+        temperature=quantity("293 K"),
+        ph=7,
+        sample="gauge A",
+    )
+    assert reading.contexts == frozenset({context})
+    assert (reading * 2).contexts == reading.contexts
+    assert sqrt(reading**2).contexts == reading.contexts
+    assert (reading - reading).contexts == reading.contexts
+    assert reading.as_kind(None).contexts == reading.contexts
+    assert str(context) == "temperature 293 K, pH 7, sample gauge A"
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"temperature": quantity("293 m")}, "temperature must be an exact quantity in K"),
+        (
+            {"temperature": Quantity(Fraction(293), (0, 0, 0, 0, 1, 0, 0), Fraction(1))},
+            "temperature must be an exact quantity in K",
+        ),
+        ({"ph": 7.0}, "pH must be an exact integer or fraction"),
+        ({"ph": True}, "pH must be an exact integer or fraction"),
+        ({"sample": "  "}, "sample label must be nonempty text"),
+    ],
+)
+def test_measurement_context_rejects_inexact_or_malformed_fields(
+    kwargs: dict[str, Any], message: str
+) -> None:
+    with pytest.raises(ChemError, match=message):
+        measured("1.00(1) m", "unit-test-reference", **kwargs)
 
 
 def test_measured_refuses_an_unknown_source_key() -> None:

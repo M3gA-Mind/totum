@@ -15,7 +15,9 @@ from totum.evidence import Evidence
 FILENAME = "/programs/program.totum.py"
 # The paths of a claim that took cases are how it was shown, and nothing that it rests on.
 MARKS = [
-    field.name for field in fields(Evidence) if field.name not in ("claim", "paths", "sources")
+    field.name
+    for field in fields(Evidence)
+    if field.name not in ("claim", "paths", "sources", "contexts")
 ]
 
 
@@ -26,6 +28,8 @@ def _claim(kind, name, about="", evidence=None):
         found["paths"] = len(evidence.paths)
     if evidence is not None and evidence.sources:
         found["sources"] = sorted({str(source) for source in evidence.sources})
+    if evidence is not None and evidence.contexts:
+        found["contexts"] = sorted({str(context) for context in evidence.contexts})
     return found
 
 

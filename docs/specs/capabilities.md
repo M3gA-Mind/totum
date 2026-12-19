@@ -89,7 +89,7 @@ These names are available to every program:
 `Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
 `Verdict`, `World`.
 
-`Column`, `LogReading`, `ReactionNetwork`, `Source`, `Table`, `TemperaturePoint`.
+`Column`, `LogReading`, `MeasurementContext`, `ReactionNetwork`, `Source`, `Table`, `TemperaturePoint`.
 
 ### Elements
 

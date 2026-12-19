@@ -49,6 +49,26 @@ class Source:
         return " ".join(part for part in (self.title, *details) if part)
 
 
+@dataclass(frozen=True)
+class MeasurementContext:
+    """Exact conditions and optional sample label recorded with one measurement."""
+
+    temperature: Fraction | None = None
+    ph: Fraction | None = None
+    sample: str | None = None
+
+    def __str__(self) -> str:
+        """Print only the context fields that were supplied."""
+        fields = []
+        if self.temperature is not None:
+            fields.append(f"temperature {self.temperature} K")
+        if self.ph is not None:
+            fields.append(f"pH {self.ph}")
+        if self.sample is not None:
+            fields.append(f"sample {self.sample}")
+        return ", ".join(fields)
+
+
 _CODATA_2022 = Source(
     "nist-codata-2022",
     "CODATA recommended values",
@@ -453,6 +473,7 @@ class Quantity:
     __slots__ = (
         "_affine",
         "_ball",
+        "_contexts",
         "_data",
         "_dimension",
         "_exact",
@@ -469,6 +490,7 @@ class Quantity:
     _fit_data: frozenset[DataIdentity]
     _kind: str | None
     _measured: bool
+    _contexts: frozenset[MeasurementContext]
     _sources: frozenset[Source]
 
     def __init__(
@@ -496,6 +518,7 @@ class Quantity:
         self._data = frozenset()
         self._fit_data = frozenset()
         self._measured = bool(measured)
+        self._contexts = frozenset()
         self._sources = measured if isinstance(measured, frozenset) else frozenset()
         self._exact, self._ball = value, None
         if error is _ZERO:  # Most quantities are made exact, so they skip the checks below.
@@ -535,6 +558,7 @@ class Quantity:
         result._data = frozenset()
         result._fit_data = frozenset()
         result._measured = bool(measured)
+        result._contexts = frozenset()
         result._sources = measured if isinstance(measured, frozenset) else frozenset()
         return result
 
@@ -559,6 +583,11 @@ class Quantity:
         return self._sources
 
     @property
+    def contexts(self) -> frozenset[MeasurementContext]:
+        """Exact conditions and sample labels recorded with contributing measurements."""
+        return self._contexts
+
+    @property
     def dimension(self) -> Dimension:
         """The power of each SI base unit."""
         return self._dimension
@@ -573,6 +602,8 @@ class Quantity:
         """The middle of the bounds, in SI base units."""
         if self._sources:
             note(sources=self._sources)  # A plain fraction cannot remember where it came from.
+        if self._contexts:
+            note(contexts=self._contexts)
         return self._exact if self._ball is None else _fraction(self._ball[0], self._ball[2])
 
     @property
@@ -580,6 +611,8 @@ class Quantity:
         """The furthest the true value can be from `value`, in SI base units."""
         if self._sources:
             note(sources=self._sources)
+        if self._contexts:
+            note(contexts=self._contexts)
         return _ZERO if self._ball is None else _fraction(self._ball[1], self._ball[2])
 
     @property
@@ -628,6 +661,7 @@ class Quantity:
         result._affine = (affine[0], affine[1].copy())
         result._kind, result._measured, result._sources = checked, self._measured, self._sources
         result._data, result._fit_data = self._data, self._fit_data
+        result._contexts = self._contexts
         return result
 
     def to(self, unit: str, *, kind: str | None = None) -> Fraction:
@@ -944,8 +978,7 @@ class Quantity:
             )
         if self._ball is None and self._exact.denominator == 1:
             found = base._to_whole(int(self._exact))
-            # A power that was measured leaves its mark, as a factor that was measured does.
-            return found * Quantity(Fraction(1), measured=self._sources) if self._sources else found
+            return _provenance(found, base, self)
         power = self if self._ball is not None else self._exact
         raise ChemError(
             f"{base} to the power {power} is not exact; use sqrt(x), or exp(y * log(x)) for x ** y"
@@ -1006,6 +1039,8 @@ class Quantity:
             raise ChemError("a fit cannot be tested on data it used")
         if self._sources or other._sources:
             note(sources=self._sources | other._sources)
+        if self._contexts or other._contexts:
+            note(contexts=self._contexts | other._contexts)
         return balls.order(self._end(1), other._end(-1)), balls.order(self._end(-1), other._end(1))
 
     def _undecided(self, other: Quantity) -> ChemError:
@@ -1247,6 +1282,8 @@ def _provenance(result: Quantity, *inputs: Quantity) -> Quantity:
     """Keep the measurement mark and source set from each input."""
     result._measured = any(one._measured for one in inputs)
     result._sources = frozenset(source for one in inputs for source in one._sources)
+    if any(one._contexts for one in inputs):
+        result._contexts = frozenset(context for one in inputs for context in one._contexts)
     result._data = frozenset(identity for one in inputs for identity in one._data)
     result._fit_data = frozenset(identity for one in inputs for identity in one._fit_data)
     return result
@@ -1277,6 +1314,7 @@ def _copy(value: Quantity) -> Quantity:
     result._measured = value._measured
     result._data = value._data
     result._fit_data = value._fit_data
+    result._contexts = value._contexts
     return result
 
 
@@ -1297,6 +1335,7 @@ def _exactly(
     result._data = frozenset()
     result._fit_data = frozenset()
     result._measured = bool(measured)
+    result._contexts = frozenset()
     result._sources = measured if isinstance(measured, frozenset) else frozenset()
     result._exact = value
     result._ball = None
@@ -1317,6 +1356,7 @@ def _from_ball(
     result._data = frozenset()
     result._fit_data = frozenset()
     result._measured = bool(measured)
+    result._contexts = frozenset()
     result._exact = _ZERO
     result._ball = ball
     result._affine = _fresh_affine(_fraction(ball[0], ball[2]), _fraction(ball[1], ball[2]))
@@ -1420,12 +1460,21 @@ def quantity(text: str, *, kind: str | None = None) -> Quantity:
     return result if kind is None else result.as_kind(kind)
 
 
-def measured(text: str, source_key: str | Source) -> Quantity:
+def measured(
+    text: str,
+    source_key: str | Source,
+    *,
+    temperature: Quantity | None = None,
+    ph: int | Fraction | None = None,
+    sample: str | None = None,
+) -> Quantity:
     """Write a measured number, such as `measured("9.1093837139(28)e-31 kg", "codata-2022")`.
 
     The digits in brackets are the standard uncertainty in the last digits before them.
     The error allows for three times that, so a result is sound only if the true value is
-    no further off. `source_key` names a source registered with `source(...)`.
+    no further off. `source_key` names a source registered with `source(...)`. Optional exact
+    `temperature` in K, exact `ph`, and `sample` label are descriptive metadata; they do not
+    change the value or its uncertainty.
     """
     if isinstance(source_key, Source):
         registered = _registered_source(source_key.key)
@@ -1448,7 +1497,30 @@ def measured(text: str, source_key: str | Source) -> Quantity:
     scale = parse_unit(unit) * Fraction(10) ** int(exponent or 0)
     last_digit = Fraction(1, 10 ** len(decimals or ""))
     error = _COVERAGE * int(uncertainty) * last_digit
-    return Quantity(Fraction(number), _NONE, error, measured=frozenset({registered})) * scale
+    if temperature is not None:
+        if (
+            not isinstance(temperature, Quantity)
+            or temperature._dimension != parse_unit("K")._dimension
+        ):
+            raise ChemError("measurement temperature must be an exact quantity in K")
+        if temperature.error:
+            raise ChemError("measurement temperature must be an exact quantity in K")
+        temperature_value = temperature.value
+    else:
+        temperature_value = None
+    if ph is not None:
+        if isinstance(ph, bool) or not isinstance(ph, int | Fraction):
+            raise ChemError("measurement pH must be an exact integer or fraction")
+        ph_value = Fraction(ph)
+    else:
+        ph_value = None
+    if sample is not None and (not isinstance(sample, str) or not sample.strip()):
+        raise ChemError("measurement sample label must be nonempty text")
+    context = MeasurementContext(temperature_value, ph_value, sample)
+    result = Quantity(Fraction(number), _NONE, error, measured=frozenset({registered})) * scale
+    if temperature is not None or ph is not None or sample is not None:
+        result._contexts = frozenset({context})
+    return result
 
 
 _FEWEST, _MOST = 48, 3000

@@ -110,6 +110,22 @@ def test_evidence_lists_every_source_a_theorem_rests_on() -> None:
     assert [one.key for one in theorem.evidence.sources] == ["test-evidence-source"]
 
 
+def test_evidence_lists_measurement_context_used_by_a_theorem() -> None:
+    result = check(
+        "from totum import *\n"
+        "reading = measured('1.00(1) m', 'a calibration', "
+        "temperature=quantity('293 K'), ph=7, sample='gauge A')\n"
+        "@theorem\ndef bounded_reading():\n"
+        "    return reading < quantity('2 m')\n"
+    )
+    assert result.ok, result.problems
+    [theorem] = result.theorems
+    assert {str(context) for context in theorem.evidence.contexts} == {
+        "temperature 293 K, pH 7, sample gauge A"
+    }
+    assert "context: temperature 293 K, pH 7, sample gauge A" in str(theorem.evidence)
+
+
 def test_the_command_counts_and_lists_the_evidence(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

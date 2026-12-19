@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 from totum.errors import ChemError
 
 if TYPE_CHECKING:
-    from totum.units import Source
+    from totum.units import MeasurementContext, Source
 
 
 @dataclass(frozen=True)
@@ -76,6 +76,9 @@ class Evidence:
     sources: set[Source] = field(default_factory=set)
     """The bibliographic sources whose measured values the claim uses."""
 
+    contexts: set[MeasurementContext] = field(default_factory=set)
+    """Exact conditions and sample labels recorded with measured values used by the claim."""
+
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
@@ -85,8 +88,9 @@ class Evidence:
         relied += ["assumptions"] * bool(self.assumed)
         text = f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
         sources = [f"source: {one}" for one in sorted(self.sources, key=str)]
+        contexts = [f"context: {one}" for one in sorted(self.contexts, key=str)]
         return "\n    ".join(
-            [text, *sources, *self.assumed, *(f"path: {path}" for path in self.paths)]
+            [text, *sources, *contexts, *self.assumed, *(f"path: {path}" for path in self.paths)]
         )
 
 
@@ -149,6 +153,7 @@ def note(
     steps: bool = False,
     trig: bool = False,
     sources: frozenset[Source] = frozenset(),
+    contexts: frozenset[MeasurementContext] = frozenset(),
 ) -> None:
     """Record what a step relied on, if a claim is being checked."""
     # Only the innermost claim is credited: an outer one does not rest on what an inner one tried.
@@ -160,6 +165,7 @@ def note(
         evidence.steps |= steps
         evidence.trig |= trig
         evidence.sources.update(sources)
+        evidence.contexts.update(contexts)
         evidence.measured |= bool(sources)
 
 
@@ -273,6 +279,7 @@ def rest_on(other: Evidence, assumed: bool = True) -> None:
         steps=other.steps,
         trig=other.trig,
         sources=frozenset(other.sources),
+        contexts=frozenset(other.contexts),
     )
     if _open:
         _add(other.sorry, _open[-1].evidence.sorry)

@@ -15,7 +15,9 @@ import pytest
 from totum.evidence import Evidence
 
 MARKS = [
-    field.name for field in fields(Evidence) if field.name not in ("claim", "paths", "sources")
+    field.name
+    for field in fields(Evidence)
+    if field.name not in ("claim", "paths", "sources", "contexts")
 ]
 DRIVER = Path(__file__).parent.parent / "site/src/lib/driver.py"
 
@@ -62,6 +64,17 @@ def test_reports_every_false_claim_with_its_line_and_does_not_start_main(
         {"line": 3, "message": "this is false: 2 == 3"},
     ]
     assert found["output"] == ""
+
+
+def test_reports_measurement_contexts(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    found = check_program(
+        "reading = measured('1.0(1) m', 'a scale', temperature=quantity('293 K'), "
+        "ph=7, sample='gauge A')\n"
+        "@theorem\ndef it_is_positive():\n    return reading > quantity('0 m')\n"
+    )
+    assert found["claims"][0]["contexts"] == ["temperature 293 K, pH 7, sample gauge A"]
 
 
 def test_a_program_that_exits_is_a_problem_and_not_the_end(
