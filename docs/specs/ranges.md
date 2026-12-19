@@ -172,7 +172,7 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. The [chemical and material ranges](ranges/chemical.md) and [phase-transition ranges](ranges/phase-transitions.md) continue this table.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also the ranges for [phase transitions](ranges/phase-transitions.md) and [rates in chemistry](ranges/chemical-rates.md), and [radiation and plasma](ranges/radiation-and-plasma.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -442,6 +442,40 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `half_reactions_add_up` | `oxidation` | The first half-reaction gives off electrons and the second takes them up. |
 | `dissolves_in` | `oxidation` | The first couple is a metal and its ion, and the second takes up hydrogen ions. |
 | `gibbs_energy_adds` | `oxidation` | The steps' half-reactions, added up, make the whole half-reaction, or several of it. |
+| `disproportionates` | `oxidation` | The first half-reaction makes the species, and the second uses it up. |
+| `formula_mass_ratio` | `matter` | The two atom counts and the reference mass scale are positive. |
+| `multiple_proportions` | `matter` | Both elements occur in both formulas and the reference mass scale is positive. |
+| `encodes` | `genetic_code` | The gene is whole codons, begins with a start codon, and ends with its only stop. |
+| `melts_within` | `dna_melting` | The salt is 1 M NaCl, for which the parameters were measured. |
+| `carries` | `variants` | The file is on a reference genome on the list, and reads two of the listed bases there. |
+| `born_lande` | `ionic_crystals` | Both elements are listed and differ in electronegativity by more than 1.7, and the Born exponent is from 5 to 12. |
+| `spin_follows_the_gap` | `metal_complexes` | The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way, and its gap is not within 10% of the pairing energy, which is no test. |
+| `spin_only` | `metal_complexes` | The ion is octahedral and its t_2g set is empty, half full, or full. |
+| `eighteen_electrons` | `metal_complexes` | Every ligand is a pi acid, carbon monoxide, cyclopentadienyl, or cyanide, around a d-block metal: the rule is a tendency, and V(CO)6, ferrocenium and flat [Ni(CN)4]2- break it. |
+| `rotation_lines_are_two_b_apart` | `molecular_spectra` | J is a whole number from 0, and the next turning term is under a millionth of the line. |
+| `zaitsev` | `reaction_kinds` | An open-chain bromide with one Br, no carbon joined to four others, and ethoxide. |
+| `proton_transfer` | `carbon_acids` | Both acids were measured in one solvent, water or DMSO, where their pKa share a scale. |
+| `lowest_pka_leaves` | `carbon_acids` | All were measured in one solvent, and one has a pKa at least two units below every other. |
+| `hammett` | `carbon_acids` | A meta group, or para with sigma from -0.25 to 0.3, in water, with an anchor above 0.3. |
+| `more_carbons_steady_the_cation` | `carbon_cations` | Both are plain alkyl cations (no double bond beside the charge); `more` has more carbons. |
+| `markovnikov` | `carbon_cations` | The alkene is drawn, and a measured energy is listed for every cation a proton can make. |
+| `the_roads_run_in_opposite_orders` | `carbon_cations` | Both alkyl groups have a rate on both roads, and `more` has more carbons by the carbon. |
+| `a_hydride_shift_goes_to_the_steadier_cation` | `carbon_cations` | A measured energy is listed for both cations. |
+| `huckel_and_mobius` | `closing_rings` | The ring has 3 or more atoms, and an even number of electrons, no more than the atoms. |
+| `light_swaps_the_rule` | `closing_rings` | The ring has 3 or more atoms, and an even number of electrons, no more than the atoms. |
+| `suprafacial_cycloaddition` | `closing_rings` | Two flat chains of pi electrons, each with a pair or more, in a ring of up to 16 atoms. |
+| `electrocyclic_closing` | `closing_rings` | The chain has an even number of atoms, from 4 to 16. |
+| `a_rate_carries_to_another_temperature` | `closing_rings` | The rates, the barrier and the temperatures are above zero, and the new temperature is within a fifth of the known one. |
+| `share_follows_count_times_reactivity` | `radical_chains` | The share is at least 10%, and the temperature is above zero and within 20 K of the one the reactivities were set at. |
+| `product_ratio` | `competing_products` | The temperature is above zero. |
+| `a_beat_grows_as_the_sideways_push_says` | `invented_forces` | The sideways push has only parts with `w` and `uw`, and not exactly 2 of `uw`. |
+| `a_mirror_leaves_no_rhythm` | `invented_forces` | The force is the same in a mirror, and its sideways push has not exactly 2 of `uw`. |
+| `freely_rotating_chain` | `polymers` | The cosine of the angle between one bond and the next is above -1 and below 1. |
+| `flory_size` | `polymers` | The dimension is a whole number from 1 to 4, and the chain is swollen beyond N^(1/2) b. |
+| `rubber_stress` | `polymers` | The strands are not taut: 16 times the stretch squared is below their number of steps. |
+| `carothers` | `polymers` | The extent of reaction is at least 0 and below 1, so every chain is still of a size. |
+| `vogel_fulcher_tammann` | `glasses` | The temperature gives a viscosity between the least and the most that the fit was made on. |
+| `arrhenius_flow` | `glasses` | The temperature gives a viscosity between the least and the most that the fit was made on. |
 | `kutta_joukowski` | `ideal_flow` | The flow is below three tenths of the speed of sound, so air can be taken as not squeezed. |
 | `d_alembert` | `ideal_flow` | The fluid has no friction (viscosity 0) and the flow is below 0.3 of the speed of sound. |
 | `helmholtz_tube` | `ideal_flow` | Friction has spread the vorticity by under a tenth of the radius of the tube: 400 nu t < r^2. |
@@ -460,25 +494,5 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
-| `electric_multipoles` | `electrostatics` | The observation radius is positive and exceeds the radius of every source charge. |
-| `lienard_wiechert` | `radiating_charges` | The observer is away from the retarded charge, whose speed is below the speed of light. |
-| `lienard_wiechert_fields` | `radiating_charges` | The observer is away from the retarded charge, whose speed is below the speed of light. |
-| `lienard_integrated_power` | `radiating_charges` | The flux scale is nonnegative, beta squared is in [0, 1), and the correction is in [0, beta_squared times scale]. |
-| `larmor_at_rest` | `radiating_charges` | The flux scale is nonnegative. |
-| `cherenkov_angle` | `radiating_charges` | The phase index exceeds one and the particle is subluminal but faster than the wave. |
-| `cherenkov_onset` | `radiating_charges` | The phase index exceeds one. |
-| `synchrotron_critical_frequency` | `radiating_charges` | The curvature radius is positive and the Lorentz factor is at least ten. |
-| `abraham_lorentz` | `radiating_charges` | Mass is positive, speed is below c/40, and the driving time exceeds 100 reaction times. |
-| `maxwell_stress_component` | `electromagnetism` | The diagonal energy term is nonnegative, or zero for an off-diagonal entry. |
-| `plane_wave_energy_flux` | `electromagnetism` | The cycle-averaged energy density is nonnegative. |
-| `radiation_pressure` | `electromagnetism` | The intensity of the incident wave is nonnegative. |
-| `vlasov` | `plasma_waves` | The species has strictly positive particle mass. |
-| `ideal_mhd_momentum` | `plasma_waves` | Mass density and permeability are strictly positive. |
-| `ideal_mhd_continuity_and_closure` | `plasma_waves` | The mass density is positive, the pressure is nonnegative, and gamma exceeds one. |
-| `alfven_dispersion` | `plasma_waves` | A uniform ideal-MHD background has positive mass density and permeability. |
-| `magnetosonic_dispersion` | `plasma_waves` | Sound and Alfvén speeds are nonnegative, and the propagation cosine is in [-1, 1]. |
-| `bohm_gross` | `plasma_waves` | The cold plasma frequency is positive and 0 < k λ_D ≤ 0.1. |
-| `landau_damping` | `plasma_waves` | The cold plasma frequency is positive and 0 < k λ_D ≤ 0.1. |
-| `bennett_pinch` | `plasma_waves` | Integrated excess pressure is nonnegative and permeability is positive. |
 
 See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions.

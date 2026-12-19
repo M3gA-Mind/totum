@@ -100,6 +100,8 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
             ("docs/specs/language/limits.md", ""),
             ("docs/specs/values.md", ""),
             ("docs/specs/linear-motions.md", ""),
+            ("docs/specs/rounds.md", ""),
+            ("docs/specs/hopf.md", ""),
             ("docs/specs/command.md", ""),
             ("docs/specs/capabilities.md", ""),
             (
@@ -120,7 +122,7 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
                 "The map of every program in the library: its laws, its range, and its status.",
             ),
             ("docs/specs/ranges.md", ""),
-            ("docs/specs/ranges/chemical.md", ""),
+            ("docs/specs/ranges/radiation-and-plasma.md", ""),
             ("src/lib/README.md", "The library's layers, and how `use` finds a program."),
         ],
     ),
