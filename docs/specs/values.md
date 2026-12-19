@@ -53,6 +53,10 @@ Two kinds have no name to import. A drawing, such as `H - O - H`, becomes a `Spe
 takes it. A comparison of unknowns, such as `x > 0`, is a claim: [asking whether it is true](every-case.md) asks
 for a proof.
 
+The quantum library's [resonance_poles program](../../src/lib/quantum/resonance_poles.totum.py)
+returns a `ShellPole`. Its `k` is a bounded amplitude and `center` and `width` are bounded
+quantities. The `box`, `shells`, and `orbital` record the exact input used to certify the pole.
+
 No value can be changed after it is made: each word gives another one. The one exception is a `Record`,
 which grows as claims are tried.
 
@@ -97,6 +101,9 @@ assert isinstance(phase(1), Amplitude) and isinstance(phase(1).re, Quantity)
 Exact numbers are Python's whole numbers and fractions. [A program divides exactly](command.md#python-in-a-program),
 so `1 / 3` is a `Fraction`. Exact division and powers, exact quantities, and their unit conversions
 follow the [size limit for exact results](language/numbers.md#size-of-exact-results).
+
+Use `0` and `1` for numbers. Library numeric arguments refuse the truth values `False` and
+`True` with `ChemError`. See [the numeric limits](language/limits.md#numbers-and-amplitudes).
 
 A `Quantity` is a number of SI base units. What it holds is exact, even when the number is not: the bounds
 are fractions. Some units also name a physical kind. `quantity("1 Hz")` is a frequency and

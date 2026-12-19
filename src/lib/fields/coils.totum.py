@@ -85,7 +85,12 @@ def power_factor(resistance, inductance, capacitance, frequency):
 # Laws
 
 
-@law
+@law(
+    always=(
+        "Inductance is defined as the flux through all the turns per amp, "
+        "so the claim holds for every coil and every current."
+    )
+)
 def inductance_from_flux(inductance, turns, flux_per_turn, current):
     """A coil's inductance is the flux through all its turns, per amp."""
     _counting.no_truth_values(turns=turns)
@@ -109,13 +114,25 @@ def long_coil(inductance, turns, area, length):
     return agrees(inductance, solenoid_inductance(turns, area, length))
 
 
-@law
+@law(
+    always=(
+        "Bringing a current up through a coil of fixed inductance stores half the inductance "
+        "times the current squared, for every inductance and every current."
+    )
+)
 def coil_energy(energy, inductance, current):
     """A coil with a current holds half its inductance times the current squared."""
     return agrees(energy, energy_in_coil(inductance, current))
 
 
-@law
+def _a_transformer_with_turns(
+    primary_volts, secondary_volts, primary_turns, secondary_turns, primary_amps, secondary_amps
+):
+    """Both numbers of turns are above zero."""
+    return primary_turns > 0 and secondary_turns > 0
+
+
+@law(when=_a_transformer_with_turns)
 def ideal_transformer(
     primary_volts, secondary_volts, primary_turns, secondary_turns, primary_amps, secondary_amps
 ):
@@ -128,16 +145,17 @@ def ideal_transformer(
     set here and not by the caller.
     """
     _counting.no_truth_values(primary_turns=primary_turns, secondary_turns=secondary_turns)
-    if not (primary_turns > 0 and secondary_turns > 0):
-        raise ChemError(
-            f"the turns must be above zero: they are {primary_turns} and {secondary_turns}"
-        )
     volts = agrees(primary_volts * secondary_turns, secondary_volts * primary_turns)
     sent = primary_amps * primary_turns
     return volts and abs(sent - secondary_amps * secondary_turns) <= abs(sent) / 10
 
 
-@law
+@law(
+    always=(
+        "The power factor is defined as the average power over the volts times the amps, "
+        "so the claim holds for any waveform."
+    )
+)
 def average_power(power_, volts_rms, amps_rms, factor):
     """An alternating source gives, on average, volts times amps times the power factor."""
     return agrees(power_, volts_rms * amps_rms * factor)
@@ -579,6 +597,15 @@ def a_transformer_steps_volts_down_and_amps_up():
         and not ideal_transformer(quantity("230 V"), quantity("23 V"), 1000, 50, *amps("0.2 A"))
         and not ideal_transformer(*volts, *amps("0.3 A"))
         and not ideal_transformer(*volts, *amps("0.1 A"))
+    )
+
+
+@theorem
+def a_transformer_needs_turns_on_both_sides():
+    """No turns on either side is refused, and not found to fail."""
+    volts, amps = (quantity("230 V"), quantity("11.5 V")), (quantity("0.2 A"), quantity("4 A"))
+    return ideal_transformer.applies(*volts, 1000, 50, *amps) and not any(
+        ideal_transformer.applies(*volts, *turns, *amps) for turns in ((0, 50), (1000, 0))
     )
 
 

@@ -15,6 +15,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - opt-in reuse of [program verdicts](docs/specs/command.md) across runs
 - [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
+- [elastic resonance poles of radial shells](src/lib/quantum/resonance_poles.totum.py), with certified locations and widths and a checked isolated-pole window
 - [finite-chain Hohenberg–Kohn proofs](src/lib/quantum/density_and_potential.totum.py) and exact Rayleigh–Ritz certificates for finite Hermitian matrices
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
@@ -124,6 +125,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - exact bosonic Bogoliubov commutators, the spectrum of a dilute condensate, and its sound speed
   compared with corrected sodium pulse measurements
+- Thomas–Fermi ground states in three-dimensional harmonic traps, with radial Gross–Pitaevskii
+  energy trials, an in-trap sodium size comparison, and axial sound from the computed peak density
 - the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
   transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
 - liquid-drop quadrupole stiffness and the inverse-speed limit of a single absorption resonance,

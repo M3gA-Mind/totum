@@ -618,7 +618,7 @@ def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening, identi
 
 
 @law(when=_far_and_weak)
-def rutherford(area, coupling, energy, reduced_mass, angle, screening, identical):
+def rutherford(area, coupling, energy, reduced_mass, angle, screening, identical: bool):
     """A screened charge, seen from well inside its screen, scatters as Rutherford says (to 1%).
 
     The screen costs a factor (1 + 1 / (q L)^2)^-2, which is 0.5% at the edge q L = 20. The two
@@ -653,7 +653,7 @@ def coulomb_amplitude(coupling, energy, reduced_mass, angle):
     return amplitude(-eta / (2 * k * sine_squared)) * phase(-eta * log(sine_squared))
 
 
-def pair_area(coupling, energy, reduced_mass, angle, symmetric):
+def pair_area(coupling, energy, reduced_mass, angle, symmetric: bool):
     """Area per solid angle of two identical charges, in spin states that a swap changes or not.
 
     The wave out at `angle` and the one out at pi - angle are the same event, since the particles

@@ -74,6 +74,70 @@ def root_in(
     raise ChemError("no scaled Jacobian inverse gives a strict Krawczyk inclusion")
 
 
+def _times(interval: Interval, number: Fraction) -> Interval:
+    ends = interval[0] * number, interval[1] * number
+    return min(ends), max(ends)
+
+
+def _newton_image(
+    box: Sequence[Interval],
+    values: Sequence[Interval],
+    jacobian: Sequence[Sequence[Interval]],
+    inverse: Sequence[Sequence[Fraction]],
+) -> list[Interval]:
+    """Enclose the Krawczyk image of a box from enclosed midpoint values and Jacobian entries.
+
+    Row i is `c_i - sum_j P_ij f_j + sum_j (delta_ij - sum_k P_ik J_kj) (x_j - c_j)`, where `c` is
+    the midpoint, `P` the preconditioner, `f` the enclosed value there, and `J` the enclosed
+    Jacobian over the whole box. Every interval operation uses exact rationals and rounds outward.
+    This stands apart from the checker in `certificates.py`: a test compares them.
+    """
+    centers = [(low + high) / 2 for low, high in box]
+    rows: list[Interval] = []
+    for i, center in enumerate(centers):
+        low = high = center
+        for j, value in enumerate(values):
+            step = _times(value, -inverse[i][j])
+            low, high = low + step[0], high + step[1]
+        for j, (x_low, x_high) in enumerate(box):
+            # The interval of delta_ij - sum_k P_ik J_kj.
+            gain_low = gain_high = Fraction(int(i == j))
+            for k in range(len(box)):
+                part = _times(jacobian[k][j], inverse[i][k])
+                gain_low, gain_high = gain_low - part[1], gain_high - part[0]
+            reach = [
+                gain * offset
+                for gain in (gain_low, gain_high)
+                for offset in (x_low - centers[j], x_high - centers[j])
+            ]
+            low, high = low + min(reach), high + max(reach)
+        rows.append((low, high))
+    return rows
+
+
+def _enclosed_root(
+    box: tuple[Interval, Interval],
+    values: tuple[Interval, Interval],
+    jacobian: tuple[tuple[Interval, Interval], tuple[Interval, Interval]],
+    inverse: tuple[tuple[Fraction, Fraction], tuple[Fraction, Fraction]],
+) -> tuple[Interval, Interval]:
+    """Check inclusion for a differentiable two-coordinate system with enclosed data.
+
+    The caller bounds the midpoint value and the Jacobian over the whole box.
+    The exact interval image calculation is the same as for a polynomial witness.
+    """
+    (a, b), (c, d) = inverse
+    if a * d == b * c:
+        raise ChemError("cannot certify exactly one simple pole in the wave number box")
+    first, second = _newton_image(box, values, jacobian, inverse)
+    image = first, second
+    if any(high < a or b < low for (a, b), (low, high) in zip(box, image, strict=True)):
+        raise ChemError("the wave number box contains no pole")
+    if not all(a < low <= high < b for (a, b), (low, high) in zip(box, image, strict=True)):
+        raise ChemError("cannot certify exactly one simple pole in the wave number box")
+    return image
+
+
 def _variables(variables: Sequence[Unknown]) -> tuple[int, ...]:
     if not 1 <= len(variables) <= _MAX_DIMENSION or len(variables) != len(set(map(id, variables))):
         raise ChemError(f"a root box has 1 to {_MAX_DIMENSION} distinct variables")

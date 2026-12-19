@@ -288,7 +288,7 @@ def test_a_transformer_balances_amp_turns_to_a_tenth_and_not_what_the_caller_set
     assert coils.ideal_transformer(*volts, quantity("0.215 A"), four)
     assert not coils.ideal_transformer(*volts, quantity("0.1 A"), four)
     assert not coils.ideal_transformer(*volts, quantity("0.3 A"), four)
-    with pytest.raises(ChemError, match="turns must be above zero"):
+    with pytest.raises(ChemError, match="Both numbers of turns are above zero"):
         coils.ideal_transformer(quantity("1 V"), quantity("1 V"), 0, 1, four, four)
 
 

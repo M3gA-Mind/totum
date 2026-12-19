@@ -13,6 +13,7 @@ from totum import *
 _many = use("many_particles")
 _ladder = use("ladder_states")
 _constants = use("constants")
+_trapped = use("trapped_condensates")
 _I = turn(1 / 4)
 _ONE = turn(0)
 _HBAR = _constants.reduced_planck
@@ -397,6 +398,77 @@ def cold_dilute_gases_have_sound_and_other_cases_are_refused():
     )
 
 
+def _axial_speed(centre):
+    # The radial chemical potential varies as the square root of the line density,
+    # so (line density / m) d mu / d(line density) is half the local speed squared.
+    return centre / sqrt(2)
+
+
+def trapped_axial_sound_speed(number, mass, length, frequencies):
+    """Predict the long axial wave speed near the centre of an elongated Thomas-Fermi cloud.
+
+    The third frequency is the axial frequency. Use a trap with both transverse
+    frequencies at least ten times the axial frequency, and a wavelength long enough
+    for the transverse profile to adjust in radial Thomas-Fermi equilibrium.
+    """
+    _, _, peak, _ = _trapped.thomas_fermi_ground_state(number, mass, length, frequencies)
+    wx, wy, wz = frequencies
+    if any((radial - 10 * wz).least < 0 for radial in (wx, wy)):
+        raise ChemError(
+            "axial sound needs both transverse frequencies at least ten times the axial frequency"
+        )
+    return _axial_speed(sound_speed(peak, mass, length))
+
+
+@theorem
+def transverse_equilibrium_gives_half_the_centre_speed_squared():
+    """Integrating the transverse parabola gives line density K mu^2.
+
+    K is constant at fixed trap frequencies and coupling. The derivative of line
+    density with respect to mu is 2 K mu. Its reciprocal enters axial sound.
+    """
+    mu, mass = unknown("mu", above=0), unknown("mass", above=0)
+    coefficient = unknown("K", above=0)
+    line = coefficient * mu**2
+    slope = 2 * coefficient * mu
+    return show(line / (mass * slope) == mu / (2 * mass))
+
+
+def sodium_trap_axial_speeds():
+    """Return axial predictions for the three elongated sodium clouds in Hau et al., Fig. 2.
+
+    Hau et al. (doi:10.1103/PhysRevA.58.R54) give nominal angular frequencies of
+    2050, 2050 and 170 rad/s, with counts of 80,000, 350,000 and 850,000 from fits
+    to the images. These are predictions for those trap settings. Andrews et al.
+    used a different trap, and their erratum lists peak densities in place of
+    per-point frequencies and atom counts.
+    """
+    sodium = use("isotopes").isotope(Na, 23).mass
+    length = quantity("2.75 nm")
+    frequencies = (quantity("2050 s^-1"), quantity("2050 s^-1"), quantity("170 s^-1"))
+    return tuple(
+        trapped_axial_sound_speed(number, sodium, length, frequencies)
+        for number in (80_000, 350_000, 850_000)
+    )
+
+
+@theorem
+def the_trap_centre_matches_bogoliubov_sound():
+    """The local sound speed agrees with Bogoliubov at the computed central density."""
+    mass, length = quantity("1.44e-25 kg"), quantity("5 nm")
+    frequencies = (quantity("1600 s^-1"), quantity("1600 s^-1"), quantity("110 s^-1"))
+    args = (400_000, mass, length, frequencies)
+    _, _, peak, _ = _trapped.thomas_fermi_ground_state(*args)
+    centre = _trapped.centre_sound_speed(*args)
+    axial = trapped_axial_sound_speed(*args)
+    low, middle, high = sodium_trap_axial_speeds()
+    return (
+        bogoliubov_sound(centre, peak, mass, length, 0)
+        and agrees(axial**2, centre**2 / 2)
+        and low < middle < high
+    )
+
+
 _SODIUM_SOUND = source(
     "andrews-1998-sodium-sound",
     "Erratum: Propagation of Sound in a Bose-Einstein Condensate",
@@ -426,7 +498,7 @@ def sodium_sound_residuals():
     length = quantity("2.75 nm")  # Nominal spectroscopic input, quoted in the original paper.
     return tuple(
         measured(speed, _SODIUM_SOUND)
-        - sound_speed(measured(density, _SODIUM_SOUND), sodium, length) / sqrt(2)
+        - _axial_speed(sound_speed(measured(density, _SODIUM_SOUND), sodium, length))
         for density, speed in (
             ("0.80(8)e20 m^-3", "5.4(5) mm/s"),
             ("7.4(4)e20 m^-3", "10.0(10) mm/s"),

@@ -137,11 +137,13 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 | `plasma_period` | `plasma` | Six sheets of electrons among ions that stay still are pulled back, let go, and followed. | 0.0001 | The density is above zero. |
 | `hard_ball_tan_shift` | `scattering` | Start at the surface of a hard ball, where the wave is zero, and step the radial equation. | 1e-05 | The orbital is from 0 to 6, the ball is not too small for the steps (k a is at least a third of the orbital number), and tan(delta) is not nearly 0 or infinite: past k a = orbital + 1 the free waves j and n must both be above 1/20 in size. |
 | `well_depth` | `nuclear_force` | Step the radial equation through the well, and change the depth until the wave fits. | 1e-05 | The radius, binding energy and mass are above zero, and kappa R is at most 1. |
+| `benchmark_pole_phase` | `resonance_poles` | March the benchmark p-wave from near the origin and project onto free real waves. | 0.05 | The incident energy is within one full width of the isolated benchmark p-wave pole. The shell-series tail bounds are trusted, and `certificates.check` does not replay the pole. |
 | `square_well_tan_shift` | `scattering` | Step the radial equation of an s-wave through a square well, and then out of it. | 1e-05 | The steps can follow the well: k a is below 3 and K a is below 6, with K^2 = k^2 + k0^2. |
 | `critical_temperature` | `cold_atoms` | Warm a trap until its excited levels hold all the atoms, and give that temperature. | 0.04 | There are from ten thousand to a hundred million atoms, so that levels lie close enough for a smooth sum, and the sum over levels is short enough to run. |
 | `polarization_by_formula` | `self_polarizing_beams` | Change the polarization by the two flip rates, in 400 steps with a midpoint rule. | 1e-05 | The beam is in range, and the time is from 0 to 5 times the build-up time. |
 | `polarization_of_a_bunch` | `self_polarizing_beams` | Give 20000 electrons a die each, and flip each with the chance of its rate in a step. | 0.04 | The beam is in range, and the time is from 1 to 2 times the build-up time. |
 | `bogoliubov_energy` | `paired_excitations` | Subtract two lowest occupation-sector eigenvalues of the 15-state pair Hamiltonian. | 1e-06 | Both inputs are energies, the push is positive, and kinetic energy is from one quarter to 50 times the push. |
+| `isotropic_thomas_fermi_energy` | `trapped_condensates` | Minimize the radial Gross-Pitaevskii energy on an oscillator-length grid. | 0.07 | An isotropic trap with N a / a_ho from 50 to 100. |
 | `larmor_power` | `radiating_charges` | Fly 1 km out and add up the flow of energy through 128 patches of equal solid angle. | 0.005 | The charge moves at under a fortieth of the speed of light. |
 | `fall_time` | `radiating_charges` | Follow a classical hydrogen electron as it radiates, until it is a hundredth as far out. | 0.02 | The orbit is over 100 classical electron radii wide, so the electron moves under 0.1 c. |
 | `short_dipole_resistance` | `radiating_charges` | Add up a wire whose current falls in a straight line from the feed point to each tip. | 0.01 | The antenna is at most a tenth of a wavelength long. |
@@ -200,6 +202,8 @@ See the [information ranges](ranges/information.md) for entanglement, circuits, 
 See the [particle ranges](ranges/particles.md) for quarks, neutrino flight, and lepton decay.
 
 See the [chemistry ranges](ranges/chemistry.md) for acids, equilibrium, rates, molecules, spectra, and orbitals.
+
+See the [field law ranges](ranges/field-laws.md) for coils, optics, scattering, and the fields of Maxwell.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -419,6 +423,7 @@ See the [chemistry ranges](ranges/chemistry.md) for acids, equilibrium, rates, m
 | `bogoliubov_keeps_commutators` | `paired_excitations` | The matrix has even square size, exact rational entries, and preserves the symplectic form. |
 | `bogoliubov_spectrum` | `paired_excitations` | The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, at most a tenth of its atoms thermally depleted, and 0 <= p a < hbar/10. The comparison takes an energy. |
 | `bogoliubov_sound` | `paired_excitations` | The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, and at most a tenth of its atoms thermally depleted. The comparison takes a speed. |
+| `thomas_fermi_condensate` | `trapped_condensates` | Positive whole atom count, mass, scattering length and three angular frequencies; zero temperature and repulsive contact interactions; N a / a_ho at least 50, chemical potential at least three level spacings along every axis, and peak n a^3 below 1/1000. |
 | `larmor` | `radiating_charges` | The charge moves at under a fortieth of the speed of light. |
 | `raoult` | `solutions` | The solvent is more than nine tenths of the molecules, and at most all of them. |
 | `henry` | `solutions` | The dissolved gas is under 0.1 mol/L, which is under 0.2% of the molecules. |

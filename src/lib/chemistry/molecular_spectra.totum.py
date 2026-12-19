@@ -221,7 +221,7 @@ def band_has_no_middle_line(origin, r_zero, p_one, turn_up, turn_low):
     return agrees(r_zero - p_one, 2 * (turn_up + turn_low)) and p_one < origin < r_zero
 
 
-def infrared_allowed(dipole, j, j_after):
+def infrared_allowed(dipole: int | bool, j, j_after):
     """A turn or swing takes in light only if the dipole moment changes, and J changes by one."""
     _counting.no_truth_values(j=j, j_after=j_after)
     # A turn level with J has parity (-1)^J; the photon rule of angular_momentum

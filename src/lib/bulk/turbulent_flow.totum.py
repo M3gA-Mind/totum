@@ -22,7 +22,9 @@ def _four_fifths_range(moment, dissipation, separation, homogeneous, isotropic, 
 
 
 @law(when=_four_fifths_range)
-def kolmogorov_four_fifths(moment, dissipation, separation, homogeneous, isotropic, inertial_limit):
+def kolmogorov_four_fifths(
+    moment, dissipation, separation, homogeneous: bool, isotropic: bool, inertial_limit: bool
+):
     """The longitudinal velocity increment cubed, ensemble averaged, is -4 epsilon r/5.
 
     In three-dimensional incompressible Navier-Stokes turbulence, take the stationary inertial
@@ -74,7 +76,7 @@ def _spectrum_range(low_k, high_k, low_level, high_level, mid_layer):
 
 
 @law(when=_spectrum_range, fitted_on="saddoughi-veeravalli-1994-spectra")
-def inertial_spectrum(low_k, high_k, low_level, high_level, mid_layer):
+def inertial_spectrum(low_k, high_k, low_level, high_level, mid_layer: bool):
     """Check the empirical -5/3 slope by its compensated ratio, within 25 percent.
 
     Pass the dimensionless plotted levels epsilon^(-2/3) k^(5/3) E_11(k), at low_k and high_k
@@ -92,7 +94,7 @@ def _shedding_range(strouhal_number, reynolds, unheated_circular_cylinder):
 
 
 @law(when=_shedding_range, fitted_on="hu-koochesfahani-2011-cylinder")
-def cylinder_shedding(strouhal_number, reynolds, unheated_circular_cylinder):
+def cylinder_shedding(strouhal_number, reynolds, unheated_circular_cylinder: bool):
     """A circular cylinder sheds alternating vortices with Strouhal number of order 0.2.
 
     This comparison allows an absolute difference below 0.04 for the cited water-channel case.

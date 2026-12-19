@@ -284,7 +284,7 @@ def test_the_pull_takes_only_what_it_is_made_for() -> None:
     hydrogen = use("molecular_orbitals").in_pairs(H, H, exact("1.4"), rich=True)
     with pytest.raises(ChemError, match="start from a Molecule"):
         pull.hold("methane", 1, functionals.sloped)
-    with pytest.raises(ChemError, match="of the atoms, not True"):
+    with pytest.raises(ChemError, match="`count` must be a number, not True"):
         pull.hold(hydrogen, True, functionals.sloped)
     with pytest.raises(ChemError, match="give two Swaying"):
         pull.constant(hydrogen, hydrogen)
@@ -317,12 +317,12 @@ def test_true_is_not_a_number_of_terms(ask: str) -> None:
     """Python takes `True` for 1, so each of these answered as if for one term."""
     answer = getattr(use("far_atoms"), ask)
     answer(1)  # Now it is kept, and that must not answer for `True`.
-    with pytest.raises(ChemError, match="a whole number from 1 to 8, not True"):
+    with pytest.raises(ChemError, match="`terms` must be a number, not True"):
         answer(True)
 
 
 def test_true_is_not_a_number_of_terms_for_the_pull() -> None:
-    with pytest.raises(ChemError, match="a whole number from 1 to 8, not True"):
+    with pytest.raises(ChemError, match="`terms` must be a number, not True"):
         use("far_atoms").pull(quantity("1 nm"), True)
 
 

@@ -26,6 +26,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`perturbation`](perturbation.totum.py) | Systems that cannot be solved exactly: small changes, and guaranteed bounds on the lowest level. |
 | [`quantum_electrodynamics`](quantum_electrodynamics.totum.py) | Light and charges as photon exchange: the magnetism of the electron, Klein-Nishina scattering, and muon pairs. |
 | [`quantum_light`](quantum_light.totum.py) | Photons counted one by one: pairs at a mirror, three kinds of light, and an atom alone with light. |
+| [`resonance_poles`](resonance_poles.totum.py) | Locate a complex elastic pole of constant radial shells, derive its width, and check the isolated line shape against matching and real-axis stepping. |
 | [`scattering`](scattering.totum.py) | Waves that bounce off a force: phase shifts of a hard ball and a square well, the low-energy area 4 pi a^2, the optical theorem, Born, Rutherford, Mott for identical charges, the Breit–Wigner pole and Levinson's square-well relation. |
 | [`schrodinger`](schrodinger.totum.py) | The equation for slow quantum particles, checked point by point: stationary states, motion, and the flow of probability. |
 | [`semiclassical`](semiclassical.totum.py) | WKB transmission from a barrier action, Bohr-Sommerfeld quantization, Morse levels, and the quantum virial theorem. |
@@ -34,6 +35,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`spin`](spin.totum.py) | Spin one half: measuring along any axis, the half-angle rule, and the local limit (CHSH) against the quantum limit. |
 | [`superposition`](superposition.totum.py) | The central rule: amplitudes add unless something records the alternative, then chances add. |
 | [`time_evolution`](time_evolution.totum.py) | States that change in time, with a proven error: constant Hamiltonians, ordered Dyson terms, the golden rule, and adiabatic sweeps. |
+| [`trapped_condensates`](trapped_condensates.totum.py) | The size, density and energy of a cold repulsive cloud, with a radial Gross–Pitaevskii energy check and an in-trap sodium image comparison. |
 | [`wells`](wells.totum.py) | A particle in a box, a flat well, a harmonic well, or a spike, or at a barrier, in one dimension: energy levels, how many a well holds, tunnelling, and levels from the area that a swing goes around. |
 
 ## How to check
@@ -44,3 +46,16 @@ uv run totum src/lib/quantum
 
 Library programs print nothing and have no `@main`. They are used by other programs with
 `use("name")`, not run.
+
+
+## Elastic resonance poles
+
+A p-wave square well has a resonance just above threshold. Use the well and a
+box in the complex wave number to get the width in units of ℏ²/(2 μ L²).
+
+```python totum
+poles = use("resonance_poles")
+box = [(exact("0.01419391"), exact("0.01419393")), (exact("-0.00006716"), exact("-0.00006715"))]
+pole = poles.resonance_pole([(1, -exact("9.869"))], 1, box)
+assert exact("0.00000381") < pole.width < exact("0.00000382")
+```

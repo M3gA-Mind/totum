@@ -8631,15 +8631,30 @@ def _check_krawczyk_certificate(data: object) -> _CheckedBox:
         [_interval_of(_derivative(poly, column), dict(enumerate(box))) for column in range(size)]
         for poly in polynomials
     ]
-    values = [
-        _interval_of(poly, {index: (value, value) for index, value in enumerate(center)})[0]
-        for poly in polynomials
-    ]
+    point = {index: (value, value) for index, value in enumerate(center)}
+    values = [_interval_of(poly, point) for poly in polynomials]
+    image = _krawczyk_image(box, values, jacobian, preconditioner)
+    _ask(
+        all(box[i][0] < image[i][0] and image[i][1] < box[i][1] for i in range(size)),
+        "the Krawczyk image lies strictly inside the box",
+    )
+    return _CheckedBox(tuple(polynomials), tuple(box))
+
+
+def _krawczyk_image(
+    box: Sequence[Interval],
+    values: Sequence[Interval],
+    jacobian: Sequence[Sequence[Interval]],
+    preconditioner: Sequence[Sequence[Fraction]],
+) -> list[Interval]:
+    """Enclose the Newton image from bounded midpoint values and box derivatives."""
+    size = len(box)
+    center = [(low + high) / 2 for low, high in box]
     image: list[Interval] = []
     for row in range(size):
-        base = center[row] - sum(
-            (preconditioner[row][column] * values[column] for column in range(size)), Fraction()
-        )
+        base: Interval = (center[row], center[row])
+        for column in range(size):
+            base = _interval_sum(base, _scaled(values[column], -preconditioner[row][column]))
         correction: Interval = (Fraction(0), Fraction(0))
         for column in range(size):
             product: Interval = (Fraction(0), Fraction(0))
@@ -8654,12 +8669,8 @@ def _check_krawczyk_certificate(data: object) -> _CheckedBox:
             offset = (box[column][0] - center[column], box[column][1] - center[column])
             term = _times_interval(factor, offset)
             correction = (correction[0] + term[0], correction[1] + term[1])
-        image.append((base + correction[0], base + correction[1]))
-    _ask(
-        all(box[i][0] < image[i][0] and image[i][1] < box[i][1] for i in range(size)),
-        "the Krawczyk image lies strictly inside the box",
-    )
-    return _CheckedBox(tuple(polynomials), tuple(box))
+        image.append(_interval_sum(base, correction))
+    return image
 
 
 def _read_box_polynomial(data: object, size: int) -> Polynomial:
