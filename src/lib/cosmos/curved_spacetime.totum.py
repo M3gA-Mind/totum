@@ -166,13 +166,13 @@ def _shapiro_range(pull, closest, start, end, delay=None):
     return edge >= quantity("0 m") and 2 * closest > 3 * edge and start > closest and end > closest
 
 
-def _shapiro_leg(f, limit):
+def _shapiro_leg(f, limit, first):
     """Integrate a leg on panels that grow with x, which scales like radius far out."""
-    total, left, right = exact(0), exact(0), exact(1)
+    total, left, right = exact(0), exact(0), first
     while right < limit.least:
-        total += _calculus.integral(f, left, right, pieces=2)
+        total += _calculus.integral(f, left, right, pieces=8, order=8)
         left, right = right, 2 * right
-    return total + _calculus.integral(f, left, limit, pieces=2)
+    return total + _calculus.integral(f, left, limit, pieces=8, order=8)
 
 
 def shapiro_delay(pull, closest, start, end):
@@ -229,8 +229,11 @@ def shapiro_delay(pull, closest, start, end):
 
     a, b = start / closest, end / closest
     limits = sqrt((a - 1) * (a + 1)), sqrt((b - 1) * (b + 1))
-    travel = sum(_shapiro_leg(time_density, limit) for limit in limits)
-    angle = sum(_shapiro_leg(azimuth_density, limit) for limit in limits)
+    # Near the photon sphere the radial rate changes on the scale where x^2
+    # is comparable to the small positive h(0). Resolve that scale first.
+    first = sqrt((1 - 3 * s / 2).least).least
+    travel = sum(_shapiro_leg(time_density, limit, first) for limit in limits)
+    angle = sum(_shapiro_leg(azimuth_density, limit, first) for limit in limits)
     chord = sqrt((a - b) ** 2 + 4 * a * b * sin(angle / 2) ** 2)
     return (travel - chord) * closest / _c
 
