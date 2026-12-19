@@ -156,7 +156,9 @@ def hidden_phase(charge_, flux):
 
 
 def _a_loop_that_misses_the_flux(corners, flux, rounds):
-    """The loop has at least two corners, and no side of it passes through the flux, which is at the origin."""
+    """The loop has at least two corners, and no side of it passes through the flux, which sits at
+    the origin.
+    """
     if len(corners) < 2:
         return False
     sides = zip(corners, [*corners[1:], corners[0]], strict=True)

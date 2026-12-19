@@ -213,7 +213,9 @@ def determinant(rows):
 
 
 def _ladders_for_fermions_or_bosons(add, remove, places, state, sign):
-    """The number of places is a whole number from 1, and the sign is 1 for fermions or -1 for bosons."""
+    """The number of places is a whole number from 1, and the sign is 1 for fermions or -1 for
+    bosons.
+    """
     return isinstance(places, int) and places >= 1 and sign in (1, -1)
 
 

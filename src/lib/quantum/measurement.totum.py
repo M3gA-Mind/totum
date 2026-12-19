@@ -26,7 +26,9 @@ def effect(way):
 
 
 def _some_results_on_one_space(ways):
-    """There is at least one result, and each is a matrix with the same number of rows and columns."""
+    """There is at least one result, and each is a matrix with the same number of rows and
+    columns.
+    """
     return len(ways) > 0 and all(
         isinstance(way, _m.Matrix) and way.shape == ways[0].shape for way in ways
     )
