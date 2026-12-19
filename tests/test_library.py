@@ -426,6 +426,7 @@ def test_the_core_network_proofs_replay_from_certificates() -> None:
     assert not result.unproved
     names = {
         "adenylates_are_conserved",
+        "aerobic_glucose_biomass_requires_five_model_genes",
         "nicotinamide_cofactors_are_conserved",
         "carbon_moves_only_through_exchanges",
         "phosphorus_moves_only_through_exchanges",
