@@ -152,13 +152,16 @@ def distance(code, most=4):
         for places in _combinations(range(code.count), many):
             for letters in kinds:
                 for chosen in _product(letters, repeat=many):
-                    x = sum(1 << k for k, letter in zip(places, chosen, strict=True) if letter != "Z")
-                    z = sum(1 << k for k, letter in zip(places, chosen, strict=True) if letter != "X")
+                    x = sum(
+                        1 << k for k, letter in zip(places, chosen, strict=True) if letter != "Z"
+                    )
+                    z = sum(
+                        1 << k for k, letter in zip(places, chosen, strict=True) if letter != "X"
+                    )
                     error = _stabilizers.Pauli(code.count, x, z)
-                    if (
-                        not (error.commutes_with(code.flip) and error.commutes_with(code.sign_flip))
-                        and all(error.commutes_with(check) for check in code.checks)
-                    ):
+                    if not (
+                        error.commutes_with(code.flip) and error.commutes_with(code.sign_flip)
+                    ) and all(error.commutes_with(check) for check in code.checks):
                         return many
     raise ChemError(f"no error on up to {most} qubits goes unseen; look at more")
 

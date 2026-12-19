@@ -65,7 +65,9 @@ def _limits(code, rounds, x, z, y, reading, most):
     if not isinstance(code, _codes.Code):
         raise ChemError("use a Code with independent commuting checks from error_correction")
     if not all(_chance(p) for p in (x, z, y, reading)) or x + z + y > 1:
-        raise ChemError("use exact unitless chances from 0 to 1/2, with X, Z and Y summing to at most 1")
+        raise ChemError(
+            "use exact unitless chances from 0 to 1/2, with X, Z and Y summing to at most 1"
+        )
     data = code.count * rounds if _whole(rounds) else 0
     readings = len(code.checks) * rounds if _whole(rounds) else 0
     locations = data + readings
@@ -83,7 +85,9 @@ def _limits(code, rounds, x, z, y, reading, most):
         for wrong in range(min(most - many, active_readings) + 1):
             cases += ways * _comb(active_readings, wrong)
             if cases > 200_000:
-                raise ChemError("more than 200,000 retained fault histories; lower the fault cutoff")
+                raise ChemError(
+                    "more than 200,000 retained fault histories; lower the fault cutoff"
+                )
     return most
 
 
@@ -148,9 +152,7 @@ def _signature(code, rounds):
         for kind, letter in enumerate("XZY"):
             fault = _tables.single(letter, place, code.count)
             signs = _pack(code.signs(fault))
-            logical = _pack(
-                not word.commutes_with(fault) for word in (code.sign_flip, code.flip)
-            )
+            logical = _pack(not word.commutes_with(fault) for word in (code.sign_flip, code.flip))
             mask = fault.x | fault.z << code.count
             for round_ in range(rounds):
                 history = sum(signs << (checks * k) for k in range(round_, rounds))
@@ -219,7 +221,9 @@ def _losses(code, rounds, x, z, y, reading, most, /):
     # A zero retained mass is possible if every data location is certain to fault.
     if not retained:
         return ((0, 0), (0, 0)), exact(0)
-    return tuple(tuple(_Fraction(n, over) for n in pair) for pair in losses), _Fraction(retained, over)
+    return tuple(tuple(_Fraction(n, over) for n in pair) for pair in losses), _Fraction(
+        retained, over
+    )
 
 
 def logical_failures(code, rounds, x, z, y, reading, most=None):
@@ -252,3 +256,139 @@ def independent_failures(code, rounds, bit, phase, reading, most=None):
     return logical_failures(
         code, rounds, bit * (1 - phase), (1 - bit) * phase, bit * phase, reading, most
     )
+
+
+@_lru_cache(maxsize=4)
+def _table_success(code, rounds, x, z, y, reading, most, /):
+    """Apply every retained history to stabilizer tables and count corrected eigenvalues."""
+    observables = (*code.checks, code.sign_flip, code.flip)
+    count = len(code.checks)
+
+    @_lru_cache(maxsize=4096)
+    def apply(table, place, kind, /):
+        if kind in (0, 2):
+            table = _tables.apply(table, "flip", place)
+        if kind in (1, 2):
+            table = _tables.apply(table, "sign_flip", place)
+        return table
+
+    def reversed_signs(table):
+        # The Pauli gates only change signs. Each check is still a row of the
+        # table, so its projective measurement has this one certain outcome.
+        return tuple(
+            row.power != start.power for row, start in zip(table, observables, strict=True)
+        )
+
+    @_lru_cache(maxsize=4096)
+    def read(table, /):
+        return reversed_signs(table)
+
+    records, cheapest = {}, {}
+    for faults, mass, over in _histories(code, rounds, x, z, y, reading, most):
+        table = observables
+        heard = []
+        by_round = [[] for _ in range(rounds)]
+        for round_, place, kind in faults:
+            by_round[round_].append((place, kind))
+        xs, zs = 0, 0
+        for events in by_round:
+            wrong = set()
+            for place, kind in events:
+                if kind == 3:
+                    wrong.add(place)
+                else:
+                    # The first rows plus either logical word are a stabilizer
+                    # table for that basis. Conjugation acts on each row alone.
+                    table = apply(table, place, kind)
+                    if kind in (0, 2):
+                        xs ^= 1 << place
+                    if kind in (1, 2):
+                        zs ^= 1 << place
+            final = read(table)
+            heard.append(tuple(bit ^ (k in wrong) for k, bit in enumerate(final[:count])))
+        syndrome, outcome = final[:count], final[count:]
+        found = records.setdefault((tuple(heard), syndrome), {})
+        found[outcome] = found.get(outcome, 0) + mass
+        candidate = ((xs | zs).bit_count(), (zs << code.count) | xs, outcome)
+        cheapest[syndrome] = min(candidate, cheapest.get(syndrome, candidate))
+
+    successes = [[0, 0], [0, 0]]
+    for (_, syndrome), outcomes in records.items():
+        correction = cheapest[syndrome][2]
+        for basis in range(2):
+            unchanged = sum(mass for outcome, mass in outcomes.items() if not outcome[basis])
+            changed = sum(mass for outcome, mass in outcomes.items() if outcome[basis])
+            successes[0][basis] += max(unchanged, changed)
+            successes[1][basis] += changed if correction[basis] else unchanged
+    apply.cache_clear()
+    read.cache_clear()
+    return tuple(tuple(_Fraction(n, over) for n in pair) for pair in successes)
+
+
+def _trial_range(code, rounds, x, z, y, reading, most, decoder, basis):
+    """A Code is read for at least one round across at most 256 fault locations and 200,000 retained histories. Use exact unitless chances from 0 to 1/2, with the Pauli chances summing to at most 1, decoder best or final_only, and basis Z or X."""
+    try:
+        _limits(code, rounds, x, z, y, reading, most)
+    except ChemError:
+        return False
+    return decoder in ("best", "final_only") and basis in ("Z", "X")
+
+
+def _raw_success(code, rounds, x, z, y, reading, most, decoder, basis):
+    """Apply Pauli gates to stabilizer tables event by event, then count corrected eigenvalues."""
+    return _table_success(code, rounds, x, z, y, reading, most)[
+        ("best", "final_only").index(decoder)
+    ]["ZX".index(basis)]
+
+
+_p = exact("1/10000")
+_surface_cases = tuple(
+    (code, 1, _p * (1 - _p), _p * (1 - _p), _p**2, _p, 3) for code in (surface_3, surface_5)
+)
+_repeated_case = (_codes.three_copies, 2, exact("1/20"), exact("1/20"), exact("1/20"), 1 / 20, 4)
+
+
+@reduction(
+    of=_raw_success,
+    when=_trial_range,
+    tried=[
+        (*case, decoder, basis)
+        for case in (*_surface_cases, _repeated_case)
+        for decoder in ("best", "final_only")
+        for basis in "ZX"
+    ],
+    within=0,
+)
+def retained_success(code, rounds, x, z, y, reading, most, decoder, basis):
+    """The mass of retained histories whose stored eigenvalue survives the correction."""
+    losses, retained = _losses(
+        code, rounds, x, z, y, reading, _limits(code, rounds, x, z, y, reading, most)
+    )
+    return retained - losses[("best", "final_only").index(decoder)]["ZX".index(basis)]
+
+
+@theorem
+def the_rotated_patches_have_distances_three_and_five():
+    """The rotated patches have 9 and 25 data qubits and mend any one and two Pauli faults."""
+    return all(
+        code.count == distance**2
+        and _codes.distance(code, distance) == distance
+        and _codes.can_mend(code, _codes.errors_on(code.count, distance // 2))
+        for code, distance in ((surface_3, 3), (surface_5, 5))
+    )
+
+
+@theorem
+def a_repetition_line_loses_phase_without_losing_its_bit_as_often():
+    """The bit needs two flips. The phase is lost whenever an odd number of signs reverse."""
+    p = exact("1/10")
+    result = independent_failures(_codes.three_copies, 1, p, p, p)
+    bit = 3 * p**2 * (1 - p) + p**3
+    phase = 3 * p * (1 - p) ** 2 + p**3
+    return result["best"] == {"Z": (bit, bit), "X": (phase, phase)}
+
+
+@theorem
+def a_wrong_basis_is_outside_the_reduction():
+    """The reported probabilities refer to the two stored eigenbases."""
+    return not retained_success.applies(*_surface_cases[0], "best", "Y")
