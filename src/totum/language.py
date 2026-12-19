@@ -46,6 +46,9 @@ from totum.fitting import fit as fit
 from totum.flows import _check_motion_example
 from totum.flows import encloses as encloses
 from totum.flows import enclosure as enclosure
+from totum.complex_gamma import complex_gamma as complex_gamma
+from totum.complex_gamma import gamma_axis_norm as gamma_axis_norm
+from totum.complex_gamma import gamma_integral as gamma_integral
 from totum.functions import atan as atan
 from totum.functions import cosh as cosh
 from totum.functions import erf as erf

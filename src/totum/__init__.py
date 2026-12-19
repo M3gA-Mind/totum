@@ -25,6 +25,7 @@ from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
 from totum.fitting import fit
 from totum.flows import encloses, enclosure
+from totum.complex_gamma import complex_gamma, gamma_axis_norm, gamma_integral
 from totum.functions import atan, cos, cosh, erf, exp, gamma, log, pi, sin, sinh, sqrt, tan, tanh
 from totum.genotypes import Genotype, Genotypes, read_genotypes
 from totum.geometry import (
@@ -330,7 +331,10 @@ __all__ = [
     "fit",
     "for_each_n",
     "formula",
+    "complex_gamma",
     "gamma",
+    "gamma_axis_norm",
+    "gamma_integral",
     "geometric_sum",
     "given",
     "goes_by",
