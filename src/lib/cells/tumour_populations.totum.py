@@ -155,3 +155,131 @@ def delaying_an_onset_reduces_exposure_within_the_observation_window():
         return show(early_exposure - late_exposure == level * (later - earlier)) and show(
             level * (later - earlier) > 0
         )
+
+
+def mixed_medium_rates(
+    sensitive, resistant, substrate, feed, uptake, death, dilution, sensitive_loss, resistant_loss
+):
+    """Return the two biomass rates and the shared substrate rate in normalized resource units.
+
+    Both populations have the same linear uptake, basal death and washout. Treatment adds a
+    constant mortality to each population. All deaths recycle biomass to the same substrate.
+    """
+    if not (sensitive >= 0 and resistant >= 0 and substrate >= 0 and feed > 0):
+        raise ChemError("mixed medium rates need nonnegative pools and positive feed")
+    if not (uptake > 0 and death >= 0 and dilution > 0):
+        raise ChemError("mixed medium rates need positive uptake and dilution and nonnegative death")
+    if not (sensitive_loss >= 0 and resistant_loss >= 0):
+        raise ChemError("treatment losses must be nonnegative")
+    return _mixed_medium_rates(
+        sensitive, resistant, substrate, feed, uptake, death, dilution, sensitive_loss, resistant_loss
+    )
+
+
+def _mixed_medium_rates(
+    sensitive, resistant, substrate, feed, uptake, death, dilution, sensitive_loss, resistant_loss
+):
+    division = uptake * substrate
+    (_, sensitive_rate), (_, resistant_rate) = _population_rates(
+        sensitive, resistant, division - death - dilution, sensitive_loss, resistant_loss
+    )
+    recycled = sensitive * (death + sensitive_loss) + resistant * (death + resistant_loss)
+    substrate_rate = dilution * (feed - substrate) - (sensitive + resistant) * division + recycled
+    return sensitive_rate, resistant_rate, substrate_rate
+
+
+_sensitive = unknown("sensitive", role="state")
+_resistant = unknown("resistant", role="state")
+_substrate = unknown("substrate", role="state")
+_feed = unknown("feed", above=0)
+_uptake = unknown("uptake", above=0)
+_death = unknown("basal death")
+_dilution = unknown("dilution", above=0)
+_capacity = unknown("untreated capacity", above=0)
+_sensitive_loss = unknown("sensitive loss")
+_resistant_loss = unknown("resistant loss")
+_total = _sensitive + _resistant
+_difference = _feed - _substrate - _total
+_gap = _capacity - _total
+_states = [_sensitive, _resistant, _substrate]
+_break_even = _uptake * (_feed - _capacity) == _death + _dilution
+_vessel_example = [_feed == 6, _uptake == 1, _death == 1, _dilution == 1, _capacity == 4]
+_start_example = [_sensitive == 1, _resistant == 1, _substrate == 4]
+
+
+def _mixed_motion(sensitive_loss, resistant_loss):
+    rates = _mixed_medium_rates(
+        *_states, _feed, _uptake, _death, _dilution, sensitive_loss, resistant_loss
+    )
+    return list(zip(_states, rates, strict=True))
+
+
+@theorem
+def the_resistant_share_never_falls_under_treatment():
+    """Throughout treatment, the less affected share never falls on the shared medium.
+
+    Start with both populations positive, below the untreated equilibrium in total, and balanced
+    with the substrate. The balanced resource total and positive biomass deficit also last until
+    treatment stops.
+    """
+    rates = _mixed_motion(_sensitive_loss, _resistant_loss)
+    share = _resistant / _total
+    with given(
+        _death >= 0,
+        _break_even,
+        _sensitive_loss >= _resistant_loss,
+        _resistant_loss >= 0,
+        example=[*_vessel_example, _sensitive_loss == 2, _resistant_loss == 1],
+    ):
+        return lasts(
+            rates,
+            always=[_sensitive > 0, _resistant > 0, _gap > 0],
+            never_falls=[-(_difference**2) >= 0, share >= 0],
+            using=[
+                _difference**2 >= 0,
+                2 * _dilution * _difference**2 >= 0,
+                _sensitive * _sensitive_loss >= 0,
+                _resistant * _resistant_loss >= 0,
+                _sensitive * _resistant >= 0,
+            ],
+            so=[_difference == 0, _substrate > 0],
+            example=[*_vessel_example, *_start_example, _sensitive_loss == 2, _resistant_loss == 1],
+        )
+
+
+@theorem
+def untreated_mixed_biomass_follows_the_logistic_equation_on_the_balanced_medium():
+    """At every balanced state, the two untreated rates sum to the logistic rate."""
+    with given(
+        _death >= 0,
+        _break_even,
+        _difference == 0,
+        example=[*_vessel_example, *_start_example],
+    ):
+        rates = _mixed_motion(0, 0)
+        rate = _uptake * _total * _gap
+        return show(change(_total, rates) == rate) and show(change(_substrate, rates) == -rate)
+
+
+@theorem
+def the_population_returns_after_treatment_stops():
+    """The total at the switch is positive and below capacity, with the feed total balanced.
+
+    Switching off added mortality changes the rates without changing the state. On the balanced
+    medium, the untreated total continues for all time and settles at the positive equilibrium.
+    """
+    total = unknown("total biomass", role="state")
+    lower = unknown("positive floor", above=0)
+    margin = unknown("margin", above=0)
+    with given(lower < _capacity, example=[lower == 1, _capacity == 4]):
+        return settles_at(
+            total,
+            [(total, _uptake * total * (_capacity - total))],
+            at=[(total, _capacity)],
+            within=margin,
+            lyapunov=(total - _capacity) ** 2,
+            box=[(total, lower, _capacity)],
+            always=[total - lower > 0, _capacity - total > 0],
+            using=[_uptake * total >= 0],
+            example=[lower == 1, total == 2, _capacity == 4, _uptake == 1, margin == 1],
+        )

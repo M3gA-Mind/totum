@@ -75,3 +75,18 @@ breast carcinoma xenografts in female SCID mice. They use the fixed day-zero vol
 and published median coefficients. The data supply no bound on prediction error. See
 [the cell library](../../../src/lib/cells/README.md#populations-on-a-shared-medium) for the
 calibration source and model assumptions.
+
+In `tumour_populations`, the mixed-medium rates take nonnegative populations and substrate,
+positive feed, uptake and dilution, and nonnegative basal death and extra losses. The share
+proof starts with both populations positive and gives the sensitive population at least as
+large an extra loss as the resistant population. Both types have equal uptake and basal death,
+with no conversion between types. Division consumes substrate at unit yield and deaths
+immediately recycle biomass. For recovery, the initial total resource equals the feed and
+the positive biomass starts below the untreated equilibrium. Feed must exceed the untreated
+break-even substrate, (basal death + dilution) / uptake. At a finite switch the state is
+continuous and both extra losses become zero. The total then tends to feed minus break-even.
+
+For the exposure theorem, both onsets are nonnegative and at or before the same observation
+time. The signal stays at the same positive constant level from each onset through
+observation. The earlier onset adds exposure equal to the level times the delay.
+[Mixed populations under treatment](../../../src/lib/cells/README.md#mixed-populations-under-treatment).
