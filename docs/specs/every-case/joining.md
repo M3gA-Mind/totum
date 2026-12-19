@@ -74,7 +74,9 @@ reached, and what was true only before it is forgotten. So the order matters, an
 
 ## Formulas for unknowns
 
-`theorem.where([(x, formula)])` uses a theorem with a formula in place of an unknown. If that unknown moves there,
+`theorem.where([(x, formula)])` uses a theorem with a formula in place of an unknown.
+For a total integral in a theorem about numbers, placement uses its checked endpoint value.
+A total integral can also be the formula put in for an ordinary unknown. If that unknown moves there,
 the formula has to change here at that rate, which is worked out. If it is fixed there, the formula has to stay the
 same here, as an energy does. A bound that it is `above` has to be shown.
 

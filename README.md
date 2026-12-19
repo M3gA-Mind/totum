@@ -89,6 +89,14 @@ burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
 
 Common molecules, these four included, are already defined, so the examples below use them.
 
+An [integral](https://tinyhumansai.github.io/totum/specs/integrals/) can reach positive infinity when
+the checker can show that the tail decays. Here the derivative of `-exp(-t)` is `exp(-t)`.
+
+```python totum
+t = unknown("t")
+assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
+```
+
 ## Install it
 
 ```sh

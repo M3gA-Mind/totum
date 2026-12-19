@@ -139,8 +139,10 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   only zero, fixed ordinary-angle, and whole-turn ends.
 - With a log, a division, or a root, an integral has its value only between ends in a known order, where each of
   them has a value, and it does not move in a motion.
-- Waves do not mix with logs, division, or roots; no end is at infinity, there is no generic substitution, and an
-  integral cannot be put in for another name. See [definite integrals](../integrals.md#what-it-does-not-do).
+- Waves do not mix with logs, division, or roots. Positive infinity needs an exponential tail
+  with negative rational slope. Substitution of the integration variable uses a polynomial map
+  with finite ends. Theorem placement uses the endpoint value of a total integral.
+  See [definite integrals](../integrals.md).
 - `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic
   end a value only for an antiderivative that is zero where the wave is. See
   [the size of a wave](../integrals/waves.md#what-it-does-not-do).

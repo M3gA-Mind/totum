@@ -18,7 +18,7 @@ so does a test such as `isinstance(x, Quantity)`.
 | `LogReading` | `ph`, `decibels` | a bounded value on a named logarithmic scale, not a dimensionless quantity |
 | `Algebraic` | `turn` | an exact number made of turns, which may be complex |
 | `Amplitude` | `amplitude`, `phase` | a complex number whose two parts are quantities |
-| `Unknown` | `unknown`, `angle`, `integer`, and arithmetic with them | a formula in numbers that nobody has chosen |
+| `Unknown` | `unknown`, `angle`, `integer`, `integral`, and arithmetic with them | a formula in numbers that nobody has chosen |
 | `Motion` | `motion`, `+` | immutable state and rate pairs; addition sums rates of shared states; `model.equilibrium(state)` derives a coordinate of a nonsingular affine system of up to six states |
 | `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list or grid of numbers or formulas; vectors also admit exact algebraic entries for Hermitian dot products |
 | `Structure` | `H * 2 + O` | a formula: which atoms, and not how they are joined |
@@ -205,6 +205,9 @@ the number of its rows and of its columns, and `m.rows`. Both add, subtract, and
 and `m @ v` multiplies. [Vectors](vectors.md) has the words that take them.
 
 ## Claims
+
+`integral` returns an `Unknown` formula in the unit of the antiderivative.
+`integral_substitution` returns a pair of these formulas, with the original first.
 
 ```python totum
 def slow(energy, mass, speed):

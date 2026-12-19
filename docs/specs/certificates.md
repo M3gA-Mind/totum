@@ -154,7 +154,7 @@ theorem could be used for `p = -2`. So it was "shown" that a thing which falls s
 
 - [The formulas and steps](certificates/format.md): the atoms that make formulas, the waves, the steps of a proof,
   and whole numbers.
-- [Integrals](certificates/integrals.md): definite integrals, with logs or roots, the size of a wave, and by parts.
+- [Integrals](certificates/integrals.md): definite integrals, change of variables, exponential tails, absolute waves, and by parts.
 - [Functions, increases, and boxes](certificates/functions.md): e and log, the least of some numbers, the step
   `increases`, and `encloses`.
 - [The rules](certificates/rules.md): what each kind of theorem has to show, and the words that have no rule of

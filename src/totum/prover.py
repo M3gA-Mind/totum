@@ -5009,6 +5009,32 @@ def _is_wave_end(formula: Unknown, by: _Name) -> bool:
     return _is_ordinary_name(name) or name.whole_turn
 
 
+def _tail_limit(formula: Polynomial, by: _Name) -> Polynomial:
+    """Keep fixed terms and certify that the remaining terms tend to zero.
+
+    For t >= 1, a term of polynomial degree d with exponential slope -c is
+    bounded by C/t, using exp(c*t) >= (c*t)**(d+1)/(d+1)! and |sin|, |cos| <= 1.
+    """
+    limit: dict[Monomial, Fraction] = {}
+    for term, coefficient in formula.items():
+        if by not in _all_names_in({term: coefficient}):
+            limit[term] = coefficient
+            continue
+        slope = Fraction(0)
+        for number, power in term:
+            exponent = _names[number].exp
+            if exponent is None:
+                continue
+            for monomial, factor in exponent.items():
+                if monomial == ((by.number, 1),):
+                    slope += power * factor
+                elif by in _all_names_in({monomial: factor}):
+                    raise ChemError("an integral to infinity has no decaying exponential tail")
+        if slope >= 0:
+            raise ChemError("an integral to infinity has no decaying exponential tail")
+    return limit
+
+
 _integrals: dict[tuple[object, ...], _Name] = {}
 
 
@@ -5034,13 +5060,15 @@ def integral(
     That wave path rebuilds every endpoint wave and exponential semantically. It takes no other
     angle or rate. Neither path takes roots, formula denominators, or nested integrals. A name in
     the value may move in the surrounding motion, and then the integral moves at the rate of that
-    value. An integral cannot yet be put in for another name, or used by another theorem.
+    value. Use `end=None` for positive infinity. Each parameter-dependent term of the
+    antiderivative must have an exponential with a negative rational net slope, times
+    polynomial or wave factors. Its tail tends to zero.
     """
     formula = _formula(antiderivative)
     parameter = _formula(by)
     first = _formula(start)
     last = _formula(end)
-    if formula is None or parameter is None or first is None or last is None:
+    if formula is None or parameter is None or first is None or (last is None and end is not None):
         raise ChemError("integral takes formulas for the antiderivative, parameter, and ends")
     name = _alone(parameter)
     if (
@@ -5080,7 +5108,10 @@ def integral(
         )
     between = not wave_aware and not _is_entire(formula)
     with_e = _has_e(formula)
-    if not wave_aware and (not _is_plain(first) or not _is_plain(last)):
+    if last is None and (between or not with_e):
+        raise ChemError("an integral to infinity needs an entire exponential antiderivative")
+    ends = ((first, "start"),) if last is None else ((first, "start"), (last, "end"))
+    if not wave_aware and any(not _is_plain(value) for value, _ in ends):
         raise ChemError("the start and end of an integral have to be polynomials in unknowns")
     changing = _rates(rates)
     for atom in changing:
@@ -5101,12 +5132,13 @@ def integral(
     for rate in changing.values():
         if not _is_plain(rate):
             raise ChemError("a rate in an integral has to be a polynomial in unknowns")
-    if first.dimension != name.dimension or last.dimension != name.dimension:
+    if any(value.dimension != name.dimension for value, _ in ends):
         raise ChemError(f"the ends of the integral have another unit than {name.text}")
     if between:
+        assert last is not None
         return _integral_between(formula, name, first, last, changing)
     if wave_aware:
-        for value, word in ((first, "start"), (last, "end")):
+        for value, word in ends:
             if not _is_wave_end(value, name):
                 raise ChemError(
                     f"the {word} of a wave integral has to be 0, one fixed ordinary angle, "
@@ -5125,7 +5157,7 @@ def integral(
                     f"integral, not {inner.text}"
                 )
         # The ends are fixed along the integral, and may not be the parameter itself.
-        for value, word in ((first, "start"), (last, "end")):
+        for value, word in ends:
             for inner in _all_names_in(value.top):
                 if inner.number in changing and changing[inner.number].top:
                     raise ChemError(
@@ -5133,7 +5165,7 @@ def integral(
                         f"not {inner.text}"
                     )
     from_end = {name.number: first}
-    to_end = {name.number: last}
+    to_end = {} if last is None else {name.number: last}
     integrand = formula.change(changing)
     if wave_aware:
         allowed = (
@@ -5148,7 +5180,12 @@ def integral(
     elif not _is_entire(integrand):
         raise ChemError("the integrand is not a polynomial in unknowns and in e to a power")
     # e to a power is made again at each end, as the second checker makes it.
-    value = _replaced(formula, to_end, with_e) - _replaced(formula, from_end, with_e)
+    at_end = (
+        Unknown(_tail_limit(formula.top, name), {}, formula.dimension)
+        if last is None
+        else _replaced(formula, to_end, with_e)
+    )
+    value = at_end - _replaced(formula, from_end, with_e)
     if wave_aware:
         if value.below:
             raise ChemError("the value of a wave integral is not a polynomial")
@@ -5160,7 +5197,7 @@ def integral(
         tuple(sorted((atom, _key(rate.top)) for atom, rate in changing.items())),
         name.number,
         _key(first.top),
-        _key(last.top),
+        None if last is None else _key(last.top),
     )
     if key not in _integrals:
         _integrals[key] = _named(
@@ -5178,6 +5215,66 @@ def integral(
         )
     found = _integrals[key]
     return Unknown({((found.number, 1),): Fraction(1)}, {}, formula.dimension)
+
+
+def integral_substitution(
+    antiderivative: object,
+    *,
+    by: object,
+    via: tuple[object, object],
+    start: object,
+    end: object,
+) -> tuple[Unknown, Unknown]:
+    """Give the original and transformed integrals for a polynomial change of variable.
+
+    With `via=(u, g)`, the new interval is from `start` to `end` in `u`. The original
+    interval runs from `g(start)` to `g(end)`. Composing the antiderivative with `g`
+    makes its derivative include the Jacobian factor `g'`. Both integrals are checked
+    by the fundamental theorem, which also covers reversed ends and nonmonotone maps.
+    """
+    formula = _formula(antiderivative)
+    source = _formula(by)
+    if not isinstance(via, tuple) or len(via) != 2:
+        raise ChemError("integral_substitution takes via=(parameter, polynomial)")
+    target, mapping = map(_formula, via)
+    first, last = _formula(start), _formula(end)
+    if source is None or target is None or mapping is None or first is None or last is None:
+        raise ChemError("integral_substitution takes formulas for its parameters, map, and ends")
+    old, new = _alone(source), _alone(target)
+    if (
+        old is None
+        or new is None
+        or old is new
+        or not _is_ordinary_name(old)
+        or not _is_ordinary_name(new)
+    ):
+        raise ChemError("integral_substitution needs two distinct ordinary parameters")
+    if formula is None or not _is_entire(formula) or _forgotten(formula):
+        raise ChemError("integral_substitution takes a polynomial or exponential antiderivative")
+    if _mentions(formula, {new.number}):
+        raise ChemError("the new parameter cannot occur in the original antiderivative")
+    if not _is_plain(mapping) or _mentions(mapping, {old.number}):
+        raise ChemError("the substitution map must be a polynomial free of the old parameter")
+    if mapping.dimension != source.dimension and not _is_plain_zero(mapping):
+        raise ChemError("the substitution map must have the unit of the old parameter")
+    for bound in (first, last):
+        if _mentions(bound, {old.number, new.number}):
+            raise ChemError("the substitution ends must be free of both parameters")
+    original = integral(
+        formula,
+        [(source, 1)],
+        by=source,
+        start=_replaced(mapping, {new.number: first}),
+        end=_replaced(mapping, {new.number: last}),
+    )
+    changed = integral(
+        _replaced(formula, {old.number: mapping}, True),
+        [(target, 1)],
+        by=target,
+        start=first,
+        end=last,
+    )
+    return original, changed
 
 
 _BETWEEN = "an integral with a log, a root, or a division"
@@ -8230,7 +8327,9 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False)
         return formula
     names = _all_names_in(*_parts_of(formula))
     if any(
-        name.integral is not None or name.opened is not None or name.least is not None
+        name.opened is not None
+        or name.least is not None
+        or (name.integral is not None and (name.number in by or not _total_integral(name.integral)))
         for name in names
     ):
         raise ChemError("an integral or a least cannot be put in for another name yet")
@@ -8264,12 +8363,19 @@ def _put_in(a: Polynomial, by: Mapping[int, Unknown], with_e: bool = False) -> U
     return total
 
 
+def _total_integral(one: _Integral) -> bool:
+    """Whether the endpoint value needs no hypotheses about the integration domain."""
+    return not one.between and not one.opaque and one.against is None
+
+
 def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
     if name.number in by:
         one = by[name.number]
         return Unknown(
             one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere, one.needs
         )
+    if name.integral is not None and _total_integral(name.integral):
+        return _put_in(name.integral.value, by, with_e)
     if with_e and name.arg is not None and _mentions(name.arg, by):
         inside = _replaced(name.arg, by, with_e)
         again = inside.exponential() if name.exp is not None else inside.logarithm()
