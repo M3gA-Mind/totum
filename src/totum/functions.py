@@ -277,7 +277,7 @@ def atan(x: object) -> Quantity:
     angle = _plain(x, "atan")
     top, bottom = _ratio(angle)
     if not top and angle.ball is None:
-        return Quantity(Fraction(0), measured=angle.measured)
+        return _provenance(Quantity(Fraction(0)), angle)
     bits = precision() + _GUARD + _smallness(abs(top), bottom)
     value, error = _arctan_positive(abs(top), bottom, bits)
     if top < 0:
@@ -299,7 +299,7 @@ def erf(x: object) -> Quantity:
         raise ChemError("erf is only bounded for inputs from -1 to 1")
     top, bottom = _ratio(value)
     if not top and value.ball is None:
-        return Quantity(Fraction(0), measured=value.measured)
+        return _provenance(Quantity(Fraction(0)), value)
     bits = precision() + _GUARD + _smallness(abs(top), bottom)
     middle, error = _erf_series(top, bottom, bits)
     error += _spread(value, bits)
@@ -321,13 +321,13 @@ def gamma(x: object) -> Quantity:
     if value <= 0:
         raise ChemError("gamma takes only positive integers and half-integers")
     if value.denominator == 1:
-        return Quantity(Fraction(factorial(value.numerator - 1)), measured=argument.measured)
+        return _provenance(Quantity(Fraction(factorial(value.numerator - 1))), argument)
     if value.denominator != 2:
         raise ChemError("gamma takes only positive integers and half-integers")
     n = value.numerator // 2
     factor = Fraction(factorial(2 * n), 4**n * factorial(n))
     result = sqrt(pi) * factor
-    return result * Quantity(Fraction(1), measured=argument.measured)
+    return result * _provenance(Quantity(Fraction(1)), argument)
 
 
 @overload
