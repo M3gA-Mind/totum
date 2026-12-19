@@ -129,7 +129,7 @@ claim that it cannot show, with a case if it finds one.
   This catches a false goal but does not prove it for every value. `encloses` also checks an exact start against
   its verified tube, and `reaches` checks a verified path from its starting box. With `example_time`,
   `happens` checks the endpoint goal and `settles` checks its bound and direction over a finite run.
-  These runs use the polynomial enclosure checker. The check reads names
+  These runs use the [enclosure checker](../flows.md), with polynomial bounds and rates that can include division, exponential, and log. The check reads names
   in the theorem and in functions it calls. An unknown reached only through an attribute, as in
   `state.x is not state.y`, is not seen. See [ADR 67](../../adr/0067-a-theorem-has-to-show-what-it-speaks-of.md)
   and [examples for unknowns](../language.md#examples-for-unknowns).

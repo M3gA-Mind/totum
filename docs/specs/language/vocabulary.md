@@ -145,8 +145,8 @@ Words that look for what a motion keeps, or follow a motion from a box. See [fin
 | Name | Result |
 | --- | --- |
 | `kept(rates)`, `rising(rates, during)`, `reasons(rates, always, start)` | [searches](../discovery.md) for what a motion never changes, and for why something lasts |
-| `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](../orbits.md) every motion from a box to a goal, with a bound on each error; `reaches` shows it, while `arrival` only gives the bounds, which show nothing until they are passed to `reaches` |
-| `encloses(rates, start, time, goal, always)`, `enclosure(rates, start, time, of)` | [holds](../flows.md) the one motion from an exact start in boxes for a stretch of time, with that it exists and is the only one; `enclosure` only gives the bounds |
+| `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](../orbits.md) every motion from a box to a goal, with a bound on each error; rates can include division, roots, exp, and log; `reaches` shows it, while `arrival` only gives the bounds, which show nothing until they are passed to `reaches` |
+| `encloses(rates, start, time, goal, always)`, `enclosure(rates, start, time, of)` | [holds](../flows.md) the one motion from an exact start in boxes for a stretch of time, showing that it exists and is the only one; rates can include division, exp, and log; `enclosure` only gives the bounds |
 | `comes_back(theorem, rates, clock)` | [shows](../rounds.md) that a motion goes round for ever, from a theorem that it is back exactly where it began at a later moment |
 | `tells(rates, start, endings, method)` | [shows](../methods.md) that one method says how a motion ends, for every exact start, and always stops |
 | `ending(name, says(...), some)`, `says(once, always, for_each)` | [one way](../methods.md#what-an-ending-is) in which a motion can go, and what that means |

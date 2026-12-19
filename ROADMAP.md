@@ -30,7 +30,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
   momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
 - [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies
-  through a whole period of the figure of eight
+  through a whole period of the figure of eight. Both tubes and exact-start boxes support exponential, logarithmic, and reciprocal rates
 - [one motion from an exact start](docs/specs/flows.md) shown to exist, to be the only one, and to stay in
   boxes for a whole time, with every box checked again by the small checker. A [theorem example](docs/specs/language.md#examples-of-motion)
   can check a `happens` goal at the endpoint or check a `settles` bound and direction over the run

@@ -80,6 +80,7 @@ from totum.prover import (
     _put_in,
     _replaced,
     _shown,
+    _unknowns_in,
     _written_out,
 )
 from totum.prover import (
@@ -2060,6 +2061,34 @@ class Path:
     """What each root is of, and what each one over something is over."""
 
 
+def motion_denominators(formulas: Iterable[Unknown]) -> list[Polynomial]:
+    """Divisors whose domains are needed even if arithmetic removed their reciprocal."""
+    pending: list[object] = list(formulas)
+    seen: set[int] = set()
+    found: dict[tuple[tuple[Any, Fraction], ...], Polynomial] = {}
+    while pending:
+        part = pending.pop()
+        if isinstance(part, tuple):
+            pending.extend(part)
+        elif isinstance(part, Unknown) and id(part) not in seen:
+            seen.add(id(part))
+            for key in part.below:
+                found.setdefault(tuple(sorted(key.base.items())), dict(key.base))
+            construction = part._construction or part.shape
+            if construction is not None:
+                pending.extend(construction[1:])
+    return list(found.values())
+
+
+def motion_unknowns(formulas: Sequence[Unknown]) -> list[_Name]:
+    """The state variables of a motion including those in cancelled divisors."""
+    names = {name.number: name for name in _unknowns_in(formulas)}
+    for name in _all_names_in(*motion_denominators(formulas)):
+        if _is_unknown(name) and not name.whole:
+            names[name.number] = name
+    return list(names.values())
+
+
 def atoms_to_follow(
     shown: Shown, more: Sequence[Unknown] = (), table: _Table | None = None
 ) -> tuple[_Table, list[Polynomial]]:
@@ -2075,8 +2104,10 @@ def atoms_to_follow(
     made = [*(shown.rates or {}).values(), *(c.of for c in [*shown.start, *shown.goal]), *more]
     for one in made:
         for part in _forgotten(one):
-            if part.square is not None:  # `reaches` refuses a log before this.
+            if part.square is not None or part.log is not None:
                 table.name(part)
+    for of in motion_denominators(made):
+        table.inverse(of)
     changes: list[Polynomial] = []
     while len(changes) < len(table.atoms):  # The change of a root needs one over it.
         changes.append(_rate_of(table, _alone(len(changes)), rates)[0])
@@ -2120,10 +2151,28 @@ class Enclosure:
     steps: tuple[tuple[Fraction, Mapping[int, Interval], Mapping[int, Interval]], ...]
 
 
+def enclosure_rates(
+    shown: Shown, table: _Table | None = None
+) -> tuple[_Table, dict[int, Polynomial]]:
+    """Write enclosure rates with domain obligations and atoms needed by their derivatives."""
+    table = table or _Table()
+    rates, _ = _motion(table, shown)
+    for rate in (shown.rates or {}).values():
+        for part in _forgotten(rate):
+            if part.log is not None:
+                table.name(part)
+    for of in motion_denominators((shown.rates or {}).values()):
+        table.inverse(of)
+    for polynomial in rates.values():
+        _rate_of(table, polynomial, rates)
+    return table, rates
+
+
 def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     path = shown.path
     if not isinstance(path, Enclosure):
         raise NotWritten("an enclosure does not say in which boxes the motion is")
+    enclosure_rates(shown, table)
     data = _motion(table, shown)[1]
     atoms = {number: table.name(_names[number]) for number in shown.rates or {}}
     # The checker reads the box of each unknown that moves in the order of its atom.

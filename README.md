@@ -238,9 +238,9 @@ def the_spring_after_one_unit():
     )
 ```
 
-A motion that is once back exactly where it began goes round for ever.
-[`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows that for a stiff
-spring from one turn, with nothing followed for long. And
+`encloses([(x, exp(-x))], start=[x == 0], time=1, steps=32, goal=[x > 2/3])`
+checks an exponential rate. Division and log work where their domains can be established, in boxes and in tubes.
+[`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows from one turn that a stiff spring goes round forever. And
 [`tells`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/methods.md) shows that one method says, for
 every exact start, whether a ball thrown up from a planet comes back, and that it always stops.
 
