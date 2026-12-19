@@ -17,7 +17,7 @@ its range. It does not decide which densities are ground densities of some poten
 (v-representability).
 
 Hohenberg and Kohn, Phys. Rev. 136, B864 (1964). For the chain and failures on general graphs,
-see Penz and van Leeuwen, Phys. Rev. Research 3, 033221 (2021), https://arxiv.org/abs/2106.15370.
+see Penz and van Leeuwen, J. Chem. Phys. 155, 244111 (2021), https://arxiv.org/abs/2106.15370.
 """
 
 from fractions import Fraction as _Fraction
@@ -65,4 +65,32 @@ def a_chain_without_hopping_can_have_a_degenerate_ground_level():
         _matrices.ground_energy_polynomial(((0, 0), (0, 0))) == (1, 0, 0)
         and not hohenberg_kohn.applies((0,), 1)
         and not hohenberg_kohn.applies((1,), 2)
+    )
+
+
+@theorem
+def two_fermions_have_a_density_that_moves_when_the_potential_is_reversed():
+    """Two fermions on three sites with unit hoppings and no diagonal interaction.
+
+    The potentials (1, 1, 5)/3 and (5, 1, 1)/3 give densities (13, 10, 5)/14 and
+    (5, 10, 13)/14. Both lowest energies are zero, as shown by the Ritz certificates.
+    """
+    fillings = _particles.fillings(3, 2)
+
+    def ground_density(v, state):
+        diagonal = [sum(x * y for x, y in zip(v, filling, strict=True)) for filling in fillings]
+        rows = ((diagonal[0], -1, 0), (-1, diagonal[1], -1), (0, -1, diagonal[2]))
+        polynomial = _matrices.ground_energy_polynomial(rows)
+        assert polynomial == (1, -14 / 3, 14 / 3, 0)
+        # The other two roots have positive sum and product. They are real by
+        # symmetry, so both are positive. Verify the zero-energy vector directly.
+        assert all(sum(x * y for x, y in zip(row, state, strict=True)) == 0 for row in rows)
+        return tuple(
+            sum(filling[i] * x**2 for filling, x in zip(fillings, state, strict=True))
+            / sum(x**2 for x in state)
+            for i in range(3)
+        )
+
+    return ground_density((1 / 3, 1 / 3, 5 / 3), (1, 2, 3)) == (13 / 14, 10 / 14, 5 / 14) and (
+        ground_density((5 / 3, 1 / 3, 1 / 3), (3, 2, 1)) == (5 / 14, 10 / 14, 13 / 14)
     )

@@ -183,7 +183,7 @@ def test_density_proof_replays_and_rejects_a_broken_occupation_witness() -> None
         assert book.add(theorem), theorem.name
     replay = check(book.data())
     assert not replay.problems
-    assert len(replay.theorems) == 2
+    assert len(replay.theorems) == 3
     statement = result.theorems[0].shown[0]
     assert isinstance(statement, Shown)
     claim = statement.finite_spectrum
