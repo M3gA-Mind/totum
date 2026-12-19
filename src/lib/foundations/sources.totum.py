@@ -202,6 +202,13 @@ source(
     year=1972,
 )
 
+source(
+    "chen-guo-hao-2013",
+    "Chen, Guo and Hao, Applied Optics 52, 3655, Table 1",
+    year=2013,
+    url="https://opg.optica.org/ao/abstract.cfm?uri=ao-52-16-3655",
+)
+
 source("choudhury-2024", "Choudhury et al., ApJL 971, L20", year=2024)
 
 source("clemence-1947", "Clemence, Rev. Mod. Phys. 19, 361", year=1947)
@@ -303,6 +310,13 @@ source(
 )
 
 source("equilibrator-3", "eQuilibrator", edition="3", url="https://equilibrator.weizmann.ac.il")
+
+source(
+    "dollfus-bowell-1971",
+    "Dollfus and Bowell, Astronomy & Astrophysics 10, 29, Table 4",
+    year=1971,
+    url="https://articles.adsabs.harvard.edu/pdf/1971A%26A....10...29D#page=15",
+)
 
 source(
     "eriksen-2020",
@@ -909,6 +923,20 @@ source(
     "teaching-rlc-1908-01891",
     "Table 1 of 'Teaching forced damped oscillator using RLC circuit' (arXiv:1908.01891)",
     url="https://arxiv.org/abs/1908.01891",
+)
+
+source(
+    "samuri-2026",
+    "Samuri et al., Physics Education 61, 015039, Table 1(b)",
+    year=2026,
+    url="https://iopscience.iop.org/article/10.1088/1361-6552/ae2e73/pdf#page=7",
+)
+
+source(
+    "selmi-2025",
+    "Selmi et al., Planetary Science Journal 6, 26, section 4.1 and Table 4",
+    year=2025,
+    url="https://doi.org/10.3847/PSJ/ada563",
 )
 
 source(

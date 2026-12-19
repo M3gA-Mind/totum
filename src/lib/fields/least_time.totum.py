@@ -6,14 +6,17 @@ search for the fastest path, mirrors and lenses from equal times, and a mirage f
 followed layer by layer and then found again by the search. Beneath it, light takes every path.
 Each adds a wave, and only near a stationary path do the waves agree in phase.
 
-The layers of air that make the mirage are assumed and not measured, and no angle or place that
-someone measured is compared with any of this.
+For green light entering water, the stationary path misses five observed angles by at most
+0.46 degrees, using a water index measured separately by interferometry. The mirage still uses
+assumed layers of air.
 
 Lengths are in metres. A path is a list of stops, each with its place `(x, y)`, and the index of
 the material between a stop and the next.
 """
 
 from fractions import Fraction
+
+from totum.units import middle
 
 use("sources")
 
@@ -376,9 +379,8 @@ def the_fastest_way_into_glass_is_snells_law():
 def a_search_with_the_index_of_water_bends_blue_more_than_red():
     """Searching with the printed index of each colour puts blue past yellow, and red before.
 
-    A larger index leaves the crossing further out, and a smaller angle in the water. Nature
-    enters only through the three indices, and the check is of their order. No measured angle of
-    refraction is compared with the search, so the size of a bend is not tested here.
+    A larger index leaves the crossing further out, and a smaller angle in the water. This
+    checks the order of the three colours.
     """
 
     def crossing(n):
@@ -387,6 +389,49 @@ def a_search_with_the_index_of_water_bends_blue_more_than_red():
 
     red, yellow, blue = (crossing(n) for n in (_red_water, _yellow_water, _blue_water))
     return red[1] < yellow[0] and yellow[1] < blue[0]
+
+
+@theorem
+def water_refraction_misses_the_readings_by_less_than_half_a_degree():
+    """At 532 nm the calculated bends miss the observed means by -0.15 to +0.46 degrees.
+
+    Samuri et al. (2026), Table 1(b), read angles with a 1-degree protractor, correcting for the
+    empty cell. They used Snell's law to fit an index from those angles. The comparison uses the
+    angles and takes the index 1.33483(14) from Chen, Guo and Hao (2013), Table 1, measured on
+    distilled water by shearing interferometry. Their method uses the shift of an axial image
+    through a cell, independently of these ray angles. Samuri gives no water temperature or
+    purity, so the test compares nominal readings on different samples at the same wavelength.
+
+    For a plane wave reaching the interface at x and going to a point at depth d below x = 0,
+    c times travel time has the form x sin(i) + n sqrt(x^2 + d^2), up to a constant. Its minimum
+    has x/d = -sin(i)/sqrt(n^2 - sin(i)^2). The signed misses below are prediction minus reading,
+    using central values. The parenthesized angle uncertainties give the reported repeat scatter
+    (SD in degrees), which is zero at 50 degrees even though the protractor has finite resolution.
+    """
+    n = middle(measured("1.33483(14)", "chen-guo-hao-2013"))
+    wavelength, depth = quantity("532 nm"), quantity("1 cm")
+    rows = (
+        (20, "15.0000(8165)", -15),
+        (30, "22.3300(4714)", -33),
+        (40, "28.3300(4714)", 46),
+        (50, "35(0)", 2),
+        (60, "40.3300(4714)", 12),
+    )
+    for incidence, reading, miss_in_hundredths in rows:
+        incoming = sin(incidence * pi / 180)
+        tangent = incoming / sqrt(n**2 - incoming**2)
+
+        def time(x):
+            return x * incoming / _c + light_time([(x, 0 * _m), (0 * _m, -depth)], [n])
+
+        if not fermat(wavelength, depth, time, [-depth * tangent]):
+            return False
+        predicted = _calculus.arctangent(tangent) * 180 / pi
+        observed = middle(measured(reading, "samuri-2026"))
+        miss = 100 * (predicted - observed)
+        if not miss_in_hundredths - exact("1/2") < miss < miss_in_hundredths + exact("1/2"):
+            return False
+    return True
 
 
 @theorem
