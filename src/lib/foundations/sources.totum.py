@@ -4,12 +4,7 @@ Each name is one published edition, not a loose label. A measurement cites the s
 its row, table, or equation belongs in the claim that explains how that value was chosen.
 """
 
-codata_2022 = source(
-    "nist-codata-2022",
-    "CODATA recommended values",
-    year=2022,
-    url="https://physics.nist.gov/cuu/Constants",
-)
+codata_2022 = source("nist-codata-2022")
 
 planck_2018_i = source(
     "planck-2018-i",
@@ -29,15 +24,7 @@ planck_2018_vi = source(
 @theorem
 def codata_key_keeps_its_edition():
     """Looking up the CODATA key gives the same registered 2022 edition."""
-    return (
-        source(
-            "nist-codata-2022",
-            "CODATA recommended values",
-            year=2022,
-            url="https://physics.nist.gov/cuu/Constants",
-        )
-        == codata_2022
-    )
+    return source(codata_2022.key) == codata_2022
 
 
 @theorem

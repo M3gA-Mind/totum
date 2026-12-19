@@ -62,6 +62,7 @@ Exact numbers, numbers with a unit, and numbers with a bound on their error. See
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
 | `quantity(text, kind=...)` | an exact number with units; `kind` explicitly names a quantity kind where dimensions are ambiguous |
 | `measured(text, source)` | a measured number, such as `measured("9.1093837139(28)e-31 kg", "CODATA 2022")` |
+| `source(key, title, ...)`, `source(key)` | register or retrieve a named edition with a year, DOI, or URL |
 | `celsius(value)` | a `TemperaturePoint` in °C; use a K `Quantity` for a temperature difference |
 | `ph(concentration)` | a bounded `LogReading` from a concentration in mol/L |
 | `decibels(power_ratio)` | a bounded `LogReading` from a dimensionless power ratio, using 10 log₁₀ |

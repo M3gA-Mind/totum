@@ -61,6 +61,12 @@ bound as needed, and printing shows it, as in `1.414213562 ± 3.8e-10`.
 - In `measured`, the digits in brackets are the standard uncertainty in the last digits. The
   bound is three times that. This is an assumption, not a guarantee: results hold if the true
   value is no further off, and measurements of the same thing have disagreed by more.
+
+For a registered citation, use `use("sources").codata_2022` as the second argument to `measured`.
+To define your own, use `source(key, title, year=..., doi=...)` or give a URL in place of the DOI.
+`source(key)` retrieves a registered edition and refuses unknown keys. A plain string in `measured`
+can still be a free-text citation. Measured quantities retain their citations through arithmetic,
+and theorem evidence lists the citations used by the claim.
 - If only rounding leaves a question open, work with more digits, inside
   `with digits(100):`.
 - Bounds still assume the worst, but a `Quantity` remembers bounded causes that it shares with

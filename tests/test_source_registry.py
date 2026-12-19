@@ -1,6 +1,9 @@
 """The foundations library registers precise, structured physical references."""
 
-from totum import Source, use
+import pytest
+
+from totum import ChemError, Source, measured, quantity, source, use
+from totum.checker import check
 
 
 def test_sources_exports_separate_editions_with_retrievable_details() -> None:
@@ -24,3 +27,28 @@ def test_sources_exports_separate_editions_with_retrievable_details() -> None:
         year=2020,
         doi="10.1051/0004-6361/201833910",
     )
+
+
+def test_a_library_source_key_refuses_another_edition() -> None:
+    result = check(
+        """
+use('sources')
+source('nist-codata-2022', 'CODATA recommended values', year=2018)
+"""
+    )
+    assert not result.ok
+    assert "source key 'nist-codata-2022' already names" in result.problems[0].message
+
+
+def test_a_measurement_needs_a_citation() -> None:
+    with pytest.raises(ChemError, match=r"say where .* was measured"):
+        measured("1.00(1) m", " ")
+
+
+def test_source_refuses_an_unknown_registry_key() -> None:
+    with pytest.raises(ChemError, match="unknown source key 'missing-table'"):
+        source("missing-table")
+
+
+def test_dalton_and_the_library_share_the_same_codata_source() -> None:
+    assert quantity("1 Da").sources == {use("sources").codata_2022}

@@ -86,7 +86,7 @@ def test_dalton_conversion_propagates_its_measured_uncertainty() -> None:
     error = 3 * Fraction("0.00000000052e-27")
     assert mass.least <= value - error <= value + error <= mass.most
     assert mass.measured
-    assert {reference.key for reference in mass.sources} == {"codata-2022-dalton"}
+    assert {reference.key for reference in mass.sources} == {"nist-codata-2022"}
     assert (1 / quantity("1 kDa")).measured
     with pytest.raises(ChemError, match="uncertain conversion"):
         quantity("1 kg").to("Da")

@@ -53,14 +53,20 @@ _SOURCES: dict[str, Source] = {}
 
 def source(
     key: str,
-    title: str,
+    title: str | None = None,
     *,
     edition: str = "",
     year: int | None = None,
     doi: str = "",
     url: str = "",
 ) -> Source:
-    """Register a bibliographic source under a stable key used by `measured`."""
+    """Register a bibliographic source with a title, or retrieve one by its stable key."""
+    if title is None:
+        if edition or year is not None or doi or url:
+            raise ChemError("give a title when registering a source")
+        if key not in _SOURCES:
+            raise ChemError(f"unknown source key {key!r}; register it with source(...)")
+        return _SOURCES[key]
     if not key.strip() or not title.strip():
         raise ChemError("a source needs a nonempty key and title")
     if year is not None and (type(year) is not int or year < 1):
@@ -1154,13 +1160,14 @@ def _unit_name(dimension: Dimension) -> str:
     return " ".join(names) or "a plain number"
 
 
-_DALTON_SOURCE = source(
-    "codata-2022-dalton",
-    "CODATA atomic mass constant",
+_CODATA_2022 = source(
+    "nist-codata-2022",
+    "CODATA recommended values",
     year=2022,
-    url="https://physics.nist.gov/cuu/pdf/all.pdf#page=6",
+    url="https://physics.nist.gov/cuu/Constants",
 )
-_MEASURED_UNITS = {"Da": ("1.66053906892(52)e-27 kg", _DALTON_SOURCE)}
+# The atomic mass constant is on page 6 of the 2022 CODATA all-constants table.
+_MEASURED_UNITS = {"Da": ("1.66053906892(52)e-27 kg", _CODATA_2022)}
 
 
 def _lookup(name: str) -> Quantity:
@@ -1227,9 +1234,13 @@ def measured(text: str, source_key: str | Source) -> Quantity:
         if registered != source_key:
             raise ChemError(f"unknown source key {source_key.key!r}; register it with source(...)")
     elif isinstance(source_key, str):
+        if not source_key.strip():
+            raise ChemError(
+                f"say where '{text}' was measured, as in measured(..., \"CODATA 2022\")"
+            )
         # Existing programs used free text. Keep it as a distinct legacy citation while they
         # migrate to a registered key, so provenance is never silently discarded.
-        registered = _SOURCES.get(source_key, Source(f"legacy:{source_key}", source_key))
+        registered = _SOURCES.get(source_key) or Source(f"legacy:{source_key}", source_key)
     else:
         raise ChemError(f"unknown source key {source_key!r}; register it with source(...)")
     match = _MEASURED.fullmatch(text)
