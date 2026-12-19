@@ -16,8 +16,8 @@
    built since. Antiferromagnets in mean field and the magnetism of free electrons are there.
    Magnets that remember are covered for one grain and one wall, but not for real coercive fields.
    See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 82 are covered, 4 in part, and
-   15 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 85 are covered, 4 in part, and
+   12 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)
@@ -112,7 +112,7 @@ The detailed gaps and likely core laws are in the [world map backlog](../../spec
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
 | Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `hamiltonian_motion`, `moving_bodies`, `tides`, `tidal_friction`, `rubbing`, `guided_motion` | wet or rolling friction; drag by the square of the speed |
-| Waves and sound | Part | `waves`: strings, sound speed, beats, the Doppler shift, and water waves. `shoaling_waves`. `elasticity`: P and S speeds compared with granite and the Rayleigh cubic | Love waves, waves that spread in two or three dimensions, and shock waves in front of a body |
+| Waves and sound | Part | `waves`: linear dispersion, phase and group velocity, string and pipe modes, acoustic intensity and level, and interface scattering. `shoaling_waves`: gravity waves over changing depth. `nonlinear_waves`: KdV, Burgers, Kelvin–Helmholtz and Rayleigh–Taylor. `elasticity`: P and S speeds and the Rayleigh cubic. `leaning_shocks` covers planar oblique shocks and steady wall reflection | Love waves, waves that spread in two or three dimensions, shock waves in front of a body, and generalized boundary-value certificates |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `guided_waves`, `radiating_charges` | optical fibres, insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `opposite_spins`, `remembering_magnets`, `magnetic_moments`, `superconductivity`, `magnetic_circuits` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering`, `least_time`, `photocurrents`, `rough_surfaces` | how a prism spreads color, fibers, light that changes its own color in a crystal |
@@ -150,7 +150,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Rates | Strong | `kinetics` through third order and at fixed partner concentration, `barriers`, `catalysts` with Hill and two modes of inhibition, `effusion` | chain reactions, tunnelling through a barrier, general mixed inhibition mechanisms |
 | Electrochemistry | Part | `electrochemistry`, `oxidation` | currents and what they cost, voltages in bases, corrosion |
 | Surfaces | Part | `surfaces` for liquids, soaps in `ion_pairs` (sodium alkyl sulfates), and gas that sticks to a solid in `catalysts` | the shape of micelles, soaps with salt added or other heads, reactions on metals |
-| Light and molecules | Part | `molecular_spectra`, swings of two-atom molecules in `moving_nuclei`, of those around one atom in `molecule_vibrations`, and of any shape in `normal_modes` (acetylene, ethylene, formaldehyde, HCN, with few orbitals) | swings of larger molecules with more orbitals, color of dissolved dyes, glow, light that starts reactions |
+| Light and molecules | Part | `molecular_spectra`, fluorescence and triplet yields in `glowing_molecules`, swings of two-atom molecules in `moving_nuclei`, of those around one atom in `molecule_vibrations`, and of any shape in `normal_modes` (acetylene, ethylene, formaldehyde, HCN, with few orbitals) | swings of larger molecules with more orbitals, color of dissolved dyes, measured orbital-specific crossing pairs, light that starts reactions |
 | Ionic and metal solids | Part | `ionic_crystals`, density from the unit cell in `solids`, and alloys in `alloys` | salts that are not built like rock salt, phase diagrams with compounds or three metals, the heat of mixing worked out from atoms |
 | Metal complexes | Part | `metal_complexes` | the size of the splitting from the electrons, flat and stretched shapes |
 | Organic chemistry | Part | `reaction_kinds`, `carbon_acids`, `carbon_cations`, `competing_products`, `radical_chains`, `closing_rings` | which side a group adds from, sulfur and nitrogen compounds in general, metals that join carbon atoms, planning a synthesis |

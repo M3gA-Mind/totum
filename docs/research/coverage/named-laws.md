@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **82 are covered, 4 in part, and 15 not at all**.
+these, 101 entries are about physics or chemistry: **85 are covered, 4 in part, and 12 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -42,6 +42,7 @@ The program named holds the law or a theorem that shows it.
 | Dirac equation | `dirac` |
 | Doppler effect | `waves` |
 | Ehrenfest's theorem | `time_evolution` |
+| El-Sayed rule | `glowing_molecules` |
 | Einstein's relativity | `einstein_equations` |
 | Faraday's laws | `electromagnetism` |
 | Faxén's law | `uneven_flow` |
@@ -66,6 +67,7 @@ The program named holds the law or a theorem that shows it.
 | Hund's rules | `atomic_terms` |
 | Joule's laws | `circuits`, `heat_and_pressure` |
 | Jurin's law | `surfaces` |
+| Kasha's rule | `glowing_molecules` |
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
 | Lagrangian points | `tides` |
@@ -74,6 +76,7 @@ The program named holds the law or a theorem that shows it.
 | Larmor formula | `radiating_charges` |
 | Le Chatelier's principle | `heat_and_pressure` |
 | Lenz's law | `electromagnetism` |
+| Mach reflection | `leaning_shocks` |
 | Maxwell's equations and relations | `electromagnetism`, `maxwell` (including monochromatic fields in matter), `fundamental_thermodynamics` |
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` (thermodynamic voltage and kinetic proof), `electrode_kinetics` (zero-current balance) |
@@ -114,13 +117,10 @@ The program named holds the law or a theorem that shows it.
 
 - Bogoliubov transformation
 - Boltzmann equation
-- El-Sayed rule
 - Haüy's law
-- Kasha's rule
 - Kopp's law
 - Lamm equation
 - Leidenfrost effect
-- Mach reflection
 - Mitscherlich's law
 - Seebeck effect
 - Sokolov-Ternov effect

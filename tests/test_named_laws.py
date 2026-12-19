@@ -6,7 +6,20 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, exp, pi, quantity, read_csv_table, source, use
+from totum import (
+    ChemError,
+    agrees,
+    certificates,
+    exact,
+    exp,
+    pi,
+    quantity,
+    read_csv_table,
+    source,
+    use,
+)
+from totum.library import LIBRARY, check_once
+from totum.witness import Book
 
 G = quantity("9.81 m/s^2")
 
@@ -178,3 +191,91 @@ def test_bent_metals_compares_only_held_out_rows_as_independent_data(tmp_path: P
     assert metal.within_relative_error(curve(9), points[2][1], exact("0.01"))
     with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
         metal.within_relative_error(curve(4), points[1][1], exact("0.01"))
+
+
+def test_ladder_absorption_from_an_interior_rung() -> None:
+    glow = use("glowing_molecules")
+    per_second = quantity("1 s^-1")
+    rungs = glow.ladder(
+        glow.state(3 * per_second, per_second, 0 * per_second),
+        glow.state(2 * per_second, per_second, per_second),
+        glow.state(0 * per_second, per_second, 0 * per_second, 2 * per_second, per_second),
+    )
+    arrivals = glow.arrivals(rungs, 1)
+    assert arrivals[0, "photon"] == 0
+    assert arrivals[1, "photon"] == exact("1/4")
+    assert arrivals[1, "loss"] == exact("1/4")
+    assert arrivals[2, "photon"] == exact("1/8")
+    assert arrivals[2, "changed triplet"] == exact("1/4")
+    assert arrivals[2, "same triplet"] == exact("1/8")
+    assert sum(arrivals.values()) == 1
+    assert glow.fluorescence_yield(rungs, 1) == exact("3/8")
+
+
+@pytest.mark.parametrize("rate", ["1 s^-1", None, True, quantity("1 s")])
+def test_ladder_refuses_rates_in_the_wrong_form(rate: object) -> None:
+    glow = use("glowing_molecules")
+    with pytest.raises(ChemError, match="rate must be an exact quantity in s"):
+        glow.state(rate, quantity("1 s^-1"), quantity("0 s^-1"))
+
+
+@pytest.mark.parametrize(
+    ("rate", "message"),
+    [
+        (quantity("0 s^-1"), "a rung must have a positive total rate"),
+        (quantity("-1 s^-1"), "a rate cannot be negative"),
+    ],
+)
+def test_ladder_refuses_zero_total_and_negative_rates(rate: object, message: str) -> None:
+    glow = use("glowing_molecules")
+    with pytest.raises(ChemError, match=message):
+        glow.state(quantity("0 s^-1"), rate, quantity("0 s^-1"))
+
+
+def test_a_leaning_shock_in_monatomic_gas_has_an_exact_jump() -> None:
+    shocks = use("leaning_shocks")
+    ratio = exact("5/3")
+    # Mach 3 at 45 degrees gives normal Mach squared 9/2 and normal speed ratio 5/12.
+    turn, pressure, density, downstream = shocks.oblique_jump(ratio, 3, 1)
+    assert (turn, pressure, density, downstream) == (
+        exact("7/17"),
+        exact("43/8"),
+        exact("12/5"),
+        exact("507/215"),
+    )
+    assert shocks.largest_turn(ratio, 3) > turn
+    assert not shocks.detachment_criterion(ratio, 3, 1)
+    assert shocks.mach_reflection(ratio, 3, 1)
+
+
+@pytest.mark.parametrize("bad", ["1", None, True, quantity("1 m")])
+def test_a_leaning_shock_refuses_non_numeric_or_unitful_slopes(bad: object) -> None:
+    shocks = use("leaning_shocks")
+    with pytest.raises(ChemError, match=r"slope.*must be a plain number without a unit"):
+        shocks.oblique_jump(shocks.air, 3, bad)
+
+
+@pytest.mark.parametrize("bad", [0, -1])
+def test_a_leaning_shock_refuses_nonpositive_slopes(bad: int) -> None:
+    shocks = use("leaning_shocks")
+    with pytest.raises(ChemError, match="must lean steeper"):
+        shocks.oblique_jump(shocks.air, 3, bad)
+
+
+def test_oblique_shock_certificates_replay() -> None:
+    result = check_once(LIBRARY / "bulk" / "leaning_shocks.totum.py")
+    assert result.ok, result.problems
+    names = {
+        "the_oblique_jump_keeps_the_euler_fluxes",
+        "the_turn_is_the_cross_product_over_the_dot_product",
+        "the_maximum_lean_is_in_the_compression_range",
+        "the_stationary_lean_gives_the_unique_largest_turn",
+        "the_turn_rises_on_the_weak_branch_and_falls_on_the_strong_branch",
+    }
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert book.add(theorem), theorem.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
