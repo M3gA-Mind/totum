@@ -1,4 +1,6 @@
-from totum import agrees, amplitude, exact, measured, pi, quantity, use
+import pytest
+
+from totum import ChemError, agrees, amplitude, exact, measured, pi, quantity, use
 
 
 def test_a_measured_wavelength_carries_its_bound_through_prism_optics() -> None:
@@ -24,3 +26,10 @@ def test_lorentz_permittivity_supplies_the_displacement_in_maxwell() -> None:
     assert maxwell.matter_maxwell(
         1, (1, 0, 0), (0, 2, 0), d_electric, d_magnetic, permittivity, 0, (-1, 0, 0)
     )
+
+
+def test_fused_silica_rejects_a_wavelength_bound_outside_the_fit() -> None:
+    optics = use("optics")
+    for wavelength in (quantity("200 nm"), measured("210(1) nm", "test wavelength calibration")):
+        with pytest.raises(ChemError, match=r"needs a wavelength from 0\.21 to 3\.71 um"):
+            optics.fused_silica_index(wavelength)
