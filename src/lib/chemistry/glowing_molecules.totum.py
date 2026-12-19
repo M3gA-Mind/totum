@@ -314,12 +314,15 @@ _benzazulene = source(
     year=2021,
     url="https://minerva-access.unimelb.edu.au/server/api/core/bitstreams/28555d85-820b-4ea2-a776-252b4832c308/content",
 )
-benzazulene_s2_yield = measured("2.0(1)e-3", _benzazulene, sample="toluene, 405 nm excitation")
-# Table 2 gives 66 ps. Awuku's thesis, Table 4, gives the spread as 2 ps.
-benzazulene_s2_life = measured(
-    "66(2) ps",
-    "Awuku, The spectroscopy and the photophysics of 1,2-benzazulene, Table 4, toluene",
+benzazulene_s2_yield = measured("2.0(1)e-3", _benzazulene, sample="Table 2, toluene, 405 nm")
+_benzazulene_thesis = source(
+    "awuku-benzazulene-thesis-2022",
+    "Awuku, The spectroscopy and the photophysics of 1,2-benzazulene, a derivative of azulene",
+    year=2022,
+    url="https://harvest.usask.ca/items/14dad1b3-ed76-4bb4-a217-53e4f8ebdb21",
 )
+# The article's Table 2 gives 66 ps. Awuku's thesis, Table 4, gives the spread as 2 ps.
+benzazulene_s2_life = measured("66(2) ps", _benzazulene_thesis, sample="Table 4, toluene")
 # The paper gives an estimated upper limit on S1 fluorescence, following Table 2.
 benzazulene_s1_yield_limit = exact("3e-7")
 
