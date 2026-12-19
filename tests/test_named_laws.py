@@ -303,3 +303,61 @@ def test_oblique_shock_certificates_replay() -> None:
     checked = certificates.check(book.data())
     assert not checked.problems
     assert {name for name, _ in checked.theorems} == names
+
+
+def test_massless_phases_distinguish_unbounded_signed_helicity() -> None:
+    from totum import turn
+
+    limits = use("massless_limits")
+    h, angle = exact("-7/2"), exact("1/11")
+    assert limits.helicity_phase(h, exact("1/7")) == -1
+    assert limits.opposite_momentum_phase(h, angle) == (
+        limits.helicity_phase(h, -angle).conjugate * limits.helicity_phase(h, angle)
+    )
+    assert limits.relative_phase(h, -1, angle) == turn(-6 * angle)
+    helicity = -(10**30)
+    angle = limits.separating_turn(helicity, 2)
+    assert angle * (2 * helicity - 2) == exact("1/2")
+    assert limits.relative_phase(helicity, 2, angle) == -1
+
+
+def test_weinberg_witten_bounds_apply_to_either_sign() -> None:
+    limits = use("massless_limits")
+    zero_mass, energy = quantity("0 kg"), 5
+    charge = limits.charge_needs_helicity_up_to_half
+    momentum = limits.momentum_needs_helicity_up_to_one
+    assert charge(exact("-1/2"), zero_mass, energy, -3, True)
+    assert charge(-3, zero_mass, energy, 0, True)
+    assert not charge(-3, zero_mass, energy, -3, True)
+    assert momentum(-1, zero_mass, energy, True)
+    assert not momentum(exact("-3/2"), zero_mass, energy, True)
+    with pytest.raises(ChemError, match="exactly massless positive-energy"):
+        momentum(2, quantity("1 kg"), energy, True)
+    with pytest.raises(ChemError, match="Lorentz-covariant conserved current"):
+        charge(1, zero_mass, energy, -3, False)
+
+
+@pytest.mark.parametrize("energy", ["5", None, True, quantity("5 s"), 0, -5])
+def test_massless_laws_refuse_malformed_or_nonpositive_energy(energy: object) -> None:
+    limits = use("massless_limits")
+    with pytest.raises(ChemError, match="energy must be a positive exact number"):
+        limits.charge_needs_helicity_up_to_half(1, quantity("0 kg"), energy, 1, True)
+    with pytest.raises(ChemError, match="energy must be a positive exact number"):
+        limits.momentum_needs_helicity_up_to_one(2, quantity("0 kg"), energy, True)
+
+
+def test_weinberg_witten_certifies_both_bounds_and_the_forward_path() -> None:
+    checked_program = check_once(LIBRARY / "particles" / "massless_limits.totum.py")
+    assert checked_program.ok, checked_program.problems
+    names = {
+        "weinberg_witten_current",
+        "weinberg_witten_stress_tensor",
+        "the_boost_and_spacelike_forward_path",
+    }
+    book = Book()
+    for proof in checked_program.theorems:
+        if proof.name in names:
+            assert book.add(proof), proof.name
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert {name for name, _ in replayed.theorems} == names
