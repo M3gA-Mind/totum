@@ -339,7 +339,6 @@ def test_weinberg_witten_certifies_both_bounds_and_the_forward_path() -> None:
     assert {name for name, _ in replayed.theorems} == names
 
 
-
 def test_fresnel_integrals_enclose_reference_values_and_are_odd() -> None:
     from totum import fresnel
 
