@@ -18,6 +18,7 @@ from totum.linear_programs import (
     _encode,
     _find_optimum,
     _find_ray,
+    _vector,
     _written_constraints,
 )
 from totum.polynomials import solve_nonnegative
@@ -1017,6 +1018,13 @@ def _flux_maxima(
             raise ChemError("name a zero-based ordinary reaction index or a declared exchange")
         terms.append((coordinate, value))
 
+    if witness is not None:
+        if not isinstance(witness, OptimumCertificate):
+            raise ChemError("give an OptimumCertificate for the flux witness")
+        witness = OptimumCertificate(
+            _vector(witness.point, len(costs), "primal point"),
+            _vector(witness.dual, len(rows), "dual weights"),
+        )
     maxima = []
     for sign in signs:
         objective = tuple(sign * cost for cost in costs)

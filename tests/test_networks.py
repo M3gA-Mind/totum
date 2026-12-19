@@ -686,7 +686,7 @@ def test_an_unbounded_or_infeasible_flux_program_has_no_finite_maximum(program: 
 
 
 def test_a_gene_whose_reaction_has_an_alternative_route_is_not_essential() -> None:
-    from totum import essential, without
+    from totum import OptimumCertificate, essential, without
 
     feed = medium(
         "feed",
@@ -699,6 +699,11 @@ def test_a_gene_whose_reaction_has_an_alternative_route_is_not_essential() -> No
     )
     assert without(model, "a").stoichiometry == model.stoichiometry
     assert not essential(model, feed, "a")
+    with pytest.raises(ChemError, match="intact network needs a positive objective"):
+        essential(model, medium("closed", []), "a")
+    inexact: Any = [0.0] * 5
+    with pytest.raises(ValueError, match="primal point is not exact"):
+        essential(model, feed, "a", intact_witness=OptimumCertificate(inexact, [0] * 8))
     assert essential(without(model, "a"), feed, "b")
     assert not essential(without(model, "a"), feed, "partner")
     empty = without(without(model, "a"), "b")
