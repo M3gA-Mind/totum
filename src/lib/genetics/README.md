@@ -5,7 +5,8 @@ turns a gene into a protein, the amino acids that proteins are made of, and what
 base does to the protein. Genes and proteins are written as letters, with `dna(...)` and
 `protein(...)` ([sequences](../../../docs/specs/sequences.md)). It builds on `foundations`
 (`constants`). What a gene does to a body is outside it, except for the few variants that
-[ADR 51](../../../docs/adr/0051-describe-the-chemistry-of-life.md) allows.
+[ADR 51](../../../docs/adr/0051-describe-the-chemistry-of-life.md) allows. See the [limits of cell models](../../../docs/specs/cell-model-limits.md)
+for how to interpret claims about models and organisms.
 
 | Program | What it claims |
 | --- | --- |

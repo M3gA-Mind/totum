@@ -97,6 +97,10 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
             ("docs/specs/command.md", ""),
             ("docs/specs/capabilities.md", ""),
             (
+                "docs/specs/cell-model-limits.md",
+                "What cell models establish, how they compare with data, and genome privacy.",
+            ),
+            (
                 "docs/research/gaps/README.md",
                 "A dated audit of current capabilities and open gaps.",
             ),
