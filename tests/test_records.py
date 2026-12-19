@@ -439,14 +439,18 @@ def test_a_claim_about_a_question_rests_on_its_numbers(tmp_path: Path) -> None:
     assert [theorem.evidence.measured for theorem in result.theorems] == [True, False]
 
 
-def test_numbers_measured_before_the_question_still_count() -> None:
-    heavy = measured("2.0(1)", source("test-records-a-scale", "A scale"))
+def test_numbers_measured_before_the_question_keep_their_citations() -> None:
+    scale = source("test-records-a-scale", "A scale")
+    heavy = measured("2.0(1)", scale, sample="sample A")
 
     def weights() -> Mapping[str, Mapping[str, object]]:
         """How heavy is it?"""
         return {"it": {"a": heavy}}
 
-    assert asked(weights, "a >= 1", "a <= 1").evidence.measured
+    evidence = asked(weights, "a >= 1", "a <= 1").evidence
+    assert evidence.measured
+    assert evidence.sources == {scale}
+    assert evidence.contexts == heavy.contexts
 
 
 def test_a_frozen_record_must_already_say_everything(
