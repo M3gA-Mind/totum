@@ -76,6 +76,10 @@ proof.
   nonsingular. It refuses nonlinear rates or a matrix that may be singular. A zero rate at the
   derived point does not show that the motion approaches it or is stable. See
   [laws and worlds](laws.md#reusing-a-motion-in-proofs).
+- [`settles_at`](../every-case/in-the-end.md#approach-a-named-equilibrium) takes autonomous
+  polynomial rates with a closed bound on each moving coordinate. It checks the first Lyapunov
+  derivative and up to four more derivatives. It gives no arrival time and takes no events or
+  assumptions about what holds throughout a motion.
 - A world knows no events, such as a collision, other than what its rules do at each tick. See
   [worlds](../worlds.md).
 
@@ -92,6 +96,13 @@ proof.
 
 ## Proofs for every case
 
+The [rank and kernels of a formula matrix](../vectors.md#rank-and-kernels-of-formula-matrices) need
+enough pivots that are provably nonzero and a kernel basis valid throughout the current givens.
+
+[Symbolic matrix exponentials](../linear-motions.md#use-a-state-in-a-theorem) use a dimensionless
+time formula and require the full rational spectrum of a rational matrix of size one to six.
+A nilpotent matrix uses rate zero by default.
+
 These limits are about what the prover can show for numbers that nobody has chosen. The prover also refuses a
 claim that it cannot show, with a case if it finds one.
 
@@ -99,25 +110,37 @@ claim that it cannot show, with a case if it finds one.
   where the proof shows that each denominator, each root, and each log has a value between the ends. They give an
   inequality and no point `c`, and no strict form. A root is refused at a point where it is zero. `show` does not
   look for the formula whose rate gives a claim: you write it. See [intervals](../intervals.md).
+- [Box roots](../roots.md#use-the-root-in-a-later-theorem) require a fixed system of rational
+  polynomials in one to six variables and a strict Krawczyk inclusion. Their coordinates are
+  fixed in a proof. Point witnesses require rational values and cannot sample these coordinates.
 - A power of an unknown that is not a whole number or a half is `exp` of a `log`, so its base has to be shown above
   zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint. See
   [a power that is not a whole number](../exp-log/powers.md).
+- `show(..., rates=..., using=[...])` checks a comparison at the last moment in a chain.
+  Each theorem contributes only the claims [valid at that moment](../every-case/joining.md#what-each-proof-contributes).
+  For a claim from that moment onward, use `joined` with `always`.
 - `show(..., sos=...)` checks a supplied sum of positive rational multiples of polynomial squares. The claim has
   to be polynomial and `>= 0`; squares must use plain unknowns and have the same unit when squared. Their exact
-  sum must equal the claim. This checks a decomposition but does not search for one or call an outside solver. See
-  [proofs for every case](../every-case.md#what-the-search-finds).
+  sum must equal the claim. With `totum[sos]`, `sos=True` searches for squares under the same rules. It considers
+  at most 48 monomials before filtering by units. See [finding a sum of squares](../every-case.md#finding-a-sum-of-squares).
 - A claim that chose by what is given in it, or by the side of an `if`, must change nothing outside itself. It
   is looked at through names, lists, dicts, sets, objects, classes, functions, iterators, and generators, but not
   into objects of Totum, objects written in C, or an error that the program catches. A cache of `functools`
   forgets instead. See [ADR 69](../../adr/0069-choices-stay-in-their-claim.md).
+- `partial(f, x)` needs a single real unknown for its axis and a smooth formula. Denominators
+  must be nonzero, and square root and logarithm arguments must be positive. In a `show`
+  comparison, add, subtract, multiply, or take nonnegative whole powers of derivatives. You
+  can divide by a formula free of derivatives. There are no validated
+  PDE enclosures or initial and boundary value proofs. See [partial derivatives](../language.md#partial-derivatives).
 - `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no index
   range with a symbolic length, and no change of a least, and it cannot be put in for another name. See
   [least and greatest](../finite-sets.md).
 - A theorem that speaks of unknowns has to show something about them on some path, or it is refused. An unproved
   theorem also needs `@theorem(example=[x == 2, ...])`; Totum checks the givens and goals at those exact values.
   This catches a false goal but does not prove it for every value. `encloses` also checks an exact start against
-  its verified tube, and `reaches` checks a verified path from its starting box. Other motion goals have no
-  bounded path for an example to follow yet. The check reads names
+  its verified tube, and `reaches` checks a verified path from its starting box. With `example_time`,
+  `happens` checks the endpoint goal and `settles` checks its bound and direction over a finite run.
+  These runs use the [enclosure checker](../flows.md), with polynomial bounds and rates that can include division, exponential, and log. The check reads names
   in the theorem and in functions it calls. An unknown reached only through an attribute, as in
   `state.x is not state.y`, is not seen. See [ADR 67](../../adr/0067-a-theorem-has-to-show-what-it-speaks-of.md)
   and [examples for unknowns](../language.md#examples-for-unknowns).
@@ -135,13 +158,21 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   only zero, fixed ordinary-angle, and whole-turn ends.
 - With a log, a division, or a root, an integral has its value only between ends in a known order, where each of
   them has a value, and it does not move in a motion.
-- Waves do not mix with logs, division, or roots; no end is at infinity, there is no generic substitution, and an
-  integral cannot be put in for another name. See [definite integrals](../integrals.md#what-it-does-not-do).
+- Waves do not mix with logs, division, or roots. Positive infinity needs an exponential tail
+  with negative rational slope. Substitution of the integration variable uses a polynomial map
+  with finite ends. Theorem placement uses the endpoint value of a total integral.
+  See [definite integrals](../integrals.md).
 - `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic
   end a value only for an antiderivative that is zero where the wave is. See
   [the size of a wave](../integrals/waves.md#what-it-does-not-do).
 - `by_parts` is the only rule that lets an unknown change along an integral, and it leaves one of its two
   integrals open. See [integration by parts](../integrals/by-parts.md#what-it-does-not-do).
+
+## Lattice rotations
+
+- The [crystallographic check](../geometry.md#rotations-of-periodic-lattices) takes integer matrices of determinant
+  one in two or three dimensions, with a matching positive definite rational Gram matrix. It checks a supplied
+  rotation of the lattice. Finding symmetries of a crystal's atomic arrangement requires more information.
 
 ## Chemistry and drawings
 
@@ -162,9 +193,9 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## The checker and Python
 
-- A program is checked by `totum`, which gives it Totum's names. `python file.totum.py` does not, unless the
-  program starts with `from totum import *`. Ruff and editors cannot see the given names either, so a misspelt one
-  is found when the checker runs the program. See [the command](../command.md).
+- The `totum` command supplies the names a program is given. For plain Python and editor tools, import
+  those names from `totum.prelude`. See the [editor setup](../command.md#let-your-editor-know-the-names)
+  and [how Totum runs Python](../command.md#python-in-a-program).
 - `--evidence` records imported modules while a program runs, including modules imported with
   `__import__` and modules reached through `use`. The allowed standard-library roots are `array`, `bisect`,
   `collections`, `copy`, `dataclasses`, `fractions`, `functools`, `itertools`, `operator`, `textwrap`, `types`,
@@ -176,12 +207,12 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## Existential claims
 
-`there_is(claim)` searches for one exact point that meets the current givens and the claim. `refutes(theorem)` does
-the same for the givens of a theorem with one numerical claim, but searches for a point where that claim fails.
-The certificate contains values for every unknown in those claims. The independent checker evaluates them as exact
-rational numbers and checks the givens and the claim again.
+Explicit witnesses for `there_is` use exact polynomials in ordinary or whole unknowns, with
+matching units. Bind each chosen unknown once. Terms are substituted simultaneously, so a term
+may refer only to unbound unknowns. A bound whole unknown takes a whole constant. Claims that
+use roots, waves, divisors with unknowns, or other derived atoms fall outside this rule.
 
-These are point witnesses. They do not yet bind an unknown to a formula that works for every value of the other
-unknowns. The checker accepts only plain rational unknowns and whole unknowns in these point statements; roots,
-waves, and other derived atoms need a checker rule for their exact values first. If the finite search does not find a
-point, Totum refuses the claim rather than treating that as proof that no point exists.
+Without a witness, `there_is` and `refutes` search finitely many exact points and refuse the claim
+if the search finds none. A `refutes` witness assigns an exact constant to every unknown in the
+target's givens and comparison. Point certificates support plain and whole unknowns.
+Existential claims and refutations cannot be used as universal comparisons in `show`.
