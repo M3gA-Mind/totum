@@ -510,7 +510,7 @@ def test_vacuum_braking_index_replays_from_magnetic_dipole_radiation() -> None:
     assert all(item["standing"] == "derived" and item["proof"] for item in (spin_down, index))
     assert not certificates.check(data).problems
     assert any(
-        theorem.name == "the_crab_brakes_more_slowly_than_a_vacuum_dipole"
+        theorem.name == "the_crab_has_a_lower_braking_index_than_a_vacuum_dipole"
         for theorem in program.theorems
     )
 
