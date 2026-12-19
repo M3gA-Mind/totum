@@ -8,6 +8,8 @@ The [map of the world](world.md) says what each program of the library claims. T
 
 See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams.
 
+See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light.
+
 ## Shortcuts that were compared
 
 Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function.
@@ -175,7 +177,10 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), and [atomic structure](ranges/atomic-structure.md).
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md).
+
+In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule
+applies to a balanced reaction with cited assignments for every gene in one organism.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -249,7 +254,23 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `dilute_van_der_waals_inversion` | `fundamental_thermodynamics` | Positive temperature and positive van der Waals constants a and b. |
 | `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
 | `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
-| `hooke` | `solids` | The solid stretches by less than a thousandth. |
+| `isotropic_hooke` | `elasticity` | The strain component has magnitude below 1/1000 and the diagonal trace below 3/1000. |
+| `poisson_ratio` | `elasticity` | The bulk and shear moduli are positive, and Poisson's ratio is between -1 and 1/2. |
+| `youngs_modulus` | `elasticity` | The bulk and shear moduli are positive. |
+| `bulk_modulus_from_young` | `elasticity` | The two moduli are positive, and Poisson's ratio is between -1 and 1/2. |
+| `shear_modulus_from_young` | `elasticity` | The two moduli are positive, and Poisson's ratio is between -1 and 1/2. |
+| `bulk_modulus` | `elasticity` | The volume strain has magnitude below 3/1000 and the bulk modulus is positive. |
+| `shear_modulus` | `elasticity` | The engineering shear strain has magnitude below 2/1000 and the shear modulus is positive. |
+| `hooke` | `elasticity` | The strain has magnitude below one thousandth. |
+| `beam_bending` | `elasticity` | Positive modulus, area moment and outer distance, with strain magnitude below 1/1000. |
+| `euler_buckling` | `elasticity` | Young's modulus, the second area moment, and the effective column length are positive. |
+| `_torsion_with_polar_moment` | `elasticity` | Positive radius, shear modulus and polar area moment, and surface strain below 2/1000. |
+| `round_rod_torsion` | `elasticity` | The radius and shear modulus are positive and the surface shear strain is below 2/1000. |
+| `p_wave_speed` | `elasticity` | Speed, bulk modulus, shear modulus, and density are positive. |
+| `s_wave_speed` | `elasticity` | Speed, shear modulus, and density are positive. |
+| `rayleigh_wave_speed` | `elasticity` | Rayleigh speed is positive and sub-shear, and the inferred bulk modulus is positive. |
+| `griffith_fracture` | `elasticity` | Tensile stress, Young's modulus, crack half-length, and surface energy are positive. |
+| `hooke` | `solids` | The strain has magnitude below one thousandth. |
 | `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
 | `matches_simulation` | `electron_gas` | The spacing is at most 100 Bohr radii. At about that, electrons settle into a crystal. |
 | `canonical_mean_energy` | `canonical_ensemble` | Positive absolute temperature and a nonempty list or tuple of microstate energies. |
@@ -321,6 +342,8 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
 | `a_boiling_star_is_lit_by_protons` | `small_stars` | The star has 0.35 suns or less, and the electrons in its middle are not far above ideal. |
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
+| `schwarzschild_metric` | `curved_spacetime` | Radius is positive and strictly greater than twice the mass. |
+| `gravity_slows_time` | `curved_spacetime` | The clock is at a positive distance strictly beyond the Schwarzschild radius. |
 | `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
 | `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
 | `edges_never_shrink` | `rotating_black_holes` | Every hole has a mass above zero and a turn of at most its mass. |
@@ -426,10 +449,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `disproportionates` | `oxidation` | The first half-reaction makes the species, and the second uses it up. |
 | `formula_mass_ratio` | `matter` | The two atom counts and the reference mass scale are positive. |
 | `multiple_proportions` | `matter` | Both elements occur in both formulas and the reference mass scale is positive. |
-| `encodes` | `genetic_code` | The gene is whole codons, begins with a start codon, and ends with its only stop. |
-| `melts_within` | `dna_melting` | The salt is 1 M NaCl, for which the parameters were measured. |
-| `carries` | `variants` | The file is on a reference genome on the list, and reads two of the listed bases there. |
-| `born_lande` | `ionic_crystals` | Both elements are listed and differ in electronegativity by more than 1.7, and the Born exponent is from 5 to 12. |
 | `spin_follows_the_gap` | `metal_complexes` | The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way, and its gap is not within 10% of the pairing energy, which is no test. |
 | `spin_only` | `metal_complexes` | The ion is octahedral and its t_2g set is empty, half full, or full. |
 | `eighteen_electrons` | `metal_complexes` | Every ligand is a pi acid, carbon monoxide, cyclopentadienyl, or cyanide, around a d-block metal: the rule is a tendency, and V(CO)6, ferrocenium and flat [Ni(CN)4]2- break it. |
@@ -468,8 +487,11 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `global_mean_energy_balance` | `energy_balance` | Global radiative balance has nonnegative fluxes and an albedo from 0 to 1. |
 | `one_layer_greenhouse_bound` | `greenhouse` | Emission T^4 is nonnegative and grey absorptivity is from 0 to 1. |
 | `opaque_layers_greenhouse_law` | `greenhouse` | Outgoing and ground fluxes are nonnegative, and layer count is a whole number from 0 up. |
-| `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
 See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions.
+
+The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table.
+
+See the [relativistic quantum and resonance ranges](ranges/quantum.md) for free waves, step transmission, and isolated poles.

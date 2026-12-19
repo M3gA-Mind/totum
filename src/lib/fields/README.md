@@ -11,8 +11,8 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`guided_waves`](guided_waves.totum.py) | Distributed transmission lines, rectangular waveguide cutoff and cavity resonances, and the spread and phase of Gaussian beams. |
 | [`currents`](currents.totum.py) | The field of a steady current of any shape by adding short pieces (Biot and Savart), the push on a wire, and the torque and energy of a loop in a field. |
 | [`dielectrics`](dielectrics.totum.py) | Electric response to an oscillating field: Lorentz oscillators, Clausius–Mossotti, Lorentz–Lorenz, Sellmeier dispersion, AC Drude, and Debye relaxation. |
-| [`electromagnetism`](electromagnetism.totum.py) | Electric and magnetic fields as Maxwell's equations describe them: Gauss, Faraday, and Ampere-Maxwell laws, and light as a wave. |
-| [`electrostatics`](electrostatics.totum.py) | Electric charges at rest: Coulomb's law, and the field of charges and shells. |
+| [`electromagnetism`](electromagnetism.totum.py) | Electric and magnetic fields as Maxwell's equations describe them: Gauss, Faraday, and Ampere-Maxwell laws, light as a wave, Maxwell stress, and its pressure on an absorber. |
+| [`electrostatics`](electrostatics.totum.py) | Electric charges at rest: Coulomb's law, fields of charges and shells, and exterior electric multipoles. |
 | [`lasers`](lasers.totum.py) | How atoms glow and how light makes more light: balance with heat, and why lasers need an upside-down gas. |
 | [`flicker_noise`](flicker_noise.totum.py) | Why some noise grows towards low frequencies: traps that flip at random, 1/f from many of them, and Hooge's law. |
 | [`least_time`](least_time.totum.py) | Light takes a path whose time does not change for small shifts (Fermat), which gives reflection, Snell's law, an ellipse mirror, a lens, and a mirage in assumed layers of air. It is what adding the waves of all paths off a mirror leaves. |
@@ -25,7 +25,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`photocurrents`](photocurrents.totum.py) | The current that light frees from a metal goes with its power and its wavelength (Stoletov), stops below the threshold, and leaves the stopping voltage alone. Held against a calibrated silicon detector and Millikan's slope, and its space-charge limit against Poisson's equation. |
 | [`photon_scattering`](photon_scattering.totum.py) | A photon meets matter: Compton and Rayleigh scattering. |
 | [`polarization`](polarization.totum.py) | Which way light shakes, and how filters and crystals change it: Malus's law, and filters only take away. |
-| [`radiating_charges`](radiating_charges.totum.py) | A charge that accelerates radiates the power q^2 a^2 / (6 pi eps0 c^3) when slow and gamma^4 or gamma^6 times that when fast, which gives antennas, a classical atom that would collapse in 16 ps, synchrotron loss, and Thomson scattering. |
+| [`radiating_charges`](radiating_charges.totum.py) | A charge that accelerates radiates the power q^2 a^2 / (6 pi eps0 c^3) when slow and gamma^4 or gamma^6 times that when fast, which gives antennas, a classical atom that would collapse in 16 ps, synchrotron loss, and Thomson scattering. Also gives retarded fields, the Cherenkov angle and threshold, synchrotron critical frequency, and the Abraham–Lorentz self-force. |
 | [`rough_surfaces`](rough_surfaces.totum.py) | A matte patch sends light as the cosine of the angle and so looks equally bright from every side (Lambert), and dark rough ground polarizes in inverse proportion to its albedo for ground of one kind (Umov); photons counted at a hole and thrown at grains test both, and the Moon, which is not matte and follows a steeper exponent, and asteroids are held against them. |
 
 ## Bounded refraction

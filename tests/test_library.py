@@ -3,6 +3,7 @@ import json
 import math
 import subprocess
 import sys
+from copy import deepcopy
 from graphlib import TopologicalSorter
 from pathlib import Path
 from types import SimpleNamespace
@@ -22,15 +23,19 @@ from totum import (
     amplitude,
     carbon_monoxide,
     certificates,
+    dna,
     exact,
     hydrogen,
     law,
     library,
     nitrogen,
     oxygen,
+    protein,
     quantity,
     reaction,
+    source,
     use,
+    water,
 )
 from totum.checker import _allows_import, check, check_file
 from totum.cli import main
@@ -90,6 +95,18 @@ def test_every_library_program_is_tested_by_theorems() -> None:
     [
         ("bulk/diffusion", {"the_cloud_solves_the_diffusion_equation_everywhere"}),
         (
+            "bulk/elasticity",
+            {
+                "gravity_is_balanced_by_a_stress_gradient",
+                "radial_moment_of_a_disk",
+                "a_uniform_twist_has_only_tangential_shear",
+                "the_rayleigh_cubic_matches_the_squared_secular_equation",
+                "plane_wave_momentum_residual_factors",
+                "the_rayleigh_cubic_has_one_sub_shear_root",
+                "griffith_balances_released_energy_against_two_new_surfaces",
+            },
+        ),
+        (
             "chemistry/kinetics",
             {
                 "zero_order_concentration_is_linear",
@@ -99,6 +116,14 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             },
         ),
         ("nuclei/decay", {"exponential_decay_has_its_rate_at_every_time"}),
+        (
+            "cosmos/curved_spacetime",
+            {
+                "the_metric_gives_the_radial_effective_potential",
+                "the_photon_sphere_is_the_only_circular_light_orbit",
+                "the_last_stable_orbit_is_at_six_masses",
+            },
+        ),
         (
             "chemistry/electrochemistry",
             {
@@ -155,6 +180,123 @@ def test_one_layer_greenhouse_at_most_doubles_t4() -> None:
         "so: -emission * absorptivity * (1 / (-(1/2) * absorptivity + 1))"
         " + emission * (1 / (-(1/2) * absorptivity + 1)) >= 0",
     ] in statements
+
+
+def test_a_gene_sequence_reaches_its_reaction_through_translation(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = LIBRARY / "cells" / "cells_gene_reactions.totum.py"
+    result = check_once(path)
+    assert not result.problems
+    [proved] = [
+        theorem
+        for theorem in result.theorems
+        if theorem.name == "the_adh1_gene_enables_ethanol_oxidation"
+    ]
+    book = Book()
+    assert book.add(proved, str(path))
+    data = book.data()
+    checked = certificates.check(data)
+    assert not checked.problems
+    [(name, [steps])] = checked.theorems
+    assert name == proved.name
+    assert any(step.startswith("exact translation: ") for step in steps)
+    assert any(step.startswith("exact Boolean rule: ") and "enabled" in step for step in steps)
+    assert any(step.startswith("cited: Saccharomyces cerevisiae") for step in steps)
+
+    assert main(["--certified", "--evidence", str(path)]) == 0
+    output = capsys.readouterr().out
+    assert "[certified]" in output
+    assert "exact translation: ADH1 spells its cited protein" in output
+    assert "exact Boolean rule:" in output
+    assert "cited: Saccharomyces cerevisiae" in output
+
+    for index, changed, reason in (
+        (1, "M", "translation differs"),
+        (2, "", "cite each protein"),
+    ):
+        tampered = deepcopy(data)
+        [entry] = tampered["statements"][0]["gene_reaction"]["genes"].values()
+        entry[index] = changed
+        [problem] = certificates.check(tampered).problems
+        assert reason in problem
+
+    tampered = deepcopy(data)
+    tampered["statements"][0]["gene_reaction"]["enabled"] = False
+    [problem] = certificates.check(tampered).problems
+    assert "Boolean gene rule gives a different result" in problem
+
+
+def test_a_protein_with_no_cited_function_is_refused() -> None:
+    cells, code = use("cells_gene_reactions"), use("genetic_code")
+    make_water = reaction(2 * hydrogen + oxygen >> 2 * water)
+    with pytest.raises(ChemError, match="source"):
+        cells.catalyses(protein("MA"), make_water, organism="Test organism")
+    with pytest.raises(ChemError, match="source"):
+        cells.catalyses(protein("MA"), make_water, organism="Test organism", source="  ")
+    with pytest.raises(ChemError, match="no cited function"):
+        cells.reaction_enabled(make_water, (("a",),), {"a": dna("ATGGCTTAA")}, {}, code.standard)
+    with pytest.raises(ChemError, match="no cited function"):
+        cells.reaction_enabled(make_water, (("a",),), {}, {}, code.standard)
+
+
+def test_an_either_or_gene_rule_still_enables_its_reaction_when_one_gene_is_removed() -> None:
+    cells, code = use("cells_gene_reactions"), use("genetic_code")
+    make_water = reaction(2 * hydrogen + oxygen >> 2 * water)
+    # Synthetic annotations exercise the rule, without asserting catalysis in a real organism.
+    example = source("synthetic-gene-reaction", "Synthetic gene-reaction fixture")
+    annotations = {
+        gene: cells.catalyses(protein(chain), make_water, organism="Test organism", source=example)
+        for gene, chain in {"a": "MA", "b": "MK", "c": "MG"}.items()
+    }
+    sequences = {
+        "a": dna("TTGGCTTAA"),  # The standard code reads the start as methionine.
+        "b": dna("ATGAAATAA"),
+        "c": dna("ATGGGTTAA"),
+    }
+    for rule, present_sets, result in (
+        ((("a",), ("b",)), (("a", "b"), ("a",), ("b",)), True),
+        ((("a",), ("b",)), ((),), False),
+        ((("a", "b"), ("c",)), (("a", "b"), ("c",)), True),
+        ((("a", "b"), ("c",)), (("a",), ("b",)), False),
+    ):
+        for present in present_sets:
+            assert (
+                cells.reaction_enabled(
+                    make_water,
+                    rule,
+                    {gene: sequences[gene] for gene in present},
+                    annotations,
+                    code.standard,
+                )
+                is result
+            )
+
+
+def test_gene_reaction_rules_refuse_a_sequence_that_disagrees_with_its_annotation() -> None:
+    cells, code = use("cells_gene_reactions"), use("genetic_code")
+    make_water = reaction(2 * hydrogen + oxygen >> 2 * water)
+    annotation = cells.catalyses(
+        protein("MA"), make_water, organism="Test organism", source="Synthetic fixture"
+    )
+    # This gene spells MG even though its annotation is for MA.
+    with pytest.raises(ChemError, match=r"encodes|spell|translat"):
+        cells.reaction_enabled(
+            make_water, (("a",),), {"a": dna("ATGGGTTAA")}, {"a": annotation}, code.standard
+        )
+
+
+def test_gene_reaction_rules_refuse_annotations_from_different_organisms() -> None:
+    cells, code = use("cells_gene_reactions"), use("genetic_code")
+    make_water = reaction(2 * hydrogen + oxygen >> 2 * water)
+    annotations = {
+        gene: cells.catalyses(
+            protein("MA"), make_water, organism=organism, source="Synthetic fixture"
+        )
+        for gene, organism in {"a": "First test organism", "b": "Second test organism"}.items()
+    }
+    with pytest.raises(ChemError, match="organism"):
+        cells.reaction_enabled(make_water, (("a", "b"),), {}, annotations, code.standard)
 
 
 def _library_replay_partitions(profile_path: Path, count: int) -> list[list[str]]:
@@ -241,6 +383,68 @@ def test_library_proof_replay_partition(
     lines = result.stdout.splitlines()
     assert all(any(line.startswith(f"{program}: ok (") for line in lines) for program in programs)
     assert any(line.startswith(f"{proofs}: ok (") and "checked again" in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    ("program", "claims"),
+    [
+        (
+            "epidemics",
+            {
+                "sir_infections_rise_above_threshold",
+                "sir_infections_do_not_rise_at_or_below_threshold",
+                "sir_keeps_its_logarithmic_quantity",
+            },
+        ),
+        (
+            "populations",
+            {
+                "logistic_growth_stays_between_zero_and_capacity",
+                "logistic_growth_approaches_capacity",
+                "lotka_volterra_keeps_its_logarithmic_quantity",
+                "hardy_weinberg_after_one_generation",
+            },
+        ),
+    ],
+)
+def test_life_models_have_replayable_proofs_for_every_case(program: str, claims: set[str]) -> None:
+    result = check_file(LIBRARY / "life" / f"{program}.totum.py")
+    assert not result.problems
+    assert not result.left_out
+    by_name = {proved.name: proved for proved in result.theorems}
+    assert claims <= by_name.keys()
+    book = Book()
+    for name in sorted(claims):
+        assert book.add(by_name[name]), name
+    data = book.data()
+    assert not certificates.check(data).problems
+    if program == "populations":
+        [convergence] = [
+            theorem
+            for theorem in data["theorems"]
+            if theorem["name"] == "logistic_growth_approaches_capacity"
+        ]
+        [statement] = convergence["shows"]
+        assert data["statements"][statement]["rule"] == "settles_at"
+
+
+@pytest.mark.parametrize(
+    ("program", "name", "rate", "coefficients"),
+    [
+        ("epidemics", "sir_susceptible_rate", -1, 2),
+        ("epidemics", "sir_infectious_rate", 0, 2),
+        ("epidemics", "sir_removed_rate", 1, 2),
+        ("populations", "lotka_volterra_prey_rate", 0, 4),
+        ("populations", "lotka_volterra_predator_rate", 0, 4),
+    ],
+)
+def test_life_rate_laws_reject_coefficients_with_wrong_units(
+    program: str, name: str, rate: int, coefficients: int
+) -> None:
+    law_ = getattr(use(program), name)
+    wrong_unit = quantity("1 m")
+    with pytest.raises(ChemError, match=r"holds when: .*inverse-time"):
+        law_(rate * wrong_unit, 1, 1, *([wrong_unit] * coefficients))
 
 
 def test_use_shares_what_a_program_defines() -> None:
