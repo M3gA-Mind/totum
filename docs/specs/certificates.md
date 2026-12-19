@@ -341,8 +341,8 @@ What the file says is printed, so the checker reads all of it first. It refuses:
 A statement may include a `construction` record for a `given`, `always`, `start`, `throughout`, or
 `goal` claim. An `each_n` statement can also record its `each` and `large` claims. The writer records the
 arithmetic shape retained on `Unknown` formulas in
-[`prover.py`](../../src/totum/prover.py#L408) and writes it in
-[`witness.py`](../../src/totum/witness.py#L408). The independent checker rebuilds the recorded polynomial
+[`prover_core.py`](../../src/totum/prover_core.py#L466) and writes it in
+[`witness.py`](../../src/totum/witness.py#L442). The independent checker rebuilds the recorded polynomial
 using exact numbers, unknown atoms, addition, multiplication, negation, nonnegative whole powers,
 reciprocals of nonzero constants and of single unknowns declared above a nonnegative bound, and
 rational square roots of exact constants, symbolic root and logarithm arguments,
@@ -369,21 +369,21 @@ recorded operands; see
 
 The relevant construction and translation sites are:
 
-- [`Unknown.__init__`](../../src/totum/prover.py#L365) applies `_reduce_waves` to a polynomial containing
+- [`Unknown.__init__`](../../src/totum/prover_core.py#L390) applies `_reduce_waves` to a polynomial containing
   symbolic waves. The checker separately reduces sine and cosine identities in
-  [`_settle_waves`](../../src/totum/certificates.py#L1098).
-- [`Unknown.__add__`](../../src/totum/prover.py#L408), [`__mul__`](../../src/totum/prover.py#L453), and
-  [`__pow__`](../../src/totum/prover.py#L475) build polynomial arithmetic. Supported shapes from these paths
+  [`_settle_waves`](../../src/totum/certificates.py#L1467).
+- [`Unknown.__add__`](../../src/totum/prover_core.py#L466), [`__mul__`](../../src/totum/prover_core.py#L513), and
+  [`__pow__`](../../src/totum/prover_core.py#L538) build polynomial arithmetic. Supported shapes from these paths
   can be recorded and re-derived by the trace checker.
-- [`Unknown.__truediv__`](../../src/totum/prover.py#L563), [`_inverted`](../../src/totum/prover.py#L585),
-  [`_root`](../../src/totum/prover.py#L631), [`exponential`](../../src/totum/prover.py#L665), and
-  [`logarithm`](../../src/totum/prover.py#L680) construct inverse, root, exponential, or logarithm values.
+- [`Unknown.__truediv__`](../../src/totum/prover_core.py#L630), [`_inverted`](../../src/totum/prover_core.py#L653),
+  [`_root`](../../src/totum/prover_core.py#L699), [`exponential`](../../src/totum/prover_core.py#L736), and
+  [`logarithm`](../../src/totum/prover_core.py#L756) construct inverse, root, exponential, or logarithm values.
   The construction trace supports rational square roots and reciprocals for the cases above. For exponential
   arguments it checks retained arguments against the root, logarithm, or exponential atom, including
   `exp(0) = 1` and `log(1) = 0` when those arguments simplify to constants. This argument replay does
   not replace the proof that a root or logarithm has a value. Outside this comparison, `exp` and `log`
   atoms are opaque names in
-  [`_vanishes`](../../src/totum/certificates.py#L989).
+  [`_vanishes`](../../src/totum/certificates.py#L1345).
 - [`_Table.formula`](../../src/totum/witness.py#L380) translates a prover formula into certificate
   polynomials and atoms; [`_data`](../../src/totum/witness.py#L102) writes the polynomial terms. These are the
   formulas the checker reads and verifies, whether or not a construction record is present.
