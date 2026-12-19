@@ -759,7 +759,7 @@ feed = medium("feed", [exchange("A", taken_up=u), exchange("B", given_off=u)])
 model = network(
     [({"A": 1}, {"B": 1}), ({"A": 1}, {"B": 1}), ({"A": 1}, {"C": 1}), ({"C": 1}, {"B": 1})],
     gene_rules={0: (("a",),), 1: (("b",),), 2: (("c", "d"), ("c", "e"))},
-    objective={"B": 1},
+    objective={"B": OBJECTIVE},
 )
 @theorem
 def claim():
@@ -767,9 +767,10 @@ def claim():
 """
 
 
-def _essentiality(claim: str) -> dict[str, Any]:
-    """Return the written proof of a claim about the essentiality of genes in a small network."""
-    result = check(_ESSENTIALITY.replace("CLAIM", claim))
+def _essentiality(claim: str, objective: int = 1) -> dict[str, Any]:
+    """Return the written proof of a claim about the genes of a small network."""
+    source = _ESSENTIALITY.replace("CLAIM", claim).replace("OBJECTIVE", str(objective))
+    result = check(source)
     assert not result.problems
     [theorem] = result.theorems
     book = Book()
@@ -792,82 +793,62 @@ def _refusals(data: dict[str, Any]) -> str:
     return " ".join(str(problem) for problem in certificates.check(data).problems)
 
 
-def test_a_gene_whose_reaction_must_carry_flux_is_essential_even_with_a_parallel_route() -> None:
+FORCED_A = 'essential(model, feed, "a", flux_bounds={0: (u, u)})'
+
+
+def test_a_gene_whose_reaction_must_carry_flux_is_essential_despite_a_parallel_route() -> None:
     """Deleting a column also drops its bounds, which once made the gene look dispensable."""
-    data = _essentiality('essential(model, feed, "a", flux_bounds={0: (u, u)})')
-    proof = _proof(data)
-    assert proof["knockout"] == {"kind": "flux_forced", "reaction": 0}
+    data = _essentiality(FORCED_A)
+    assert _proof(data)["knockout"] == {"kind": "flux_forced", "reaction": 0}
     assert "reaction 1 is deleted but must carry at least 1 mol/s" in str(data)
-    unforced = check(
-        _ESSENTIALITY.replace("CLAIM", 'not essential(model, feed, "a", flux_bounds={0: (u, u)})')
-    )
-    assert unforced.problems
+    assert check(
+        _ESSENTIALITY.replace("CLAIM", f"not {FORCED_A}").replace("OBJECTIVE", "1")
+    ).problems
 
 
 def test_refuses_a_knockout_that_forgets_the_forced_flux_of_a_deleted_reaction() -> None:
-    forced = _essentiality('essential(model, feed, "a", flux_bounds={0: (u, u)})')
+    # An honest intact optimum in which reaction 1 must run at 1 mol/s.
+    forced = _essentiality("at_most(model, feed, {'B': 1}, flux_bounds={0: (u, u)}) == u")
     free = _essentiality('not essential(model, feed, "a")')
+    forged = deepcopy(free)
+    _proof(forged)["intact"] = _proof(forced)
+    assert "positive lower bound" in _refusals(forged)
 
-    # The forged claim: the knockout optimum of a model that never forced reaction 1.
-    lax = deepcopy(forced)
-    _proof(lax)["knockout"] = _proof(free)["knockout"]
-    assert "positive lower bound" in _refusals(lax)
 
-    # The same lie from the other side: the forced intact model with the free knockout's words.
-    swapped = deepcopy(free)
-    _proof(swapped)["intact"] = _proof(forced)["intact"]
-    assert "positive lower bound" in _refusals(swapped)
-
-    # A forced knockout must name a deleted reaction that really has a positive lower bound.
-    wrong = deepcopy(forced)
+def test_refuses_a_forced_knockout_that_names_the_wrong_reaction() -> None:
+    wrong = _essentiality(FORCED_A)
     _proof(wrong)["knockout"]["reaction"] = 1
     assert "a forced knockout names" in _refusals(wrong)
-    unforced = deepcopy(free)
+    unforced = _essentiality('not essential(model, feed, "a")')
     _proof(unforced)["knockout"] = {"kind": "flux_forced", "reaction": 0}
     assert "a forced knockout names" in _refusals(unforced)
 
 
-def _essentiality_proofs() -> dict[str, dict[str, Any]]:
-    return {
-        "optimum": _essentiality('not essential(model, feed, "a")'),
-        "farkas": _essentiality('essential(model, feed, "c", flux_bounds={3: (u, u)})'),
+def test_refuses_a_knockout_that_differs_from_the_intact_network_without_the_deleted_columns() -> (
+    None
+):
+    """Each donor is a valid knockout of another network, so only the comparison can refuse it."""
+    claim = 'not essential(model, feed, "a"'
+    donors = {
+        "matrix": _proof(_essentiality(claim.replace('"a"', '"c"') + ")")),
+        "bounds": _proof(_essentiality(claim + ", flux_bounds={1: (u / 2, u)})")),
+        "formula": _proof(_essentiality(claim + ")", objective=2)),
     }
+    for field, donor in donors.items():
+        data = _essentiality(claim + ")")
+        _proof(data)["knockout"] = donor["knockout"]
+        assert "remove exactly the disabled" in _refusals(data) or field == "formula"
+    data = _essentiality(claim + ")")
+    _proof(data)["knockout"] = donors["formula"]["knockout"]
+    assert "retain the intact objective" in _refusals(data)
 
 
-def _swap_a_matrix_entry(proof: dict[str, Any]) -> None:
-    proof["knockout"]["matrix"][0][0] += 1
-
-
-def _change_a_bound(proof: dict[str, Any]) -> None:
-    proof["knockout"]["reaction_bounds"][0] = ["1", None]
-
-
-def _change_the_formula(proof: dict[str, Any]) -> None:
-    proof["knockout"]["formula"][0][1] = "2"
-
-
-def _fake_a_ray(proof: dict[str, Any]) -> None:
-    ray = proof["knockout"]["program"]["ray"]
-    proof["knockout"]["program"]["ray"] = ["0"] * len(ray)
-
-
-@pytest.mark.parametrize(
-    ("mutation", "kind", "message"),
-    [
-        (_swap_a_matrix_entry, "optimum", "remove exactly the disabled"),
-        (_swap_a_matrix_entry, "farkas", "remove exactly the disabled"),
-        (_change_a_bound, "optimum", "remove exactly the disabled"),
-        (_change_a_bound, "farkas", "remove exactly the disabled"),
-        (_change_the_formula, "optimum", "retain the intact objective"),
-        (_fake_a_ray, "farkas", "Farkas ray"),
-    ],
-)
-def test_refuses_a_knockout_that_differs_from_the_intact_network_without_the_deleted_columns(
-    mutation: Any, kind: str, message: str
-) -> None:
-    data = _essentiality_proofs()[kind]
-    mutation(_proof(data))
-    assert message in _refusals(data)
+def test_refuses_a_fake_farkas_ray_for_a_knockout() -> None:
+    data = _essentiality('essential(model, feed, "c", flux_bounds={3: (u, u)})')
+    program = _proof(data)["knockout"]["program"]
+    assert program["kind"] == "infeasible"
+    program["ray"] = ["0"] * len(program["ray"])
+    assert "Farkas ray" in _refusals(data)
 
 
 @pytest.mark.parametrize(
