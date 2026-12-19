@@ -2974,6 +2974,8 @@ class Statement:
     """The earlier statement whose one claim a refutation makes false."""
     explicit_words: list[str] = field(default_factory=list)
     """The checked statement of a rule whose input is separate from scalar claims."""
+    matrix_rank: tuple[list[list[Polynomial]], int] | None = None
+    """The verified matrix and rank for a scalar statement with matrix products."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -2989,7 +2991,7 @@ _GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varie
 _FIELDS = {
     "finite_states": {"graph", "finite_claim"},
     "linear_program": {"linear_program"},
-    "numbers": {"proofs"},
+    "numbers": {"proofs", "matrix_rank"},
     "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
     "eventually": {*_MOTION, "counts", "proofs"},
@@ -3011,7 +3013,7 @@ _FIELDS = {
     "refutes": {"witness", "of"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
-_OPEN = {"numbers": frozenset({"proofs"}), "tells": frozenset({"method"})}
+_OPEN = {"numbers": frozenset({"proofs", "matrix_rank"}), "tells": frozenset({"method"})}
 """The rules whose statements can be open (`stated`), with the fields of their proofs, which an
 open one is without."""
 _PARTS = {
@@ -3665,11 +3667,89 @@ def _check_numbers(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     motion = (s.rates, s.fixed, s.start, s.throughout, s.goal)
     _ask(not any(motion), "what is said of numbers is not about a motion")
     _ask(len(data["proofs"]) == len(s.always), "each claim needs a proof")
-    for (kind, goal), steps in zip(s.always, data["proofs"], strict=True):
+    rank_goals: list[Polynomial] = []
+    needed: set[int] = set()
+    if "matrix_rank" in data:
+        s.matrix_rank, rank_goals, needed = _matrix_rank_goals(s.atoms, data["matrix_rank"])
+    _ask(not rank_goals or len(rank_goals) == len(s.always), "each matrix product needs a proof")
+    for i, ((kind, goal), steps) in enumerate(zip(s.always, data["proofs"], strict=True)):
         run = _run(s, steps, before)
         _ask("moving" not in {step[0] for step in steps}, "nothing moves here")
         _allow(run, s.given)
         _shows(run, kind, goal)
+        if rank_goals:
+            if i == 0:
+                _ask(needed <= run.exist, "a matrix rank operand may have no value")
+            _ask(
+                kind == "==" and run.same(goal, rank_goals[i]),
+                "a proof shows another matrix product",
+            )
+
+
+def _matrix_rank_goals(
+    atoms: Sequence[Atom], data: Json
+) -> tuple[tuple[list[list[Polynomial]], int], list[Polynomial], set[int]]:
+    """Rebuild the left-inverse and kernel identities without doing row reduction."""
+    _ask(
+        isinstance(data, dict)
+        and set(data) == {"matrix", "pivots", "left_inverse", "null_vectors"},
+        "a formula rank witness has four fields",
+    )
+    source = data["matrix"]
+    _ask(isinstance(source, list) and bool(source), "a matrix has at least one row")
+    height = len(source)
+    _ask(isinstance(source[0], list) and bool(source[0]), "a matrix has at least one column")
+    width = len(source[0])
+    needed: set[int] = set()
+
+    def matrix(raw: Json, rows: int, columns: int) -> list[list[Polynomial]]:
+        _ask(isinstance(raw, list) and len(raw) == rows, "a rank witness has the right row count")
+        result = []
+        for row in raw:
+            _ask(
+                isinstance(row, list) and len(row) == columns,
+                "a rank witness has the right column count",
+            )
+            formulas = [_polynomial(entry, len(atoms)) for entry in row]
+            needed.update(atom for formula in formulas for atom in _atoms_in(formula))
+            result.append(formulas)
+        return result
+
+    pivots = data["pivots"]
+    _ask(
+        isinstance(pivots, list)
+        and len(pivots) <= height
+        and all(type(j) is int and 0 <= j < width for j in pivots)
+        and len(set(pivots)) == len(pivots),
+        "the pivot columns are distinct valid indices",
+    )
+    rank = len(pivots)
+    source = matrix(source, height, width)
+    left = matrix(data["left_inverse"], rank, height)
+    basis = matrix(data["null_vectors"], width - rank, width)
+    free = [j for j in range(width) if j not in pivots]
+    _ask(
+        all(
+            v[column] == _number(int(i == j))
+            for i, v in enumerate(basis)
+            for j, column in enumerate(free)
+        ),
+        "the null vectors have identity coordinates and are independent",
+    )
+
+    def dot(a: list[Polynomial], b: list[Polynomial]) -> Polynomial:
+        total: Polynomial = {}
+        for x, y in zip(a, b, strict=True):
+            total = _add(total, _times(x, y))
+        return total
+
+    goals = [
+        _add(dot(row, [values[column] for values in source]), _number(-int(i == j)))
+        for i, row in enumerate(left)
+        for j, column in enumerate(pivots)
+    ]
+    goals.extend(dot(row, v) for v in basis for row in source)
+    return (source, rank), goals, needed
 
 
 @dataclass(frozen=True)
@@ -6030,6 +6110,9 @@ def in_words(s: Statement) -> list[str]:
     said += [of for pair in s.steps.values() for of in pair]
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
     said += [_atom(atom) for atom in s.bounds]
+    if s.matrix_rank is not None:
+        source, _ = s.matrix_rank
+        said += [entry for row in source for entry in row]
     # What never changes is said only of a name that stands for one number in what is printed.
     still = (s.fixed - s.limits.keys()) & _free(s.atoms, *said)
     if still and s.rule == "tells":
@@ -6116,10 +6199,18 @@ def in_words(s: Statement) -> list[str]:
         ),
         ("at first", s.start),
         (goal, s.goal),
-        (f"so, at every moment up to {s.time}" if encloses else words.get(s.rule, "so"), s.always),
+        (
+            f"so, at every moment up to {s.time}" if encloses else words.get(s.rule, "so"),
+            s.always if s.matrix_rank is None else [],
+        ),
     ):
         if found:
             lines.append(f"{word}: {claims(found)}")
+    if s.matrix_rank is not None:
+        source, rank = s.matrix_rank
+        rows = [", ".join(_formula_in_words(s.atoms, entry) for entry in row) for row in source]
+        matrix = ", ".join(f"[{row}]" for row in rows)
+        lines.append(f"so, matrix({matrix}) has rank {rank}")
     if s.rule == "tells":
         lines.append(
             "there is one method of exact steps, the same for every such start, that always stops"
