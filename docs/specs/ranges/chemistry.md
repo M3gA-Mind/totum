@@ -33,8 +33,8 @@ These laws cover how reactions settle and how fast they go, and the shapes, bond
 | `heat_of_a_step` | `radical_chains` | The energies of the bond that breaks and of the one that forms are above zero. |
 | `lennard_jones` | `weak_attractions` | The depth, the size, and the distance are above zero. |
 
+`radius_ratio_rule` is often wrong: it is right for 8 of the 14 salts that it lists. Its range is those salts, because its docstring gives no narrower one.
+
 ## Laws that wait for a redesign
 
 `bonds_give_the_heat` in `molecules` is within 10 kJ/mol "for small molecules with ordinary bonds", and "several fluorines or chlorines on one atom" can be off by 50 kJ/mol for each bond. It takes only the lists of bonds that `bonds_changed` makes, which hold neither the size of a molecule nor how many halogens sit on one atom. It needs the molecules as an argument, and numbers for "small", "ordinary", and "several" that its docstring does not give, before it can have a range.
-
-`radius_ratio_rule` in `radius_ratio` is often wrong: it is right for 8 of the 14 salts that it lists. Its range is only those salts, and the docstring gives no narrower range where it holds.
