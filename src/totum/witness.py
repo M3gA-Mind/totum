@@ -1259,6 +1259,8 @@ def _say(table: _Table, shown: Shown) -> None:
         return  # `atoms_to_follow` does this, in the order in which the motion was followed.
     if shown.rates is not None:
         _motion(table, shown)
+    if shown.weight is not None:
+        table.formula(shown.weight)
     for formula in (shown.limits or {}).values():
         table.formula(formula)
     for values in (shown.steps.first, shown.steps.after) if shown.steps is not None else ():
@@ -1571,6 +1573,25 @@ def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     first, after = pairs(steps.first), pairs(steps.after)
     new = [table.name(_names[number]) for number in sorted(steps.fresh)]
     return {"first": first, "after": after, "new": new, "proofs": proofs}
+
+
+def _write_no_closed_orbit(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """The rates and the weight, and the proof that the divergence keeps its sign in the region.
+
+    The checker works the divergence out itself, so the proof is written to end with it.
+    """
+    if shown.weight is None:
+        raise NotWritten("a proof that there is no closed orbit does not say its weight")
+    rates, data = _motion(table, shown)
+    weight = table.formula(shown.weight)
+    (x, p), (y, q) = sorted(rates.items())
+    needed: set[int] = {atom for formula in (weight, p, q) for atom in _atoms_in(formula)}
+    for place, rate in ((x, p), (y, q)):
+        needed |= _rate_of(table, _times(weight, rate), {place: _ONE})[1]
+    whole = _one_of([*shown.given, *shown.throughout])
+    [proof] = _proofs(shown)
+    writer = _Writer(book, table, whole, frozenset(rates))
+    return {**data, "weight": _data(weight), "proofs": [writer.end(proof, needed)]}
 
 
 def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -1905,4 +1926,5 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "encloses": _write_encloses,
     "comes_back": _write_comes_back,
     "tells": _write_tells,
+    "no_closed_orbit": _write_no_closed_orbit,
 }

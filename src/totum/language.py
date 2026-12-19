@@ -424,6 +424,7 @@ _PROVING = (
     "tells",
     "gronwall",
     "lift_angle",
+    "no_closed_orbit",
     "for_each_n",
     "increases",
     "mean_value",

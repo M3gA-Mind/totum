@@ -46,6 +46,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `gronwall(g, rates, grows_by=K, adds=c, starts_below=a, growth=E, total=W)` | [how fast two motions drift apart](growth.md): if `g' <= K g + c`, then `g < a E + W` |
 | `lift_angle(x, z, rates, theta, throughout=[...])` | [an angle that moves with a point](angle-lift.md) that stays off the origin: a match `x = e cos theta`, `z = e sin theta` at the start lasts |
 | `repeats(steps, start=[...], keeps=[...])` | [what is true at the start, and is kept by each step, is true after any number of steps](every-case/steps.md) |
+| `no_closed_orbit(rates, weight, where=[...])` | [no path closes](closed-orbits.md) in a region of the plane, where the divergence of the weighted rates keeps one sign (Bendixson and Dulac) |
 | `for_each_n(count, claim, each=[...], large=[...])` | [what holds for each n](each-n.md), and one n that is large enough, show a claim |
 
 A comparison of unknowns is a claim, and asking whether it is true asks for a proof:
