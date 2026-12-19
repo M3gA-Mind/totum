@@ -14,6 +14,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`flicker_noise`](flicker_noise.totum.py) | Why some noise grows towards low frequencies: traps that flip at random, 1/f from many of them, and Hooge's law. |
 | [`least_time`](least_time.totum.py) | Light takes a path whose time does not change for small shifts (Fermat), which gives reflection, Snell's law, an ellipse mirror, a lens, and a mirage in assumed layers of air. It is what adding the waves of all paths off a mirror leaves. |
 | [`light`](light.totum.py) | Light and its energy: wave speed, and the photoelectric effect. |
+| [`magnetic_circuits`](magnetic_circuits.totum.py) | Hopkinson's law, magnetomotive force equals flux times reluctance, for rings of iron with gaps, with its range below saturation: a plain lower bound and a fringed law held to 12% against gapped ferrite pot-core data sheets, and the plain formula against a flat grid solution of the magnetic potential. |
 | [`magnetism`](magnetism.totum.py) | Steady currents and their magnetic fields: the Lorentz force and induction. |
 | [`maxwell`](maxwell.totum.py) | All of Maxwell's equations, checked by differentiating fields at points in space and time. |
 | [`noise`](noise.totum.py) | What makes readings tremble: thermal noise, shot noise, the luck of counting, and hum, which is not noise. |
@@ -22,6 +23,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`photon_scattering`](photon_scattering.totum.py) | A photon meets matter: Compton and Rayleigh scattering. |
 | [`polarization`](polarization.totum.py) | Which way light shakes, and how filters and crystals change it: Malus's law, and filters only take away. |
 | [`radiating_charges`](radiating_charges.totum.py) | A charge that accelerates radiates the power q^2 a^2 / (6 pi eps0 c^3) when slow and gamma^4 or gamma^6 times that when fast, which gives antennas, a classical atom that would collapse in 16 ps, synchrotron loss, and Thomson scattering. |
+| [`rough_surfaces`](rough_surfaces.totum.py) | A matte patch sends light as the cosine of the angle and so looks equally bright from every side (Lambert), and dark rough ground polarizes in inverse proportion to its albedo for ground of one kind (Umov); photons counted at a hole and thrown at grains test both, and the Moon, which is not matte and follows a steeper exponent, and asteroids are held against them. |
 
 ## How to check
 
