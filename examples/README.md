@@ -29,6 +29,7 @@ program and fails if that comment is out of date.
 | [`a_small_population_keeps_falling.totum.py`](a_small_population_keeps_falling.totum.py) | An abstract population starting below its growth threshold eventually stays below any positive margin for as long as the motion continues. |
 | [`capillary_rise_has_a_limit.totum.py`](capillary_rise_has_a_limit.totum.py) | The exact ideal capillary balance bounds the rise of water under stated ranges for a cylindrical tube. |
 | [`one_resource_limits_competitors.totum.py`](one_resource_limits_competitors.totum.py) | A weighted combination cancels the shared resource and bounds the second population once its margin is reached. |
+| [`overfishing_empties_the_stock.totum.py`](overfishing_empties_the_stock.totum.py) | Constant extraction above the maximum growth rate gives a deadline for an abstract stock to reach zero. |
 | [`prey_with_a_refuge.totum.py`](prey_with_a_refuge.totum.py) | A refuge and the carrying capacity bound an abstract prey population, with a proof for every case and a checked sample trajectory. |
 | [`three_reservoirs_keep_their_contents.totum.py`](three_reservoirs_keep_their_contents.totum.py) | Three abstract pools exchange material, keeping every pool positive and their total fixed. |
 | [`two_stage_recurrence_grows_by_lam.totum.py`](two_stage_recurrence_grows_by_lam.totum.py) | An abstract two-stage recurrence grows by at least a factor that meets its exact coefficient condition. |
