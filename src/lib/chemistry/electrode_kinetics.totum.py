@@ -311,3 +311,94 @@ def hammond_endergonic(energy, reorganization, coordinate, driving):
 def hammond_exergonic(energy, reorganization, coordinate, driving):
     """For −λ ≤ ΔG° < 0 the Marcus crossing is closer to the reactant minimum."""
     return coordinate**2 < (coordinate - 1)**2
+
+
+_HER = "Brülle, Schneider & Stimming (2012), Fig. 2, https://doi.org/10.1524/zpch.2012.0249"
+
+
+@theorem
+def platinum_hydrogen_evolution_slope_is_about_two_millivolts_above_the_model():
+    """At 297 K the Pt(111) slope is reported as about 120 mV/dec, against 117.9 predicted.
+
+    Figure 2 reports slopes from current–potential measurements in concentrated perchloric
+    acid. The overall hydrogen evolution branch gives about 120 mV/dec at larger cathodic
+    overpotentials. A symmetric one-electron barrier (transfer coefficient 1/2) is assumed
+    independently of the measured slope. The nominal gap is 2.1 mV/dec. The paper gives
+    no slope uncertainty; allowing 5 mV/dec for the rounded reading gives a gap between
+    −3 and 8 mV/dec. This compares the limiting slope, without identifying the mechanism.
+    """
+    observed = measured("120(5) mV", _HER)
+    expected = tafel_slope(quantity("297 K"), exact("0.5"))
+    gap = observed - expected
+    return (
+        quantity("117.8 mV") < expected < quantity("118.0 mV")
+        and quantity("-3 mV") < gap < quantity("8 mV")
+    )
+
+
+@theorem
+def each_current_branch_at_balance_equals_the_exchange_current():
+    """At activities 1 and 4 the symmetric exchange current is twice the standard current."""
+    t = quantity("300 K")
+    standard = quantity("0 V")
+    alpha = exact("0.5")
+    voltage = standard + _voltage_scale(t) * log(4)
+    return (
+        agrees(current_density(voltage, standard, t, _unit, alpha, 1, 4), _zero)
+        and agrees(exchange_current_density(_unit, alpha, 1, 4), 2 * _unit)
+        and current_density(standard, standard, t, _unit, alpha, 1, 4) < _zero
+        and not butler_volmer.applies(_zero, _zero, 1, 4, 4)
+        and not nernst_zero_current.applies(_unit, 0, 4, 4)
+        and not current_at_balance.applies(_zero, _unit, 1, 4, 3)
+    )
+
+
+@theorem
+def tafel_error_is_bounded_in_both_directions():
+    """At a branch ratio of 100 the retained current exceeds the net magnitude by 1% of itself."""
+    return (
+        anodic_tafel(99 * _unit, _unit, 1, 1, 100)
+        and cathodic_tafel(-99 * _unit, _unit, 1, 100, 1)
+        and not anodic_tafel.applies(98 * _unit, _unit, 1, 1, 99)
+        and not cathodic_tafel.applies(-98 * _unit, _unit, 1, 99, 1)
+    )
+
+
+@theorem
+def the_marcus_crossing_moves_and_the_barrier_turns_back_up():
+    """A fixed λ of 100 kJ/mol gives a barrierless transfer at ΔG° = −λ."""
+    scale = quantity("100 kJ/mol")
+    downhill, uphill = -scale / 2, scale / 2
+    early = crossing_coordinate(scale, downhill)
+    late = crossing_coordinate(scale, uphill)
+    low, high = marcus_barrier(scale, downhill), marcus_barrier(scale, uphill)
+    return (
+        marcus_surface(low, scale, early)
+        and marcus_crossing(low, scale, early, downhill)
+        and marcus_activation(high, scale, exact("0.5"))
+        and hammond_exergonic(low, scale, early, downhill)
+        and hammond_endergonic(high, scale, late, uphill)
+        and not hammond_exergonic.applies(high, scale, late, uphill)
+        and not hammond_endergonic.applies(low, scale, early, downhill)
+        and agrees(marcus_barrier(scale, -scale), quantity("0 J/mol"))
+        and marcus_inverted(marcus_barrier(scale, -3 * scale), scale / 4, scale, -3, -2)
+        and not marcus_inverted.applies(low, low, scale, -1, 0)
+        and not marcus_surface.applies(low, -scale, early)
+        and not marcus_crossing.applies(low, -scale, early, downhill)
+        and not marcus_activation.applies(low, -scale, 0)
+    )
+
+
+@theorem
+def the_linear_limits_retain_the_quadratic_error():
+    """At the edge of the linear range the line misses the Marcus barrier by λ/100."""
+    scale = quantity("100 kJ/mol")
+    g = exact("0.2")
+    barrier = marcus_barrier(scale, scale * g)
+    return (
+        barrier == quantity("36 kJ/mol")
+        and bell_evans_polanyi(barrier, scale, g)
+        and bronsted(exact("0.09"), scale, g)
+        and not bell_evans_polanyi.applies(barrier, scale, exact("0.21"))
+        and not bronsted.applies(exact("0.09"), scale, exact("-0.21"))
+    )

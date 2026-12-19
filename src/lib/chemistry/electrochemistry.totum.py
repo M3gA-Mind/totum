@@ -168,33 +168,37 @@ def cell_voltage_is_zero_exactly_at_equilibrium():
             return at_equilibrium and show(quotient == equilibrium)
 
 
+
 @theorem
 def one_electron_current_is_zero_exactly_at_nernst_voltage():
     """Butler–Volmer balances at the thermodynamic Nernst voltage, and only there.
 
-    Fix positive temperature and quotient Q = a_red/a_ox. The positive current scale
-    cancels, as does the positive oxidized activity, so choose it as the activity unit
-    in the balance. The bias is measured from the standard potential, which is fixed
-    before supplying Q. The thermodynamic cell formula also covers multielectron cells.
+    Fix positive temperature and quotient Q = a_red/a_ox. Divide both activity
+    terms by a_red, absorbing it into the positive current scale. The oxidation
+    bias is exp(u) with u = F(E−E°)/(RT). Positive RT/F lets u span every voltage.
     """
     standard = unknown("standard", "V")
-    voltage = unknown("voltage", "V")
+    u = unknown("u")
     temperature = unknown("T", "K")
-    quotient = unknown("Q")
+    ratio = unknown("oxidized_over_reduced")
     scale = unknown("scale", "A/m^2")
     zero = quantity("0 A/m^2")
-    example = [standard == quantity("0 V"), voltage == standard, temperature == _ROOM,
-               quotient == 1, scale == quantity("1 A/m^2")]
-    with given(temperature > 0, quotient > 0, scale > 0, example=example):
-        u = (voltage - standard) / (_R * temperature / _faraday)
+    example = [standard == quantity("0 V"), u == 0, temperature == _ROOM,
+               ratio == 1, scale == quantity("1 A/m^2")]
+    with given(temperature > 0, ratio > 0, scale > 0, example=example):
         bias = exp(u)
-        equilibrium = cell_voltage(standard, 1, quotient, temperature)
-        with given(_electrode.butler_volmer(zero, scale, quotient, 1, bias), example=example):
-            balance = show(_electrode.nernst_zero_current(scale, quotient, 1, bias))
-            with given(quotient * bias == 1, example=example):
-                only_there = show(voltage == equilibrium)
+        voltage = standard + (_R * temperature / _faraday) * u
+        equilibrium = cell_voltage(standard, 1, 1 / ratio, temperature)
+        with given(_electrode.butler_volmer(zero, scale, 1, ratio, bias), example=example):
+            balance_claim = _electrode.nernst_zero_current(scale, 1, ratio, bias)
+            balance = show(balance_claim)
+            with given(balance_claim, example=example):
+                exponent = show(u == log(ratio))
+        with given(u == log(ratio), example=example):
+            at_nernst = show(voltage == equilibrium)
+            at_balance = show(bias == ratio)
+            with given(bias == ratio, example=example):
+                zero_current = show(_electrode.current_at_balance(zero, scale, 1, ratio, bias))
         with given(voltage == equilibrium, example=example):
-            at_equilibrium = show(quotient * bias == 1)
-            with given(quotient * bias == 1, example=example):
-                zero_current = show(_electrode.butler_volmer(zero, scale, quotient, 1, bias))
-        return balance and only_there and at_equilibrium and zero_current
+            unique_bias = show(u == log(ratio))
+        return balance and exponent and at_nernst and at_balance and zero_current and unique_bias
