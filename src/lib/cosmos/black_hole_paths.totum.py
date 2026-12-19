@@ -340,7 +340,7 @@ def a_sampled_schwarzschild_orbit_keeps_its_constants():
     its angular velocity. The stepper carries no distant time, so use the zero radial
     acceleration of the circle in the metric to recover its future-directed time velocity.
     The sampled angular velocity and recovered time velocity give the energy, angular momentum,
-    and mass shell exactly. The Runge-Kutta steps are exact here because the rates are constant.
+    and mass shell exactly. The constant rates give zero Runge-Kutta truncation error here.
     """
     near, energy, turning = exact("1/4"), exact(1), exact(4)
     metric = _einstein.kerr(1, 0)
