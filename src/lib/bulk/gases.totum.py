@@ -122,7 +122,7 @@ def the_helmholtz_pressure_matches_the_ideal_case():
     return helmholtz_ideal_pressure(pressure, volume, amount, temperature)
 
 
-@law
+@law(source="OpenStax Chemistry 2e, §9.3, Dalton's law")
 def dalton(total, partial_pressures):
     """The pressure of a mixture is the sum of the pressures each gas has on its own."""
     return total == sum(partial_pressures)

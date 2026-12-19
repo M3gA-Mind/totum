@@ -137,3 +137,7 @@ requires the declared proposition and public range to use only the public argume
 The remaining range comparisons are conditions on the proof context and still enter
 the implication. A bounded agreement call tests observed values against the declared
 equality. Its results are concrete checks and do not enter the derivation certificate.
+
+A classified concrete law with no symbolic declaration has `claim: null` and no
+atoms, range formulas, dependencies, or proofs. This records its provenance.
+A dependency reference must point to an earlier law with a symbolic proposition.

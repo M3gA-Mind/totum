@@ -670,21 +670,27 @@ def law(
             raise ChemError(f"only a derived law can declare proof context for '{name}'")
         if not any(markings) and not over and not example and not agreement:
             return Law(name, statement, test, when)
-        if sum(markings) != 1 or not over:
-            raise ChemError(f"law '{name}' needs over= and one of source=, fitted_on=, or from_=")
+        if sum(markings) != 1:
+            raise ChemError(f"law '{name}' needs one of source=, fitted_on=, or from_=")
+        if not over and (from_ or example or agreement):
+            raise ChemError(f"law '{name}' needs over= to declare its comparison")
         standing = "derived" if from_ else "core" if source is not None else "empirical"
         citation = source if source is not None else fitted_on
         if standing != "derived" and (not isinstance(citation, str) or not citation.strip()):
             raise ChemError(f"law '{name}' needs a source or a reference to its fitted data")
-        declaration = declare(
-            test,
-            when,
-            over,
-            from_,
-            example,
-            context=context,
-            assuming=assuming,
-            agreement=agreement,
+        declaration = (
+            declare(
+                test,
+                when,
+                over,
+                from_,
+                example,
+                context=context,
+                assuming=assuming,
+                agreement=agreement,
+            )
+            if over
+            else None
         )
         return Law(name, statement, test, when, standing, citation or "", declaration)
 

@@ -107,6 +107,10 @@ Use `from_=` for a derived law. A dependency can be a law with the same position
 arguments or a pair of the law and its argument formulas. The proof covers both the range
 of each dependency and the conclusion.
 
+A concrete law can also give `source=` or `fitted_on=` without `over=`. This
+records its standing and citation while preserving its concrete test. A law can be
+used as a named premise after it has a symbolic declaration.
+
 Classified declarations currently take exact polynomial comparisons, with the units
 checked as the formulas are made. Totum freezes those comparisons so that concrete
 calls use the same formulas that were proved. Concrete arguments must be exact unless the declaration

@@ -1224,9 +1224,27 @@ class Book:
         """Write a classified law and its dependencies before it."""
         if id(law) in self._law_numbers:
             return self._law_numbers[id(law)]
+        if law.standing not in ("core", "empirical", "derived"):
+            raise NotWritten("law has no standing")
         declaration = law.declaration
-        if declaration is None or law.standing not in ("core", "empirical", "derived"):
-            raise NotWritten("law has no classified declaration")
+        file = place or getattr(getattr(law.test, "__code__", None), "co_filename", "")
+        if declaration is None:
+            return self._remember_law(
+                law,
+                {
+                    "name": law.name,
+                    "file": file,
+                    "standing": law.standing,
+                    "source": law.source,
+                    "atoms": [],
+                    "parameters": [],
+                    "range": [],
+                    "claim": None,
+                    "uses": [],
+                    "ranges": [],
+                    "proof": [],
+                },
+            )
         table = _Table()
         parameters = [table.name(_names[_runner_number(value)]) for value in declaration.parameters]
         valid = [table.claim(claim) for claim in declaration.range]
@@ -1248,11 +1266,11 @@ class Book:
             if declaration.proof is not None
             else []
         )
-        number = len(self.laws)
-        self.laws.append(
+        return self._remember_law(
+            law,
             {
                 "name": law.name,
-                "file": place or getattr(getattr(law.test, "__code__", None), "co_filename", ""),
+                "file": file,
                 "standing": law.standing,
                 "source": law.source,
                 "atoms": table.data(),
@@ -1264,8 +1282,12 @@ class Book:
                 "uses": uses,
                 "ranges": ranges,
                 "proof": proof,
-            }
+            },
         )
+
+    def _remember_law(self, law: Law, record: dict[str, Any]) -> int:
+        number = len(self.laws)
+        self.laws.append(record)
         self._law_numbers[id(law)] = number
         self._kept_laws.append(law)
         return number

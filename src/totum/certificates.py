@@ -2989,7 +2989,7 @@ def _check_numbers(s: Statement, data: Json, before: Sequence[Statement]) -> Non
 class _LawFormula:
     parameters: tuple[int, ...]
     range: list[Claim]
-    claim: Claim
+    claim: Claim | None
 
 
 def _law_claim(data: Json, atoms: Sequence[Atom]) -> Claim:
@@ -3023,6 +3023,8 @@ def _law_applications(
             for atom, of in zip(law.parameters, binding, strict=True)
         }
         ranges.extend((kind, _put_atoms(of, by)) for kind, of in law.range)
+        _ask(law.claim is not None, "a law without a symbolic declaration cannot be a premise")
+        assert law.claim is not None
         kind, of = law.claim
         claims.append((kind, _put_atoms(of, by)))
     return ranges, claims
@@ -3071,7 +3073,8 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
             "law parameters must list each unknown exactly once",
         )
         valid = [_law_claim(condition, atoms) for condition in one["range"]]
-        claim = _law_claim(one["claim"], atoms)
+        raw_claim = one["claim"]
+        claim = _law_claim(raw_claim, atoms) if raw_claim is not None else None
         arguments = one.get("arguments", len(parameters))
         caller = one.get("caller_ranges", len(valid))
         _ask(
@@ -3082,17 +3085,24 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
             "invalid law arity or caller range",
         )
         public = set(parameters[:arguments])
-        _ask(
-            all(_atoms_in(of) <= public for _, of in [claim, *valid[:caller]]),
-            "a caller claim or range cannot depend on proof context",
-        )
+        if claim is None:
+            _ask(not atoms and not valid, "a concrete declaration has no symbolic formulas")
+        else:
+            _ask(
+                all(_atoms_in(of) <= public for _, of in [claim, *valid[:caller]]),
+                "a caller claim or range cannot depend on proof context",
+            )
         uses, range_proofs, proof = one["uses"], one["ranges"], one["proof"]
         _ask(
             all(isinstance(part, list) for part in (uses, range_proofs, proof)),
             "law proof fields must be lists",
         )
         if standing == "derived":
-            _ask(bool(uses) and source == "", "a derived law names the laws it uses")
+            _ask(
+                claim is not None and bool(uses) and source == "",
+                "a derived law needs a claim and premises",
+            )
+            assert claim is not None
             ranges, premises = _law_applications(uses, atoms, earlier)
             _ask(len(range_proofs) == len(ranges), "each dependency range needs its own proof")
             for steps, needed in zip(range_proofs, ranges, strict=True):

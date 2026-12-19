@@ -312,3 +312,30 @@ def test_the_command_writes_and_lists_law_derivations(
     assert "law 'ideal_gas': derived from helmholtz_pressure" in out
     assert "2 law declarations" in out
     assert certificates.main([str(proofs)]) == 0
+
+
+def test_a_concrete_empirical_law_records_provenance_without_a_symbolic_premise() -> None:
+    result = check(
+        DERIVABLE_GAS
+        + '''
+@law(fitted_on="Illustrative observations used by this test")
+def fitted(case):
+    """An example of a concrete-only empirical law."""
+    return case == 2
+
+assert fitted(2)
+assert not fitted(1)
+''',
+        "concrete.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    for law in reversed(result.laws):
+        book.add_law(law)
+    data = book.data()
+    checked = certificates.check(data)
+    assert not checked.problems
+    assert ("fitted", "empirical") in checked.laws
+    assert data["laws"][0]["claim"] is None
+    data["laws"][-1]["uses"][0][0] = 0
+    assert certificates.check(data).problems
