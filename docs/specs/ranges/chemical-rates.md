@@ -47,6 +47,7 @@ one-electron Nernst voltage as `electrochemistry.cell_voltage`.
 | `current_at_balance` | The positive activities balance at the given bias, with a positive scale. |
 | `anodic_tafel` | The positive cathodic branch is at most one hundredth of the anodic branch. |
 | `cathodic_tafel` | The positive anodic branch is at most one hundredth of the cathodic branch. |
+| `limiting_tafel_slope` | Absolute temperature is positive and the directional transfer coefficient is between zero and one. The opposing branch tends to zero relative to the retained one. |
 | `marcus_surface`, `marcus_crossing`, `marcus_activation` | The reorganization free energy is positive. Both surfaces are weakly coupled and have equal curvature. |
 | `marcus_inverted` | At positive λ, both normalized driving energies are below −1 and strictly ordered. |
 | `bell_evans_polanyi` | The absolute driving energy is at most one fifth of the positive reorganization energy. |

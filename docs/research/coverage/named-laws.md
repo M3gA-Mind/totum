@@ -75,7 +75,7 @@ The program named holds the law or a theorem that shows it.
 | Lenz's law | `electromagnetism` |
 | Maxwell's equations and relations | `electromagnetism`, `maxwell` (including monochromatic fields in matter), `fundamental_thermodynamics` |
 | MSW effect | `neutrino_oscillation` |
-| Nernst equation | `electrochemistry` |
+| Nernst equation | `electrochemistry` (thermodynamic voltage and kinetic proof), `electrode_kinetics` (zero-current balance) |
 | Newton's laws | `mechanics`, `heat_flow` |
 | Noether's theorem | `least_action` |
 | Ohm's law | `circuits` |

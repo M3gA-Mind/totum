@@ -106,6 +106,10 @@ def test_every_library_program_is_tested_by_theorems() -> None:
                 "one_electron_current_is_zero_exactly_at_nernst_voltage",
             },
         ),
+        (
+            "chemistry/electrode_kinetics",
+            {"a_tafel_step_multiplies_the_retained_branch_by_the_chosen_factor"},
+        ),
         ("genetics/dna_melting", {"more_strands_melt_higher"}),
         ("genetics/jukes_cantor", {"transition_probabilities_obey_the_forward_equation"}),
         (
@@ -528,8 +532,10 @@ def test_tafel_ranges_admit_only_the_dominant_current_branch() -> None:
     scale = quantity("1 A/m^2")
     assert model.anodic_tafel(99 * scale, scale, 1, 1, 100)
     assert not model.anodic_tafel(98 * scale, scale, 1, 1, 100)
+    assert not model.anodic_tafel(101 * scale, scale, 1, 1, 100)
     assert model.cathodic_tafel(-99 * scale, scale, 1, 100, 1)
     assert not model.cathodic_tafel(-98 * scale, scale, 1, 100, 1)
+    assert not model.cathodic_tafel(-101 * scale, scale, 1, 100, 1)
     with pytest.raises(ChemError, match="does not cover this case"):
         model.anodic_tafel(98 * scale, scale, 1, 1, 99)
     with pytest.raises(ChemError, match="does not cover this case"):
