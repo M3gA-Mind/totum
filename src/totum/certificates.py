@@ -58,7 +58,7 @@ Json = Any
 FORMAT = 1
 _KINDS = (">", ">=", "==", "!=")
 _UNIVERSAL_NUMBERS = ("numbers", "cases")
-_NUMBERS = (*_UNIVERSAL_NUMBERS, "there_is", "refutes")
+_NUMBERS = (*_UNIVERSAL_NUMBERS, "there_is", "there_is_by", "refutes")
 _OPPOSITE = {">": ">=", ">=": ">"}
 _MOTIONS = ("lasts", "happens", "hits", "settles", "settles_at", "joined", "reaches", "eventually")
 
@@ -3019,6 +3019,8 @@ class Statement:
     there, or ends first."""
     point_witness: dict[int, Fraction] = field(default_factory=dict)
     """An exact assignment used by a point witness for `there_is` or `refutes`."""
+    witness_terms: dict[int, Polynomial] = field(default_factory=dict)
+    """Terms substituted simultaneously for bound unknowns."""
     refuted: int | None = None
     """The earlier statement whose one claim a refutation makes false."""
     explicit_words: list[str] = field(default_factory=list)
@@ -3070,6 +3072,7 @@ _FIELDS = {
     "tells": {*_MOTION, "endings", "method"},
     "no_closed_orbit": {*_MOTION, "weight", "proofs"},
     "there_is": {"witness"},
+    "there_is_by": {"terms", "proofs"},
     "refutes": {"witness", "of"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
@@ -3433,6 +3436,8 @@ def _read_statement(data: Json) -> Statement:
     )
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
+    if statement.rule == "there_is_by":
+        statement.witness_terms = _read_witness_terms(data["terms"], atoms)
     if statement.rule in ("there_is", "refutes"):
         _ask(
             not statement.start and not statement.throughout and not statement.goal,
@@ -3441,6 +3446,18 @@ def _read_statement(data: Json) -> Statement:
     if statement.rule == "refutes":
         _ask(type(statement.refuted) is int, "a refutation names its statement")
     return statement
+
+
+def _read_witness_terms(data: Json, atoms: Sequence[Atom]) -> dict[int, Polynomial]:
+    _ask(isinstance(data, list) and bool(data), "a witness binds at least one unknown")
+    terms: dict[int, Polynomial] = {}
+    for pair in data:
+        _ask(isinstance(pair, list) and len(pair) == 2, "a witness gives an atom and a term")
+        atom, term = pair
+        _ask(type(atom) is int and 0 <= atom < len(atoms), "a witness names no such unknown")
+        _ask(atom not in terms, "a witness binds an unknown twice")
+        terms[atom] = _polynomial(term, len(atoms))
+    return terms
 
 
 def _read_point_witness(data: Json) -> dict[int, Fraction]:
@@ -3564,6 +3581,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "tells": _check_tells,
         "no_closed_orbit": _check_no_closed_orbit,
         "there_is": _check_point,
+        "there_is_by": _check_witness_terms,
         "refutes": _check_point,
     }
     _ask(statement.rule in rules, f"there is no rule {statement.rule!r}")
@@ -3576,6 +3594,14 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         bool(statement.always or statement.goal or statement.endings)
         or statement.rule in ("encloses", "finite_states", "linear_program"),
         "it says nothing",
+    )
+
+
+def _in_declared_bounds(atom: Atom, value: Fraction) -> bool:
+    return (
+        (atom.above is None or atom.above < value)
+        and (atom.below is None or value < atom.below)
+        and (atom.range is None or atom.range[0] <= value <= atom.range[1])
     )
 
 
@@ -3596,6 +3622,10 @@ def _check_witness(
         _ask(
             atom in moving or name.above is None or value > name.above,
             "the witness is at or below the declared bound",
+        )
+        _ask(
+            atom in moving or _in_declared_bounds(name, value),
+            "the witness is outside a declared bound",
         )
         _ask(name.kind != "whole" or value.denominator == 1, "the witness must give a whole number")
     values = {atom: (value, value) for atom, value in witness.items()}
@@ -3940,6 +3970,62 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
     return checked
 
 
+def _witness_bound_claims(atom: Atom, term: Polynomial) -> Iterable[Claim]:
+    if atom.above is not None:
+        yield ">", _add(term, _number(atom.above), -1)
+    if atom.below is not None:
+        yield ">", _add(_number(atom.below), term, -1)
+    if atom.range is not None:
+        low, high = atom.range
+        yield ">=", _add(term, _number(low), -1)
+        yield ">=", _add(_number(high), term, -1)
+
+
+def _check_witness_terms(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Rebuild the substituted comparisons and check their proofs."""
+    _ask(
+        not any((s.start, s.throughout, s.goal, s.rates, s.fixed)),
+        "a witness term is only about numbers",
+    )
+    _ask(len(s.always) == 1, "a witness term shows one claim")
+    terms = s.witness_terms
+    bound = terms.keys()
+    used = {atom for _, of in [*s.given, *s.always] for atom in _atoms_in(of)}
+    inputs = {atom for of in terms.values() for atom in _atoms_in(of)}
+    _ask(bound <= used, "a witness binds an unknown outside the givens and claim")
+    _ask(not bound & inputs, "a witness term depends on a bound unknown")
+    _ask(
+        all(s.atoms[n].kind in ("unknown", "whole") for n in used | inputs),
+        "a witness term needs plain polynomial comparisons and terms",
+    )
+
+    def substituted(claim: Claim) -> Claim:
+        kind, of = claim
+        return kind, _put_atoms(of, terms, keep=True)
+
+    assumptions, obligations = [], []
+    for claim in s.given:
+        if bound & set(_atoms_in(claim[1])):
+            obligations.append(substituted(claim))
+        else:
+            assumptions.append(claim)
+    for n, term in terms.items():
+        atom = s.atoms[n]
+        _ask(
+            atom.kind != "whole"
+            or (set(term) <= {()} and term.get((), Fraction(0)).denominator == 1),
+            "a whole unknown needs a whole constant as its witness",
+        )
+        obligations.extend(_witness_bound_claims(atom, term))
+    obligations.append(substituted(s.always[0]))
+    _ask(len(data["proofs"]) == len(obligations), "each witness obligation needs a proof")
+    for (kind, of), steps in zip(obligations, data["proofs"], strict=True):
+        run = _run(s, steps, before)
+        _ask(all(step[0] != "moving" for step in steps), "nothing moves here")
+        _allow(run, assumptions)
+        _shows(run, kind, of)
+
+
 def _check_point(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Check an existential point or a refutation by exact rational evaluation."""
     if s.rule == "refutes":
@@ -3975,10 +4061,7 @@ def _check_point(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     _ask(set(s.point_witness) == used, "the witness gives each unknown a value, and no others")
     for number, case_value in s.point_witness.items():
         atom = s.atoms[number]
-        _ask(
-            atom.above is None or case_value > atom.above,
-            "the witness is at or below the declared bound",
-        )
+        _ask(_in_declared_bounds(atom, case_value), "the witness is outside a declared bound")
         _ask(
             atom.kind != "whole" or case_value.denominator == 1,
             "the witness must give a whole number",
@@ -6302,6 +6385,38 @@ def in_words(s: Statement) -> list[str]:
     def claims(found: Sequence[Claim]) -> str:
         texts = [f"{_formula_in_words(s.atoms, of)} {kind} 0" for kind, of in found]
         return " and ".join(dict.fromkeys(texts))
+
+    if s.rule == "there_is_by":
+        terms = s.witness_terms
+        choices = ", ".join(
+            f"{s.atoms[n].name} = {_formula_in_words(s.atoms, of)}" for n, of in terms.items()
+        )
+        assumptions: list[Claim] = []
+        requirements: list[Claim] = []
+        for claim in s.given:
+            target = requirements if terms.keys() & set(_atoms_in(claim[1])) else assumptions
+            target.append(claim)
+        used = {n for _, of in [*s.given, *s.always] for n in _atoms_in(of)}
+        used |= {n for of in terms.values() for n in _atoms_in(of)}
+        for n in sorted(used):
+            target = requirements if n in terms else assumptions
+            target.extend(_witness_bound_claims(s.atoms[n], _atom(n)))
+        requirements += s.always
+        whole = [s.atoms[n].name for n in sorted(used) if s.atoms[n].kind == "whole"]
+        lines = [f"whole numbers: {', '.join(whole)}"] if whole else []
+        if assumptions:
+            lines.append(f"given: {claims(assumptions)}")
+        lines.append(
+            f"there are values for {', '.join(s.atoms[n].name for n in terms)} with "
+            f"{claims(requirements)}"
+        )
+        return [*lines, f"witness: {choices}"]
+
+    if s.rule in ("there_is", "refutes"):
+        assignments = ", ".join(f"{s.atoms[n].name} = {v}" for n, v in s.point_witness.items())
+        givens = [f"the point meets: {claims(s.given)}"] if s.given else []
+        result = "holds" if s.rule == "there_is" else "fails"
+        return [f"at the point {assignments}", *givens, f"{claims(s.always)} {result}"]
 
     def names(found: Iterable[int]) -> str:
         return ", ".join(s.atoms[atom].name for atom in sorted(found))

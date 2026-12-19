@@ -95,8 +95,8 @@ The plainest claims, and the words that begin a proof for every case. See [claim
 | Name | Result |
 | --- | --- |
 | `assert x == y` | checks one line, without a name |
-| `@theorem`, `@theorem(example=[x == 2, ...], example_time=...)` | checks that a function returns `True`. A theorem can be called inside another claim. An example checks a goal at exact values. For `happens` and `settles`, `example_time` asks for a verified finite run from those values |
-| `there_is(claim)`, `refutes(theorem)` | find an exact rational point meeting a claim, or meeting the givens of a one-claim numerical theorem while making its claim false; the certificate checker evaluates the point again |
+| `@theorem`, `@theorem(example=[x == 2, ...], example_time=...)` | checks that a function returns `True`; a theorem can be called inside another claim. An example checks its stated goals at exact values or against a verified bounded motion path, but is not a proof for every value. For `happens` and `settles`, `example_time` asks for a verified finite run from those values |
+| `there_is(claim, witness=None)`, `refutes(theorem, witness=None)` | [exhibit a polynomial term](claims.md#existential-claims-and-refutations) meeting a claim, or exhibit an exact point where a numerical theorem fails. Either can search for an exact rational point when the witness is omitted; the certificate checker evaluates the point again |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](../sorry.md) |
 | `with stated(why):` | `show` and `tells` inside it [state a piece](../sorry.md#stating-a-piece) for every case and show nothing; what is shown from it rests on it, also in the [certificate](../certificates.md#open-statements) |
 | `unknown(name, unit, above=, below=, between=, whole=, role=, description=, definition=)` | an unknown with a role and meaning, and optional strict bounds, a closed interval, or whole-number kind; `definition` makes a derived name return its formula directly |

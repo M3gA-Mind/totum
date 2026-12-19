@@ -196,12 +196,12 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## Existential claims
 
-`there_is(claim)` searches for one exact point that meets the current givens and the claim. `refutes(theorem)` does
-the same for the givens of a theorem with one numerical claim, but searches for a point where that claim fails.
-The certificate contains values for every unknown in those claims. The independent checker evaluates them as exact
-rational numbers and checks the givens and the claim again.
+Explicit witnesses for `there_is` use exact polynomials in ordinary or whole unknowns, with
+matching units. Bind each chosen unknown once. Terms are substituted simultaneously, so a term
+may refer only to unbound unknowns. A bound whole unknown takes a whole constant. Claims that
+use roots, waves, divisors with unknowns, or other derived atoms fall outside this rule.
 
-These are point witnesses. They do not yet bind an unknown to a formula that works for every value of the other
-unknowns. The checker accepts only plain rational unknowns and whole unknowns in these point statements; roots,
-waves, and other derived atoms need a checker rule for their exact values first. If the finite search does not find a
-point, Totum refuses the claim rather than treating that as proof that no point exists.
+Without a witness, `there_is` and `refutes` search finitely many exact points and refuse the claim
+if the search finds none. A `refutes` witness assigns an exact constant to every unknown in the
+target's givens and comparison. Point certificates support plain and whole unknowns.
+Existential claims and refutations cannot be used as universal comparisons in `show`.
