@@ -649,3 +649,40 @@ def test_an_unbounded_or_infeasible_flux_program_has_no_finite_maximum(program: 
     result = check(program)
     assert not result.ok
     assert "no finite steady-state flux maximum" in str(result.problems)
+
+
+def test_a_gene_whose_reaction_has_an_alternative_route_is_not_essential() -> None:
+    from totum import essential, without
+
+    feed = medium(
+        "feed", [exchange("A", taken_up=quantity("1 mol/s")), exchange("B", given_off=quantity("1 mol/s"))]
+    )
+    model = network(
+        [({"A": 1}, {"B": 1})],
+        medium=feed,
+        gene_rules={0: (("a", "partner"), ("b",))},
+        objective={0: 1},
+    )
+    assert without(model, "a").stoichiometry == model.stoichiometry
+    assert not essential(model, feed, "a")
+    assert essential(without(model, "a"), feed, "b")
+
+
+def test_essentiality_is_certified_in_both_directions() -> None:
+    result = check(
+        """
+u = quantity("1 mol/s")
+feed = medium("feed", [exchange("A", taken_up=u), exchange("B", given_off=u)])
+model = network(
+    [({"A": 1}, {"B": 1})], medium=feed, gene_rules={0: (("a",),)}, objective={0: 1}
+)
+@theorem
+def a_is_essential():
+    return essential(model, feed, "a")
+"""
+    )
+    assert not result.problems
+    [claim] = result.theorems
+    book = Book()
+    assert book.add(claim)
+    assert not certificates.check(book.data()).problems
