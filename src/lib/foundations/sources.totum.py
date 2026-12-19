@@ -1529,7 +1529,8 @@ source(
     year=1915,
 )
 source(
-    "osi-rg58-attenuation",
-    "Open Source Instruments, Transmission Line Analysis, RG58/U attenuation table",
-    url="https://www.opensourceinstruments.com/bndhep/Lab/XLine/XLine.html",
+    "liew-2014-copper-loss",
+    "Liew et al., Signal Transmission Loss due to Copper Surface Roughness in High-Frequency Region",
+    url="https://www.electronics.org/system/files/technical_resource/E15%26S25_02.pdf",
+    year=2014,
 )
