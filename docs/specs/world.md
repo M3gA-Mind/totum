@@ -491,10 +491,10 @@ about qubits is checked for the number of them that it names, and its docstring 
 check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time. Each
 experiment uses the level of theory that suits it.
 
-Whole-cell models use listed processes and constants borrowed from other organisms. Their ranges cannot be computed. They help to find where biology is misunderstood.
+A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the processes somebody wrote down, with constants borrowed from other organisms, and none has a range that can be computed. They help to find where biology is misunderstood, not to predict.
 
 ## Outside this map
 
-The map covers specific models of living systems and the Earth. Whole-cell and personal health predictions remain outside its scope. For a person's genome, the library covers
+The map covers specific models of living systems and the Earth. Whole-cell predictions and personal health predictions remain outside its scope. For a person's genome, the library covers
 variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
 and [ADR 79](../adr/0079-map-life-earth-and-statistics.md). The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level claims would need.
