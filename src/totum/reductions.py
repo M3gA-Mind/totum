@@ -460,6 +460,7 @@ def _prove_bound(
 
         @theorem
         def error_bound() -> bool:
+            """Carry the model invariants to the reading time and bound the relative error."""
             with given(*domain, example=example):
                 if not all(
                     _is_defined(item)

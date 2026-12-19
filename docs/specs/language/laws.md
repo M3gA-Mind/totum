@@ -225,7 +225,7 @@ For a proved reduction, give three more arguments:
   starts at zero, and has rate one. Rates and the reference may divide by expressions
   of the fixed inputs that have a value throughout the range.
 - `proof` gives a theorem that shows invariants from the start, for example with `lasts`.
-  Totum checks that its assumptions follow from the range, the stated start and rates, and
+  Use `theorem.where(...)` to put input formulas in for its parameters. Totum checks that its assumptions follow from the range, the stated start and rates, and
   the clock being between zero and the reading time. It then proves that the exact reference is
   positive at the reading time and that the formula differs by at most `within` times that
   reference. The second checker replays both parts.
