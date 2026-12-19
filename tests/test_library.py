@@ -80,6 +80,35 @@ def test_library_imports_only_the_allowlist() -> None:
     assert not outside, "imports outside the allowlist:\n" + "\n".join(outside)
 
 
+def test_collecting_tests_does_not_check_library_programs() -> None:
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+from unittest.mock import patch
+
+import pytest
+from totum import library
+
+
+def refuse(path):
+    raise AssertionError(f"test collection checked {path}")
+
+
+with patch.object(library, "check_file", refuse):
+    raise SystemExit(pytest.main(["--collect-only", "-qq"]))
+""",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 @pytest.mark.xdist_group("library")
 def test_the_whole_library_checks_with_no_step_missing_and_its_proofs_checked_again(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
@@ -143,6 +172,13 @@ def test_every_library_program_is_tested_by_theorems() -> None:
                 "cell_voltage_falls_as_the_reaction_quotient_rises",
                 "cell_voltage_is_zero_exactly_at_equilibrium",
                 "one_electron_current_is_zero_exactly_at_nernst_voltage",
+            },
+        ),
+        (
+            "bulk/charged_crowds",
+            {
+                "sheets_conserve_number_momentum_and_energy",
+                "smooth_collisionless_flow_preserves_phase_space",
             },
         ),
         (
