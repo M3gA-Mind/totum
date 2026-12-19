@@ -5,8 +5,11 @@ feels different speeds on different sides, and Faxen showed that the drag follow
 the flow over the ball's surface: the speed at its centre, plus a^2/6 times how much the flow
 curves there. The flow's spin turns the ball. So a ball in the middle of a pipe is slower than the
 water there. This is not the wall correction that Faxen also found, for a ball moving beside a
-wall. No wall is in the model, and no measurement here tests the curving: the one measured drag is
-of a bead in still water, with the viscosity of the water and the width of the bead taken as exact.
+wall. The measured drag here is for a bead in still water, with the viscosity and bead width taken
+as exact. An independent test of the curvature term is still open. The accessible pipe-flow
+drag measurements of Eichhorn and Small (1964, doi:10.1017/S0022112064001380) used sphere Reynolds
+numbers of 80 to 250, beyond the creeping range. Near-wall drag measurements test the effect of
+the wall. The curvature term below is checked by surface integration.
 
 Why the average over the surface: a ball that moves in still fluid is pulled evenly over its
 surface, by 3 mu U / (2 a) for each area, and a ball that turns by 3 mu (spin x n). The reciprocal

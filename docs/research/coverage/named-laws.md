@@ -104,6 +104,22 @@ The program named holds the law or a theorem that shows it.
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 
+### Measurement checks
+
+- In `uneven_flow`, the observed drag is for a bead in still water. A measurement that resolves the
+  ambient-flow curvature term at creeping speeds is still open. The available Poiseuille drag
+  experiment used particle Reynolds numbers of 80 to 250.
+  [Eichhorn and Small (1964)](https://doi.org/10.1017/S0022112064001380)
+- In `shoaling_waves`, a free long wave in the Delft flume reached 25.9 mm where Green's depth
+  scaling gives 19.5 mm. The two gauges imply an exponent near −0.50 versus −0.25. At the
+  shallowest wet gauge the wave was 74% lower than the scaling predicts. The plotted wave
+  exceeds the law's small-height limit. An exponent check within the range is still open.
+  [Van Dongeren et al. (2007), Fig. 9](https://repository.tudelft.nl/file/File_7e9bfd27-f55d-47a7-8b1b-8b8f17000377#page=11)
+- In `effusion`, the measured helium/argon conductance ratio through a 184 nm hole at about
+  1 kPa and 296.30 K was 3.05 versus 3.16 predicted, 3.7% low. The ratio compares mass
+  scaling in molecular flow through the same pore.
+  [Ierardi et al. (2014), Tables 1 and 2](https://www.sciencedirect.com/science/article/pii/S0263224114003972)
+
 ## In part
 
 | Law | What is there |
