@@ -1322,3 +1322,10 @@ source(
     year=2011,
     url="https://doi.org/10.1088/0031-9155/56/8/003",
 )
+
+source(
+    "fresnel-crew-1900",
+    "Fresnel, Memoir on the Diffraction of Light, in Crew, The Wave Theory of Light",
+    year=1900,
+    url="https://archive.org/details/wavetheoryofligh00crewrich",
+)

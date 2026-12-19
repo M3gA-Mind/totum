@@ -6,6 +6,7 @@ and multiple scattering require a different model.
 """
 
 _optics = use("optics")
+use("sources")
 _metre = quantity("1 m")
 
 
@@ -77,7 +78,7 @@ def wavelet_amplitude(wavelength, screen, cells, boundary=()):
     _length(wavelength, "wavelength", positive=True)
     screen = _point(screen)
     wave_number = 2 * pi / wavelength
-    field, error = amplitude(0), exact(0)
+    field, error = amplitude(0), amplitude(0).re
     for group, full in ((cells, True), (boundary, False)):
         if not isinstance(group, (list, tuple)):
             raise ChemError("supply the cells and boundary as lists or tuples of cells")
@@ -85,12 +86,14 @@ def wavelet_amplitude(wavelength, screen, cells, boundary=()):
             sample, missed = _cell(patch, screen, wave_number, wavelength, full)
             field += sample
             error += missed
-    width = Quantity.bounded(exact(0).value, error.dimension, error.most) + 0 * error
+    width = Quantity.bounded(exact(0), error.dimension, error.most) + 0 * error
     return amplitude(field.re + width, field.im + width)
 
 
 def _edge_range(offset, distance, wavelength, *_case):
-    """The screen is over 100 wavelengths away and the offset is paraxial."""
+    """The screen is over 100 wavelengths away, |offset| ≤ distance/10,
+    and offset⁴ ≤ wavelength times distance³/100.
+    """
     _length(offset, "offset")
     _length(distance, "screen distance", positive=True)
     _length(wavelength, "wavelength", positive=True)
@@ -102,7 +105,9 @@ def _edge_range(offset, distance, wavelength, *_case):
 
 
 def _circle_range(radius, distance, wavelength, *_case):
-    """The diameter and screen distance exceed 100 wavelengths, and the radius is paraxial."""
+    """The diameter and screen distance exceed 100 wavelengths, radius ≤ distance/10,
+    and radius⁴ ≤ wavelength times distance³/100.
+    """
     _length(radius, "radius", positive=True)
     return _edge_range(radius, distance, wavelength) and (2 * radius - 100 * wavelength).least > 0
 
@@ -118,7 +123,6 @@ def _edge(offset, distance, wavelength):
 
 
 def _circle(radius, distance, wavelength):
-    # The cosine depends on the Fresnel number modulo two.
     number = radius**2 / (wavelength * distance)
     return 2 - 2 * cos(pi * number)
 
@@ -207,11 +211,15 @@ def the_half_plane_intensity_from_its_fresnel_integrals():
 
 
 def _far_slit(width, offset, distance, wavelength):
-    """The slit exceeds 100 wavelengths, its Fresnel number is at most 1/10000, and the spot is within the first fringe."""
+    """The slit exceeds 100 wavelengths, its Fresnel number is at most 1/10000,
+    and |offset| times width is at most wavelength times distance.
+    """
     _length(width, "slit width", positive=True)
+    _length(offset, "offset")
+    _length(distance, "screen distance", positive=True)
+    _length(wavelength, "wavelength", positive=True)
     return (
-        _edge_range(offset, distance, wavelength)
-        and (width - 100 * wavelength).least > 0
+        (width - 100 * wavelength).least > 0
         and (wavelength * distance / 10000 - width**2).least >= 0
         and (wavelength * distance - abs(offset) * width).least >= 0
     )
@@ -264,4 +272,37 @@ def each_law_refuses_to_leave_its_range():
     assert not straight_edge.applies(_zero, _wave, _wave, 1 / 4)
     assert not circular_opening.applies(_wave, distance, _wave, 4)
     assert not arago_spot.applies(_wave, distance, _wave, 1)
-    return not far_slit_intensity.applies(_width, _zero, distance, _wave)
+    assert far_slit_intensity.applies(_width, _zero, _far, _wave)
+    return not far_slit_intensity.applies(_width, _zero, _wave, _wave)
+
+
+def _edge_slope(u):
+    """Differentiate the normalized half-plane intensity with respect to Fresnel coordinate."""
+    c, s = fresnel(u)
+    phase_angle = pi * u**2 / 2
+    return (1 / 2 + c) * cos(phase_angle) + (1 / 2 + s) * sin(phase_angle)
+
+
+@theorem
+def fresnels_third_dark_fringe_lies_within_his_reading_error():
+    """Crew pp. 85 and 130, observation 20, third dark band, 5.83 mm from the shadow.
+
+    Fresnel reports repeat readings varying by at most 0.03 to 0.04 mm on the large
+    fringes. Use 0.04 mm as the reading radius for the 3.995 m configuration. The wavelength
+    was inferred from a separate interference experiment, rather than fitted to this fringe.
+
+    Completing the square in the sum of the source and screen quadratic phases gives
+    effective distance ab/(a+b) and transverse magnification (a+b)/a. In screen
+    coordinates the scale is therefore sqrt(wavelength*b*(a+b)/(2*a)).
+    """
+    key = "fresnel-crew-1900"
+    a = measured("3.018(1) m", key)
+    b = measured("3.995(1) m", key)
+    wavelength = measured("638(1) nm", key)
+    observed = measured("5.83(4) mm", key)
+    scale = sqrt(wavelength * b * (a + b) / (2 * a))
+    # The third minimum is in sqrt(11) < u < sqrt(12), where sin phase < 0
+    # and cos phase > 0. The signs below enclose a minimum independently of the reading.
+    lo, hi = exact("3.324"), exact("3.329")
+    assert _edge_slope(lo) < 0 < _edge_slope(hi)
+    return observed.least < (lo * scale).least and (hi * scale).most < observed.most
