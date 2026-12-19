@@ -1798,6 +1798,10 @@ def test_free_field_symmetry_laws_replay_and_enforce_their_ranges(tmp_path: Path
     symmetries = use("symmetries")
     assert symmetries.goldstone_modes(1, 2, 3) == 0
     assert symmetries.goldstone_modes(1000, 2, 3) == 999
+    with pytest.raises(ChemError, match="dimension must be a positive integer"):
+        symmetries.goldstone_modes(0, 2, 3)
+    with pytest.raises(ChemError, match="stiffness and vacuum radius must be positive"):
+        symmetries.goldstone_modes(4, 2, 0)
     assert symmetries.radial_quartic_line(2, 3, 1, 5, 2, 648)
     assert symmetries.free_mode_energy_gap(4, -1, -1, 4)
     assert symmetries.free_mode_energy_gap(4, 1, 1, 4)
@@ -1813,6 +1817,7 @@ def test_free_field_symmetry_laws_replay_and_enforce_their_ranges(tmp_path: Path
     derived = {item["name"] for item in data["laws"] if item["proof"]}
     assert {
         "scalar_phase_current",
+        "scalar_phase_current_conservation",
         "dirac_phase_current",
         "radial_quartic_line",
         "free_mode_energy_gap",

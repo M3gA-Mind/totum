@@ -148,6 +148,11 @@ def dirac_phase_current(
     Here the variation uses the inverse phase e^(ia). The derivative of that
     phase adds i j^μ ∂_μ a to the one-sided kinetic bilinear, so the density
     variation is -j^μ ∂_μ a. One component is shown. Linearity gives the sum.
+
+    On shell i ψ̄ gamma^μ ∂_μ ψ = m ψ̄ψ is Hermitian, so the real part of
+    ψ̄ gamma^μ ∂_μ ψ vanishes. The adjoint equation makes the divergence
+    of the vector current twice that real part. A proof over operator
+    fields and their derivatives awaits issue #321.
     """
     return varied - density == -current * phase_gradient
 
