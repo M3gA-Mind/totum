@@ -1369,3 +1369,32 @@ source(
     year=2011,
     url="https://doi.org/10.1088/0031-9155/56/8/003",
 )
+
+
+source(
+    "bernardin-mudawar-1999",
+    "Bernardin and Mudawar, The Leidenfrost Point",
+    year=1999,
+    url="https://engineering.purdue.edu/mudawar/files/articles-all/1999/1999_10.pdf",
+)
+
+source(
+    "biance-clanet-quere-2003",
+    "Biance, Clanet, and Quéré, Leidenfrost drops",
+    year=2003,
+    doi="10.1063/1.1572161",
+)
+
+source(
+    "li-weisensee-2022",
+    "Li and Weisensee, Droplet impact and Leidenfrost dynamics on a heated post",
+    year=2022,
+    url="https://arxiv.org/abs/2209.07784",
+)
+
+source(
+    "pacheco-vazquez-2021",
+    "Pacheco-Vázquez et al., The triple Leidenfrost effect",
+    year=2021,
+    url="https://arxiv.org/abs/2107.00438",
+)
