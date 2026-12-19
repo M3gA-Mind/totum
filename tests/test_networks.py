@@ -700,23 +700,49 @@ def test_a_gene_whose_reaction_has_an_alternative_route_is_not_essential() -> No
     assert without(model, "a").stoichiometry == model.stoichiometry
     assert not essential(model, feed, "a")
     assert essential(without(model, "a"), feed, "b")
+    assert not essential(without(model, "a"), feed, "partner")
+    empty = without(without(model, "a"), "b")
+    assert empty.stoichiometry == ((), ())
+    assert empty.deficiency == 0
+    certificates.check_network_certificate(empty.certificate)
+
+    parallel = network(
+        [({"A": 1}, {"B": 1}), ({"A": 1}, {"C": 1}), ({"C": 1}, {"B": 1})],
+        gene_rules={0: (("a",),), 1: (("b",),)},
+        objective={"B": 1},
+    )
+    assert len(without(parallel, "a").reactions) == 2
+    assert not essential(parallel, feed, "a")
 
 
-def test_essentiality_is_certified_in_both_directions() -> None:
+@pytest.mark.parametrize("forced", [False, True])
+def test_essentiality_is_certified_in_both_directions(forced: bool) -> None:
     result = check(
-        """
+        f"""
 u = quantity("1 mol/s")
 feed = medium("feed", [exchange("A", taken_up=u), exchange("B", given_off=u)])
 model = network(
-    [({"A": 1}, {"B": 1})], gene_rules={0: (("a",),)}, objective={0: 1}
+    [({{"A": 1}}, {{"C": 1}}), ({{"C": 1}}, {{"B": 1}})],
+    gene_rules={{0: (("a",),)}}, objective={{1: 1}},
 )
 @theorem
 def a_is_essential():
-    return essential(model, feed, "a")
+    return essential(model, feed, "a", flux_bounds={{1: (u, u)}} if {forced} else None)
 """
     )
     assert not result.problems
     [claim] = result.theorems
     book = Book()
     assert book.add(claim)
-    assert not certificates.check(book.data()).problems
+    data = book.data()
+    assert not certificates.check(data).problems
+    [proof] = [
+        step["production"]
+        for step in data["statements"]
+        if step.get("rule") == "network_production"
+    ]
+    assert proof["intact"]["program"]["kind"] == "optimum"
+    assert proof["knockout"]["program"]["kind"] == ("infeasible" if forced else "optimum")
+    proof["rules"][0][1].append(["surviving_gene"])
+    proof["genes"].append("surviving_gene")
+    assert certificates.check(data).problems

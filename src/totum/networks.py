@@ -183,7 +183,15 @@ class ReactionNetwork:
     @property
     def certificate(self) -> dict[str, Any]:
         """A replayable, JSON-safe record of the network's structure and exact invariants."""
+        active = {
+            self.species[i]
+            for left, right in self.reactions
+            for i in range(len(self.species))
+            if left[i] or right[i]
+        }
+        ambient = [name for name in self.species if name not in active]
         return {
+            **({"ambient_species": ambient} if ambient else {}),
             "species": list(self.species),
             "reactions": [[list(left), list(right)] for left, right in self.reactions],
             "stoichiometry": [list(row) for row in self.stoichiometry],

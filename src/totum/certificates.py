@@ -9806,6 +9806,10 @@ def check_network_certificate(data: Json) -> None:
         "deficiency",
         "weakly_reversible",
     )
+    ambient = data.get("ambient_species", [])
+    if "ambient_species" in data:
+        _ask(type(ambient) is list and bool(ambient), "give the declared ambient species")
+        fields = (*fields, "ambient_species")
     _only(
         data,
         fields,
@@ -9821,7 +9825,10 @@ def check_network_certificate(data: Json) -> None:
         "network species are not distinct names",
     )
     reactions = data["reactions"]
-    _ask(type(reactions) is list and bool(reactions), "a network certificate has no reactions")
+    _ask(
+        type(reactions) is list and (bool(reactions) or bool(ambient)),
+        "a network certificate has no reactions",
+    )
     complexes: set[tuple[int, ...]] = set()
     checked: list[tuple[tuple[int, ...], tuple[int, ...]]] = []
     for pair in reactions:
@@ -9842,11 +9849,13 @@ def check_network_certificate(data: Json) -> None:
         checked.append((left, right))
         complexes.update((left, right))
     _ask(
-        all(
-            any(left[index] or right[index] for left, right in checked)
-            for index in range(len(species))
-        ),
-        "a certified species does not occur in any complex",
+        ambient
+        == [
+            name
+            for index, name in enumerate(species)
+            if not any(left[index] or right[index] for left, right in checked)
+        ],
+        "a certified species does not occur in any complex or is incorrectly declared ambient",
     )
 
     matrix = [[right[row] - left[row] for left, right in checked] for row in range(len(species))]
