@@ -77,6 +77,7 @@ def test_openqasm_uses_the_exact_matrix_over_the_gate_name(q: Any) -> None:
         q.gate("flip", q.flip(0).matrix * turn(HALF), 0),
         q.gate("quarter", m.diagonal(amplitude(1), phase(pi / 2)), 0),
         q.turned(0, exact("1/3")),
+        q.phase_by(0, exact("1/127")),
     ):
         with pytest.raises(ChemError, match="has no supported exact OpenQASM gate"):
             q.openqasm(2, unsupported)
