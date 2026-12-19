@@ -2,7 +2,7 @@
 
 In one dimension with constant mobility and diffusion, the Itô Langevin model
 has drift along the force and random displacement with local variance 2 D dt.
-The Fokker–Planck equation moves probability according to those same two terms.
+The Fokker-Planck equation moves probability according to those same two terms.
 For an equilibrium bath the Einstein relation in `equilibrium_diffusion` ties
 the two coefficients together. The density and current are per unit volume
 and cross-sectional area, respectively, with variation along one coordinate.
@@ -62,7 +62,9 @@ _pde = (_dt, _rho, _dx, _dxx, _f, _fx, _mu, _d)
 def _smooth_transport(
     rate, density, gradient, curvature, force, force_gradient, mobility, diffusion
 ):
-    """Nonnegative smooth density and differentiable force, with positive constant mobility and nonnegative constant diffusion."""
+    """Nonnegative smooth density and differentiable force, with positive constant
+    mobility and nonnegative constant diffusion.
+    """
     return density >= 0, mobility > 0, diffusion >= 0
 
 
@@ -81,7 +83,9 @@ _stationary = (_rho, _dx, _f, _mu, _thermal, _d, _flux)
 
 
 def _boltzmann_range(density, gradient, force, mobility, thermal, diffusion, flux):
-    """Positive density, mobility, and thermal energy with diffusion equal to mobility times thermal energy."""
+    """Positive density, mobility, and thermal energy with diffusion equal to
+    mobility times thermal energy.
+    """
     return density > 0, mobility > 0, thermal > 0, diffusion == mobility * thermal
 
 
@@ -104,7 +108,7 @@ def stationary_boltzmann(density, gradient, force, mobility, thermal, diffusion,
 
     This holds pointwise, including at zero gradient. With a finite normalizing
     integral and natural or reflecting boundaries, the normalized density is
-    stationary because Fokker–Planck sets its time derivative to minus the
+    stationary because Fokker-Planck sets its time derivative to minus the
     derivative of that identically zero current.
     """
     return flux == 0
@@ -140,7 +144,9 @@ def classical_voltage_fluctuation(mean_square, impedance, temperature, band, hig
 
 
 def _activated(rate_scale, mobility, thermal, barrier, well_curvature, saddle_curvature):
-    """Positive mobility, thermal energy and curvature magnitudes, with the barrier above the thermal energy."""
+    """Positive mobility, thermal energy and curvature magnitudes, with the barrier
+    above the thermal energy.
+    """
     return (
         mobility > 0
         and thermal > 0
@@ -152,7 +158,7 @@ def _activated(rate_scale, mobility, thermal, barrier, well_curvature, saddle_cu
 
 @law(when=_activated)
 def kramers_escape(rate_scale, mobility, thermal, barrier, well_curvature, saddle_curvature):
-    """The leading overdamped escape rate is mu sqrt(U''(well) |U''(saddle)|)/(2 pi) exp(-barrier/kT).
+    """The leading rate is mu sqrt(U''(well) |U''(saddle)|)/(2 pi) exp(-barrier/kT).
 
     Use for a smooth static one-dimensional well, with a single nondegenerate
     minimum and exit maximum, and absorption beyond the maximum. The range is
@@ -238,7 +244,9 @@ _reciprocal_example = [
 
 
 def _reversible(ij, ji, integrated_ij, integrated_ji, thermal, symmetry, parity_product):
-    """Positive thermal energy, time reversal symmetry, and two currents of the same time reversal parity."""
+    """Positive thermal energy, time reversal symmetry, and two currents of the same time
+    reversal parity.
+    """
     return thermal > 0, symmetry == 1, parity_product == 1
 
 

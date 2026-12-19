@@ -51,7 +51,7 @@ def johnson_nyquist(mean_square, resistance, temperature, band, highest):
 
     Approximate: to 1%, as a wave of high frequency holds less than k T. `highest` is the highest
     frequency in the band. For a resistor the real impedance is R throughout
-    the band, so the classical fluctuation–dissipation law uses R as its mean.
+    the band, so the classical fluctuation-dissipation law uses R as its mean.
     """
     return mean_square, thermal_noise(resistance, temperature, band)
 
