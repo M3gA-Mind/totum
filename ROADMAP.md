@@ -63,6 +63,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - teleportation, keys that show who listened, searching and factoring with qubits, and codes that
   mend them, also where gates and readings fail, for a line of up to 7 qubits against bit flips
 - worlds that move through time, forwards and back, by rules that add up
+- [finite Boolean transition graphs](docs/specs/finite-states.md), with independently checked
+  proofs of reachability, non-reachability, invariants, and attractors
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
