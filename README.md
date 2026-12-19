@@ -379,9 +379,8 @@ Totum simulates perfect circuits of up to 12 qubits. For phase estimation, two b
 
 ### Laws that a search found
 
-One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels
-of their shared electrons. Another made up forces, and asked which give two bodies a rhythm. An AI
-wrote the proofs, and no mathematician has checked them:
+One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels of their shared electrons.
+Another made up forces, and asked which give two bodies a rhythm. An AI wrote the proofs, and no mathematician has checked them:
 
 ```python totum
 flat, forces = use("flat_molecules"), use("invented_forces")
