@@ -7,6 +7,8 @@ is at least `lam**n A0` after n steps, and `lam J` is at least `F lam**n A0`.
 The entries are abstract exact numbers. This example makes no claim about any species, measured
 survival or reproduction, or the source of these coefficients. Its rational instance only shows
 how the recurrence is evaluated. The theorem holds for every exact choice satisfying its givens.
+
+Based on the Problems of Life [two-stage recurrence problem](https://api.problemsoflife.xyz/api/catalog/two-stage-population-grows-by-lam/problem.totum.py).
 """
 
 _matrices = use("matrices")

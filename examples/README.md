@@ -33,6 +33,7 @@ program and fails if that comment is out of date.
 | [`overfishing_empties_the_stock.totum.py`](overfishing_empties_the_stock.totum.py) | Constant extraction above the maximum growth rate gives a deadline for an abstract stock to reach zero. |
 | [`prey_with_a_refuge.totum.py`](prey_with_a_refuge.totum.py) | A refuge and the carrying capacity bound an abstract prey population, with a proof for every case and a checked sample trajectory. |
 | [`three_reservoirs_keep_their_contents.totum.py`](three_reservoirs_keep_their_contents.totum.py) | Three abstract pools exchange material, keeping every pool positive and their total fixed. |
+| [`two_stream_countercurrent_exchange.totum.py`](two_stream_countercurrent_exchange.totum.py) | The corresponding ideal heat exchangers show how the direction of flow changes transfer between two streams. |
 | [`two_stage_recurrence_grows_by_lam.totum.py`](two_stage_recurrence_grows_by_lam.totum.py) | An abstract two-stage recurrence grows by at least a factor that meets its exact coefficient condition. |
 | [`common_molecules.totum.py`](common_molecules.totum.py) | Unit tests for common molecules, one claim per line. |
 | [`counting_levels.totum.py`](counting_levels.totum.py) | A search for laws about how many levels a flat molecule can have: which were proved, which are open, and which needed a large molecule to break. It keeps a [record](counting_levels.jsonl). |

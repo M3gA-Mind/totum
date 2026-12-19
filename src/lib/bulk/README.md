@@ -19,6 +19,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`fluids`](fluids.totum.py) | Liquids and gases at rest and in steady flow: hydrostatics, Pascal's law, buoyancy, continuity, and Bernoulli. |
 | [`gases`](gases.totum.py) | Gas laws as approximations: ideal gas, Boyle, Charles, Dalton, Gay-Lussac's volumes, and van der Waals. |
 | [`heat_flow`](heat_flow.totum.py) | Heat conduction (Fourier), the heat equation, cooling, expansion, Kirchhoff's law, and the onset of convection at a Rayleigh number of 1708. |
+| [`stream_exchange`](stream_exchange.totum.py) | The exact effectiveness of ideal equal-rate counterflow heat exchange. |
 | [`ideal_flow`](ideal_flow.totum.py) | With no friction a body in steady flow feels no drag (d'Alembert) and a lift of density x speed x circulation (Kutta and Joukowski), and whirls keep their strength and move with the fluid (Helmholtz, Kelvin), held against pressure summed over panels and whirls followed in time, and against the drag that wind tunnels measure. |
 | [`lined_up_spins`](lined_up_spins.totum.py) | The Ising model: a chain never orders, a square sheet orders below Onsager's critical point with Yang's magnetization, and mean field gets both wrong. |
 | [`lattice_walls`](lattice_walls.totum.py) | Closed walls round a site of a square lattice, counted by going through them up to length 10: the count that a Peierls argument uses. |

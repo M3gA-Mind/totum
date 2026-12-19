@@ -2,6 +2,8 @@
 
 The transfers depend on the amounts in the reservoirs. For every positive choice of initial
 amounts and transfer rates, all three amounts stay positive and their total stays fixed.
+
+Based on the Problems of Life [closed-reservoir problem](https://api.problemsoflife.xyz/api/catalog/sealed-jar-keeps-its-nutrient/problem.totum.py).
 """
 
 kinetics = use("kinetics")
