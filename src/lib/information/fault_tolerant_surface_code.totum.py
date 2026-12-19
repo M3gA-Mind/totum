@@ -80,7 +80,8 @@ def _limits(code, rounds, x, z, y, reading, most):
     kinds = sum(p > 0 for p in (x, z, y))
     active_data, active_readings = data if kinds else 0, readings if reading else 0
     cases = 0
-    for many in range(min(most, active_data) + 1):
+    mandatory = data if x + z + y == 1 else 0
+    for many in range(mandatory, min(most, active_data) + 1):
         ways = _comb(active_data, many) * kinds**many
         for wrong in range(min(most - many, active_readings) + 1):
             cases += ways * _comb(active_readings, wrong)
@@ -104,12 +105,13 @@ def _histories(code, rounds, x, z, y, reading, most):
     read = rounds * len(code.checks)
     denominator = data_over**data * read_over**read
     kinds = tuple(k for k, weight in enumerate(data_weights) if weight)
-    locations = [
+    data_locations = [
         tuple((round_, place, kind) for kind in kinds)
         for round_ in range(rounds)
         for place in range(code.count)
         if kinds
-    ] + [
+    ]
+    read_locations = [
         ((round_, place, 3),)
         for round_ in range(rounds)
         for place in range(len(code.checks))
@@ -127,9 +129,12 @@ def _histories(code, rounds, x, z, y, reading, most):
             * reading.numerator**wrong
         )
 
-    for many in range(min(most, len(locations)) + 1):
-        for places in _combinations(locations, many):
-            for faults in _product(*places):
+    required = data_locations if not clean_data else []
+    optional = (data_locations if clean_data else []) + read_locations
+    room = most - len(required)
+    for many in range(min(room, len(optional)) + 1):
+        for places in _combinations(optional, many):
+            for faults in _product(*required, *places):
                 kinds_here = tuple(kind for _, _, kind in faults)
                 mass = weight(*(kinds_here.count(kind) for kind in range(4)))
                 if mass:
@@ -175,6 +180,8 @@ def _marginals(weights):
 
 def _checked_loss(code, error, repair):
     """Test the actual residual against the code and the two stored observables."""
+    if error == repair:
+        return False, False
     residual = _error(code, error ^ repair)
     if any(code.signs(residual)):
         raise ChemError("the correction does not restore the code checks")
@@ -284,6 +291,7 @@ def _table_success(code, rounds, x, z, y, reading, most, /):
         return reversed_signs(table)
 
     records, cheapest = {}, {}
+    over = 1
     for faults, mass, over in _histories(code, rounds, x, z, y, reading, most):
         table = observables
         heard = []
@@ -326,7 +334,10 @@ def _table_success(code, rounds, x, z, y, reading, most, /):
 
 
 def _trial_range(code, rounds, x, z, y, reading, most, decoder, basis):
-    """A Code is read for at least one round across at most 256 fault locations and 200,000 retained histories. Use exact unitless chances from 0 to 1/2, with the Pauli chances summing to at most 1, decoder best or final_only, and basis Z or X."""
+    """A Code is read for at least one round across at most 256 fault locations and 200,000 retained
+    histories. Use exact unitless chances from 0 to 1/2, with the Pauli chances summing to at most 1,
+    decoder best or final_only, and basis Z or X.
+    """
     try:
         _limits(code, rounds, x, z, y, reading, most)
     except ChemError:
@@ -336,15 +347,16 @@ def _trial_range(code, rounds, x, z, y, reading, most, decoder, basis):
 
 def _raw_success(code, rounds, x, z, y, reading, most, decoder, basis):
     """Apply Pauli gates to stabilizer tables event by event, then count corrected eigenvalues."""
-    return _table_success(code, rounds, x, z, y, reading, most)[
-        ("best", "final_only").index(decoder)
-    ]["ZX".index(basis)]
+    return _table_success(
+        code, rounds, x, z, y, reading, _limits(code, rounds, x, z, y, reading, most)
+    )[("best", "final_only").index(decoder)]["ZX".index(basis)]
 
 
 _p = exact("1/10000")
 _surface_cases = tuple(
     (code, 1, _p * (1 - _p), _p * (1 - _p), _p**2, _p, 3) for code in (surface_3, surface_5)
 )
+_two_rounds_on_five = (surface_5, 2, *_surface_cases[1][2:6], 2)
 _repeated_case = (_codes.three_copies, 2, exact("1/20"), exact("1/20"), exact("1/20"), 1 / 20, 4)
 
 
@@ -353,7 +365,7 @@ _repeated_case = (_codes.three_copies, 2, exact("1/20"), exact("1/20"), exact("1
     when=_trial_range,
     tried=[
         (*case, decoder, basis)
-        for case in (*_surface_cases, _repeated_case)
+        for case in (*_surface_cases, _two_rounds_on_five, _repeated_case)
         for decoder in ("best", "final_only")
         for basis in "ZX"
     ],
@@ -392,3 +404,45 @@ def a_repetition_line_loses_phase_without_losing_its_bit_as_often():
 def a_wrong_basis_is_outside_the_reduction():
     """The reported probabilities refer to the two stored eigenbases."""
     return not retained_success.applies(*_surface_cases[0], "best", "Y")
+
+
+@theorem
+def earlier_readings_help_the_repetition_bit():
+    """For the two-round trial the optimal bit loss is lower, even allowing for the whole tail."""
+    result = logical_failures(*_repeated_case)
+    return result["best"]["Z"][1] < result["final_only"]["Z"][0]
+
+
+@theorem
+def a_noise_model_and_two_chips_give_different_suppression():
+    """Compare distance-3 to distance-5 loss ratios, averaging the X and Z bases.
+
+    With one round and each bit, phase and reading chance set independently to 1/10000,
+    the model's ratio lies between 451 and 621. These chances were chosen for a short
+    exact sum with a small tail. They were not inferred from either chip.
+
+    Nature 614, 676 (2023), Fig. 3, reports 3.028(23)% and 2.914(16)% per cycle on
+    Sycamore, or a ratio near 1.04. Its circuit has gate and readout faults,
+    data decoherence during measurement and reset, and leakage. Nature 638, 920 (2025),
+    Fig. 4d, gives 2.18(9) on the 72-qubit Willow with offline neural decoding.
+    It also has stray interactions and measures circuits with leakage removal.
+    The Willow neural decoder was trained with device data. The two fits within
+    each ratio use the same device and decoder. Willow's online and offline results
+    also use the same shots, so they are not independent replications.
+
+    The measured rates come from the devices and their decoding, independently of
+    this fault sum. The measured ratios use per-cycle rates fitted over many rounds.
+    The model uses one round and a perfect final syndrome. This compares the ratios
+    as reported under different conditions and does not calibrate the model.
+    """
+    model = []
+    for case in _surface_cases:
+        bounds = logical_failures(*case)["best"]
+        model.append(tuple((bit + phase) / 2 for bit, phase in zip(*bounds.values(), strict=True)))
+    (small_low, small_high), (large_low, large_high) = model
+    low, high = small_low / large_high, small_high / large_low
+    sycamore = measured("3.028(23)", "google-quantum-ai-2023") / measured(
+        "2.914(16)", "google-quantum-ai-2023"
+    )
+    willow = measured("2.18(9)", "google-quantum-ai-2024")
+    return 451 < low <= high < 621 and sycamore < willow < low
