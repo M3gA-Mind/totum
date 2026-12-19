@@ -316,7 +316,7 @@ A statement may include a `construction` record for a `given`, `always`, `start`
 `goal` claim. An `each_n` statement can also record its `each` and `large` claims. The writer records the
 arithmetic shape retained on `Unknown` formulas in
 [`prover_core.py`](../../src/totum/prover_core.py#L444) and writes it in
-[`witness.py`](../../src/totum/witness.py#L408). The independent checker rebuilds the recorded polynomial
+[`witness.py`](../../src/totum/witness.py#L417). The independent checker rebuilds the recorded polynomial
 using exact numbers, unknown atoms, addition, multiplication, negation, nonnegative whole powers,
 reciprocals of nonzero constants and of single unknowns declared above a nonnegative bound, and
 rational square roots of exact constants, symbolic root and logarithm arguments,
@@ -345,7 +345,7 @@ The relevant construction and translation sites are:
 
 - [`Unknown.__init__`](../../src/totum/prover_core.py#L369) applies `_reduce_waves` to a polynomial containing
   symbolic waves. The checker separately reduces sine and cosine identities in
-  [`_settle_waves`](../../src/totum/certificates.py#L1098).
+  [`_settle_waves`](../../src/totum/certificates.py#L1415).
 - [`Unknown.__add__`](../../src/totum/prover_core.py#L444), [`__mul__`](../../src/totum/prover_core.py#L489), and
   [`__pow__`](../../src/totum/prover_core.py#L511) build polynomial arithmetic. Supported shapes from these paths
   can be recorded and re-derived by the trace checker.
@@ -357,7 +357,7 @@ The relevant construction and translation sites are:
   `exp(0) = 1` and `log(1) = 0` when those arguments simplify to constants. This argument replay does
   not replace the proof that a root or logarithm has a value. Outside this comparison, `exp` and `log`
   atoms are opaque names in
-  [`_vanishes`](../../src/totum/certificates.py#L989).
+  [`_vanishes`](../../src/totum/certificates.py#L1306).
 - [`_Table.formula`](../../src/totum/witness.py#L380) translates a prover formula into certificate
   polynomials and atoms; [`_data`](../../src/totum/witness.py#L102) writes the polynomial terms. These are the
   formulas the checker reads and verifies, whether or not a construction record is present.
