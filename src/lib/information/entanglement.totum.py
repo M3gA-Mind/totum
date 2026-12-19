@@ -305,7 +305,7 @@ def losing_one_qubit_breaks_a_cat_but_not_a_lone_one():
 
 @theorem
 def the_laws_of_sharing_refuse_what_is_no_state_or_no_tangle():
-    """A state whose chances do not add up, a qubit that is not there, and a tangle of 2 are refused."""
+    """A state that does not add up to 1, a missing qubit, and a tangle of 2 are refused."""
     whole = _q.run(_q.start(2), _q.hadamard(0))
     half = {(0, 0): exact(1) / 2}
     return (

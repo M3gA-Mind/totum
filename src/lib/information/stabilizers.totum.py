@@ -304,7 +304,7 @@ def done_to(state, check):
 
 
 def _a_table_that_fixes_a_state(table, state):
-    """The checks are as many as the qubits, real, and commuting, and none follows from the others."""
+    """The checks are as many as the qubits, real, and commuting, and none follows from another."""
     return _fixes_a_state(table, _q.count(state))
 
 
