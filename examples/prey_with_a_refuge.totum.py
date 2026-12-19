@@ -83,7 +83,9 @@ def a_sample_motion_stays_in_the_refuge_range():
     )
 
 
-# Prints: The sample motion stays inside the refuge range.
+# Prints:
+#
+#     The sample motion stays inside the refuge range.
 @main
 def show_refuge_check():
     """Report the checked sample trajectory."""

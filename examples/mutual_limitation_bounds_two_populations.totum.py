@@ -100,7 +100,9 @@ def the_sample_moves_inside_the_box():
     )
 
 
-# Prints: The sample grows while both populations stay inside the box.
+# Prints:
+#
+#     The sample grows while both populations stay inside the box.
 @main
 def show_the_sample():
     """Report the checked trajectory in the bounding box."""

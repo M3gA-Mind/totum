@@ -55,7 +55,9 @@ def the_ideal_rise_is_below_one_and_a_half_metres():
         return show(lift < limit)
 
 
-# Prints: The ideal capillary rise is below 1.5 m for the stated bounds.
+# Prints:
+#
+#     The ideal capillary rise is below 1.5 m for the stated bounds.
 @main
 def show_capillary_limit():
     """Report the result for the stated ideal model."""

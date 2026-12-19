@@ -105,7 +105,9 @@ def the_sample_enters_the_target_ball():
     )
 
 
-# Prints: The checked sample enters the coexistence target ball.
+# Prints:
+#
+#     The checked sample enters the coexistence target ball.
 @main
 def show_coexistence_check():
     """Report the finite approach."""

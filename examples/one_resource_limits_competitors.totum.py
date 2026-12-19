@@ -80,7 +80,9 @@ def one_sample_passes_the_margin():
     return encloses(rates, start=example, time=7, goal=[v < margin], always=[u <= first_cap])
 
 
-# Prints: The checked sample passes the second population's margin.
+# Prints:
+#
+#     The checked sample passes the second population's margin.
 @main
 def show_competition_check():
     """Report the checked sample trajectory."""

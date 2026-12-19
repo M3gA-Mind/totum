@@ -122,7 +122,9 @@ def the_sample_falls_below_its_margin():
     )
 
 
-# Prints: The checked sample falls below its population margin.
+# Prints:
+#
+#     The checked sample falls below its population margin.
 @main
 def show_population_check():
     """Report the checked sample trajectory."""
