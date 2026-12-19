@@ -38,7 +38,7 @@ def test_brewster_tangent_is_certified_by_the_p_amplitude() -> None:
 @pytest.mark.parametrize("value", [False, True])
 def test_fresnel_numeric_arguments_refuse_truth_values(value: bool) -> None:
     optics = use("polarization")
-    with pytest.raises(ChemError, match="cosine_out.*must be a number"):
+    with pytest.raises(ChemError, match="`cosine_out` must be a number"):
         optics.fresnel_amplitudes(1, 2, 1, value)
-    with pytest.raises(ChemError, match="index_b.*must be a number"):
+    with pytest.raises(ChemError, match="`index_b` must be a number"):
         optics.glare_angle_tangent(1, value)
