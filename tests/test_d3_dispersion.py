@@ -2,7 +2,7 @@
 
 import pytest
 
-from totum import H, He, ChemError, use
+from totum import ChemError, H, He, use
 
 
 def test_d3_requires_an_element_and_three_exact_coordinates() -> None:
