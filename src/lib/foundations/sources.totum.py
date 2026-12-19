@@ -458,7 +458,6 @@ source(
     "Ierardi et al., Nano-holes as standard leak elements, Measurement 58, 335–341",
     year=2014,
     url="https://www.sciencedirect.com/science/article/pii/S0263224114003972",
-    doi="10.1016/j.measurement.2014.09.017",
 )
 
 source(
