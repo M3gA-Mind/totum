@@ -158,6 +158,11 @@ assert catalysts.saturation(1, 1, 2, 1) == 1  # Half speed at the Michaelis cons
 # A square lattice returns after four quarter turns.
 assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), (0, 1)), 4)
 
+# A one-electron transfer reaches zero Marcus barrier at ΔG° = −λ.
+electrodes = use("electrode_kinetics")
+reorganization = quantity("50 kJ/mol")
+assert electrodes.marcus_barrier(reorganization, -reorganization) == quantity("0 J/mol")
+
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")

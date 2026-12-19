@@ -41,7 +41,6 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `electrode_kinetics` | one-electron electrodes and paired free-energy surfaces | Butler–Volmer, zero-current Nernst, Tafel slopes, Marcus crossing and inverted region, Bell–Evans–Polanyi and Brønsted limits, Hammond | fixed surface activities; weak coupling and equal curvatures for Marcus | `constants` | planned |
 | `multipole_interactions` | distant electrons, atoms, and orbitals | add interactions by multipole moments with a checked remainder | separation exceeds orbital size | `molecular_orbitals` | planned |
 | `unpaired_electron_chemistry` | molecules with unpaired electrons | open-shell coupled-cluster energies and reactions | stated orbital basis and excitation order | `coupled_clusters` | planned |
 | `many_body_dispersion` | atoms in molecules, crystals, and close contact | many-body attraction including overlap and exchange | stated geometry and material | `cloud_attraction` | planned |
