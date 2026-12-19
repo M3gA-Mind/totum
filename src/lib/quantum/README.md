@@ -45,3 +45,16 @@ uv run totum src/lib/quantum
 
 Library programs print nothing and have no `@main`. They are used by other programs with
 `use("name")`, not run.
+
+
+## Elastic resonance poles
+
+A p-wave square well has a resonance just above threshold. Use the well and a
+box in the complex wave number to get the width in units of ℏ²/(2 μ L²).
+
+```python totum
+poles = use("resonance_poles")
+box = [(exact("0.01419391"), exact("0.01419393")), (exact("-0.00006716"), exact("-0.00006715"))]
+pole = poles.resonance_pole([(1, -exact("9.869"))], 1, box)
+assert exact("0.00000381") < pole.width < exact("0.00000382")
+```

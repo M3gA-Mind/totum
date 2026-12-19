@@ -189,7 +189,7 @@ def the_derived_width_follows_the_exact_cross_section():
 @theorem
 def doubling_the_march_resolves_the_same_phase():
     """Doubling the steps changes the three trial phase shifts by less than 1/1000."""
-    return all(agrees(_march_phase(k), _march_phase(k, 1024), within=1 / 1000) for k in _samples)
+    return all(abs(_march_phase(k) - _march_phase(k, 1024)) < 1 / 1000 for k in _samples)
 
 
 @theorem
