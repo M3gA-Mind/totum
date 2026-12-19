@@ -217,7 +217,7 @@ reaction_sources = {
 }
 
 
-_fluxes = [unknown(f"flux_{i + 1}") for i in range(len(reaction_ids))]
+_fluxes = [unknown(f"flux_{name}") for name in reaction_ids]
 _boundary_fluxes = {entry.species: _fluxes[i] for i, entry in core_network.exchange_columns}
 _carbon = {name: count(C, species) for name, species in _composition.items()}
 
@@ -272,19 +272,18 @@ def lactate_yield_is_at_most_two_per_glucose():
     per glucose taken up, including zero lactate when glucose uptake is zero.
     """
     carbon_change, _ = _pool_changes(_carbon)
-    # Any other carbon-bearing boundary can only carry carbon out of this medium.
-    no_other_carbon_uptake = [
-        _boundary_fluxes[entry.species] >= 0
+    other_carbon_exchanges = [
+        entry
         for _, entry in core_network.exchange_columns
         if _carbon[entry.species] and entry.species != "glc__D_e"
     ]
-    if any(
-        entry.taken_up != 0 * _unit
-        for _, entry in core_network.exchange_columns
-        if _carbon[entry.species] and entry.species != "glc__D_e"
-    ):
+    if any(entry.taken_up != 0 * _unit for entry in other_carbon_exchanges):
         raise ChemError("the D-lactate yield requires glucose to be the only carbon input")
-    with given(carbon_change == 0, *no_other_carbon_uptake):
+    no_other_carbon_uptake = [
+        _boundary_fluxes[entry.species] >= 0 for entry in other_carbon_exchanges
+    ]
+    zero_flux = [flux == 0 for name, flux in _boundary_fluxes.items() if _carbon[name]]
+    with given(carbon_change == 0, *no_other_carbon_uptake, example=zero_flux):
         return show(_boundary_fluxes["lac__D_e"] <= -2 * _boundary_fluxes["glc__D_e"])
 
 
