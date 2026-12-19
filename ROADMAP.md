@@ -231,6 +231,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - molecular dispersion with Tkatchenko-Scheffler pairs, D3(BJ), or finite coupled oscillators
   in the [chemistry library](docs/specs/world.md#chemistry)
 - Shortcuts with proved error bounds against exact motion models, starting with Michaelis–Menten turnover.
+- [exact linear programs](docs/specs/linear-programs.md): `optimum` and `infeasible` return primal and dual
+  or Farkas witnesses that `certificates.py` checks again without the search
+- a [`statistics` program](src/lib/statistics/statistics.totum.py): exact least-squares lines checked by their
+  normal equations, finite Bayes updates, and exact binomial and Poisson tails
 
 ## Next
 
