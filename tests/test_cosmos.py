@@ -1370,10 +1370,18 @@ def test_schutz_will_ringing_uses_peak_curvature_for_both_lowest_modes() -> None
 def test_schutz_will_ringing_refuses_inputs_outside_its_range() -> None:
     fields = use("black_hole_fields")
     for mass, degree, overtone, message in (
-        (0, 2, 0, "mass"),
-        (1, 1, 0, "degree"),
-        (1, exact("5/2"), 0, "degree"),
-        (1, 2, 2, "overtone"),
+        (0, 2, 0, "mass must be positive"),
+        (1, 1, 0, "degree must be a whole number at least two"),
+        (1, exact("5/2"), 0, "degree must be a whole number at least two"),
+        (1, 2, 2, "overtone must be zero or one"),
     ):
         with pytest.raises(ChemError, match=message):
             fields.schutz_will_frequency(mass, degree, overtone)
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_schutz_will_frequency_quartic_is_derived_from_the_peak_equations() -> None:
+    law = use("black_hole_fields").schutz_will_frequency_quartic
+    assert law.standing == "derived"
+    assert law.declaration is not None and law.declaration.proof is not None
+    assert len(law.declaration.applications) == 2
