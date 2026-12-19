@@ -351,7 +351,8 @@ def the_rotated_patches_cross_at_one_round():
     """The 3-5 bit-loss crossing is between 0.092515 and 0.092517.
 
     Enumerate all histories independently for distance 3 and check the distance-5 sum
-    against the retained-history bounds. The distance-7 syndrome table is beyond this sum.
+    against the retained-history bounds. At p = 1/20 the finite-size suppression ratio
+    is between 1.50 and 1.51. The distance-7 syndrome table is beyond this sum.
     """
     low, high = crossing(surface_code, surface_counts, 3)
     if not exact("0.092515") < low < high < exact("0.092517"):
@@ -368,7 +369,10 @@ def the_rotated_patches_cross_at_one_round():
         ]["Z"]
         if not (lower <= large <= upper and (large < small) == (p < high)):
             return False
-    return True
+    p = exact("1/20")
+    small = loss(surface_counts(surface_code(3), 3), p)
+    large = loss(surface_counts(surface_code(5), 5), p)
+    return exact("1.50") < small / large < exact("1.51")
 
 
 @theorem

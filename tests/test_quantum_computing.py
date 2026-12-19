@@ -556,11 +556,11 @@ def test_crossing_ignores_endpoint_ties_and_tangencies(mending: Any) -> None:
     code = mending.three_copies
 
     def noise(_: Any, d: int) -> tuple[Any, ...]:
-        # Difference p(p - 1/8)^2(p - 1/4).
+        # Difference p(p - 1/8)^2(p - 1/4) / 2.
         return (
             (exact("1/2"),)
             if d == 3
-            else tuple(exact(a) for a in ("1/2", "511/256", "785/256", "421/256", "275/256"))
+            else tuple(exact(a) for a in ("1/2", "1023/512", "1553/512", "933/512", "403/512"))
         )
 
     low, high = thresholds.crossing(lambda _: code, noise, 3)
