@@ -22,6 +22,7 @@ from totum.prover import _Choice, refused_here, set_aside
 from totum.questions import Question
 from totum.records import Record, opened
 from totum.reductions import Reduction
+from totum.units import Source, _source_scope
 
 SUFFIX = ".totum.py"
 """What the name of every program ends with."""
@@ -63,6 +64,7 @@ class Result:
     main: Main | None = None
     """Where the program starts. Checking does not call it; `run` does."""
     names: dict[str, Any] = field(default_factory=dict)
+    _sources: dict[str, Source] = field(default_factory=dict, repr=False, kw_only=True)
     choices: list[_Choice] = field(default_factory=list)
     """The comparisons whose answers made the formulas that this program defines. A program that
     uses it takes them on, so that a motion of its own asks them again."""
@@ -146,6 +148,7 @@ def check(source: str, filename: str = "<totum>") -> Result:
     # Others share what is found, so it must not depend on how many digits the first one wanted.
     with (
         Keeping(PRECISION),
+        _source_scope(result._sources),
         opened() as records,
         left_out() as result.left_out,
         set_aside() as result.choices,
@@ -197,7 +200,7 @@ def run(result: Result) -> list[Problem]:
     """
     if result.main is None or not result.ok:
         return []
-    with opened() as records, left_out() as gaps:
+    with _source_scope(result._sources.copy()), opened() as records, left_out() as gaps:
         try:
             result.main.start()
         except Exception as error:

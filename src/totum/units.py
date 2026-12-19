@@ -9,7 +9,9 @@ error to keep this true. A comparison that the error leaves open raises `ChemErr
 """
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import count
@@ -48,7 +50,43 @@ class Source:
         return " ".join(part for part in (self.title, *details) if part)
 
 
-_SOURCES: dict[str, Source] = {}
+_CODATA_2022 = Source(
+    "nist-codata-2022",
+    "CODATA recommended values",
+    year=2022,
+    url="https://physics.nist.gov/cuu/Constants",
+)
+_BUILTIN_SOURCES = {_CODATA_2022.key: _CODATA_2022}
+_PYTHON_SOURCES: dict[str, Source] = {}
+_SOURCE_SCOPE: ContextVar[dict[str, Source] | None] = ContextVar("source_scope", default=None)
+
+
+@contextmanager
+def _source_scope(registry: dict[str, Source]) -> Iterator[None]:
+    """Keep a program's declarations distinct from those of unrelated checks."""
+    token = _SOURCE_SCOPE.set(registry)
+    try:
+        yield
+    finally:
+        _SOURCE_SCOPE.reset(token)
+
+
+def _registry() -> dict[str, Source]:
+    scoped = _SOURCE_SCOPE.get()
+    return _PYTHON_SOURCES if scoped is None else scoped
+
+
+def _registered_source(key: str) -> Source | None:
+    return _BUILTIN_SOURCES.get(key) or _registry().get(key)
+
+
+def _import_sources(sources: Mapping[str, Source]) -> None:
+    """Merge a dependency's declarations only if all keys agree."""
+    for key, found in sources.items():
+        previous = _registered_source(key)
+        if previous is not None and previous != found:
+            raise ChemError(f"source key '{key}' already names {previous.title} {previous.edition}")
+    _registry().update(sources)
 
 
 def source(
@@ -64,9 +102,10 @@ def source(
     if title is None:
         if edition or year is not None or doi or url:
             raise ChemError("give a title when registering a source")
-        if key not in _SOURCES:
+        found = _registered_source(key)
+        if found is None:
             raise ChemError(f"unknown source key {key!r}; register it with source(...)")
-        return _SOURCES[key]
+        return found
     if not key.strip() or not title.strip():
         raise ChemError("a source needs a nonempty key and title")
     if year is not None and (type(year) is not int or year < 1):
@@ -74,10 +113,7 @@ def source(
     if doi and url:
         raise ChemError("give a source DOI or URL, not both")
     found = Source(key, title, edition, year, doi, url)
-    previous = _SOURCES.get(key)
-    if previous is not None and previous != found:
-        raise ChemError(f"source key '{key}' already names {previous.title} {previous.edition}")
-    _SOURCES[key] = found
+    _import_sources({key: found})
     return found
 
 
@@ -1166,12 +1202,6 @@ def _unit_name(dimension: Dimension) -> str:
     return " ".join(names) or "a plain number"
 
 
-_CODATA_2022 = source(
-    "nist-codata-2022",
-    "CODATA recommended values",
-    year=2022,
-    url="https://physics.nist.gov/cuu/Constants",
-)
 # The atomic mass constant is on page 6 of the 2022 CODATA all-constants table.
 _MEASURED_UNITS = {"Da": ("1.66053906892(52)e-27 kg", _CODATA_2022)}
 
@@ -1236,7 +1266,7 @@ def measured(text: str, source_key: str | Source) -> Quantity:
     no further off. `source_key` names a source registered with `source(...)`.
     """
     if isinstance(source_key, Source):
-        registered = _SOURCES.get(source_key.key)
+        registered = _registered_source(source_key.key)
         if registered != source_key:
             raise ChemError(f"unknown source key {source_key.key!r}; register it with source(...)")
     elif isinstance(source_key, str):
@@ -1246,7 +1276,7 @@ def measured(text: str, source_key: str | Source) -> Quantity:
             )
         # Existing programs used free text. Keep it as a distinct legacy citation while they
         # migrate to a registered key, so provenance is never silently discarded.
-        registered = _SOURCES.get(source_key) or Source(f"legacy:{source_key}", source_key)
+        registered = _registered_source(source_key) or Source(f"legacy:{source_key}", source_key)
     else:
         raise ChemError(f"unknown source key {source_key!r}; register it with source(...)")
     match = _MEASURED.fullmatch(text)

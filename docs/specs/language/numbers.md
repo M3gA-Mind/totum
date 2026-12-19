@@ -67,6 +67,10 @@ To define your own, use `source(key, title, year=..., doi=...)` or give a URL in
 `source(key)` retrieves a registered edition and refuses unknown keys. A plain string in `measured`
 can still be a free-text citation. Measured quantities retain their citations through arithmetic,
 and theorem evidence lists the citations used by the claim.
+
+A program has its own source registry. It can look up citations declared by programs it loads
+with `use`. If two loaded programs use one key for different editions, `use` refuses the conflict.
+The registry is available in `@main` when the checked program runs.
 - If only rounding leaves a question open, work with more digits, inside
   `with digits(100):`.
 - Bounds still assume the worst, but a `Quantity` remembers bounded causes that it shares with
