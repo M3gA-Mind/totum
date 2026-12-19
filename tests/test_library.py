@@ -37,6 +37,7 @@ from totum import (
     hydrogen,
     law,
     library,
+    markov_chain,
     measured,
     methane,
     nitrogen,
@@ -147,6 +148,15 @@ with patch.object(library, "check_file", refuse):
         ("bulk/viscous_flow", {"uniform_injection_gives_the_mean_load_of_a_round_gap"}),
         ("bulk/diffusion", {"the_cloud_solves_the_diffusion_equation_everywhere"}),
         (
+            "bulk/markov_fluctuations",
+            {
+                "a_switch_replaces_the_old_boltzmann_weight",
+                "detailed_balance_preserves_switched_weights",
+                "summing_weighted_masses_gives_the_partition_ratio",
+                "weighted_paths_telescope",
+            },
+        ),
+        (
             "bulk/settling",
             {
                 "every_closed_grid_step_keeps_the_total_amount",
@@ -246,6 +256,58 @@ def test_library_models_have_replayable_universal_proofs(path: str, names: set[s
     assert {name for name, _ in checked.theorems} == names
 
 
+def test_johnson_nyquist_replays_from_classical_voltage_fluctuations() -> None:
+    program = check_once(LIBRARY / "fields" / "noise.totum.py")
+    assert not program.problems
+    [johnson] = [law for law in program.laws if law.name == "johnson_nyquist"]
+    book = Book()
+    book.add_law(johnson)
+    data = book.data()
+    premise, conclusion = data["laws"]
+    assert premise["name"] == "classical_voltage_fluctuation"
+    assert conclusion["standing"] == "derived"
+    assert [index for index, _ in conclusion["uses"]] == [0]
+    assert not certificates.check(data).problems
+
+    noise = use("noise")
+    boltzmann = use("constants").boltzmann
+    resistance, temperature, band = quantity("1 kohm"), quantity("300 K"), quantity("10 kHz")
+    variance = 4 * boltzmann * temperature * resistance * band
+    assert noise.thermal_noise(resistance, temperature, band) == variance
+    assert noise.johnson_nyquist(variance, resistance, temperature, band, band)
+    assert not noise.johnson_nyquist(2 * variance, resistance, temperature, band, band)
+    with pytest.raises(ChemError, match="highest frequency is so low"):
+        noise.johnson_nyquist(variance, resistance, temperature, band, quantity("10 THz"))
+
+
+def test_fluctuation_laws_cover_empty_and_multistep_reversible_protocols() -> None:
+    fluctuation = use("markov_fluctuations")
+    identity = markov_chain(((1, 0, 0), (0, 1, 0), (0, 0, 1)))
+    mix = markov_chain(
+        ((exact("1/2"), exact("1/2"), 0), (exact("1/4"), exact("3/4"), 0), (0, 0, 1))
+    )
+    weights = ((1, 3, 2), (4, 1, 6), (1, 2, 5), (2, 4, 8))
+    chains = (identity, mix, identity)
+    assert fluctuation.jarzynski(weights, chains)
+    assert fluctuation.crooks(weights, chains, (0, 0, 1, 1))
+    assert fluctuation.crooks(weights, chains, (0, 1, 1, 1))
+    assert fluctuation.jarzynski((weights[0],), ())
+    assert fluctuation.crooks((weights[0],), (), (1,))
+    with pytest.raises(ChemError, match="one valid state index per weight row"):
+        fluctuation.crooks(weights, chains, (0, 0, 1, 3))
+
+
+def test_fluctuation_laws_refuse_stationarity_without_detailed_balance() -> None:
+    fluctuation = use("markov_fluctuations")
+    cycle = markov_chain(((0, 1, 0), (0, 0, 1), (1, 0, 0)))
+    weights = ((1, 2, 3), (1, 1, 1))
+    cycle.stationary((exact("1/3"),) * 3)
+    assert not fluctuation.jarzynski.applies(weights, (cycle,))
+    with pytest.raises(ChemError, match="one detailed-balanced Markov step per switch"):
+        fluctuation.jarzynski(weights, (cycle,))
+
+
+@pytest.mark.xdist_group("library")
 @pytest.mark.library_program("biochemistry/enzymes")
 def test_an_enzyme_without_a_measured_turnover_gets_no_rate() -> None:
     enzymes = use("enzymes")
@@ -1194,6 +1256,41 @@ def test_phase_transition_laws_have_certified_derivations() -> None:
             assert derived.declaration is not None and derived.declaration.proof is not None
 
 
+def test_light_hadron_symmetries_follow_from_flavor_premises() -> None:
+    program = check_once(LIBRARY / "particles" / "symmetries.totum.py")
+    assert program.ok, program.problems
+    laws = {found.name: found for found in program.laws}
+    derived = {"gell_mann_nishijima", "isospin_multiplet_size"}
+    book = Book()
+    for name in sorted(derived):
+        book.add_law(laws[name])
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert {(name, "derived") for name in derived} <= set(replayed.laws)
+
+    model = use("symmetries")
+    hadron = use("hadrons").hadron
+    assert model.light_flavor_numbers(hadron(321)) == (exact("1/2"), 0, 1)
+    assert model.light_flavor_numbers(hadron(3312)) == (-exact("1/2"), 1, -2)
+    assert model.gell_mann_nishijima(-1, 0, 1, 2)
+    assert not model.gell_mann_nishijima(0, 0, 1, 2)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        model.gell_mann_nishijima(0, 0, 0, 4)
+
+    families = {
+        name: (isospin, tuple(model.light_flavor_numbers(member)[0] for member in members))
+        for name, isospin, members in model.light_isospin_multiplets()
+    }
+    half = exact("1/2")
+    assert families["lambda"] == (0, (0,))
+    assert families["sigma"] == (1, (-1, 0, 1))
+    assert families["delta"] == (3 * half, (-3 * half, -half, half, 3 * half))
+    with pytest.raises(ChemError, match="does not cover this case"):
+        model.isospin_multiplet_size(1, 1, 1)
+    with pytest.raises(ChemError, match="only up, down, and strange constituents"):
+        model.light_flavor_numbers(hadron(411))
+
+
 def test_nernst_zero_current_certificate_replays_with_the_kinetic_premise() -> None:
     program = check_once(LIBRARY / "chemistry" / "electrode_kinetics.totum.py")
     assert program.ok, program.problems
@@ -1854,3 +1951,39 @@ def test_lennard_jones_virial_bounds_refuse_nonpositive_temperature() -> None:
             quantity("-1 m^3/mol"),
             quantity("1 m^3/mol"),
         )
+
+
+def test_free_field_symmetry_laws_replay_and_enforce_their_ranges(tmp_path: Path) -> None:
+    symmetries = use("symmetries")
+    assert symmetries.goldstone_modes(1, 2, 3) == 0
+    assert symmetries.goldstone_modes(1000, 2, 3) == 999
+    with pytest.raises(ChemError, match="dimension must be a positive integer"):
+        symmetries.goldstone_modes(0, 2, 3)
+    with pytest.raises(ChemError, match="stiffness and vacuum radius must be positive"):
+        symmetries.goldstone_modes(4, 2, 0)
+    assert symmetries.radial_quartic_line(2, 3, 1, 5, 2, 648)
+    assert symmetries.free_mode_energy_gap(4, -1, -1, 4)
+    assert symmetries.free_mode_energy_gap(4, 1, 1, 4)
+    assert symmetries.free_mode_energy_gap(4, 1, -1, -4)
+    assert symmetries.free_mode_energy_gap(4, -1, 1, -4)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        symmetries.free_mode_energy_gap(0, 1, 1, 0)
+
+    path = LIBRARY / "particles" / "symmetries.totum.py"
+    proofs = tmp_path / "free-field-proofs.json"
+    assert main(["--no-sorry", "--proofs", str(proofs), str(path)]) == 0
+    data = json.loads(proofs.read_text(encoding="utf-8"))
+    derived = {item["name"] for item in data["laws"] if item["proof"]}
+    assert {
+        "scalar_phase_current",
+        "scalar_phase_current_conservation",
+        "dirac_phase_current",
+        "radial_quartic_line",
+        "free_mode_energy_gap",
+        "free_scalar_cpt",
+        "free_dirac_cpt",
+    } <= derived
+    assert "the_goldstone_kernel_has_one_direction_per_tangent_coordinate" in {
+        item["name"] for item in data["theorems"]
+    }
+    assert not certificates.check(data).problems

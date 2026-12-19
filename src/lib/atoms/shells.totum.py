@@ -130,7 +130,12 @@ def respects_exclusion(filled):
     return all(number <= capacity(angular) for (_, angular), number in filled.items())
 
 
-@law
+def _one_element(atom):
+    """The structure is one element: the rule is for the atoms of the periodic table."""
+    return len(atom.atoms) == 1
+
+
+@law(when=_one_element)
 def filling_rule(atom):
     """Subshells fill in order of n + l, and then of n.
 
@@ -172,6 +177,12 @@ def chromium_and_copper_break_the_rule():
     one electron from 4s to make a d subshell half full or full.
     """
     return filling_rule(Fe) and not filling_rule(Cr) and not filling_rule(Cu)
+
+
+@theorem
+def the_rule_is_for_one_element_and_not_for_a_molecule():
+    """Oganesson is the last element, and water is no atom, so it has no filling."""
+    return filling_rule.applies(Og) and not filling_rule.applies(water)
 
 
 @theorem

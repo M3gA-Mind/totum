@@ -55,7 +55,16 @@ def shared_bits(state, *places):
     return _mixed.entropy(seen_from(state, *places))
 
 
-@law
+def _a_whole_state_and_parts_of_it(state, *places):
+    """The chances of the state add up to 1, and the places are different qubits of it."""
+    return (
+        _superposition.state_is_complete(state)
+        and len(set(places)) == len(places)
+        and set(places) <= set(range(_q.count(state)))
+    )
+
+
+@law(when=_a_whole_state_and_parts_of_it)
 def stands_alone(state, *places):
     """In a state that is fully known, a part with a purity of 1 shares nothing with the rest."""
     return agrees(_mixed.purity(seen_from(state, *places)), 1)
@@ -174,7 +183,12 @@ def matched_pairs(state, place):
     return found
 
 
-@law
+def _tangles(whole, *pairs):
+    """Every tangle is from 0 to 1."""
+    return all(0 <= tangle <= 1 for tangle in (whole, *pairs))
+
+
+@law(when=_tangles)
 def one_partner_at_a_time(whole, *pairs):
     """What a qubit shares with each other one adds up to at most what it shares with all.
 
@@ -286,6 +300,26 @@ def losing_one_qubit_breaks_a_cat_but_not_a_lone_one():
     """What is left of the cat is as if a coin had picked all 0 or all 1."""
     return not are_entangled(seen_from(cat(3), 0, 1)) and are_entangled(
         seen_from(lone_one(3), 0, 1)
+    )
+
+
+@theorem
+def the_laws_of_sharing_refuse_what_is_no_state_or_no_tangle():
+    """A state that does not add up to 1, a missing qubit, and a tangle of 2 are refused."""
+    whole = _q.run(_q.start(2), _q.hadamard(0))
+    half = {(0, 0): exact(1) / 2}
+    return (
+        stands_alone.applies(whole, 0)
+        and one_partner_at_a_time.applies(1, 1, 1)
+        and not any(
+            (
+                stands_alone.applies(half, 0),
+                stands_alone.applies(whole, 2),
+                stands_alone.applies(whole, 0, 0),
+                one_partner_at_a_time.applies(2, 0),
+                one_partner_at_a_time.applies(1, -1),
+            )
+        )
     )
 
 

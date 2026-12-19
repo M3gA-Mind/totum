@@ -59,7 +59,7 @@ export default function Derivations() {
       <h1 className="text-4xl font-bold tracking-tight">Law derivations</h1>
       <p className="mt-4 max-w-[44rem] text-lg leading-relaxed">
         A core law names its source. A derived law has a checked proof from the
-        laws it lists. An empirical law names the data it was fitted to.
+        laws and theorems it lists. An empirical law names the data it was fitted to.
         Unclassified laws still need a standing.
       </p>
       <div className="mt-8 grid gap-5 sm:grid-cols-[minmax(16rem,1fr)_2fr]">

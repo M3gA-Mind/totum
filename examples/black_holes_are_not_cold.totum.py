@@ -31,7 +31,7 @@ _holes = use("rotating_black_holes")
 _solar = use("stars").solar_mass
 
 # Pi, which the proofs never need to know exactly.
-_pi = unknown("pi", above=3)
+_pi = unknown("circle", above=3)
 
 
 @theorem
