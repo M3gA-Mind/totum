@@ -11,7 +11,7 @@ _einstein = use("einstein_equations")
 
 
 def ingoing_schwarzschild(mass_):
-    """The Schwarzschild metric in ingoing Eddington–Finkelstein coordinates.
+    """The Schwarzschild metric in ingoing Eddington-Finkelstein coordinates.
 
     Use positive mass and radius, with -1 < u < 1 for the cosine of the polar angle.
     The chart crosses the future horizon at r = 2M. Away from the horizon it comes
@@ -198,7 +198,7 @@ _flux_example = [_flux_r == 4, _flux_dm == -1 / 8, _flux_kv == 2, _flux_stress =
 @law(
     when=_hawking_flux_range,
     over=(_flux_r, _flux_dm, _flux_kv, _flux_stress),
-    source="Matsuo, JHEP 12 (2023) 050, §2.2, eqs. (2.16)–(2.20), "
+    source="Matsuo, JHEP 12 (2023) 050, §2.2, eqs. (2.16)-(2.20), "
     "https://doi.org/10.1007/JHEP12(2023)050",
     example=_flux_example,
 )
