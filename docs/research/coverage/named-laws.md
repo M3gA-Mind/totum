@@ -25,7 +25,7 @@ The program named holds the law or a theorem that shows it.
 | BBGKY hierarchy | `crowd_correlations` |
 | Beer-Lambert law | `solutions` |
 | Bell's theorem | `spin` |
-| Bernoulli's principle | `fluids` |
+| Bernoulli's principle | `fluids` and `compressible_flow`, from the steady Euler energy balance |
 | Biot-Savart law | `currents` |
 | Born's law | `superposition` |
 | Boyle's law | `gases` |
@@ -59,7 +59,7 @@ The program named holds the law or a theorem that shows it.
 | Helmholtz's theorems | `ideal_flow` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
-| Hooke's law | `solids` |
+| Hooke's law | `elasticity` and `solids` |
 | Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
 | Hund's rules | `atomic_terms` |

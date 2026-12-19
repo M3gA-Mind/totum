@@ -123,6 +123,8 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
             ),
             ("docs/specs/ranges.md", ""),
             ("docs/specs/ranges/radiation-and-plasma.md", ""),
+            ("docs/specs/ranges/cosmology.md", ""),
+            ("docs/specs/ranges/compressible-flow.md", ""),
             ("src/lib/README.md", "The library's layers, and how `use` finds a program."),
         ],
     ),
