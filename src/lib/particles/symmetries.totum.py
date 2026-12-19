@@ -589,7 +589,7 @@ def abelian_axial_anomaly(charge_, field_dual_contraction, scaled_divergence, ma
 
 
 def _abelian_gauge_range(charges, four_dimensional_u1):
-    """A nonempty list or tuple of exact left-handed charges for a four-dimensional U(1) gauge theory."""
+    """A nonempty list or tuple of exact left-handed charges in a 4D U(1) gauge theory."""
     if four_dimensional_u1 is not True or not isinstance(charges, list | tuple) or not charges:
         return False
     _counting.no_truth_values(**{f"charge {i}": charge for i, charge in enumerate(charges)})

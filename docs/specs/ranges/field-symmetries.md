@@ -20,6 +20,7 @@
 | `relativistic_spin_statistics` | `symmetries` | A nonnegative integer twice-spin in a positive-metric local relativistic field theory with the spectrum condition. |
 | `relativistic_cpt` | `symmetries` | A quantum field theory satisfying the Wightman axioms. |
 | `abelian_axial_anomaly` | `symmetries` | One massless Dirac species in four-dimensional QED with a conserved vector current. |
+| `abelian_gauge_anomaly_cancellation` | `symmetries` | A nonempty list or tuple of exact left-handed charges in a 4D U(1) gauge theory. |
 | `light_valence_charge` | `symmetries` | Each signed light flavor count lies between minus three and three. |
 | `gell_mann_nishijima` | `symmetries` | Each signed light flavor count lies between minus three and three. |
 | `isospin_weight_reflection` | `symmetries` | The lowest weight is nonpositive, the highest nonnegative, and the count positive. |

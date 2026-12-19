@@ -168,8 +168,7 @@ assert phases.state(oxygen) == phases.gas
 assert use("guided_waves").characteristic_impedance(
     quantity("2 ohm"), quantity("4 H/m"), quantity("1 F/m")
 )
-# Four real fields with a radial quartic have three massless modes at the broken minimum.
-assert use("symmetries").goldstone_modes(4, 1, 1) == 3
+assert use("symmetries").goldstone_modes(4, 1, 1) == 3  # Goldstone modes at the broken minimum.
 assert use("elasticity").bulk_modulus(quantity("90 MPa"), quantity("90 GPa"), exact("1/1000"))
 assert use("bent_metals").basquin(quantity("497 MPa"), 4000)  # Plain 2024-T3 at 2000 cycles.
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
