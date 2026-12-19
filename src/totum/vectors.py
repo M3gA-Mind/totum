@@ -1,12 +1,10 @@
 """Vectors and small matrices, written out as the scalar formulas that they stand for.
 
 A vector or a matrix here is a fixed list of numbers or formulas. Most operations on one are worked
-out at once, entry by entry, with the scalar arithmetic that already exists. `dot` is a sum of
-products, `cross` is three differences of products, and `det` is a cofactor sum. What comes out is
-an ordinary formula, or a list of them. `rank_certificate` is the exception: it writes exact
-rational data for the independent checker to verify from a nonzero minor and independent null
-vectors. A mistake in this file cannot make a wrong certificate pass, because the checker validates
-the witness separately.
+out at once, entry by entry, with scalar arithmetic. The dot product conjugates the left
+entry when a vector contains exact algebraic values. The cross product uses real entries,
+and the determinant uses a cofactor sum. The independent checker verifies the rational rank
+witness from a nonzero minor and a set of independent null vectors.
 
 The sizes are fixed when a vector is made, and a mismatch is an error. There is no
 broadcasting, and no float entry.
@@ -22,21 +20,28 @@ from totum.certificates import check_rank_certificate
 from totum.errors import ChemError
 from totum.prover import Scaled, Unknown
 from totum.solver import _reduce as _row_reduce
+from totum.turns import Algebraic
 from totum.units import Quantity
 
 _LARGEST_DETERMINANT = 6
 """A cofactor sum has n! terms. Six is enough for a Jacobian of two bodies, and is still quick."""
 
 
-def _entry(x: object) -> Any:
-    """An entry must be a real exact number, a quantity, or a formula in unknowns.
-
-    A complex number is refused. `dot(u, u)` has no conjugate, so `norm_squared` of a vector with
-    an entry `i` would be negative, and that is no squared length.
-    """
-    if isinstance(x, bool) or not isinstance(x, int | Fraction | Quantity | Unknown):
+def _entry(x: object, *, allow_algebraic: bool = False) -> Any:
+    """Check one exact entry, optionally admitting algebraic turns in vectors."""
+    allowed = (
+        (int, Fraction, Quantity, Unknown, Algebraic)
+        if allow_algebraic
+        else (
+            int,
+            Fraction,
+            Quantity,
+            Unknown,
+        )
+    )
+    if isinstance(x, bool) or not isinstance(x, allowed):
         raise ChemError(
-            f"cannot use {x!r} as an entry: it is not a real exact number, quantity, or formula"
+            f"cannot use {x!r} as an entry: it is not an exact number, quantity, or formula"
         )
     if isinstance(x, Quantity) and not _real_value(x):
         raise ChemError(f"cannot use {x!r} as an entry: its value is not a real number")
@@ -54,8 +59,27 @@ def _real_vector(u: object, action: str) -> Vector:
     if not isinstance(u, Vector):
         raise ChemError(f"{action} takes a vector")
     for x in u.entries:
-        _entry(x)
+        _entry(x, allow_algebraic=True)
+        if isinstance(x, Algebraic) and not x.is_real:
+            raise ChemError(f"{action} takes real vectors; use dot for complex exact vectors")
     return u
+
+
+def _vector_entries(u: object, action: str) -> tuple[Any, ...]:
+    """Validate vector entries and return them, allowing exact algebraic complex values."""
+    if not isinstance(u, Vector):
+        raise ChemError(f"{action} takes a vector")
+    entries = tuple(_entry(value, allow_algebraic=True) for value in u.entries)
+    _check_algebraic_mix(entries, action)
+    return entries
+
+
+def _check_algebraic_mix(entries: Sequence[object], action: str) -> None:
+    """Keep exact algebraic arithmetic separate from formulas and quantities."""
+    if any(isinstance(value, Algebraic) for value in entries) and any(
+        isinstance(value, Quantity | Unknown) for value in entries
+    ):
+        raise ChemError(f"{action} cannot mix exact algebraic values with quantities or formulas")
 
 
 def _real_matrix(m: object, action: str) -> Matrix:
@@ -100,9 +124,10 @@ class Vector(Scaled):
 
     def __init__(self, entries: Iterable[object]) -> None:
         """Make a vector from one or more entries. Use `vector(...)`."""
-        made = tuple(_entry(x) for x in entries)
+        made = tuple(_entry(x, allow_algebraic=True) for x in entries)
         if not made:
             raise ChemError("a vector needs at least one entry")
+        _check_algebraic_mix(made, "a vector")
         object.__setattr__(self, "entries", made)
 
     def __setattr__(self, name: str, value: object) -> None:
@@ -134,22 +159,26 @@ class Vector(Scaled):
 
     def __add__(self, other: object) -> Vector:
         o = self._same_size(other, "add")
-        _real_vector(self, "add")
+        left, right = _vector_entries(self, "add"), _vector_entries(o, "add")
+        _check_algebraic_mix((*left, *right), "add")
         return Vector(a + b for a, b in zip(self.entries, o.entries, strict=True))
 
     def __sub__(self, other: object) -> Vector:
         o = self._same_size(other, "subtract")
-        _real_vector(self, "subtract")
+        left, right = _vector_entries(self, "subtract"), _vector_entries(o, "subtract")
+        _check_algebraic_mix((*left, *right), "subtract")
         return Vector(a - b for a, b in zip(self.entries, o.entries, strict=True))
 
     def __neg__(self) -> Vector:
+        _vector_entries(self, "negate")
         return Vector(-a for a in self.entries)
 
     def __mul__(self, other: object) -> Vector:
         _refuse_float(other, "a vector")
         if not _is_scalar(other):
             raise ChemError("a vector is scaled by a number: use dot(u, v) or cross(u, v)")
-        _real_vector(self, "scale")
+        entries = _vector_entries(self, "scale")
+        _check_algebraic_mix((*entries, other), "scale")
         return Vector(a * other for a in self.entries)
 
     def __rmul__(self, other: object) -> Vector:
@@ -158,6 +187,8 @@ class Vector(Scaled):
     def __truediv__(self, other: object) -> Vector:
         if not _is_scalar(other):
             raise ChemError("a vector is divided by a number")
+        entries = _vector_entries(self, "divide")
+        _check_algebraic_mix((*entries, other), "divide")
         return Vector(_divided(a, other) for a in self.entries)
 
     def __rtruediv__(self, other: object) -> Vector:
@@ -303,12 +334,20 @@ def matrix(*rows: Iterable[object]) -> Matrix:
 
 
 def dot(u: Vector, v: Vector) -> Any:
-    """The dot product: the sum of the products of the entries."""
+    """The Hermitian dot product for exact algebraic values, and the real dot product otherwise."""
     if not isinstance(u, Vector) or not isinstance(v, Vector):
         raise ChemError("dot takes two vectors")
+    u._same_size(v, "take the dot product of")
+    left, right = _vector_entries(u, "dot"), _vector_entries(v, "dot")
+    algebraic = any(isinstance(value, Algebraic) for value in (*left, *right))
+    if algebraic:
+        _check_algebraic_mix((*left, *right), "dot")
+        return _sum(
+            (a.conjugate if isinstance(a, Algebraic) else a) * b
+            for a, b in zip(left, right, strict=True)
+        )
     _real_vector(u, "dot")
     _real_vector(v, "dot")
-    u._same_size(v, "take the dot product of")
     return _sum(a * b for a, b in zip(u.entries, v.entries, strict=True))
 
 

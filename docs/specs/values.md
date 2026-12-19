@@ -17,7 +17,7 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Algebraic` | `turn` | an exact number made of turns, which may be complex |
 | `Amplitude` | `amplitude`, `phase` | a complex number whose two parts are quantities |
 | `Unknown` | `unknown`, `angle`, `integer`, and arithmetic with them | a formula in numbers that nobody has chosen |
-| `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list, or grid, of numbers or formulas |
+| `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list or grid of numbers or formulas; vectors also admit exact algebraic entries for Hermitian dot products |
 | `Structure` | `H * 2 + O` | a formula: which atoms, and not how they are joined |
 | `Species` | `molecule`, `ion`, `read_smiles`, `read_inchi`, `water` | one substance |
 | `Mixture` | `2 * hydrogen + oxygen` | whole amounts of substances |

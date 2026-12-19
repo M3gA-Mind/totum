@@ -467,17 +467,30 @@ def test_refuses_what_does_not_fit(action: Any) -> None:
         action()
 
 
-def test_a_complex_entry_is_refused_so_no_squared_length_is_negative() -> None:
+def test_hermitian_norm_of_a_complex_vector_is_nonnegative() -> None:
     i = turn(Fraction(1, 4))
-    assert i * i == -1  # the scalar fact is true. Only a vector entry must be real.
-    for build in (lambda: vector(i, 0), lambda: vector(1, i), lambda: matrix([i, 0], [0, 1])):
-        with pytest.raises(ChemError):
-            build()
-    body = (
-        "i = turn(Fraction(1, 4))\n@theorem\ndef t():\n    return norm_squared(vector(i, 0)) < 0\n"
-    )
-    result = check("from fractions import Fraction\nfrom totum import *\n" + body, "c.totum.py")
-    assert not result.ok
+    assert i * i == -1
+    assert dot(vector(i), vector(i)) == 1
+    assert norm_squared(vector(i, 0)) == 1
+    assert vector(i) + vector(i) == vector(2 * i)
+    with pytest.raises(ChemError):
+        matrix([i, 0], [0, 1])
+
+
+def test_hermitian_dot_conjugates_exact_algebraic_entries() -> None:
+    i = turn(Fraction(1, 4))
+    u = vector(i, 1)
+    assert dot(u, u) == 2
+    assert norm_squared(u) == 2
+    assert dot(vector(i), vector(1)) == i.conjugate
+    assert dot(vector(1), vector(i)) == i
+    assert vector(i) + vector(i) == vector(2 * i)
+    with pytest.raises(ChemError, match="real vectors"):
+        cross(vector(i, 0, 0), vector(0, 1, 0))
+    with pytest.raises(ChemError, match="cannot mix"):
+        vector(i, unknown("x"))
+    with pytest.raises(ChemError, match="cannot mix"):
+        dot(vector(i), vector(quantity("1 m")))
 
 
 def test_a_complex_number_wrapped_in_a_quantity_is_not_a_real_entry() -> None:
@@ -499,15 +512,13 @@ def test_a_complex_number_wrapped_in_a_quantity_is_not_a_real_entry() -> None:
         assert not check(program, "w.totum.py").ok
 
 
-def test_an_operation_refuses_an_entry_that_slipped_in_complex() -> None:
+def test_real_vector_operations_refuse_a_complex_entry_that_slipped_in() -> None:
     i = turn(Fraction(1, 4))
     real = vector(1, 2)
     sneaked = Vector(real.entries)
-    object.__setattr__(sneaked, "entries", (i, 0))  # a vector built round its constructor
-    with pytest.raises(ChemError):
-        norm_squared(sneaked)
-    with pytest.raises(ChemError):
-        dot(sneaked, real)
+    object.__setattr__(sneaked, "entries", (i, 0))  # a complex vector built round its constructor
+    assert norm_squared(sneaked) == 1
+    assert dot(sneaked, real) == i.conjugate
     grid = matrix([1, 0], [0, 1])
     object.__setattr__(grid, "rows", ((i, 0), (0, i)))
     with pytest.raises(ChemError):

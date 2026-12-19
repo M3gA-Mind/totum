@@ -34,7 +34,7 @@ All three hold for every `a` to `f`, and each was found by the same search as an
 | `matrix([a, b], [c, d])` | a matrix, from its rows. The rows must have the same size |
 | `u + v`, `u - v`, `-u` | entry by entry. The sizes must match |
 | `k * u`, `u * k`, `u / k` | each entry scaled. `k` is a number or formula, never a vector |
-| `dot(u, v)` | the sum of the products of the entries |
+| `dot(u, v)` | the sum of the products of the entries; for exact algebraic entries it conjugates the entries of `u` first |
 | `cross(u, v)` | the cross product, for size 3 only |
 | `norm_squared(u)` | `dot(u, u)`. There is no `norm`: write `sqrt(norm_squared(u))` |
 | `m @ v`, `m @ n` | a matrix times a vector, which is a vector, or times a matrix |
@@ -50,8 +50,12 @@ All three hold for every `a` to `f`, and each was found by the same search as an
 | `u == v`, `m == n` | every entry is equal. Each entry's own `==` decides it |
 | `u[i]`, `len(u)`, `m.rows`, `m.shape` | reading entries and sizes |
 
-Entries are whole numbers, fractions, quantities, or formulas in unknowns. A float is an error, as it is
-everywhere in the language. A division of two whole numbers is an exact fraction.
+Entries are whole numbers, fractions, quantities, formulas in unknowns, or exact algebraic numbers made
+by `turn`. Algebraic entries in vectors support exact addition, subtraction, scaling, and Hermitian
+`dot`, which conjugates the left entry in each product. Their dot product stays an `Algebraic`; in
+particular, `norm_squared(u)` is a sum of exact probabilities. Vectors that contain algebraic entries
+cannot mix them with quantities or formulas. A float is an error, as it is everywhere in the language.
+A division of two whole numbers is an exact fraction.
 
 For rational matrices, `inverse`, `rank`, `null_space`, and `left_kernel` use exact row reduction on
 whole numbers and fractions. `inverse` raises an error for a singular rational matrix. For formulas,
@@ -118,8 +122,9 @@ a scalar `==` is. A vector has no `<`: an order on vectors is not one claim, so 
 These are errors, and never a guess:
 
 - A vector or matrix with no entries, with rows of different sizes, or with an entry that is a float, a
-  truth value, a string, a vector, or a complex number such as `turn(1/4)`. Without a conjugate, `dot(u, u)`
-  of a complex vector is not a squared length. A complex entry is refused until there is one.
+  truth value, a string, or another vector. Matrices and `cross` remain real; exact algebraic complex
+  numbers are supported only in vectors. A vector with algebraic entries cannot mix them with a quantity
+  or an unknown formula.
 - Two vectors of different sizes in `+`, `-`, `==`, or `dot`. Two matrices of other shapes in the same.
 - `cross` of any size but 3.
 - `det` of a matrix that is not square, or larger than 6 by 6. A cofactor sum has n! terms.
@@ -150,8 +155,8 @@ reading. What the tests do about it:
   unknown. Each size is a separate, fixed list.
 - It does not find symbolic ranks or null spaces, or symbolic inverses without a given nonzero
   determinant. It does not compute eigenvalues or a norm that is a root; write the root yourself.
-- It does not take a Hermitian dot product. Matrix entries are real; complex entries still need a
-  conjugate operation before they can be used in a dot product.
+- It does not take complex matrix entries or a complex `cross`. Exact algebraic complex entries are
+  supported only in vectors, where `dot` supplies the conjugate on the left.
 - It does not prove a claim about vectors in a different way from claims about numbers. The search stops
   where it stops for numbers: [Limits](every-case-trust.md#limits). A claim that needs a square of a square of
   many entries can be slow.
