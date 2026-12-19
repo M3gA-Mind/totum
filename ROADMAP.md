@@ -148,8 +148,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - molecular shapes and bond energies; states of matter; rates and equilibria
 - the chemistry of life: the molecules of glycolysis drawn as the ions they are in a cell, its ten steps
   adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
-- DNA, RNA, and proteins written as letters, read from FASTA files, and a person's genotypes read
-  from the raw file of 23andMe or AncestryDNA, never showing a genotype
+- DNA, RNA, and proteins from FASTA files and [local annotated gene tables](docs/specs/sequences.md#annotated-gene-sets),
+  and a person's genotypes from the raw file of 23andMe or AncestryDNA, never showing a genotype
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
   one base does, amino acids and the mass of a protein, and when two strands of DNA melt
 - gene-to-reaction rules with exact translation and Boolean alternatives over cited enzyme

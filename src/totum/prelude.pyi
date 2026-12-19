@@ -50,6 +50,7 @@ from totum import Fr as Fr
 from totum import Ga as Ga
 from totum import Gd as Gd
 from totum import Ge as Ge
+from totum import Gene as Gene
 from totum import Genotype as Genotype
 from totum import Genotypes as Genotypes
 from totum import H as H
@@ -339,6 +340,7 @@ from totum import reaches as reaches
 from totum import reaction as reaction
 from totum import read_csv_table as read_csv_table
 from totum import read_fasta as read_fasta
+from totum import read_gene_set as read_gene_set
 from totum import read_genotypes as read_genotypes
 from totum import read_inchi as read_inchi
 from totum import read_smiles as read_smiles
