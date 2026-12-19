@@ -7326,6 +7326,8 @@ class Shown:
     given: tuple[Claim, ...]
     finite_claim: tuple[dict[str, Any], list[Any]] | None = field(default=None, kw_only=True)
     """For a finite-state theorem, the explicit graph and the proposition checked on it."""
+    linear_program: dict[str, object] | None = field(default=None, kw_only=True)
+    """An independently checked primal/dual or Farkas witness."""
     always: tuple[Claim, ...] = ()
     rates: Mapping[int, Unknown] | None = None
     fixed: frozenset[int] = frozenset()

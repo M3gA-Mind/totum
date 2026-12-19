@@ -9,7 +9,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
+from totum.evidence import keep_shown
 from totum.polynomials import Polynomial, solve_nonnegative
+from totum.prover import Shown
 
 Number = Fraction | int
 Vector = Sequence[Number]
@@ -58,6 +60,15 @@ def optimum(
         _require(weighted >= cost, "the dual weights do not bound the objective")
     primal_value = _dot(costs, point)
     _require(primal_value == _dot(dual, bounds), "the primal and dual values differ")
+    _keep_program(
+        {
+            "kind": "optimum",
+            "constraints": _written_constraints(rows, bounds),
+            "objective": list(map(str, costs)),
+            "primal": list(map(str, point)),
+            "dual": list(map(str, dual)),
+        }
+    )
     return primal_value
 
 
@@ -69,7 +80,10 @@ def infeasible(
     """Check a Farkas ray proving Ax <= b, x >= 0 infeasible."""
     if variables is None:
         variables = len(constraints[0][0]) if constraints else 0
-    _require(variables >= 0, "the variable count is negative")
+    _require(
+        type(variables) is int and variables >= 0,
+        "the variable count must be nonnegative and whole",
+    )
     rows, bounds = _read_constraints(constraints, variables)
     if certificate is None:
         certificate = _find_ray(rows, bounds, variables)
@@ -81,7 +95,25 @@ def infeasible(
         )
         _require(weighted >= 0, "the Farkas ray has a negative variable coefficient")
     _require(_dot(ray, bounds) < 0, "the Farkas ray does not contradict the bounds")
+    _keep_program(
+        {
+            "kind": "infeasible",
+            "constraints": _written_constraints(rows, bounds),
+            "variables": variables,
+            "ray": list(map(str, ray)),
+        }
+    )
     return True
+
+
+def _keep_program(witness: dict[str, object]) -> None:
+    keep_shown(Shown("linear_program", (), linear_program=witness))
+
+
+def _written_constraints(
+    rows: list[tuple[Fraction, ...]], bounds: tuple[Fraction, ...]
+) -> list[list[list[str] | str]]:
+    return [[list(map(str, row)), str(bound)] for row, bound in zip(rows, bounds, strict=True)]
 
 
 def _find_optimum(

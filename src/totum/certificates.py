@@ -2646,8 +2646,8 @@ class Statement:
     """An exact assignment used by a point witness."""
     refuted: int | None = None
     """The earlier statement whose one claim a refutation makes false."""
-    finite_words: list[str] = field(default_factory=list)
-    """The graph and conclusion of a checked finite-state claim."""
+    explicit_words: list[str] = field(default_factory=list)
+    """The checked statement of a rule whose input is separate from scalar claims."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -2661,6 +2661,7 @@ _MOTION = frozenset(("rates", "fixed"))
 _GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
 _FIELDS = {
     "finite_states": {"graph", "finite_claim"},
+    "linear_program": {"linear_program"},
     "numbers": {"proofs"},
     "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
@@ -2949,6 +2950,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     """Check one statement with its proofs, and note which bounds it used."""
     rules = {
         "finite_states": _check_finite_statement,
+        "linear_program": _check_linear_statement,
         "numbers": _check_numbers,
         "cases": _check_cases,
         "each_n": _check_each_n,
@@ -2975,7 +2977,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     # "tells", an ending.
     _ask(
         bool(statement.always or statement.goal or statement.endings)
-        or statement.rule in ("encloses", "finite_states"),
+        or statement.rule in ("encloses", "finite_states", "linear_program"),
         "it says nothing",
     )
 
@@ -5181,8 +5183,8 @@ def _free(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
 
 def in_words(s: Statement) -> list[str]:
     """What a statement says, made from the formulas that were checked and from nothing else."""
-    if s.finite_words:
-        return s.finite_words
+    if s.explicit_words:
+        return s.explicit_words
 
     def claims(found: Sequence[Claim]) -> str:
         texts = [f"{_formula_in_words(s.atoms, of)} {kind} 0" for kind, of in found]
@@ -5620,7 +5622,7 @@ def _check_finite_statement(s: Statement, data: Json, _before: Sequence[Statemen
         f"{bits(_state_bits(a))} -> {bits(_state_bits(b))}" for a, b in graph["transitions"]
     )
     mode = "asynchronous" if graph["asynchronous"] else "synchronous"
-    s.finite_words = [
+    s.explicit_words = [
         f"{mode} states: {table(states)}",
         f"transitions: {', '.join(edges) if edges else 'none'}",
         conclusion,
@@ -5911,7 +5913,30 @@ def check_linear_program_certificate(data: object) -> bool:
     return True
 
 
-def _check_linear_program_certificate(data: object) -> None:
+def _check_linear_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:
+    _ask(
+        not any((s.atoms, s.given, s.start, s.throughout, s.goal, s.always, s.rates, s.fixed)),
+        "a linear-program claim uses its listed constraints alone",
+    )
+    objective, constraints, variables, value = _check_linear_program_certificate(
+        data["linear_program"]
+    )
+
+    def coefficients(row: Sequence[Fraction]) -> str:
+        return "(" + ", ".join(map(str, row)) + ")"
+
+    s.explicit_words = [
+        f"linear program with {variables} nonnegative variables",
+        *(f"constraint: {coefficients(row)} dot x <= {bound}" for row, bound in constraints),
+        "so, no point meets the constraints"
+        if value is None
+        else f"so, the maximum of {coefficients(objective)} dot x is {value}",
+    ]
+
+
+def _check_linear_program_certificate(
+    data: object,
+) -> tuple[tuple[Fraction, ...], list[tuple[tuple[Fraction, ...], Fraction]], int, Fraction | None]:
     _ask(isinstance(data, dict), "an LP certificate is an object")
     assert isinstance(data, dict)
     kind = data.get("kind")
@@ -5969,9 +5994,9 @@ def _check_linear_program_certificate(data: object) -> None:
             ),
             "the dual does not bound the objective",
         )
+        value = sum((a * x for a, x in zip(objective, primal, strict=True)), Fraction())
         _ask(
-            sum((a * x for a, x in zip(objective, primal, strict=True)), Fraction())
-            == sum((y * b for y, b in zip(dual, bounds, strict=True)), Fraction()),
+            value == sum((y * b for y, b in zip(dual, bounds, strict=True)), Fraction()),
             "the primal and dual values differ",
         )
     else:
@@ -5988,6 +6013,8 @@ def _check_linear_program_certificate(data: object) -> None:
             sum((y * b for y, b in zip(ray, bounds, strict=True)), Fraction()) < 0,
             "the Farkas ray does not contradict the bounds",
         )
+        value = None
+    return objective, list(zip(rows, bounds, strict=True)), variables, value
 
 
 def _check_stability_certificate(data: object) -> None:
@@ -6196,6 +6223,55 @@ def _check_linear_motion_certificate(data: object) -> None:
         state_error >= initial_norm * matrix_error,
         "the state error covers the propagated matrix error",
     )
+
+
+# --- The integer trace of a planar lattice isometry. ---
+
+
+def check_crystallographic_certificate(data: object) -> bool:
+    """Check the exact hypotheses and trace conclusion of the 2D crystallographic restriction."""
+    try:
+        _check_crystallographic_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_crystallographic_certificate(data: object) -> None:
+    """Check an integer isometry in a positive rational metric and its trace-derived order."""
+    fields = {"transform", "metric", "trace", "order"}
+    _ask(isinstance(data, dict) and set(data) == fields, "a lattice certificate has four fields")
+    assert isinstance(data, dict)
+    transform = data["transform"]
+    _ask(
+        isinstance(transform, list)
+        and len(transform) == 2
+        and all(isinstance(row, list) and len(row) == 2 for row in transform),
+        "a lattice transform is a 2 by 2 matrix",
+    )
+    assert isinstance(transform, list)
+    _ask(
+        all(type(value) is int for row in transform for value in row),
+        "lattice transform entries are integers",
+    )
+    transform_q = [[Fraction(value) for value in row] for row in transform]
+    metric = _read_rational_matrix(data["metric"], 2, "lattice metric")
+    _ask(_symmetric(metric), "the lattice metric is symmetric")
+    _ask(_positive_definite(metric), "the lattice metric is positive definite")
+    _ask(_determinant(transform_q) == 1, "the lattice isometry preserves orientation")
+    gram_after = _multiply_rational_matrices(
+        _multiply_rational_matrices(_transpose_rational_matrix(transform_q), metric),
+        transform_q,
+    )
+    _ask(gram_after == metric, "the transform preserves the lattice metric")
+    trace = transform[0][0] + transform[1][1]
+    _ask(
+        type(data["trace"]) is int and data["trace"] == trace,
+        "the trace is the integer matrix trace",
+    )
+    orders = {-2: 2, -1: 3, 0: 4, 1: 6, 2: 1}
+    _ask(trace in orders, "a planar rotation has integer trace from -2 to 2")
+    _ask(data["order"] == orders[trace], "the trace gives the only possible rotation order")
 
 
 def main(arguments: Sequence[str] | None = None) -> int:

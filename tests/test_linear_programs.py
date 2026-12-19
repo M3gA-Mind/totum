@@ -4,8 +4,10 @@ from fractions import Fraction
 
 import pytest
 
-from totum import check_linear_program_certificate
+from totum import certificates, check_linear_program_certificate
+from totum.checker import check
 from totum.linear_programs import FarkasCertificate, OptimumCertificate, infeasible, optimum
+from totum.witness import Book
 
 
 def test_optimum_is_checked_by_its_dual() -> None:
@@ -73,3 +75,27 @@ def test_serialized_farkas_ray_is_checked_independently() -> None:
             "ray": ["1", "1"],
         }
     )
+
+
+def test_a_theorem_writes_an_independently_checked_linear_program() -> None:
+    result = check(
+        """
+@theorem
+def packing_has_maximum_ten():
+    return optimum((3, 2), [((1, 1), 4), ((1, 0), 2), ((0, 1), 3)]) == 10
+
+@theorem
+def inconsistent_bounds_are_infeasible():
+    return infeasible([((1,), 1), ((-1,), -2)])
+"""
+    )
+    assert result.ok, result.problems
+    book = Book()
+    assert all(book.add(theorem) for theorem in result.theorems)
+    data = book.data()
+    replayed = certificates.check(data)
+    assert not replayed.problems
+    assert replayed.theorems[0][1][0][-1] == "so, the maximum of (3, 2) dot x is 10"
+    assert replayed.theorems[1][1][0][-1] == "so, no point meets the constraints"
+    data["statements"][0]["linear_program"]["dual"][0] = "0"
+    assert "the dual does not bound the objective" in certificates.check(data).problems[0]
