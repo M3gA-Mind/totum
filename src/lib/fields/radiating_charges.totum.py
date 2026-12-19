@@ -589,7 +589,7 @@ def a_shaken_electron_scatters_the_thomson_area():
     # neither.
     here = thomson_area_from_radiation(quantity("100 V/m"), quantity("500 nm"))
     other = thomson_area_from_radiation(quantity("3 V/m"), quantity("2 um"))
-    published = quantity("6.6524587051e-29 m^2")
+    published = middle(_constants.thomson_cross_section_codata)
 
     # The area of Klein and Nishina at 6 keV and at 10 MeV, as a share of
     # Thomson's.

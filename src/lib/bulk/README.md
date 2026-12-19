@@ -41,8 +41,8 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`canonical_ensemble`](canonical_ensemble.totum.py) | Finite canonical and grand-canonical partition sums and their thermodynamic quantities. |
 | [`superconductivity`](superconductivity.totum.py) | Metals that carry current without loss: the energy gap and flux quanta, and the Ginzburg–Landau lengths and fields near the transition. A niobium comparison checks the type boundary. |
 | [`surfaces`](surfaces.totum.py) | A surface costs tension times area of energy, which sets the pressure in a drop, the climb in a thin tube, the break-up of a jet, and the vapour over a small drop. |
-| [`thermodynamics`](thermodynamics.totum.py) | Energy, entropy, and direction: the first and second laws, spontaneity, and the Carnot limit. |
-| [`fundamental_thermodynamics`](fundamental_thermodynamics.totum.py) | Gibbs–Duhem follows from two differentials, and the phase rule follows from the independent constraint count. |
+| [`thermodynamics`](thermodynamics.totum.py) | Energy, entropy, and direction: the first and second laws, spontaneity, Otto and Diesel efficiencies, and Carnot limits for engines and refrigerators. |
+| [`fundamental_thermodynamics`](fundamental_thermodynamics.totum.py) | Gibbs–Duhem, the phase rule, four Maxwell relations, heat capacities, stability, and Joule–Thomson throttling. |
 | [`uneven_flow`](uneven_flow.totum.py) | A small ball in slow, uneven flow feels the drag of the flow averaged over its surface (the speed at its centre plus a^2/6 of its curving) and a torque from half the curl (Faxén), shown from the Stokes flows around a moving and a turning ball, so a free ball in a pipe lags the water at its centre by 2/3 (a/R)^2. |
 | [`viscous_flow`](viscous_flow.totum.py) | Flow with friction: the Navier-Stokes equations checked at points, and Stokes drag. |
 | [`waves_of_atoms`](waves_of_atoms.totum.py) | Waves along atoms on springs give the speed of sound, a gap between two kinds of atoms, the Debye heat capacity of a solid (T^3 when cold, 3R when warm), and thermal expansion from lopsided bonds. |

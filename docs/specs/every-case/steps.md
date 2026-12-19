@@ -104,5 +104,9 @@ program. What an earlier induction keeps is given at the start, before each step
 - Why that is enough: the steps here pass through the states that its steps pass through. What it keeps holds in
   each of them, as its `each` held at every step before, and that was shown at each step from what held then.
 - For now it has to be plain: its steps and its claims are polynomials, without roots and without dividing by an
-  unknown. It is used as it is, without `where`. And `show` cannot use it, as it is not true of every number, only
-  of the states that the steps reach. The [ADR](../../adr/0028-let-one-induction-rest-on-another.md) says why.
+  unknown. This use takes it as it is. The [ADR](../../adr/0028-let-one-induction-rest-on-another.md)
+  says why.
+
+In `show` and `joined`, an induction contributes what it proved at step zero. The formulas in
+`start` replace the changing unknowns, and `where` can then replace parameters in the result.
+Only the original `given` claims need to hold. The `each` claims concern steps that have yet to be taken.
