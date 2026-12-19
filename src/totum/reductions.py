@@ -371,7 +371,13 @@ def _arguments(
 
 def _number_of(variable: Unknown) -> int:
     name = _alone(variable) if isinstance(variable, Unknown) else None
-    if name is None or not _is_plain(variable) or name.above is not None:
+    if (
+        name is None
+        or not _is_plain(variable)
+        or name.above is not None
+        or name.below is not None
+        or name.between is not None
+    ):
         raise ChemError("use plain unknowns without implicit bounds for inputs and model states")
     return name.number
 
