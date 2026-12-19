@@ -62,7 +62,7 @@ from totum.polynomials import (
 from totum.prover_events import Event as Event
 from totum.prover_iterations import for_each_n as _for_each_n
 from totum.prover_motion import ABOUT_NUMBERS as ABOUT_NUMBERS
-from totum.prover_motion import Convergence
+from totum.prover_motion import Convergence, Indexed
 from totum.prover_motion import Jump as Jump
 from totum.prover_motion import Link as Link
 from totum.prover_motion import Rooted as Rooted
@@ -173,6 +173,8 @@ class _Name:
     box_root: _BoxRoot | None = None
     role: str = "parameter"
     description: str = ""
+    index_scope: object | None = None
+    """For a family value or fold: the indexed proof that assigns its meaning."""
 
     trig: str | None = None
     """For a wave: "sin" or "cos". The name is the exact value at a symbolic angle."""
@@ -8535,6 +8537,8 @@ def _repeats(
     each: Sequence[object] = (),
     using: Sequence[object] = (),
     example: Sequence[object] = (),
+    *,
+    indexed: Indexed | None = None,
 ) -> bool:
     """`repeats`, for the theorem whose code is `caller`, so that words built on it can use it."""
     after = _pairs(steps, "steps")
@@ -8635,7 +8639,7 @@ def _repeats(
             _now.given.append(later.once_shown(proof))
     finally:
         _now.given[:], _now.moving = before, was_moving
-    in_steps = Steps(first, after, tuple(name.number for name in fresh))
+    in_steps = Steps(first, after, tuple(name.number for name in fresh), indexed)
     keep_shown(
         Shown(
             "repeats",

@@ -268,6 +268,7 @@ from totum import hydrogen_fluoride as hydrogen_fluoride
 from totum import hydrogen_peroxide as hydrogen_peroxide
 from totum import hydrogen_sulfide as hydrogen_sulfide
 from totum import increases as increases
+from totum import indexed as indexed
 from totum import infeasible as infeasible
 from totum import integer as integer
 from totum import integral as integral

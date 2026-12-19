@@ -74,8 +74,6 @@ burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
   O: 2 on the left, 3 on the right
 ```
 
-Common molecules, these four included, are already defined, so the examples below use them.
-
 An [integral](https://tinyhumansai.github.io/totum/specs/integrals/) can reach positive infinity when
 the checker can show that the tail decays. Here the derivative of `-exp(-t)` is `exp(-t)`.
 
@@ -94,16 +92,22 @@ pip install totum       # or into a Python 3.14 or later environment
 It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename
 `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
 
-Give it a file or a folder:
-
-```sh
-totum burn.totum.py
-totum my_programs
-```
-
+Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`.
 Checking a program runs it as Python, so only check programs you trust.
 
 ## What you can write
+
+[Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products)
+can prove a formula for every prefix length.
+
+```python totum
+n = unknown("n")
+
+
+@theorem
+def odd_numbers_add_to_a_square():
+    return indexed(n, lambda i: i.sum(2 * i.position + 1) == n**2)
+```
 
 ### Molecules with bonds
 

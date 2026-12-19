@@ -131,6 +131,11 @@ ABOUT_NUMBERS = ("numbers", "cases")
 """The rules for what is so whatever the numbers are: `show`, and two of those put together."""
 
 
+type Indexed = tuple[
+    Unknown, tuple[tuple[Unknown, Unknown, Unknown], ...], tuple[tuple[str, Unknown, Unknown], ...]
+]
+
+
 @dataclass(frozen=True)
 class Steps:
     """What `repeats` was told: where each unknown starts, what a step makes of it, what is new."""
@@ -138,6 +143,7 @@ class Steps:
     first: Mapping[int, Unknown]
     after: Mapping[int, Unknown]
     fresh: tuple[int, ...]
+    indexed: Indexed | None = None
 
 
 @dataclass(frozen=True)

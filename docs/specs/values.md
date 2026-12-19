@@ -18,7 +18,7 @@ so does a test such as `isinstance(x, Quantity)`.
 | `LogReading` | `ph`, `decibels` | a bounded value on a named logarithmic scale, not a dimensionless quantity |
 | `Algebraic` | `turn` | an exact number made of turns, which may be complex |
 | `Amplitude` | `amplitude`, `phase` | a complex number whose two parts are quantities |
-| `Unknown` | `unknown`, `angle`, `integer`, `integral`, and arithmetic with them | a formula in numbers that nobody has chosen |
+| `Unknown` | `unknown`, `angle`, `integer`, `integral`, indexed family members and prefixes, and arithmetic with them | a formula in numbers that nobody has chosen |
 | `Motion` | `motion`, `+` | immutable state and rate pairs; addition sums rates of shared states; `model.equilibrium(state)` derives a coordinate of a nonsingular affine system of up to six states |
 | `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list or grid of numbers or formulas; vectors also admit exact algebraic entries for Hermitian dot products |
 | `Structure` | `H * 2 + O` | a formula: which atoms, and not how they are joined |
@@ -135,6 +135,10 @@ number as a fraction, or `None` if it is not one. `.rounded()` is a `Quantity` o
 
 An `Amplitude` has `.re` and `.im`, which are quantities, and `.conjugate` and `.probability`. It adds,
 subtracts, multiplies, and divides. It has no order, so `<` is an error.
+
+Inside an [indexed invariant](series.md#indexed-families-sums-and-products), the index exposes
+its `position`, a `family` member and the current `sum` or `product`. Each is an `Unknown` and
+can take part in a comparison. The bound index interprets those formulas during induction.
 
 An `Unknown` is a formula. Arithmetic on it gives another formula, and nothing is worked out until a claim
 is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, `change`, and `partial` take one and give one. It prints as it would
