@@ -10,9 +10,11 @@ from totum import (
     ChemError,
     Quantity,
     agrees,
+    atan,
     certificates,
     cos,
     cosh,
+    digits,
     exp,
     log,
     pi,
@@ -44,6 +46,43 @@ def test_matches_published_digits() -> None:
     for result, truth in [(pi, PI), (sin(1), SIN_1), (cos(1), COS_1)]:
         assert holds(result, truth)
         assert 0 < result.error < Fraction(1, 10**40)
+
+
+def test_atan_matches_independent_published_values_and_uses_requested_precision() -> None:
+    references = (
+        (Fraction(1, 2), Fraction("0.46364760900080611621425623146121440202853705428612")),
+        (Fraction(1), Fraction("0.78539816339744830961566084581987572104929234984378")),
+        (Fraction(2), Fraction("1.10714871779409050301706546017853704007004764540143")),
+        (Fraction(-1, 2), Fraction("-0.46364760900080611621425623146121440202853705428612")),
+    )
+    for value, reference in references:
+        result = atan(value)
+        assert holds(result, reference)
+        assert result.error < Fraction(1, 10**40)
+
+    ordinary = atan(Fraction(1, 3))
+    with digits(100):
+        precise = atan(Fraction(1, 3))
+    assert precise.error < Fraction(1, 10**70)
+    assert precise.error < ordinary.error / 10**20
+
+
+def test_atan_covers_the_error_in_its_input() -> None:
+    middle, radius = Fraction(1, 2), Fraction(1, 10**6)
+    wide = atan(Quantity(middle, NONE, radius))
+    low, high = atan(middle - radius), atan(middle + radius)
+    assert wide.least <= low.least
+    assert high.most <= wide.most
+
+
+def test_atan_keeps_relative_accuracy_for_tiny_and_large_arguments() -> None:
+    tiny_value = Fraction(1, 10**100)
+    tiny = atan(tiny_value)
+    assert abs(tiny.value - tiny_value) <= tiny.error + tiny_value**3
+    assert tiny.error < tiny_value / 10**40
+
+    large = atan(10**100)
+    assert abs(large.value - PI / 2) <= large.error + Fraction(1, 10**49)
 
 
 @pytest.mark.parametrize(
@@ -100,6 +139,7 @@ def test_tiny_arguments_keep_their_precision() -> None:
 def test_some_results_are_exact() -> None:
     assert sin(0) == 0
     assert cos(0) == 1
+    assert atan(0) == 0
     assert exp(0) == 1
     assert log(1) == 0
     assert sqrt(0) == 0
@@ -122,6 +162,12 @@ def test_hopelessly_small_powers_are_nearly_zero() -> None:
     ("action", "message"),
     [
         (lambda: sin(quantity("1 m")), "cannot take sin of 1 m: divide by a unit first"),
+        (lambda: atan(quantity("1 m")), "cannot take atan of 1 m: divide by a unit first"),
+        (lambda: atan(0.5), "0.5: it is not an exact number or quantity"),
+        (
+            lambda: atan(unknown("x")),
+            "cannot take atan of x: it is not an exact number or quantity",
+        ),
         (lambda: tan(quantity("1 m")), "cannot take sin of 1 m: divide by a unit first"),
         (lambda: sinh(quantity("1 m")), "cannot take exp of 1 m: divide by a unit first"),
         (lambda: cosh(quantity("1 m")), "cannot take exp of 1 m: divide by a unit first"),

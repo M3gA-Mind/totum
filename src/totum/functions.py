@@ -96,6 +96,43 @@ def _pi(bits: int) -> int:
     return 4 * quarter >> _GUARD
 
 
+def _arctan_series(top: int, bottom: int, bits: int) -> tuple[int, int]:
+    """The alternating series and its error in ulps for an argument of magnitude at most 1/2."""
+    negative = top < 0
+    top = abs(top)
+    power = total = (top << bits) // bottom
+    square_top, square_bottom = top * top, bottom * bottom
+    denominator, sign = 1, -1
+    error = 1  # The first power is rounded down by less than one ulp.
+    while power:
+        power = power * square_top // square_bottom
+        denominator += 2
+        if not power:
+            break
+        term = power // denominator
+        if not term:
+            break
+        total += sign * term
+        sign = -sign
+        # Each new power retains less than 1 + 1/4 + ... = 4/3 ulps of error. Dividing
+        # by the odd denominator and rounding loses less than two ulps per term.
+        error += 2
+    # The first omitted term is below two ulps by the same bound, and bounds the tail.
+    return (-total if negative else total), error + 2
+
+
+def _arctan_positive(top: int, bottom: int, bits: int) -> tuple[int, int]:
+    """atan of a nonnegative rational, reduced to the series interval [-1/2, 1/2]."""
+    if top > bottom:
+        complement, error = _arctan_positive(bottom, top, bits)
+        return _pi(bits) // 2 - complement, error + 2
+    if 2 * top > bottom:
+        # atan(x) = pi/4 + atan((x - 1) / (x + 1)); this quotient is in [-1/3, 0).
+        difference, error = _arctan_series(top - bottom, top + bottom, bits)
+        return _pi(bits) // 4 + difference, error + 2
+    return _arctan_series(top, bottom, bits)
+
+
 @cache
 def _log_2(bits: int) -> int:
     """The natural logarithm of 2 in ulps of 2^-bits, within 2 ulps."""
@@ -198,6 +235,25 @@ def sin(x: object) -> Quantity | Unknown:
     raises `ChemError`; divide by the unit first.
     """
     return _sine_or_cosine(x, "sin")
+
+
+def atan(x: object) -> Quantity:
+    """The arctangent of a dimensionless exact number, with a guaranteed error bound.
+
+    It reduces the rational argument to the alternating series on [-1/2, 1/2] using reciprocal
+    and pi/4 identities. An uncertain input adds its full radius, since atan is never steeper
+    than 1. A formula in unknowns is refused; this function does not make a symbolic atom.
+    """
+    angle = _plain(x, "atan")
+    top, bottom = _ratio(angle)
+    if not top and angle.ball is None:
+        return Quantity(Fraction(0), measured=angle.measured)
+    bits = precision() + _GUARD + _smallness(abs(top), bottom)
+    value, error = _arctan_positive(abs(top), bottom, bits)
+    if top < 0:
+        value = -value
+    error += _spread(angle, bits)
+    return _result(value, error, bits, angle)
 
 
 @overload
