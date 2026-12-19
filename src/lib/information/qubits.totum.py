@@ -435,7 +435,9 @@ def a_circuit_can_be_undone():
     does nothing, as every gate can be reversed.
     """
     circuit = (hadamard(0), eighth(0), controlled_not(0, 1), turned(1, 1 / 3, "x"), swap(0, 1))
-    return circuits_do_the_same(2, (*circuit, *undone(*circuit)), ())
+    return circuits_do_the_same(2, (*circuit, *undone(*circuit)), ()) and not (
+        circuits_do_the_same.applies(0, (), ())
+    )
 
 
 @theorem

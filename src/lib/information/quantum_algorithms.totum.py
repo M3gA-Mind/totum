@@ -350,7 +350,9 @@ def a_few_gates_make_a_fourier_sum():
     So a few gates do what a sum of 4^n terms would:
     that is where the speed of Shor's method comes from.
     """
-    return all(is_a_fourier_sum(count) for count in (1, 2, 3, 4))
+    return all(is_a_fourier_sum(count) for count in (1, 2, 3, 4)) and not is_a_fourier_sum.applies(
+        0
+    )
 
 
 @theorem
