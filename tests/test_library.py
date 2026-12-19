@@ -411,8 +411,9 @@ def test_the_core_network_cites_every_reaction_and_exchange() -> None:
     for identifier, sources in core.reaction_sources.items():
         assert sources, identifier
         reaction_id = identifier.removesuffix("_reverse")
-        assert all(url.startswith("https://") for url in sources), identifier
-        assert any(url.endswith(f"/reactions/{reaction_id}") for url in sources), identifier
+        source_id = "FORt" if reaction_id == "FORti" else reaction_id
+        source_model = "iML1515" if reaction_id in {"HEX1", "GLCt2pp"} else "e_coli_core"
+        assert f"https://biggdata.ucsd.edu/models/{source_model}/reactions/{source_id}" in sources
     for index, entry in model.exchange_columns:
         assert core.reaction_ids[index] == "EX_" + entry.species
 

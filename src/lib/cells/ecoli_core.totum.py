@@ -3,7 +3,9 @@
 The textbook reconstruction of Orth, Fleming and Palsson has 72 species in cytosolic
 and extracellular compartments, with 49 metabolic reactions, 25 transport reactions, 20
 exchanges, and one constructed biomass drain. This model omits the aggregate biomass
-drain, which models growth by removing precursors at fixed ratios. It retains all chemical
+drain, which models growth by removing precursors at fixed ratios. Orth et al. constructed it
+from dry-weight composition of E. coli B/r grown aerobically on glucose minimal medium at
+37 °C and an estimate of growth-associated ATP demand. This model retains all chemical
 and exchange reactions and adds two same-strain reactions from iML1515: GalP glucose/proton
 symport (with periplasm folded into the extracellular compartment) and Glk phosphorylation.
 Both glucose entry routes are available, including the original PEP-dependent GLCpts.
@@ -355,7 +357,9 @@ def the_lactate_ceiling_is_attainable_in_the_model():
     }
     fluxes = [steps.get(name, 0) for name in reaction_ids]
     return (
-        all(rate == 0 for rate in matrix(*core_network.stoichiometry) @ vector(fluxes))
+        fluxes[reaction_ids.index("EX_glc__D_e")] == -1
+        and fluxes[reaction_ids.index("EX_lac__D_e")] == 2
+        and all(rate == 0 for rate in matrix(*core_network.stoichiometry) @ vector(fluxes))
         and all(entry.allows(fluxes[i] * _unit) for i, entry in core_network.exchange_columns)
         and all(fluxes[i] >= 0 for i in range(len(_internal)))
     )
