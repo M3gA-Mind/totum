@@ -153,3 +153,14 @@ def water_holds_twice_as_many_hydrogen_atoms_as_molecules():
     return definite_proportions(H, _water, quantity("2.016 g"), quantity("18.015 g")) and (
         particles(moles(_water, quantity("18.015 g"))) == constants.avogadro * quantity("1 mol")
     )
+
+
+@theorem
+def proportions_are_asked_of_an_element_that_the_compound_has():
+    """Oxygen in water is in range; carbon in water, and a sample of none, are refused."""
+    sample, total = quantity("15.999 g"), quantity("18.015 g")
+    return (
+        definite_proportions.applies(O, _water, sample, total)
+        and not definite_proportions.applies(C, _water, sample, total)
+        and not definite_proportions.applies(O, _water, 0 * sample, total)
+    )

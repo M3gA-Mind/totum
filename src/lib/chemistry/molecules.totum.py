@@ -78,7 +78,12 @@ def electrons_around(compound_):
     return 2 * (sum(order for _, order in compound_.bonds) + compound_.lone_pairs)
 
 
-@law
+def _a_centre_that_wants_eight(compound_):
+    """The central atom is carbon, nitrogen, oxygen, or fluorine."""
+    return _isotopes.atomic_number(compound_.centre) in (6, 7, 8, 9)
+
+
+@law(when=_a_centre_that_wants_eight)
 def octet_rule(compound_):
     """Atoms share electrons until eight surround them, like a noble gas.
 
@@ -513,4 +518,13 @@ def making_ammonia_and_hydrogen_chloride_follows_from_bonds():
     chloride = [(1, H, H, 1), (1, Cl, Cl, 1)], [(2, H, Cl, 1)]
     return bonds_give_the_heat(2 * quantity("-45.94 kJ/mol"), *ammonia) and bonds_give_the_heat(
         2 * quantity("-92.31 kJ/mol"), *chloride
+    )
+
+
+@theorem
+def the_octet_rule_is_not_asked_of_boron_or_sulfur():
+    """Boron and sulfur break it often, so the law refuses them and does not call them wrong."""
+    return octet_rule.applies(_water) and not any(
+        octet_rule.applies(compound(*atoms))
+        for atoms in ((B, F, F, F), (S, F, F, F, F, F, F))
     )

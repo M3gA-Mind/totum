@@ -234,7 +234,12 @@ def field_splitting(geometry, ligand_charge, distance, r2, r4):
     return factor * _k() * ligand_charge * r4 / distance**5
 
 
-@law
+@law(
+    always=(
+        "The two gaps are two expansions of the same potential in powers of r / a, and the charge, "
+        "the distance, and the size of the orbital cancel from their ratio of -4/9."
+    )
+)
 def tetrahedral_is_four_ninths(octahedral_gap, tetrahedral_gap):
     """For the same metal, ligands and distance, the tetrahedral gap is -4/9 of the octahedral."""
     return agrees(tetrahedral_gap, -exact("4/9") * octahedral_gap)

@@ -805,7 +805,12 @@ _oxygen_length = steps(exact("1.2075") * angstrom)
 _oxygen = in_pairs(O, O, _oxygen_length, unpaired=2)
 
 
-@law
+def _with_parts(molecule_, *parts):
+    """There is at least one part."""
+    return len(parts) > 0
+
+
+@law(when=_with_parts)
 def is_bound(molecule_, *parts):
     """A molecule holds together if it has less energy than its parts (a list of energies).
 
@@ -1001,3 +1006,9 @@ def screening_moves_no_energy_by_more_than_its_bound():
         <= whole.energy.error + screened.energy.error
         and screened.energy.error < exact("1e-6")
     )
+
+
+@theorem
+def a_molecule_with_no_parts_is_not_compared():
+    """Water is compared with its parts, and with none the law refuses it."""
+    return is_bound.applies(_water, _water.energy + 1) and not is_bound.applies(_water)

@@ -242,3 +242,18 @@ def one_electron_current_is_zero_exactly_at_nernst_voltage():
         and at_balance
         and zero_current
     )
+
+
+@theorem
+def a_particle_takes_whole_electrons_and_charge_flows_one_way():
+    """Half an electron, and a charge or a mass below zero, are refused and not found wrong."""
+    mole, charge = quantity("63.546 g"), 2 * quantity("1 mol") * _faraday
+    return electrolysis.applies(Cu, mole, charge, 2) and not any(
+        electrolysis.applies(Cu, mass_, passed, number)
+        for mass_, passed, number in (
+            (mole, charge, exact("1/2")),
+            (mole, charge, 0),
+            (-mole, charge, 2),
+            (mole, -charge, 2),
+        )
+    )

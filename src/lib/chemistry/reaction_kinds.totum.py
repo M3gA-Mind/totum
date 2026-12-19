@@ -112,7 +112,12 @@ def _sum(steps):
     )
 
 
-@law
+@law(
+    always=(
+        "What a step uses counts as minus and what it makes as plus, so what is made and used "
+        "again cancels in the sum of any steps."
+    )
+)
 def steps_add_up(steps, whole):
     """The steps of a reaction add up to the whole, and what comes between them cancels."""
     return _sum(steps) == _sum([whole])

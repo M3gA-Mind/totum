@@ -231,7 +231,12 @@ def second_step_heat(symbol):
     return step_heat(_X_X[symbol], _CH3_X[symbol])
 
 
-@law
+def _two_bond_energies(heat, broken, formed):
+    """The energies of the bond that breaks and of the one that forms are above zero."""
+    return broken > 0 * broken and formed > 0 * formed
+
+
+@law(when=_two_bond_energies)
 def heat_of_a_step(heat, broken, formed):
     """A step takes in the energy of the bond that it breaks and gives out that of the one it makes.
 
@@ -244,7 +249,12 @@ def heat_of_a_step(heat, broken, formed):
     return agrees(heat, step_heat(broken, formed), within=quantity("30 kJ/mol"))
 
 
-@law
+@law(
+    always=(
+        "A step must climb to its end, so a step that takes in heat has a barrier at least as "
+        "high, and no barrier is below zero."
+    )
+)
 def a_step_climbs_at_least_its_heat(barrier, heat):
     """The barrier of a step is no lower than its heat, and no lower than zero.
 
@@ -1019,4 +1029,14 @@ def a_radical_trap_or_a_short_chain_is_outside_the_square_root_and_is_far_off_it
         and chain_product.gap(*short) > exact("0.1")
         and not chain_product.applies(*zero_light)
         and not chain_product.applies(*backwards)
+    )
+
+
+@theorem
+def a_bond_energy_is_above_zero():
+    """A bond that takes no energy to break, or gives out none, is refused as a bond."""
+    bond = quantity("400 kJ/mol")
+    return heat_of_a_step.applies(bond, 2 * bond, bond) and not any(
+        heat_of_a_step.applies(bond, broken, formed)
+        for broken, formed in ((0 * bond, bond), (bond, -bond))
     )

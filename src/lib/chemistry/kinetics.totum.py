@@ -601,3 +601,19 @@ def integrated_rate_formulas_begin_at_the_given_concentration():
             left_third_order,
         )
     )
+
+
+@theorem
+def a_rate_needs_a_positive_constant_and_one_order_for_each_concentration():
+    """A constant of none, a missing order, and a rate a million times the known one are refused."""
+    constant, mol = quantity("1 s^-1"), quantity("1 mol/L")
+    cold, hot = quantity("555 K"), quantity("781 K")
+    barrier = quantity("185 kJ/mol")
+    return (
+        rate_law.applies(constant * mol, constant, [mol], [1])
+        and not rate_law.applies(constant * mol, 0 * constant, [mol], [1])
+        and not rate_law.applies(constant * mol, constant, [mol], [1, 2])
+        and arrhenius.applies(_iodide[hot], hot, _iodide[cold], cold, barrier)
+        and not arrhenius.applies(_iodide[hot], hot, _iodide[cold], cold, 3 * barrier)
+        and not arrhenius.applies(_iodide[hot], hot, 0 * _iodide[cold], cold, barrier)
+    )
