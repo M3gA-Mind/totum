@@ -18,6 +18,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and a bounded Lennard-Jones second virial coefficient
 - Boltzmann transport in relaxation time, dilute hard-sphere gas transport compared with argon,
   and certified steady Drude and Wiedemann–Franz model relations
+- [Seebeck path integrals](src/lib/bulk/heat_to_voltage.totum.py) with certified closed-path cancellation, NIST thermocouple references, Mott thermopower and Ioffe efficiency
 - torque-free rigid-body rotation, the intermediate-axis instability, oblique collisions, the ideal
   rocket equation, the power-law virial theorem, and analytic closure in the two Bertrand potentials
 - geometry laws for lattice rotations, genus-zero membrane bending, and uniform face counts in equal-pressure lattice foams
