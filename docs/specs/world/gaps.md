@@ -37,8 +37,7 @@ the programs or facts each will need. Library tests do not require planned progr
 | `planetary_climate` | air, oceans, and planetary energy balance | greenhouse layers, weather, and climate evolution | stated atmosphere and forcing | `energy_balance` | planned |
 | `neutron_star_crust` | nuclei, electrons, muons, and strange quarks in neutron-star matter | crust structure and dense-matter phases | densities found in neutron stars | `nuclear_matter` | planned |
 | `relativistic_collapse` | collapsing stars, merging black holes, and magnetized jets | strong-gravity motion coupled to fields and matter | stated numerical model and scale | `curved_spacetime` | planned |
-| `life_populations` | populations, births, deaths, and migration | population growth and equilibria | rates measured for a stated population | `probability` | planned |
-| `life_epidemics` | hosts, infections, recovery, and immunity | epidemic motion and thresholds | stated pathogen and population assumptions | `life_populations` | planned |
+| `life_epidemics` | hosts, infections, recovery, and immunity | epidemic motion and thresholds | stated pathogen and population assumptions | `populations` | planned |
 | `life_physiology` | measurable flows and chemical processes in organisms | physiological balances and response laws | named species and measured conditions | `kinetics` | planned |
 | `life_neurons` | neurons and measured electrical signals | membrane potentials and firing dynamics | stated cell model and measured parameters | `life_physiology` | planned |
 | `earth_oceans` | ocean heat, salinity, and circulation | heat transport and mixing | stated basins and observed boundary conditions | `energy_balance` | planned |
