@@ -106,9 +106,9 @@ def lennard_jones_virial_bounds(temperature, minimum, depth, lower, upper):
 
     For a classical 12-6 Lennard-Jones potential, the second virial coefficient
     is 2 pi N_A times the radial integral of [1 - exp(-u/(k T))] r².
-    A certificate deriving this from the grand partition sum still needs cluster sums
-    and their expansion in fugacity (#286), plus improper-integral comparisons beyond
-    the antiderivative and exponential-tail rules of #285. The concrete check encloses
+    The certificate is open under #378. It needs nested cluster sums and a fugacity
+    expansion beyond the finite folds of #286, plus improper-integral comparisons
+    beyond the antiderivative and exponential-tail rules of #285. The concrete check encloses
     the integral with monotone shell bounds and a bound on its attractive tail.
     """
     coefficient = lennard_jones_second_virial(temperature, minimum, depth)

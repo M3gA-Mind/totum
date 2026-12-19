@@ -4,6 +4,8 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
+- Status: accepted. A test keeps every line here the same as the code.
+
 The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail.
 
 ## Shortcuts that were compared
@@ -469,8 +471,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
 ## Laws with no narrower range
-
-These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
 
 - `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
 - `independent_errors_add_as_squares` (`errors`): For independent errors with finite variances, the variance of their sum is the sum of their variances.

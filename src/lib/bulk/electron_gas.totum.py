@@ -364,8 +364,9 @@ def sommerfeld_heat_capacity(capacity, electrons, fermi_energy, temperature):
     U(T) - U(0) = pi² N (kT)² / (4 E_F) to second order. Its temperature slope is
     gamma T, with the next term cubic in T. The cutoff selects low temperatures.
     The formula supplies only the leading term and excludes interactions and lattice heat.
-    Certification waits on #286 for level sums and needs a Fermi-integral remainder
-    and derivative rule beyond the exponential-tail integrals of #285.
+    Certification under #378 still needs the continuum limit of the level sums
+    and a Fermi-integral remainder and derivative rule. The polynomial folds of
+    #286 and the exponential-tail integrals of #285 do not supply these steps.
     See Kittel and Kroemer, Thermal Physics (1980), chapter 7.
     """
     return agrees(capacity, sommerfeld_heat(electrons, fermi_energy, temperature))

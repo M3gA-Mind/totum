@@ -63,7 +63,8 @@ def quadratic_equipartition(energy, stiffness, temperature):
     energy units. For any positive a, rescaling the Gaussian Boltzmann integral gives Z proportional
     to beta**(-1/2), so -d(log Z)/d beta = 1/(2 beta). A certificate needs Gaussian
     scaling on the whole line and log derivatives of the resulting partition integral,
-    beyond the exponential tails in #285. A coupled quadratic form uses its independent
+    beyond the exponential tails in #285. This derivation is open under #378.
+    A coupled quadratic form uses its independent
     normal coordinates. A constrained coordinate or a quantum level is a different model.
     See Arovas, Thermodynamics and Statistical Mechanics, section 4.7.
     """
@@ -109,8 +110,9 @@ def monatomic_entropy(entropy, amount, volume, mass_, temperature):
 
     This is a classical, noninteracting model. The cutoff on occupation selects the
     dilute regime. It gives no bound on interactions or finite-size corrections.
-    A certificate waits on #286 for indexed products, as well as Gaussian integration
-    beyond #285 and a Stirling limit for log(N!). See Arovas, Thermodynamics and
+    The certificate is open under #378. Finite products from #286 do not supply
+    a Stirling limit for log(N!), and Gaussian integration goes beyond #285.
+    See Arovas, Thermodynamics and
     Statistical Mechanics, section 4.8.
     """
     return agrees(entropy, sackur_tetrode(amount, volume, mass_, temperature))
@@ -133,7 +135,8 @@ def identical_gas_mixing(change, left, right, volume_per_mole, mass_, temperatur
     entropy per mole. The factor 1/N! is what turns log V into log(V/N) in the
     thermodynamic limit. Without it, doubling the volume at fixed density adds a
     spurious entropy of 2 n R log 2 for two equal amounts n. The certificate for
-    taking this limit waits on the indexed products of #286 and a log-factorial limit.
+    taking this limit is open under #378. It needs a log-factorial limit beyond
+    the finite products of #286.
     """
     before = sackur_tetrode(left, left * volume_per_mole, mass_, temperature) + sackur_tetrode(
         right, right * volume_per_mole, mass_, temperature
@@ -412,7 +415,7 @@ def the_gibbs_factor_removes_macroscopic_entropy_of_mixing_identical_gases():
     Without the factorial, doubling the volume inside log Z1 would add 2 n R log 2.
     Subextensive fluctuations of the partition between the two sides are omitted in
     the macroscopic limit. Certification needs the factorial limit described at
-    monatomic_entropy and the indexed products of #286.
+    monatomic_entropy.
     """
     amount, volume, mass_ = quantity("1 mol"), quantity("1 m^3"), mass(Ar) * _constants.dalton
     first = sackur_tetrode(amount, volume, mass_, _room)

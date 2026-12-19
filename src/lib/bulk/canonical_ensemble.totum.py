@@ -8,7 +8,7 @@ In the grand ensemble, each state also has a particle count N and its weight use
 
 The sums are bounded numerical evaluations. Normalized quantities and potentials
 require a relative sum bounded away from zero. The entropy relation is certified with log Z
-as an input. The pressure and mean-energy derivations wait on #286 for variable-length sums.
+as an input. Pressure and mean-energy certificates need differentiation through indexed sums.
 Source: Daniel Arovas, Thermodynamics and Statistical Mechanics, sections 4.4 and 4.5.
 https://phys.libretexts.org/Bookshelves/Thermodynamics_and_Statistical_Mechanics/Book%3A_Thermodynamics_and_Statistical_Mechanics_(Arovas)/04%3A_Statistical_Ensembles/4.04%3A_Ordinary_Canonical_Ensemble_(OCE)
 """
@@ -104,8 +104,9 @@ def canonical_mean_energy(expected, microstates, temperature):
     """The mean energy is minus the slope of log Z with inverse thermal energy.
 
     Differentiating the weights gives dZ/d beta = -sum(E exp(-beta E)).
-    Dividing by Z then gives the Boltzmann-weighted mean. The certificate waits
-    on #286 for differentiation of the variable-length level sum.
+    Dividing by Z then gives the Boltzmann-weighted mean. The indexed folds from
+    #286 can prove polynomial identities but cannot differentiate the level sum,
+    which the all-cases certificate still needs under #378.
     """
     return agrees(expected, mean_energy(microstates, temperature))
 
@@ -128,7 +129,8 @@ def canonical_pressure(expected, microstates, temperature):
     """Pressure is minus the Boltzmann-weighted average of the level volume slopes.
 
     Differentiating the weights gives dZ/dV = -sum(exp(-E/kT) dE/dV)/(kT).
-    The all-cases certificate waits on #286 for a variable-length indexed sum.
+    An all-cases certificate under #378 still needs differentiation through the
+    polynomial indexed folds introduced in #286.
     """
     return agrees(expected, pressure(microstates, temperature))
 
