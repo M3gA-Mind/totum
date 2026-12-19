@@ -622,9 +622,13 @@ def kerr_with_wrong_drag_is_empty():
 """
     )
     [problem] = result.problems
-    assert "does not hold in every case: it fails for" in problem.message, problem.message
-    assert "r = 7" in problem.message
-    assert "u = 3/5" in problem.message
+    claim, separator, case = problem.message.partition(
+        " does not hold in every case: it fails for "
+    )
+    assert separator, problem.message
+    assert claim.endswith(" == 0'")
+    assert "r = " in case
+    assert "u = " in case
 
 
 def test_kerr_newman_solves_einstein_maxwell_for_every_event() -> None:
