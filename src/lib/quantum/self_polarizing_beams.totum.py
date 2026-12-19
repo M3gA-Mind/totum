@@ -176,7 +176,8 @@ def _follow_the_rates(energy, radius, time):
     """Change the polarization by the two flip rates, in 400 steps with a midpoint rule.
 
     In a step it changes by toward * (1 - P) - away * (1 + P), for half of 1 - P and 1 + P of
-    the beam in each state. The arithmetic bounds exclude the integration error. In units of tau, the step is at most 1/80. The midpoint
+    the beam in each state. The arithmetic bounds exclude the integration error. In units of tau,
+    the step is at most 1/80. The midpoint
     decay factor 1 - h + h^2/2 exceeds exp(-h) by at most h^3/6. Summing the
     propagated errors gives a relative polarization error at most
     h^2 / (6 * (1 - h/2)) < 0.00003. The trials below check the tighter stated margin.
