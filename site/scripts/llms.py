@@ -124,7 +124,7 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
             ("docs/specs/ranges.md", ""),
             (
                 "docs/specs/ranges/fields.md",
-                "Ranges for transmission lines, rectangular guides and cavities, and Gaussian beams.",
+                "Ranges for transmission lines, waveguides, cavities, and Gaussian beams.",
             ),
             ("src/lib/README.md", "The library's layers, and how `use` finds a program."),
         ],
