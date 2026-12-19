@@ -158,6 +158,21 @@ def the_muon_lives_2_197_microseconds():
 
 
 @theorem
+def a_lepton_decays_into_a_lighter_one_by_a_share_of_its_decays():
+    """A decay into a heavier lepton, or by none or all more than all of the decays, is refused."""
+    tau, muon = _particles.tau, _particles.muon
+    case = tau.lifetime, tau, muon
+    return lepton_lifetime.applies(*case, exact("0.17")) and not any(
+        lepton_lifetime.applies(*other)
+        for other in (
+            (muon.lifetime, muon, tau, exact("0.17")),
+            (*case, exact(0)),
+            (*case, exact("1.5")),
+        )
+    )
+
+
+@theorem
 def the_tau_obeys_the_same_strength():
     """It is 17 times heavier than the muon and lives 7.6 million times shorter.
 
