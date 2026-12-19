@@ -86,6 +86,10 @@ claim that it cannot show, with a case if it finds one.
 - A power of an unknown that is not a whole number or a half is `exp` of a `log`, so its base has to be shown above
   zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint. See
   [a power that is not a whole number](../exp-log/powers.md).
+- `show(..., sos=...)` checks a supplied sum of positive rational multiples of polynomial squares. The claim has
+  to be polynomial and `>= 0`; squares must use plain unknowns and have the same unit when squared. Their exact
+  sum must equal the claim. This checks a decomposition but does not search for one or call an outside solver. See
+  [proofs for every case](../every-case.md#what-the-search-finds).
 - A claim that chose by what is given in it, or by the side of an `if`, must change nothing outside itself. It
   is looked at through names, lists, dicts, sets, objects, classes, functions, iterators, and generators, but not
   into objects of Totum, objects written in C, or an error that the program catches. A cache of `functools`

@@ -4297,18 +4297,29 @@ def _has_a_case(example: list[Claim]) -> bool:
     return _is_met(_now.given, case)
 
 
-def show(claim: object, using: Sequence[object] = ()) -> bool:
-    """Show a claim for every case, with help for the search.
+def show(
+    claim: object,
+    using: Sequence[object] = (),
+    *,
+    sos: Sequence[tuple[Fraction | int, Unknown]] | None = None,
+) -> bool:
+    """Show a claim for every case, with help for the search or an exact SOS decomposition.
 
     `using` holds formulas whose squares may help, and claims that are shown first:
 
         show(x**2 + x * y + y**2 >= 0, using=[2 * x + y, y])
+
+    `sos` supplies positive rational weights and polynomial squares that add up to a claim:
+
+        show(x**4 + y**4 + x**2 * y**2 >= 0, sos=[(1, x**2), (1, y**2), (1, x * y)])
 
     It may also hold theorems that used `show`. What such a theorem was given has to follow from
     what is given here, and then what it showed counts as given too. `theorem.where([(x, 2 * y)])`
     uses it with other formulas for its unknowns.
     """
     if isinstance(claim, bool):
+        if sos is not None:
+            raise ChemError("`sos` needs a comparison of unknowns, such as x**2 >= 0")
         return claim
     if not isinstance(claim, Claim):
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
@@ -4316,18 +4327,26 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
     if why:
         if using:
             raise ChemError("a stated claim uses nothing, as it is not shown; leave out `using`")
+        if sos is not None:
+            raise ChemError("a stated claim uses nothing, as it is not shown; leave out `sos`")
         keep_shown(Shown("numbers", given=tuple(_now.given), always=(claim,), open=why))
         return True
     before = len(_now.given)
+    proof: Proof | None
     try:
-        hints = _help_from(using, sys._getframe(1).f_code)
-        proof = claim.proof(hints)
-        if not proof:
-            # What is shown without help stays as it was found. Only a claim that is refused gets
-            # more, so that no proof is lost or made slower by the facts that are added.
-            from totum.monotone import term_by_term  # It builds on this module.
+        if sos is not None:
+            if using:
+                raise ChemError("`using` and `sos` cannot be combined in one `show`")
+            proof = _sos_proof(claim, sos)
+        else:
+            hints = _help_from(using, sys._getframe(1).f_code)
+            proof = claim.proof(hints)
+            if not proof:
+                # What is shown without help stays as it was found. Only a claim that is refused
+                # gets more, so that no proof is lost or made slower by the facts that are added.
+                from totum.monotone import term_by_term  # It builds on this module.
 
-            proof = term_by_term(claim, hints)
+                proof = term_by_term(claim, hints)
         if not proof:
             raise _not_shown(claim)
         if _now.proved is not None:
@@ -4347,6 +4366,37 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
         said = f"'{claim}' was shown{_placed_in(asked_in)} inside a `try`, which may pick a formula"
         _chose(_Choice(claim, said))
     return True
+
+
+def _sos_proof(claim: Claim, decomposition: Sequence[tuple[Fraction | int, Unknown]]) -> Proof:
+    """Check a supplied polynomial sum of squares and put it in the ordinary proof format."""
+    if claim.kind != ">=" or claim.of.below:
+        raise ChemError("`sos` proves only a polynomial claim of the kind >=")
+    if not _is_defined(claim.of):
+        raise ChemError("the `sos` claim must have a value in every case here")
+    if not decomposition:
+        raise ChemError("`sos` needs at least one weighted square")
+    goal = _written_out(claim.of.top)
+    parts: list[_Part] = []
+    for part in decomposition:
+        if not isinstance(part, tuple) or len(part) != 2:
+            raise ChemError("each `sos` part is a (positive exact weight, polynomial) pair")
+        weight, formula = part
+        if isinstance(weight, bool) or not isinstance(weight, int | Fraction) or weight <= 0:
+            raise ChemError("each `sos` weight has to be a positive exact number")
+        if not isinstance(formula, Unknown) or formula.below:
+            raise ChemError("each `sos` square has to be a polynomial in unknowns")
+        if not _is_defined(formula):
+            raise ChemError("each `sos` square must have a value in every case here")
+        polynomial = _written_out(formula.top)
+        if any(not _is_unknown(name) for name in _names_in(polynomial)):
+            raise ChemError("each `sos` square has to use plain unknowns, not roots or waves")
+        if tuple(2 * dimension for dimension in formula.dimension) != claim.of.dimension:
+            raise ChemError("an `sos` square has a different unit from the claim")
+        parts.append((Fraction(weight), (), (polynomial,)))
+    if not _adds_up(goal, False, parts, []):
+        raise ChemError("the supplied `sos` squares do not add up to the claim")
+    return Proof(claim, tuple(_now.given), by=(Sum(goal, False, parts),))
 
 
 def there_is(claim: object) -> bool:

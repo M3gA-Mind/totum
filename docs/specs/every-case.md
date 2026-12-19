@@ -27,7 +27,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | --- | --- |
 | `unknown("m", "kg", above=0)` | a number with a name to print and a unit, above a bound if there is one |
 | `with given(x > y, y > 0):` | what is assumed inside the block |
-| `show(claim, using=[...])` | shows a claim, with formulas whose squares may help, or claims to show first |
+| `show(claim, using=[...])`, `show(claim, sos=[(weight, polynomial), ...])` | shows a claim, with formulas whose squares may help or claims to show first, or checks a supplied exact sum-of-squares decomposition |
 | `if x > 0:` in a theorem | [takes cases](cases.md): the theorem has to hold where it is so, and where it is not |
 | `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
 | `lasts(rates, always=[...], never_falls=[...])` | [what is true at the start is true at every later time](every-case/lasts.md) |
@@ -109,6 +109,12 @@ take. What it finds this way is not everything that is true.
 - Not zero, and equal. Given `x != y`, `(x - y)**2 > 0`. What is given as equal may be put in for either
   side: given `x == y + 1`, `x**2 == y**2 + 2 * y + 1`.
 - Squares. A sum that is a square is found by completing the square, as in `(x + y + z)**2 + 1 > 0`.
+- Supplied sums of squares. `show(claim, sos=[(weight, polynomial), ...])` checks an exact decomposition
+  before it records the ordinary proof. For example, `x**4 + x**2 * y**2 + y**4 >= 0` follows from the
+  three squares `x**2`, `x * y`, and `y**2`. Each weight must be a positive rational number, each term a
+  polynomial in plain unknowns, and every square must have the claim's unit. The terms must add up exactly.
+  This lets a program use a decomposition found elsewhere without trusting how it was found; `--proofs`
+  checks the resulting standard proof again. Totum does not find these decompositions for you.
 - Bigger term by term. When a claim `x <= y` is refused, the search reads how the two sides were written
   and tries what Lean's `gcongr` does. A sum is larger if its parts are. A product is larger if its factors are
   and none is below zero, and so are powers and roots. A quotient is larger if its top is larger and its bottom is
