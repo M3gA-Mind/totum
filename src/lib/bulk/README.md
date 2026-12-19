@@ -35,6 +35,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`semiconductors`](semiconductors.totum.py) | Carriers in silicon, germanium, and gallium arsenide against the printed figures, the depletion layer and the saturation current of a diode held against their raw physics, a diode and resistor in a loop, and the MOSFET: threshold voltage, the square law, and where velocity saturation ends it. |
 | [`solids`](solids.totum.py) | Crystals and how solids stretch, warm up, and diffract: Bragg, Hooke, and Dulong-Petit. |
 | [`statistical_mechanics`](statistical_mechanics.totum.py) | Many particles in thermal equilibrium: the Boltzmann distribution and the Stefan-Boltzmann law. |
+| [`canonical_ensemble`](canonical_ensemble.totum.py) | Finite canonical partition sums, mean energies, Helmholtz energies, and entropies. |
 | [`superconductivity`](superconductivity.totum.py) | Metals that carry current without loss: the energy gap, flux quanta, and one ratio for all metals, to 5%, when the attraction is weak (lead and mercury are left out). |
 | [`surfaces`](surfaces.totum.py) | A surface costs tension times area of energy, which sets the pressure in a drop, the climb in a thin tube, the break-up of a jet, and the vapour over a small drop. |
 | [`thermodynamics`](thermodynamics.totum.py) | Energy, entropy, and direction: the first and second laws, spontaneity, and the Carnot limit. |
