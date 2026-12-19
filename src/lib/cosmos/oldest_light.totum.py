@@ -673,6 +673,20 @@ def doubling_the_slices_changes_the_distances_by_less_than_a_hundredth_of_a_perc
 
 
 @theorem
+def the_pull_of_the_first_peak_is_a_share_below_one():
+    """A shift of 1 or more, below 0, and an angle of nothing are refused, not found wrong."""
+    case = first_peak_measured, angle_measured
+    return first_peak.applies(*case, peak_shift) and not any(
+        first_peak.applies(multipole, angle, shift)
+        for multipole, angle, shift in (
+            (*case, exact(1)),
+            (*case, exact("-1/2")),
+            (first_peak_measured, 0 * angle_measured, peak_shift),
+        )
+    )
+
+
+@theorem
 def the_first_peak_is_at_220_and_not_at_302():
     """Pi over the angle is 301.8, but the first peak is pulled down to 0.735 of it.
 
