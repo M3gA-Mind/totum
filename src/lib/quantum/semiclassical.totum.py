@@ -78,12 +78,32 @@ def morse_level(level, depth, step):
     polynomial to terminate at degree n, with s = 2 D / step - n - 1/2 > 0.
     """
     _morse_scales(depth, step)
+    quantum = _morse_quantum(level, depth, step)
+    return _morse_gap(0, quantum, depth, step)
+
+
+def _morse_quantum(level, depth, step):
     if not _level_number(level):
         raise ChemError("the Morse level must be a nonnegative integer")
-    harmonic = (level + _half) * step
-    if not harmonic < 2 * depth:
+    quantum = level + _half
+    if not quantum * step < 2 * depth:
         raise ChemError("the Morse level is outside the bound spectrum below dissociation")
-    return harmonic * (1 - harmonic / (4 * depth))
+    return quantum
+
+
+def _morse_gap(lower, upper, depth, step):
+    # Factor the difference of squares before propagating bounds on the shared inputs.
+    return (upper - lower) * step * (1 - (upper + lower) * step / (4 * depth))
+
+
+def morse_transition(lower, upper, depth, step):
+    """The excitation energy between two bound Morse levels, with lower < upper."""
+    _morse_scales(depth, step)
+    first = _morse_quantum(lower, depth, step)
+    last = _morse_quantum(upper, depth, step)
+    if not first < last:
+        raise ChemError("the upper Morse level must exceed the lower level")
+    return _morse_gap(first, last, depth, step)
 
 
 def _energy_kind(value):

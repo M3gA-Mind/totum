@@ -655,7 +655,6 @@ def the_morse_levels_put_the_hydrogen_chloride_fundamental_low():
     )
     step = _h * _c * hcl_swing
     depth = _h * _c * well_depth(hcl_swing, hcl_anharmonic)
-    lower = _semiclassical.morse_level(0, depth, step)
-    upper = _semiclassical.morse_level(1, depth, step)
-    residual = p_one + ground_rotation - (upper - lower) / (_h * _c)
+    gap = _semiclassical.morse_transition(0, 1, depth, step) / (_h * _c)
+    residual = p_one + ground_rotation - gap
     return quantity("0.664 cm^-1") < residual < quantity("0.670 cm^-1")

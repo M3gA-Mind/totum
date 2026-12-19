@@ -167,6 +167,10 @@ def test_morse_levels_satisfy_the_action_rule_only_below_dissociation() -> None:
     energy = semiclassical.morse_level(3, depth, step)
     action = semiclassical.morse_action(energy, depth, step)
     assert energy == quantity("7.875 J")
+    ground = semiclassical.morse_level(0, depth, step)
+    assert semiclassical.morse_transition(0, 3, depth, step) == energy - ground
+    with pytest.raises(ChemError, match="upper Morse level must exceed the lower level"):
+        semiclassical.morse_transition(3, 0, depth, step)
     assert semiclassical.bohr_sommerfeld(3, action)
     assert not semiclassical.bohr_sommerfeld(2, action)
     with pytest.raises(ChemError, match="outside"):
