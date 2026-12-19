@@ -2,11 +2,14 @@
 
 import ast
 import copy
+import gzip
+import io
 import json
 import shutil
 import subprocess
 import sys
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from textwrap import dedent, indent
 from typing import Any
@@ -866,6 +869,9 @@ def test_runs_where_totum_is_not_installed(tmp_path: Path) -> None:
     run = [sys.executable, "-I", "-S", str(alone), str(proofs)]
     done = subprocess.run(run, capture_output=True, text=True, check=True)
     assert "ok (1 theorems)" in done.stdout
+    proofs.write_bytes(gzip.compress(json.dumps(one("show(x**2 >= 0)")).encode()))
+    done = subprocess.run(run, capture_output=True, text=True, check=True)
+    assert "ok (1 theorems)" in done.stdout
 
 
 def test_writes_proofs_and_checks_the_file(
@@ -879,11 +885,143 @@ def test_writes_proofs_and_checks_the_file(
     printed = capsys.readouterr().out
     assert "proofs.json: ok (3 theorems)" in printed
     assert "\ngets_there\n  r changes at the rate v\n" in printed
-    data = json.loads(proofs.read_text(encoding="utf-8"))
+    data = certificates.read(proofs)
+    assert proofs.read_bytes().startswith(b"{")
     data["statements"][0]["proofs"] = []
     proofs.write_text(json.dumps(data), encoding="utf-8")
     assert main([str(proofs)]) == 1
     assert "error: stays_fast: each claim needs a proof" in capsys.readouterr().err
+
+
+def test_verdict_cache_reuses_only_identical_bytes_and_checker_identity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    proofs = tmp_path / "proofs.json"
+    cache = tmp_path / "cache"
+    proofs.write_text(json.dumps(one("show(x**2 >= 0)")), encoding="utf-8")
+
+    first = certificates.check_file(proofs, cache_dir=cache)
+    assert first.theorems
+    original = certificates._check_stream
+
+    def unexpected_replay(_: Any) -> Checked:
+        pytest.fail("the unchanged certificate should use its stored verdict")
+
+    monkeypatch.setattr(certificates, "_check_stream", unexpected_replay)
+    cached = certificates.check_file(proofs, cache_dir=cache)
+    assert cached.theorems == first.theorems
+    assert cached.reused
+
+    proofs.write_text(proofs.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    replayed: list[bool] = []
+    monkeypatch.setattr(certificates, "_check_stream", original)
+
+    def count_replay(source: Any) -> Checked:
+        replayed.append(True)
+        return original(source)
+
+    monkeypatch.setattr(certificates, "_check_stream", count_replay)
+    assert certificates.check_file(proofs, cache_dir=cache).theorems
+    assert replayed == [True]
+
+    replayed.clear()
+    monkeypatch.setattr(certificates, "_cache_identity", lambda: "changed checker")
+    assert certificates.check_file(proofs, cache_dir=cache).theorems
+    assert replayed == [True]
+
+
+def test_verdict_cache_ignores_a_corrupt_entry_and_writes_concurrently(
+    tmp_path: Path,
+) -> None:
+    proofs = tmp_path / "proofs.json"
+    cache = tmp_path / "cache"
+    proofs.write_text(json.dumps(one("show(x**2 >= 0)")), encoding="utf-8")
+
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        reports = list(
+            workers.map(lambda _: certificates.check_file(proofs, cache_dir=cache), range(4))
+        )
+    assert all(report.theorems == reports[0].theorems for report in reports)
+
+    [entry] = list(cache.glob("*.json"))
+    entry.write_text("not a report", encoding="utf-8")
+    report = certificates.check_file(proofs, cache_dir=cache)
+    assert report.theorems
+
+
+def test_verdict_cache_never_stores_a_refused_certificate(tmp_path: Path) -> None:
+    proofs = tmp_path / "proofs.json"
+    cache = tmp_path / "cache"
+    data = one("show(x**2 >= 0)")
+    data["statements"][0]["proofs"] = []
+    proofs.write_text(json.dumps(data), encoding="utf-8")
+
+    assert certificates.check_file(proofs, cache_dir=cache).problems
+    assert not list(cache.glob("*.json"))
+
+
+def test_cli_uses_an_opt_in_verdict_cache(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "a.totum.py"
+    proofs = tmp_path / "proofs.json"
+    cache = tmp_path / "cache"
+    program.write_text('x = unknown("x")\n@theorem\ndef square():\n return show(x**2 >= 0)\n')
+
+    args = ["--proofs", str(proofs), "--cache-verdicts", str(cache), str(program)]
+    assert totum(args) == 0
+    assert "proofs.json: ok (1 theorems about every case, checked again)" in capsys.readouterr().out
+    assert totum(args) == 0
+    assert (
+        "proofs.json: ok (1 theorems about every case, cached verdict)" in capsys.readouterr().out
+    )
+
+
+def test_writes_gzip_proofs_when_the_destination_ends_in_gz(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program, proofs = tmp_path / "a.totum.py", tmp_path / "proofs.json.gz"
+    program.write_text('x = unknown("x")\n\n@theorem\ndef square():\n    return show(x**2 >= 0)\n')
+    assert totum(["--proofs", str(proofs), str(program)]) == 0
+    assert (
+        "proofs.json.gz: ok (1 theorems about every case, checked again)" in capsys.readouterr().out
+    )
+    assert proofs.read_bytes().startswith(b"\x1f\x8b")
+    assert certificates.read(proofs)["format"] == 1
+    assert main([str(proofs)]) == 0
+    assert "proofs.json.gz: ok (1 theorems)" in capsys.readouterr().out
+
+
+def test_refuses_a_truncated_compressed_file_and_checks_the_next_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = tmp_path / "truncated.json.gz"
+    second = tmp_path / "complete.json"
+    contents = json.dumps(one("show(x**2 >= 0)")).encode()
+    first.write_bytes(gzip.compress(contents)[:-4])
+    second.write_bytes(contents)
+    assert main([str(first), str(second)]) == 1
+    printed = capsys.readouterr()
+    assert "truncated.json.gz: error: cannot read proof file" in printed.err
+    assert "complete.json: ok (1 theorems)" in printed.out
+
+
+def test_stream_parser_handles_chunked_tokens_and_rejects_bad_numbers_early() -> None:
+    class ShortReads(io.StringIO):
+        def read(self, size: int | None = -1) -> str:
+            return super().read(1 if size is None or size < 0 else min(size, 1))
+
+    with io.StringIO() as spool:
+        assert certificates._JsonStream(ShortReads("[1.25e+2, true, null]"), spool).read() == [
+            125.0,
+            True,
+            None,
+        ]
+
+    source = ShortReads("[1e " + " " * 10_000 + "]")
+    with io.StringIO() as spool, pytest.raises(ValueError, match="invalid JSON number"):
+        certificates._JsonStream(source, spool).read()
+    assert source.tell() < 10
 
 
 def test_says_which_proof_could_not_be_written(

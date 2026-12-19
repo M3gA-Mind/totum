@@ -77,7 +77,7 @@ program that asks for it ([ADR 54](../adr/0054-programs-end-in-totum-py.md)).
 
 ## Options
 
-Every option goes with any other, and before or after the paths.
+Options may come before or after the paths. `--cache-verdicts` goes with `--proofs`.
 
 | Option | What it adds |
 | --- | --- |
@@ -89,11 +89,16 @@ Every option goes with any other, and before or after the paths.
 | `--sorries` | each missing step of a proof, and the claims that wait for it |
 | `--no-sorry` | an error for each missing step; the program is then not started |
 | `--proofs FILE` | writes each proof about every case to `FILE`, and checks them all again from that file |
+| `--cache-verdicts DIR` | reuses successful proof-file replay verdicts in `DIR` when the exact certificate bytes, checker, format, and Python version match; off by default |
 | `--llms` | prints the guide for an agent, and checks nothing; give it no path |
 
-The first three and `--sorries` only say more. `--frozen`, `--no-sorry`, and `--proofs` can make the command
+The reporting options only say more. `--frozen`, `--no-sorry`, and `--proofs` can make the command
 exit with 1. CI holds them in its tests: it checks `src/lib` with `--no-sorry --proofs`, and runs each
 example once, held to all three.
+
+`--cache-verdicts` is an opt-in shortcut for repeated independent replay. The program still runs and
+writes the proof file on every command; only replay of identical proof bytes may be reused. Keep the
+directory trusted: a stored passing verdict stands in for running the independent checker again.
 
 `--evidence` lists every claim, with those that rest on nothing more:
 

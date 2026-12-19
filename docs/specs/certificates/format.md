@@ -63,6 +63,9 @@ angle.
 ## Steps
 
 A proof is a list of steps. Each adds one fact, apart from `moving`, and can use the facts before it by number.
+Motion statements keep the same JSON shape: their `steps` are still a list. When the file checker reads one, it
+spools those step objects as it parses the file, then checks them in order, so the full path need not stay in memory.
+The Python `read()` function and `check(data)` still return and check ordinary in-memory JSON values.
 
 | Step | What it adds |
 | --- | --- |

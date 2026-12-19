@@ -28,17 +28,25 @@ And that the formulas written down are those of the program, which is up to `wit
 says nothing of units, as the prover has checked those.
 """
 
+import gzip
+import hashlib
+import io
 import json
+import os
 import re
 import sys
+import tempfile
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
+from contextlib import ExitStack, suppress
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import product
 from math import comb, gcd, isqrt
 from pathlib import Path
 from typing import Any
+from zlib import ZLIB_RUNTIME_VERSION, ZLIB_VERSION
+from zlib import error as ZlibError
 
 Monomial = tuple[tuple[int, int], ...]
 Polynomial = dict[Monomial, Fraction]
@@ -57,12 +65,201 @@ class Refused(Exception):
     """A proof that does not show what it says, or that cannot be read."""
 
 
+@dataclass
+class _StreamSteps:
+    """A statement's motion steps, stored one JSON object per line outside memory."""
+
+    source: Any
+    start: int
+    count: int
+
+    def __iter__(self) -> Iterable[Json]:
+        self.source.seek(self.start)
+        for _ in range(self.count):
+            line = self.source.readline()
+            if not line:
+                raise Refused("a streamed step is missing")
+            yield json.loads(line)
+
+    def __bool__(self) -> bool:
+        return self.count > 0
+
+    def __len__(self) -> int:
+        return self.count
+
+
+class _JsonStream:
+    """Read JSON recursively, spooling each statement's motion-step array."""
+
+    def __init__(self, source: Any, spool: Any) -> None:
+        self.source = source
+        self.spool = spool
+        self.buffer = ""
+        self.position = 0
+
+    def _fill(self) -> bool:
+        if self.position:
+            self.buffer = self.buffer[self.position :]
+            self.position = 0
+        chunk = self.source.read(65536)
+        self.buffer += chunk
+        return bool(chunk)
+
+    def _peek(self) -> str:
+        while self.position >= len(self.buffer):
+            if not self._fill():
+                return ""
+        return self.buffer[self.position]
+
+    def _take(self) -> str:
+        char = self._peek()
+        if char:
+            self.position += 1
+        return char
+
+    def _space(self) -> None:
+        while self._peek() and self._peek() in " \t\r\n":
+            self.position += 1
+
+    def _value(
+        self, *, statement: bool = False, statement_list: bool = False, steps: bool = False
+    ) -> Json:
+        self._space()
+        char = self._peek()
+        if char == "{":
+            self._take()
+            found: dict[str, Json] = {}
+            self._space()
+            if self._peek() == "}":
+                self._take()
+                return found
+            while True:
+                self._space()
+                key = self._scalar()
+                if type(key) is not str:
+                    raise ValueError("object key is not text")
+                if key in found:
+                    raise ValueError(f"object key repeated: {key!r}")
+                self._space()
+                if self._take() != ":":
+                    raise ValueError("expected ':'")
+                value = self._value(
+                    statement=key == "statements" and not statement,
+                    statement_list=key == "statements" and not statement,
+                    steps=statement and key == "steps",
+                )
+                found[key] = value
+                self._space()
+                separator = self._take()
+                if separator == "}":
+                    return found
+                if separator != ",":
+                    raise ValueError("expected ',' or '}'")
+        if char == "[":
+            self._take()
+            self._space()
+            if steps:
+                start = self.spool.tell()
+                count = 0
+                if self._peek() != "]":
+                    while True:
+                        item = self._value(statement=statement_list)
+                        self.spool.write(json.dumps(item, separators=(",", ":")) + "\n")
+                        count += 1
+                        self._space()
+                        separator = self._take()
+                        if separator == "]":
+                            break
+                        if separator != ",":
+                            raise ValueError("expected ',' or ']'")
+                else:
+                    self._take()
+                return _StreamSteps(self.spool, start, count)
+            found_list: list[Json] = []
+            if self._peek() == "]":
+                self._take()
+                return found_list
+            while True:
+                found_list.append(self._value(statement=statement_list))
+                self._space()
+                separator = self._take()
+                if separator == "]":
+                    return found_list
+                if separator != ",":
+                    raise ValueError("expected ',' or ']'")
+        return self._scalar()
+
+    def _scalar(self) -> Json:
+        self._space()
+        char = self._peek()
+        if char == '"':
+            return self._string()
+        if char and char in "tfn":
+            literals = {"t": "true", "f": "false", "n": "null"}
+            literal = literals[char]
+            for expected in literal:
+                if self._take() != expected:
+                    raise ValueError("invalid JSON literal")
+            self._delimiter()
+            return {"true": True, "false": False, "null": None}[literal]
+        if char != "-" and not char.isdigit():
+            raise ValueError("expected a JSON value")
+        token = []
+        while (char := self._peek()) and char in "-+0123456789.eE":
+            token.append(self._take())
+        text = "".join(token)
+        if _JSON_NUMBER.fullmatch(text) is None:
+            raise ValueError("invalid JSON number")
+        self._delimiter()
+        return json.loads(text)
+
+    def _string(self) -> str:
+        """Read one quoted JSON string without buffering the rest of the document."""
+        raw = [self._take()]
+        while True:
+            char = self._take()
+            if not char:
+                raise ValueError("unterminated JSON string")
+            raw.append(char)
+            if char == '"':
+                value = json.loads("".join(raw))
+                assert type(value) is str
+                return value
+            if ord(char) < 0x20:
+                raise ValueError("a JSON string has an unescaped control character")
+            if char == "\\":
+                escaped = self._take()
+                if escaped not in '"\\/bfnrtu':
+                    raise ValueError("invalid JSON string escape")
+                raw.append(escaped)
+                if escaped == "u":
+                    for _ in range(4):
+                        digit = self._take()
+                        if not digit or digit not in "0123456789abcdefABCDEF":
+                            raise ValueError("invalid JSON unicode escape")
+                        raw.append(digit)
+
+    def _delimiter(self) -> None:
+        """Require a token boundary before accepting a primitive value."""
+        char = self._peek()
+        if char and char not in " \t\r\n,]}":
+            raise ValueError("invalid character after a JSON value")
+
+    def read(self) -> Json:
+        value = self._value()
+        self._space()
+        if self._peek():
+            raise ValueError("extra data after JSON value")
+        return value
+
+
 def _ask(true: bool, why: str) -> None:
     if not true:
         raise Refused(why)
 
 
 _NAME = re.compile(r"(?=[^A-Za-z]*[A-Za-z])[A-Za-z0-9_'^|#]+(?: [A-Za-z0-9_'^|#]+)*")
+_JSON_NUMBER = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 
 
 def _plain_name(name: object) -> bool:
@@ -4476,7 +4673,10 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     close = _read_gaps(s, data, changes)
     ready: list[Tube] | None = None
     tubes: list[Tube] = []
-    _ask(bool(data["steps"]), "there are no steps")
+    _ask(
+        isinstance(data["steps"], (list, _StreamSteps)) and bool(data["steps"]),
+        "there are no steps",
+    )
     for step in data["steps"]:
         tubes = _read_tubes(step["tubes"], one, many, n, most)
         starts = [tube.at(0) for tube in tubes]
@@ -4847,7 +5047,7 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
         _ask(all(p <= _MOST_POWER for m in polynomial for _, p in m), "a power is too high")
     _ask(all(kind in (">", ">=") for kind, _ in [*s.goal, *s.always]), "a claim is not a bound")
     steps = data["steps"]
-    _ask(isinstance(steps, list) and bool(steps), "there are no steps")
+    _ask(isinstance(steps, (list, _StreamSteps)) and bool(steps), "there are no steps")
     second = _second_changes(s.rates)
     place: dict[int, Interval] = {atom: (value[atom], value[atom]) for atom in value}
     hull = dict(place)
@@ -5265,6 +5465,7 @@ class Checked:
     laws: list[tuple[str, str]] = field(default_factory=list)
     """For each theorem of the file, in its order, whether it rests on an open statement: so the
     file's theorems that are in `theorems`, and those in `resting`, are known one by one."""
+    reused: bool = False
 
 
 class _Cited(Sequence["Statement"]):
@@ -5525,11 +5726,163 @@ def check_network_certificate(data: Json) -> None:
     )
 
 
+def read(path: str | Path) -> Json:
+    """Read a proof file, whether it is plain JSON or gzip-compressed JSON.
+
+    Gzip keeps the proof's JSON representation unchanged. The magic bytes distinguish it from
+    plain JSON proof files. The decoded JSON is loaded in memory in both cases.
+    """
+    with Path(path).open("rb") as source:
+        compressed = source.read(2) == b"\x1f\x8b"
+    if compressed:
+        with gzip.open(path, "rt", encoding="utf-8") as source:
+            return json.load(source)
+    with Path(path).open("rt", encoding="utf-8") as source:
+        return json.load(source)
+
+
+def _check_stream(raw: Any) -> Checked:
+    """Check a proof stream, spooling motion steps so a long path need not fit in memory."""
+    try:
+        with ExitStack() as stack:
+            spool = stack.enter_context(
+                tempfile.SpooledTemporaryFile(max_size=1_048_576, mode="w+t", encoding="utf-8")
+            )
+            compressed = raw.read(2) == b"\x1f\x8b"
+            raw.seek(0)
+            source = stack.enter_context(
+                io.TextIOWrapper(
+                    gzip.GzipFile(fileobj=raw, mode="rb") if compressed else raw,
+                    encoding="utf-8",
+                )
+            )
+            data = _JsonStream(source, spool).read()
+            return check(data)
+    except (EOFError, OSError, RecursionError, ValueError, ZlibError) as error:
+        return Checked(problems=[f"cannot read proof file: {error}"])
+
+
+def _cache_identity() -> str:
+    """Name every implementation detail that can change replay of a certificate."""
+    checker = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    identity = {
+        "format": FORMAT,
+        "checker": checker,
+        "python": [sys.implementation.name, sys.version, sys.platform],
+        "python_limits": [sys.get_int_max_str_digits(), sys.getrecursionlimit()],
+        "zlib": [ZLIB_VERSION, ZLIB_RUNTIME_VERSION],
+    }
+    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+
+
+def _cached_report(path: Path) -> Checked | None:
+    """Read a successful report, refusing every cache shape not written below."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or set(data) != {
+            "format",
+            "theorems",
+            "resting",
+            "rests",
+            "laws",
+        }:
+            return None
+        if data["format"] != 1:
+            return None
+        theorems = data["theorems"]
+        resting = data["resting"]
+        rests = data["rests"]
+        laws = data["laws"]
+        if not isinstance(theorems, list) or not isinstance(resting, list):
+            return None
+        if not isinstance(rests, list) or not all(type(one) is bool for one in rests):
+            return None
+        if not isinstance(laws, list):
+            return None
+        report = Checked(
+            theorems=[(name, [list(lines) for lines in shown]) for name, shown in theorems],
+            resting=[
+                (name, list(shown), [tuple(entry) for entry in openings])
+                for name, shown, openings in resting
+            ],
+            rests=rests,
+            laws=[tuple(law) for law in laws],
+            reused=True,
+        )
+        if any(
+            type(name) is not str or not all(type(line) is str for lines in shown for line in lines)
+            for name, shown in report.theorems
+        ):
+            return None
+        if any(type(name) is not str for name, _ in report.laws):
+            return None
+        return report
+    except OSError, ValueError, TypeError, KeyError, IndexError:
+        return None
+
+
+def _write_cached_report(path: Path, report: Checked) -> None:
+    """Atomically write a passing report; concurrent checkers may race safely."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "format": 1,
+        "theorems": report.theorems,
+        "resting": report.resting,
+        "rests": report.rests,
+        "laws": report.laws,
+    }
+    temporary: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, prefix=".totum-verdict-", delete=False
+        ) as target:
+            temporary = target.name
+            json.dump(payload, target, separators=(",", ":"))
+            target.write("\n")
+        os.replace(temporary, path)
+    except OSError:
+        if temporary is not None:
+            with suppress(OSError):
+                os.unlink(temporary)
+
+
+def check_file(path: str | Path, *, cache_dir: str | Path | None = None) -> Checked:
+    """Check a proof file, optionally reusing its exact, successful certificate verdict.
+
+    The opt-in disk cache keys on every input to standalone replay: the exact compressed or plain
+    bytes, proof format, this checker source, and the Python implementation and version. Only a
+    successful replay is stored. A miss is checked from the same byte snapshot that was hashed.
+    """
+    try:
+        if cache_dir is None:
+            with Path(path).open("rb") as source:
+                return _check_stream(source)
+        with tempfile.SpooledTemporaryFile(max_size=1_048_576, mode="w+b") as snapshot:
+            digest = hashlib.sha256()
+            with Path(path).open("rb") as source:
+                while chunk := source.read(1_048_576):
+                    digest.update(chunk)
+                    snapshot.write(chunk)
+            key = hashlib.sha256(f"{_cache_identity()}:{digest.hexdigest()}".encode()).hexdigest()
+            cache_path = Path(cache_dir) / f"{key}.json"
+            cached = _cached_report(cache_path)
+            if cached is not None:
+                return cached
+            snapshot.seek(0)
+            report = _check_stream(snapshot)
+            if not report.problems:
+                with suppress(OSError):
+                    _write_cached_report(cache_path, report)
+            return report
+    except OSError as error:
+        return Checked(problems=[f"cannot read proof file: {error}"])
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     """Check files of proofs, say what each theorem shows, and return 1 if anything is wrong."""
     failed = False
     for name in sys.argv[1:] if arguments is None else arguments:
-        checked = check(json.loads(Path(name).read_text(encoding="utf-8")))
+        checked = check_file(name)
         for problem in checked.problems:
             print(f"{name}: error: {problem}", file=sys.stderr)
         if not checked.problems:

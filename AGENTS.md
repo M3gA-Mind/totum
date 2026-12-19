@@ -42,6 +42,10 @@ src/totum/
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── prover.py       # unknown numbers, and proofs of what holds for every one of them
+├── prover_proofs.py # records of how a proof was found, used by the prover
+├── prover_events.py # events that interrupt a motion
+├── prover_iterations.py # proof from claims for each natural number and one large enough
+├── prover_motion.py # records of what a motion claim showed
 ├── branches.py     # taking cases: each way through an `if` on unknowns, run by itself
 ├── outside.py      # what a claim can reach outside itself, and whether it changed it
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
@@ -101,6 +105,8 @@ The parts are made as alike in time as `tests/durations.json` says. A file of te
 stays in one part, so that a part checks each library program it needs once. When a test becomes
 much slower or faster, write the times again with `uv run pytest -n 4 --dist loadgroup
 --write-durations`. Old times only make the parts less even: every test still runs in one of them.
+Use `--write-library-profile FILE` to record each checked library program's own time and the library
+programs it reached through `use`. The collected dependencies describe that test run.
 The `library` group cannot be split, so its part takes as long as checking the whole library. That
 is the least that CI takes, so keep the programs of the library quick.
 

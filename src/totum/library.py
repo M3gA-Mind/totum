@@ -2,6 +2,7 @@
 
 import sys
 from pathlib import Path
+from time import perf_counter
 from types import SimpleNamespace
 
 from totum.checker import OLD_SUFFIX, SUFFIX, Result, check_file
@@ -18,6 +19,11 @@ _checked: dict[Path, Result] = {}
 _loading: list[Path] = []
 _library_files: dict[Path, bytes] = {}
 """What the library held when its programs were last looked at afresh."""
+_check_seconds: dict[Path, float] = {}
+"""How long each program took to check most recently, excluding its dependency checks."""
+_check_dependencies: dict[Path, set[Path]] = {}
+"""The resolved programs each check reached through `use`, including existing results."""
+_dependency_seconds: list[float] = []
 
 
 def _name(path: Path) -> str:
@@ -36,9 +42,16 @@ def check_once(path: Path) -> Result:
         cycle = " -> ".join(p.name for p in [*_loading[_loading.index(path) :], path])
         raise ChemError(f"programs cannot use each other in a circle: {cycle}")
     _loading.append(path)
+    _dependency_seconds.append(0.0)
+    _check_dependencies[path] = set()
+    started = perf_counter()
     try:
         result = _checked[path] = check_file(path)
     finally:
+        elapsed = perf_counter() - started
+        _check_seconds[path] = elapsed - _dependency_seconds.pop()
+        if _dependency_seconds:
+            _dependency_seconds[-1] += elapsed
         _loading.pop()
     return result
 
@@ -82,6 +95,8 @@ def use(name: str) -> SimpleNamespace:
     path = local or library
     if path is None:
         raise ChemError(f"cannot find '{name}{SUFFIX}' beside this program or in the library")
+    if _loading:
+        _check_dependencies[_loading[-1]].add(path)
     result = check_once(path)
     if not result.ok:
         problems = (f"{path}:{p.line}: {p.message}" for p in result.problems)
