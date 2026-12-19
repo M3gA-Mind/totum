@@ -90,6 +90,8 @@ class _Claim:
     body: CodeType | None
     shown: list[object] = field(default_factory=list)
     """What proofs for every case showed here, each in full, for other claims to build on."""
+    stated: str = ""
+    """Inside `stated`: what is still to be shown. What is said here then is stated, not shown."""
 
 
 _open: list[_Claim] = []
@@ -180,10 +182,40 @@ def leave_out(why: object, caller: CodeType, line: int) -> None:
         _add([gap], gaps)
 
 
+STATED_ONLY = (
+    "only `show` and `tells` can be stated without a proof, so far; "
+    "state what this needs with one of them"
+)
+
+
 def keep_shown(what: object) -> None:
-    """Keep what a proof showed, if a claim is being checked. It is true whatever the claim does."""
+    """Keep what a proof showed, if a claim is being checked. It is true whatever the claim does.
+
+    Inside `stated`, only what is stated is kept: a statement with a proof there would be shown by a
+    claim that also says it is not.
+    """
     if _open:
+        if _open[-1].stated and not getattr(what, "open", ""):
+            raise ChemError(STATED_ONLY)
         _open[-1].shown.append(what)
+
+
+def stating() -> str:
+    """What is still to be shown, inside `stated` in the claim being checked; otherwise ""."""
+    return _open[-1].stated if _open else ""
+
+
+def begin_stating(why: str) -> None:
+    """Begin `stated` in the claim being checked. `leave_out` has already refused a bad `why`."""
+    if _open[-1].stated:
+        raise ChemError("a claim is stated once: write one `stated` around what it says")
+    _open[-1].stated = " ".join(why.split())
+
+
+def end_stating() -> None:
+    """End `stated` in the claim being checked."""
+    if _open:
+        _open[-1].stated = ""
 
 
 def shown_here() -> tuple[object, ...]:

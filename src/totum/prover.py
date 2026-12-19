@@ -28,7 +28,19 @@ from typing import Any, Protocol, cast
 
 from totum.certificates import _plain_name
 from totum.errors import ChemError
-from totum.evidence import Evidence, Limit, assume, keep_shown, note, settle, use_theorem
+from totum.evidence import (
+    STATED_ONLY as _STATED_ONLY,
+)
+from totum.evidence import (
+    Evidence,
+    Limit,
+    assume,
+    keep_shown,
+    note,
+    settle,
+    stating,
+    use_theorem,
+)
 from totum.polynomials import (
     ONE,
     Monomial,
@@ -3256,6 +3268,8 @@ def _choices_hold(word: str, moving: Iterable[int], assumed: Sequence[Claim] | N
     with neither: if it is still shown, it holds at every moment, and the formula it made too.
     `assumed` holds what the word takes for true at every moment, its `throughout`.
     """
+    if word != "tells" and stating():
+        raise ChemError(_STATED_ONLY)
     numbers = frozenset(moving)
     about = [one for one in _now.choices or () if _mentions(one.shown.of, numbers)]
     if not about:
@@ -4273,6 +4287,12 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
         return claim
     if not isinstance(claim, Claim):
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
+    why = stating()
+    if why:
+        if using:
+            raise ChemError("a stated claim uses nothing, as it is not shown; leave out `using`")
+        keep_shown(Shown("numbers", given=tuple(_now.given), always=(claim,), open=why))
+        return True
     before = len(_now.given)
     try:
         hints = _help_from(using, sys._getframe(1).f_code)
@@ -6395,8 +6415,8 @@ def returns(
         raise ChemError(f"the goal is one claim about unknown numbers, such as x == 0, not {goal}")
     changing = _rates(rates)
     cycle = _formula(cycles)
-    cycle_name = _alone(cycle)
-    if cycle_name is None or cycle_name.number not in changing:
+    cycle_name = _alone(cycle) if cycle is not None else None
+    if cycle is None or cycle_name is None or cycle_name.number not in changing:
         raise ChemError(f"`cycles` takes a single unknown that changes, such as q, not {cycles!r}")
     start = _formula(by)
     if start is None:
@@ -6406,13 +6426,13 @@ def returns(
         raise ChemError(f"`by` takes a single unknown, such as Q, not {by!r}")
     dq_dt = changing[cycle_name.number]
     if dq_dt.top != {(): Fraction(-1)} or dq_dt.below:
-        raise ChemError(
-            f"the cycle variable '{cycles}' must change at the rate -1, not {dq_dt}"
-        )
+        raise ChemError(f"the cycle variable '{cycles}' must change at the rate -1, not {dq_dt}")
     return_var = goal.of
     dx_dt = return_var.change(changing)
     if dx_dt is None or not dx_dt.top:
-        raise ChemError(f"'{return_var}' does not change in this motion, so it has nothing to return to")
+        raise ChemError(
+            f"'{return_var}' does not change in this motion, so it has nothing to return to"
+        )
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     _choices_hold("returns", changing, nature)
     assumed = [f"at every moment: '{claim}'" for claim in nature]
@@ -6457,14 +6477,13 @@ def returns(
             throughout=nature,
             goal=[goal],
             proofs=[proof],
+            counts=(cycle, start),
         )
     )
     return True
 
 
-def _integrate_wrt_q(
-    poly: Polynomial, q_num: int, Q_num: int
-) -> Polynomial:
+def _integrate_wrt_q(poly: Polynomial, q_num: int, Q_num: int) -> Polynomial:
     """Integrate a polynomial in unknowns w.r.t. q from 0 to Q.
 
     For each term a * q^n * rest, the definite integral from 0 to Q is
@@ -7111,6 +7130,9 @@ class Shown:
     """For "tells": the answers that the method may give, each an `Ending` of `methods.py`."""
     method: object = None
     """For "tells": the `Method` of `methods.py`, with its proofs."""
+    open: str = ""
+    """What is still to be shown, if this was stated in `stated` and not shown. It has no proofs
+    then, and what builds on it rests on it."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")

@@ -1224,7 +1224,10 @@ class Book:
         if id(shown) not in self._numbers:
             table = _Table()
             _say(table, shown)
-            statement = {"rule": shown.rule, **_WRITE[shown.rule](self, table, shown)}
+            if shown.open:
+                statement = {"rule": shown.rule, "open": shown.open, **_stated(table, shown)}
+            else:
+                statement = {"rule": shown.rule, **_WRITE[shown.rule](self, table, shown)}
             for word in ("given", "always", "start", "throughout", "goal"):
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
             if shown.limits:
@@ -1235,7 +1238,7 @@ class Book:
             statement["atoms"] = table.data()
             # Atoms that were found later have no entry there.
             placed = statement["proofs"] if shown.rule == "repeats" else []
-            if shown.rule == "tells":
+            if shown.rule == "tells" and not shown.open:
                 placed = _placed_in(statement["method"])
             placed += [one for jump in statement.get("events", []) for one in jump["proofs"]]
             for proof in placed:
@@ -1493,6 +1496,17 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         for proof, atoms in zip(_proofs(shown), (valued, valued, needed), strict=True)
     ]
     return {**data, "counts": [_data(count), _data(rate)], "proofs": proofs}
+
+
+def _write_returns(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    data = _motion(table, shown)[1]
+    assert shown.counts is not None
+    cycle, by = (table.formula(one) for one in shown.counts)
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    # The one proof is that the net change over the cycle is zero. The checker works that
+    # integral out again from the rates, so it needs the cycle variable and its length.
+    proofs = [_Writer(book, table, whole, moving).end(proof) for proof in _proofs(shown)]
+    return {**data, "counts": [_data(cycle), _data(by)], "proofs": proofs}
 
 
 def _write_hits(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -1829,7 +1843,12 @@ def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         "sure": [] if method.sure is None else writer(shown.given).end(method.sure),
         "tree": place(method.tree),
     }
-    endings = [
+    return {**data, "endings": _endings(table, shown), "method": told}
+
+
+def _endings(table: _Table, shown: Shown) -> list[dict[str, Any]]:
+    """The answers that a method may give, as `json` can write them."""
+    return [
         {
             "name": one.name,
             "some": [table.name(_names[n]) for n in one.some],
@@ -1844,7 +1863,18 @@ def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         }
         for one in shown.endings
     ]
-    return {**data, "endings": endings, "method": told}
+
+
+def _stated(table: _Table, shown: Shown) -> dict[str, Any]:
+    """What a statement that is open says beside its claims: its motion and its endings, if any.
+
+    It has no proof. Only "numbers" and "tells" can be stated (`stated`).
+    """
+    if shown.rule == "numbers":
+        return {}
+    assert shown.rule == "tells", shown.rule
+    _, data = _motion(table, shown)
+    return {**data, "endings": _endings(table, shown)}
 
 
 def _placed_in(method: dict[str, Any]) -> list[Any]:
@@ -1866,6 +1896,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "eventually": _write_eventually,
     "lasts": _write_lasts,
     "happens": _write_happens,
+    "returns": _write_returns,
     "hits": _write_hits,
     "settles": _write_settles,
     "repeats": _write_repeats,
