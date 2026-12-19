@@ -157,6 +157,12 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 - `by_parts` is the only rule that lets an unknown change along an integral, and it leaves one of its two
   integrals open. See [integration by parts](../integrals/by-parts.md#what-it-does-not-do).
 
+## Lattice rotations
+
+- The [crystallographic check](../geometry.md#rotations-of-periodic-lattices) takes integer matrices of determinant
+  one in two or three dimensions, with a matching positive definite rational Gram matrix. It checks a supplied
+  rotation of the lattice. Finding symmetries of a crystal's atomic arrangement requires more information.
+
 ## Chemistry and drawings
 
 - A molecular drawing has no coordinate data, so it cannot report a molecule's distances or angles. Exact Euclidean
