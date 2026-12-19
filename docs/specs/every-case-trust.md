@@ -40,7 +40,7 @@ part of what the number is, and is not listed, except for a number that is new a
   examples. The checker knows events and `so` as well, and what lasts as it changes in proportion to itself.
 - Without that, this is trusted: the arithmetic of formulas, the rules for roots and for change, and the rules of
   `lasts` with its events (which `gronwall` is built on), `happens`, `settles`, `joined`, and `repeats`. They are in
-  `src/totum/prover.py` and `joins.py`, with the reason for each beside it.
+  `prover_core.py`, `prover_motions.py`, `prover_events.py`, and `joins.py`, with the reason for each beside it.
 - That each choice is remembered. A comparison whose answer may pick a formula, as in an `if` or `max`, is kept
   with its answer when it is shown from what is given or from what an unknown is `above`, and so is the sign by
   which a root is written. Each word about a motion asks those about what moves again, without either, and
