@@ -94,7 +94,6 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `early_universe_inflation` | expansion and density fluctuations in the early universe | inflation and peaks in the oldest light | stated cosmological model | `oldest_light` | planned |
 | `causal_structure` | families of light rays and round trapped spheres | Raychaudhuri's equation for radial light, a conditional affine focusing bound, trapped-sphere signs, and area growth on a supplied horizon | one regular chart, spherical symmetry for sphere claims, zero twist and null convergence for focusing, and explicit continuation and causal premises for horizon claims | `einstein_equations` | planned |
 | `relativistic_collapse` | collapsing stars, merging black holes, and magnetized jets | strong-gravity motion coupled to fields and matter | stated numerical model and scale | `curved_spacetime` | planned |
 
@@ -118,7 +117,6 @@ These proposals cover model claims under stated conditions.
 | `cells_metabolism` | a core reaction network, its medium, and permitted fluxes | feasibility, conserved pools, and bounds that follow from the constraints | the stated reactions, exchanges, and bounds at steady state | `pathways`, `conservation` | planned |
 | `cells_growth` | growth and substrate use under specified conditions | consequences of stated growth equations, with fitted parameters identified | the named model and its stated range and conditions | `populations` | planned |
 | `cells_populations` | hypothetical populations sharing a medium | bounds and long-term behaviour under stated population equations | stated division, loss, and medium assumptions | `populations`, `cells_growth` | planned |
-| `cells_gene_reactions` | a set of genes, proteins, and cited reaction annotations | consequences of explicitly supplied associations in the named network | the given genetic code and cited associations for the model | `genetic_code`, `cells_metabolism` | planned |
 
 ## Older issue lists
 
@@ -136,6 +134,7 @@ These proposals cover model claims under stated conditions.
   larger molecules, computed shapes, and the carbon-dioxide hydrogenation discrepancy remain open.
   [Issue 92](https://github.com/tinyhumansai/totum/issues/92)
 - **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
-  The faulty-measurement and gate model covers repetition codes against bit flips. Long-lived
-  scattering resonances, interacting condensates, and OpenQASM export remain open.
+  The isolated elastic scattering line shape is covered. Predicting long-lived resonance poles
+  from potentials, interacting condensates, and OpenQASM export remain open. The faulty-measurement
+  and gate model covers repetition codes against bit flips.
   [Issue 93](https://github.com/tinyhumansai/totum/issues/93)
