@@ -155,12 +155,10 @@ assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), 
 assert use("membranes").sphere_minimizes_bending(1, 0, True)  # Round sphere: W / (4 pi) = 1.
 assert use("foams").minimum_faces_in_lattice_foam((14,), True, True)  # One Kelvin cell per period.
 assert use("klein_gordon").schrodinger_limit(42 / 440, 2 / 440)  # Free scalar wave at low momentum.
-
 # A one-electron transfer reaches zero Marcus barrier at ΔG° = −λ.
 electrodes = use("electrode_kinetics")
 reorganization = quantity("50 kJ/mol")
 assert electrodes.marcus_barrier(reorganization, -reorganization) == quantity("0 J/mol")
-
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
@@ -172,10 +170,8 @@ assert use("guided_waves").characteristic_impedance(
 )
 # Four real fields with a radial quartic have three massless modes at the broken minimum.
 assert use("symmetries").goldstone_modes(4, 1, 1) == 3
-# Isotropic elasticity gives the tensile stress under a small uniform dilation.
 assert use("elasticity").bulk_modulus(quantity("90 MPa"), quantity("90 GPa"), exact("1/1000"))
 assert use("bent_metals").basquin(quantity("497 MPa"), 4000)  # Plain 2024-T3 at 2000 cycles.
-# A refrigerator can remove at most one joule per joule of work at these temperatures.
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
 # At Mach 2, ideal air heats by a factor of 9/5 when brought to rest.
 assert use("compressible_flow").stagnation_temperature_ratio(exact("7/5"), 2, exact("9/5"))

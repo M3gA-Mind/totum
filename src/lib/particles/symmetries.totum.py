@@ -13,6 +13,8 @@ are exact model identities. The light hadron classification uses flavor SU(2)
 in the isospin limit.
 """
 
+from fractions import Fraction as _Fraction
+
 from totum import *
 
 _dirac = use("dirac")
@@ -434,14 +436,14 @@ def dirac_bilinear_cpt(original, vector_sign, reflection_sign, image):
     return image == vector_sign * reflection_sign * original
 
 
-def _dirac_cpt_range(mass_, imag_kinetic, scalar_bilinear, density, reflected):
+def _dirac_cpt_range(mass_, imag_kinetic, scalar_bilinear, density, reflected, exchange_sign):
     """A free Dirac field with nonnegative mass and canonical Fermi statistics."""
-    return mass_ >= 0
+    return mass_ >= 0, exchange_sign == -1
 
 
 @law(
     when=_dirac_cpt_range,
-    over=(_m, _k, _b, _l, _c),
+    over=(_m, _k, _b, _l, _c, _exchange),
     context=(_reflected_kinetic, _reflected_scalar),
     from_=[
         (free_dirac_lagrangian, (_m, _k, _b, _l)),
@@ -450,7 +452,7 @@ def _dirac_cpt_range(mass_, imag_kinetic, scalar_bilinear, density, reflected):
         (free_dirac_lagrangian, (_m, _reflected_kinetic, _reflected_scalar, _c)),
     ],
 )
-def free_dirac_cpt(mass_, imag_kinetic, scalar_bilinear, density, reflected):
+def free_dirac_cpt(mass_, imag_kinetic, scalar_bilinear, density, reflected, exchange_sign):
     """A free Dirac field with nonnegative mass and canonical Fermi statistics
     has the same Hermitian density under CPT, evaluated at the reflected event.
 
@@ -586,6 +588,31 @@ def abelian_axial_anomaly(charge_, field_dual_contraction, scaled_divergence, ma
     return 8 * scaled_divergence == -(charge_**2) * field_dual_contraction
 
 
+def _abelian_gauge_range(charges, four_dimensional_u1):
+    """A nonempty list or tuple of exact left-handed charges for a four-dimensional U(1) gauge theory."""
+    if four_dimensional_u1 is not True or not isinstance(charges, list | tuple) or not charges:
+        return False
+    _counting.no_truth_values(**{f"charge {i}": charge for i, charge in enumerate(charges)})
+    return all(isinstance(charge, int | _Fraction) for charge in charges)
+
+
+@law(
+    when=_abelian_gauge_range,
+    source="David Tong, Gauge Theory, §4, https://www.damtp.cam.ac.uk/user/tong/gaugetheory.html",
+)
+def abelian_gauge_anomaly_cancellation(charges, four_dimensional_u1):
+    """In four dimensions the local U(1) cubic and mixed gravitational anomalies
+    cancel when the sums of the cubed and linear left-handed charges both vanish.
+
+    List all left-handed species including multiplicities. Represent each
+    right-handed field by its left-handed conjugate of opposite charge.
+    This is a sourced core statement. A derivation by regularizing the quantum
+    theory awaits issue #321. The additional mixed electroweak and color sums
+    for the Standard Model family are checked in electroweak.
+    """
+    return sum(charges) == 0 and sum(charge**3 for charge in charges) == 0
+
+
 @theorem
 def free_field_laws_cover_their_physical_ranges():
     """Check concrete calls on both sides of each free-field range."""
@@ -608,8 +635,8 @@ def free_field_laws_cover_their_physical_ranges():
         and not free_scalar_cpt.applies(-2, 8, 1, 2, -12, -12)
         and dirac_bilinear_cpt(8, -1, -1, 8)
         and not dirac_bilinear_cpt.applies(8, 0, -1, 8)
-        and free_dirac_cpt(2, 8, 3, -14, -14)
-        and not free_dirac_cpt.applies(-2, 8, 3, -14, -14)
+        and free_dirac_cpt(2, 8, 3, -14, -14, -1)
+        and not free_dirac_cpt.applies(2, 8, 3, -14, -14, 1)
         and antiparticle_mode_energy(5, -1, 2, -10)
         and not antiparticle_mode_energy.applies(0, -1, 2, -10)
         and canonical_mode_order(-1, 1, 0)
@@ -633,6 +660,9 @@ def source_statements_refuse_cases_without_their_hypotheses():
         and not relativistic_cpt.applies(1, 1, False)
         and abelian_axial_anomaly(2, -4, 2, True)
         and not abelian_axial_anomaly.applies(2, -4, 2, False)
+        and abelian_gauge_anomaly_cancellation((-2, 2), True)
+        and not abelian_gauge_anomaly_cancellation((2, -1, -1), True)
+        and not abelian_gauge_anomaly_cancellation.applies((), True)
     )
 
 
