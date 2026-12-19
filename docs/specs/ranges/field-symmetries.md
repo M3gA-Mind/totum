@@ -1,3 +1,7 @@
+---
+description: Where the checked scalar and Dirac field symmetries, currents, and mode identities apply.
+---
+
 # Field symmetry ranges
 
 | Law | Program | Holds when |
