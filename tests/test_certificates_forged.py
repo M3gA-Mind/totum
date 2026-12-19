@@ -1157,8 +1157,8 @@ def test_a_law_premise_refuses_a_proof_that_also_reads_another_statement() -> No
     data = _two_theorem_law_certificate()
     proof = data["laws"][-1]["uses"][0]["proof"]
     *_, cited = proof
-    other = cited[1] - 1
-    assert data["theorems"][0]["shows"] == [other]
+    [other] = data["theorems"][0]["shows"]
+    assert other != cited[1]
     # Apply the other theorem's statement to the same unknowns just before the cited one.
     proof.insert(-1, ["use", other, 0, [cited[3][0], cited[3][1]], cited[4], []])
     assert certificates.check(data).problems == [
