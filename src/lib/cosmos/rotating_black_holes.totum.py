@@ -79,16 +79,25 @@ def orbit_pace(distance, turn):
     return 1 / (sqrt(distance) ** 3 + turn)
 
 
+def _orbit_energy_terms(root, turn):
+    """The numerator and squared denominator of the circular orbit energy."""
+    return root**3 - 2 * root + turn, root**3 * (root**3 - 3 * root + 2 * turn)
+
+
 def orbit_energy(distance, turn):
-    """The energy of such an orbit, as a share of m c^2."""
-    root = _calculus.root(distance)
-    slow = turn / root**3
-    return (1 - 2 / distance + slow) / _calculus.root(1 - 3 / distance + 2 * slow)
+    """The energy of an equatorial timelike circular orbit, as a share of m c^2."""
+    numerator, radicand = _orbit_energy_terms(_calculus.root(distance), turn)
+    return numerator / _calculus.root(radicand)
+
+
+def _last_orbit_turn(root, other_root):
+    """The Bardeen, Press and Teukolsky branch in terms of the two positive roots."""
+    return root * (4 - other_root) / 3
 
 
 def turn_with_last_orbit(distance):
-    """The turn for which this is the last circle that does not fall in (Bardeen and others)."""
-    return sqrt(distance) * (4 - sqrt(3 * distance - 2)) / 3
+    """The signed spin for a last equatorial orbit, with 1 <= distance <= 9 for Kerr."""
+    return _last_orbit_turn(sqrt(distance), sqrt(3 * distance - 2))
 
 
 def temperature(mass_):
@@ -208,24 +217,81 @@ def circles_follow_from_the_curvature():
     )
 
 
+def _last_orbit_polynomial(s, turn):
+    """The zero of the fixed-spin energy slope, with s = sqrt(r)."""
+    return s**4 - 6 * s**2 + 8 * turn * s - 3 * turn**2
+
+
 @theorem
-def inside_the_last_orbit_everything_falls():
-    """The energy of a circle is least there. Without turn it is at 6, and at full turn, at 1."""
-    radii = [exact(x) for x in ("2", "4", "6", "8")]
+def the_energy_derivatives_reduce_to_the_last_orbit_polynomial():
+    """Clear the positive denominators in the first and second energy derivatives.
 
-    def is_last(distance, turn):
-        """Whether the energy of a circle is least at this distance."""
-        return agrees(_calculus.slope(lambda r: orbit_energy(r, turn), distance), 0)
-
-    return (
-        all(
-            is_last(x, turn_with_last_orbit(x))
-            and agrees(orbit_energy(x, turn_with_last_orbit(x)) ** 2, 1 - 2 / (3 * x))
-            for x in radii
-        )
-        and agrees(turn_with_last_orbit(exact(6)), 0)
-        and agrees(turn_with_last_orbit(exact(1)), 1)
+    Write E = N / sqrt(D) and r = s^2, with s > 0 and D > 0. A prime differentiates
+    in s at fixed spin. Then E' = H / (2 D sqrt(D)), with H = 2 N' D - N D'.
+    At H = 0, the sign of the radial second derivative is the sign of H', since
+    dE/dr = E' / (2 s). The polynomial identities give H = 2 s^2 P and
+    H' = 4 s P + 8 D / s, where P is the last-orbit polynomial.
+    """
+    s, turn = unknown("s", above=0), unknown("a")
+    rates = [(s, 1)]
+    numerator, radicand = _orbit_energy_terms(s, turn)
+    polynomial = _last_orbit_polynomial(s, turn)
+    gradient = 2 * change(numerator, rates) * radicand - numerator * change(radicand, rates)
+    return show(gradient == 2 * s**2 * polynomial) and show(
+        change(gradient, rates) == 4 * s * polynomial + 8 * radicand / s
     )
+
+
+@theorem
+def the_last_orbit_is_least_energy_for_every_radius():
+    """The last orbit locally minimizes energy at fixed spin for 1 < r <= 9 in units of M.
+
+    Name s = sqrt(r) and q = sqrt(3 r - 2). At a = s (4 - q) / 3 the energy slope
+    vanishes, its second derivative is positive, and E^2 = 1 - 2 / (3 r).
+    These polynomial identities also hold for r > 9, where the spin has magnitude
+    greater than one. At r = 1 the positive denominator vanishes. See
+    `the_last_orbit_at_full_prograde_spin_is_a_boundary` for that endpoint.
+    Bardeen, Press and Teukolsky (1972), ApJ 178, 347, equations (2.12) and (2.21).
+    """
+    s, q = unknown("s", above=1), unknown("q", above=1)
+    with given(q**2 == 3 * s**2 - 2, example=[s == 3, q == 5]):
+        turn = _last_orbit_turn(s, q)
+        numerator, radicand = _orbit_energy_terms(s, turn)
+        delta = (s**2 - 1) ** 2 + turn**2 - 1
+        return (
+            show(_last_orbit_polynomial(s, turn) == 0)
+            and show(radicand > 0, using=[radicand == s**4 * (q - 1) ** 2 / 3])
+            and show(3 * s**2 * numerator**2 == (3 * s**2 - 2) * radicand)
+            and show(delta > 0, using=[delta == 4 * s**2 * (q - 1) ** 2 / 9])
+            and show(1 - turn**2 == (q - 1) ** 3 * (5 - q) / 27)
+        )
+
+
+@theorem
+def the_last_orbit_at_full_prograde_spin_is_a_boundary():
+    """At r = a = 1, the timelike formula is singular and its exterior limit is least.
+
+    At fixed a = 1, cancel a common factor s - 1 outside the horizon. The resulting
+    energy extends to s = 1 with square 1/3 and a strictly positive one-sided slope.
+    """
+    s = unknown("s")
+    with given(s >= 1):
+        numerator, radicand = _orbit_energy_terms(s, 1)
+        reduced_numerator, reduced_radicand = s**2 + s - 1, s**3 * (s + 2)
+        rates = [(s, 1)]
+        gradient = (
+            2 * change(reduced_numerator, rates) * reduced_radicand
+            - reduced_numerator * change(reduced_radicand, rates)
+        )
+        turn = turn_with_last_orbit(exact(1))
+        return (
+            turn == 1
+            and _last_orbit_polynomial(exact(1), turn) == 0
+            and show(numerator == (s - 1) * reduced_numerator)
+            and show(radicand == (s - 1) ** 2 * reduced_radicand)
+            and show(reduced_radicand > 0)
+            and show(gradient > 0, using=[gradient == 2 * s**2 * (s + 3)])
+        )
 
 
 @theorem

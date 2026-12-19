@@ -838,6 +838,7 @@ def test_the_last_orbit_is_least_energy_for_every_radius(
 ) -> None:
     proved(
         black_hole_proofs,
+        "the_energy_derivatives_reduce_to_the_last_orbit_polynomial",
         "the_last_orbit_is_least_energy_for_every_radius",
         "the_last_orbit_at_full_prograde_spin_is_a_boundary",
     )
