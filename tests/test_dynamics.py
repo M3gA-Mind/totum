@@ -45,10 +45,21 @@ def test_the_true_state_lies_within_the_stated_error(m: Any, evolution: Any, tim
         assert abs(found - right).least <= 0
 
 
-def test_a_measured_energy_leaves_its_mark(m: Any, evolution: Any) -> None:
-    gap = measured("2.00(1)", REFERENCE)
+def test_a_measured_energy_keeps_its_source_and_conditions(m: Any, evolution: Any) -> None:
+    gap = measured("2.00(1)", REFERENCE, sample="test level")
     (x,), _ = evolution.evolved(m.column(1, 0), m.diagonal(gap, -gap), exact(1)).rows
-    assert x.re.measured and x.re.error > exact("0.001")
+    assert x.re.error > exact("0.001")
+    assert x.re.sources == {REFERENCE}
+    assert x.re.contexts == gap.contexts
+
+
+def test_separately_bounded_state_coordinates_can_err_in_opposite_directions(
+    m: Any, evolution: Any
+) -> None:
+    reading = measured("0.0(1)", REFERENCE)
+    state = m.column(amplitude(reading, -reading), 0)
+    (x,), _ = evolution.evolved(state, m.pauli_z, exact(0)).rows
+    assert (x.re - x.im).most >= 2 * reading.most
 
 
 def test_rejects_energies_and_states_that_do_not_fit(m: Any, evolution: Any) -> None:
