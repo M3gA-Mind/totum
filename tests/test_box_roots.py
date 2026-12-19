@@ -17,7 +17,7 @@ from totum import (
     root_in,
     unknown,
 )
-from totum import box_roots
+from totum import box_roots, shells
 from totum.checker import check
 from totum.witness import Book
 
@@ -166,9 +166,16 @@ def test_the_interval_newton_image_agrees_with_the_checker_on_random_witnesses()
             [Fraction(rng.randint(-9, 9), rng.randint(1, 5)) for _ in range(size)]
             for _ in range(size)
         ]
-        assert box_roots._krawczyk_image(box, values, jacobian, inverse) == (
+        assert box_roots._newton_image(box, values, jacobian, inverse) == (
             certificates._krawczyk_image(box, values, jacobian, inverse)
         )
+
+
+def test_the_finders_of_poles_share_no_newton_kernel_with_the_checker() -> None:
+    assert box_roots._newton_image is not certificates._krawczyk_image
+    assert not hasattr(box_roots, "_krawczyk_image")
+    assert not hasattr(shells, "_krawczyk_image")
+    assert shells._newton_image is box_roots._newton_image
 
 
 _UNIT_BOX = ((Fraction(0), Fraction(2)), (Fraction(0), Fraction(2)))
