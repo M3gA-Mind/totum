@@ -364,3 +364,13 @@ def neighbours_are_the_only_ones_linked_by_place():
     return set(placed(state)) == {3, 5} and all(
         abs(a - b) == 2 for a, b in _pairwise(sorted(placed(state)))
     )
+
+
+@theorem
+def a_state_with_no_length_has_no_spread():
+    """An empty state and a state of zeros are refused, and not found to break the limit."""
+    return (
+        uncertain.applies(quanta(1))
+        and not uncertain.applies({})
+        and not uncertain.applies({0: exact(0)})
+    )

@@ -269,3 +269,15 @@ def stern_and_gerlach_could_see_the_split():
     # time squared.
     aside = force / silver * time**2 / 2
     return quantity("0.10 mm") < aside < quantity("0.11 mm")
+
+
+@theorem
+def a_gap_needs_a_unit_and_a_field_not_below_zero():
+    """A field below zero, and a unit below zero, are refused, and not found to fail."""
+    gap = level_energy(-2, bohr_magneton, _half, _tesla) - level_energy(
+        -2, bohr_magneton, -_half, _tesla
+    )
+    return levels_split_evenly.applies(gap, 2, bohr_magneton, _tesla) and not any(
+        levels_split_evenly.applies(gap, 2, unit, field)
+        for unit, field in ((bohr_magneton, -_tesla), (-bohr_magneton, _tesla))
+    )

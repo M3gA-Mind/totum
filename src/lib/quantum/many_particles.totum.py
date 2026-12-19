@@ -392,3 +392,13 @@ def a_shared_pair_holds_two_atoms_together():
         and lowest < 0
         and same_spin == {}
     )
+
+
+@theorem
+def the_swap_rule_has_whole_places_and_a_sign_of_one_or_minus_one():
+    """Half a place, no places, and a sign of 2 are refused, and not found to fail."""
+    one = {(1, 0, 0, 0): _one}
+    return swapped_signs.applies(add_fermion, remove_fermion, 4, one, 1) and not any(
+        swapped_signs.applies(add_fermion, remove_fermion, places, one, sign)
+        for places, sign in ((exact("1/2"), 1), (0, 1), (4, 2))
+    )

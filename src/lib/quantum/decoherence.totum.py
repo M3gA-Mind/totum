@@ -268,3 +268,21 @@ def a_state_cannot_outlive_itself():
     return coherence_dies_first(quantity("100 us"), life) and not coherence_dies_first(
         quantity("101 us"), life
     )
+
+
+@theorem
+def each_way_needs_a_record_and_each_measure_needs_a_number_that_exists():
+    """Too few records, a share above 1, and a time of zero are refused, and not found to fail."""
+    records = [_spin.up, _spin.down]
+    life = quantity("50 us")
+    return (
+        overlap_is_coherence.applies(exact(1), _bright, records)
+        and not overlap_is_coherence.applies(exact(1), _bright, records[:1])
+        and not overlap_is_coherence.applies(exact(0), [], [])
+        and stripes_or_path.applies(exact("0.6"), exact("0.8"))
+        and not stripes_or_path.applies(exact(2), exact(0))
+        and not stripes_or_path.applies(exact("0.5"), exact("-0.5"))
+        and coherence_dies_first.applies(2 * life, life)
+        and not coherence_dies_first.applies(2 * life, 0 * life)
+        and not coherence_dies_first.applies(-life, life)
+    )

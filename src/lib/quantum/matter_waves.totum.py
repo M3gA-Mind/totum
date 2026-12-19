@@ -195,3 +195,18 @@ def the_smoothest_packet_just_meets_the_limit():
         and not uncertainty(start, push * exact("0.999"))
         and abs(spread_after(start, _electron.mass, time) / carried - 1) < exact("1e-8")
     )
+
+
+@theorem
+def a_wave_has_a_wavelength_and_a_momentum_above_zero_and_spreads_not_below():
+    """A momentum below zero, a wavelength of nothing, and a spread below zero are refused."""
+    push = quantity("1e-24 kg m/s")
+    start = quantity("0.1 nm")
+    return (
+        de_broglie.applies(wavelength(push), push)
+        and not de_broglie.applies(wavelength(push), -push)
+        and not de_broglie.applies(0 * wavelength(push), push)
+        and uncertainty.applies(start, push)
+        and not uncertainty.applies(-start, push)
+        and not uncertainty.applies(start, -push)
+    )

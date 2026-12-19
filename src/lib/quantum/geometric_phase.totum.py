@@ -276,3 +276,14 @@ def the_flux_step_of_a_superconductor_turns_bright_to_dark():
     charge_ = _constants.elementary_charge
     one, two = (phase(hidden_phase(charge_, n * _metals.flux_quantum)) for n in (1, 2))
     return agrees(one.re, -1) and agrees(two.re, 1)
+
+
+@theorem
+def a_loop_cannot_pass_through_the_flux_or_have_one_corner():
+    """A side through the coil, and a loop with one corner, are refused, not found to fail."""
+    through = [(exact(-1), exact(0)), (exact(1), exact(0)), (exact(1), exact(1))]
+    return (
+        only_the_flux_inside_counts.applies(_square, _flux, 1)
+        and not only_the_flux_inside_counts.applies(through, _flux, 1)
+        and not only_the_flux_inside_counts.applies(_square[:1], _flux, 1)
+    )

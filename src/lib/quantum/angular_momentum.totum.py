@@ -313,3 +313,23 @@ def the_vector_of_angular_momentum_uses_one_reduced_element():
         for row, final_m in enumerate(magnetic)
         for col, m in enumerate(magnetic)
     ) and not wigner_eckart.applies(j, 2, 1, 0, j, 0, reduced, 0)
+
+
+@theorem
+def only_three_matrices_of_one_size_are_checked_as_angular_momentum():
+    """Two matrices, or three of different sizes, are refused, and not found to fail."""
+    x, y, z = components(exact("1/2"))
+    bigger = components(1)[2]
+    return (
+        components_turn_into_each_other.applies((x, y, z))
+        and not components_turn_into_each_other.applies((x, y))
+        and not components_turn_into_each_other.applies((x, y, bigger))
+    )
+
+
+@theorem
+def a_spin_is_a_whole_or_half_whole_number_from_zero():
+    """A third, and a spin below zero, are refused, and not found to fail."""
+    return whole_is_j_times_j_plus_one.applies(exact("3/2")) and not any(
+        whole_is_j_times_j_plus_one.applies(j) for j in (exact("1/3"), exact(-1))
+    )

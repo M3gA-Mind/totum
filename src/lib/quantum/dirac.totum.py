@@ -557,3 +557,18 @@ def slow_electrons_obey_the_equation_of_schrodinger():
         and schrodinger_limit(push, motion)
         and not schrodinger_limit.applies(exact("1/9"), motion)
     )
+
+
+@theorem
+def the_dirac_checks_need_four_matrices_and_a_column_of_four():
+    """Three matrices, a column of two, and a momentum of two parts are refused, not found false."""
+    momentum, mass_ = (exact(2), exact(3), exact(6)), exact(24)
+    state = electron_state(momentum, mass_, (1, 0))
+    return (
+        clifford_rule.applies(gamma)
+        and not clifford_rule.applies(gamma[:3])
+        and not clifford_rule.applies((*gamma[:3], _m.identity(2)))
+        and dirac_equation.applies(state, exact(25), momentum, mass_)
+        and not dirac_equation.applies(_m.column(1, 0), exact(25), momentum, mass_)
+        and not dirac_equation.applies(state, exact(25), momentum[:2], mass_)
+    )

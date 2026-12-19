@@ -685,3 +685,28 @@ def a_size_that_is_not_above_zero_is_outside_every_range_and_refused_by_the_form
         and not quantized_whirls.applies(0 * _constants.planck / mass, -mass, 1)
         and quantized_whirls.applies(0 * _constants.planck / mass, mass, 1)
     )
+
+
+@theorem
+def a_gas_needs_atoms_with_a_mass_and_a_temperature_above_zero():
+    """No atoms, no mass, and no temperature are refused, and not found to fail."""
+    density, temperature = quantity("2.6e12 cm^-3"), quantity("170 nK")
+    return degenerate_gas_condenses.applies(False, density, _rubidium, temperature) and not any(
+        degenerate_gas_condenses.applies(False, *case)
+        for case in (
+            (0 * density, _rubidium, temperature),
+            (density, 0 * _rubidium, temperature),
+            (density, _rubidium, 0 * temperature),
+        )
+    )
+
+
+@theorem
+def a_flow_needs_an_excitation_to_lose_energy_to_and_a_speed_not_below_zero():
+    """An empty spectrum and a speed below zero are refused, and not found to fail."""
+    spectrum, speed = [(quantity("1 kg m/s"), quantity("1 J"))], quantity("1 m/s")
+    return (
+        landau_criterion.applies(speed, spectrum, False)
+        and not landau_criterion.applies(speed, [], False)
+        and not landau_criterion.applies(-speed, spectrum, False)
+    )
