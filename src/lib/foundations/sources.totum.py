@@ -107,6 +107,13 @@ source(
 
 source("bauld-isobutane", "Bauld, UT Austin, statistics.htm: chlorination of isobutane")
 
+source(
+    "ben-dor-2002-shock-reflection",
+    "Ben-Dor et al., Hysteresis processes in the regular reflection-Mach reflection transition in steady flows",
+    year=2002,
+    doi="10.1016/S0376-0421(02)00009-X",
+)
+
 source("benedict-2007", "Benedict and others, AJ 133, 1810", year=2007)
 
 source(

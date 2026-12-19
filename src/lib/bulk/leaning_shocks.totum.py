@@ -12,6 +12,8 @@ curved stems, and unsteady reflection. Its wind-tunnel comparison uses one exper
 
 from totum import *
 
+use("sources")
+
 air = exact("7/5")
 
 
@@ -409,11 +411,6 @@ def _angle_tangent(degrees):
 
 
 _MACH = exact("4.96")
-_WIND_TUNNEL = (
-    "Chpoun et al., J. Fluid Mech. 301 (1995), 19-35, "
-    "https://doi.org/10.1017/S0022112095003776, as reported by Ben-Dor et al., "
-    "Prog. Aerosp. Sci. 38 (2002), p. 351, Fig. 3, https://doi.org/10.1016/S0376-0421(02)00009-X"
-)
 
 
 @theorem
@@ -422,13 +419,14 @@ def regular_reflection_broke_early_in_the_wind_tunnel():
 
     These are incident shock angles. Chpoun et al.'s transition is reported by Ben-Dor et al.
     on p. 351 and in Fig. 3. The limit from the model rounds to the review's theoretical 39.3°.
+    Original experiment: https://doi.org/10.1017/S0022112095003776.
     The 0.1° standard uncertainty on the reported 37.2° is a reading allowance. Totum uses
     three times that allowance as a bound. The review gives no experimental uncertainty.
     This single experiment shows a miss of 2.1° if the detachment angle is used as the
     transition angle. The model gives no cause for the miss.
     The review's Fig. 4 shows both patterns at 34.5°, depending on the preceding pattern.
     """
-    observed = measured("37.2(1)", _WIND_TUNNEL)
+    observed = measured("37.2(1)", "ben-dor-2002-shock-reflection")
     gap = exact("39.3") - observed
     below, above = (_angle_tangent(exact(angle)) for angle in ("39.25", "39.35"))
     return (
