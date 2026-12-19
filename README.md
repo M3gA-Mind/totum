@@ -86,16 +86,14 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.14 or later environment
 ```
 
-It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename
-`x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
+It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
 
 Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`.
 Checking a program runs it as Python, so only check programs you trust.
 
 ## What you can write
 
-[Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products)
-can prove a formula for every prefix length.
+[Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products) can prove a formula for every prefix length.
 
 ```python totum
 n = unknown("n")
@@ -108,8 +106,7 @@ def odd_numbers_add_to_a_square():
 
 ### Molecules with bonds
 
-A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old
-anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
+A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
 
 ```python totum
 # Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
@@ -129,13 +126,11 @@ A network can also declare what crosses its boundary. For example, `exchange("fe
 
 ### Numbers with units
 
-Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
-exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
-whole things.
+Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things.
+Very large exact results can hit the [size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results).
 
-Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps
-those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and
-use `.as_kind(...)` when a change of interpretation is intended.
+Some units name a kind. Hertz is frequency, becquerel is activity, and joule is energy. Kinds stay distinct when dimensions match.
+Write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` to change the interpretation.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
@@ -149,15 +144,11 @@ time = water_in_mug * heat_needed * quantity("80 K") / kettle
 assert quantity("41 s") < time < quantity("42 s")
 ```
 
-Measured numbers carry their error with them. If the error is too large to decide a claim, the
-checker says so and does not guess.
+Measured numbers carry their error with them. If the error is too large to decide a claim, the checker says so and does not guess.
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
-describes the world in the language itself. There is a folder each for particles, quantum
-mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
-fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
 gases = use("gases")
@@ -179,10 +170,17 @@ assert phases.state(oxygen) == phases.gas
 
 # A refrigerator can remove at most one joule per joule of work at these temperatures.
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
+
+# A free rigid body spinning about its middle principal axis is unstable.
+rigid = use("rigid_bodies")
+inertia, spin = quantity("1 kg m^2"), quantity("1 s^-1")
+growth_squared = rigid.intermediate_axis_growth_squared(2 * inertia, 3 * inertia, 4 * inertia, spin)
+assert growth_squared == spin**2 / 8
 ```
 
 The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. Two zero-energy states have a partition sum of two, as `use("canonical_ensemble").partition([quantity("0 J")] * 2, quantity("300 K"))` finds.
 The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns.
+For a Morse well 8 J deep with a 4 J harmonic step, `use("semiclassical").morse_level(3, quantity("8 J"), quantity("4 J"))` gives 7.875 J above the bottom.
 
 ### Formulas, compared with the real thing
 
@@ -203,8 +201,7 @@ year = orbits.two_body_period(*stars)
 assert orbits.two_body_period.gap(*stars) < exact("0.0001")
 ```
 
-A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes
-for a whole time. `encloses` follows it in steps, and the checker works every box out again.
+A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes for a whole time. `encloses` follows it in steps, and the checker works every box out again.
 
 ```python totum
 # Where a weight on a spring is, and how fast it moves.
@@ -338,11 +335,7 @@ counted = bond_angle(N, (H, H, H))  # 109.5 degrees, for 3 bonds and 1 pair of e
 assert abs(counted / simulated - 1) < exact("0.06")
 ```
 
-Nor do molecules sit still. The library pushes each nucleus a little, asks the electrons how the energy
-rises, and finds how fast the whole swings, which is the infrared light that it takes in. With few
-orbitals, the swings of [water](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/molecule_vibrations.totum.py)
-come out 8 to 32% too fast, and those of
-[molecules of any shape](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/normal_modes.totum.py) up to 55%.
+Nor do molecules sit still. The library pushes each nucleus a little, asks the electrons how the energy rises, and finds how fast the whole swings, which is the infrared light that it takes in. With few orbitals, the swings of [water](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/molecule_vibrations.totum.py) come out 8 to 32% too fast, and those of [molecules of any shape](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/normal_modes.totum.py) up to 55%.
 
 ### Qubits
 

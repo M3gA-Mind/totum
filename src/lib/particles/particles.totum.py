@@ -2,12 +2,12 @@
 
 Each has a mass, a charge in units of the elementary charge, a spin in units of the reduced
 Planck constant, and the numbers that reactions conserve: the baryon number, and one lepton
-number for each family. An unstable one has a lifetime, worked out from its measured width. The
-proton's rest energy is also listed from CODATA, for nuclear calculations that use energy units.
+number for each family. An unstable one has a lifetime, worked out from its measured width.
+CODATA rest energies for the proton, neutron, and deuteron are available for nuclear calculations.
 
 Quarks are never found alone, so their masses depend on how they are defined. These are the
 values that the Particle Data Group lists. The electron, muon, proton, and neutron masses, and the
-proton's rest energy, come from CODATA.
+rest energies above, come from CODATA.
 """
 
 from itertools import pairwise as _pairwise
@@ -128,8 +128,10 @@ _anti_up, _anti_down, _anti_strange = (antiparticle(q) for q in (up, down, stran
 # one has a measured width, and so a lifetime.
 proton = _hadron("proton", measured("1.67262192595(52)e-27 kg", _CODATA), 1, _half, (up, up, down))
 # The energy equivalent of the proton's mass, also from CODATA 2022.
-_CODATA_PROTON_ENERGY = "NIST CODATA 2022, https://physics.nist.gov/cgi-bin/cuu/Value?mpc2mev"
-proton_rest_energy = measured("938.27208943(29) MeV", _CODATA_PROTON_ENERGY)
+# NIST entries mpc2mev, mnc2mev, and mdc2mev.
+proton_rest_energy = measured("938.27208943(29) MeV", _CODATA)
+neutron_rest_energy = measured("939.56542194(48) MeV", _CODATA)
+deuteron_rest_energy = measured("1875.61294500(58) MeV", _CODATA)
 neutron = _hadron(
     "neutron",
     measured("1.67492750056(85)e-27 kg", _CODATA),

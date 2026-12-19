@@ -16,7 +16,11 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
 - finite canonical and grand-canonical ensembles, ideal-gas entropy, the Sommerfeld heat-capacity term,
   and a bounded Lennard-Jones second virial coefficient
+- torque-free rigid-body rotation, the intermediate-axis instability, oblique collisions, the ideal
+  rocket equation, the power-law virial theorem, and analytic closure in the two Bertrand potentials
 - quantities with checked dimensions and named kinds, and programs that build on other programs
+- [a size limit](docs/specs/language/numbers.md#size-of-exact-results) on exact scalar division and powers,
+  exact quantities, and their unit conversions
 - measured numbers, roots, exponentials, and waves with guaranteed error bounds. Arctangent, the error
   function, Gamma, tangent, and hyperbolic functions have bounded numeric values and symbolic derivatives.
 - [indexed sums and products](docs/specs/series.md#indexed-families-sums-and-products) with
@@ -56,6 +60,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
+- WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
 - molecules up to naphthalene from the density of their electrons (density functional theory), and

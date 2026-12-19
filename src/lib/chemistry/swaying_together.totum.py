@@ -63,7 +63,7 @@ bohr = _hydrogen.bohr_radius
 # of the pair, 3.761 angstroms (Herman and others, in the same paper), 7.107 Bohr radii, taken as
 # 71/10.
 ARGON_POLARIZABILITY = exact("11.08")
-ARGON_C6 = exact("64.2295")
+ARGON_C6 = _weak.argon_c6_atomic_units
 ARGON_FREQUENCY = 4 * ARGON_C6 / (3 * ARGON_POLARIZABILITY**2)
 ARGON_DISTANCE = exact("7.1")
 
