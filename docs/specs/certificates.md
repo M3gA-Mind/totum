@@ -31,7 +31,7 @@ projection certificate, it checks the supplied per-state outward-rate bounds, in
 duration, and exact flux-bound formula; it does not establish that those rates bound a countable
 process. See [finite Markov chains](markov.md) for the certificate fields and limits.
 
-A `network_production` statement records the ordered species, the target, and the integer
+A `network_production` statement records the ordered species, a target or flux formula, and the integer
 matrix of ordinary reactions. A conservation witness gives nonnegative weights that annihilate
 every column, vanish on the nutrient set, and are positive at the target. A weak flux witness
 gives signed reaction flux and nonnegative nutrient input, which together must produce a
@@ -43,7 +43,10 @@ balance, the finite bounds, and the target's signed output vector. It checks the
 against these declarations, then checks a primal and dual witness for a nonpositive maximum
 or a Farkas ray that uses a positive lower bound. A species balance row names its species
 and sign. A reaction bound row names the zero-based ordinary reaction index and direction.
-An exchange bound row names the exchanged species and direction.
+An exchange bound row names the exchanged species and direction. A `flux_bound` statement
+uses the declared exchanges and a list of coordinate and rational coefficient pairs in place
+of a target. Replay rebuilds the objective, checks its exact maximum, and writes the conclusion
+from the checked data. A blocked flux or fixed ratio has two such statements with opposite formulas.
 See [production in a network](networks.md#production-at-steady-state).
 
 A `box_root` atom is written as `{"box_root": [name, system, coordinate]}`. Coordinate zero
