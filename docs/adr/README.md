@@ -6,3 +6,7 @@ and ADR 24 were each assigned twice in the original history. Their later records
 
 [ADR 81](0081-state-core-laws-and-check-what-follows.md) records how library laws get
 a standing and how derivations are checked.
+
+[ADR 82](0082-causal-structure-along-rays-and-in-spherical-symmetry.md) records what Totum says about light
+cones, families of light rays and trapped surfaces: claims along one congruence and in spherical symmetry, with
+the global conditions kept as ranges.
