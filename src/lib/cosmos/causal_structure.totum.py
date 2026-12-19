@@ -447,9 +447,31 @@ def negative_expansion_focuses_within_a_supplied_affine_span():
     first hit gives the deadline. Hence a congruence regular through that span must
     have theta0 times the span strictly greater than -2.
     """
-    theta0, span = unknown("theta0", below=0), unknown("affine_span", above=0)
-    with given(theta0 * span <= -2, example=[theta0 == -1, span == 2]):
-        return show(-2 / theta0 <= span)
+    span = unknown("affine_span", above=0)
+    with given(
+        _focus_theta0 < 0,
+        _focus_theta0 * span <= -2,
+        example=[_focus_theta0 == -1, span == 2],
+    ):
+        return joined(
+            [inverse_expansion_hits_zero],
+            [
+                (_focus_q, inverse_expansion_rate(_focus_q, _focus_shear, _focus_ricci)),
+                (_focus_lam, 1),
+            ],
+            once=[_focus_q == 0, _focus_lam <= _focus_lam0 + span],
+            start=[_focus_q == 1 / _focus_theta0, _focus_lam == _focus_lam0],
+            throughout=[_focus_shear >= 0, _focus_ricci >= 0],
+            example=[
+                _focus_theta0 == -1,
+                span == 2,
+                _focus_q == -1,
+                _focus_lam == 0,
+                _focus_lam0 == 0,
+                _focus_shear == 0,
+                _focus_ricci == 0,
+            ],
+        )
 
 
 def _horizon_transport_range(early_area, carried_area, margin):
