@@ -20,11 +20,15 @@ def q() -> Any:
     return use("qubits")
 
 
-def test_the_circuit_in_the_readme_runs() -> None:
+def test_the_circuits_in_the_readme_run(capsys: pytest.CaptureFixture[str]) -> None:
     text = (LIBRARY / "information/README.md").read_text(encoding="utf-8")
-    found = re.search(r"```python totum\n(.*?)```", text, re.S)
-    assert found
-    assert not check(found[1]).problems
+    simulate, export = re.findall(r"```python totum\n(.*?)```", text, re.S)
+    assert not check(simulate).problems
+    capsys.readouterr()
+    assert not check(export).problems
+    shown = re.search(r"```text\n(.*?)```", text, re.S)
+    assert shown
+    assert capsys.readouterr().out == shown[1]
 
 
 def test_a_pair_is_drawn_as_a_pair(q: Any) -> None:
