@@ -179,7 +179,6 @@ def check_ranges(roots: tuple[Path, ...]) -> None:
 UNREVIEWED_LAYERS = frozenset(
     {
         "bulk",
-        "chemistry",
         "cosmos",
         "fields",
         "quantum",
@@ -200,6 +199,11 @@ DEFERRED_LAWS = {
     ),
     ("electroweak", "z_boson_pairs"): (
         "the law holds for particles much lighter than the Z, and takes no mass"
+    ),
+    ("molecules", "bonds_give_the_heat"): (
+        "the law holds for small molecules with ordinary bonds, and takes only the lists of bonds, "
+        "which hold neither the size of the molecules nor how many fluorines or chlorines sit on "
+        "one atom"
     ),
 }
 """Laws that wait for a redesign, by program and name, and why a range cannot be stated yet."""
