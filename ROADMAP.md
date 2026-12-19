@@ -63,6 +63,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
+- the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
+  derivation, and exact circular-orbit proofs for every positive mass
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
@@ -80,6 +82,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   swings of bonds, to a few percent when electrons dodge each other, the angles between them, and
   how molecules such as water swing as a whole, and molecules of any shape, with the symmetry of each swing
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
+- the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
+  transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
@@ -97,6 +101,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [finite Boolean transition graphs](docs/specs/finite-states.md), with independently checked
   proofs of reachability, non-reachability, invariants, and attractors
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
+- Euler mass, momentum, and energy balances for ideal flow, with finite Bernoulli and normal-shock
+  relations certified, and choked mass flow compared with a measured nozzle
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
   the edge of a black hole, with a picture of one
@@ -112,6 +118,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [frequency-dependent permittivity](docs/specs/world.md#fields), bounded glass indices, and prism deviation
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, drops and bubbles, and chaos
+- [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
 - phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
   Ginzburg–Landau lengths and critical fields
 - long chains: polymers that swell, stretch, and form step by step, held against every walk
@@ -124,6 +131,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
+- retarded fields of point charges, electric multipoles, radiation pressure, and Cherenkov
+  cones, with Vlasov and ideal MHD plasma laws and certified shear Alfvén dispersion
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions and titration curves (with ion pairs, mixtures of acids, and soaps), dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
@@ -196,6 +205,8 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
   conservation, deficiency, and mass-action rates from a finite list of reactions.
   [Open networks](docs/specs/networks.md#a-network-with-a-boundary) check internal atom and
   charge balance and record exact, unit-bearing exchange bounds.
+  [Conservation checks](docs/specs/networks.md#check-what-a-network-conserves) certify positive
+  internal conservation weights and whether closed exchanges prevent sustained ATP hydrolysis.
 - saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
   can be described, and a law can say which of its products wins where that was measured
   ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction

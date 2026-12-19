@@ -94,6 +94,18 @@ def test_every_library_program_is_tested_by_theorems() -> None:
     [
         ("bulk/diffusion", {"the_cloud_solves_the_diffusion_equation_everywhere"}),
         (
+            "bulk/elasticity",
+            {
+                "gravity_is_balanced_by_a_stress_gradient",
+                "radial_moment_of_a_disk",
+                "a_uniform_twist_has_only_tangential_shear",
+                "the_rayleigh_cubic_matches_the_squared_secular_equation",
+                "plane_wave_momentum_residual_factors",
+                "the_rayleigh_cubic_has_one_sub_shear_root",
+                "griffith_balances_released_energy_against_two_new_surfaces",
+            },
+        ),
+        (
             "chemistry/kinetics",
             {
                 "zero_order_concentration_is_linear",
@@ -103,6 +115,14 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             },
         ),
         ("nuclei/decay", {"exponential_decay_has_its_rate_at_every_time"}),
+        (
+            "cosmos/curved_spacetime",
+            {
+                "the_metric_gives_the_radial_effective_potential",
+                "the_photon_sphere_is_the_only_circular_light_orbit",
+                "the_last_stable_orbit_is_at_six_masses",
+            },
+        ),
         (
             "chemistry/electrochemistry",
             {
