@@ -207,6 +207,23 @@ def test_each_program_in_the_readme_works_on_its_own(
         assert line in source
 
 
+def test_the_readme_switch_proves_reachability_and_the_attractor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    programs = [source for source in README_PROGRAMS if "finite_states(" in source]
+    assert programs, "the README needs a runnable finite-state example"
+    (source,) = programs
+    monkeypatch.chdir(tmp_path)
+    Path("switch.totum.py").write_text(source, encoding="utf-8")
+    assert main(["--proofs", "switch.json", "switch.totum.py"]) == 0
+    proof = certificates.check_file("switch.json")
+    assert not proof.problems
+    assert [claim[-1] for _, claims in proof.theorems for claim in claims] == [
+        "1 can be reached from {0}",
+        "the attractors are {1}",
+    ]
+
+
 def test_the_readme_shows_what_the_checker_says(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
