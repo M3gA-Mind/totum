@@ -297,3 +297,79 @@ def surface_code(distance):
 def surface_counts(code, distance):
     """Count bit losses for one round of a rotated patch with a perfect final syndrome."""
     return final_only_counts(code, 1, "Z")
+
+
+@theorem
+def the_two_repetition_crossings_move_down():
+    """The 3–5 crossing is near 0.048642, and the 5–7 crossing near 0.040712.
+
+    Store the bit for 1, 2 and 3 rounds, respectively, and decode the perfect final syndrome.
+    A single bit sees the parity of its flips over those rounds. Check the two ends of each
+    crossing against the independent repetition sum using that net flip chance.
+    """
+    brackets = []
+    for d in (3, 5):
+        low, high = crossing(repetition_code, repetition_counts, d)
+        brackets.append((low, high))
+
+        def pair(p):
+            return tuple(
+                _faulty.phenomenological_fail(
+                    k, 1, _faulty.an_unprotected_bit_fails((k - 1) // 2, p), 0
+                )
+                for k in (d, d + 2)
+            )
+
+        small_low, large_low = pair(low)
+        small_high, large_high = pair(high)
+        if not (small_low > large_low and small_high < large_high):
+            return False
+    return exact("0.048641") < brackets[0][0] < brackets[0][1] < exact("0.048643") and exact(
+        "0.040711"
+    ) < brackets[1][0] < brackets[1][1] < exact("0.040713")
+
+
+@theorem
+def the_rotated_patches_cross_at_one_round():
+    """The 3–5 bit-loss crossing is between 0.092515 and 0.092517.
+
+    Enumerate all histories independently for distance 3 and check the distance-5 sum
+    against the retained-history bounds. The distance-7 syndrome table is beyond this sum.
+    """
+    low, high = crossing(surface_code, surface_counts, 3)
+    if not exact("0.092515") < low < high < exact("0.092517"):
+        return False
+    for p in (low, high, exact("1/1000")):
+        small = loss(surface_counts(surface_code(3), 3), p)
+        large = loss(surface_counts(surface_code(5), 5), p)
+        if (small, small) != _surface.logical_failures(surface_code(3), 1, p, 0, 0, 0)[
+            "final_only"
+        ]["Z"]:
+            return False
+        lower, upper = _surface.logical_failures(surface_code(5), 1, p, 0, 0, 0, most=4)[
+            "final_only"
+        ]["Z"]
+        if not (lower <= large <= upper and (large < small) == (p < high)):
+            return False
+    return True
+
+
+@theorem
+def a_crossing_can_size_a_patch_but_the_fit_misses_the_sums():
+    """Fit the prefactor once to distance 3 at p = 1/1000, using the lower crossing bound.
+
+    The Fowler exponent is kept at (d + 1) / 2. At p = 1/50 the distance-3 formula with
+    this prefactor exceeds the exact loss. At p = 1/1000, it predicts enough suppression
+    at distance 5 to reach 1/4000000. The exact distance-5 loss exceeds that target.
+    """
+    bracket = crossing(surface_code, surface_counts, 3)
+    small, large = (surface_counts(surface_code(d), d) for d in (3, 5))
+    p, other = exact("1/1000"), exact("1/50")
+    prefactor = loss(small, p) / _faulty.scaled_fail(3, bracket, 1, p)
+    target = exact("1/4000000")
+    return (
+        _faulty.distance_for(target, bracket, prefactor, p) == 5
+        and _faulty.scaled_fail(5, bracket, prefactor, p) <= target < loss(large, p)
+        and _faulty.scaled_fail(3, bracket, prefactor, p) == loss(small, p)
+        and _faulty.scaled_fail(3, bracket, prefactor, other) > loss(small, other)
+    )
