@@ -299,7 +299,6 @@ from totum import linear_motion as linear_motion
 from totum import log as log
 from totum import main as main
 from totum import markov_chain as markov_chain
-from totum import two_state_relaxation as two_state_relaxation
 from totum import mass as mass
 from totum import matrix as matrix
 from totum import mean_value as mean_value
@@ -392,6 +391,7 @@ from totum import thing as thing
 from totum import transpose as transpose
 from totum import triple as triple
 from totum import turn as turn
+from totum import two_state_relaxation as two_state_relaxation
 from totum import unknown as unknown
 from totum import unstable_at as unstable_at
 from totum import urea as urea
