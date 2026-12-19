@@ -480,6 +480,30 @@ def it():
     assert not certificates.check(book.data()).problems
 
 
+@pytest.mark.xdist_group("library")
+def test_phase_transition_laws_have_certified_derivations() -> None:
+    for name, laws in (
+        ("order_in_three_dimensions", ("rushbrooke_equality", "widom_equality")),
+        (
+            "superconductivity",
+            (
+                "gl_thermodynamic_critical_field",
+                "gl_coherence_length",
+                "gl_penetration_depth",
+                "gl_length_ratio",
+                "gl_interface_energy",
+            ),
+        ),
+    ):
+        program = check_once(LIBRARY / "bulk" / f"{name}.totum.py")
+        assert not program.problems
+        by_name = {found.name: found for found in program.laws}
+        for law_name in laws:
+            derived = by_name[law_name]
+            assert derived.standing == "derived"
+            assert derived.declaration is not None and derived.declaration.proof is not None
+
+
 @pytest.mark.parametrize("argument", ['unknown("x")', '-unknown("x", above=0)'])
 def test_a_symbolic_law_refuses_an_unproved_range(argument: str) -> None:
     result = check(
