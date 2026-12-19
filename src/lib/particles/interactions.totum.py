@@ -15,19 +15,19 @@ def _total(particles, number):
     return sum(particle.properties[number] for particle in particles)
 
 
-@law
+@law(always="Electric charge is conserved in every interaction, with no exception seen.")
 def charge_is_conserved(before, after):
     """The total electric charge never changes."""
     return _total(before, "charge") == _total(after, "charge")
 
 
-@law
+@law(always="Baryon number is conserved in every interaction, with no exception seen.")
 def baryon_number_is_conserved(before, after):
     """Baryons minus antibaryons never changes. No exception has been seen."""
     return _total(before, "baryon_number") == _total(after, "baryon_number")
 
 
-@law
+@law(always="Total lepton number is conserved in every interaction, with no exception seen.")
 def lepton_number_is_conserved(before, after):
     """Leptons minus antileptons never changes. No exception has been seen."""
     families = ("electron_number", "muon_number", "tau_number")
@@ -37,7 +37,12 @@ def lepton_number_is_conserved(before, after):
     return sum(_total(before, f) for f in families) == sum(_total(after, f) for f in families)
 
 
-@law
+@law(
+    always=(
+        "Every interaction conserves each family number. Neutrinos change family between "
+        "interactions, as they travel, and this law takes one interaction."
+    )
+)
 def lepton_families_are_conserved(before, after):
     """Each family of leptons keeps its own number.
 
@@ -50,7 +55,12 @@ def lepton_families_are_conserved(before, after):
     return all(_total(before, f) == _total(after, f) for f in families)
 
 
-@law
+@law(
+    always=(
+        "Energy and momentum are conserved in every interaction, because the laws do not change "
+        "with time or place."
+    )
+)
 def energy_and_momentum_are_conserved(before, after):
     """The total energy and the total momentum along a line never change.
 

@@ -34,6 +34,10 @@ _a, _z, _s, _c, _k = (unknown(name) for name in ("A", "Z", "surface", "coulomb",
 
 
 @law(
+    always=(
+        "A small quadrupole deformation changes each cost by a fixed share of its spherical value, "
+        "so the identity holds for any size of the costs."
+    ),
     over=(_s, _c, _k),
     source="Bohr and Wheeler, Phys. Rev. 56, 426 (1939), https://doi.org/10.1103/PhysRev.56.426",
 )
@@ -364,7 +368,22 @@ def dies_out(chances):
     return ended
 
 
-@law
+def _a_split_into_nuclei(heavy, way):
+    """The nuclei have protons and mass numbers, and the loose neutrons are a whole number, not
+    below zero.
+    """
+    first, second, neutrons = way
+    return (
+        all(
+            "protons" in x.properties and "mass_number" in x.properties
+            for x in (heavy, first, second)
+        )
+        and isinstance(neutrons, int)
+        and neutrons >= 0
+    )
+
+
+@law(when=_a_split_into_nuclei)
 def split_is_complete(heavy, way):
     """The parts and loose neutrons add up to the nucleus and the neutron it caught."""
     first, second, neutrons = way
@@ -374,6 +393,17 @@ def split_is_complete(heavy, way):
     return (
         first.protons + second.protons == heavy.protons
         and first.mass_number + second.mass_number + neutrons == heavy.mass_number + 1
+    )
+
+
+@theorem
+def a_split_must_throw_out_a_whole_number_of_neutrons():
+    """Minus one neutron, or a half, is no split, so it is refused and not found to fail."""
+    uranium = _isotopes.isotope(U, 235)
+    barium, krypton = _isotopes.isotope(Ba, 141), _isotopes.isotope(Kr, 92)
+    return split_is_complete.applies(uranium, (barium, krypton, 3)) and not any(
+        split_is_complete.applies(uranium, (barium, krypton, neutrons))
+        for neutrons in (-1, exact("1/2"))
     )
 
 

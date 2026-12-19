@@ -5,7 +5,7 @@ description: How far each formula and law in the library can be trusted, and how
 
 The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart. The Carter constant in `geodesics` is conserved exactly for arbitrary initial momenta while a Kerr geodesic stays in this subextremal exterior chart. The proof includes timelike and null geodesics. `geodesics.rates` uses a smooth symmetric metric with entries that Totum can differentiate and a determinant shown to be nonzero. Conservation holds while the path stays in that chart. For an equatorial timelike Schwarzschild circle at radius 4 around a unit mass, the rates are constant and there is no Runge–Kutta truncation error. The first eight steps preserve the sampled energy, angular momentum, and mass shell exactly. See [metal fit ranges](ranges/metal-fits.md) for tensile hardening, hot compression, and fatigue. See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) include the checked ranges for magnetic-dipole radiation and pulsar spin-down. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges. The Kerr last-orbit energy has a strict local minimum at fixed spin for `1 < r/M <= 9`. At `r/M = 1` the timelike formula is singular and the extremal exterior energy has a one-sided minimum. Above `r/M = 9` the formula gives a spin with magnitude greater than the mass. Both equatorial light rings use `M > 0` and `|a| < M`.
 
-See [cell population ranges](ranges/chemistry-and-life.md#cell-populations) for the shared-substrate proofs and tumour fits.
+See [cell population ranges](ranges/chemistry-and-life.md#cell-populations) for the shared-substrate proofs, mixed populations under treatment, and tumour fits.
 
 In `cells_growth`, positive biomass and zero biomass change force net growth to equal nonnegative dilution in a fixed-volume, well-mixed vessel with cell-free feed and no retention. Washout satisfies the balance even when growth and dilution differ. At steady carbon balance with positive biomass carbon, nonnegative fluxes, and glucose as the sole carbon input, growth times biomass carbon is at most six times the glucose uptake cap. Other carbon outflow can lower biomass yield.
 
@@ -196,6 +196,8 @@ See the [gravity ranges](ranges/gravity.md) for spherical trapping, null focusin
 See the [astronomy ranges](ranges/astronomy.md) for stars and compact stars.
 
 See the [information ranges](ranges/information.md) for entanglement, circuits, and stabilizer tables.
+
+See the [particle ranges](ranges/particles.md) for quarks, neutrino flight, and lepton decay.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -477,6 +479,21 @@ See the [information ranges](ranges/information.md) for entanglement, circuits, 
 See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanics ranges](ranges/mechanics.md) for fixed-energy paths, Hamiltonian area, Kepler orbits, and elasticity. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) include the checked ranges for magnetic-dipole radiation and pulsar spin-down. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, driven systems, and density uniqueness. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges. See [Schwarzschild scalar waves and ringing](ranges/cosmology.md#schwarzschild-scalar-waves-and-ringing) for the potential and Schutz–Will ranges.
 
 See [field symmetry ranges](ranges/field-symmetries.md) for the free-field and light-hadron laws.
+
+### Finite-size code crossings
+
+`code_thresholds.crossing` uses an odd distance from 3 and increasing exact unitless chances
+from 0 to 1/2. Supply one polynomial per size, for at most 64 locations. The open search range
+must contain exactly one sign-changing tie. Endpoint ties and tangencies are excluded. The
+certified interval has width at most 1/1000000. The bundled `final_only_counts` uses a Code, a
+positive whole number of rounds, and basis Z or X, with at most 64 fault locations and 16,384
+final syndrome/parity classes.
+
+`faulty_mending.scaled_fail` uses an odd distance from 3, an exact unitless chance strictly
+between zero and the threshold, and an exact prefactor. A crossing
+interval uses its lower endpoint. `distance_for` also needs an exact target strictly between
+zero and one and searches through distance 100001. The reported distance is for the formula,
+whose loss is checked against the exact curves in `code_thresholds`.
 
 ## Schwarzschild scalar waves
 
