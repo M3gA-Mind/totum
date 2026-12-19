@@ -47,7 +47,9 @@ from fractions import Fraction as _Fraction
 from math import factorial as _factorial
 from math import isqrt as _isqrt
 
+_counting = use("counting")
 _matrices = use("matrices")
+_variation = use("variation")
 _weak = use("weak_attractions")
 _far = use("far_atoms")
 _hydrogen = use("hydrogen")
@@ -122,21 +124,30 @@ def _dipole_field(one, other):
 
 def coupling(atoms):
     """The matrix T of dipoles on dipoles, 3N by 3N, with zeros down the blocks of the diagonal."""
+    return _coupling(atoms)
+
+
+def _coupling(atoms, ranges=None):
+    """Build the dipole blocks once, damping them if pair ranges were supplied."""
     _atoms_checked(atoms)
-    rows = []
-    for a, (_, _, one) in enumerate(atoms):
-        for i in range(3):
-            row = []
-            for b, (_, _, other) in enumerate(atoms):
-                block = [[exact(0)] * 3] * 3 if a == b else _dipole_field(one, other)
-                row += block[i]
-            rows.append(row)
-    return _matrices.Matrix(rows)
+    zero = [[exact(0)] * 3] * 3
+    blocks = [[zero for _ in atoms] for _ in atoms]
+    for i, (_, _, one) in enumerate(atoms):
+        for j, (_, _, other) in enumerate(atoms[:i]):
+            block = _dipole_field(one, other)
+            if ranges is not None:
+                _, _, distance = _between(one, other)
+                weight = 1 / (1 + exp(20 * (1 - distance / (ranges[i] + ranges[j]))))
+                block = [[weight * entry for entry in row] for row in block]
+            blocks[i][j] = blocks[j][i] = block
+    return _matrices.Matrix(
+        [entry for block in row for entry in block[axis]] for row in blocks for axis in range(3)
+    )
 
 
-def _swings(atoms):
+def _swings(atoms, ranges=None):
     """The matrix whose eigenvalues are the squares of the 3N frequencies of the coupled swings."""
-    field = coupling(atoms)
+    field = _coupling(atoms, ranges)
     rows = []
     for a, (alpha, omega, _) in enumerate(atoms):
         for i in range(3):
@@ -176,6 +187,55 @@ def sway_energy(atoms):
     each swing alone (3 swings an atom). Below zero is a pull. The bound on it is certain.
     """
     squares = swing_squares(atoms)
+    return sum(sqrt(x) for x in squares) / 2 - 3 * sum(w for _, w, _ in atoms) / 2
+
+
+def _row_bound(table):
+    """Bound the spectral norm of a symmetric table by its largest absolute row sum."""
+    return max(sum(_most(abs(x)) for x in row) for row in table.rows)
+
+
+def _bounded_squares(table):
+    """Guess the spectrum cheaply, then bound each eigenvalue by the Rayleigh quotient."""
+    n = table.shape[0]
+    eye = _matrices.identity(n)
+    guesses = _variation.states(
+        [[_variation.whole(x) for x in row] for row in table.rows],
+        [[_variation.whole(x) for x in row] for row in eye.rows],
+    )
+    vectors = _matrices.Matrix([_variation.as_fraction(x) for x in state] for _, state in guesses)
+    levels = [_variation.as_fraction(level) for level, _ in guesses]
+    diagonal = _matrices.diagonal(*levels)
+    # In this basis the Rayleigh quotient is x^T (D + E) x / x^T (I + G) x.
+    # If ||G|| < 1 the basis spans the space. For unit x the quotient differs
+    # from x^T D x by at most (||E|| + ||D|| ||G||) / (1 - ||G||).
+    # The min-max principle gives the same bound for each sorted eigenvalue.
+    overlap = _row_bound(vectors @ vectors.transpose - eye)
+    if overlap >= 1:
+        raise ChemError("cannot bound the swings; give a system with better separated modes")
+    residual = _row_bound(vectors @ table @ vectors.transpose - diagonal)
+    error = (residual + max(map(abs, levels)) * overlap) / (1 - overlap)
+    return [Quantity.bounded(level, (0,) * 7, error) for level in levels]
+
+
+def damped_energy(atoms, radii, beta):
+    """Coupled dipoles with short-range Fermi damping, in hartrees.
+
+    Give two or more oscillators as in sway_energy, a positive radius in Bohr for each,
+    and the positive range parameter beta. This is the unscreened MBD@TS Hamiltonian
+    of Ambrosetti et al., J. Chem. Phys. 140, 18A508 (2014), Eq. (15) and Appendix A.
+    Only stable finite systems, with all squared frequencies strictly above zero, are accepted.
+    """
+    _counting.no_truth_values(beta=beta)
+    for radius in radii:
+        _counting.no_truth_values(radius=radius)
+    if len(radii) != len(atoms) or any(radius <= 0 for radius in radii):
+        raise ChemError("give one positive damping radius for each atom")
+    if beta <= 0:
+        raise ChemError("the damping range parameter beta must be positive")
+    squares = _bounded_squares(_swings(atoms, [beta * radius for radius in radii]))
+    if any(square.least <= 0 for square in squares):
+        raise ChemError("cannot certify a positive spring for every swing; move the atoms apart")
     return sum(sqrt(x) for x in squares) / 2 - 3 * sum(w for _, w, _ in atoms) / 2
 
 

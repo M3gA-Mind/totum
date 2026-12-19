@@ -42,6 +42,7 @@ _orbitals = use("molecular_orbitals")
 _tensors = use("tensors")
 _variation = use("variation")
 _weak = use("weak_attractions")
+_sways = use("swaying_together")
 _BITS, _GRID = _columns.BITS, _gaussians.GRID
 
 hartree = _orbitals.hartree
@@ -65,6 +66,9 @@ _UNPAIRED = {H: 1, C: 2, N: 3, O: 2}
 # Where the pull is switched off, as a part of the sum of two radii, and how steeply.
 _SWITCH = {_functionals.sloped: exact("0.94"), _functionals.mixed: exact("0.96")}
 _STEEPNESS = 20
+
+# Ambrosetti et al. (2014), table I, MBD@TS range parameters fitted on S66x8.
+_BETA = {_functionals.sloped: exact("0.81"), _functionals.mixed: exact("0.83")}
 
 # Free atoms already solved, by atom, functional, and number of functions.
 _known = {}
@@ -198,6 +202,7 @@ class Swaying:
         if not density.rich or not {atom for atom, _ in density.atoms} <= set(_FREE):
             raise ChemError("the pull needs a molecule of H, C, N, and O with `rich` orbitals")
         self.switch = _SWITCH[density.functional]
+        self._beta = _BETA[density.functional]
         grid, cloud = density.density()
         places = [place for _, place in density.integrals.nuclei]
         real = [i for i, z in enumerate(density.protons) if z]
@@ -237,6 +242,16 @@ class Swaying:
     def energy(self):
         """All pulls between its atoms, each counted once."""
         return sum(self._pull(a, b) for i, a in enumerate(self.atoms) for b in self.atoms[:i])
+
+    @property
+    def many_body_energy(self):
+        """MBD@TS energy in hartrees from the coupled Hirshfeld-scaled oscillators."""
+        if len(self.atoms) < 2:
+            return exact(0)
+        oscillators = [
+            (alpha, 4 * c6 / (3 * alpha**2), place) for place, alpha, c6, _ in self.atoms
+        ]
+        return _sways.damped_energy(oscillators, [atom[3] for atom in self.atoms], self._beta)
 
     def _pull(self, one, other):
         """The energy of two atoms, switched off where they touch."""
@@ -293,13 +308,16 @@ def _part(molecule_, kept):
     return result
 
 
-def hold(molecule_, count, functional, **points):
+def hold(molecule_, count, functional, *, many_body=False, **points):
     """How two molecules change their energy by being together: from the functional, and the pull.
 
     `molecule_` has both, and the first `count` atoms are those of the one. Both must have all
     their spins in pairs, and no charge. Below zero means that they hold together. Each is also
     solved alone with the orbitals of both, so that neither gains from borrowing (`Molecule.part`).
+    Set `many_body=True` to use MBD@TS instead of the pairwise correction.
     """
+    if not isinstance(many_body, bool):
+        raise ChemError("set many_body to True or False")
     if not isinstance(molecule_, _orbitals.Molecule):
         raise ChemError(f"start from a Molecule of `molecular_orbitals`, not {molecule_!r}")
     total = len(molecule_.atoms)
@@ -318,9 +336,13 @@ def hold(molecule_, count, functional, **points):
 
     # The pair less each molecule alone: first from the functional, then from
     # the pull.
+    def pull(density):
+        swaying = Swaying(density)
+        return swaying.many_body_energy if many_body else swaying.energy
+
     return (
         whole.energy - times * sum(part.energy for part in parts),
-        Swaying(whole).energy - times * sum(Swaying(part).energy for part in parts),
+        pull(whole) - times * sum(pull(part) for part in parts),
     )
 
 
