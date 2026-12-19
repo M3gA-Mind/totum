@@ -168,8 +168,8 @@ Worth stating, because the obvious inference from these projects is wrong.
 
 ## The staged plan for Totum
 
-Each stage is independently shippable and ordered by measured value per unit of risk. None
-of this exists today; all of it is a proposal.
+Each stage is independently shippable. The library audit partitions and opt-in program verdicts
+have shipped. The remaining proposals are ordered by measured value per unit of risk.
 
 ### Stage 0 — remove the waste (no new concepts, no ADR)
 
@@ -184,26 +184,24 @@ of this exists today; all of it is a proposal.
 Expected together: 4.75 s to about 3.6 s. Risk: near zero. Every one of these is a local
 change with existing tests over it.
 
-### Measured library replay partitions
+### Library audit partitions
 
-The opt-in proof-replay test run uses `--write-library-profile` output and balances root programs
-by the measured time of their full `use` closures. Each partition runs in a fresh Python process,
-checks its roots and dependencies, writes a proof file, then checks that file again. Every library
-program is a root in exactly one partition. The normal whole-library test, and the full range and
-truth-value tests, stay in place; the partition run is opt-in and does not reuse a verdict cache.
+The default library audit uses four partitions, each with an independent proof replay. Every
+program is a root once. Dependencies are checked when needed in each partition. The scheduler uses
+exclusive check times and observed `use` edges from
+[`tests/library-profile.json`](../../../tests/library-profile.json), plus literal `use` calls from
+the current sources. Timing and dependency estimates affect placement. Runtime `use` resolution
+still determines what each check actually loads.
 
-On 2026-12-19, the 226-program profile in `/tmp/totum-epic-321/library-dependency-profile.json`
-summed to 545 seconds of exclusive check time. Four measured closure partitions passed in 166.57
-seconds with four pytest workers. The whole-library test's recorded duration is 328.4 seconds in
-`tests/durations.json`. These were not run as a controlled before/after on an idle machine, so the
-result demonstrates a passing parallel replay path, not yet a CI default or a firm speedup claim.
-Run it with:
+CI seeds one partition on each test shard and combines range observations and Boolean probes
+afterward. The audit runs with cold program and proof verdicts. For the partition test alone, run:
 
 ```sh
-uv run pytest tests/test_library.py -n 4 --dist loadgroup \
-  --library-replay-profile /path/to/library-dependency-profile.json \
-  --library-replay-partitions 4 -k test_library_proof_replay_partition
+uv run pytest -n 4 --dist loadgroup tests/test_library.py -k test_library_partition --durations=4
 ```
+
+Use `--library-replay-partitions 1` for the corresponding unsplit measurement. The test includes
+proof output and independent replay, range and reduction audits, and Boolean probes in both modes.
 
 ### Stage 1 — the dyadic representation
 
@@ -219,41 +217,12 @@ needs a failing-test-first discipline and a reviewer who reads error bounds.
 
 ### Stage 2 — a result cache on disk
 
-Cache the *verdict* of checking a program, not its values.
-
-```python
-# PROPOSAL -- totum/cache.py does not exist
-Key = blake2b(
-    b"totum-cache-v1",
-    totum.__version__,  # the checker that produced it
-    f"{sys.version_info[:2]}",  # the interpreter it ran on
-    str(units.PRECISION),  # the arithmetic it ran under
-    source_bytes_of(program),  # the program itself
-    *sorted(key_of(d) for d in direct_uses),  # recursively, its dependencies
-)
-Value = {"ok": bool, "problems": [(line, message)], "theorems": int, "assertions": int}
-```
-
-Four properties this must have, each taken from a failure above:
-
-- **Keyed on content, not timestamps.** Bazel's point. Hashing is 0.6 ms for the corpus.
-- **Transitively keyed.** The key of a program includes the keys of its dependencies, which
-  include theirs. Unison's point, and it is what makes invalidation correct rather than
-  hopeful.
-- **The toolchain is part of the key.** Totum version, CPython minor version,
-  `PRECISION`. Bazel's glibc lesson. Omitting any one of these gives a cache that is right
-  until someone upgrades.
-- **A verdict is not a value.** Cache "this program checked clean, with these 3 theorems and
-  these 0 problems". Do **not** cache the `SimpleNamespace` that `use` returns: that is live
-  Python objects, and reconstituting them means pickling arbitrary user data — slow,
-  version-fragile, and a code-execution surface. A dependency that is cache-clean still has
-  to be executed to supply its names; the cache saves the *re-check*, which is the
-  verdict-level work: the top-level CLI pass, and CI.
-
-What it buys, concretely: `uv run totum src/lib examples` with nothing changed goes from
-4.75 s to the cost of reading 58 files and hashing them, a few milliseconds. On a one-file
-edit it goes to the cost of that file and its dependents. In CI, `test_the_examples_check`
-(4.53 s of a 6.05 s suite) disappears on an unchanged tree.
+The command can reuse a previous verdict from a trusted directory chosen with
+`--program-cache DIR`. It keys on the program and its statically resolved `use` closure, the Totum
+release and checker sources, the interpreter, and the platform. It stores a summary or diagnostics.
+Programs that supply live names to `use` run as needed. See the
+[cache decision](../../adr/0101-reuse-program-verdicts.md) and
+[command reference](../../specs/command.md) for eligibility, trust, and `--no-cache`.
 
 ### Stage 3 — watch mode and a language server
 
@@ -280,8 +249,7 @@ the no-dependency rule; neither should be reached for first.
 
 ## Keeping a cached result trustworthy
 
-This is the part that cannot be solved by engineering alone, and it should be stated in the
-documentation rather than hidden in the implementation.
+These design notes explain the limits that led to the opt-in cache.
 
 **The hazard.** A verdict cache is sound only if checking a program is a pure function of
 its source and its dependencies. Totum's checker runs arbitrary Python. A program that

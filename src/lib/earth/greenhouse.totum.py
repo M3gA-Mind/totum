@@ -9,6 +9,7 @@ and the equal upward and downward longwave emission is the blackbody-layer energ
 
 from totum.units import middle
 
+_counting = use("counting")
 _energy = use("energy_balance")
 
 # Pierrehumbert, Principles of Planetary Climate, Cambridge University Press, 2010, §§3.3 and
@@ -29,6 +30,10 @@ def one_layer_ground_temperature_fourth_power(emission_temperature_fourth_power,
     1 / (1 - absorptivity / 2), from 1 to 2. The emission temperature is the blackbody
     temperature that emits the same flux to space.
     """
+    _counting.no_truth_values(
+        emission_temperature_fourth_power=emission_temperature_fourth_power,
+        absorptivity=absorptivity,
+    )
     if emission_temperature_fourth_power < 0 * emission_temperature_fourth_power:
         raise ChemError("emission temperature to the fourth power must not be negative")
     if not 0 <= absorptivity <= 1:
@@ -88,7 +93,11 @@ def opaque_layers_greenhouse_law(ground_flux, emission_flux, layers):
 
 
 def _one_layer_allowed(emission_temperature_fourth_power, absorptivity):
-    """Emission T^4 is nonnegative and grey absorptivity is from 0 to 1."""
+    """Emission T^4 is nonnegative and grey absorptivity is a number from 0 to 1."""
+    _counting.no_truth_values(
+        emission_temperature_fourth_power=emission_temperature_fourth_power,
+        absorptivity=absorptivity,
+    )
     return emission_temperature_fourth_power >= 0 * emission_temperature_fourth_power and (
         0 <= absorptivity <= 1
     )

@@ -10,7 +10,7 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. The L
 | `gl_penetration_depth` | `superconductivity` | Positive quartic coefficient, stiffness, density, charge scale, magnetic cost and depth. |
 | `gl_length_ratio` | `superconductivity` | Below the transition with positive coefficients and lengths, and depth = kappa xi. |
 | `gl_interface_energy` | `superconductivity` | The GL ratio kappa is positive. |
-| `gl_superconductor_type` | `superconductivity` | The squared GL ratio kappa² is positive. |
+| `gl_superconductor_type` | `superconductivity` | The squared GL ratio kappa² is a positive number. |
 | `landau_free_energy` | `landau_order` | The quartic coefficient is positive in the near-transition quartic model. |
 | `landau_stationary_differential` | `landau_order` | The quartic coefficient is fixed and positive along a differentiable stationary branch. |
 | `landau_curie_weiss` | `landau_order` | The temperature exceeds a positive critical temperature, with positive slope and quartic coefficient. |

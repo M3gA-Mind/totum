@@ -9,6 +9,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - reactions checked for balance, and a solver that finds coefficients
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
+- opt-in reuse of [program verdicts](docs/specs/command.md) across runs
 - [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
 - [finite-chain Hohenberg–Kohn proofs](src/lib/quantum/density_and_potential.totum.py) and exact Rayleigh–Ritz certificates for finite Hermitian matrices
@@ -232,6 +233,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - molecular dispersion with Tkatchenko-Scheffler pairs, D3(BJ), or finite coupled oscillators
   in the [chemistry library](docs/specs/world.md#chemistry)
 - Shortcuts with proved error bounds against exact motion models, starting with Michaelis–Menten turnover.
+- [exact linear programs](docs/specs/linear-programs.md): `optimum` and `infeasible` return primal and dual
+  or Farkas witnesses that `certificates.py` checks again without the search
+- a [`statistics` program](src/lib/statistics/statistics.totum.py): exact least-squares lines checked by their
+  normal equations, finite Bayes updates, and exact binomial and Poisson tails
 
 ## Next
 
