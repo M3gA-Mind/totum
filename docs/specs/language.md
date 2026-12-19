@@ -42,8 +42,8 @@ Use a polynomial term to choose a value for each admissible input to an existent
 ## Measurements in proofs
 
 `measured_unknown(name, value)` turns a measured `Quantity` into an unknown whose possible values
-are the quantity's closed bounds. Its unit and the fact that the bounds came from a measurement
-remain part of the proof:
+are the quantity's closed bounds. Its unit, citation, and reported conditions remain part of
+the proof.
 
 ```python totum
 gravity = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", "nist-codata-2022")

@@ -67,3 +67,22 @@ def test_a_dimensionless_measurement_keeps_its_bounds() -> None:
         "assert x <= constant.most\n"
     )
     assert result.ok, result.problems
+
+
+def test_exact_measurement_keeps_its_source_when_named_in_a_symbolic_formula() -> None:
+    result = check(
+        """
+source("exact-test-reading", "An exact test reading")
+reading = measured("2(0)", "exact-test-reading")
+coefficient = measured_unknown("coefficient", reading)
+x = unknown("x")
+twice = coefficient * x
+
+@theorem
+def coefficient_is_two():
+    return show(twice == x + x)
+"""
+    )
+    assert result.ok, result.problems
+    [evidence] = result.evidence
+    assert {reference.key for reference in evidence.sources} == {"exact-test-reading"}

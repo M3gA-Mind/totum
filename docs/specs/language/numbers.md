@@ -92,8 +92,10 @@ their own keys. The registry is also available when `@main` runs.
 
 Use `temperature=quantity("298.15 K")` and `ph=exact("7.5")` for exact reported conditions.
 Use `organism=` for the reported organism and `sample=` for a specimen or catalogue identifier.
-Supply the fields reported by the reference. These annotations travel through arithmetic
-and appear with the citations in theorem evidence.
+Supply the fields reported by the reference. These annotations travel through quantity arithmetic
+and appear with the citations in theorem evidence. Use `measured_unknown(name, reading)` to
+carry a reading and its citation into a symbolic proof. Symbolic coefficients and bounds reduced
+to plain fractions before a claim runs lose their citations.
 
 ## Exact amplitudes
 
