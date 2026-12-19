@@ -14,8 +14,9 @@ _axes = range(4)
 def mass_shell(metric, coordinates, momenta):
     """Return the squared length of the momentum, using the inverse metric.
 
-    Give a metric function of four coordinates, returning a symmetric 4 by 4 table.
-    For symbolic entries, the current assumptions must show symmetry and that the inverse exists.
+    Give a metric function of four coordinates, returning a symmetric 4 by 4 table of exact
+    rational numbers and formulas. The current assumptions must establish symmetry and a
+    nonzero determinant. For rates, the metric entries must also be differentiable by Totum.
     """
     if len(coordinates) != 4 or len(momenta) != 4:
         raise ChemError("give four coordinates and four covariant momenta")

@@ -38,9 +38,9 @@ def energy_and_angular_momentum_stay():
 ```
 
 Here `u` is the cosine of the polar angle. The assumptions keep the chart away from
-the horizon and polar axis. For other metrics, give a four by four table of smooth
-expressions that Totum can differentiate. The assumptions must establish symmetry
-and a nonzero determinant on the chart.
+the horizon and polar axis. For other metrics, return a four by four table of exact
+rational numbers and smooth formulas that Totum can differentiate. The assumptions
+must establish symmetry and a nonzero determinant on the chart.
 `geodesics.mass_shell(metric, coordinates, momenta)` gives the squared length of
 the momentum for use in a claim. The Hamiltonian is half that squared length.
 Each coordinate rate is the slope of the Hamiltonian in its momentum. Each momentum
