@@ -10,9 +10,10 @@ areas are for neutrons at 2200 m/s. The threshold law below describes how an abs
 changes with speed.
 """
 
+from totum.units import middle
+
 # Other programs of the library that this one builds on.
 _binding = use("binding")
-_counting = use("counting")
 _decay = use("decay")
 _isotopes = use("isotopes")
 _particles = use("particles")
@@ -83,7 +84,7 @@ def quadrupole_stiffness(protons, mass_number, curvature):
 
 def fissility(protons, mass_number):
     """The ratio of Coulomb cost to twice the surface cost in the mass formula."""
-    if not _counting.is_count(protons) or not _counting.is_count(mass_number):
+    if type(protons) is not int or type(mass_number) is not int:
         raise ChemError("give integer proton and mass numbers")
     if not quadrupole_stiffness.applies(protons, mass_number, 0):
         raise ChemError("fissility needs at least 40 nucleons and a proton count from 1 to A")
@@ -147,6 +148,75 @@ def inverse_speed_capture(rate, denominator, normalization):
     """
     margin = _capture_error * rate
     return (normalization - rate - margin) * (normalization - rate + margin) <= 0
+
+
+@theorem
+def the_liquid_drop_stiffness_changes_sign():
+    """Synthetic drops below and above the limit have opposite stiffness."""
+    below = 100 * fissility_limit - 70 * 69
+    above = 100 * fissility_limit - 73 * 72
+    scale = _binding.coulomb_coefficient / 5
+    return (
+        fissility(70, 100) < 1 < fissility(73, 100)
+        and below > 0 > above
+        and quadrupole_stiffness(70, 100, scale * below)
+        and quadrupole_stiffness(73, 100, scale * above)
+        and not quadrupole_stiffness.applies(20, 39, 0)
+    )
+
+
+@theorem
+def the_inverse_speed_range_excludes_a_changing_pole():
+    """The 1% claim includes its boundary and refuses a denominator reduced by half."""
+    return (
+        inverse_speed_capture(100, exact("0.99"), 99)
+        and inverse_speed_capture(100, exact("1.01"), 101)
+        and not inverse_speed_capture.applies(100, exact("0.5"), 50)
+    )
+
+
+_BORON = (
+    "Safford et al., Phys. Rev. 119, 1291 (1960), https://doi.org/10.1103/PhysRev.119.1291; "
+    "IAEA EXFOR 11234004, https://github.com/IAEA-NDS/exfor_master/blob/main/exforall/112/11234.x4"
+)
+
+# The total-area table has no uncertainty column. The bounds on the totals here
+# account only for the last printed digit; the theorem compares central values.
+_boron_scattering = measured("4.0(5)", _BORON) * barn
+_boron_anchor = measured("3775(1)", _BORON) * barn - _boron_scattering
+
+
+@theorem
+def boron_10_absorption_follows_inverse_speed():
+    """Nine independent-energy transmission points test the shape after one normalization.
+
+    Safford et al. measured total areas with a neutron crystal spectrometer. Subtract
+    their scattering estimate of 4.0 ± 0.5 barns to obtain absorption, predominantly
+    boron-10(n, alpha). Use the 0.026 eV point alone to set the scale, then predict the
+    other EXFOR 11234004 points using the square root of the inverse energy ratio.
+    Their central residuals (prediction minus observation) run from -0.303% to
+    +0.396%. This is a test of the energy dependence with a measured normalization.
+    The source's small corrections for sulfur and boron-11 assume inverse speed;
+    the boron-10 transmission itself was measured at each energy.
+    """
+    relative_errors = []
+    for energy, total in (
+        ("0.0046", 8960),
+        ("0.0070", 7243),
+        ("0.0090", 6414),
+        ("0.0132", 5298),
+        ("0.0186", 4476),
+        ("0.0350", 3260),
+        ("0.0500", 2719),
+        ("0.0900", 2030),
+        ("0.1010", 1920),
+    ):
+        observed = measured(f"{total}(1)", _BORON) * barn - _boron_scattering
+        predicted = _boron_anchor * sqrt(exact("0.026") / exact(energy))
+        relative_errors.append(middle(predicted / observed - 1))
+    return exact("-0.00303") < min(relative_errors) < exact("-0.00302") and exact("0.00395") < max(
+        relative_errors
+    ) < exact("0.00396")
 
 
 # The heavy nuclei of reactors: uranium-235 splits, uranium-238 mostly keeps the
