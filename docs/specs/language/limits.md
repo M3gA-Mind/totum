@@ -119,8 +119,10 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## Chemistry and drawings
 
-- A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in diborane, or
-  handedness other than at an atom with four neighbours or three and a lone pair. See [bonds](chemistry.md#bonds).
+- A molecular drawing has no coordinate data, so it cannot report a molecule's distances or angles. Exact Euclidean
+  points, squared distances, and cosines are available separately in [geometry](../geometry.md). A drawing cannot
+  show a bond shared by three atoms, as in diborane, or handedness other than at an atom with four neighbours or
+  three and a lone pair. See [bonds](chemistry.md#bonds).
 - Two molecules that differ only in where their double bonds are count as one.
 - InChI gives an amino acid and its form with a charge at each end the same text, so `read_inchi` gives the one
   with the fewest charges.

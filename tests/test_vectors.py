@@ -153,6 +153,46 @@ def inverse_works():
     assert not certificates.check(book.data()).problems
 
 
+def test_symbolic_inverse_is_proved_from_a_nonzero_determinant() -> None:
+    """The adjugate formula makes every entry identity a scalar certificate claim."""
+    program = """\
+from totum import *
+a, b, c, d = (unknown(n) for n in "abcd")
+m = matrix([a, b], [c, d])
+@theorem
+def inverse_works_when_nonsingular():
+    with given(det(m) != 0):
+        found = inverse(m)
+        product = m @ found
+        reverse = found @ m
+        for i in range(2):
+            for j in range(2):
+                show(product.rows[i][j] == int(i == j))
+                show(reverse.rows[i][j] == int(i == j))
+        return show(reverse.rows[1][1] == 1)
+"""
+    result = check(program, "symbolic_inverse.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+
+
+def test_symbolic_inverse_requires_a_nonzero_determinant() -> None:
+    program = """\
+from totum import *
+x = unknown("x")
+@theorem
+def inverse_without_range():
+    found = inverse(matrix([x]))
+    return show(found[0][0] != 0)
+"""
+    result = check(program, "symbolic_inverse_without_range.totum.py")
+    assert not result.ok
+    assert "could be zero" in result.problems[0].message
+
+
 def test_null_space_and_rank_of_a_stoichiometric_matrix() -> None:
     """A one-dimensional balancing space gives the exact water formation coefficients."""
     stoichiometry = matrix([1, 0, -2], [0, 2, -1])
@@ -232,7 +272,6 @@ def test_char_poly_matches_determinant_at_exact_inputs() -> None:
     ("operation", "value", "message"),
     [
         (inverse, matrix([1, 2], [2, 4]), "nonsingular"),
-        (inverse, matrix([unknown("x")]), "exact rational"),
         (rank, matrix([unknown("x")]), "exact rational"),
         (null_space, matrix([unknown("x")]), "exact rational"),
         (char_poly, matrix([quantity("1 m")]), "exact numbers or formulas"),

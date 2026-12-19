@@ -58,6 +58,46 @@ A comparison of unknowns is a claim, and asking whether it is true asks for a pr
   was shown, which does not mean that the claim is false. In a theorem, an `if` does not stop there: it
   [takes cases](cases.md).
 
+## From every positive margin to the limit
+
+For ordinary number claims, an open statement about every positive margin can be used at a margin chosen from
+the gap. If `x > y`, choose `(x - y) / 2`; the premise then says `x <= y + (x - y) / 2`, which contradicts
+`x > y`. The existing theorem substitution and number proof are enough, so the certificate checker replays this
+as an ordinary derivation:
+
+```python totum
+x, y = unknown("x"), unknown("y")
+margin = unknown("margin", above=0)
+
+
+@theorem
+def every_positive_margin():
+    with stated("x is at most y plus every positive margin"):
+        with given(margin > 0):
+            return show(x <= y + margin)
+
+
+@theorem
+def x_is_at_most_y():
+    if x > y:
+        half_gap = (x - y) / 2
+        return show(x <= y, using=[every_positive_margin.where([(margin, half_gap)])])
+    return show(x <= y)
+```
+
+The first theorem is an open premise, not a proved fact. The second theorem is therefore checked conditionally: its
+certificate says that `x <= y` follows if the premise holds. This composition does not identify the limit of a
+motion proved by `settles`; each margin for a motion can have its own end time, and the motion may stop first.
+
+Checking the file writes the derivation, then runs the independent checker. It reports:
+
+```text
+margin_to_zero.totum.py: not finished (2 theorems; resting 2 on sorry, 1 on assumptions)
+proofs.json: ok (0 theorems about every case, 2 resting on what is open, checked again)
+```
+
+The open premise is why the plan is not finished; the final line shows that the conditional derivation was checked.
+
 ## What the search finds
 
 A proof is a list of things that are not below zero and add up to the claim. The search builds them from what

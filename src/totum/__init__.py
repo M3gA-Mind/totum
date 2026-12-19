@@ -20,6 +20,14 @@ from totum.errors import ChemError, TheoremError
 from totum.flows import encloses, enclosure
 from totum.functions import cos, exp, log, pi, sin, sqrt
 from totum.genotypes import Genotype, Genotypes, read_genotypes
+from totum.geometry import (
+    CrystallographicRotation,
+    check_crystallographic_certificate,
+    cosine,
+    crystallographic_restriction,
+    distance_squared,
+    point,
+)
 from totum.inchi import read_inchi
 from totum.intervals import along_segment, increases, mean_value, taylor_bound
 from totum.joins import comes_back, joined
@@ -143,6 +151,7 @@ __all__ = [
     "Amplitude",
     "ChemError",
     "ContinuousMarkovChain",
+    "CrystallographicRotation",
     "FarkasCertificate",
     "FiniteStates",
     "Genotype",
@@ -193,6 +202,7 @@ __all__ = [
     "change",
     "char_poly",
     "charge",
+    "check_crystallographic_certificate",
     "check_exponential_certificate",
     "check_krawczyk_certificate",
     "check_linear_motion_certificate",
@@ -205,12 +215,15 @@ __all__ = [
     "conserved",
     "continuous_markov_chain",
     "cos",
+    "cosine",
     "count",
     "counted_geometric_sum",
     "cross",
+    "crystallographic_restriction",
     "describe",
     "det",
     "digits",
+    "distance_squared",
     "dna",
     "dot",
     "double",
@@ -267,6 +280,7 @@ __all__ = [
     "phase",
     "pi",
     "pi_angle",
+    "point",
     "power_series_tail",
     "protein",
     "quantity",

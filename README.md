@@ -17,6 +17,8 @@ the populations under stated assumptions. See the
 Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
 names end in `.totum.py`.
 
+Euclidean points use exact coordinates too: the squared distance from `(0, 0)` to `(3, 4)` is exactly `25`.
+
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
 - [Read the documentation](https://tinyhumansai.github.io/totum/)

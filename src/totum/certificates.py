@@ -6271,7 +6271,10 @@ def _check_crystallographic_certificate(data: object) -> None:
     )
     orders = {-2: 2, -1: 3, 0: 4, 1: 6, 2: 1}
     _ask(trace in orders, "a planar rotation has integer trace from -2 to 2")
-    _ask(data["order"] == orders[trace], "the trace gives the only possible rotation order")
+    _ask(
+        type(data["order"]) is int and data["order"] == orders[trace],
+        "the trace gives the only possible rotation order",
+    )
 
 
 def main(arguments: Sequence[str] | None = None) -> int:

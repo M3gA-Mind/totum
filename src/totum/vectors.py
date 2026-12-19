@@ -376,13 +376,37 @@ def _square_rows(m: object, action: str, *, formulas: bool = False) -> list[list
 
 
 def inverse(m: Matrix) -> Matrix:
-    """The inverse of a nonsingular matrix of exact rational numbers.
+    """The inverse of an exact rational or symbolic matrix.
 
-    The result is checked by exact row reduction. A matrix of formulas is refused because its
-    determinant may be zero in some cases; state and prove a nonzero range before dividing by it.
+    Rational entries use exact row reduction. Formula entries use the adjugate divided by the
+    determinant, so the current proof context must establish that determinant is nonzero. The
+    identity is still proved entry by entry as ordinary scalar claims; no pivot choices are made.
     """
-    rows = _square_rows(m, "inverse")
+    rows = _square_rows(m, "inverse", formulas=True)
     size = len(rows)
+    if any(isinstance(x, Unknown) for row in rows for x in row):
+        # The cofactor formula avoids choosing a pivot whose value may depend on unknowns. Scalar
+        # division itself refuses a denominator that has not been shown nonzero in this context.
+        if size > _LARGEST_DETERMINANT:
+            raise ChemError(
+                f"inverse of a formula matrix is only for matrices up to "
+                f"{_LARGEST_DETERMINANT} by {_LARGEST_DETERMINANT}"
+            )
+        determinant = _cofactor_sum(tuple(tuple(row) for row in rows))
+        cofactors = []
+        for row_index in range(size):
+            made_row = []
+            for column_index in range(size):
+                minor = tuple(
+                    tuple(value for j, value in enumerate(row) if j != row_index)
+                    for i, row in enumerate(rows)
+                    if i != column_index
+                )
+                cofactor = 1 if size == 1 else _cofactor_sum(minor)
+                made_row.append(cofactor if (row_index + column_index) % 2 == 0 else -cofactor)
+            cofactors.append(made_row)
+        return Matrix([[_divided(value, determinant) for value in row] for row in cofactors])
+
     augmented = [row + [Fraction(i == j) for j in range(size)] for i, row in enumerate(rows)]
     pivots = _row_reduce(augmented)
     if pivots[:size] != list(range(size)):

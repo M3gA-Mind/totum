@@ -41,7 +41,7 @@ All three hold for every `a` to `f`, and each was found by the same search as an
 | `m + n`, `m - n`, `-m`, `k * m`, `m / k` | entry by entry |
 | `transpose(m)` | rows as columns |
 | `det(m)` | the determinant of a square matrix, size 1 to 6, by cofactors along the first row |
-| `inverse(m)` | the inverse of a nonsingular matrix of exact rational numbers |
+| `inverse(m)` | the inverse of a nonsingular matrix of exact rational numbers or formulas |
 | `rank(m)` | the rank of a matrix of exact rational numbers |
 | `null_space(m)` | a tuple of basis vectors for the solutions to `m @ v == 0` |
 | `left_kernel(m)` | a tuple of basis vectors `w` for which `transpose(m) @ w == 0` |
@@ -52,10 +52,13 @@ All three hold for every `a` to `f`, and each was found by the same search as an
 Entries are whole numbers, fractions, quantities, or formulas in unknowns. A float is an error, as it is
 everywhere in the language. A division of two whole numbers is an exact fraction.
 
-`inverse`, `rank`, `null_space`, and `left_kernel` use exact row reduction and accept only whole numbers
-and fractions. `inverse` raises an error for a singular matrix. Its returned matrix can be checked by
-multiplying it back on either side. For example, an identity against an unknown vector is a scalar claim
-that the ordinary certificate checker can verify:
+For rational matrices, `inverse`, `rank`, `null_space`, and `left_kernel` use exact row reduction on
+whole numbers and fractions. `inverse` raises an error for a singular rational matrix. For formulas,
+it uses the cofactor adjugate and divides by the determinant, so it is available only inside a proof
+context that gives the determinant as nonzero. The formula path is limited to the determinant's size
+bound of 6 by 6. It does not choose pivots or split into cases where a pivot might vanish. The result can
+be checked by multiplying it back, entry by entry, with scalar claims that the ordinary certificate
+checker verifies. For rational matrices, an identity against an unknown vector is one such claim:
 
 ```python totum
 a = matrix([2, 1], [1, 1])
@@ -64,10 +67,30 @@ v = vector(x, y)
 assert a @ inverse(a) @ v == v
 ```
 
+For a symbolic matrix, give the range explicitly and show each entry identity:
+
+```python totum
+a, b, c, d = (unknown(n) for n in "abcd")
+m = matrix([a, b], [c, d])
+
+
+@theorem
+def inverse_works_when_nonsingular():
+    with given(det(m) != 0):
+        found = inverse(m)
+        product = m @ found
+        reverse = found @ m
+        for i in range(2):
+            for j in range(2):
+                show(product.rows[i][j] == int(i == j))
+                show(reverse.rows[i][j] == int(i == j))
+        return show(reverse.rows[1][1] == 1)
+```
+
 `null_space` and `left_kernel` return one vector for each free column in reduced row echelon form. An
 empty tuple means the only solution is zero. They refuse matrices with unknown entries: determining
-which unknown pivots vanish requires cases that these operations do not take. `inverse` also refuses
-unknown entries because it does not assume the determinant is nonzero.
+which unknown pivots vanish requires cases that these operations do not take. Symbolic `inverse`
+avoids this by using cofactors and requires a proven nonzero determinant before it divides.
 
 `char_poly` accepts exact numbers and formulas in unknowns, but not quantities. It returns coefficients
 of `x**n + c[1]*x**(n-1) + ... + c[n]`; the indeterminate `x` is implicit. It does not compute
@@ -116,8 +139,8 @@ reading. What the tests do about it:
 
 - It does not take a vector of a size that is not known. There is no `n`-vector for a size `n` that is an
   unknown. Each size is a separate, fixed list.
-- It does not find symbolic ranks, null spaces, or inverses when pivot values depend on unknowns. It
-  does not compute eigenvalues or a norm that is a root; write the root yourself.
+- It does not find symbolic ranks or null spaces, or symbolic inverses without a given nonzero
+  determinant. It does not compute eigenvalues or a norm that is a root; write the root yourself.
 - It does not take a Hermitian dot product. Matrix entries are real; complex entries still need a
   conjugate operation before they can be used in a dot product.
 - It does not prove a claim about vectors in a different way from claims about numbers. The search stops
@@ -129,5 +152,6 @@ reading. What the tests do about it:
 ## Where it lives
 
 `src/totum/vectors.py`. Row reduction reuses the exact reduction used to balance reactions. No new
-certificate rule is added: identities involving formula coefficients or a returned numeric inverse
-are scalar claims checked by the existing certificate checker.
+certificate rule is added: identities involving formula coefficients or a returned inverse are
+scalar claims checked by the existing certificate checker. For points, squared distances, cosines,
+and an exact lattice rotation, see [Euclidean geometry](geometry.md); it uses this `Vector` type.
