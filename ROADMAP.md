@@ -46,7 +46,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   including indexed claims, induction starts, and facts about a motion at certified moments
 - roles and meanings for unknowns in theorem evidence, with literal library declarations in the [agent guide](docs/specs/command.md)
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
-  momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
+  momentum of three bodies from the law of gravity, Carter’s constant from Kerr geodesic rates, and
+  the reason why something lasts for ever
 - [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies
   through a whole period of the figure of eight. Both tubes and exact-start boxes support exponential, logarithmic, and reciprocal rates
 - [one motion from an exact start](docs/specs/flows.md) shown to exist, to be the only one, and to stay in
@@ -61,7 +62,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - [conserved pools in a glycolysis network](src/lib/cells/cells_metabolism.totum.py),
-  proved for every reaction flux with explicit accounting for exchanges
+  proved for every reaction flux with explicit accounting for exchanges, plus certified steady-state ATP yield and blocked export
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
@@ -70,6 +71,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
   derivation, and exact circular-orbit proofs for every positive mass
+- Thomas–Wigner rotation certified for perpendicular Lorentz boosts, and the static Birkhoff converse checked on supplied rational profiles
+- scalar waves in the Schwarzschild exterior, with exact separation, a single potential peak
+  approaching the photon sphere, and a local mode energy balance
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
@@ -79,6 +83,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - molecules up to naphthalene from the density of their electrons (density functional theory), and
   the gas of electrons behind it; orbitals alone up to anthracene, with the small pushes left out
   and counted in the bound
+- fluorescence and triplet arrival probabilities from fixed-rate excited-state ladders,
+  with checked Kasha and El-Sayed bounds and the observed 1,2-benzazulene exception
 - the weak attraction between molecules, from two hydrogen atoms with a proven bound, to three atoms
   at once, to pairs of molecules from the density of their electrons, and any number of atoms that sway
   together, each as one charge on a spring
@@ -91,6 +97,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   compared with corrected sodium pulse measurements
 - the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
   transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
+- liquid-drop quadrupole stiffness and the inverse-speed limit of a single absorption resonance,
+  with certificates and a boron-10 shape check. Bethe–Bloch proton stopping is compared with
+  time-of-flight measurements in liquid water. Its general derivation remains open.
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
@@ -98,7 +107,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
-- quantum states that change in time, with a proven error: leaks, lost phases, and phases from loops
+- quantum states that change in time, with a proven error: leaks, lost phases, phases from loops, and ordered drive pulses
+- two-level driven atoms: scattering, power broadening, light shifts, and clock fringes
 - many particles of one kind, rings of spins, light counted photon by photon, sums over every path,
   and the real things that can be qubits, from the spin, charge, mass, and g of a particle to the
   pulse for each gate
@@ -109,7 +119,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   proofs of reachability, non-reachability, invariants, and attractors
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - Euler mass, momentum, and energy balances for ideal flow, with finite Bernoulli and normal-shock
-  relations certified, and choked mass flow compared with a measured nozzle
+  relations certified, oblique shocks with a certified maximum turn, steady wall reflection
+  compared with wind-tunnel angles, and choked mass flow compared with a measured nozzle
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
   the edge of a black hole, with a picture of one. SLy4 gives a cold neutron star's inner and
@@ -119,6 +130,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the
   mass below which fusion fails, helium burning in a giant's core, what their light tells, and how far
   away things are, up to exploding stars half way across the universe
+- one-dimensional wave dispersion, phase and group speeds, lossless interface scattering, and sound levels.
+  KdV solitons and viscous Burgers fronts have exact substitution proofs. Kelvin–Helmholtz and
+  Rayleigh–Taylor growth follow from the two-fluid interface dispersion relation.
 - guided waves in uniform transmission lines, rectangular waveguides and cavities, and paraxial Gaussian beams
 - Friedmann expansion with curvature and radiation, causal horizons, quadratic slow-roll
   inflation, the ordinary Sachs-Wolfe shift, Silk diffusion, and a BAO ruler checked against DESI
@@ -128,8 +142,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
+- [fits for metals](src/lib/bulk/bent_metals.totum.py), covering tensile hardening, hot compression, and fatigue within measured ranges
 - phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
-  Ginzburg–Landau lengths and critical fields
+  Ginzburg–Landau lengths and critical fields. Cold square-lattice Ising boxes with a plus
+  boundary have a distance-independent lower bound on two-spin correlation.
 - long chains: polymers that swell, stretch, and form step by step, held against every walk
 - thermodynamic response and stability, Joule–Thomson throttling and its dilute-gas inversion limit,
   ideal Otto and Diesel cycles, and the two-reservoir refrigerator bound
@@ -144,11 +160,14 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   that scatter
 - retarded fields of point charges, electric multipoles, radiation pressure, and Cherenkov
   cones, with Vlasov and ideal MHD plasma laws and certified shear Alfvén dispersion
+- warm plasma waves from a bounded Volterra response held against periodic charge sheets
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions and titration curves (with ion pairs, mixtures of acids, and soaps), dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
+- electrode kinetics, with a proof of zero-current Nernst from Butler–Volmer and of barrier trends from Marcus surfaces
 - lift and no drag in a fluid without friction, water through sand, iron rings with gaps that carry a
   magnetic flux, and rough ground that scatters light and polarizes it
+- the Weinberg–Witten helicity bounds for massless particles, with certificates for covariant currents and stress tensors
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
@@ -158,6 +177,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - molecular shapes and bond energies; states of matter; rates and equilibria
 - the chemistry of life: the molecules of glycolysis drawn as the ions they are in a cell, its ten steps
   adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
+- measured glucokinase turnover and Michaelis constant, with assay conditions and a certified
+  comparison to the diffusion limit
 - DNA, RNA, and proteins from FASTA files and [local annotated gene tables](docs/specs/sequences.md#annotated-gene-sets),
   and a person's genotypes from the raw file of 23andMe or AncestryDNA, never showing a genotype
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
