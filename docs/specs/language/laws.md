@@ -42,6 +42,35 @@ the library. Names that start with `_` stay private. The
 [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
 lists every program in the library, what it claims, and where it holds.
 
+## Core, derived, and empirical laws
+
+[ADR 81](../../adr/0081-state-core-laws-and-check-what-follows.md) gives each library law
+a standing. A core law states a premise and cites its source. A derived law names the premises
+it uses and supplies a proof over its range. An empirical law names the observations it was
+fitted to and the conditions of the fit.
+
+For an ideal gas at fixed temperature and amount, each pressure-volume product equals the
+same value. A theorem can already derive the equality of those products. Here the names
+represent the numerical values in consistent units.
+
+```python totum
+p, v = unknown("p", above=0), unknown("v", above=0)
+q, w = unknown("q", above=0), unknown("w", above=0)
+energy = unknown("energy", above=0)
+
+
+@theorem
+def pressure_times_volume_stays_fixed():
+    """The pressure-volume product is the same in both states of this model."""
+    with given(p * v == energy, q * w == energy, example=[p == 1, v == 2, q == 2, w == 1, energy == 2]):
+        return show(p * v == q * w)
+```
+
+A pressure curve fitted to measurements would cite its measurements and their conditions.
+
+The declaration and proof-file support for standing is tracked in
+[#349](https://github.com/tinyhumansai/totum/issues/349).
+
 ## Reductions
 
 Much of science is compression. Nobody follows the light inside a body to learn what it weighs, because
