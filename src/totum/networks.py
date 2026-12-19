@@ -1,16 +1,125 @@
-"""Formal reaction networks with exact stoichiometry and mass-action rates."""
+"""Reaction networks with exact stoichiometry, composition, and exchange bounds."""
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
+from itertools import chain
 from typing import Any
 
 from totum.certificates import check_network_certificate
+from totum.chemistry import Mixture, Species, differences
 from totum.errors import ChemError
 from totum.prover import Unknown, _alone, _formula, _is_ordinary_name
 from totum.solver import _reduce
+from totum.units import Quantity, quantity
 
 Complex = tuple[int, ...]
+
+
+_FLUX_DIMENSIONS = (
+    quantity("1 mol/s").dimension,
+    quantity("1 mol/kg/s").dimension,
+)
+
+
+def _flux(value: Quantity) -> None:
+    if (
+        not isinstance(value, Quantity)
+        or value.dimension not in _FLUX_DIMENSIONS
+        or value.error
+        or value.measured
+    ):
+        raise ChemError("give an exact exchange flux in mol/s or mol/kg/s (or compatible units)")
+
+
+@dataclass(frozen=True)
+class Exchange:
+    """A boundary column with exact uptake and secretion limits."""
+
+    species: str
+    taken_up: Quantity
+    given_off: Quantity
+
+    def __post_init__(self) -> None:
+        """Check the species name and both directional limits."""
+        if type(self.species) is not str or not self.species.strip():
+            raise ChemError("give the exchanged species a name")
+        for limit in (self.taken_up, self.given_off):
+            _flux(limit)
+            if limit.value < 0:
+                raise ChemError("give non-negative exchange limits")
+        if self.taken_up.dimension != self.given_off.dimension:
+            raise ChemError("give both exchange limits in compatible units")
+
+    @property
+    def bounds(self) -> tuple[Quantity, Quantity]:
+        """The inclusive signed flux interval, from negative uptake to positive secretion."""
+        return -self.taken_up, self.given_off
+
+    def allows(self, flux: Quantity) -> bool:
+        """Whether an exact signed flux lies within these bounds."""
+        _flux(flux)
+        if flux.dimension != self.taken_up.dimension:
+            raise ChemError("give the exchange flux in units compatible with its limits")
+        lower, upper = self.bounds
+        return lower <= flux <= upper
+
+
+def exchange(
+    species: str, *, taken_up: Quantity | None = None, given_off: Quantity | None = None
+) -> Exchange:
+    """State the maximum uptake and secretion; an omitted direction has a zero limit."""
+    if taken_up is None and given_off is None:
+        raise ChemError("give taken_up or given_off with units for the exchange")
+    if taken_up is None:
+        assert given_off is not None
+        _flux(given_off)
+        taken_up = 0 * given_off
+    if given_off is None:
+        _flux(taken_up)
+        given_off = 0 * taken_up
+    return Exchange(species, taken_up, given_off)
+
+
+def _check_exchanges(exchanges: Iterable[Exchange]) -> None:
+    seen = set()
+    dimension = None
+    for item in exchanges:
+        if not isinstance(item, Exchange):
+            raise ChemError("write each boundary column with exchange()")
+        if item.species in seen:
+            raise ChemError(f"give just one exchange for {item.species!r}")
+        seen.add(item.species)
+        if dimension is not None and dimension != item.taken_up.dimension:
+            raise ChemError("give all exchanges in compatible flux units")
+        dimension = item.taken_up.dimension
+
+
+@dataclass(frozen=True)
+class Medium:
+    """A named, immutable group of exchange bounds."""
+
+    name: str
+    exchanges: tuple[Exchange, ...]
+
+    def __post_init__(self) -> None:
+        """Check the name and the exchange declarations."""
+        if type(self.name) is not str or not self.name.strip():
+            raise ChemError("give the medium a name")
+        object.__setattr__(self, "exchanges", tuple(self.exchanges))
+        _check_exchanges(self.exchanges)
+
+    def allows(self, species: str, flux: Quantity) -> bool:
+        """Check an exact signed flux for a species declared in this medium."""
+        for item in self.exchanges:
+            if item.species == species:
+                return item.allows(flux)
+        raise ChemError(f"{self.name!r} has no exchange for {species!r}; declare one in the medium")
+
+
+def medium(name: str, exchanges: Iterable[Exchange]) -> Medium:
+    """Name the exchange limits supplied to a network."""
+    return Medium(name, tuple(exchanges))
 
 
 @dataclass(frozen=True)
@@ -19,6 +128,32 @@ class ReactionNetwork:
 
     species: tuple[str, ...]
     reactions: tuple[tuple[Complex, Complex], ...]
+
+    exchange_columns: tuple[tuple[int, Exchange], ...] = ()
+    medium: Medium | None = None
+    composition: tuple[Species, ...] | None = None
+
+    @property
+    def boundary_species(self) -> tuple[str, ...]:
+        """Species with an exchange column, in matrix row order."""
+        return tuple(sorted(item.species for _, item in self.exchange_columns))
+
+    @property
+    def internal_species(self) -> tuple[str, ...]:
+        """Species without an exchange column, in matrix row order."""
+        boundary = set(self.boundary_species)
+        return tuple(name for name in self.species if name not in boundary)
+
+    def __str__(self) -> str:
+        if self.composition is None and not self.exchange_columns:
+            return "Formal reaction network. Species names carry no atomic composition."
+        result = (
+            "Internal reactions conserve atoms and charge. "
+            "Only exchange columns cross the boundary."
+        )
+        if self.medium is not None:
+            result += f" Medium: {self.medium.name}."
+        return result
 
     @property
     def stoichiometry(self) -> tuple[tuple[int, ...], ...]:
@@ -69,6 +204,8 @@ class ReactionNetwork:
 
     def deficiency_zero_applies(self, constants: Sequence[object]) -> bool:
         """Check the hypotheses for a positive equilibrium in each positive compatibility class."""
+        if self.exchange_columns:
+            return False
         rates = self._rate_constants(constants)
         return (
             self.deficiency == 0
@@ -100,6 +237,10 @@ class ReactionNetwork:
         self, states: Mapping[str, Unknown], constants: Sequence[object]
     ) -> list[tuple[Unknown, Unknown | int]]:
         """Build mass-action rates from one concentration per species and constant per reaction."""
+        if self.exchange_columns:
+            raise ChemError(
+                "exchange columns have flux bounds; mass-action rates need ordinary reactions"
+            )
         if set(states) != set(self.species):
             raise ChemError("give one state for each species in the network")
         values = [states[name] for name in self.species]
@@ -143,12 +284,24 @@ def _reachable(edges: Mapping[Complex, set[Complex]], start: Complex) -> set[Com
 
 
 def network(
-    reactions: Iterable[tuple[Mapping[str, int], Mapping[str, int]]],
+    reactions: Iterable[tuple[Mapping[str, int], Mapping[str, int]] | Exchange],
+    *,
+    medium: Medium | None = None,
+    composition: Mapping[str, Species] | None = None,
 ) -> ReactionNetwork:
-    """Write reactions as pairs of species-to-coefficient maps, using names as formal species."""
-    pairs = []
-    names = set()
-    for pair in reactions:
+    """Build a formal or composition-checked network with optional exchange bounds."""
+    if medium is not None and not isinstance(medium, Medium):
+        raise ChemError("write the network medium with medium()")
+    pairs: list[tuple[dict[str, int], dict[str, int]]] = []
+    names: set[str] = set()
+    columns: list[tuple[int, Exchange]] = []
+    medium_exchanges = () if medium is None else medium.exchanges
+    for pair in chain(reactions, medium_exchanges):
+        if isinstance(pair, Exchange):
+            columns.append((len(pairs), pair))
+            names.add(pair.species)
+            pairs.append(({pair.species: 1}, {}))
+            continue
         if not isinstance(pair, tuple) or len(pair) != 2:
             raise ChemError("write each reaction as a pair of reactant and product maps")
         for side in pair:
@@ -165,6 +318,12 @@ def network(
         pairs.append((dict(pair[0]), dict(pair[1])))
     if not pairs:
         raise ChemError("a network needs at least one reaction")
+
+    if medium is not None and len(columns) != len(medium_exchanges):
+        raise ChemError("put all exchanges in the medium when supplying a named medium")
+    _check_exchanges(item for _, item in columns)
+    if columns or medium is not None or composition is not None:
+        _check_internal_reactions(pairs, columns, names, composition)
     order = tuple(sorted(names))
     model = ReactionNetwork(
         order,
@@ -175,6 +334,62 @@ def network(
             )
             for left, right in pairs
         ),
+        tuple(columns),
+        medium,
+        None if composition is None else tuple(composition[name] for name in order),
     )
     check_network_certificate(model.certificate)
     return model
+
+
+def _check_internal_reactions(
+    pairs: Sequence[tuple[dict[str, int], dict[str, int]]],
+    columns: Sequence[tuple[int, Exchange]],
+    names: set[str],
+    composition: Mapping[str, Species] | None,
+) -> None:
+    if composition is not None:
+        if not isinstance(composition, Mapping):
+            raise ChemError("give composition as a map of species names to molecules or ions")
+        if unused := composition.keys() - names:
+            raise ChemError(f"species {sorted(unused, key=repr)!r} are neither used nor exchanged")
+        if missing := names - composition.keys():
+            raise ChemError(f"give a molecule or ion in composition for {sorted(missing)!r}")
+        if any(not isinstance(species, Species) for species in composition.values()):
+            raise ChemError("give a molecule or ion for each species in composition")
+    # Checking atom and charge balance only needs formulas. Named rows stay distinct in
+    # the matrix, even when their formulas are identical.
+    formulas = (
+        {}
+        if composition is None
+        else {
+            name: Species(species.structure, species.charge)
+            for name, species in composition.items()
+        }
+    )
+    exchange_indices = {index for index, _ in columns}
+    produced: set[str] = set()
+    consumed: set[str] = set()
+    for index, (left, right) in enumerate(pairs):
+        if index in exchange_indices:
+            continue
+        if not left or not right:
+            raise ChemError("only exchange() may give a one-sided reaction in this network")
+        if composition is None:
+            raise ChemError(
+                "give composition so internal reactions can be checked for atom and charge balance"
+            )
+        used = Mixture.of((formulas[name], count) for name, count in left.items())
+        made = Mixture.of((formulas[name], count) for name, count in right.items())
+        if problems := differences(used, made):
+            raise ChemError(
+                "\n  ".join([f"internal reaction {index + 1} is not balanced", *problems])
+            )
+        produced.update(name for name in right if right[name] > left.get(name, 0))
+        consumed.update(name for name in left if left[name] > right.get(name, 0))
+    exchanged = {item.species for _, item in columns}
+    if orphaned := consumed - produced - exchanged:
+        species = ", ".join(sorted(orphaned))
+        raise ChemError(
+            f"{species} is only consumed; produce it in a reaction or declare an exchange"
+        )

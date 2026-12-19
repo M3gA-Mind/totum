@@ -1,10 +1,12 @@
 """Integer-only helpers used where Python's math functions would accept rounded values."""
 
 from collections.abc import Iterator
+from fractions import Fraction
 
 import pytest
 
-from totum.exactness import integer_product, integer_sumprod
+from totum import ChemError
+from totum.exactness import integer_product, integer_sumprod, power
 
 
 class _IndexOnly:
@@ -54,3 +56,19 @@ def test_integer_sumprod_rejects_float_and_int_fallback() -> None:
         integer_sumprod([1.0], [2])  # type: ignore[list-item]
     with pytest.raises(TypeError, match=r"_IntOnly.*cannot be interpreted as an integer"):
         integer_sumprod([_IntOnly()], [2])  # type: ignore[list-item]
+
+
+def test_oversized_fraction_power_is_refused_before_exponentiation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def must_not_raise_to_power(base: Fraction, exponent: int) -> Fraction:
+        pytest.fail("the size check must run before exponentiation")
+
+    monkeypatch.setattr(Fraction, "__pow__", must_not_raise_to_power)
+    with pytest.raises(ChemError, match="exact result exceeds 2000000 bits"):
+        power(Fraction(1, 2), 2_700_000)
+
+
+def test_exact_power_can_keep_the_binomial_library_denominator() -> None:
+    result = power(Fraction(99_997, 100_000), 99_998)
+    assert result.denominator.bit_length() == 1_660_931

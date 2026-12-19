@@ -18,14 +18,16 @@ so does a test such as `isinstance(x, Quantity)`.
 | `LogReading` | `ph`, `decibels` | a bounded value on a named logarithmic scale, not a dimensionless quantity |
 | `Algebraic` | `turn` | an exact number made of turns, which may be complex |
 | `Amplitude` | `amplitude`, `phase` | a complex number whose two parts are quantities |
-| `Unknown` | `unknown`, `angle`, `integer`, `integral`, and arithmetic with them | a formula in numbers that nobody has chosen |
+| `Unknown` | `unknown`, `angle`, `integer`, `integral`, indexed family members and prefixes, and arithmetic with them | a formula in numbers that nobody has chosen |
 | `Motion` | `motion`, `+` | immutable state and rate pairs; addition sums rates of shared states; `model.equilibrium(state)` derives a coordinate of a nonsingular affine system of up to six states |
 | `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list or grid of numbers or formulas; vectors also admit exact algebraic entries for Hermitian dot products |
 | `Structure` | `H * 2 + O` | a formula: which atoms, and not how they are joined |
 | `Species` | `molecule`, `ion`, `read_smiles`, `read_inchi`, `water` | one substance |
 | `Mixture` | `2 * hydrogen + oxygen` | whole amounts of substances |
 | `Reaction` | `>>`, `reaction`, `balance` | one mixture that turns into another |
-| `ReactionNetwork` | `network` | reactions between formal species, with exact stoichiometry and mass-action rates |
+| `ReactionNetwork` | `network` | reactions with exact stoichiometry, with optional atomic composition and a boundary |
+| `Exchange` | `exchange` | one species crossing a network boundary, with exact uptake and secretion limits |
+| `Medium` | `medium` | a named group of exchange bounds |
 | `Mechanism` | `mechanism` | a kind of reaction |
 | `Sequence` | `dna`, `rna`, `protein`, `read_fasta` | a strand of DNA or RNA, or a protein, as letters |
 | `Genotypes`, `Genotype` | `read_genotypes` | a person's genotypes from a raw file, and one row of them |
@@ -90,7 +92,8 @@ assert isinstance(phase(1), Amplitude) and isinstance(phase(1).re, Quantity)
 ```
 
 Exact numbers are Python's whole numbers and fractions. [A program divides exactly](command.md#python-in-a-program),
-so `1 / 3` is a `Fraction`. All of Python's arithmetic works on them.
+so `1 / 3` is a `Fraction`. Exact division and powers, exact quantities, and their unit conversions
+follow the [size limit for exact results](language/numbers.md#size-of-exact-results).
 
 A `Quantity` is a number of SI base units. What it holds is exact, even when the number is not: the bounds
 are fractions. Some units also name a physical kind. `quantity("1 Hz")` is a frequency and
@@ -136,9 +139,13 @@ number as a fraction, or `None` if it is not one. `.rounded()` is a `Quantity` o
 An `Amplitude` has `.re` and `.im`, which are quantities, and `.conjugate` and `.probability`. It adds,
 subtracts, multiplies, and divides. It has no order, so `<` is an error.
 
+Inside an [indexed invariant](series.md#indexed-families-sums-and-products), the index exposes
+its `position`, a `family` member and the current `sum` or `product`. Each is an `Unknown` and
+can take part in a comparison. The bound index interprets those formulas during induction.
+
 An `Unknown` is a formula. Arithmetic on it gives another formula, and nothing is worked out until a claim
-is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, and `change` take one and give one. It prints as it would
-be written: `x**2 + 1` prints as `1 + x^2`. `**` takes a whole number, another exact number, or a formula as
+is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, `change`, `partial`, and the
+[other real functions](language/functions.md) take and return formulas. It prints as it would be written: `x**2 + 1` prints as `1 + x^2`. `**` takes a whole number, another exact number, or a formula as
 the power, and [a power that is not whole](exp-log/powers.md) is a root, or e to a
 log: `p ** y` prints as `exp(y log(p))`.
 
@@ -176,6 +183,11 @@ assert burn.fire(methane + oxygen) is None
 | `Reaction` | `r.fire(mixture)` | the mixture after the reaction ran once, or `None` if a reactant is short |
 | `ReactionNetwork` | `.species`, `.reactions`, `.stoichiometry` | the species and reactions in matrix order, and the net changes in each reaction |
 | `ReactionNetwork` | `.conservation`, `.deficiency`, `.weakly_reversible` | exact left-kernel basis, graph deficiency, and whether each reaction belongs to a cycle |
+| `ReactionNetwork` | `.internal_species`, `.boundary_species` | species without and with exchange columns, in matrix row order |
+| `ReactionNetwork` | `.exchange_columns`, `.medium`, `.composition` | the zero-based index and exchange for each boundary column, its optional named medium, and optional molecules or ions in row order |
+| `Exchange` | `.species`, `.taken_up`, `.given_off`, `.bounds` | the species name and unsigned limits with units, and the inclusive signed interval |
+| `Exchange`, `Medium` | `.allows(flux)`, `.allows(species, flux)` | whether a declared exchange admits the exact signed flux |
+| `Medium` | `.name`, `.exchanges` | the medium's name and its exchanges in declaration order |
 | `ReactionNetwork` | `.certificate` | a JSON-safe record whose matrix, full conservation basis, deficiency, and reversibility are independently replayed by `totum.certificates.check_network_certificate` |
 | `ReactionNetwork` | `.rates(states, constants)` | mass-action rates that motion proofs take |
 

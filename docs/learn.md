@@ -4,15 +4,12 @@ description: A fifteen minute tour of Totum, from balancing a reaction to units,
 
 # Learn Totum
 
-This fifteen-minute tour needs only a little Python and the fact that water is H2O. You can edit and
-check each program in your browser. A test runs them all as written.
-For editor completion, import the names you use, for example `from totum.prelude import mass, water`.
-Follow the [Ruff and mypy setup](specs/command.md#let-your-editor-know-the-names) to check your files.
+This fifteen-minute tour needs a little Python and the fact that water is H2O. Edit and check each program in your browser.
+For editor completion and local checks, use the [Ruff and mypy setup](specs/command.md#let-your-editor-know-the-names) and import names from `totum.prelude`.
 
 ## Balance a reaction
 
-A reaction moves atoms around. It never makes or destroys them, so both sides must have the same
-atoms. This one does not balance. Check it, read what is off, and fix the numbers:
+A reaction moves atoms around. It never makes or destroys them, so both sides must have the same atoms. This one does not balance. Check it, read what is off, and fix the numbers:
 
 ```python totum fails
 burn = reaction(methane + oxygen >> carbon_dioxide + water)
@@ -24,8 +21,7 @@ def burn_methane():
     print(burn)
 ```
 
-Methane needs two molecules of oxygen, and gives two of water. Write `2 * oxygen` and `2 * water`,
-and the error goes away.
+Methane needs two molecules of oxygen, and gives two of water. Write `2 * oxygen` and `2 * water`, and the error goes away.
 
 `methane` and `water` are ready to use, like other common molecules. `@main` marks where the
 program starts. It runs last, and only if everything else holds.
@@ -93,7 +89,7 @@ stands for that formula in the proof.
 With `example_time=2`, the checker follows the motion for two time units and checks the endpoint goal.
 
 ```python totum
-x = unknown("x")
+x = unknown("x", role="state", description="position of the moving point")
 
 
 @theorem(example=[x == 0], example_time=2)
@@ -102,13 +98,12 @@ def passes_one():
 ```
 
 A `settles` example checks the bound and direction of change. See [motion examples](specs/language.md#examples-of-motion).
-Give unknowns a `role` and `description` to explain them in `--evidence`.
+Give unknowns a `role` and `description` for `--evidence`. For a library example, find `aggregate_moments_give_exact_normal_equations` in `totum --llms`. A formula can also use [the exact log of a number](specs/exp-log/exact-log.md) and compare it with a fraction.
 
 ## Reuse a motion and derive its equilibrium
 
 This model has five unknowns with an inline rate and a separate equilibrium coordinate. Put the rate
-in a `motion`, then derive the equilibrium coordinate from where the rate is zero. This leaves four
-unknowns because `limit` is a formula.
+in a `motion`, then derive the equilibrium coordinate from where the rate is zero. This leaves four unknowns because `limit` is a formula.
 
 ```python totum
 # Before: amount, total, forward, reverse, and a separately declared limit (5 unknowns).
@@ -173,8 +168,7 @@ Leave out a hydrogen and the checker notices that an atom is missing a bond.
 ## Let a molecule react
 
 Chemists draw reactions with curly arrows, which show where electrons go. A `site` is an atom that takes
-part, an `arrow` moves a pair of electrons, and a `mechanism` is the two together. Here a base takes a
-hydrogen, bromine leaves, and a double bond forms between two carbons:
+part, an `arrow` moves a pair of electrons, and a `mechanism` is the two together. Here a base takes a hydrogen, bromine leaves, and a double bond forms between two carbons:
 
 ```python totum
 # The atoms that take part: a base, the hydrogen it takes, two carbons,
@@ -213,8 +207,7 @@ double bond, and not which one forms more. That depends on energy, which the lib
 
 ## Use units
 
-A quantity is a number with a unit. Units follow along in every step, and adding joules to kelvin
-is an error:
+A quantity is a number with a unit. Units follow along in every step, and adding joules to kelvin is an error:
 
 ```python totum
 # A mug of tea, the heat to warm 1 g of water by 1 degree, and a kettle.
@@ -260,14 +253,12 @@ def weigh_an_electron():
     print(energy.show("keV"))
 ```
 
-The result says that this theorem rests on a measurement. If the measurement is wrong, so may the
-theorem be.
+The result says that this theorem rests on a measurement. If the measurement is wrong, so may the theorem be.
 
 ## Repeat a measurement
 
 A bound is the worst case, so repeating a measurement does not shrink it. What chance does is
-another question, and `errors` answers it. Some errors differ each time and average out. Others, such
-as a ruler that is too short, are the same every time:
+another question, and `errors` answers it. Some errors differ each time and average out. Others, such as a ruler that is too short, are the same every time:
 
 ```python totum
 errors = use("errors")
@@ -295,8 +286,7 @@ def measure_again_and_again():
         print(times, errors.spread_of_mean(scatter, ruler, times).show("mm"))
 ```
 
-Interference and noise move results too. `decoherence` says how stripes fade as something learns the
-path, and `noise` how much a reading trembles from heat and from counting.
+Interference and noise move results too. `decoherence` says how stripes fade as something learns the path, and `noise` how much a reading trembles from heat and from counting.
 
 ## Build on the laws of nature
 
@@ -323,13 +313,11 @@ def look_at_a_hydrogen_lamp():
     print(red.show("nm"))
 ```
 
-The [map of the library](specs/world.md) shows every part and what it rests on. To check the order of
-a rotation of a square or cubic lattice, see [exact geometry](specs/geometry.md#rotations-of-periodic-lattices).
+The [map of the library](specs/world.md) gives the assumptions for model proofs such as [Michaelis–Menten saturation](specs/world.md#chemistry). For lattice rotations, see [exact geometry](specs/geometry.md#rotations-of-periodic-lattices).
 
 ## Make a black hole
 
-Squeeze anything enough, and light can no longer leave it. How small would the Sun have to be, and
-what stops it from getting there?
+Squeeze anything enough, and light can no longer leave it. How small would the Sun have to be, and what stops it from getting there?
 
 ```python totum
 curved = use("curved_spacetime")
@@ -503,10 +491,9 @@ Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the d
 
 ## Where next
 
-- Go on to [Prove things](prove.md): let a program search for claims, leave a step of a proof open,
-  and prove a claim for every number at once.
-- Read [the language reference](specs/language.md). It is one page, and beside it are
-  [the values](specs/values.md) that its words give back, and [the command](specs/command.md).
+- [Prove things](prove.md) shows how to prove a claim for every number, search for claims, and leave steps open.
+- [Join theorems](specs/every-case/joining.md) to use the result of one proof in another.
+- Read the [language reference](specs/language.md), [values](specs/values.md), and [command reference](specs/command.md).
 - Open an experiment, such as the
   [double slit](../examples/experiments/double_slit.totum.py), and change it.
 - Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.
