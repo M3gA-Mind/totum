@@ -6,7 +6,7 @@ Hamiltonian entry for each hop. The proof checks that hops connect all fillings 
 differences of adjacent fillings span all site-potential directions modulo constants.
 
 For every pair of real site potentials, the ground states are simple. If their densities agree,
-the two Rayleigh–Ritz trial gaps sum to zero, so the potentials share a ground state. It has
+the two Rayleigh-Ritz trial gaps sum to zero, so the potentials share a ground state. It has
 nonzero weight at every filling. Subtracting the two eigen-equations then fixes the potential
 difference to a constant. A constant shift adds N times that constant to every energy.
 

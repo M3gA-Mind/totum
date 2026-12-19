@@ -8,6 +8,7 @@ import pytest
 from totum import ChemError, agrees, exact, exp, pi, quantity, use
 from totum.certificates import check, check_spectral_certificate
 from totum.library import LIBRARY, check_once
+from totum.prover_motion import Shown
 from totum.witness import Book
 
 G = quantity("9.81 m/s^2")
@@ -169,7 +170,7 @@ def test_rayleigh_ritz_certifies_an_irrational_ground_energy_of_a_complex_matrix
     assert matrices.ground_energy_polynomial(((1, 0), (0, 0)), ((0, 1), (-1, 0))) == (1, -1, -1)
     with pytest.raises(ChemError, match="skew-symmetric"):
         matrices.ground_energy_polynomial(((1, 0), (0, 0)), ((0, 1), (1, 0)))
-    with pytest.raises(ChemError, match="real part .* symmetric"):
+    with pytest.raises(ChemError, match=r"real part .* symmetric"):
         matrices.ground_energy_polynomial(((0, 0), (1, 0)))
     with pytest.raises(ChemError, match="exact rational"):
         matrices.ground_energy_polynomial(((True,),))
@@ -183,7 +184,9 @@ def test_density_proof_replays_and_rejects_a_broken_occupation_witness() -> None
     replay = check(book.data())
     assert not replay.problems
     assert len(replay.theorems) == 2
-    claim = result.theorems[0].evidence.shown[0].finite_spectrum
+    statement = result.theorems[0].shown[0]
+    assert isinstance(statement, Shown)
+    claim = statement.finite_spectrum
     assert claim is not None
     assert check_spectral_certificate(claim)
     assert not check_spectral_certificate({**claim, "parents": [-1] * 5})
@@ -200,3 +203,13 @@ def test_rayleigh_ritz_rejects_an_excited_level_claimed_as_the_ground_energy() -
     assert check_spectral_certificate(certificate)
     # x = 2 is an eigenvalue, but the proposed (x - 2)^2 has dropped the lower one.
     assert not check_spectral_certificate({**certificate, "polynomial": ["1", "-4", "4"]})
+
+
+def test_nondegenerate_ground_density_can_fail_to_fix_a_disconnected_potential() -> None:
+    matrices = use("matrices")
+    density = use("density_and_potential")
+    # On two isolated sites these two potentials have the same unique ground
+    # vector (1, 0) and density (1, 0), though their difference is not constant.
+    assert matrices.ground_energy_polynomial(((0, 0), (0, 1))) == (1, -1, 0)
+    assert matrices.ground_energy_polynomial(((0, 0), (0, 2))) == (1, -2, 0)
+    assert not density.hohenberg_kohn.applies((0,), 1)

@@ -28,7 +28,7 @@ def ground_energy_polynomial(
     """Certify the ground energy as the least root of a monic polynomial, highest power first.
 
     The real and optional imaginary parts have exact rational entries. The least root need
-    not be rational. Rayleigh–Ritz bounds every nonzero complex state's quotient by this root,
+    not be rational. Rayleigh-Ritz bounds every nonzero complex state's quotient by this root,
     with equality precisely for vectors in its eigenspace.
     """
     re = _rational_rows(real)

@@ -8287,7 +8287,7 @@ def check_instability_certificate(data: object) -> bool:
 
 
 def check_spectral_certificate(data: object) -> bool:
-    """Replay a Rayleigh–Ritz or finite density certificate without the producer."""
+    """Replay a Rayleigh-Ritz or finite density certificate without the producer."""
     try:
         _spectral_claim(data)
     except Refused, ValueError, TypeError, KeyError, IndexError, ZeroDivisionError:
@@ -8352,7 +8352,7 @@ def _spectral_claim(data: object) -> list[str]:
 
 
 def _density_chain_claim(data: dict[str, Any]) -> list[str]:
-    """Check the geometric premises of finite-chain Hohenberg–Kohn."""
+    """Check the geometric premises of finite-chain Hohenberg-Kohn."""
     _ask(
         set(data) == {"kind", "hopping", "particles", "fillings", "parents"},
         "a density proof names the chain and its occupation graph witness",
@@ -8416,10 +8416,13 @@ def _density_chain_claim(data: dict[str, Any]) -> list[str]:
     # v dot rho gives the minimum of the full quotient on that fiber. Ritz and its
     # equality case give the minimum over densities, uniquely at the ground density.
     return [
-        f"{particles} spinless fermions on {sites} open-chain sites with hoppings {data['hopping']}",
+        f"{particles} spinless fermions on {sites} open-chain sites "
+        f"with hoppings {data['hopping']}",
         "for every common diagonal interaction and every pair of real site potentials, "
-        "the ground states are simple and equal ground densities imply a constant potential difference",
-        "for each site potential the density functional is minimized uniquely at the ground density",
+        "the ground states are simple and equal ground densities imply "
+        "a constant potential difference",
+        "for each site potential the density functional is minimized "
+        "uniquely at the ground density",
     ]
 
 
