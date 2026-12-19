@@ -16,8 +16,8 @@
    built since. Antiferromagnets in mean field and the magnetism of free electrons are there.
    Magnets that remember are covered for one grain and one wall, but not for real coercive fields.
    See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 81 are covered, 4 in part, and
-   16 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 82 are covered, 4 in part, and
+   15 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)
@@ -140,7 +140,7 @@ leaves out on purpose, and physics education, which is not about nature.
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Atoms and the periodic table | Strong | `shells`, `periodic_trends`, `many_electrons`, `two_electrons` | most atoms heavier than calcium, where electrons are fast |
+| Atoms and the periodic table | Strong | `shells`, `periodic_trends`, `many_electrons`, `two_electrons`, `stripped_atoms` | most atoms heavier than calcium, where electrons are fast |
 | Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `density_functionals`, `conjugation` | atoms beyond oxygen in computed molecules, metals; computed molecules past anthracene (66 outer electrons) |
 | Weak attractions | Strong | `weak_attractions`, `far_atoms`, `cloud_attraction`, `swaying_together`, `ion_pairs` | the strength of a hydrogen bond worked out (two dipoles reach the water dimer to a fifth under; repulsion, induction, and dispersion are missing), many atoms that sway together in molecules and crystals (done for model atoms) |
 | Amounts and balance | Strong | `matter` (including multiple proportions), `conservation`, the solver | - |

@@ -58,6 +58,8 @@ A law in the library is a statement of what people have found. Totum checks what
   may cut time or space into steps. A proved reduction bounds the error against a positive
   exact reference at a stated time. The motion must exist up to that time. The proof covers
   neither the discretization error of a trial nor departures from the model in nature.
+- `read_nist_levels` reads local ASD CSV in cm⁻¹ with the uncertainty column enabled. It refuses
+  qualified levels and missing uncertainties unless the caller explicitly allows rounding bounds.
 - `@fit` marks an already fitted formula and the table cells used to choose it. Totum does not find the
   coefficients; it refuses to compare predictions with those same cells, including arithmetic copies.
   See [fitting a formula](../tables.md#fitting-a-formula).

@@ -35,6 +35,7 @@ Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how
 | `dna(text)`, `rna(text)`, `protein(text)`, `read_fasta(path, kind)` | a strand or a protein as its letters, and a [FASTA file](../sequences.md) of them |
 | `read_gene_set(path, dna)` | a local [table of annotated coding regions](../sequences.md#annotated-gene-sets), looked up by gene name |
 | `read_genotypes(path)`, `read_genotypes(path, build=...)` | a person's [genotypes](../sequences.md#genomes), looked up by rsid: `genome["rs671"].alleles` |
+| `read_nist_levels(path, source, allow_rounding=False)` | [NIST ASD energy levels](../tables.md#nist-energy-levels) with sourced wavenumbers and bounds |
 | `read_csv_table(path, source)` | a table whose numeric columns carry the units in their headings and the source of measured cells |
 | `write_smiles(x)` | a SMILES for a drawn substance |
 | `reaction(x)` | the reaction; an error unless it is balanced |
