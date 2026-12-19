@@ -147,6 +147,7 @@ For [two-state relaxation](https://github.com/tinyhumansai/totum/blob/main/docs/
 gases = use("gases")
 catalysts = use("catalysts")
 assert catalysts.turnover_rate.proof is not None
+assert use("density_and_potential").hohenberg_kohn((1, 2), 2)  # Two fermions on three sites.
 assert catalysts.hill_occupancy(1, 1 / 2, 1 / 2)
 assert catalysts.saturation(1, 1, 2, 1) == 1  # Half speed at the Michaelis constant.
 assert use("crystal_shapes").axis_intercepts((2, -3, 0), 6) == (3, -2, None)

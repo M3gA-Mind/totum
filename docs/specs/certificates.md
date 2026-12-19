@@ -223,6 +223,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | `no_closed_orbit` | Replace the weight with zero | — |
 | `finite_states` | Claim an unreachable state is reachable | — |
 | `linear_program` | Change a coordinate of the proposed optimum to violate the constraints | — |
+| `finite_spectrum` | Replace the characteristic polynomial, break the skew imaginary part, drop or repeat a filling, or set the particle number to 0, to every site, or to a non-integer | — |
 | `network_production` | Add a nutrient to the conserved pool that supposedly has no supply | — |
 | `there_is` | Move the witness onto the excluded boundary | — |
 | `refutes` | Move the witness outside the givens | — |
