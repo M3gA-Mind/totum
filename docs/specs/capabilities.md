@@ -26,6 +26,8 @@ motions. It also checks roots in rational polynomial boxes, explicit Boolean gra
 witnesses, and exact numerical models of linear stability, finite Markov chains, and linear motions.
 Points and vectors can be used in scalar proofs of distance and angle relations. The independent
 certificate checker rechecks written proofs using only the Python standard library.
+The [optional sum-of-squares search](every-case.md#finding-a-sum-of-squares) finds candidates for
+polynomial nonnegativity proofs.
 
 ## What remains outside the language
 

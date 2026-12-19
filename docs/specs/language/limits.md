@@ -115,8 +115,8 @@ claim that it cannot show, with a case if it finds one.
   [a power that is not a whole number](../exp-log/powers.md).
 - `show(..., sos=...)` checks a supplied sum of positive rational multiples of polynomial squares. The claim has
   to be polynomial and `>= 0`; squares must use plain unknowns and have the same unit when squared. Their exact
-  sum must equal the claim. This checks a decomposition but does not search for one or call an outside solver. See
-  [proofs for every case](../every-case.md#what-the-search-finds).
+  sum must equal the claim. With `totum[sos]`, `sos=True` searches for squares under the same rules. It considers
+  at most 48 monomials before filtering by units. See [finding a sum of squares](../every-case.md#finding-a-sum-of-squares).
 - A claim that chose by what is given in it, or by the side of an `if`, must change nothing outside itself. It
   is looked at through names, lists, dicts, sets, objects, classes, functions, iterators, and generators, but not
   into objects of Totum, objects written in C, or an error that the program catches. A cache of `functools`
@@ -157,6 +157,12 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 - `by_parts` is the only rule that lets an unknown change along an integral, and it leaves one of its two
   integrals open. See [integration by parts](../integrals/by-parts.md#what-it-does-not-do).
 
+## Lattice rotations
+
+- The [crystallographic check](../geometry.md#rotations-of-periodic-lattices) takes integer matrices of determinant
+  one in two or three dimensions, with a matching positive definite rational Gram matrix. It checks a supplied
+  rotation of the lattice. Finding symmetries of a crystal's atomic arrangement requires more information.
+
 ## Chemistry and drawings
 
 - A molecular drawing has no coordinate data, so it cannot report a molecule's distances or angles. Exact Euclidean
@@ -176,9 +182,9 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## The checker and Python
 
-- A program is checked by `totum`, which gives it Totum's names. `python file.totum.py` does not, unless the
-  program starts with `from totum import *`. Ruff and editors cannot see the given names either, so a misspelt one
-  is found when the checker runs the program. See [the command](../command.md).
+- The `totum` command supplies the names a program is given. For plain Python and editor tools, import
+  those names from `totum.prelude`. See the [editor setup](../command.md#let-your-editor-know-the-names)
+  and [how Totum runs Python](../command.md#python-in-a-program).
 - `--evidence` records imported modules while a program runs, including modules imported with
   `__import__` and modules reached through `use`. The allowed standard-library roots are `array`, `bisect`,
   `collections`, `copy`, `dataclasses`, `fractions`, `functools`, `itertools`, `operator`, `textwrap`, `types`,

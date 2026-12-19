@@ -4,10 +4,10 @@ description: A fifteen minute tour of Totum, from balancing a reaction to units,
 
 # Learn Totum
 
-This tour takes about fifteen minutes. Every program in it is complete. On the website, you can
-change each one and check it in your browser. A test runs them all, so they work as written.
-
-You need no chemistry beyond knowing that water is H2O, and only a little Python.
+This fifteen-minute tour needs only a little Python and the fact that water is H2O. You can edit and
+check each program in your browser. A test runs them all as written.
+For editor completion, import the names you use, for example `from totum.prelude import mass, water`.
+Follow the [Ruff and mypy setup](specs/command.md#let-your-editor-know-the-names) to check your files.
 
 ## Balance a reaction
 
@@ -300,8 +300,7 @@ path, and `noise` how much a reading trembles from heat and from counting.
 
 ## Build on the laws of nature
 
-The library describes the physical world, from quarks to the expansion of the universe. `use` brings
-in one part of it:
+Use `use` to bring in a part of the library:
 
 ```python totum
 hydrogen_atom = use("hydrogen")
@@ -324,7 +323,8 @@ def look_at_a_hydrogen_lamp():
     print(red.show("nm"))
 ```
 
-The [map of the library](specs/world.md) shows every part and what it rests on.
+The [map of the library](specs/world.md) shows every part and what it rests on. To check the order of
+a rotation of a square or cubic lattice, see [exact geometry](specs/geometry.md#rotations-of-periodic-lattices).
 
 ## Make a black hole
 

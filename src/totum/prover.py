@@ -25,7 +25,7 @@ from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import comb, isqrt, lcm
 from types import CodeType, FrameType, FunctionType, NotImplementedType
-from typing import Protocol, cast
+from typing import Literal, Protocol, cast
 
 from totum.certificates import _plain_name
 from totum.errors import ChemError
@@ -4428,7 +4428,7 @@ def show(
     claim: object,
     using: Sequence[object] = (),
     *,
-    sos: Sequence[tuple[Fraction | int, Unknown]] | None = None,
+    sos: Sequence[tuple[Fraction | int, Unknown]] | Literal[True] | None = None,
 ) -> bool:
     """Show a claim for every case, with help for the search or an exact SOS decomposition.
 
@@ -4440,9 +4440,11 @@ def show(
 
         show(x**4 + y**4 + x**2 * y**2 >= 0, sos=[(1, x**2), (1, y**2), (1, x * y)])
 
-    It may also hold theorems that used `show`. What such a theorem was given has to follow from
-    what is given here, and then what it showed counts as given too. `theorem.where([(x, 2 * y)])`
-    uses it with other formulas for its unknowns.
+    With the optional solver installed, `sos=True` searches for those squares.
+
+    `using` may also hold theorems that used `show`. If the theorem's givens follow from those
+    here, its conclusions count as given too. `theorem.where([(x, 2 * y)])` uses it with other
+    formulas for its unknowns.
     """
     if isinstance(claim, bool):
         if sos is not None:
@@ -4495,15 +4497,34 @@ def show(
     return True
 
 
-def _sos_proof(claim: Claim, decomposition: Sequence[tuple[Fraction | int, Unknown]]) -> Proof:
-    """Check a supplied polynomial sum of squares and put it in the ordinary proof format."""
+def _sos_proof(
+    claim: Claim, decomposition: Sequence[tuple[Fraction | int, Unknown]] | Literal[True]
+) -> Proof:
+    """Check a polynomial sum of squares and put it in the ordinary proof format."""
     if claim.kind != ">=" or claim.of.below:
         raise ChemError("`sos` proves only a polynomial claim of the kind >=")
     if not _is_defined(claim.of):
         raise ChemError("the `sos` claim must have a value in every case here")
+    goal = _written_out(claim.of.top)
+    if decomposition is True:
+        from totum.sos import find_squares
+
+        if any(not _is_unknown(name) for name in _names_in(goal)):
+            raise ChemError("`sos=True` needs a polynomial in plain unknowns")
+
+        def square_has_unit(monomial: Monomial) -> bool:
+            dimension = _dimension({monomial: Fraction(1)})
+            return tuple(2 * power for power in dimension) == claim.of.dimension
+
+        squares = find_squares(goal, square_has_unit)
+        if not squares:
+            raise ChemError("the optional solver found no exact sum of squares for the claim")
+        decomposition = [
+            (weight, Unknown(polynomial, {}, _dimension(polynomial)))
+            for weight, polynomial in squares
+        ]
     if not decomposition:
         raise ChemError("`sos` needs at least one weighted square")
-    goal = _written_out(claim.of.top)
     parts: list[_Part] = []
     for part in decomposition:
         if not isinstance(part, tuple) or len(part) != 2:

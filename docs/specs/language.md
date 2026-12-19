@@ -16,8 +16,8 @@ when the antiderivative has a checked exponential tail.
 
 A program is a Python file named `*.totum.py`. It is given every word of Totum, every element, and every
 common molecule without importing them, as if it began with `from totum import *`. A name the program
-defines itself, such as its own `water`, replaces Totum's from then on. A program may still start with that
-line, so that an editor knows the names. Nothing else changes.
+defines itself, such as its own `water`, replaces Totum's from then on. For editor completion and type
+checking, a program can [import its names from `totum.prelude`](command.md#let-your-editor-know-the-names).
 
 `totum FILE...` runs each program and reports problems as `file:line: error: message`. It exits with 1 if
 there were any. Given a folder, it checks every program inside.
@@ -165,6 +165,9 @@ Every program in `examples/` does this, and a test fails if the comment differs 
 
 ## The parts of the reference
 
+Use `show(claim, sos=True)` with `totum[sos]` to search for an exact sum of squares for a
+polynomial inequality. See [the example and limits](every-case.md#finding-a-sum-of-squares).
+
 Each page below is a part of this reference. Start with the one that matches what you want to do.
 
 - [Chemistry](language/chemistry.md): how to write a formula, a bond, a reaction, and a sequence, and which
@@ -174,6 +177,7 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Numbers](language/numbers.md): quantities with units, numbers with a bound on their error, and exact
   amplitudes made of turns, affine temperature points, and logarithmic readings.
 - [Vectors and matrices](vectors.md): fixed-size exact vectors and matrices, including ranks and kernels of formula matrices with replayable proof identities.
+- [Exact geometry](geometry.md): squared distances, cosines, and checked rotation orders of 2D and 3D lattices.
 - [Matrix exponentials and linear motions](linear-motions.md): exact state formulas for theorems and Taylor bounds at rational times.
 - [Tables](tables.md): read CSV columns as quantities, with their units, bounds, and sources.
 - [Claims](language/claims.md): unit tests with `assert`, and the seven things that a passing claim can rest on.
