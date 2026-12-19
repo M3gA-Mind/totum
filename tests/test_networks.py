@@ -800,7 +800,8 @@ def test_a_gene_whose_reaction_must_carry_flux_is_essential_despite_a_parallel_r
     """Deleting a column also drops its bounds, which once made the gene look dispensable."""
     data = _essentiality(FORCED_A)
     assert _proof(data)["knockout"] == {"kind": "flux_forced", "reaction": 0}
-    assert "reaction 1 is deleted but must carry at least 1 mol/s" in str(data)
+    words = certificates._production_words(_proof(data))
+    assert "reaction 1 is deleted but must carry at least 1 mol/s" in words[-1]
     assert check(
         _ESSENTIALITY.replace("CLAIM", f"not {FORCED_A}").replace("OBJECTIVE", "1")
     ).problems
