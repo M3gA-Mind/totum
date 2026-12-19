@@ -11,6 +11,7 @@ from textwrap import dedent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.checker import check
@@ -416,7 +417,8 @@ def test_the_second_checker_refuses_a_log_shown_from_a_fact_about_the_runner() -
         "atoms": atoms,
     }
     theorem = {"name": "it", "file": "", "shows": [0]}
-    data = {"format": 1, "theorems": [theorem], "statements": [statement]}
+    data = {"format": 2, "theorems": [theorem], "statements": [statement]}
+    add_normalized_construction(data)
     assert "about the runner" in why(data)
 
 
