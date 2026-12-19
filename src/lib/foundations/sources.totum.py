@@ -1522,3 +1522,38 @@ source(
     year=1993,
     url="https://doi.org/10.6028/NIST.MONO.175",
 )
+
+source(
+    "newnham-thermoelectricity",
+    "R. E. Newnham, Properties of Materials, Table 21.1",
+    year=2005,
+    url="https://www.xray.cz/kryst/fyzikalni_krystalografie_b.pdf#page=248",
+)
+source(
+    "burkov-thermopower-scale",
+    "A. T. Burkov, A. I. Fedotov and S. V. Novikov, Methods and Apparatus for Measuring Thermopower, Table 1",
+    year=2016,
+    url="https://www.intechopen.com/chapters/53165",
+)
+source(
+    "amagai-platinum-thomson",
+    "Amagai et al., Precise measurement of absolute Seebeck coefficient from Thomson effect, AIP Advances 9, 065312",
+    year=2019,
+    url="https://aipp.silverchair-cdn.com/article-minimal/22205",
+)
+source(
+    "nichol-ackland-alkali",
+    "A. Nichol and G. J. Ackland, Physical Review B 93, 184101, Table I",
+    year=2016,
+    url="https://doi.org/10.1103/PhysRevB.93.184101",
+)
+source(
+    "usgs-crystal-data",
+    "H. T. Evans and M. E. Mrose, Crystal Chemistry of Minerals, USGS TEI-830, Elements table",
+    url="https://pubs.usgs.gov/tei/830/report.pdf#page=9",
+)
+source(
+    "deac-metal-thermopower",
+    "I. Deac, Transport Phenomena, lecture 6, thermopower table from Mizutani",
+    url="https://phys.ubbcluj.ro/~iosif.deac/courses/TPS/transport_phenomena_6.pdf#page=21",
+)

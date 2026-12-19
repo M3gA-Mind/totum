@@ -296,7 +296,7 @@ def _degenerate(temperature, filling_level, scattering):
     return (
         _temperature(temperature)
         and _has_unit(filling_level, _ENERGY)
-        and filling_level.least > (50 * _k * temperature).greatest
+        and filling_level.least > (50 * _k * temperature).most
         and type(scattering) in (int, _Fraction)
         and scattering in _POWERS
     )
@@ -478,3 +478,101 @@ def the_best_generator_efficiency_is_below_carnot():
         and not generator_efficiency.applies(11, hot, _ROOM)
         and not ioffe_efficiency.applies(0, hot, _ROOM, efficiency)
     )
+
+
+@theorem
+def copper_nickel_junction_heat_gives_an_independent_kelvin_comparison():
+    """Newnham Table 21.1 compares junction calorimetry with open-circuit voltage slopes.
+
+    Peltier heat came from the junction temperature change with a known current,
+    correcting Joule heat. Seebeck came from the thermocouple voltage curve.
+    Measured minus predicted heat per charge at 273, 302 and 373 K is about
+    -0.49, +0.18 and -0.19 mV respectively. The table gives only printed
+    precision, so the bounds below cover rounding and not experimental error.
+    """
+    key = "newnham-thermoelectricity"
+    conductivity = quantity("1 S/m")
+    for kelvins, peltier, seebeck, lower, upper in (
+        (273, "5.080", "20.40", "-0.51", "-0.47"),
+        (302, "6.730", "21.70", "0.16", "0.20"),
+        (373, "9.100", "24.90", "-0.21", "-0.17"),
+    ):
+        t = kelvins * _K
+        observed = measured(f"{peltier}(2) mV", key, temperature=t, sample="Cu–Ni junction heat")
+        s = measured(f"{seebeck}(2) uV/K", key, temperature=t, sample="Cu–Ni voltage slope")
+        cross = conductivity * s * t
+        # The law's equality uses a bounded comparison when the slope is measured.
+        predicted = s * t
+        miss = observed - predicted
+        if not (
+            _transport.kelvin_relation(conductivity, cross, cross, t, s, predicted)
+            and quantity(f"{lower} mV") < miss < quantity(f"{upper} mV")
+        ):
+            return False
+    return True
+
+
+@theorem
+def platinum_thomson_heat_and_the_roberts_scale_share_kelvin():
+    """Amagai's direct platinum Thomson result is -8.6 uV/K at 300 K.
+
+    A four-point forward difference of Roberts' platinum thermopower, from
+    Burkov et al. Table 1, gives about -9.2 uV/K after multiplying by 300 K.
+    The scale was built from Thomson heat using Kelvin's Thomson relation.
+    This is a comparison of data on that scale with another experiment.
+    The four-point derivative has unquantified truncation error.
+    """
+    values = [
+        measured(f"{s}(2) uV/K", "burkov-thermopower-scale", temperature=t * _K, sample="Pt")
+        for t, s in ((300, "-4.920"), (350, "-6.330"), (400, "-7.530"), (450, "-8.590"))
+    ]
+    # Table-digit bounds only. Amagai reports expanded uncertainty 0.4 uV/K at two sigma.
+    observed = measured("-8.6(2) uV/K", "amagai-platinum-thomson", temperature=_ROOM, sample="Pt")
+    a, b, c, d = values
+    finite_difference = _ROOM * (-11 * a + 18 * b - 9 * c + 2 * d) / (300 * _K)
+    return (
+        quantity("-9.3 uV/K") < finite_difference < quantity("-9.1 uV/K")
+        and quantity("-1.3 uV/K") < finite_difference - observed < quantity("0.1 uV/K")
+    )
+
+
+@theorem
+def free_electron_mott_underestimates_alkalis_and_reverses_noble_metals():
+    """Compare thermopower in uV/K at 273 K with free electrons, one per atom.
+
+    Mizutani's thermopower table, reproduced in Deac's transport lectures,
+    gives Na -5.8, K -12.8, Cu +1.5, Ag +1.38, and Au +1.74. These are
+    tabulated absolute values. Their reference scale is unspecified there.
+    The observed thermopowers were not fitted to the free-electron law.
+
+    Using Nichol and Ackland's ambient lattice inputs for Na and K, and the
+    USGS tables at 25 C for Cu, Ag and Au, the two scattering powers give,
+    respectively, about -2.1 to -3.1, -3.2 to -4.8, -1.0 to -1.4,
+    -1.2 to -1.8, and -1.2 to -1.8 uV/K. Thus the alkali misses are
+    about 2.7 to 3.7 and 8.0 to 9.6 uV/K in magnitude. The noble-metal
+    misses are about 2.5 to 2.9, 2.6 to 3.2, and 3.0 to 3.6 uV/K,
+    with the wrong sign throughout. The tabulated thermopower precision
+    bounds are rounding only, and the lattice inputs hold density fixed.
+    """
+    t = quantity("273 K")
+    for metal, cells, lattice, lattice_source, coefficient, lo, hi in (
+        ("Na", 2, "429.060(2)", "nichol-ackland-alkali", "-5.80(2)", "-3.9", "-2.5"),
+        ("K", 2, "532.80(2)", "nichol-ackland-alkali", "-12.80(2)", "-9.8", "-7.8"),
+        ("Cu", 4, "361.50(3)", "usgs-crystal-data", "1.50(2)", "2.3", "3.1"),
+        ("Ag", 4, "408.62(2)", "usgs-crystal-data", "1.380(2)", "2.5", "3.3"),
+        ("Au", 4, "407.86(2)", "usgs-crystal-data", "1.740(2)", "2.8", "3.7"),
+    ):
+        width = measured(f"{lattice} pm", lattice_source, sample=metal)
+        filling = _identical.fermi_energy(cells / width**3, _electron)
+        observed = measured(
+            f"{coefficient} uV/K", "deac-metal-thermopower", temperature=t, sample=metal
+        )
+        for power in _POWERS:
+            calculated = mott_thermopower(t, filling, power)
+            if not (
+                calculated < 0 * _SEEBECK
+                and (observed < 0 * _SEEBECK) == (cells == 2)
+                and quantity(f"{lo} uV/K") < observed - calculated < quantity(f"{hi} uV/K")
+            ):
+                return False
+    return True

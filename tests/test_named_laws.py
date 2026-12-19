@@ -780,3 +780,15 @@ def test_heat_to_voltage_refuses_bad_temperatures(bad: object) -> None:
         heat.mott(quantity("-2 uV/K"), bad, quantity("3 eV"), 1)
     with pytest.raises(ChemError, match="does not cover"):
         heat.ioffe_efficiency(exact(1), quantity("500 K"), bad, exact("0.08"))
+
+
+def test_temperature_path_induction_certificate_replays() -> None:
+    result = check_once(LIBRARY / "bulk" / "heat_to_voltage.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    name = "every_prefix_has_only_its_two_endpoints"
+    proof = next(theorem for theorem in result.theorems if theorem.name == name)
+    assert book.add(proof)
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {label for label, _ in checked.theorems} == {name}
