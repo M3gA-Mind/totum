@@ -65,7 +65,7 @@ def the_oxygen_runs_out():
     return amount(oxygen, after) == 0 and amount(methane, after) == 2
 ```
 
-Ethanol is heavier than water. Turn the `<` around.
+One of these is wrong, as ethanol is heavier than water. Turn its `<` around.
 
 An open theorem about unknowns needs an exact example. It checks the givens and goal at those values.
 A witness can instead prove that a suitable value exists for every input:
@@ -86,8 +86,10 @@ def every_number_has_a_larger_one():
     return there_is(y > x, witness=[(y, x + 1)])
 ```
 
-Write `exact("18.015")` for a decimal. Whole-number division is exact, so `1 / 10 + 2 / 10 == 3 / 10`.
+Write `exact("18.015")` to keep the decimal exact. Whole-number division is exact too.
 An example for `encloses` or `reaches` must meet the verified path's starting conditions.
+`--evidence` lists unknowns by role. An unknown declared with `role="derived"` and `definition=formula`
+stands for that formula in the proof.
 With `example_time=2`, the checker follows the motion for two time units and checks the endpoint goal.
 
 ```python totum
@@ -100,8 +102,7 @@ def passes_one():
 ```
 
 A `settles` example checks the bound and direction of change. See [motion examples](specs/language.md#examples-of-motion).
-Give unknowns a `role` and `description` to explain them in `--evidence`. An unknown declared with
-`role="derived"` and `definition=formula` stands for that formula in the proof.
+Give unknowns a `role` and `description` to explain them in `--evidence`.
 
 ## Reuse a motion and derive its equilibrium
 
