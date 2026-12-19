@@ -81,6 +81,7 @@ from totum.prover import (
 from totum.prover import Motion as Motion
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
+from totum.prover import integral_substitution as integral_substitution
 from totum.prover import least as least
 from totum.prover import motion as motion
 from totum.prover import show as show
@@ -364,7 +365,7 @@ class Theorem(Usable):
     statement: str
     evidence: Evidence
     shown: tuple[object, ...] = field(default=(), compare=False, repr=False)
-    """What `show`, `lasts`, `gronwall`, `happens`, `settles`, `joined` showed in it."""
+    """The checked statements made by `show` and the rules for motions."""
     instance_checked: bool = field(default=False, compare=False, repr=False)
     """That an exact example checked a goal; this does not stand in for a proof."""
 
@@ -568,6 +569,7 @@ _PROVING = (
     "hits",
     "returns",
     "settles",
+    "settles_at",
     "reaches",
     "encloses",
     "eventually",

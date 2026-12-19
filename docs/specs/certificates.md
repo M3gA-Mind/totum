@@ -66,10 +66,10 @@ For example, this record says `d(2 x^2 + 3 t x)/dx = 4 x + 3 t`:
 }
 ```
 
-`check_exponential_certificate(data)` separately checks an exact nilpotent exponential or a Taylor value with its
-rational norm remainder. See [matrix exponentials](linear-motions.md).
-`check_linear_motion_certificate(data)` also verifies that the checked exponential sends the listed initial vector
-to the written state and propagates its error bound.
+`check_exponential_certificate(data)` checks `M' = A M` and `M(0) = I` for a symbolic matrix exponential.
+At rational time it checks the Taylor value and its rational norm remainder, including zero error for an
+exact value. `check_linear_motion_certificate(data)` verifies the pointwise matrix-vector product and
+propagated state error at rational time. See [matrix exponentials](linear-motions.md).
 
 ```text
 proofs.json: ok (4 theorems)
@@ -154,7 +154,7 @@ theorem could be used for `p = -2`. So it was "shown" that a thing which falls s
 
 - [The formulas and steps](certificates/format.md): the atoms that make formulas, the waves, the steps of a proof,
   and whole numbers.
-- [Integrals](certificates/integrals.md): definite integrals, with logs or roots, the size of a wave, and by parts.
+- [Integrals](certificates/integrals.md): definite integrals, change of variables, exponential tails, absolute waves, and by parts.
 - [Functions, increases, and boxes](certificates/functions.md): e and log, the least of some numbers, the step
   `increases`, and `encloses`.
 - [The rules](certificates/rules.md): what each kind of theorem has to show, and the words that have no rule of
@@ -389,8 +389,8 @@ Python writes text, so that a line break in it shows as `\n`.
   plain rational and whole-number atoms. A witness formula that works for every value of other unknowns is not yet
   represented in the file.
 - Units are not in the file. The prover has checked them.
-- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `repeats`,
-  `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `settles_at`,
+  `repeats`, `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the
   file. Nor are comparisons of numbers, measurements, and claims in an `assert`.
 - What Totum asks itself is not in the file as something shown. `sqrt(k)` is only made where `k` is shown not to be
   below zero, and `log(k)` where it is above zero. That is a step, which each claim with that root or log proves
@@ -400,6 +400,7 @@ Python writes text, so that a line break in it shows as `\n`.
   the resulting interval leaves its comparison undecided.
 - An event's witness gives a state where its guard, the invariants and the assumptions of the flight hold.
   It gives no guarantee that a motion reaches the event or that a flight can follow it.
-- A `reaches` statement has only unknown atoms, roots, and one over something. It refuses a whole
-  number, an exact angle, or a wave, as its tubes are checked for those three only.
+- A `reaches` statement accepts unknown, root, reciprocal, exponential, and log atoms.
+  An `encloses` statement accepts unknown, reciprocal, exponential, and log atoms. Both
+  recompute the function bounds from rational data during replay.
 - A file says what follows from a law, and not that nature obeys it.

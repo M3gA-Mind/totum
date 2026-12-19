@@ -46,7 +46,7 @@ src/totum/
 ├── prover_proofs.py # records of how a proof was found, used by the prover
 ├── prover_events.py # events that interrupt a motion
 ├── prover_iterations.py # proof from claims for each natural number and one large enough
-├── prover_motion.py # records of what a motion claim showed
+├── prover_motion.py # records of motion claims, including convergence to a named equilibrium
 ├── branches.py     # taking cases: each way through an `if` on unknowns, run by itself
 ├── outside.py      # what a claim can reach outside itself, and whether it changed it
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
@@ -55,7 +55,7 @@ src/totum/
 ├── box_roots.py    # brackets a unique root of a rational polynomial system
 ├── vectors.py     # exact vectors and matrices, with checked rank and kernel witnesses
 ├── geometry.py    # Euclidean coordinates and checked planar lattice rotations
-├── linear_motions.py # exact or bounded matrix exponentials and the states they give
+├── linear_motions.py # checked symbolic matrix exponentials, Taylor bounds, and linear states
 ├── linear_programs.py # finds and checks rational optimum and infeasibility witnesses
 ├── markov.py      # exact transition probabilities and rates on finite states
 ├── stability.py   # checks a quadratic Lyapunov witness at an exact equilibrium
@@ -66,7 +66,7 @@ src/totum/
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts
 ├── orbits.py       # follows every motion from a box, for `certificates.py` to check each step
 ├── gaps.py         # writes the rates of a motion with the gaps between unknowns, such as x - y
-├── flows.py        # follows one motion from an exact start in boxes, for `encloses` to check
+├── flows.py        # follows one motion with elementary rates from an exact start in boxes
 ├── roots.py        # `root_between`: one root between two ends, from a sign change and a rise
 ├── polynomials.py  # exact polynomials, and the search for proofs with them
 ├── sos.py         # optional search for polynomial squares, checked by the prover
@@ -192,7 +192,7 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   they can be simulated in about a second, state it with `@reduction`. The raw physics must not use
   the formula it checks. List it in `docs/specs/ranges.md` in the words of the code.
 - **No required runtime dependencies.** Adding a dependency needs an ADR. The `sos` extra finds
-  candidates for exact checking, as described in [ADR 88](docs/adr/0088-search-for-sums-of-squares.md).
+  candidates for exact checking, as described in [ADR 89](docs/adr/0089-search-for-sums-of-squares.md).
 - A new word in the language goes in `language.py`, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.
 
