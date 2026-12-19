@@ -443,7 +443,7 @@ def test_a_gene_sequence_reaches_its_reaction_through_translation(
 
     for index, changed, reason in (
         (1, "M", "translation differs"),
-        (2, "", "cite each protein"),
+        (2, "", "give the citation of each protein's function"),
     ):
         tampered = deepcopy(data)
         [entry] = tampered["statements"][0]["gene_reaction"]["genes"].values()

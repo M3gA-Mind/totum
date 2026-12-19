@@ -303,7 +303,7 @@ def _quoted(text: object, what: str) -> str:
     """
     _ask(
         type(text) is str and bool(text.strip()) and text.isprintable(),
-        f"the {what} is printable text with no line break or control character",
+        f"give the {what} as printable text, with no line break or control character",
     )
     return repr(text)
 
