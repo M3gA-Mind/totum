@@ -1515,3 +1515,22 @@ source(
     year=2024,
     url="https://physics.nist.gov/cgi-bin/ASD/levels_form.html",
 )
+
+source(
+    "woo-2007-mgf2",
+    "Woo et al., Wideband Antireflection Coatings of Porous MgF₂ Films",
+    doi="10.3938/JKPS.51.1501",
+    year=2007,
+)
+source(
+    "chester-1920-copper",
+    "Chester Snow, An Integration Method of Deriving the Alternating Current Resistance "
+    "and Inductance of Conductors, Table 5 (Kennelly, Laws and Pierce measurements)",
+    url="https://nvlpubs.nist.gov/nistpubs/ScientificPapers/nbsscientificpaper374vol16p93_A2b.pdf",
+    year=1920,
+)
+source(
+    "osi-rg58-attenuation",
+    "Open Source Instruments, Transmission Line Analysis, RG58/U attenuation table",
+    url="https://www.opensourceinstruments.com/bndhep/Lab/XLine/XLine.html",
+)

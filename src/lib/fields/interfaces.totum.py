@@ -7,6 +7,9 @@ conductor models use a uniform half-space or a perfectly conducting grounded pla
 
 from totum.units import as_quantity as _as_quantity
 
+use("sources")
+_constants = use("constants")
+_electrostatics = use("electrostatics")
 _polarization = use("polarization")
 
 _MAXWELL = "MIT 6.013 Electromagnetics and Applications, §2.6.4, Boundary conditions"
@@ -109,7 +112,7 @@ def _evanescent_range(depth, wavelength, index_in, index_out, sine_in):
         and depth.dimension == length
         and wavelength is not None
         and wavelength.dimension == length
-        and wavelength > 0
+        and wavelength > quantity("0 m")
         and _above_critical(index_in, index_out, sine_in)
     )
 
@@ -303,9 +306,6 @@ def grounded_plane_potential(potential, charge, place, point):
     return agrees(potential, _electrostatics.potential(plane_image(charge, place), point))
 
 
-_electrostatics = use("electrostatics")
-
-
 @theorem
 def a_critical_ray_has_no_finite_evanescent_depth():
     """At critical incidence the imaginary normal wave number is zero."""
@@ -359,3 +359,82 @@ def mirrored_charge_grounds_the_plane():
         )
         and not grounded_plane_potential.applies(quantity("0 V"), charge, place, plane)
     )
+
+
+@theorem
+def deposited_magnesium_fluoride_reduces_glass_reflection():
+    """The design predicts 1.26% versus about 1.18% measured, a 0.08-point excess.
+
+    Woo et al., Fig. 6 and accompanying text, give the 0.16% porous-film minimum
+    and a 1.02 percentage point difference from the dense film. The nominal
+    1.38 film and 1.52 substrate indices and quarter-wave phase describe the
+    design. The observed minima came from the spectrophotometer.
+    """
+    observed = measured("0.0118(1)", "woo-2007-mgf2", sample="dense MgF₂ film on glass")
+    predicted = _film_power(1, exact("1.38"), exact("1.52"), -1)
+    difference = predicted - observed
+    return abs(difference - exact("0.0008")) < exact("0.0004")
+
+
+_copper_conductivity = quantity("5.8e7 S/m")
+
+
+def _copper_depth(frequency):
+    """Copper modeled with 58 MS/m (100% IACS) and vacuum permeability."""
+    return skin_depth(_constants.vacuum_permeability, _copper_conductivity, 2 * pi * frequency)
+
+
+def _wire_impedance_ratio(depth, radius):
+    """Internal impedance over DC resistance for a round wire with r²/(2δ²) < 1/4.
+
+    Divide the I₀ and 2 I₁/z power series for z = (1+i)r/δ. For this range
+    each tail after order 6 is below (1/4)^7 / (7!)² / (1 - 1/256).
+    """
+    x = (radius / depth) ** 2 / 2
+    assert x < 1 / 4
+    factor = amplitude(0, x)
+    term, top, bottom = amplitude(1), amplitude(1), amplitude(1)
+    for k in range(1, 7):
+        term *= factor / k**2
+        top += term
+        bottom += term / (k + 1)
+    # |bottom| exceeds 3/4 on this range. The two series tails together
+    # change the real part of their quotient by less than 10^-10.
+    return (top / bottom).re
+
+
+@theorem
+def copper_wire_resistance_at_sixty_hertz():
+    """A round-wire prediction of 1.0046 is about 0.0006 above the measured AC/DC resistance.
+
+    Snow's Table 5 reports 1.004 for the No. 0000 copper wire with the return
+    60 cm away. The isolated round-wire model uses 11.68 mm diameter and drops
+    the return's small proximity effect. The predicted planar skin depth is 8.53 mm.
+    """
+    depth = _copper_depth(quantity("60 Hz"))
+    ratio = _wire_impedance_ratio(depth, quantity("5.84 mm"))
+    observed = measured("1.004(1)", "chester-1920-copper", sample="No. 0000 copper wire")
+    return (
+        abs(depth - quantity("8.53 mm")) < quantity("0.01 mm")
+        and exact("0.0005") < ratio - quantity("1.004") < exact("0.0007")
+        and agrees(ratio, observed)
+    )
+
+
+@theorem
+def smooth_copper_underpredicts_coax_loss_at_one_gigahertz():
+    """The smooth-coax prediction is about 32 dB per 100 m, roughly 23 dB below the table.
+
+    The comparison uses the reported 55 dB at 1 GHz for RG58/U, with nominal
+    radii 0.4 and 1.8 mm and 54 ohms. Skin depth is about 2.09 μm. Model both
+    conductors as smooth cylinders and omit dielectric loss. The real shield
+    is braided. This is a comparison of line loss, not a direct depth reading.
+    """
+    depth = _copper_depth(quantity("1 GHz"))
+    surface_resistance = 1 / (_copper_conductivity * depth)
+    inner, outer = quantity("0.4 mm"), quantity("1.8 mm")
+    resistance_per_length = surface_resistance * (1 / inner + 1 / outer) / (2 * pi)
+    amplitude_decay = resistance_per_length / (2 * quantity("54 ohm"))
+    loss = 20 / log(10) * amplitude_decay * quantity("100 m")
+    observed = measured("55(1)", "osi-rg58-attenuation", sample="RG58/U at 1 GHz")
+    return abs(depth - quantity("2.09 um")) < quantity("0.01 um") and 18 < observed - loss < 27
