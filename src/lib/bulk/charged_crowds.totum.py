@@ -244,8 +244,8 @@ def _maxwellian(reach, /):
     # squares of the segment lengths is at most |z|². The remaining
     # convolution of m factors t and a constant is |z|^(2m)/(2m)!.
     # Sum these bounds and majorize cosh(radius) by exp(radius).
-    radius, order = 18, 240
-    bound = exp(reach**2 * radius**2 / 2 + radius).most
+    radius, order = 18, 300
+    bound = _complex_bound(reach, radius)
     free = [exact(1), 0]
     for n in range(2, order + 1):
         free.append(-(n - 1) * reach**2 * free[n - 2])
@@ -270,3 +270,164 @@ def langmuir_response(reach, step, steps):
     if step * steps >= radius:
         raise ChemError("the final time must be inside the analytic radius")
     return tuple(_sample(derivatives, radius, bound, i * step, False) for i in range(steps + 1))
+
+
+def _complex_bound(reach, radius):
+    return exp(reach**2 * radius**2 / 2 + radius).most
+
+
+def _crossing(reach, left, right):
+    """Enclose a crossing and its slope inside a bracket of opposite signs."""
+    derivatives, radius, bound = _maxwellian(reach)
+    left, right = exact(left), exact(right)
+    low = _sample(derivatives, radius, bound, left, False)
+    high = _sample(derivatives, radius, bound, right, False)
+    # On this real interval, a complex disk of radius one around each
+    # point lies in |z| <= right+1. Cauchy bounds the second derivative.
+    curvature = 2 * _complex_bound(reach, right + 1)
+    if not low * high < 0:
+        raise ChemError("the linear response needs opposite signs at the crossing bracket")
+    rising = low < 0
+    for _ in range(72):
+        midpoint = (left + right) / 2
+        value = _sample(derivatives, radius, bound, midpoint, False)
+        if value.least <= 0 <= value.most:
+            break
+        if (value > 0) == rising:
+            right = midpoint
+        else:
+            left = midpoint
+    time = (left + right) / 2
+    width = (right - left) / 2
+    slope = _sample(derivatives, radius, bound, time, True)
+    slope = Quantity.bounded(slope.value, pi.dimension, slope.error + curvature * width)
+    return Quantity.bounded(time, pi.dimension, width), abs(slope)
+
+
+def _wave_parameters(first, later):
+    time, slope = first
+    end, end_slope = later
+    period = end - time
+    return 2 * pi / period, log(slope / end_slope) / period
+
+
+@_cache
+def _linear_benchmark():
+    # Third and fifth crossings, after the most rapid transients.
+    reach = exact("1/2")
+    return _wave_parameters(
+        _crossing(reach, exact("23/4"), 6), _crossing(reach, 10, exact("21/2"))
+    )
+
+
+_TABLE_SIZE = 4096
+
+
+@_cache
+def _cosines():
+    return tuple(round(_middle(cos(2 * pi * i / _TABLE_SIZE)).value * _SCALE)
+                 for i in range(_TABLE_SIZE))
+
+
+def _table_cos(place, table):
+    """Interpolate on the periodic table, to nearest lattice unit."""
+    i, f = divmod((place % _SCALE) * _TABLE_SIZE, _SCALE)
+    a, b = table[i], table[(i + 1) % _TABLE_SIZE]
+    return a + ((b - a) * f + _SCALE // 2) // _SCALE
+
+
+@_cache
+def _sheet_benchmark(cells, ticks, /):
+    """Evolve a quiet start by Gauss kicks and read its fundamental density mode."""
+    table = _cosines()
+    places, speeds, weights = [], [], []
+    # Sample the Maxwellian out to four thermal speeds, every 1/4 thermal
+    # speed. Each beam contributes its Gaussian weight. Stagger consecutive
+    # beams in space to spread close encounters over the integration.
+    for beam in range(-16, 17):
+        velocity = exact(beam) / 4
+        weight = round(_middle(exp(-velocity**2 / 2)).value * 2**20)
+        speed = round(_middle(velocity / (4 * pi)).value * _SCALE)
+        stagger = (beam * exact("309/500")) % 1
+        for cell in range(cells):
+            place = round((cell + exact("1/2") + stagger) * _SCALE / cells)
+            sine = _table_cos(place - _SCALE // 4, table)
+            # Displace the uniform sheets by -0.01 sin(2πx)/(2π), the
+            # first-order quiet start for a 1% density ripple.
+            places.append((place - round(_middle(sine / (200 * pi)).value)) % _SCALE)
+            speeds.append(speed)
+            weights.append(weight)
+    previous, zeros = None, []
+    for i, (places, _) in enumerate(_lattice_motion(places, speeds, weights, ticks, 11 * ticks)):
+        mode = sum(w * _table_cos(x, table) for w, x in zip(weights, places, strict=True))
+        if previous is not None and previous * mode < 0:
+            delta = mode - previous
+            zeros.append(((i - 1 - exact(previous) / delta) / ticks, abs(delta) * ticks))
+        previous = mode
+    if len(zeros) < 5:
+        raise ChemError("the sheet ripple did not give five zero crossings before time 11")
+    return _wave_parameters(zeros[2], zeros[4])
+
+
+_CELLS = 128
+_TICKS = 64
+
+
+def _sheet_frequency():
+    return _sheet_benchmark(_CELLS, _TICKS)[0]
+
+
+def _sheet_damping():
+    return _sheet_benchmark(_CELLS, _TICKS)[1]
+
+
+@reduction(of=_sheet_frequency, tried=[()], within=exact("0.01"))
+def warm_wave_frequency():
+    """Frequency from the linear Maxwellian response, within 1% of the sheet benchmark.
+
+    The benchmark is a periodic fundamental mode with k λ_D = 1/2 and a
+    1% initial density ripple, using 128 sheets per beam and time step 1/64.
+    Frequencies are in plasma frequencies. The comparison includes the
+    finite sheet count and the numerical stepping of the sheets.
+    """
+    return _linear_benchmark()[0]
+
+
+@reduction(of=_sheet_damping, tried=[()], within=exact("0.05"))
+def warm_wave_damping():
+    """Positive decay rate from the linear response, within 5% of the sheet benchmark.
+
+    The benchmark is a periodic fundamental mode with k λ_D = 1/2 and a
+    1% initial density ripple, using 128 sheets per beam and time step 1/64.
+    Rates are in plasma frequencies. The estimate uses the decay of the
+    zero-crossing slopes over one period. It is a finite-time estimate.
+    """
+    return _linear_benchmark()[1]
+
+
+@theorem
+def the_response_matches_the_published_dispersion_calculation():
+    """At k λ_D = 1/2 the real frequency and the decay rate agree with the published root.
+
+    Sato, Watanabe and Maeyama, arXiv:2102.00866 §5.1, report 1.4156 and
+    Im(ω) = -0.1533 from linear theory. The comparison allows the finite
+    observation window and the published rounding.
+    """
+    return (
+        abs(warm_wave_frequency() - exact("1.4156")) < exact("5e-4")
+        and abs(warm_wave_damping() - exact("0.1533")) < exact("1e-3")
+    )
+
+
+@theorem
+def long_waves_approach_bohm_gross():
+    """At k λ_D = 1/10 the frequency is within 0.05% of the long-wave expansion."""
+    reach = exact("1/10")
+    turning, _ = _wave_parameters(_crossing(reach, 1, 2), _crossing(reach, 7, 8))
+    expected = sqrt(1 + 3 * reach**2)
+    return (
+        _waves.bohm_gross(expected, 1, reach)
+        and abs(turning / expected - 1) < exact("0.0005")
+        and not _waves.bohm_gross.applies(turning, 1, exact("1/2"))
+        and not _waves.landau_damping.applies(-warm_wave_damping(), 1, exact("1/2"))
+    )
