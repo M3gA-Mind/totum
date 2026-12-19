@@ -113,8 +113,18 @@ class Shown:
     """The candidate checked against the given assumptions."""
     witness_case: Mapping[int, Fraction] | None = None
     """An exact point that meets the givens and meets or refutes the conclusion."""
+    witness_terms: Mapping[int, Unknown] = field(default_factory=dict)
+    """Simultaneous polynomial witnesses for the bound unknowns of an existential claim."""
     refuted: Shown | None = None
     """For a refutation, the earlier statement the point makes false."""
+
+    def witness_assignments(self) -> list[str]:
+        """Show each choice made by a witness, in the prover's notation."""
+        from totum.prover import _names
+
+        if self.witness_case is not None:
+            return [f"{_names[n].text} = {value}" for n, value in self.witness_case.items()]
+        return [f"{_names[n].text} = {term}" for n, term in self.witness_terms.items()]
 
 
 ABOUT_NUMBERS = ("numbers", "cases")

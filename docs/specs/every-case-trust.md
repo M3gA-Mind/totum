@@ -32,6 +32,8 @@ part of what the number is, and is not listed, except for a number that is new a
 
 - The search is not trusted. A proof is a list of products of known facts and squares that add up to the claim.
   Another piece of code multiplies it out and compares, so a search that errs loses proofs and makes no false ones.
+  A theorem proved with [the optional solver](every-case.md#finding-a-sum-of-squares) can be certified because
+  the rational squares are checked on their own.
 - A second program can check each proof. `totum --proofs FILE` writes them down with every step, and
   [a small checker](certificates.md) that shares no code with the prover goes through them. Then you have to trust
   that one file, and the arithmetic that brings a formula to its simplest form. CI does this for the library and the

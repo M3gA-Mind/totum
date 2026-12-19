@@ -242,6 +242,14 @@ _STATEMENT_CASES = [
         "witness does not meet the claim",
     ),
     (
+        "there_is_by",
+        "x, y = unknown('x'), unknown('y')\n@theorem(example=[x == 1])\n"
+        "def it():\n    with given(x > 0):\n        return there_is(y > 0, witness=[(y, x)])\n",
+        ("terms", 0, 1, 0, 0),
+        "-1",
+        "a proof shows something else",
+    ),
+    (
         "refutes",
         "x = unknown('x')\n@theorem(example=[x == 1])\n"
         "def conjecture():\n    with stated('x is at least one'):\n"
