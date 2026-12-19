@@ -133,7 +133,7 @@ def circular_rings_give_the_gamma_integrand():
     in ds, absorbing the factor y from dy/ds. Integrating to b gives half the area by
     the defining equation for b, and integrating to infinity gives the complete gamma.
     """
-    n, b, s, re, ie, circle = (unknown(name) for name in ("n", "b", "s", "Re", "Ie", "2π"))
+    n, b, s, re, ie, circle = (unknown(name) for name in ("n", "b", "s", "Re", "Ie", "circle"))
     with stated("positive model parameters", n > 0, b > 0, re > 0, ie > 0, circle > 0):
         r = re * exp(n * s)
         y = b * exp(s)
