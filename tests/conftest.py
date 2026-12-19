@@ -14,6 +14,13 @@ from library_observations import Called, Observations, Tried
 from library_partitions import PROFILE, library_partitions
 
 from totum import Law, Reduction, library
+from totum.checker import Result, check_file
+
+
+@pytest.fixture(scope="session", autouse=True)
+def forget_collection_checks() -> None:
+    """Start with a fresh library after collection-time uses."""
+    library.forget()
 
 
 @pytest.fixture
@@ -59,12 +66,15 @@ def called_by_the_library(tried_by_the_library: Tried) -> Iterator[Called]:
     home = str(library.LIBRARY.resolve())
     monitoring = sys.monitoring
 
+    def public(code: CodeType) -> bool:
+        return (
+            code.co_filename.startswith(home)
+            and code.co_qualname == code.co_name
+            and not code.co_name.startswith(("_", "<"))
+        )
+
     def started(code: CodeType, offset: int) -> object:
-        if code.co_name == "<module>" and code.co_filename.startswith(home):
-            monitoring.restart_events()
-            return None
-        public = code.co_qualname == code.co_name and not code.co_name.startswith(("_", "<"))
-        if not public or not code.co_filename.startswith(home):
+        if not public(code):
             return monitoring.DISABLE
         if not library._loading or not library._loading[-1].is_relative_to(library.LIBRARY):
             return monitoring.DISABLE
@@ -80,19 +90,24 @@ def called_by_the_library(tried_by_the_library: Tried) -> Iterator[Called]:
         return None
 
     def answered(code: CodeType, offset: int, answer: object) -> object:
-        if not code.co_filename.startswith(home):
+        if not public(code):
             return monitoring.DISABLE
-        if code.co_name == "<module>":
-            monitoring.restart_events()
         if running and (given := running.pop(id(sys._getframe(1)), None)):
             noted = calls[code.co_filename, code.co_name]
             noted.update({n: given for n, x in given.items() if type(x) is int and n not in noted})
         return None
 
-    def failed(code: CodeType, offset: int, error: BaseException) -> object:
+    def failed(code: CodeType, offset: int, error: BaseException) -> None:
         if running:
             running.pop(id(sys._getframe(1)), None)
-        return None
+
+    def listen_to_program(path: Path) -> Result:
+        # Only a change of the program being checked changes the sampling budget.
+        monitoring.restart_events()
+        try:
+            return check_file(path)
+        finally:
+            monitoring.restart_events()
 
     events = monitoring.events
     monitoring.use_tool_id(_LISTENER, "calls of the library")
@@ -103,9 +118,13 @@ def called_by_the_library(tried_by_the_library: Tried) -> Iterator[Called]:
     monitoring.restart_events()
     heard_of = events.PY_START | events.PY_RETURN | events.PY_YIELD | events.PY_UNWIND
     monitoring.set_events(_LISTENER, heard_of)
-    yield calls
-    monitoring.set_events(_LISTENER, 0)
-    monitoring.free_tool_id(_LISTENER)
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(library, "check_file", listen_to_program)
+            yield calls
+    finally:
+        monitoring.set_events(_LISTENER, 0)
+        monitoring.free_tool_id(_LISTENER)
 
 
 DURATIONS = Path(__file__).parent / "durations.json"
@@ -208,7 +227,6 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         # A test that was never measured, or took under a tenth of a second, counts as that.
         return sum(known.get(item.nodeid, 0.1) for item in units[name])
 
-    # The longest first, each to the shard with the least so far: never more than 4/3 of the best.
     loads = [0.0] * int(count)
     mine: set[str] = set()
 
