@@ -1,4 +1,4 @@
-"""No library program takes `True` for 1 or `False` for 0 where it counts something."""
+"""Library numeric arguments refuse truth values."""
 
 import inspect
 import re
@@ -38,7 +38,7 @@ def _check_law_arguments(law: Law | Reduction) -> None:
         if allows_truth(parameter):
             continue
         for truth in (True, False):
-            case = [None] * len(names)
+            case: list[object] = [None] * len(names)
             case[index] = truth
             expected = re.escape(f"`{parameter.name}` must be a number, not {truth}")
             assert not law.applies(*case), (law.name, parameter.name, truth)
@@ -49,8 +49,7 @@ def _check_law_arguments(law: Law | Reduction) -> None:
 def check_truth_value_calls(called_by_the_library: Called) -> set[tuple[str, str, str]]:
     """Each public function is called again as the library calls it, with one number replaced.
 
-    This finds programs that nobody thought of. What it cannot see are functions that the library
-    itself never calls with a whole number, and those that start with an underscore.
+    Laws and reductions are also probed directly, even for arguments with no recorded call.
     """
     files = sorted(
         (path, result) for path, result in library._checked.items() if path.is_relative_to(LIBRARY)
@@ -61,6 +60,7 @@ def check_truth_value_calls(called_by_the_library: Called) -> set[tuple[str, str
         assert result.ok, (path.name, result.problems)
         program = path.name.removesuffix(".totum.py")
         for one in [*result.laws, *result.reductions]:
+            assert isinstance(one, Law | Reduction)
             formula = _formula(one)
             if inspect.isfunction(formula) and formula.__code__.co_filename == str(path):
                 _check_law_arguments(one)
@@ -230,3 +230,18 @@ def test_family_formula_refuses_boolean_number_passed_by_keyword() -> None:
     formula = use("mechanics").virial_balance
     with pytest.raises(ChemError, match=r"`surface` must be a number, not True"):
         formula(exact(2), surface=True, boundary=exact(1))
+
+
+def test_a_law_keeps_boolean_flags_and_rejects_boolean_numbers() -> None:
+    law = use("membranes").sphere_minimizes_bending
+    assert law(1, 0, True)
+    assert not law.applies(1, 0, False)
+    with pytest.raises(ChemError, match=r"^`energy_ratio` must be a number, not True$"):
+        law(True, 0, True)
+
+
+@pytest.mark.parametrize("incident", [False, True])
+def test_wave_interface_refuses_a_boolean_speed(incident: bool) -> None:
+    wave = use("waves")
+    with pytest.raises(ChemError, match=rf"^`incident` must be a number, not {incident}$"):
+        wave.interface_coefficients(incident, quantity("2 m/s"))
