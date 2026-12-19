@@ -662,6 +662,13 @@ source(
     "CRC Handbook, Bond Dissociation Energies (Luo): copy at wiki.ch.ic.ac.uk CCbonddiss.pdf",
 )
 
+source(
+    "lyne-2015-crab",
+    "Lyne et al., 45 years of rotation of the Crab pulsar",
+    year=2015,
+    doi="10.1093/mnras/stu2118",
+)
+
 source("machta-hughes-1970", "Machta and Hughes 1970, oxygen in dry air", year=1970)
 
 source(
