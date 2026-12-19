@@ -221,7 +221,7 @@ The command can reuse a previous verdict from a trusted directory chosen with
 `--program-cache DIR`. It keys on the program and its statically resolved `use` closure, the Totum
 release and checker sources, the interpreter, and the platform. It stores a summary or diagnostics.
 Programs that supply live names to `use` run as needed. See the
-[cache decision](../../adr/0100-reuse-program-verdicts.md) and
+[cache decision](../../adr/0101-reuse-program-verdicts.md) and
 [command reference](../../specs/command.md) for eligibility, trust, and `--no-cache`.
 
 ### Stage 3 — watch mode and a language server

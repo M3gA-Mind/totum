@@ -1,4 +1,4 @@
-# 100. Reuse program verdicts from earlier runs
+# 101. Reuse program verdicts from earlier runs
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
