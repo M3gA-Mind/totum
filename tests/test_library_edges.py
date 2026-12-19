@@ -212,3 +212,49 @@ def test_the_number_of_atoms_is_a_whole_number(count: object) -> None:
     for build in (use("conjugation").linked, use("flat_molecules").high_levels):
         with pytest.raises(ChemError, match="number of atoms"):
             build(count, [])
+
+
+def test_membrane_bending_compares_with_the_round_sphere() -> None:
+    bending = use("membranes").sphere_minimizes_bending
+    assert bending(1, 0, True)
+    assert bending(exact("3/2"), 0, True)
+    assert not bending(exact("99/100"), 0, True)
+
+
+@pytest.mark.parametrize(
+    "case", [(1, 1, True), (1, False, True), (1, 0, False), (1, 0, 1), (True, 0, True)]
+)
+def test_membrane_bending_refuses_cases_outside_the_sphere_comparison(
+    case: tuple[object, ...],
+) -> None:
+    bending = use("membranes").sphere_minimizes_bending
+    with pytest.raises(ChemError, match="genus-zero surface"):
+        bending(*case)
+
+
+def test_lattice_foam_face_count_cuts_off_at_fourteen() -> None:
+    faces = use("foams").minimum_faces_in_lattice_foam
+    assert faces((14,), True, True)
+    assert faces([15, 15], True, True)
+    assert not faces((13, 13), True, True)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        ((14,), False, True),
+        ((14,), True, False),
+        ((14,), 1, True),
+        ((14,), True, 1),
+        ((13, 15), True, True),
+        ((), True, True),
+        ((True,), True, True),
+        ((exact("29/2"),), True, True),
+    ],
+)
+def test_lattice_foam_face_count_requires_the_average_to_describe_every_cell(
+    case: tuple[object, ...],
+) -> None:
+    faces = use("foams").minimum_faces_in_lattice_foam
+    with pytest.raises(ChemError, match="same positive integer face count"):
+        faces(*case)
