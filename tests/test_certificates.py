@@ -525,6 +525,34 @@ def test_refuses_a_simplification_that_changes_the_constructed_polynomial() -> N
     assert "construction does not match the written polynomial" in why(data)
 
 
+def test_checks_a_reciprocal_of_a_declared_positive_unknown() -> None:
+    data = one("show(a / a == 1)")
+    [statement] = data["statements"]
+    assert not certificates.check(data).problems
+    [record] = statement["construction"]
+    operations = record[2]
+    assert any(step[0] == "inv" and len(step) == 3 for step in operations)
+
+    # The source formula cancels its denominator, but its construction keeps the reciprocal
+    # and the certificate's declared x > 0 guard. A weaker bound cannot justify that cancellation.
+    statement["atoms"][0]["above"] = "-1"
+    assert "declared positive unknown" in why(data)
+
+
+def test_does_not_record_a_reciprocal_of_a_compound_divisor() -> None:
+    data = one("show(1 / (a + 1) > 0)")
+    assert "construction" not in data["statements"][0]
+
+
+def test_does_not_infer_a_reciprocal_guard_from_a_premise() -> None:
+    data = one("show(x / x == 1)", "x > 0")
+    statement = data["statements"][0]
+    assert all(
+        not any(step[0] == "inv" and len(step) == 3 for step in record[2])
+        for record in statement.get("construction", [])
+    )
+
+
 def test_refuses_changed_arithmetic_in_a_motion_claim() -> None:
     data = written(
         HEAD

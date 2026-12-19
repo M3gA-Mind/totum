@@ -225,14 +225,20 @@ arithmetic shape retained on `Unknown` formulas in
 [`prover.py`](../../src/totum/prover.py#L408) and writes it in
 [`witness.py`](../../src/totum/witness.py#L408). The independent checker rebuilds the recorded polynomial
 using exact numbers, unknown atoms, addition, multiplication, negation, nonnegative whole powers,
-reciprocals and rational square roots of exact constants, symbolic root and logarithm arguments,
+reciprocals of nonzero constants and of single unknowns declared above a nonnegative bound, and
+rational square roots of exact constants, symbolic root and logarithm arguments,
 exponential arguments, cross product components, and determinants of up to six rows. It compares the result with the polynomial
 printed for that claim. A changed polynomial with its original record is refused.
 
 The record checks a symbolic root or logarithm atom against the argument recorded for that atom. This
 does not show that the atom has a value: the proof still has to establish its domain wherever the atom
-is used. The record also covers division by nonzero constants and square roots of rational squares.
-A formula with a variable divisor or an unsupported retained shape has no record. Motion and iteration records
+is used. In a claim about numbers, a reciprocal can be recorded for one unknown declared strictly
+above a nonnegative bound. The checker verifies the bound and the inverse atom's argument before
+using the reciprocal identity, including when the formula's numerator and denominator cancel.
+The bound is also a premise when another proof uses that claim. A positive
+fact supplied only as a theorem premise does not qualify. Compound divisors, unknowns with lower
+bounds below zero, and other variable divisors have no construction record. The record also covers
+division by nonzero constants and square roots of rational squares. Motion and iteration records
 are also omitted if simplifying a
 formula removed an unknown that the certificate otherwise never names. The field is optional: removing a
 record also removes this comparison.
@@ -253,7 +259,7 @@ The relevant construction and translation sites are:
 - [`Unknown.__truediv__`](../../src/totum/prover.py#L563), [`_inverted`](../../src/totum/prover.py#L585),
   [`_root`](../../src/totum/prover.py#L631), [`exponential`](../../src/totum/prover.py#L665), and
   [`logarithm`](../../src/totum/prover.py#L680) construct inverse, root, exponential, or logarithm values.
-  The construction trace supports reciprocals and rational square roots of exact constants. For exponential
+  The construction trace supports rational square roots and reciprocals for the cases above. For exponential
   arguments it checks retained arguments against the root, logarithm, or exponential atom, including
   `exp(0) = 1` and `log(1) = 0` when those arguments simplify to constants. This argument replay does
   not replace the proof that a root or logarithm has a value. Outside this comparison, `exp` and `log`

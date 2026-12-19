@@ -2745,10 +2745,25 @@ def _read_witness(witness_data: Json) -> dict[int, Fraction]:
     return witness
 
 
+def _positive_simple_unknown(atoms: Sequence[Atom], divisor: Polynomial) -> int | None:
+    """Whether a divisor is one declared unknown whose bound proves it is positive."""
+    if len(divisor) != 1:
+        return None
+    ((monomial, coefficient),) = divisor.items()
+    if coefficient != 1 or len(monomial) != 1:
+        return None
+    atom, power = monomial[0]
+    if power != 1 or not 0 <= atom < len(atoms) or atoms[atom].kind != "unknown":
+        return None
+    above = atoms[atom].above
+    return atom if above is not None and above >= 0 else None
+
+
 def _read_construction(
-    atoms: Sequence[Atom], records: Json, claims: dict[str, list[Claim]]
-) -> None:
+    atoms: Sequence[Atom], records: Json, claims: dict[str, list[Claim]], *, variable_inverses: bool
+) -> set[int]:
     """Rebuild recorded polynomials from exact arithmetic operations in dependency order."""
+    bounds: set[int] = set()
     _ask(isinstance(records, list), "construction records must be a list")
     seen: set[tuple[str, int]] = set()
 
@@ -2801,6 +2816,24 @@ def _read_construction(
                     divisor = earlier(known, part)
                     _ask(set(divisor) == {()}, "a construction divisor must be a nonzero number")
                     result = _number(1 / divisor[()])
+                case ["inv", part, atom]:
+                    divisor = earlier(known, part)
+                    _ask(
+                        type(atom) is int
+                        and 0 <= atom < len(atoms)
+                        and atoms[atom].kind == "inverse"
+                        and atoms[atom].of == divisor,
+                        "the construction does not match the reciprocal argument",
+                    )
+                    _ask(variable_inverses, "a variable reciprocal construction is for numbers")
+                    positive = _positive_simple_unknown(atoms, divisor)
+                    _ask(
+                        positive is not None,
+                        "a variable reciprocal needs a declared positive unknown",
+                    )
+                    assert positive is not None
+                    bounds.add(positive)
+                    result = _atom(atom)
                 case ["sqrt", part]:  # Older proof files record only an exact rational root.
                     root = _exact_square_root(earlier(known, part))
                     _ask(root is not None, "a construction square root must be an exact number")
@@ -2867,10 +2900,24 @@ def _read_construction(
                 case _:
                     raise Refused("there is no such polynomial construction operation")
             known.append(result)
+        difference = _add(known[-1], claims[field][index][1], -1)
         _ask(
-            known[-1] == claims[field][index][1],
+            known[-1] == claims[field][index][1]
+            or (
+                variable_inverses
+                and all(
+                    atoms[atom].kind in ("unknown", "whole", "inverse")
+                    and (
+                        atoms[atom].kind != "inverse"
+                        or _positive_simple_unknown(atoms, atoms[atom].of) in bounds
+                    )
+                    for atom in _atoms_in(difference)
+                )
+                and _vanishes(atoms, difference)
+            ),
             "the construction does not match the written polynomial",
         )
+    return bounds
 
 
 def _determinant_construction(matrix: list[list[Polynomial]]) -> Polynomial:
@@ -5589,7 +5636,12 @@ def check(data: Json) -> Checked:
                     claims = {field: getattr(statement, field) for field in _CLAIM_FIELDS}
                     if statement.rule == "each_n":
                         claims.update(each=statement.each, large=statement.large)
-                    _read_construction(statement.atoms, one["construction"], claims)
+                    statement.bounds |= _read_construction(
+                        statement.atoms,
+                        one["construction"],
+                        claims,
+                        variable_inverses=statement.rule == "numbers",
+                    )
             except Exception as error:  # A file that cannot be read is refused, whatever is wrong.
                 why = error if isinstance(error, Refused) else f"it cannot be read: {error!r}"
                 problems.append(f"{names.get(number, 'a step')}: {why}")
