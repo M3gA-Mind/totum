@@ -20,7 +20,7 @@ def is_fermion(particle):
     return (2 * particle.spin) % 2 == 1
 
 
-def is_spin(spin):
+def is_spin(spin: object):
     """Whether `spin` is 0, 1/2, 1, 3/2, ... as a number. It never raises, so a range can use it."""
     if isinstance(spin, bool):
         return False
@@ -71,7 +71,7 @@ def exchange_area(here, partner, spin):
     return share * size(here + partner) + (1 - share) * size(here - partner)
 
 
-def both_found(first_in_a, first_in_b, second_in_a, second_in_b, fermions):
+def both_found(first_in_a, first_in_b, second_in_a, second_in_b, fermions: bool):
     """The chance to find two identical particles at two places.
 
     Each argument is the amplitude for a one-particle state at a place: `first_in_a` is the
@@ -90,7 +90,7 @@ def exclusion(occupation):
     return all(number in (0, 1) for number in occupation)
 
 
-def arrangements(particles, states, fermions):
+def arrangements(particles, states, fermions: bool):
     """How many ways there are to share identical particles among states of equal energy."""
     _counting.no_truth_values(particles=particles, states=states)
     # Fermions take a set of states, one each; bosons may pile any number into
@@ -98,7 +98,7 @@ def arrangements(particles, states, fermions):
     return _comb(states, particles) if fermions else _comb(states + particles - 1, particles)
 
 
-def mean_occupation(energy, filling_level, temperature, fermions):
+def mean_occupation(energy, filling_level, temperature, fermions: bool):
     """How many particles a state holds on average, in equilibrium.
 
     `filling_level` is the chemical potential. Fermi-Dirac for fermions, and Bose-Einstein for

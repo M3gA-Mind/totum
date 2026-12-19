@@ -358,7 +358,7 @@ def rate_from_reduced(reduced, q, who, n, force, mass_, next_level="given", alik
 
 
 @law
-def bbgky_equation(ensemble, q, who, force, mass_, alike):
+def bbgky_equation(ensemble, q, who, force, mass_, alike: bool):
     """The average of any polynomial `q` of the particles in `who` changes as the equation says.
 
     The rate along the motion of the whole crowd equals the rate from the reduced distributions of
@@ -400,7 +400,7 @@ def _uncorrelated(ensemble, q, who, force, mass_, alike):
 
 
 @law(when=_uncorrelated)
-def mean_field_closure(ensemble, q, who, force, mass_, alike):
+def mean_field_closure(ensemble, q, who, force, mass_, alike: bool):
     """With no correlation of the other particles with `who`, the equation closes on `who` alone.
 
     The distribution of `who` with one more particle is the product of the two, so the rate needs
@@ -818,7 +818,7 @@ def senseless_input_is_refused_with_a_message():
         _refuses(lambda: stiffening_spring("1"), "stiffness above zero")
         and _refuses(lambda: stiffening_spring(quantity("-1 N/m^3")), "stiffness above zero")
         and _refuses(lambda: stiffening_spring(None), "stiffness above zero")
-        and _refuses(lambda: crowd((_C0, _C1), True, 4), "two or more")
+        and _refuses(lambda: crowd((_C0, _C1), True, 4), "`particles` must be a number, not True")
         and _refuses(lambda: crowd((_C0, _C1), 1, 4), "two or more")
         and _refuses(lambda: crowd((_C0, _C1), "4", 4), "two or more")
         and _refuses(lambda: independent_crowd(_THREE, _THREE, 0), "two or more")
@@ -829,7 +829,7 @@ def senseless_input_is_refused_with_a_message():
         )
         and _refuses(
             lambda: mean_field_speed_change(_FIRST, _OTHERS, True, _K, _KG, quantity("1 s")),
-            "does not cover this case",
+            "`particles` must be a number, not True",
         )
         and _refuses(
             lambda: mean_field_speed_change(_FIRST, _OTHERS, 3, "1", _KG, quantity("1 s")),

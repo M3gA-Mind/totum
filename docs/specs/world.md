@@ -22,7 +22,9 @@ Each section is a folder in `src/lib/`. Use a program by its unique name, as in 
 
 Use `use("constants").speed_of_light` for the SI value, `use("particles").electron.mass` for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU nominal solar temperature. The nominal Earth used in `orbits` has the IAU radius. For Earth's other radii, choose the mean, NASA equatorial or polar, WGS 84 equatorial, or IGRF reference radius in `constants` according to the model. `use("expansion")` supplies today's measured background temperature and Planck's redshift at last scattering. Published reference values can also check a calculation. For example, `hydrogen` compares its calculated Bohr radius with `use("constants").bohr_radius_codata`.
 
-Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolean values are refused.
+Pass counts, indices and integer charges as integers, such as `0` or `1`. Library calls refuse Boolean
+numbers with a named `ChemError`. Parameters declared to accept truth values still take `True` and
+`False`. See [the numeric limits](language/limits.md#numbers-and-amplitudes).
 
 ## Foundations
 

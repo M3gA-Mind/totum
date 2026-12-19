@@ -317,7 +317,7 @@ def _a_jet(radius, wavelength, grows):
 
 
 @law(when=_a_jet)
-def rayleigh_plateau(radius, wavelength, grows):
+def rayleigh_plateau(radius, wavelength, grows: bool):
     """A ripple on a jet grows if it is longer than the jet is round, 2 pi times its radius.
 
     Longer ripples let the jet lose area, and so energy, by breaking up into drops.

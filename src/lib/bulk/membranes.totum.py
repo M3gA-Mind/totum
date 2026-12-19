@@ -20,7 +20,7 @@ def _spherical_topology(energy_ratio, genus, smooth_closed_embedded):
     when=_spherical_topology,
     source="Marques and Neves, The Willmore Conjecture, §1",
 )
-def sphere_minimizes_bending(energy_ratio, genus, smooth_closed_embedded):
+def sphere_minimizes_bending(energy_ratio, genus, smooth_closed_embedded: bool):
     """The integral of H² over the surface is at least 4π, with equality only for round spheres.
 
     H is the average of the two principal curvatures. Supply the integral divided by 4π.
