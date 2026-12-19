@@ -198,6 +198,9 @@ DEFERRED_LAWS = {
         "the Eddington power depends on the composition of the gas and on the direction of the "
         "light, and the law takes only power and mass"
     ),
+    ("electroweak", "z_boson_pairs"): (
+        "the law holds for particles much lighter than the Z, and takes no mass"
+    ),
 }
 """Laws that wait for a redesign, by program and name, and why a range cannot be stated yet."""
 
