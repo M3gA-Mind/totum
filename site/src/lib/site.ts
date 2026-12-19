@@ -79,6 +79,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
       page("Matrix exponentials and linear motions", "/specs/linear-motions/"),
       page("One motion in boxes", "/specs/flows/"),
       page("Going round", "/specs/rounds/"),
+      page("Hopf bifurcations", "/specs/hopf/"),
       page("First hits", "/specs/first-hits/"),
       page("How motions drift apart", "/specs/growth/"),
     ],

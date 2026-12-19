@@ -12,6 +12,7 @@ from textwrap import dedent, indent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.checker import check
@@ -63,7 +64,9 @@ def lasting(**parts: Any) -> dict[str, Any]:
     """A file with one statement of `lasts`, for proofs that the prover would never write."""
     statement = {"rule": "lasts", "fixed": [], "given": [], "throughout": [], "goal": [], **parts}
     theorem = {"name": "it", "file": "", "shows": [0]}
-    return {"format": 1, "theorems": [theorem], "statements": [statement]}
+    return add_normalized_construction(
+        {"format": 2, "theorems": [theorem], "statements": [statement]}
+    )
 
 
 def one(atom: int, number: str = "1", power: int = 1) -> list[Any]:

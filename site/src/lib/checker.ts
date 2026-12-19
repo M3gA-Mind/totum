@@ -25,6 +25,7 @@ export type Outcome = {
     sources?: string[]
     contexts?: string[]
     witnesses?: string[]
+    proved?: string[]
     /** How many paths it was shown on, if it took cases at an `if`. */
     paths?: number
     /** The theorem's declared unknowns, grouped by role when displayed. */

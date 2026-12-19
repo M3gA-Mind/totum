@@ -338,58 +338,59 @@ What the file says is printed, so the checker reads all of it first. It refuses:
 
 ## Arithmetic construction records
 
-A statement may include a `construction` record for a `given`, `always`, `start`, `throughout`, or
-`goal` claim. An `each_n` statement can also record its `each` and `large` claims. The writer records the
-arithmetic shape retained on `Unknown` formulas in
-[`prover_core.py`](../../src/totum/prover_core.py#L466) and writes it in
-[`witness.py`](../../src/totum/witness.py#L442). The independent checker rebuilds the recorded polynomial
-using exact numbers, unknown atoms, addition, multiplication, negation, nonnegative whole powers,
-reciprocals of nonzero constants and of single unknowns declared above a nonnegative bound, and
-rational square roots of exact constants, symbolic root and logarithm arguments,
-exponential arguments, cross product components, and determinants of up to six rows. It compares the result with the polynomial
-printed for that claim. A changed polynomial with its original record is refused.
+Format 2 requires a `construction` record for every `given`, `always`, `start`, `throughout`, and
+`goal` claim, and for the `each` and `large` claims of `each_n`. Regenerate format 1 files with
+`totum --proofs`. The checker refuses a missing record or a polynomial that differs from the one
+the record builds.
 
-The record checks a symbolic root or logarithm atom against the argument recorded for that atom. This
-does not show that the atom has a value: the proof still has to establish its domain wherever the atom
-is used. In a claim about numbers, a reciprocal can be recorded for one unknown declared strictly
-above a nonnegative bound. The checker verifies the bound and the inverse atom's argument before
-using the reciprocal identity, including when the formula's numerator and denominator cancel.
-The bound is also a premise when another proof uses that claim. A positive
-fact supplied only as a theorem premise does not qualify. Compound divisors, unknowns with lower
-bounds below zero, and other variable divisors have no construction record. The record also covers
-division by nonzero constants and square roots of rational squares. Motion and iteration records
-are also omitted if simplifying a
-formula removed an unknown that the certificate otherwise never names. The field is optional: removing a
-record also removes this comparison.
-The trace checks consistency between two parts of a certificate; it does not prove that the Python source
-program made the claim or authenticate the code that performed an operation. The writer and the Python
-constructors remain trusted for that provenance. The trace for `cross` or `det` is checked directly from its
-recorded operands; see
-[`vectors`](vectors.md#vector-operations-in-certificates).
+The checker replays exact numbers, unknowns, addition, multiplication, negation, nonnegative whole
+powers, division by nonzero rational constants, roots, logarithms, exponentials, symbolic sines and
+cosines, cross product components, and determinants up to six rows. It can replay a reciprocal in a
+claim about numbers when the divisor is a single unknown declared strictly above a nonnegative
+bound. The checker verifies that bound and keeps it as a premise for reuse. Proof steps still
+check the domain of root and logarithm atoms used in the proof. Construction replay checks
+the operands of cancelled roots and logarithms without adding a separate domain proof.
 
-The relevant construction and translation sites are:
+For example, in `show(sin(2 * x) == 2 * sin(x) * cos(x))`, the written difference is zero. The
+construction records the angle `2 * x` and a reference to the sine and cosine of `x`. The checker
+verifies that the angle is twice `x`, applies the addition law, and checks the difference. It also
+checks signs of opposite angles, the exact values at whole and half multiples of pi, and periods
+of a whole number of turns.
 
-- [`Unknown.__init__`](../../src/totum/prover_core.py#L390) applies `_reduce_waves` to a polynomial containing
-  symbolic waves. The checker separately reduces sine and cosine identities in
-  [`_settle_waves`](../../src/totum/certificates.py#L1467).
-- [`Unknown.__add__`](../../src/totum/prover_core.py#L466), [`__mul__`](../../src/totum/prover_core.py#L513), and
-  [`__pow__`](../../src/totum/prover_core.py#L538) build polynomial arithmetic. Supported shapes from these paths
-  can be recorded and re-derived by the trace checker.
-- [`Unknown.__truediv__`](../../src/totum/prover_core.py#L630), [`_inverted`](../../src/totum/prover_core.py#L653),
-  [`_root`](../../src/totum/prover_core.py#L699), [`exponential`](../../src/totum/prover_core.py#L736), and
-  [`logarithm`](../../src/totum/prover_core.py#L756) construct inverse, root, exponential, or logarithm values.
-  The construction trace supports rational square roots and reciprocals for the cases above. For exponential
-  arguments it checks retained arguments against the root, logarithm, or exponential atom, including
-  `exp(0) = 1` and `log(1) = 0` when those arguments simplify to constants. This argument replay does
-  not replace the proof that a root or logarithm has a value. Outside this comparison, `exp` and `log`
-  atoms are opaque names in
-  [`_vanishes`](../../src/totum/certificates.py#L1345).
-- [`_Table.formula`](../../src/totum/witness.py#L380) translates a prover formula into certificate
-  polynomials and atoms; [`_data`](../../src/totum/witness.py#L102) writes the polynomial terms. These are the
-  formulas the checker reads and verifies, whether or not a construction record is present.
-- [`cross`](../../src/totum/vectors.py#L310) and [`det`](../../src/totum/vectors.py#L355) retain vector
-  operands before the certificate is made. The series and Gronwall translations have separate limits
-  described below and in their own pages.
+### Where formulas become certificate data
+
+- [`Unknown.__init__`](../../src/totum/prover_core.py#L390) reduces symbolic wave polynomials.
+  [`_settle_waves`](../../src/totum/certificates.py#L1468) independently reduces the circle and exact angles.
+- [`Unknown.__add__`](../../src/totum/prover_core.py#L466), [`__neg__`](../../src/totum/prover_core.py#L492),
+  [`__mul__`](../../src/totum/prover_core.py#L513), [`_to_whole`](../../src/totum/prover_core.py#L602),
+  and [the comparisons](../../src/totum/prover_core.py#L892) construct arithmetic and the difference
+  used in each claim. The trace preserves sums, products, negations, and powers even when they cancel.
+- [`Unknown._inverted`](../../src/totum/prover_core.py#L653) factors denominators, and
+  [`_root`](../../src/totum/prover_core.py#L699), [`exponential`](../../src/totum/prover_core.py#L736),
+  and [`_log_where_above_zero`](../../src/totum/prover_core.py#L773) can fold their arguments.
+  [`_in_parts`](../../src/totum/prover_core.py#L1299) gives the polynomial in function atoms.
+  Records replay the supported cases, including `exp(0)` and `log(1)`. Compound or
+  premise-only divisors and rewrites of partial functions over fractions can still be supplied as
+  normalized polynomials, since their domain and denominator algebra belong to the proof.
+- [`_angle_of`](../../src/totum/prover_core.py#L3867) and [`wave`](../../src/totum/prover_core.py#L4081)
+  break up angles and expand the addition law. [`_construction_wave`](../../src/totum/certificates.py#L3416)
+  checks the supplied split and redoes the expansion without search.
+- [`cross`](../../src/totum/vectors.py#L358) and [`det`](../../src/totum/vectors.py#L401) retain
+  operands for replay before their operations become scalar formulas.
+- [`_Table.formula`](../../src/totum/witness.py#L415) translates normalized formulas into certificate
+  polynomials. [`_Table.construction`](../../src/totum/witness.py#L443) writes the separate arithmetic
+  record. A normalized entry marks an operation outside the trace or a construction that would
+  need to add atoms to a motion or an iteration. Those rules check their supplied formulas and
+  may require a fixed atom table for state, rates, and substitutions.
+- [`_say`](../../src/totum/witness.py#L1637) collects the other formulas that a rule uses, such as
+  rates, iteration updates, and expressions in side conditions. These are normalized inputs to
+  the respective proof rules. Partial derivative residuals
+  have their own operation list, written by
+  [`_partial_residual`](../../src/totum/witness.py#L1690).
+- [`power_series_tail`](../../src/totum/series.py#L167) and
+  [`gronwall`](../../src/totum/prover_motions.py#L698) supply auxiliary state and its law of change.
+  The checker verifies the resulting recurrences or rates. The interpretations of the starting
+  powers and the exponential are described below.
 
 An indexed `repeats` can record its position, family triples (current, first, next), and
 fold triples (operation, accumulator, term). The reader checks the state set, the counter that starts
@@ -408,14 +409,14 @@ Python writes text, so that a line break in it shows as `\n`.
 
 ## Limits
 
-- A construction record catches changes to the polynomial it records, but it is optional and only covers the
-  arithmetic operations described above. Construction-time algebra outside that trace, and the Python operation
-  that creates a claim, remain trusted. The checker does independently reduce sine and cosine identities in the
-  formulas it reads; it does not verify the Python source program that chose those formulas.
-- What was simplified before is not seen. Totum writes `x - x` as 0 when a formula is made, and `exp(x - x)` as 1,
-  and `log` of 1 as 0, and `sin(2 * u)` as `2 * sin(u) * cos(u)`. So a theorem that the rate of an energy is 0 is
-  written as `0 == 0`, and all of its work was in the arithmetic. Say it with `lasts` instead, and the checker
-  works out the rate itself.
+- A construction record checks the polynomial against its recorded operands. The file supplies
+  both the statement and the operations. The connection between those operations and the original
+  Python execution depends on the writer. A different, internally consistent file proves its own
+  statement. Compare its statement with the one you intend to use.
+- A normalized entry preserves the formula for proof checking when there is no replayable
+  construction. Any simplification before that entry still depends on the constructor. Rates and
+  other rule inputs start at their written polynomials. For a claim about the rate of an energy,
+  use `lasts` to have the checker compute the rate itself.
 - `there_is` and `refutes` can carry an exact point, which the checker evaluates. `there_is_by` carries polynomial
   terms. The checker substitutes them into the bound givens and goal and checks the proofs, including declared
   bounds. See the [witness term format](certificates/format.md#witness-terms).

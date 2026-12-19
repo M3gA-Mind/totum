@@ -9,6 +9,7 @@ from fractions import Fraction
 from typing import Any, cast
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import (
     ChemError,
@@ -313,22 +314,24 @@ def test_a_false_wave_claim_is_refuted_by_an_angle() -> None:
 
 def test_the_checker_refuses_a_wave_that_is_not_zero() -> None:
     def by_hand(atoms: list[Any], goal: list[Any]) -> dict[str, Any]:
-        return {
-            "format": 1,
-            "theorems": [{"name": "it", "file": "", "shows": [0]}],
-            "statements": [
-                {
-                    "rule": "numbers",
-                    "atoms": atoms,
-                    "given": [],
-                    "always": [["==", goal]],
-                    "proofs": [[["sum", "==", goal, []]]],
-                    "start": [],
-                    "throughout": [],
-                    "goal": [],
-                }
-            ],
-        }
+        return add_normalized_construction(
+            {
+                "format": 2,
+                "theorems": [{"name": "it", "file": "", "shows": [0]}],
+                "statements": [
+                    {
+                        "rule": "numbers",
+                        "atoms": atoms,
+                        "given": [],
+                        "always": [["==", goal]],
+                        "proofs": [[["sum", "==", goal, []]]],
+                        "start": [],
+                        "throughout": [],
+                        "goal": [],
+                    }
+                ],
+            }
+        )
 
     u = [{"name": "u"}]
     sine = [{"sin": [["1", [[0, 1]]]]}]
@@ -353,7 +356,7 @@ def test_the_checker_knows_a_whole_turn() -> None:
         {"cos": [["1", [[1, 1]]]]},
     ]
     data = {
-        "format": 1,
+        "format": 2,
         "theorems": [{"name": "it", "file": "", "shows": [0]}],
         "statements": [
             {
@@ -371,6 +374,7 @@ def test_the_checker_knows_a_whole_turn() -> None:
             }
         ],
     }
+    add_normalized_construction(data)
     assert not certificates.check(data).problems
 
 
@@ -1106,7 +1110,7 @@ def test_an_integral_is_not_of_a_wave() -> None:
 def test_the_checker_refuses_an_exists_step_for_a_wave(wave: str) -> None:
     """An exists step for a wave would turn u > 0 into the false sin(u) != 0."""
     data = {
-        "format": 1,
+        "format": 2,
         "theorems": [{"name": "false", "file": "", "shows": [0]}],
         "statements": [
             {
@@ -1121,6 +1125,7 @@ def test_the_checker_refuses_an_exists_step_for_a_wave(wave: str) -> None:
             }
         ],
     }
+    add_normalized_construction(data)
     problems = certificates.check(data).problems
     assert problems
     assert "does not give it a value" in problems[0]
