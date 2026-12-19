@@ -40,6 +40,7 @@ PLANNED_LAYERS = [
 PLANNED = table_rows(PLANNED_TEXT)
 REDUCTIONS = table_rows((DOCS / "specs/reductions.md").read_text(encoding="utf-8"))
 RANGES = table_rows(CHECKED)
+RANGES += table_rows((DOCS / "specs/ranges/phase-transitions.md").read_text(encoding="utf-8"))
 STATUS = {row[0].strip("`"): row[-1] for row in THEORIES}
 
 

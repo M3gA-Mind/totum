@@ -6,8 +6,7 @@ description: The library formulas compared with the physics they replace.
 
 ## Shortcuts that were compared
 
-Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs.
-The raw physics may not call the formula it checks, even through another function.
+Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function.
 
 The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below has a separate range for agreement with mass action.
 

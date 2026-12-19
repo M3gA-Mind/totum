@@ -14,6 +14,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
+- finite canonical and grand-canonical ensembles, ideal-gas entropy, the Sommerfeld heat-capacity term,
+  and a bounded Lennard-Jones second virial coefficient
+- torque-free rigid-body rotation, the intermediate-axis instability, oblique collisions, the ideal
+  rocket equation, the power-law virial theorem, and analytic closure in the two Bertrand potentials
 - quantities with checked dimensions and named kinds, and programs that build on other programs
 - [a size limit](docs/specs/language/numbers.md#size-of-exact-results) on exact scalar division and powers,
   exact quantities, and their unit conversions
@@ -31,7 +35,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   each has a value), [polynomial changes of variable and exponential tails to positive infinity](docs/specs/integrals.md), e to a power and the log of an unknown (the log only where it is above zero), a half-life with the exact log of 2 and checked rational bounds on that log, a power that is not a whole number, long proofs whose steps are checked to fit
   together, and proofs that [take cases](docs/specs/cases.md) at an `if`. The search for a proof [uses signs, what
   is given as equal or as not zero, and squares of sums](docs/specs/every-case.md#what-the-search-finds). Each
-  proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover
+  proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover, including [recorded arithmetic and angle expansions](docs/specs/certificates.md#arithmetic-construction-records)
 - [certified roots](docs/specs/roots.md) of fixed polynomial systems, with exact symbolic coordinates
   that later proofs can use
 - [convergence to a named equilibrium](docs/specs/every-case/in-the-end.md#approach-a-named-equilibrium)
@@ -56,6 +60,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
+- WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
 - molecules up to naphthalene from the density of their electrons (density functional theory), and
@@ -97,6 +102,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, drops and bubbles, and chaos
+- phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
+  Ginzburg–Landau lengths and critical fields
 - long chains: polymers that swell, stretch, and form step by step, held against every walk
 - thermodynamic response and stability, Joule–Thomson throttling and its dilute-gas inversion limit,
   ideal Otto and Diesel cycles, and the two-reservoir refrigerator bound

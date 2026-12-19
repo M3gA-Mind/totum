@@ -9,6 +9,7 @@ from textwrap import dedent, indent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.checker import check
@@ -628,10 +629,11 @@ _CHECKER_STEPS: dict[str, tuple[dict[str, Any], int, Any, str]] = {
 def test_refuses_a_forged_checker_only_proof_step(kind: str) -> None:
     statement, operand, replacement, expected = _CHECKER_STEPS[kind]
     data = {
-        "format": 1,
+        "format": 2,
         "statements": [{"rule": "numbers", **copy.deepcopy(statement)}],
         "theorems": [{"name": "it", "file": "", "shows": [0]}],
     }
+    add_normalized_construction(data)
     problems = certificates.check(data).problems
     assert not problems, problems
     [(proof, index)] = _step_locations(data["statements"], kind)
