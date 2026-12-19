@@ -37,10 +37,10 @@ _WAVE_SOURCE = (
     "MIT Hydrodynamics, Linear Wave Theory, "
     "https://web.mit.edu/fluids-modules/waves/www/material/chap-2.pdf"
 )
-_tt = unknown("wave_tt", "1/s^2")
-_xx = unknown("wave_xx", "1/m^2")
+_tt = unknown("wave_tt", "s^-2")
+_xx = unknown("wave_xx", "m^-2")
 _c = unknown("wave_speed", "m/s")
-_k = unknown("wave_number", "1/m")
+_k = unknown("wave_number", "m^-1")
 _omega = unknown("angular_frequency", "Hz")
 
 
@@ -68,7 +68,7 @@ def _forward_mode(omega, wavenumber, speed):
     when=_forward_mode,
     over=(_omega, _k, _c),
     from_=[(wave_equation, (-_omega**2, -_k**2, _c))],
-    example=[_omega == quantity("6 Hz"), _k == quantity("2 1/m"), _c == quantity("3 m/s")],
+    example=[_omega == quantity("6 Hz"), _k == quantity("2 m^-1"), _c == quantity("3 m/s")],
     agreement=True,
 )
 def linear_dispersion(omega, wavenumber, speed):

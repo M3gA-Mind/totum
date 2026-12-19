@@ -28,7 +28,7 @@ def test_linear_wave_and_interface_derivations_replay() -> None:
 def test_wave_speeds_and_interface_conventions() -> None:
     waves = check_once(LIBRARY / "motion" / "waves.totum.py").public
     speed = quantity("3 m/s")
-    k = quantity("2 1/m")
+    k = quantity("2 m^-1")
     omega = quantity("6 Hz")
     assert waves.linear_dispersion(omega, k, speed)
     assert not waves.linear_dispersion(2 * omega, k, speed)
