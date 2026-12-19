@@ -374,7 +374,7 @@ assert limits.product_phase_information([1 / 2, 1 / 2]) == 2
 assert limits.pure_phase_information(2, {0: 1 / 2, 2: 1 / 2}) == 4
 ```
 
-Totum simulates perfect circuits of up to 12 qubits. For phase estimation, two balanced independent probes have quantum Fisher information 2, and an equal superposition of both probes in 0 and both in 1 has information 4. [Learn](https://tinyhumansai.github.io/totum/learn/) shows how to entangle two.
+Totum simulates perfect circuits of up to 12 qubits. For phase estimation, two balanced independent probes have quantum Fisher information 2, and an equal superposition of both probes in 0 and both in 1 has information 4. To export a Bell circuit to OpenQASM 3, call `q.openqasm(2, q.hadamard(0), q.controlled_not(0, 1), measure=True)`. [Learn](https://tinyhumansai.github.io/totum/learn/) shows how to entangle two.
 
 ### Laws that a search found
 

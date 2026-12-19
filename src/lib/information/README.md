@@ -36,6 +36,35 @@ A state is a dictionary from each outcome to its amplitude, and lists only those
 All gates are exact, so the chances above are equal to a half, and not only close to it. `turned`
 takes a share of a whole turn. A state may have at most 4096 outcomes, which 12 qubits can fill.
 
+## Exporting a circuit
+
+Pass the register size and the same gates you would pass to `run`.
+
+```python totum
+q = use("qubits")
+print(q.openqasm(2, q.hadamard(0), q.controlled_not(0, 1), measure=True), end="")
+```
+
+```text
+OPENQASM 3.0;
+include "stdgates.inc";
+qubit[2] q;
+bit[2] c;
+reset q;
+h q[0];
+cx q[0], q[1];
+c = measure q;
+```
+
+Save the text as a `.qasm` file for an OpenQASM 3 toolchain. Omit `measure=True` to
+export only initialization and gates. When included, measurement stores the result from
+`q[i]` in `c[i]`.
+
+Export accepts H, X, Z, S, T, inverse S and T, CNOT, SWAP, and Toffoli. It recognizes
+an exact matrix regardless of its name and refuses other matrices, including general
+rotations and gates with a bound on their error. The toolchain maps the circuit to the
+target machine. [OpenQASM standard gates](https://openqasm.com/versions/3.0/language/standard_library.html)
+
 ## How to check
 
 ```sh

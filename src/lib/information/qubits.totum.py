@@ -175,6 +175,17 @@ _qasm_gates = (
 )
 
 
+def _same_gate_entry(expected, entry):
+    """Compare exactly after ruling out different exact values without combining their turns."""
+    if isinstance(entry, Algebraic):
+        fraction = entry.fraction
+        if fraction is not None:
+            entry = fraction
+        elif hash(expected) != hash(entry):
+            return False
+    return expected.agrees(entry) is True
+
+
 def openqasm(number, *circuit, measure=False):
     """Write an OpenQASM 3.0 program with `number` qubits, all set to 0 first.
 
@@ -213,7 +224,7 @@ def openqasm(number, *circuit, measure=False):
                 len(places) == len(standard.places)
                 and what.matrix.shape == standard.matrix.shape
                 and all(
-                    expected.agrees(entry) is True
+                    _same_gate_entry(expected, entry)
                     for given, row in zip(what.matrix.rows, standard.matrix.rows, strict=True)
                     for entry, expected in zip(given, row, strict=True)
                 )
@@ -224,7 +235,7 @@ def openqasm(number, *circuit, measure=False):
         else:
             raise ChemError(
                 f"gate '{what.name}' has no supported exact OpenQASM gate; "
-                "rewrite it using H, X, Z, S, T, their inverses, CNOT, SWAP, or Toffoli"
+                "rewrite it using H, X, Z, S, T, the inverses of S or T, CNOT, SWAP, or Toffoli"
             )
 
     if measure:

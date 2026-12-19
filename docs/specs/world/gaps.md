@@ -138,5 +138,6 @@ These proposals cover model claims under stated conditions.
   [Issue 92](https://github.com/tinyhumansai/totum/issues/92)
 - **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
   The faulty-measurement and gate model covers repetition codes against bit flips. Long-lived
-  scattering resonances, interacting condensates, and OpenQASM export remain open.
+  scattering resonances and interacting condensates remain open. The qubit library exports
+  circuits built from a standard gate set to OpenQASM 3.
   [Issue 93](https://github.com/tinyhumansai/totum/issues/93)
