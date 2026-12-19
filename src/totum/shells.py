@@ -6,8 +6,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from totum.amplitudes import Amplitude, amplitude, phase
-from totum.box_roots import Interval, _enclosed_root
-from totum.certificates import _krawczyk_image
+from totum.box_roots import Interval, _enclosed_root, _newton_image
 from totum.errors import ChemError
 from totum.functions import exp, sqrt
 from totum.units import _NONE, Quantity
@@ -295,7 +294,7 @@ def shell_pole(shells: object, orbital: object, box: object) -> ShellPole:
             break
         mid = _wronskian(_midpoint(image), layers, orbital_number)
         slopes = _wronskian(_point(image), layers, orbital_number).slope
-        narrowed = _krawczyk_image(image, *_newton_data(mid.value, slopes, inverse))
+        narrowed = _newton_image(image, *_newton_data(mid.value, slopes, inverse))
         image = (
             (max(image[0][0], narrowed[0][0]), min(image[0][1], narrowed[0][1])),
             (max(image[1][0], narrowed[1][0]), min(image[1][1], narrowed[1][1])),
