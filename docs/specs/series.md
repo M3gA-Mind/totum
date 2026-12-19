@@ -4,7 +4,7 @@ description: How geometric_sum and power_series_tail bound a sum of any number o
 
 # Sums of any number of terms, with a bound
 
-Two words show a bound on a sum of any number of terms. Both are
+Three words show a bound on a sum of any number of terms. Both are
 [`repeats`](every-case/steps.md), with the steps and what each step keeps written out for
 you. They have no rule of their own. What they show is what `repeats` shows, and
 [the second checker](certificates.md) takes it as that.
@@ -33,6 +33,33 @@ T >= 0,   S >= 0,   (1 - ratio) S + T == first,   (1 - ratio) S <= first.
 The last is `S <= first / (1 - ratio)`, with no division in it. The proof needs `ratio >= 0` and `first >= 0`
 to be given. The word also asks for `ratio < 1`, and refuses without it. With a ratio of 1 or more the
 claim is true but says nothing, so it is not made.
+
+## `counted_geometric_sum(ratio, first=1)`
+
+The sum of `first (k + 1) ratio^k`: a count that grows by one with each step, weighed by a ratio. It is what
+a sum over the walls of each length of a lattice model, or over a chance that has run for k steps, turns into.
+The sum so far `S` starts at 0, the next term `T = first (n + 1) ratio^n` and `G = first ratio^n` both at
+`first`. A step makes `S` into `S + T`, `T` into `ratio T + ratio G`, and `G` into `ratio G`. After any number of
+steps:
+
+```text
+T >= 0,  G >= 0,  S >= 0,  (1 - ratio)^2 S + (1 - ratio) T + ratio G == first,  (1 - ratio)^2 S <= first.
+```
+
+The last is `S <= first / (1 - ratio)^2`. It asks for `ratio >= 0` and `first >= 0` to be given, and for
+`ratio < 1`, as `geometric_sum` does. `S` is a sum from k = 0, so `r S` is a sum of `k r^k` from k = 1. The
+library program `peierls_order` uses it for the walls round a spin of an Ising sheet.
+
+```python totum
+ratio, first = unknown("ratio"), unknown("first")
+
+
+@theorem
+def a_counted_sum_is_at_most_the_first_term_over_one_less_the_ratio_squared():
+    """first (1 + 2 r + 3 r^2 + ...), for 0 <= r < 1, is at most first / (1 - r)^2."""
+    with given(ratio >= 0, ratio < 1, first >= 0):
+        return counted_geometric_sum(ratio, first)
+```
 
 ## `power_series_tail(point, size, shrink, majorant, coefficient, power=1, power_size=1)`
 

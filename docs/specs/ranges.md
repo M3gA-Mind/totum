@@ -293,6 +293,7 @@ checks that the library tries every law here both inside its range and outside i
 | `on_the_ideal_lens` | `alloys` | The metals are listed, the first melts lower, and T is between their melting points. |
 | `hume_rothery_size` | `alloys` | Radii are listed for both metals. |
 | `spontaneous_magnetization` | `lined_up_spins` | Yang's formula needs a temperature below the critical one: sinh(2J/kT) above 1. |
+| `order_at_least_peierls_floor` | `peierls_order` | The sheet is cold: u = e^(-2J/kT) is at most 1/5, so kT is at most 1.24 J. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
 | `drude` | `conduction` | The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10. |
 | `hall` | `conduction` | An electron turns by less than a tenth of a radian between collisions: e B time / mass. |

@@ -154,7 +154,7 @@ checker asks that the last two fit.
 
 ## Words with no rule of their own
 
-- `geometric_sum` and `power_series_tail` write a `repeats`, with the steps and the claims named, and the checker
+- `geometric_sum`, `counted_geometric_sum`, and `power_series_tail` write a `repeats`, with the steps and the claims named, and the checker
   takes it as that. [How they are built](../series.md).
 - `gronwall` writes a `lasts` with the rates `E' = K E` and `W' = c E`, so the checker works out their changes, and
   prints them: `E changes at the rate E * K`. [How it is built](../growth.md).

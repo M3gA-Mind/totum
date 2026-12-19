@@ -60,6 +60,7 @@ from totum.sequences import dna as dna
 from totum.sequences import protein as protein
 from totum.sequences import read_fasta as read_fasta
 from totum.sequences import rna as rna
+from totum.series import counted_geometric_sum as counted_geometric_sum
 from totum.series import geometric_sum as geometric_sum
 from totum.series import power_series_tail as power_series_tail
 from totum.solver import solve
@@ -423,6 +424,7 @@ _PROVING = (
     "mean_value",
     "taylor_bound",
     "geometric_sum",
+    "counted_geometric_sum",
     "power_series_tail",
 )
 """The words that prove something about unknowns. A theorem that names one has meant to."""
