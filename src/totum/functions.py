@@ -1,4 +1,7 @@
-"""Roots, exponentials, logarithms, and waves, each with a guaranteed error bound.
+"""Roots, exponentials, logarithms, waves, and exact real formulas built from them.
+
+Numeric results carry guaranteed error bounds. Symbolic results use the exact scalar operations
+already understood by the prover and the independent certificate checker.
 
 Each function works on whole numbers scaled by a power of two, called ulps below. The
 working precision has `_GUARD` bits to spare, and the bounds on lost ulps are generous, so
@@ -19,7 +22,7 @@ that they are easy to check by hand:
 from fractions import Fraction
 from functools import cache, lru_cache
 from math import isqrt
-from typing import TYPE_CHECKING, overload
+from typing import TYPE_CHECKING, Any, cast, overload
 
 from totum import balls
 from totum.balls import Ball, precision
@@ -195,6 +198,62 @@ def sin(x: object) -> Quantity | Unknown:
     raises `ChemError`; divide by the unit first.
     """
     return _sine_or_cosine(x, "sin")
+
+
+@overload
+def tan(x: Unknown) -> Unknown: ...
+@overload
+def tan(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def tan(x: object) -> Quantity | Unknown: ...
+def tan(x: object) -> Quantity | Unknown:
+    """The tangent of an angle, where its cosine is proved nonzero.
+
+    For an exact formula, the existing division rule requires `cos(x) != 0` to be given or shown.
+    For a quantity, its cosine interval must exclude zero. No pole is rounded through.
+    """
+    return sin(x) / cos(x)
+
+
+@overload
+def sinh(x: Unknown) -> Unknown: ...
+@overload
+def sinh(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def sinh(x: object) -> Quantity | Unknown: ...
+def sinh(x: object) -> Quantity | Unknown:
+    """The hyperbolic sine, `(exp(x) - exp(-x)) / 2`, for dimensionless x."""
+    value = cast(Any, x)
+    return (exp(value) - exp(-value)) / 2
+
+
+@overload
+def cosh(x: Unknown) -> Unknown: ...
+@overload
+def cosh(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def cosh(x: object) -> Quantity | Unknown: ...
+def cosh(x: object) -> Quantity | Unknown:
+    """The hyperbolic cosine, `(exp(x) + exp(-x)) / 2`, for dimensionless x."""
+    value = cast(Any, x)
+    return (exp(value) + exp(-value)) / 2
+
+
+@overload
+def tanh(x: Unknown) -> Unknown: ...
+@overload
+def tanh(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def tanh(x: object) -> Quantity | Unknown: ...
+def tanh(x: object) -> Quantity | Unknown:
+    """The hyperbolic tangent, `(exp(x) - exp(-x)) / (exp(x) + exp(-x))`.
+
+    The positive denominator follows from the existing exponential facts, so a symbolic x needs no
+    added assumption about e or log. The result is dimensionless and avoids doubling the exponent.
+    """
+    value = cast(Any, x)
+    positive, negative = exp(value), exp(-value)
+    return (positive - negative) / (positive + negative)
 
 
 _LARGEST_POWER = 60_000

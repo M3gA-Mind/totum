@@ -38,6 +38,10 @@ from totum.evidence import (
 )
 from totum.flows import encloses as encloses
 from totum.flows import enclosure as enclosure
+from totum.functions import cosh as cosh
+from totum.functions import sinh as sinh
+from totum.functions import tan as tan
+from totum.functions import tanh as tanh
 from totum.genotypes import read_genotypes as read_genotypes
 from totum.graphs import match, without_marks
 from totum.intervals import along_segment as along_segment

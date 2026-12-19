@@ -18,7 +18,7 @@ from totum.certificates import check_linear_program_certificate
 from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
 from totum.flows import encloses, enclosure
-from totum.functions import cos, exp, log, pi, sin, sqrt
+from totum.functions import cos, cosh, exp, log, pi, sin, sinh, sqrt, tan, tanh
 from totum.genotypes import Genotype, Genotypes, read_genotypes
 from totum.geometry import (
     CrystallographicRotation,
@@ -216,6 +216,7 @@ __all__ = [
     "conserved",
     "continuous_markov_chain",
     "cos",
+    "cosh",
     "cosine",
     "count",
     "counted_geometric_sum",
@@ -314,12 +315,15 @@ __all__ = [
     "simulate",
     "sin",
     "single",
+    "sinh",
     "site",
     "sorry",
     "sqrt",
     "stable_at",
     "stated",
     "sum_prefix",
+    "tan",
+    "tanh",
     "taylor_bound",
     "tells",
     "theorem",

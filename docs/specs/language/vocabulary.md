@@ -75,6 +75,9 @@ Functions of a number or of an unknown, from `exp` and `log` to the sine and cos
 | `x ** y` | a power. A whole number as the power is the product. Of an unknown, a half is `sqrt`, and any other power is `exp(y * log(x))`, for a base that is shown above zero: [a power that is not a whole number](../exp-log/powers.md) |
 | `exact_log(n)` | the natural logarithm of an exact number above zero, with no digits, for proofs: `exact_log(2) / k` is a half-life. `log(2)` has digits and a bound: [the log of a number](../exp-log/exact-log.md) |
 | `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
+| `tan(x)` | `sin(x) / cos(x)`; a formula needs `cos(x) != 0` to be shown, and a quantity needs a cosine interval that excludes zero |
+| `sinh(x)`, `cosh(x)` | `(exp(x) - exp(-x)) / 2` and `(exp(x) + exp(-x)) / 2`; `x` is dimensionless |
+| `tanh(x)` | `(exp(x) - exp(-x)) / (exp(x) + exp(-x))`; `x` is dimensionless, and the existing exponential facts prove the denominator is nonzero |
 
 ## Claims and proofs
 

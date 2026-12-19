@@ -6,7 +6,26 @@ from fractions import Fraction
 
 import pytest
 
-from totum import ChemError, Quantity, agrees, cos, exp, log, pi, quantity, sin, sqrt
+from totum import (
+    ChemError,
+    Quantity,
+    agrees,
+    certificates,
+    cos,
+    cosh,
+    exp,
+    log,
+    pi,
+    quantity,
+    sin,
+    sinh,
+    sqrt,
+    tan,
+    tanh,
+    unknown,
+)
+from totum.checker import check
+from totum.witness import Book
 
 # From published tables, to 50 decimal places.
 PI = Fraction("3.14159265358979323846264338327950288419716939937510")
@@ -103,6 +122,10 @@ def test_hopelessly_small_powers_are_nearly_zero() -> None:
     ("action", "message"),
     [
         (lambda: sin(quantity("1 m")), "cannot take sin of 1 m: divide by a unit first"),
+        (lambda: tan(quantity("1 m")), "cannot take sin of 1 m: divide by a unit first"),
+        (lambda: sinh(quantity("1 m")), "cannot take exp of 1 m: divide by a unit first"),
+        (lambda: cosh(quantity("1 m")), "cannot take exp of 1 m: divide by a unit first"),
+        (lambda: tanh(quantity("1 m")), "cannot take exp of 1 m: divide by a unit first"),
         (lambda: exp(0.5), "0.5: it is not an exact number"),
         (lambda: sqrt(0.5), "0.5: it is not an exact number"),
         (lambda: exp(10**6), "too large to compute"),
@@ -124,3 +147,61 @@ def test_the_error_of_a_power_covers_both_ends_but_little_more() -> None:
             low, high = exp(power - error), exp(power + error)
             assert result.least <= low.least < high.most <= result.most
             assert result.error < (high.most - low.least) * Fraction(54, 100)
+
+
+def test_tangent_and_hyperbolic_values_keep_their_bounds() -> None:
+    value = Fraction("0.4")
+    angle_tangent = tan(value)
+    assert abs(angle_tangent.value - Fraction(math.tan(float(value)))) < Fraction(1, 10**15)
+    assert angle_tangent.error < Fraction(1, 10**40)
+
+    decimal = Decimal("0.4")
+    positive, negative = WIDE.exp(decimal), WIDE.exp(-decimal)
+    sinh_reference = Fraction(WIDE.divide(WIDE.subtract(positive, negative), Decimal(2)))
+    cosh_reference = Fraction(WIDE.divide(WIDE.add(positive, negative), Decimal(2)))
+    tanh_reference = Fraction(
+        WIDE.divide(WIDE.subtract(positive, negative), WIDE.add(positive, negative))
+    )
+    references = (
+        (sinh(value), sinh_reference),
+        (cosh(value), cosh_reference),
+        (tanh(value), tanh_reference),
+    )
+    for result, reference in references:
+        assert holds(result, reference)
+        assert result.error < Fraction(1, 10**40)
+    large_tanh = tanh(40_000)
+    assert large_tanh.least <= 1 <= large_tanh.most
+
+
+def test_symbolic_tangent_and_hyperbolic_derivatives_replay_as_scalar_claims() -> None:
+    source = """\
+from totum import *
+x = unknown("x")
+
+@theorem
+def tangent_identity():
+    with given(cos(x) != 0):
+        show(change(tan(x), [(x, 1)]) == 1 / cos(x) ** 2)
+        return show(tan(x) * cos(x) == sin(x))
+
+@theorem
+def hyperbolic_derivatives():
+    show(change(sinh(x), [(x, 1)]) == cosh(x))
+    show(change(cosh(x), [(x, 1)]) == sinh(x))
+    return show(change(tanh(x), [(x, 1)]) == 1 - tanh(x) ** 2)
+"""
+    result = check(source, "bounded_functions.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+
+
+def test_tangent_rejects_a_denominator_that_may_be_zero() -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError, match="could be zero"):
+        tan(x)
+    with pytest.raises(ChemError, match="could be zero"):
+        tan(pi / 2)
