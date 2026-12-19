@@ -19,9 +19,8 @@ _probability = use("probability")
 _simulation = use("simulation")
 _statistical = use("statistical_mechanics")
 
-# Planck's constant, Boltzmann's constant (the energy of heat per kelvin), and
-# the charge of a proton.
-_h, _k, _e = _constants.planck, _constants.boltzmann, _constants.elementary_charge
+# Boltzmann's constant (the energy of heat per kelvin) and the charge of a proton.
+_k, _e = _constants.boltzmann, _constants.elementary_charge
 
 _WINDOWS = 2000
 """How many stretches of time the raw physics counts in. Chance moves a spread by about 1.6%."""
