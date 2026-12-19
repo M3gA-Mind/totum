@@ -42,6 +42,22 @@ A dalton (`Da`) converts to kilograms with a measured scale. Totum uses
 5.2 × 10⁻³⁷ kg. Quantities such as `quantity("1 kDa")` carry this source and bound into
 their arithmetic. [2022 CODATA values](https://physics.nist.gov/cuu/pdf/all.pdf#page=6)
 
+## Size of exact results
+
+Python stores a fraction as a reduced numerator and denominator. A fraction close to one can
+still take a great deal of space if both parts are large.
+
+For example, `quantity("0.5") ** 2_000_000` is refused because its denominator needs
+2,000,001 bits. The [limits example](limits.md#limits) shows the diagnostic.
+
+Totum allows up to 2,000,000 bits per integer, numerator, or denominator when it evaluates
+exact `/` and `**` in a program, creates an exact `Quantity`, or converts one with `.to(...)`.
+The limit applies to the reduced result, so factors that cancel in one step can keep it small.
+Every accepted result is exact. For a calculation that only needs a bound, you can choose
+bounded arithmetic, for example `exp(y * log(x))` for a positive base and a suitable exponent.
+The size check covers these operations. Ordinary Python arithmetic, parsing with `exact`,
+symbolic proof arithmetic, and the endpoints of inexact quantities have their own behavior.
+
 ## Error bounds
 
 Most quantities are exact. Measured numbers, roots, and waves are not, so each carries a

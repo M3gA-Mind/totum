@@ -1,6 +1,8 @@
 /** The map of the world in `docs/specs/`, read from its tables. */
 
 import checked from "../../../docs/specs/ranges.md?raw"
+import phaseTransitions from "../../../docs/specs/ranges/phase-transitions.md?raw"
+import thermodynamics from "../../../docs/specs/ranges/thermodynamics.md?raw"
 import source from "../../../docs/specs/world.md?raw"
 
 export type Theory = {
@@ -71,10 +73,9 @@ export function above(name: string): string[] {
 
 /** Where each law that computes its own range can be used. */
 export const ranges = new Map(
-  rows(titled("Ranges that are checked")).map(([law, , holds]) => [
-    plain(law),
-    plain(holds),
-  ])
+  [...rows(titled("Ranges that are checked")), ...rows(phaseTransitions), ...rows(thermodynamics)].map(
+    ([law, , holds]) => [plain(law), plain(holds)]
+  )
 )
 
 /** What each reduction stands in for. */

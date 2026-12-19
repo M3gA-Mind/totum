@@ -4,14 +4,16 @@ Each configuration names distinct subshells by their orbital quantum number and 
 The Pauli condition allows each spin orbital once. Each determinant of occupied orbitals
 contributes one pair of projections M_L and M_S. A term of size (L, S) has each pair from
 -L to L and -S to S once. At nonnegative projections, two successive finite differences
-remove every term larger in either direction and leave the multiplicity of (L, S).
+remove every term larger in either direction and leave the multiplicity of (L, S). The sum of
+term sizes is checked against the exact product of the subshell determinant counts.
 
 The same count with one-electron j projections gives the allowed totals in jj coupling.
 Energies and ordering require interactions.
 """
 
 from math import comb as _choose
-from math import prod as _product
+
+from totum.exactness import integer_product as _product
 
 _angular = use("angular_momentum")
 _counting = use("counting")

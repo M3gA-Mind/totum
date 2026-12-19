@@ -186,9 +186,9 @@ This is a bug fix and ships with a regression test written first.
 
 *Implemented items are marked below. The remaining items are still open.*
 
-*The first two items are done: see
-[ADR 0007](../adr/0007-hold-inexact-numbers-as-balls.md). `exp` no longer makes the oversized
-fractions that the third describes, though a program's own exact values can still grow.*
+*Dyadic midpoints and the shared check cache are described in
+[ADR 0007](../adr/0007-hold-inexact-numbers-as-balls.md). The exact size limit is described in
+[ADR 0098](../adr/0098-refuse-oversized-exact-results.md).*
 
 The cost is the representation, not Python and not exactness. In measured order of value
 ([compilation/measurements.md](compilation/measurements.md), [compilation/caching-plan.md](compilation/caching-plan.md)):
@@ -199,7 +199,9 @@ The cost is the representation, not Python and not exactness. In measured order 
   `Quantity.value` becomes derived.
 - **Share one check cache.** *Done: the command and `use` share results through `check_once` in `library.py`.* `check_file` currently runs 89 times for 58 files because the CLI
   and `use` do not share a cache — about 19% of a cold run.
-- **Bound or reject oversized exact intermediates.** One was measured at 1,660,949 bits.
+- **Bound or reject oversized exact intermediates.** *Done for checked scalar division and powers,
+  exact quantities, and their unit conversions.* One historical `exp` intermediate was measured
+  at 1,660,949 bits. `exp` now retains its binary exponent separately.
 - **Better diagnostics**: a range rather than a line, an error code, related locations, and
   `--output json` for agents.
 
