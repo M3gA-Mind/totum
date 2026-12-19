@@ -126,7 +126,7 @@ organism model with feasibility and yield bounds is tracked in
   temperature and polarization power spectra, and planet formation remain open.
   [Issue 90](https://github.com/tinyhumansai/totum/issues/90)
 - **Named laws.** Beer–Lambert, Gay-Lussac, Gibbs–Helmholtz, Joule, Le Chatelier, Maxwell relations,
-  and Pascal are covered. The named-law audit lists three partial laws and the missing measurements.
+  Pascal and Seebeck are covered. The named-law audit lists three partial laws and the missing measurements.
   [Named laws audit](../../research/coverage/named-laws.md) and
   [issue 91](https://github.com/tinyhumansai/totum/issues/91)
 - **Reaction heats and mixtures.** Methane's formation heat now uses ATcT, and the mixtures example
