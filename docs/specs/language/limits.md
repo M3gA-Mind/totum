@@ -102,6 +102,13 @@ proof.
 
 ## Numbers and amplitudes
 
+- Pass numeric library arguments as exact numbers, quantities with the required units, or
+  formulas where the law supports them. A Boolean in a numeric argument raises `ChemError`
+  naming that argument before the law checks its range. For example, use the number `1`
+  for a Mach number of one. A range query with `.applies(...)` returns `False` for a Boolean
+  in a numeric argument. Parameters declared to accept truth values, such as flags, still take
+  `True` and `False`.
+
 - Exact division and powers in a program, exact quantities, and their unit conversions
   allow up to 2,000,000 bits in each part of a reduced result. See [size of exact
   results](numbers.md#size-of-exact-results).

@@ -25,28 +25,31 @@ from totum import (
 
 @pytest.mark.parametrize("boolean", [False, True])
 @pytest.mark.parametrize(
-    ("name", "call", "message"),
+    ("name", "call", "parameter"),
     [
-        ("bands", lambda m, b: m.conducts([exact(1), exact(2)], b), "cannot hold"),
-        ("qubits", lambda m, b: m.flip(b), "whole number from 0 up for each qubit"),
-        ("many_particles", lambda m, b: m.empty(b), "whole number of places"),
-        ("quantum_light", lambda m, b: m.photons(b), "there are no beams with"),
-        ("quantum_algorithms", lambda m, b: m.rounds_found(2, 15, b), "qubits for the exponents"),
-        ("quantum_algorithms", lambda m, b: m.rounds_found(b, 15), "base is a whole number"),
-        ("metal_complexes", lambda m, b: m.d_count(Sc, b), "with charge"),
-        ("bands", lambda m, b: m.bloch_wave(1, b), "whole number of cells"),
-        ("wells", lambda m, b: m.harmonic_energy(b, exact(1)), "energy level is a whole number"),
+        ("bands", lambda m, b: m.conducts([exact(1), exact(2)], b), "electrons"),
+        ("qubits", lambda m, b: m.flip(b), "place"),
+        ("many_particles", lambda m, b: m.empty(b), "places"),
+        ("quantum_light", lambda m, b: m.photons(b), ""),
+        ("quantum_algorithms", lambda m, b: m.rounds_found(2, 15, b), "count"),
+        ("quantum_algorithms", lambda m, b: m.rounds_found(b, 15), "base"),
+        ("metal_complexes", lambda m, b: m.d_count(Sc, b), "charge"),
+        ("bands", lambda m, b: m.bloch_wave(1, b), "cells"),
+        ("wells", lambda m, b: m.harmonic_energy(b, exact(1)), "level"),
     ],
 )
 def test_library_integer_parameters_reject_booleans(
-    name: str, call: Callable[[SimpleNamespace, bool], object], message: str, boolean: bool
+    name: str, call: Callable[[SimpleNamespace, bool], object], parameter: str, boolean: bool
 ) -> None:
+    message = (
+        f"`{parameter}` must be a number, not {boolean}" if parameter else "there are no beams with"
+    )
     with pytest.raises(ChemError, match=message):
         call(use(name), boolean)
 
 
 def test_qubit_count_rejects_true() -> None:
-    with pytest.raises(ChemError, match="whole number of qubits from 1 up"):
+    with pytest.raises(ChemError, match=r"`count` must be a number, not True"):
         use("qubits").start(True)
 
 
@@ -69,7 +72,7 @@ def test_faulty_mending_rejects_a_boolean_for_the_rounds(
     name: str, args: tuple[object, ...], boolean: bool
 ) -> None:
     fail = getattr(use("faulty_mending"), name)
-    with pytest.raises(ChemError, match=r"it holds when: A line of 3, 5, or 7 qubits"):
+    with pytest.raises(ChemError, match=rf"`rounds` must be a number, not {boolean}"):
         fail(3, boolean, *args)
 
 
@@ -86,19 +89,30 @@ def test_faulty_mending_rejects_false_for_a_chance_of_zero(
     name: str, args: tuple[object, ...]
 ) -> None:
     fail = getattr(use("faulty_mending"), name)
-    with pytest.raises(ChemError, match=r"each chance is 0 to 1/2"):
+    parameter = "p" if args[0] is False else "q"
+    with pytest.raises(ChemError, match=rf"`{parameter}` must be a number, not False"):
         fail(3, 1, *args)
 
 
 @pytest.mark.parametrize("unfit", [False, True, -1, exact("3/2")])
 def test_an_unprotected_bit_needs_a_whole_number_of_rounds(unfit: object) -> None:
-    with pytest.raises(ChemError, match="number of rounds is a whole number from 0 up, not"):
+    message = (
+        f"`rounds` must be a number, not {unfit}"
+        if isinstance(unfit, bool)
+        else "number of rounds is a whole number from 0 up, not"
+    )
+    with pytest.raises(ChemError, match=message):
         use("faulty_mending").an_unprotected_bit_fails(unfit, exact("1/10"))
 
 
 @pytest.mark.parametrize("unfit", [False, True, 0, exact("3/2")])
 def test_a_surface_code_needs_a_whole_number_for_its_distance(unfit: object) -> None:
-    with pytest.raises(ChemError, match="distance is a whole number from 1 up, not"):
+    message = (
+        f"`distance` must be a number, not {unfit}"
+        if isinstance(unfit, bool)
+        else "distance is a whole number from 1 up, not"
+    )
+    with pytest.raises(ChemError, match=message):
         use("faulty_mending").qubits_for(unfit)
 
 

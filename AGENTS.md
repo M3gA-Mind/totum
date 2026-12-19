@@ -86,6 +86,7 @@ src/totum/
 ├── worlds.py       # things with state, rules for how it changes, and a clock
 ├── states.py       # finite Boolean state tables, reachability, and attractors
 ├── library.py      # `use`: one program building on another
+├── library_inputs.py # refuses truth values in library arguments before numeric work
 ├── program_cache.py # on-disk command verdicts for reproducible programs
 ├── cli.py          # the `totum` command
 └── errors.py       # ChemError and TheoremError
@@ -201,6 +202,9 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   for nothing. A new rule for proofs comes with its part there. Never make that file laxer so that a proof passes.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a
   message that says what to change.
+- **Declare Boolean inputs.** If an argument of a public library function takes truth values,
+  annotate it with `bool` (or a union with `bool`) or give it a Boolean default. Use `object` for a
+  predicate that accepts any value. Numeric arguments refuse truth values at the library boundary.
 - **Register measurement sources.** Use a key from `src/lib/foundations/sources.totum.py`
   for library measurements. Record reported organism, exact temperature, and exact pH on
   biochemical measurements with `measured`.
