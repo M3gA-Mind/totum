@@ -35,6 +35,7 @@ Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how
 | `dna(text)`, `rna(text)`, `protein(text)`, `read_fasta(path, kind)` | a strand or a protein as its letters, and a [FASTA file](../sequences.md) of them |
 | `read_gene_set(path, dna)` | a local [table of annotated coding regions](../sequences.md#annotated-gene-sets), looked up by gene name |
 | `read_genotypes(path)`, `read_genotypes(path, build=...)` | a person's [genotypes](../sequences.md#genomes), looked up by rsid: `genome["rs671"].alleles` |
+| `read_nist_levels(path, source, allow_rounding=False)` | [NIST ASD energy levels](../tables.md#nist-energy-levels) with sourced wavenumbers and bounds |
 | `read_csv_table(path, source)` | a table whose numeric columns carry the units in their headings and the source of measured cells |
 | `write_smiles(x)` | a SMILES for a drawn substance |
 | `reaction(x)` | the reaction; an error unless it is balanced |
@@ -94,6 +95,9 @@ Functions of a number or of an unknown. See [real functions with bounds](functio
 | `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is bounded for numeric arithmetic and uses `pi_angle` when multiplied by a formula |
 | `atan(x)` | the arctangent of a dimensionless number or formula; numeric results carry a guaranteed bound |
 | `erf(x)` | the error function of a dimensionless formula; a numeric input interval must lie in `[-1, 1]` |
+| `fresnel(x)` | the bounded Fresnel integrals C and S at a dimensionless number |
+| `complex_gamma(a, y)` | real and imaginary formulas for Gamma of `a + i*y` in the right half-plane and on the nonzero imaginary axis |
+| `gamma_axis_norm(y)` | the squared magnitude of Gamma of `i*y`, with checked reflection for nonzero `y` |
 | `lower_gamma(a, x)`, `gamma_median(a)` | bounded area below an endpoint and the endpoint at half the complete Gamma area |
 | `gamma(x)` | Gamma of an exact positive number or of a dimensionless formula shown positive |
 | `tan(x)` | `sin(x) / cos(x)`; a formula needs `cos(x) != 0` to be shown, and a quantity needs a cosine interval that excludes zero |
@@ -131,6 +135,7 @@ Claims about how a formula changes between two points, about the sum of a change
 | `sum_prefix(term, by=n, closed=formula)`, `product_prefix(factor, by=n, closed=formula)` | proves the stated closed form for the first n indexed terms, using [induction](../series.md#closed-forms-for-indexed-prefixes) |
 | `vector(x, y, z)`, `matrix([a, b], [c, d])`, `dot(u, v)`, `cross(u, v)`, `norm_squared(u)`, `det(m)`, `transpose(m)`, `m @ v` | [fixed-size vectors and matrices](../vectors.md), written out as scalar formulas; `dot` conjugates the left vector for exact algebraic entries |
 | `integral(F, rates, by=x, start=a, end=b)` | the definite integral of how fast the exhibited `F` changes along `rates`, from `a` to `b`, by [FTC part 2](../integrals.md); `F` is a polynomial in `x` and fixed names, with e to a power of these, or in the narrow fragment `x`, `sin(x)`, `cos(x)` and fixed ordinary coefficients; with a log, a division, or a root it needs the order of its ends and a value at each point between them. Use `end=None` for positive infinity with a checked exponential tail. |
+| `gamma_integral(a, y, r, w, abel=False)` | real and imaginary parts of the principal-branch Euler integral with `s = a + i*y` and `b = r + i*w`, with ordinary and Abel convergence rules |
 | `integral_substitution(F, by=x, via=(u, g), start=a, end=b)` | two definite integrals related by the polynomial map `x = g(u)`, with checked derivatives and ends |
 | `by_parts(u, v, rates, by=x, start=a, end=b, at_start=[(e, e_a)], at_end=[(e, e_b)])` | integration by parts: the open integral of `u v'` and the integral of `u' v`, whose value is `[u v]` at the ends less the first; see [integrals](../integrals/by-parts.md) |
 | `abs_wave_integral(F, rates, by=t, wave=sin(t), start=a, end=b, factor=P)` | the integral of `P * \|sin t\|` or `P * \|cos t\|`, split where the wave changes sign, with `F` changing at `P * wave`; `F=None` gives a window with no value, bounded by another by [the window rule](../integrals/waves.md) |
@@ -148,6 +153,7 @@ Claims about how a formula changes between two points, about the sum of a change
 | `stable_at(rates, variables, point, lyapunov=None)` | [local asymptotic stability](../stability.md) of a polynomial equilibrium with a supplied witness or an exactly discovered rational Lyapunov matrix, with reusable exact Routh–Hurwitz evidence |
 | `unstable_at(rates, variables, point, eigenvalue, eigenvector)` | checks a supplied positive rational eigenpair of the exact Jacobian as a sufficient witness of local instability |
 | `expm(matrix, time)`, `linear_motion(matrix, initial)` | a [matrix exponential](../linear-motions.md), with a rational value and bound at rational time, or an exact formula at symbolic time with supplied rational eigenvalues, and the motion from an initial state |
+| `two_state_relaxation(forward, reverse)` | equilibrium population and decay rate for a [two-state process](../markov.md#two-state-relaxation) |
 | `markov_chain(rows)`, `continuous_markov_chain(rates)`, `expectation(probabilities, values)`, `finite_state_projection_bound(outward_rate, duration)`, `finite_state_projection_certificate(outward_rates, initial, duration)` | [finite Markov processes](../markov.md), with exact expectations and independently checked bounds from supplied outward rates |
 | `check_krawczyk_certificate`, `check_stability_certificate`, `check_routh_hurwitz_certificate`, `check_instability_certificate`, `check_crystallographic_certificate` | independently check a recorded witness for a root, stable equilibrium, Routh–Hurwitz condition, unstable equilibrium, or lattice rotation in 2D or 3D |
 | `check_linear_program_certificate`, `check_exponential_certificate`, `check_linear_motion_certificate`, `check_markov_certificate` | independently check recorded exact witnesses for optimization, matrix exponentials, linear states, and finite stochastic systems |

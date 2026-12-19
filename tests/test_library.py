@@ -18,6 +18,7 @@ from totum import (
     He,
     N,
     O,
+    Quantity,
     acetylene,
     agrees,
     ammonia,
@@ -45,9 +46,13 @@ from totum import (
     use,
     water,
 )
+from totum import (
+    theorem as check_theorem,
+)
 from totum.checker import _allows_import, check, check_file
 from totum.cli import main
 from totum.library import LIBRARY, check_once
+from totum.tables import read_csv_table
 from totum.witness import Book
 
 HEADER = "from totum import *\n"
@@ -289,6 +294,70 @@ def test_every_enzyme_constant_names_its_organism_temperature_and_ph() -> None:
             assert context.ph is not None
 
 
+def test_a_chemostat_at_steady_state_grows_at_the_dilution_rate() -> None:
+    names = {
+        "a_chemostat_at_steady_state_grows_at_the_dilution_rate",
+        "growth_is_bounded_by_medium_uptake",
+    }
+    result = check_file(LIBRARY / "cells" / "cells_growth.totum.py")
+    assert not result.problems
+    assert not result.unproved
+    book = Book()
+    for claim in result.theorems:
+        if claim.name in names:
+            assert book.add(claim), claim.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
+
+
+def test_a_fitted_constant_cannot_be_tested_against_the_data_it_was_fitted_to() -> None:
+    growth = use("cells_growth")
+    cells = LIBRARY / "cells"
+    monod = read_csv_table(cells / "growth_monod.csv", "franchini-2015-growth").rows[0]
+    pirt = read_csv_table(cells / "growth_pirt.csv", "esquerre-2014-growth").rows[0]
+    with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
+
+        @check_theorem
+        def compares_to_calibration_dilution() -> bool:
+            predicted = cast(Quantity, growth.monod_growth(quantity("0.54 mg/L")))
+            return predicted == monod["chemostat dilution"]
+
+    with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
+
+        @check_theorem
+        def compares_to_training_uptake() -> bool:
+            predicted = cast(Quantity, growth.pirt_uptake(pirt["growth"]))
+            return predicted == pirt["uptake"]
+
+
+def test_growth_fits_use_their_stated_ranges() -> None:
+    growth = use("cells_growth")
+    assert growth.monod_growth(quantity("12 ug/L")) == quantity("0 h^-1")
+    assert growth.monod_growth(quantity("0.54 mg/L")) > quantity("0 h^-1")
+    with pytest.raises(ChemError, match="at least 12 ug/L"):
+        growth.monod_growth(quantity("11 ug/L"))
+
+    assert growth.pirt_uptake(quantity("0.40 h^-1")) > growth.pirt_uptake(quantity("0.10 h^-1"))
+    for rate in ("0.09 h^-1", "0.41 h^-1"):
+        with pytest.raises(ChemError, match=r"from 0.10 to 0.40 h\^-1"):
+            growth.pirt_uptake(quantity(rate))
+
+
+def test_growth_yield_comparison_uses_independent_measurements() -> None:
+    result = check_file(LIBRARY / "cells" / "cells_growth.totum.py")
+    assert not result.problems
+    [comparison] = [
+        claim
+        for claim in result.theorems
+        if claim.name == "the_carbon_yield_bounds_an_independent_measurement"
+    ]
+    assert {source.key for source in comparison.evidence.sources} == {
+        "folsom-carlson-2015-carbon",
+        "sauer-1999-growth",
+    }
+
+
 def test_adenosine_is_conserved_for_every_flux() -> None:
     result = check_file(LIBRARY / "cells" / "cells_metabolism.totum.py")
     assert not result.problems
@@ -313,6 +382,61 @@ def test_adenosine_is_conserved_for_every_flux() -> None:
         theorem.name == "open_atp_exchange_breaks_adenosine_conservation"
         for theorem in result.theorems
     )
+
+
+def test_the_core_network_reuses_the_glycolysis_reactions_of_the_pathways_program() -> None:
+    core = use("ecoli_core")
+    pathways = use("pathways")
+    model = core.core_network
+    names = ("HEX1", "PGI", "PFK", "FBA", "TPI", "GAPD", "PGK", "PGM", "ENO", "PYK")
+    assert tuple(core.glycolysis_reactions) == names
+    for identifier, (step, _) in zip(names, pathways.glycolysis, strict=True):
+        assert core.glycolysis_reactions[identifier] is step
+        left, right = model.reactions[core.reaction_ids.index(identifier)]
+        for counts, side in ((left, step.reactants), (right, step.products)):
+            assert {
+                species: n for species, n in zip(model.composition, counts, strict=True) if n
+            } == side.amounts
+
+
+def test_the_core_network_cites_every_reaction_and_exchange() -> None:
+    core = use("ecoli_core")
+    model = core.core_network
+    assert len(model.species) == 73
+    assert len(model.exchange_columns) == 20
+    assert len(core.reaction_ids) == len(model.reactions) == 135
+    assert sum(not name.endswith("_reverse") for name in core.reaction_ids) == 96
+    assert len(set(core.reaction_ids)) == len(core.reaction_ids)
+    assert set(core.reaction_sources) == set(core.reaction_ids)
+    for identifier, sources in core.reaction_sources.items():
+        assert sources, identifier
+        reaction_id = identifier.removesuffix("_reverse")
+        source_id = "FORt" if reaction_id == "FORti" else reaction_id
+        source_model = "iML1515" if reaction_id in {"HEX1", "GLCt2pp"} else "e_coli_core"
+        assert f"https://biggdata.ucsd.edu/models/{source_model}/reactions/{source_id}" in sources
+    for index, entry in model.exchange_columns:
+        assert core.reaction_ids[index] == "EX_" + entry.species
+
+
+def test_the_core_network_proofs_replay_from_certificates() -> None:
+    result = check_once(LIBRARY / "cells" / "ecoli_core.totum.py")
+    assert not result.problems
+    assert not result.unproved
+    names = {
+        "adenylates_are_conserved",
+        "nicotinamide_cofactors_are_conserved",
+        "carbon_moves_only_through_exchanges",
+        "phosphorus_moves_only_through_exchanges",
+        "lactate_yield_is_at_most_two_per_glucose",
+        "the_nitrogen_free_medium_cannot_supply_glutamate",
+    }
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert book.add(theorem), theorem.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
 
 
 def test_one_layer_greenhouse_at_most_doubles_t4() -> None:
@@ -626,7 +750,8 @@ def test_first_order_transition_weight_resolves_the_resonant_peak() -> None:
     for duration in (time, 0 * time):
         with pytest.raises(ChemError, match="link times duration must have the units of hbar"):
             perturbation.transition_weight(quantity("1 kg"), 0 * link, duration, hbar)
-    detuning = measured("0.00(1) J", "test input")
+    test_input = source("test-resonance-detuning", "Synthetic detuning for the resonance test")
+    detuning = measured("0.00(1) J", test_input)
     peak = perturbation.transition_weight(link, detuning, time, hbar)
     assert peak.measured and agrees(peak, resonance)
     for sign in (-1, 1):
@@ -661,7 +786,8 @@ def test_driven_atoms_use_angular_scattering_width_and_ordinary_ramsey_width() -
 def test_the_light_shift_bound_handles_weak_and_uncertain_drives() -> None:
     atoms = use("driven_atoms")
     assert atoms.light_shift(exact("1e-30"), exact(2))
-    assert atoms.light_shift(measured("1.00(1)", "test input"), exact(2))
+    fixture = source("synthetic-light-shift-input", "Synthetic light-shift input")
+    assert atoms.light_shift(measured("1.00(1)", fixture), exact(2))
 
 
 def test_chemical_conservation_laws_explain_their_model_domain() -> None:
@@ -675,6 +801,32 @@ def test_chemical_conservation_laws_explain_their_model_domain() -> None:
             conservation.mass_is_conserved,
         )
     )
+
+
+@pytest.mark.xdist_group("library")
+def test_vacuum_braking_index_replays_from_magnetic_dipole_radiation() -> None:
+    program = check_once(LIBRARY / "astronomy" / "neutron_stars.totum.py")
+    assert not program.problems
+    laws = {found.name: found for found in program.laws}
+    braking = laws["vacuum_dipole_braking_index"]
+    book = Book()
+    book.add_law(braking)
+    data = book.data()
+    radiation, spin_down, index = data["laws"]
+    assert radiation["name"] == "magnetic_dipole_radiation"
+    assert radiation["standing"] == "core"
+    assert spin_down["name"] == "vacuum_dipole_spin_down"
+    assert index["name"] == braking.name
+    assert [premise for premise, _ in spin_down["uses"]] == [0]
+    assert [premise for premise, _ in index["uses"]] == [1]
+    assert all(item["standing"] == "derived" and item["proof"] for item in (spin_down, index))
+    assert not certificates.check(data).problems
+    comparison = next(
+        theorem
+        for theorem in program.theorems
+        if theorem.name == "the_crab_has_a_lower_braking_index_than_a_vacuum_dipole"
+    )
+    assert comparison.evidence.measured
 
 
 def test_guided_wave_laws_check_ranges_and_replay_line_derivations(

@@ -5,8 +5,10 @@ and looks smaller by that same cosine, so it is equally bright from every side (
 rough ground polarizes its reflected light more than bright ground does, in inverse proportion to
 its albedo (Umov), because light that bounces once off a grain stays polarized and light that
 wanders between grains does not. Photons counted at a hole and thrown at grains test both, and
-the Moon and asteroids are measured against them. The Moon is not matte, and its polarization
-does not follow albedo to the power -1: the range of Umov's law below says how far it holds.
+the Moon and asteroids are measured against them. At 600 nm two sites in Palus Somnii agree
+with Umov to 1.9%, while Proclus and Mare Tranquillitatis differ by 26.6% and are outside its
+range. Polarization on the Moon falls more steeply than inverse albedo. The asteroid slope
+law also has a check on Ivar, whose albedo was found separately from its polarization.
 """
 
 from fractions import Fraction as _F
@@ -563,6 +565,42 @@ def polarization_is_the_first_touch_share_over_the_albedo_for_every_ground():
         )
 
 
+@theorem
+def lunar_sites_show_where_the_inverse_albedo_rule_breaks():
+    """At 600 nm, the Umov products differ by 1.9% in Palus Somnii and 26.6% across terrains.
+
+    Dollfus and Bowell (1971), Table 4, give normal albedo and maximum linear polarization.
+    Albedo comes from photometry (their Appendix), and the maximum comes from phase-polarimetry.
+    They use the paired readings to fit their own relation, with log A against log P of slope
+    -0.724 (Eq. 6), or P proportional to A to the power -1.38. The readings themselves do not
+    use that fit or Umov's inverse-albedo formula. The comparisons use the printed central
+    values, since Table 4 gives no per-row errors.
+
+    Two spots in Palus Somnii (D 14 and D 26) differ in albedo by a factor of 1.16. From dark
+    Mare Tranquillitatis (D 4) to bright Proclus (D 28), albedo rises by 2.81 while maximum
+    polarization falls by 3.68, a two-point exponent of about -1.26. Proclus would polarize
+    by 4.84% under the inverse rule anchored at the mare, versus the observed 3.70%.
+    """
+    sites = (
+        ("0.061(0)", "0.117(0)"),  # D 14, Palus Somnii
+        ("0.072(0)", "0.101(0)"),  # D 26, Palus Somnii
+        ("0.136(0)", "0.064(0)"),  # D 4, Mare Tranquillitatis
+        ("0.037(0)", "0.180(0)"),  # D 28, Proclus
+    )
+    a, b, mare, crater = (
+        tuple(measured(text, "dollfus-bowell-1971") for text in row) for row in sites
+    )
+    close_a, close_b, dark, bright = (polar * albedo for polar, albedo in (a, b, mare, crater))
+    near_miss = 2 * abs(close_a - close_b) / (close_a + close_b)
+    far_miss = 2 * (dark - bright) / (dark + bright)
+    return (
+        umov(*a, *b)
+        and exact("0.018") < near_miss < exact("0.019")
+        and not umov.applies(*mare, *crater)
+        and exact("0.266") < far_miss < exact("0.267")
+    )
+
+
 def _measured_asteroids():
     """(h, albedo of the line, albedo of Shevchenko and Tedesco) for the 15 asteroids of the fit.
 
@@ -622,4 +660,25 @@ def the_line_is_good_to_a_factor_of_1_65_for_the_asteroids_it_was_fitted_to():
         and not slope_albedo(vesta_albedo * 2, vesta_h)
         and not slope_albedo.applies(exact("0.3"), exact("0.01"))
         and not slope_albedo.applies(exact("0.3"), exact("0.9"))
+    )
+
+
+@theorem
+def ivars_albedo_checks_the_line_outside_its_calibration_set():
+    """For 1627 Ivar, Cellino's line gives 0.246, about 0.044 below the photometric albedo.
+
+    Selmi et al. (2025), section 4.1, fit the inversion slope 0.088(3) percent per degree to
+    polarization measurements, with an inversion-angle prior following Cellino et al. (2016).
+    Their photometric albedo 0.29(3), from Table 4, uses ATLAS brightness and a radar/lightcurve
+    diameter, independently of the slope-albedo formula. The paper also applies Cellino's line
+    to that slope, but that polarimetric albedo would be circular as a check. Here the line's
+    miss against the photometric central value is 15%, within the law's factor of 1.65.
+    """
+    slope = measured("0.088(3)", "selmi-2025")
+    albedo = measured("0.29(3)", "selmi-2025")
+    miss = middle(albedo) - line_albedo(slope)
+    return (
+        1627 not in _measured_asteroids()
+        and slope_albedo(albedo, slope)
+        and exact("0.043") < miss < exact("0.045")
     )

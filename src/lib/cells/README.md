@@ -13,3 +13,56 @@ coefficients. [McGehee and Mori 2024](https://doi.org/10.1038/s41540-024-00461-2
 | [`cells_gene_reactions`](cells_gene_reactions.totum.py) | The public baker’s yeast ADH1 coding sequence spells the cited protein. Given the cited enzyme activity, the gene enables ethanol oxidation in the model. |
 | [`tumour_populations`](tumour_populations.totum.py) | Positive populations that start below capacity stay positive and bounded; the less affected population’s share cannot fall under unequal losses; growth without losses approaches capacity from below; a later onset reduces the integral of a constant signal up to the same observation time. |
 | [`cells_metabolism`](cells_metabolism.totum.py) | Every flux of the glycolysis network conserves the adenylate pool, the NAD pool, and total phosphorus when only glucose and pyruvate cross the boundary. Glucose uptake and pyruvate secretion account for the carbon flux. An ATP exchange lets the adenylate pool shrink during a transient and is blocked at steady state. The lactate fermentation network can supply at most two ATP per glucose. |
+| [`core_metabolites`](core_metabolites.totum.py) | Draws the species in the archived E. coli core and checks their formulas and charges. |
+| [`ecoli_core`](ecoli_core.totum.py) | Reuses the glycolysis reactions in a cited E. coli K-12 core. It proves conserved pools and a D-lactate yield ceiling. Removing ammonium uptake blocks net L-glutamate production. |
+| [`cells_growth`](cells_growth.totum.py) | At positive steady biomass, net growth equals dilution. Glucose uptake caps biomass production by carbon balance. Monod and Pirt are empirical fits. |
+
+## E. coli core metabolism
+
+Load `use("ecoli_core")` to inspect the network as `core_network`, its column labels as
+`reaction_ids`, and the source of each column in `reaction_sources`. A label ending in
+`_reverse` is the reverse direction of the cited reaction. The hypothetical media cap
+exchange fluxes in mmol/s. [Exact ranges](../../../docs/specs/ranges/chemistry-and-life.md#e-coli-core-network).
+
+## Growth in a chemostat
+
+A chemostat is a vessel fed and drained continuously. This model keeps its volume fixed, mixes
+it uniformly, and assumes cell-free feed and no cell retention. The balance is
+`biomass_change = biomass * (net_growth - dilution)`. At positive steady biomass, Totum certifies
+that net growth equals dilution for every admissible case. It also checks washout, where all biomass
+is gone and the balance vanishes even with unequal rates.
+
+With glucose as the sole carbon input and no net accumulation of carbon, each mole of glucose makes
+at most six moles of carbon available for biomass. Other carbon outflow can only lower the biomass
+yield. For aerobic, glucose-limited laboratory E. coli K-12 MG1655 at 37 °C, pH 7, and dilution
+0.2 per hour, Folsom and Carlson report a biomass carbon mass fraction of 47.26% with a standard
+error of 2.19 percentage points. With this input the carbon ceiling is about 0.85 g dry biomass per
+g glucose, with a Totum interval inside 0.70–0.99. Sauer et al. independently report 0.40 g/g from
+biomass and glucose readings at the same strain, temperature, pH, and dilution. Their table gives
+no measurement uncertainty. The comparison allows for its printed precision. It checks a ceiling
+and leaves the actual partition of carbon between biomass and waste to the experiment.
+[Folsom and Carlson 2015, Table 2](https://doi.org/10.1099/mic.0.000118),
+[Sauer et al. 1999, Table 2](https://doi.org/10.1128/JB.181.21.6679-6688.1999).
+
+The modified Monod curve uses `s = glucose - 12 µg/L` and evaluates `µ = µmax * s / (Ks + s)`.
+For aerobic glucose-limited MG1655 at 37 °C and pH 7, Franchini et al. report µmax of
+0.63 ± 0.01 per hour and Ks of 0.54 ± 0.12 mg/L. The fit accepts residual glucose at or above the
+adopted minimum. Monod's original 1949 figure gives a different calibration, expressed in divisions
+per hour for an unspecified E. coli strain. [Franchini et al. 2015, Table 1](https://doi.org/10.1371/journal.pone.0133793),
+[Monod 1949, Fig. 4](https://doi.org/10.1146/annurev.mi.03.100149.002103).
+
+Pirt's specific uptake is `q = µ / Y + m`. Esquerré et al. report a maintenance intercept
+of 0.35 mmol glucose per gram dry biomass per hour and a fitted yield parameter of 76.2 g dry
+biomass per mole of glucose for the same laboratory strain and nominal temperature and pH.
+The program restricts the fit to the 0.10–0.40 per hour chemostat span. Pirt's original coefficients
+were specific to their culture conditions. The Pirt CSV records the printed growth rates and the glucose-uptake markers digitized to
+one decimal place from Figure 1. The Monod CSV records the batch maximum and the chemostat
+dilution used in calibration. The paper does not tabulate the residual glucose replicates.
+Totum refuses comparisons against the recorded inputs and responses in a theorem. Parameter precision and fit
+provenance give no bound on prediction error. [Pirt 1965](https://doi.org/10.1098/rspb.1965.0069),
+[Esquerré et al. 2014, Fig. 1](https://doi.org/10.1093/nar/gkt1150).
+
+Scott and Hwa's proteome-allocation relations are empirical. A resource-allocation model explains
+the form of the relationships under its assumptions. Its slopes and offsets still require
+measurements. This program leaves those relations for separate fits.
+[Scott and Hwa 2011](https://doi.org/10.1016/j.copbio.2011.04.014).

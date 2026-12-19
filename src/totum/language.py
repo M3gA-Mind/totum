@@ -23,6 +23,9 @@ from totum.bonding import Fragment
 from totum.branches import every_path, reached_by
 from totum.certificates import Refused, _check_gene_reaction
 from totum.chemistry import Mixture, Reaction, Species, Structure, differences
+from totum.complex_gamma import complex_gamma as complex_gamma
+from totum.complex_gamma import gamma_axis_norm as gamma_axis_norm
+from totum.complex_gamma import gamma_integral as gamma_integral
 from totum.discovery import kept as kept
 from totum.discovery import reasons as reasons
 from totum.discovery import rising as rising
@@ -49,6 +52,7 @@ from totum.flows import enclosure as enclosure
 from totum.functions import atan as atan
 from totum.functions import cosh as cosh
 from totum.functions import erf as erf
+from totum.functions import fresnel as fresnel
 from totum.functions import gamma as gamma
 from totum.functions import gamma_median as gamma_median
 from totum.functions import lower_gamma as lower_gamma
@@ -66,6 +70,7 @@ from totum.law_derivations import LawDeclaration, declare
 from totum.linear_programs import infeasible as infeasible
 from totum.linear_programs import optimum as optimum
 from totum.markov import finite_state_projection_certificate as finite_state_projection_certificate
+from totum.markov import two_state_relaxation as two_state_relaxation
 from totum.methods import answers as answers
 from totum.methods import asks as asks
 from totum.methods import ending as ending
@@ -123,6 +128,7 @@ from totum.sums import sum_prefix as sum_prefix
 from totum.tables import Column as Column
 from totum.tables import Table as Table
 from totum.tables import read_csv_table as read_csv_table
+from totum.tables import read_nist_levels as read_nist_levels
 from totum.units import (
     LogReading as LogReading,
 )

@@ -444,10 +444,15 @@ class Atom:
     range: tuple[Fraction, Fraction] | None = None
     box_root: _CheckedBox | None = None
     coordinate: int = 0
+    side: int = 0
+    abel: bool = False
 
 
 _ANALYTIC = ("atan", "erf_integral", "gamma", "gamma_prime")
 _GAMMA = ("gamma", "gamma_prime")
+_COMPLEX_COMPONENTS = ("gamma_re", "gamma_im")
+_GAMMA_INTEGRALS = ("gamma_integral_re", "gamma_integral_im")
+_COMPLEX_GAMMA = (*_COMPLEX_COMPONENTS, *_GAMMA_INTEGRALS, "gamma_axis_norm")
 
 
 def _read_atoms(data: Json) -> list[Atom]:
@@ -537,10 +542,23 @@ def _read_atoms(data: Json) -> list[Atom]:
             [(kind, of)] = one.items()
             _ask(
                 kind
-                in ("root", "inverse", "exp", "log", "pi", "whole_turn", "sin", "cos", *_ANALYTIC),
+                in (
+                    "root",
+                    "inverse",
+                    "exp",
+                    "log",
+                    "pi",
+                    "whole_turn",
+                    "sin",
+                    "cos",
+                    *_ANALYTIC,
+                    *_COMPLEX_GAMMA,
+                ),
                 f"nothing is known of atoms of the kind {kind!r}",
             )
-            if kind == "pi":
+            if kind in _COMPLEX_GAMMA:
+                atoms.append(_read_complex_gamma(kind, of, len(atoms)))
+            elif kind == "pi":
                 _ask(not any(atom.kind == "pi" for atom in atoms), "there are two angles pi")
                 _ask(not _polynomial(of, len(atoms)), "the angle pi is not a formula")
                 atoms.append(Atom("pi"))
@@ -557,6 +575,23 @@ def _read_atoms(data: Json) -> list[Atom]:
             else:
                 atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
     return atoms
+
+
+def _read_complex_gamma(kind: str, data: Json, count: int) -> Atom:
+    """Read the arguments of a complex Gamma rule, with the side of an integral's contour."""
+    side, abel = 0, False
+    if kind in _GAMMA_INTEGRALS:
+        _ask(
+            type(data) is list and len(data) == 3, "a Gamma integral needs arguments, side and mode"
+        )
+        data, side, abel = data
+        _ask(type(side) is int and side in (-1, 0, 1), "invalid principal branch of log(b)")
+        _ask(type(abel) is bool, "a Gamma integral must specify its Abel mode")
+        arity = 4
+    else:
+        arity = 2 if kind in _COMPLEX_COMPONENTS else 1
+    _ask(type(data) is list and len(data) == arity, "wrong number of complex Gamma arguments")
+    return Atom(kind, members=tuple(_polynomial(arg, count) for arg in data), side=side, abel=abel)
 
 
 def _read_box_root(data: Json, atoms: Sequence[Atom]) -> Atom:
@@ -879,7 +914,10 @@ def _made_of(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
         atom = waiting.pop()
         if atom not in found:
             found.add(atom)
-            waiting += _atoms_in(atoms[atom].of)
+            one = atoms[atom]
+            waiting += _atoms_in(one.of)
+            if one.kind in _COMPLEX_GAMMA:
+                waiting += [part for arg in one.members for part in _atoms_in(arg)]
     return found
 
 
@@ -1336,7 +1374,7 @@ def _reachable(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
                 waiting += _atoms_in(atoms[atom].value)
                 if atoms[atom].opaque:
                     waiting += _window_parts(atoms[atom])
-            elif atoms[atom].kind == "least":
+            elif atoms[atom].kind in ("least", *_COMPLEX_GAMMA):
                 waiting += [a for one in atoms[atom].members for a in _atoms_in(one)]
             else:
                 waiting += _atoms_in(atoms[atom].of)
@@ -1588,6 +1626,12 @@ def _change(
                     "a window cannot move with its ends or its factor",
                 )
             rate = {}
+        elif one.kind in _COMPLEX_GAMMA:
+            _ask(
+                all(not _change(atoms, arg, rates, needed) for arg in one.members),
+                "rates of complex Gamma and its integrals are not supported",
+            )
+            rate = {}
         elif one.kind == "least":
             raise Refused("the least of some numbers has no rate")
         elif one.kind == "integral" and one.between:
@@ -1674,7 +1718,7 @@ def _ask_held_still(
     """
     for atom in sorted(_reachable(atoms, *formulas)):
         one = atoms[atom]
-        if one.kind == "open" or (
+        if one.kind in ("open", *_COMPLEX_GAMMA) or (
             one.kind == "integral" and (one.opaque or one.between or one.against is not None)
         ):
             _change(atoms, _atom(atom), rates, set())
@@ -1795,7 +1839,9 @@ _Waves = tuple[Polynomial | None, Polynomial | None]
 """The sine and the cosine of one angle. One that is `None` is not in the list of atoms."""
 
 
-def _wave_by_laws(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Polynomial:
+def _wave_by_laws(
+    atoms: Sequence[Atom], kind: str, angle: Polynomial, *, budget: int | None = None
+) -> Polynomial:
     """The sine or cosine of an angle that has no atom of its own, from waves that are in the list.
 
     The angle is a sum of terms, each a number times a product of atoms, and three laws are used.
@@ -1810,7 +1856,11 @@ def _wave_by_laws(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Polyno
     missing = "an atom at an end is not in the list of atoms"
     # A term with zero in front adds nothing, and is no multiple of any angle.
     angle = {monomial: share for monomial, share in angle.items() if share}
-    terms = [_waves_of_term(atoms, monomial, share) for monomial, share in sorted(angle.items())]
+    _ask(budget is None or len(angle) <= budget, "too many terms in a wave expansion")
+    terms = [
+        _waves_of_term(atoms, monomial, share, max_multiple=budget)
+        for monomial, share in sorted(angle.items())
+    ]
     if len(terms) == 1:
         alone = terms[0][0 if kind == "sin" else 1]
         _ask(alone is not None, missing)
@@ -1834,7 +1884,9 @@ def _waves_added(
     )
 
 
-def _waves_of_term(atoms: Sequence[Atom], monomial: Monomial, share: Fraction) -> _Waves:
+def _waves_of_term(
+    atoms: Sequence[Atom], monomial: Monomial, share: Fraction, *, max_multiple: int | None = None
+) -> _Waves:
     """The sine and cosine of one term of an angle: `share` times a product of atoms.
 
     It is exact where the term is a known angle. Otherwise it is made from the two waves of a part
@@ -1849,7 +1901,11 @@ def _waves_of_term(atoms: Sequence[Atom], monomial: Monomial, share: Fraction) -
     for number, one in enumerate(atoms):
         if one.kind in ("sin", "cos") and set(one.of) == {monomial} and one.of[monomial]:
             times = share / one.of[monomial]
-            if times.denominator == 1 and times:
+            if (
+                times.denominator == 1
+                and times
+                and (max_multiple is None or abs(times) <= max_multiple)
+            ):
                 parts.setdefault(times, {}).setdefault(one.kind, number)
     if not parts:
         return None, None
@@ -1990,7 +2046,7 @@ class Run:
             elif one.kind == "integral":
                 # What it is in the state is its value, not how that value was checked.
                 self._let_exist_with_parts(_atoms_in(one.value))
-            elif one.kind == "least":
+            elif one.kind in ("least", *_COMPLEX_GAMMA):
                 self._let_exist_with_parts({a for member in one.members for a in _atoms_in(member)})
             else:
                 self._let_exist_with_parts(_atoms_in(one.of))
@@ -2099,6 +2155,152 @@ class Run:
         """A semicircle of unit radius has positive arc length."""
         self._exp_atom(atom, "pi")
         self.facts.append((">", _atom(atom)))
+
+    def _check_complex_gamma_domain(self, atom: Json, reasons: Json) -> Atom:
+        """Verify convergence or the domain of a complex Gamma value."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one = self.atoms[atom]
+        _ask(one.kind in _COMPLEX_GAMMA, "expected a complex Gamma atom")
+        _ask(
+            all(_atoms_in(arg) <= self.exist for arg in one.members),
+            "a complex Gamma argument has no value",
+        )
+        if one.kind == "gamma_axis_norm":
+            (y,) = one.members
+            guards = [(">", _power(y, 2), "Gamma reflection needs y != 0")]
+        else:
+            a, *_ = one.members
+            guards = [(">", a, "complex Gamma needs Re s > 0")]
+            if one.kind in _GAMMA_INTEGRALS:
+                _, _, r, w = one.members
+                if one.side:
+                    guards += [
+                        ("==", r, "the boundary branch needs Re b = 0"),
+                        (">", _times(_number(one.side), w), "wrong principal branch or zero b"),
+                    ]
+                    if not one.abel:
+                        guards.append(
+                            (">", _add(_number(1), a, -1), "ordinary oscillation needs Re s < 1")
+                        )
+                else:
+                    guards.append((">", r, "the interior branch needs Re b > 0"))
+        _ask(
+            type(reasons) is list and len(reasons) == len(guards),
+            "missing complex Gamma conditions",
+        )
+        for reason, (kind, expected, message) in zip(reasons, guards, strict=True):
+            seen_kind, seen = self.fact(reason)
+            _ask(seen_kind == kind and self.same(seen, expected), message)
+        self._let_exist({atom})
+        return one
+
+    def _complex_gamma_value(self, atom: Json, reasons: Json) -> None:
+        self._check_complex_gamma_domain(atom, reasons)
+        self.facts.append(("==", {}))
+
+    def _gamma_function(self, kind: str, *args: Polynomial) -> Polynomial:
+        """Read the value of an elementary function or Gamma component at these arguments."""
+        (arg, *_) = args
+        if kind in ("atan", "sin") and not arg:
+            return {}
+        if (kind in ("exp", "cos") and not arg) or (
+            kind == "gamma" and arg in (_number(1), _number(2))
+        ):
+            return _number(1)
+        if kind == "log" and arg == _number(1):
+            return {}
+        for n in sorted(self.exist):
+            candidate = self.atoms[n]
+            if candidate.kind != kind:
+                continue
+            actual = candidate.members if kind in _COMPLEX_COMPONENTS else (candidate.of,)
+            if all(self.same(x, y) for x, y in zip(args, actual, strict=True)):
+                return _atom(n)
+            if kind in ("sin", "cos") and self.same(candidate.of, _times(_number(-1), arg)):
+                return _times(_number(-1 if kind == "sin" else 1), _atom(n))
+        if kind in ("sin", "cos"):
+            wave = _wave_by_laws(self.atoms, kind, arg, budget=10)
+            _ask(_atoms_in(wave) <= self.exist, "a Gamma integral wave has no value")
+            return wave
+        raise Refused(f"the complex Gamma equation needs {kind} at its specified argument")
+
+    def _gamma_components(self, a: Polynomial, y: Polynomial) -> tuple[Polynomial, Polynomial]:
+        if not y:
+            return self._gamma_function("gamma", a), {}
+        return self._gamma_function("gamma_re", a, y), self._gamma_function("gamma_im", a, y)
+
+    def _complex_gamma_equation(self, atom: Json, index: Json, reasons: Json) -> None:
+        """Replay the Euler transform or imaginary-axis reflection with its domain proofs."""
+        one = self._check_complex_gamma_domain(atom, reasons)
+        _ask(type(index) is int, "expected a complex Gamma equation index")
+        if one.kind == "gamma_axis_norm":
+            (y,) = one.members
+            if index == 0:
+                real, imag = self._gamma_components(_number(1), y)
+                factor, right = _power(y, 2), _add(_power(real, 2), _power(imag, 2))
+            else:
+                _ask(index == 1, "no such Gamma reflection equation")
+                circle = self._gamma_function("pi", {})
+                angle = _times(circle, y)
+                forward = self._gamma_function("exp", angle)
+                backward = self._gamma_function("exp", _times(_number(-1), angle))
+                factor = _times(_times(_number(Fraction(1, 2)), y), _add(forward, backward, -1))
+                right = circle
+        else:
+            _ask(
+                one.kind in _GAMMA_INTEGRALS
+                and (index == 0 or (index == 1 and one.kind.endswith("_re"))),
+                "no such Gamma integral equation",
+            )
+            a, y, r, w = one.members
+            if one.side:
+                angle = _times(_number(Fraction(one.side, 2)), self._gamma_function("pi", {}))
+            else:
+                # The producer may simplify a rational or a factored divisor. Check
+                # atan's argument by cross multiplication with the proved positive r.
+                angle = self._gamma_integral_angle(r, w)
+            radius_log = _times(
+                _number(Fraction(1, 2)),
+                self._gamma_function("log", _add(_power(r, 2), _power(w, 2))),
+            )
+            scale = self._gamma_function("exp", _add(_times(y, angle), _times(a, radius_log), -1))
+            real, imag = self._gamma_components(a, y)
+            if index == 1:
+                partner = next(
+                    (
+                        n
+                        for n in sorted(self.exist)
+                        if self.atoms[n].kind == "gamma_integral_im"
+                        and self.atoms[n].members == one.members
+                        and self.atoms[n].side == one.side
+                        and self.atoms[n].abel == one.abel
+                    ),
+                    None,
+                )
+                _ask(partner is not None, "the Gamma integral norm needs its imaginary component")
+                assert partner is not None
+                norm = _add(_power(_atom(atom), 2), _power(_atom(partner), 2))
+                rotated = _add(_power(real, 2), _power(imag, 2))
+                self.facts.append(("==", _add(norm, _times(_power(scale, 2), rotated), -1)))
+                return
+            phase = _times(_number(-1), _add(_times(a, angle), _times(y, radius_log)))
+            c, d = self._gamma_function("cos", phase), self._gamma_function("sin", phase)
+            rotated = (
+                _add(_times(real, c), _times(imag, d), -1)
+                if one.kind == "gamma_integral_re"
+                else _add(_times(real, d), _times(imag, c))
+            )
+            factor, right = _number(1), _times(scale, rotated)
+        self.facts.append(("==", _add(_times(_atom(atom), factor), right, -1)))
+
+    def _gamma_integral_angle(self, real: Polynomial, imag: Polynomial) -> Polynomial:
+        if not imag:
+            return {}
+        for n in sorted(self.exist):
+            one = self.atoms[n]
+            if one.kind == "atan" and self.same(_times(one.of, real), imag):
+                return _atom(n)
+        raise Refused("the Gamma integral needs atan(Im b / Re b)")
 
     def _gamma_positive(self, atom: Json) -> None:
         """The integrand of Gamma is positive for positive integration variables."""
@@ -2810,7 +3012,13 @@ _STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_
 _STEPS |= {"exp_bound", "exp_strict", "exp_quadratic", "exp_midpoint", "log_bound", "log_enclosure"}
 _STEPS |= {"box_bound", "box_equation"}
 
-_STEPS |= {"pi_positive", "gamma_positive", "gamma_prime_sign"}
+_STEPS |= {
+    "pi_positive",
+    "gamma_positive",
+    "gamma_prime_sign",
+    "complex_gamma_value",
+    "complex_gamma_equation",
+}
 
 _FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos", "box_root"))
 _KIND_WORDS = {
@@ -2820,6 +3028,11 @@ _KIND_WORDS = {
     "whole_turn": "whole turn",
     "sin": "sine",
     "cos": "cosine",
+    "gamma_re": "real Gamma component",
+    "gamma_im": "imaginary Gamma component",
+    "gamma_axis_norm": "Gamma squared magnitude",
+    "gamma_integral_re": "real Gamma integral component",
+    "gamma_integral_im": "imaginary Gamma integral component",
 }
 
 
@@ -2884,6 +3097,13 @@ def _atom_key(atoms: Sequence[Atom], atom: int, known: dict[int, Key] | None = N
         root = one.box_root
         equations = tuple(tuple(sorted(poly.items())) for poly in root.equations)
         found = (one.kind, root.bounds, equations, one.coordinate)
+    elif one.kind in _COMPLEX_GAMMA:
+        found = (
+            one.kind,
+            one.side,
+            one.abel,
+            tuple(_formula_key(atoms, m, known) for m in one.members),
+        )
     elif one.kind == "least":
         found = (one.kind, tuple(_formula_key(atoms, m, known) for m in one.members))
     else:
@@ -2982,6 +3202,9 @@ class Placed:
     the same one, and never for a formula that merely has the same kind. Nor may an angle that a
     wave is made of be replaced, as the wave would then no longer be the one that was shown. That
     holds for each atom in the angle, all the way down, such as the members of a least in it.
+
+    A complex Gamma atom or integral is also only itself, and at the same arguments: each of its
+    arguments, with the formulas put in, is the argument of the atom that stands for it.
     """
 
     def __init__(self, run: Run, other: Statement, into: Json) -> None:
@@ -3003,7 +3226,7 @@ class Placed:
                 "an integral or a least is not put in for another value yet",
             )
             _ask(atom.kind != "floor", "a floor is not put in for another value yet")
-            if atom.kind in _FIXED_ATOMS and not (
+            if atom.kind in (*_FIXED_ATOMS, *_COMPLEX_GAMMA) and not (
                 atom.kind == "whole" and there not in turn_counts
             ):
                 value = run.read(entry)
@@ -3011,6 +3234,8 @@ class Placed:
                     _same_atom(run, other, there, value),
                     f"a {_in_words(atom.kind)} may stand only for itself",
                 )
+                if atom.kind in _COMPLEX_GAMMA:
+                    self._ask_complex_gamma_arguments(atom, value)
             elif atom.kind == "whole":
                 value = run.read(entry)
                 _ask(_whole_valued(run.atoms, value), "a whole number is only for a whole number")
@@ -3069,6 +3294,29 @@ class Placed:
                     _same_atom(run, other, angle, angle_value),
                     "an angle of a wave may stand only for itself",
                 )
+
+    def _ask_complex_gamma_arguments(self, atom: Atom, value: Polynomial) -> None:
+        """A complex Gamma atom stands for the one at its arguments with the formulas put in.
+
+        The key of an atom names the unknowns in its arguments, but not what those unknowns are
+        put for, so it cannot say this. Without it, a claim about Gamma at `y` would stand for a
+        claim about Gamma at `y` where `y` is 1.
+        """
+        lone = _lone_atom(value)
+        assert lone is not None
+        here = self.run.atoms[lone]
+        _ask(
+            here.kind == atom.kind and here.side == atom.side and here.abel == atom.abel,
+            "it is another complex Gamma atom",
+        )
+        _ask(
+            len(here.members) == len(atom.members)
+            and all(
+                self.run.same(mine, self.put(there))
+                for mine, there in zip(here.members, atom.members, strict=True)
+            ),
+            "it is a complex Gamma atom at other arguments",
+        )
 
     def put(self, formula: Polynomial) -> Polynomial:
         """A formula from there, in terms of what is here."""
@@ -3269,6 +3517,7 @@ _FIELDS = {
     "finite_states": {"graph", "finite_claim"},
     "gene_reaction": {"gene_reaction"},
     "linear_program": {"linear_program"},
+    "finite_spectrum": {"finite_spectrum"},
     "hopf": {"hopf"},
     "network_production": {"production"},
     "numbers": {"proofs", "matrix_rank"},
@@ -3885,6 +4134,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "finite_states": _check_finite_statement,
         "gene_reaction": _check_gene_reaction_statement,
         "linear_program": _check_linear_statement,
+        "finite_spectrum": _check_spectrum_statement,
         "hopf": _check_hopf_statement,
         "network_production": _check_production_statement,
         "numbers": _check_numbers,
@@ -3925,6 +4175,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
             "finite_states",
             "gene_reaction",
             "linear_program",
+            "finite_spectrum",
             "hopf",
             "network_production",
         )
@@ -7127,6 +7378,10 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
             word = _shown_name(one.name)
         elif one.kind == "whole_turn":
             word = f"whole_turn({inside})"
+        elif one.kind in _COMPLEX_GAMMA:
+            args = ", ".join(_formula_in_words(atoms, arg) for arg in one.members)
+            mode = ", abel=True" if one.abel else ""
+            word = f"{one.kind}({args}{mode})"
         elif one.kind in ("sin", "cos", "exp", "log", *_ANALYTIC):
             word = f"{one.kind}({inside})"
         else:
@@ -7192,7 +7447,7 @@ def _free(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
                 bound |= one.rates.keys() | _atoms_in_all(*one.rates.values())
             found |= _free(atoms, *inside) - bound
             found |= _free(atoms, *one.at_from.values(), *one.at_to.values())
-        elif one.kind == "least":
+        elif one.kind in ("least", *_COMPLEX_GAMMA):
             found |= _free(atoms, *one.members)
         else:
             found |= _free(atoms, one.of)
@@ -8281,6 +8536,151 @@ def check_instability_certificate(data: object) -> bool:
     except Refused, TypeError, ValueError, KeyError, IndexError, ZeroDivisionError:
         return False
     return True
+
+
+def check_spectral_certificate(data: object) -> bool:
+    """Replay a Rayleigh-Ritz or finite density certificate without the producer."""
+    try:
+        _spectral_claim(data)
+    except Refused, ValueError, TypeError, KeyError, IndexError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_spectrum_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:
+    _ask(
+        not any((s.atoms, s.given, s.start, s.throughout, s.goal, s.always, s.rates, s.fixed)),
+        "a finite spectrum claim uses its listed Hamiltonian or family alone",
+    )
+    s.explicit_words = _spectral_claim(data["finite_spectrum"])
+
+
+def _spectral_claim(data: object) -> list[str]:
+    _ask(isinstance(data, dict), "a finite spectrum certificate is a record")
+    assert isinstance(data, dict)
+    if data.get("kind") == "density_chain":
+        return _density_chain_claim(data)
+    _ask(
+        data.get("kind") == "rayleigh_ritz"
+        and set(data) == {"kind", "real", "imaginary", "polynomial"},
+        "a Ritz certificate names its Hamiltonian and polynomial",
+    )
+    polynomial = _read_rationals(data["polynomial"], "characteristic polynomial")
+    size = len(polynomial) - 1
+    _ask(size > 0 and polynomial[0] == 1, "the polynomial is monic of positive degree")
+    re = _read_rational_matrix(data["real"], size, "real part")
+    _ask(_symmetric(re), "the real part is symmetric")
+    im = data["imaginary"]
+    if im != []:
+        im = _read_rational_matrix(im, size, "imaginary part")
+        _ask(
+            all(im[i][j] == -im[j][i] for i in range(size) for j in range(i + 1)),
+            "the imaginary part is skew-symmetric",
+        )
+        rows = [a + [-x for x in b] for a, b in zip(re, im, strict=True)]
+        rows += [b + a for a, b in zip(re, im, strict=True)]
+    else:
+        rows = re
+
+    # Both polynomials are monic of the same degree. Their difference has lower
+    # degree and vanishes identically if it vanishes at these distinct arguments.
+    # The realification of a complex Hermitian matrix repeats each eigenvalue twice.
+    for point in range(len(rows)):
+        value = Fraction()
+        for coefficient in polynomial:
+            value = value * point + coefficient
+        shifted = [[point * (i == j) - x for j, x in enumerate(row)] for i, row in enumerate(rows)]
+        _ask(_determinant(shifted) == (value**2 if im else value), "the determinant differs")
+
+    # An orthonormal eigenbasis exists by the Hermitian spectral theorem. The quotient
+    # is the convex combination of its eigenvalues weighted by squared amplitudes.
+    entries = ", ".join(map(str, polynomial))
+    return [
+        "Hermitian Hamiltonian H = real part + i * imaginary part, with "
+        f"real part {data['real']} and imaginary part {data['imaginary']}",
+        "the ground energy is the least root of the monic polynomial with "
+        f"coefficients {entries}, highest power first",
+        "every nonzero complex state's Rayleigh quotient is at least that energy, "
+        "with equality exactly in the ground eigenspace",
+    ]
+
+
+def _density_chain_claim(data: dict[str, Any]) -> list[str]:
+    """Check the geometric premises of finite-chain Hohenberg-Kohn."""
+    _ask(
+        set(data) == {"kind", "hopping", "particles", "fillings", "parents"},
+        "a density proof names the chain and its occupation graph witness",
+    )
+    hopping = _read_rationals(data["hopping"], "hopping")
+    sites, particles = len(hopping) + 1, data["particles"]
+    _ask(all(x > 0 for x in hopping), "every hopping is positive")
+    _ask(type(particles) is int and 0 < particles < sites, "the chain is partially filled")
+    fillings, parents = data["fillings"], data["parents"]
+    _ask(
+        isinstance(fillings, list)
+        and isinstance(parents, list)
+        and len(fillings) == len(parents) == comb(sites, particles),
+        "there is one entry for each filling",
+    )
+    basis = set()
+    for row in fillings:
+        _ask(
+            isinstance(row, list)
+            and len(row) == sites
+            and all(type(x) is int and x in (0, 1) for x in row)
+            and sum(row) == particles,
+            "each filling has the stated particle number",
+        )
+        basis.add(tuple(row))
+    _ask(len(basis) == len(fillings), "the fillings are distinct and therefore complete")
+    root = (1,) * particles + (0,) * (sites - particles)
+    exchanges: set[int] = set()
+    for row, parent in zip(fillings, parents, strict=True):
+        current = tuple(row)
+        _ask(type(parent) is int, "a parent names the bond of a leftward hop")
+        if current == root:
+            _ask(parent == -1, "the packed filling is the root")
+        else:
+            _ask(
+                0 <= parent < sites - 1 and current[parent : parent + 2] == (0, 1),
+                "a parent moves one particle left into an empty site",
+            )
+            # The parent is in the complete basis and strictly increases the occupation
+            # tuple. Hence the parent links connect every filling to the packed root.
+        exchanges.update(i for i in range(sites - 1) if current[i : i + 2] == (0, 1))
+    _ask(len(exchanges) == sites - 1, "adjacent occupation differences span modulo constants")
+
+    # The ordered fermion basis gives -hopping on every edge: a nearest-neighbor
+    # hop crosses no other fermion. An arbitrary diagonal leaves this graph intact.
+    # Replacing a ground state's coefficients by their moduli cannot raise the
+    # Rayleigh quotient, so by Ritz equality the result is a ground eigenvector g.
+    # A zero coordinate of g forces all its neighbors to vanish by the eigen-equation.
+    # Connectivity would make g zero everywhere. With g strictly positive the form
+    # of H-E is a sum over edges ij of t_ij*g_i*g_j*|z_i/g_i-z_j/g_j|^2, by Hg=Eg.
+    # Its kernel is exactly the span of g, again by connectivity.
+    #
+    # For v and w with equal densities the two cross-trial Ritz gaps are nonnegative
+    # and sum to (v-w) dot (rho_w-rho_v) = 0. Both vanish, so Ritz equality gives a
+    # shared ground vector. Subtract its eigen-equations and divide by every g_i:
+    # (v-w) dot occupation is constant. Adjacent exchanges give equal neighboring
+    # entries of v-w, which proves uniqueness modulo a constant.
+    #
+    # At fixed v, minimize the expectation of the common Hamiltonian over normalized
+    # states of each attainable density. Compactness gives this minimum. Adding
+    # v dot rho gives the minimum of the full quotient on that fiber. Ritz and its
+    # equality case give the minimum over densities, uniquely at the ground density.
+    return [
+        f"{particles} spinless fermions on {sites} open-chain sites "
+        f"with hoppings {data['hopping']}",
+        "the Hamiltonian has minus the hopping strength as the matrix entry of each "
+        "nearest-neighbor hop in the occupation basis, a fixed real diagonal interaction, "
+        "and the site potential times the occupations",
+        "for every common diagonal interaction and every pair of real site potentials, "
+        "the ground states are simple and equal ground densities imply "
+        "a constant potential difference",
+        "for each site potential the density functional is minimized "
+        "uniquely at the ground density",
+    ]
 
 
 def check_linear_program_certificate(data: object) -> bool:

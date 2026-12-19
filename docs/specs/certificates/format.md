@@ -23,6 +23,9 @@ Each statement has a table of atoms. An atom is one of these, and is made of ear
 | `{"exp": P}`, `{"log": P}` | e to the power P, and the natural log of P, which has a value only where P is above 0 |
 | `{"atan": P}`, `{"erf_integral": P}` | the integrals from 0 to P of `1 / (1 + t**2)` and `exp(-t**2)`; the latter is scaled by `2 / sqrt(pi)` in `erf` |
 | `{"gamma": P}`, `{"gamma_prime": P}` | Gamma and its first derivative, defined for P above zero |
+| `{"gamma_re": [A, Y]}`, `{"gamma_im": [A, Y]}` | the two Gamma components at `A + i*Y` for `A > 0` |
+| `{"gamma_axis_norm": [Y]}` | the squared magnitude of Gamma at `i*Y`, for nonzero `Y` |
+| `{"gamma_integral_re": [[A, Y, R, W], side, abel]}`, `{"gamma_integral_im": [[A, Y, R, W], side, abel]}` | two projections of the Euler integral at `s = A + i*Y` and `b = R + i*W`; `side` is 0 for the open half-plane or the sign of `W` on the imaginary axis |
 | `{"least": [P, ...]}` | the least of one or more polynomials in unknowns: one of them, and not above any |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
 | `{"open_integral": {"of": P, "by": n, "rates": [...], "at_from": [...], "at_to": [...]}}` | an integral left open: a number with no value worked out, over a motion of the parameter and unknowns that change at one other unknown each, with the value of each at the ends |
@@ -207,3 +210,25 @@ equality. Its results are concrete checks and do not enter the derivation certif
 A classified concrete law with no symbolic declaration has `claim: null` and no
 atoms, range formulas, dependencies, or proofs. This records its provenance.
 A dependency reference must point to an earlier law with a symbolic proposition.
+
+## Complex Gamma steps
+
+`["complex_gamma_value", atom, reasons]` checks that the atom exists and adds
+the zero equality. The reasons are earlier facts, in order. A Gamma component
+requires `A > 0`. The axis norm requires `Y**2 > 0`. An Euler integral starts
+with `A > 0`, then needs `R > 0` for side 0. For either boundary side it needs
+`R == 0` and `side * W > 0`. An ordinary boundary integral also needs
+`1 - A > 0`.
+
+`["complex_gamma_equation", atom, index, reasons]` checks the same premises
+and adds an equality. For an Euler integral, index 0 gives the component of
+`Gamma(s) * exp(-s * Log(b))` using the principal branch. Index 1 on the
+real component gives the squared magnitude, using the matching imaginary
+component. For the axis norm, index 0 gives `Y**2 * norm == abs(Gamma(1+i*Y))**2`
+and index 1 gives `Y * sinh(pi*Y) * norm == pi`. The checker reconstructs
+each equality from the declared arguments and elementary function atoms.
+
+A theorem about a complex Gamma atom can be reused with `use`, but only at the same
+arguments. Its entry in `into` must be one atom of the same kind, side and mode, whose
+arguments are each the declared argument with the formulas put in. So a claim about
+`Gamma(1 + i*y)` cannot stand for one about `Gamma(1 + i)`.
