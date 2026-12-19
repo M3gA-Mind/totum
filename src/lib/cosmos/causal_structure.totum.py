@@ -80,20 +80,40 @@ def radial_schwarzschild_obeys_raychaudhuri():
         motion = _geodesics.rates(metric, event, momenta)
         shell = _geodesics.mass_shell(metric, event, momenta)
         screen = metric(*event)
-        area_squared = screen[2][2] * screen[3][3]
-        theta = change(area_squared, motion) / (2 * area_squared)
-        rate = change(theta, motion)
+        area_squared = r**4
+        show(screen[2][2] * screen[3][3] == area_squared)
         curvature = _einstein.Curvature(metric, event)
+        show(_einstein.empty_space(curvature))
+        f = -screen[0][0]
+        side = 1 - u**2
+        angular = side * p_u**2 + p_angle**2 / side
+        radial_shell = 2 * p_v * p_r + f * p_r**2
+        rdot = p_v + f * p_r
+        p_r_dot = -mass_ * p_r**2 / r**2
+        show(shell == radial_shell + angular / r**2)
+        show(change(r, motion) == rdot)
+        show(change(p_v, motion) == 0)
+        show(change(p_r, motion) == p_r_dot + angular / r**3)
+
+        # For radial rays the angular part vanishes. Only r, p_v and p_r occur
+        # in the area and its rate, so only their rates enter the differentiation.
+        radial_motion = [(r, rdot), (p_v, 0), (p_r, p_r_dot)]
+        theta = change(area_squared, radial_motion) / (2 * area_squared)
+        rate = change(theta, radial_motion)
         with given(
             p_u == 0,
             p_angle == 0,
             shell == 0,
             example=[mass_ == 1, r == 2, u == 0, p_v == 0, p_r == 1, p_u == 0, p_angle == 0],
         ):
-            return (
-                _einstein.empty_space(curvature)
-                and show(theta == 2 * change(r, motion) / r)
-                and show(null_raychaudhuri(theta, rate, 0, 0, 0))
+            show(angular == 0)
+            show(radial_shell == 0, using=[angular == 0, shell == radial_shell + angular / r**2])
+            show(change(p_r, motion) == p_r_dot, using=[angular == 0])
+            show(theta == 2 * rdot / r)
+            show(rate + theta**2 / 2 == 2 * mass_ * radial_shell / r**3)
+            return show(
+                null_raychaudhuri(theta, rate, 0, 0, 0),
+                using=[radial_shell == 0, rate + theta**2 / 2 == 2 * mass_ * radial_shell / r**3],
             )
 
 
