@@ -103,13 +103,6 @@ def use(name: str) -> SimpleNamespace:
         raise ChemError("\n  ".join([f"'{name}' has problems", *problems]))
     _import_sources(result._sources)
     take_choices(result.choices)
-    namespace = sys._getframe(1).f_globals
-    imports = namespace.get("__totum_imports__")
-    if isinstance(imports, set):
-        imports.update(result.imports)
-    outside = namespace.get("__totum_outside_imports__")
-    if isinstance(outside, set):
-        outside.update(result.outside_imports)
     _take_imports(result.imports, result.outside_imports)
     reached(result.public, name)
     return result.public

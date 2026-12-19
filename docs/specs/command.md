@@ -113,7 +113,11 @@ directory trusted: a stored passing verdict stands in for running the independen
 `--evidence` lists every claim, its trust label, and the qualified names of outside modules the
 program imports while checking. This includes calls to `__import__` and imports made by a helper
 from a program loaded with `use`. Every claim in a program receives the same outside-import list.
-The [language limits](language/limits.md#the-checker-and-python) list the allowed imports.
+Imports observed while checking a used program carry over to its callers. Imports made later inside
+its helpers belong to the check that calls them. Imports made only during `@main` belong to that run.
+The report follows imports observed by the checker. It cannot trace values that arbitrary Python code
+saved during an earlier run. The [language limits](language/limits.md#the-checker-and-python) list
+the allowed imports.
 
 The report for a program with an assertion about a measured value and a replayable proof looks
 like this.
