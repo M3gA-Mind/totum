@@ -8562,7 +8562,8 @@ def _production_words(data: Json) -> list[str]:
     )
     matrix = data["matrix"]
     _ask(
-        isinstance(matrix, list)
+        bool(names)
+        and isinstance(matrix, list)
         and len(matrix) == len(names)
         and all(isinstance(row, list) and all(type(x) is int for x in row) for row in matrix)
         and all(len(row) == len(matrix[0]) for row in matrix),

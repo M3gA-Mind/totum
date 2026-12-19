@@ -417,7 +417,7 @@ def test_the_browser_checker_shows_both_bounds_of_a_blocked_flux(
 ) -> None:
     found = check_program(
         'model = network([({"A": 1}, {"B": 1})])\n'
-        '@theorem\ndef no_flow():\n    return blocked(model, 0)\n'
+        "@theorem\ndef no_flow():\n    return blocked(model, 0)\n"
     )
     assert found["problems"] == []
     [claim] = found["claims"]
