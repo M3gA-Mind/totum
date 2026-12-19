@@ -471,7 +471,7 @@ def test_electric_multipoles_fall_with_successive_powers_of_distance() -> None:
     ]
     at = (quantity("1 m"), origin, origin)
     monopole, dipole, quadrupole = statics.multipole_fields(charges, at)
-    assert all(agrees(x, 0) for x in (*monopole, *quadrupole))
+    assert all(agrees(x, quantity("0 V/m")) for x in (*monopole, *quadrupole))
     assert dipole[0] > quantity("0 V/m")
     _, farther, _ = statics.multipole_fields(charges, tuple(2 * x for x in at))
     assert agrees(dipole[0], 8 * farther[0])

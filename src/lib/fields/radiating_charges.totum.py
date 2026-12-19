@@ -192,9 +192,9 @@ def _radiating_motion(power, scale, beta_squared, across_scale):
     )
 
 
-def _integrated_lienard(scale, across_scale):
+def _integrated_power(scale):
     """The numerator of the integrated power in the Liénard formula."""
-    return exact("4/3") * (scale - across_scale)
+    return exact("4/3") * scale
 
 
 @law(
@@ -210,7 +210,7 @@ def lienard_integrated_power(power, scale, beta_squared, across_scale):
     with |cross(v, a)|²/c² in place of a². Certification from the retarded field waits
     on #321 for its full solid-angle integral and the named-law link to that integral.
     """
-    return power * (1 - beta_squared) ** 3, _integrated_lienard(scale, across_scale)
+    return power * (1 - beta_squared) ** 3, _integrated_power(scale - across_scale)
 
 
 def _nonnegative_scale(power, scale):
@@ -227,7 +227,7 @@ def _nonnegative_scale(power, scale):
 )
 def larmor_at_rest(power, scale):
     """Larmor's instantaneous rest-frame power is 4/3 of the azimuth-integrated flux scale."""
-    return power, _integrated_lienard(scale, 0 * scale)
+    return power, _integrated_power(scale)
 
 
 def _add_up_the_flow(charge_, acceleration, speed):
@@ -282,7 +282,7 @@ def _add_up_the_flow(charge_, acceleration, speed):
 def _larmor(charge_, acceleration):
     """Larmor's power, q^2 a^2 / (6 pi eps0 c^3), for a charge at rest or very slow."""
     scale = charge_**2 * acceleration**2 / (8 * pi * _eps * _c**3)
-    return _integrated_lienard(scale, 0 * scale)
+    return _integrated_power(scale)
 
 
 def _slow_charge(charge_, acceleration, speed):
@@ -337,14 +337,12 @@ def lienard_power(charge_, velocity, acceleration):
     beta_squared = _dot(velocity, velocity) / _c**2
     if not beta_squared < 1:
         raise ChemError("the speed must be below the speed of light")
-    across = _cross(velocity, acceleration)
-    factor = charge_**2 / (8 * pi * _eps * _c**3)
-    return (
-        _integrated_lienard(
-            factor * _dot(acceleration, acceleration), factor * _dot(across, across) / _c**2
-        )
-        / (1 - beta_squared) ** 3
-    )
+    # Factor the velocity-cross-acceleration subtraction before evaluating it.
+    # For a transverse push the unfactored terms nearly cancel at high gamma.
+    gap = 1 - beta_squared
+    along = _dot(velocity, acceleration) / _c
+    proper_squared = _dot(acceleration, acceleration) / gap**2 + along**2 / gap**3
+    return _integrated_power(charge_**2 * proper_squared / (8 * pi * _eps * _c**3))
 
 
 @law
@@ -943,6 +941,5 @@ def the_rest_frame_flux_integral_has_the_larmor_factor():
     primitive = _scale * (cosine - cosine**3 / 3)
     rates = [(cosine, 1)]
     return show(change(primitive, rates) == _scale * (1 - cosine**2)) and show(
-        integral(primitive, rates, by=cosine, start=-1, end=1)
-        == _integrated_lienard(_scale, 0 * _scale)
+        integral(primitive, rates, by=cosine, start=-1, end=1) == _integrated_power(_scale)
     )

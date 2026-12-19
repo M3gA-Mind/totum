@@ -345,7 +345,7 @@ def a_pair_of_equal_charges_has_a_quadrupole_but_no_dipole():
     return (
         electric_multipoles(terms, charges, place)
         and agrees(monopole[0], 2 * _k * _e / radius**2)
-        and all(agrees(x, 0) for x in dipole)
+        and all(agrees(x, quantity("0 V/m")) for x in dipole)
         and agrees(quadrupole[0], 6 * _k * _e * a**2 / radius**4)
         and not electric_multipoles.applies(terms, charges, charges[0][1])
     )
