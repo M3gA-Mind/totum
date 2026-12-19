@@ -81,6 +81,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - a [cited E. coli core network](src/lib/cells/ecoli_core.totum.py), with checked molecular
   structures, conserved pools, a D-lactate yield ceiling, and precursor infeasibility without nitrogen uptake
 - [chemostat growth](src/lib/cells/README.md#growth-in-a-chemostat), with a certified dilution equality and uptake ceiling, a measured yield comparison, and marked Monod and Pirt fits
+- [populations sharing a substrate](src/lib/cells/README.md#populations-on-a-shared-medium), with certified feed bounds and equilibrium or washout, and empirical LM2-4 tumour fits
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked

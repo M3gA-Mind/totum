@@ -8,6 +8,14 @@ illustrative readings identify the examples that supply those numbers.
 codata_2022 = source("nist-codata-2022")
 
 source(
+    "benzekry-2014-breast-growth",
+    "Benzekry et al., Classical Mathematical Models for Description and Prediction "
+    "of Experimental Tumor Growth",
+    doi="10.1371/journal.pcbi.1003800",
+    year=2014,
+)
+
+source(
     "franchini-2015-growth",
     "Franchini, Ihssen and Egli, Effect of Global Regulators RpoS and Cyclic-AMP/CRP",
     url="https://doi.org/10.1371/journal.pone.0133793",

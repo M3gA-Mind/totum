@@ -221,12 +221,8 @@ Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolea
 
 ## Cells
 
-The Cells layer has gene-to-reaction rules, proofs for glycolysis and E. coli core metabolism, and a hypothetical
-tumour population model, with plans for growth under stated conditions and populations that
-share a medium. For a metabolic network, the [objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule)
-limits proofs to what the matrix, medium, and flux bounds force. See the
-[planned cell programs](world/gaps.md#planned-cell-programs) and the
-[limits of cell models](cell-model-limits.md).
+The Cells layer covers gene-to-reaction rules, glycolysis and E. coli core metabolism, and growth in a chemostat, including populations sharing a substrate.
+The [objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule) limits metabolic proofs to what the matrix, medium, and flux bounds force. See the [planned cell programs](world/gaps.md#planned-cell-programs) and the [limits of cell models](cell-model-limits.md).
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -236,6 +232,7 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | `core_metabolites` | drawn molecules for the E. coli core | drawings agree with the model’s atoms and charges | the chosen ionic forms in the archived model, plus cytosolic glucose | `metabolites` | defined |
 | `ecoli_core` | 73 species, 76 metabolic and transport reactions before splitting reversible directions, and 20 exchanges | conserved pools, exchange accounting, a ceiling of two D-lactate per glucose, and blocked net glutamate production without nitrogen uptake | every flux for pool identities. Yield and precursor proofs require steady state in their stated media | `core_metabolites`, `pathways` | defined |
 | `cells_growth` | chemostat biomass, residual glucose and uptake, and carbon flux | certified steady-state dilution equality and uptake ceiling, independent measured yield comparison, fitted Monod and Pirt curves | positive steady biomass in a well-mixed vessel with cell-free feed and no retention. For the ceiling, glucose supplies all carbon and other carbon outflow is nonnegative. The fits apply to aerobic glucose-limited E. coli K-12 MG1655 at 37 °C and pH 7, with residual glucose at least 12 µg/L for modified Monod and growth from 0.10 to 0.40 per hour for Pirt | `sources` | defined |
+| `cells_populations` | biomass and one shared substrate in a well-mixed vessel, plus two empirical LM2-4 tumour curves | certified nonnegativity, feed bound, and convergence to the positive equilibrium or washout | balanced initial resource total, linear uptake at unit yield, immediate death recycling, cell-free feed, positive dilution. Tumour fits use nominal coefficients for days 18–38 after implantation | `cells_growth`, `populations`, `sources` | defined |
 
 ## Life
 
