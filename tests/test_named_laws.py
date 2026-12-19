@@ -110,3 +110,25 @@ def test_what_makes_no_sense_is_refused(
 ) -> None:
     with pytest.raises(ChemError, match=message):
         call(use(program))
+
+
+def test_displaced_ladders_can_have_missing_levels_and_unequal_scales() -> None:
+    atoms = use("stripped_atoms")
+    unit = quantity("1 cm^-1")
+    before = {"a": unit, "b": 2 * unit, "missing": 3 * unit}
+    after = {"a": 4 * unit, "b": 3 * unit, "extra": unit}
+    missing, extra, reversed_pairs, unresolved, residuals = atoms.compare_ladders(before, after, 2)
+    assert missing == {"missing"}
+    assert extra == {"extra"}
+    assert reversed_pairs == [("a", "b")]
+    assert not unresolved
+    assert residuals == {"a": 0, "b": exact("-5/8")}
+
+
+@pytest.mark.parametrize("bad", ["3", None, True, quantity("3 m"), 0, -1])
+def test_stripped_atoms_refuses_invalid_binding_wavenumbers(bad: object) -> None:
+    atoms = use("stripped_atoms")
+    with pytest.raises(ChemError, match="does not cover"):
+        atoms.hydrogen_like_outside_the_core(2, 3, 2, bad)
+    with pytest.raises(ChemError, match="positive binding wavenumbers"):
+        atoms.compare_ladders({"a": bad}, {"a": quantity("1 cm^-1")}, 2)

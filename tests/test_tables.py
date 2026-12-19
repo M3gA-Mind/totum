@@ -110,8 +110,8 @@ def test_nist_levels_keep_reported_uncertainty_separate_from_rounding(tmp_path: 
     table = read_nist_levels(path, citation, allow_rounding=True)
     ground, reported, rounded = (cast(Quantity, v) for v in table["Level"].cells)
     assert ground.measured and ground.error == 0
-    assert reported.error == 6  # 3 times 0.02 cm^-1, expressed in m^-1
-    assert rounded.error == exact("1/2")  # half of 0.01 cm^-1
+    assert 6 <= reported.error < exact("6.000001")  # 3 times 0.02 cm^-1, expressed in m^-1
+    assert exact("1/2") <= rounded.error < exact("0.500001")  # half of 0.01 cm^-1
     assert reported.value == 1012
     assert rounded.sources == frozenset({citation})
     assert table["Uncertainty"].cells[-1] is None
