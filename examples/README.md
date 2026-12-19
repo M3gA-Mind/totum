@@ -50,6 +50,13 @@ program and fails if that comment is out of date.
 | [`strange_mixtures.totum.py`](strange_mixtures.totum.py) | Mixing things nobody told Totum about: what it predicts from bond energies, or from electrons if every molecule is listed, and where it is wrong. Change its last lines to try your own. |
 | [`why_methane_condenses.totum.py`](why_methane_condenses.totum.py) | What holds molecules together that have no charge, no dipole, and no hydrogen bond. Takes about four minutes. |
 | [`world_in_time.totum.py`](world_in_time.totum.py) | Sand sinks through whirling water, followed through time and back to the start. |
+| [`a_bullet_on_a_train.totum.py`](a_bullet_on_a_train.totum.py) | Einstein's bullet fired forward on a fast train: two speeds below light's always add up to one below light's, proved for every pair. |
+| [`a_light_clock.totum.py`](a_light_clock.totum.py) | Einstein's light clock: light that bounces on a moving train ticks slower by exactly gamma, for every speed and height. |
+| [`a_torch_on_a_train.totum.py`](a_torch_on_a_train.totum.py) | Light shone from a train at any speed below c moves at exactly c, seen from the ground. |
+| [`lightning_on_the_platform.totum.py`](lightning_on_the_platform.totum.py) | Einstein's lightning at both ends of a platform: at once on the platform, not at once on the train, for every speed; all agree on the interval. |
+| [`black_holes_are_not_cold.totum.py`](black_holes_are_not_cold.totum.py) | Hawking's view of 1973, that black holes are at zero temperature, broken by the first law of black holes and the second law of heat: a black hole must be warm and must shine, for every mass. |
+| [`hawking_radiation.totum.py`](hawking_radiation.totum.py) | Hawking radiation: from the entropy of a black hole, its temperature by the first law of heat, why smaller holes are hotter, why the edge shrinks, and the life of M^3, for every mass and every value of the constants. |
+| [`the_twins.totum.py`](the_twins.totum.py) | Einstein's twins: the one who travels comes home younger, for every speed. |
 
 ## Experiments
 
