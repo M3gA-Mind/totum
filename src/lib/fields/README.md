@@ -29,7 +29,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 
 ## Bounded refraction
 
-A [material model](../../../docs/specs/world.md#fields)(https://tinyhumansai.github.io/totum/specs/world/#fields) can give an index
+A [material model](../../../docs/specs/world.md#fields) can give an index
 of refraction with a bound. In fused silica, green light bends more than red light.
 
 ```python totum

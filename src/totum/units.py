@@ -21,6 +21,7 @@ from totum import balls
 from totum.balls import Ball, Point
 from totum.errors import ChemError
 from totum.evidence import note
+from totum.exact_limits import check_power_size, checked_exact
 
 _BASE = ("kg", "m", "s", "A", "K", "mol", "cd")
 Dimension = tuple[int, ...]
@@ -522,7 +523,7 @@ class Quantity:
         self._sources = measured if isinstance(measured, frozenset) else frozenset()
         self._exact, self._ball = value, None
         if error is _ZERO:  # Most quantities are made exact, so they skip the checks below.
-            self._affine = (Fraction(value), {})
+            self._affine = (Fraction(checked_exact(value)), {})
             return
         if error < 0:
             raise ChemError(f"an error cannot be negative, but this one is {error}")
@@ -530,6 +531,8 @@ class Quantity:
             self._ball = balls.around(
                 value.numerator, value.denominator, error.numerator, error.denominator
             )
+        else:
+            checked_exact(value)
         self._affine = _fresh_affine(Fraction(value), error, persistent=True)
 
     @classmethod
@@ -708,7 +711,7 @@ class Quantity:
                 f"'{unit}' has an uncertain conversion; "
                 f'print it with .show("{unit}"), or divide by quantity("1 {unit}")'
             )
-        return self.value / size.value
+        return checked_exact(self.value / size.value)
 
     def show(self, unit: str, *, kind: str | None = None) -> str:
         """Print this quantity in `unit`, with its error if it has one."""
@@ -1005,6 +1008,7 @@ class Quantity:
         dimension = tuple(d * power for d in self._dimension)
         kind = self._kind if power == 1 else None
         if self._ball is None or not power:
+            check_power_size(self._exact, power)
             result = _exactly(self._exact**power, dimension, self._sources, kind)
         else:
             result = _from_ball(balls.power(self._ball, power), dimension, self._sources, kind)
@@ -1353,7 +1357,7 @@ def _exactly(
     result._measured = bool(measured)
     result._contexts = frozenset()
     result._sources = measured if isinstance(measured, frozenset) else frozenset()
-    result._exact = value
+    result._exact = checked_exact(value)
     result._ball = None
     result._affine = (Fraction(value), {})
     return result

@@ -19,7 +19,7 @@ _light = use("starlight")
 # A parsec, about 3.26 light years, is where a star sways by one arcsecond. A
 # light year is how far light goes in a year of 365.25 days.
 parsec = _expansion.parsec
-light_year = _c * quantity("365.25 day")
+light_year = _c * quantity("1 yr")
 
 
 def distance_from_parallax(angle):
