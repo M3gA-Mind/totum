@@ -1086,7 +1086,7 @@ def test_a_triaxial_condensate_has_one_chemical_potential_and_three_radii() -> N
         for rate, radius in zip(frequencies, radii, strict=True)
     )
     assert agrees(8 * pi * peak * radii[0] * radii[1] * radii[2] / 15, number)
-    assert agrees(energy, 3 * number * mu / 7)
+    assert agrees(energy, 5 * number * mu / 7)
     local = trapped.centre_sound_speed(number, mass, length, frequencies)
     assert paired.bogoliubov_sound(local, peak, mass, length, 0)
 

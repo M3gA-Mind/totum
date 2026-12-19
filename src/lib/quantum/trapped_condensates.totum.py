@@ -69,7 +69,7 @@ def _edge_speed(number, mass, length, frequencies, hbar):
 
 
 def _energy(number, mu):
-    return 3 * number * mu / 7
+    return 5 * number * mu / 7
 
 
 def _range_error(number, mass, length, frequencies):
@@ -131,7 +131,7 @@ def thomas_fermi_ground_state(number, mass, length, frequencies, temperature=0, 
 
 @law(when=_ground_state_range)
 def thomas_fermi_condensate(number, mass, length, frequencies, temperature=0, interaction="contact"):
-    """The Thomas–Fermi ellipsoid holds N atoms and has total energy 3 N mu / 7.
+    """The Thomas–Fermi ellipsoid holds N atoms and has total energy 5 N mu / 7.
 
     Positive whole atom count, mass, scattering length and three angular frequencies;
     zero temperature and repulsive contact interactions; N a / a_ho at least 50, chemical
@@ -142,7 +142,7 @@ def thomas_fermi_condensate(number, mass, length, frequencies, temperature=0, in
     mu, radii, peak, energy = _ground_state(number, mass, length, frequencies)
     rx, ry, rz = radii
     return agrees(8 * pi * peak * rx * ry * rz / 15, number) and agrees(
-        energy, 3 * number * mu / 7
+        energy, 5 * number * mu / 7
     )
 
 
@@ -194,8 +194,8 @@ def thomas_fermi_normalization_and_energy():
         and show(coupling * peak == mu)
         and show(scale * normalization * _edge_speed_fifth(number, mass, length, rates, hbar)
                  == number * speed**5)
-        and show(mu * (trap + interaction) == 3 * mu * normalization / 7)
-        and show(energy == 3 * number * mu / 7)
+        and show(mu * (trap + interaction) == 5 * mu * normalization / 7)
+        and show(energy == 5 * number * mu / 7)
         and show(
             (potential - mu) * density + coupling * density**2 / 2
             + (mu - potential)**2 / (2 * coupling)
@@ -290,7 +290,7 @@ def isotropic_thomas_fermi_energy(strength):
     """Return the Thomas–Fermi energy per atom in hbar omega for an isotropic trap.
 
     Use only for a cold, dilute, repulsive contact gas. The trials compare
-    (3/14)(15 N a / a_ho)^(2/5) with the minimum of the raw radial grid
+    (5/14)(15 N a / a_ho)^(2/5) with the minimum of the raw radial grid
     functional. The grid minimum is enclosed to 0.001 hbar omega. The 7% trial
     bound does not cover the error of spatial stepping or the wall at 10 a_ho.
     """
