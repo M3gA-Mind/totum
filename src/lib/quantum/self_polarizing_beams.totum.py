@@ -3,7 +3,8 @@
 Each time a fast electron bends in a magnet it sheds light, and a very few of those photons flip
 its spin. Flipping against the field is a little likelier than flipping back, so a beam polarizes
 by up to 8 / (5 sqrt 3) = 92.4%, in a time proportional to the inverse fifth power of
-the energy (Sokolov and Ternov, 1964). Positrons settle along the field. The two flip rates are premises from the
+the energy (Sokolov and Ternov, 1964). Positrons settle along the field. The two flip rates
+are premises from the
 radiation calculation. Barber (https://arxiv.org/abs/physics/9901038), equation 25,
 gives them in terms of the Lorentz factor and bending radius.
 """
