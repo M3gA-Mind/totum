@@ -12,8 +12,8 @@ a polynomial, or its natural logarithm, or a definite integral, which is its ant
 end less at the start, by the fundamental theorem, or the least of finitely many polynomials in
 unknowns, which is one of them and not above any. An `exp` or `log` atom is opaque to
 `_vanishes`: only the steps `exp`, `exp_zero`, `exp_add`, `exp_log`, `log_exp`, `exp_mono`,
-`log_mono`, `exp_bound`, `exp_strict`, `exp_quadratic`, `exp_midpoint`, and `log_bound` say
-anything of it. So
+`log_mono`, `exp_bound`, `exp_strict`, `exp_quadratic`, `exp_midpoint`, `log_bound`,
+and `log_enclosure` say anything of it. So
 `1 / x + sqrt(y)` is the sum of two atoms. A polynomial is `[[number, [[atom, power], ...]], ...]`,
 and a claim is `[kind, polynomial]`, which says that the polynomial is `>`, `>=`, `==`, or `!=`
 zero.
@@ -435,6 +435,10 @@ class Atom:
     range: tuple[Fraction, Fraction] | None = None
 
 
+_ANALYTIC = ("atan", "erf_integral", "gamma", "gamma_prime")
+_GAMMA = ("gamma", "gamma_prime")
+
+
 def _read_atoms(data: Json) -> list[Atom]:
     atoms: list[Atom] = []
     names: set[str] = set()
@@ -516,7 +520,8 @@ def _read_atoms(data: Json) -> list[Atom]:
         else:
             [(kind, of)] = one.items()
             _ask(
-                kind in ("root", "inverse", "exp", "log", "pi", "whole_turn", "sin", "cos"),
+                kind
+                in ("root", "inverse", "exp", "log", "pi", "whole_turn", "sin", "cos", *_ANALYTIC),
                 f"nothing is known of atoms of the kind {kind!r}",
             )
             if kind == "pi":
@@ -1316,7 +1321,20 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
 
 
 _OPAQUE = frozenset(
-    ("unknown", "least", "exp", "log", "pi", "whole", "whole_turn", "sin", "cos", "floor", "open")
+    (
+        "unknown",
+        "least",
+        "exp",
+        "log",
+        "pi",
+        "whole",
+        "whole_turn",
+        "sin",
+        "cos",
+        "floor",
+        "open",
+        *_ANALYTIC,
+    )
 )
 """Atoms that `_vanishes` leaves alone: what they are made of does not make two formulas equal."""
 
@@ -1528,6 +1546,27 @@ def _change(
                 rate = _times(_number(-1), _times(_power(_atom(atom), 2), rate))
             elif rate and one.kind == "exp":
                 rate = _times(_atom(atom), rate)
+            elif rate and one.kind in _ANALYTIC:
+                if one.kind == "atan":
+                    kind = "inverse"
+                    of = _add(_number(1), _power(one.of, 2))
+                elif one.kind == "erf_integral":
+                    kind = "exp"
+                    of = _times(_number(-1), _power(one.of, 2))
+                    if not of:
+                        kind = ""
+                else:
+                    _ask(one.kind == "gamma", "higher derivatives of gamma are not supported")
+                    kind, of = "gamma_prime", one.of
+                if kind:
+                    sibling = next(
+                        (n for n, part in enumerate(atoms) if part.kind == kind and part.of == of),
+                        None,
+                    )
+                    _ask(sibling is not None, "the derivative needs an atom which was not written")
+                    assert sibling is not None
+                    rate = _times(_atom(sibling), rate)
+                    needed.add(sibling)
             elif rate and one.kind == "log":
                 over = [n for n, b in enumerate(atoms) if b.kind == "inverse" and b.of == one.of]
                 _ask(bool(over), "the change of a log needs one over what it is the log of")
@@ -1578,12 +1617,12 @@ _VALUED = ("unknown", "pi", "whole", "whole_turn", "open")
 def _has_a_value(atoms: Sequence[Atom], atom: int) -> bool:
     """Whether an atom has a value whatever is true: one of `_VALUED`, or a wave or e of those."""
     one = atoms[atom]
-    if one.kind in ("sin", "cos", "exp"):
+    if one.kind in ("sin", "cos", "exp", "atan", "erf_integral"):
         return all(_has_a_value(atoms, part) for part in _atoms_in(one.of))
     return one.kind in _VALUED
 
 
-_SMOOTH = ("unknown", "pi", "sin", "cos", "root", "inverse", "exp", "log")
+_SMOOTH = ("unknown", "pi", "sin", "cos", "root", "inverse", "exp", "log", *_ANALYTIC)
 
 
 def _is_smooth(atoms: Sequence[Atom], a: Polynomial) -> bool:
@@ -1620,7 +1659,7 @@ def _exact_square_root(a: Polynomial) -> Fraction | None:
     )
 
 
-_AT_AN_END = ("sin", "cos", "root", "inverse", "exp", "log")
+_AT_AN_END = ("sin", "cos", "root", "inverse", "exp", "log", *_ANALYTIC)
 """The kinds of atom that `_at` makes again where the unknown that runs is at an end."""
 
 
@@ -1658,7 +1697,11 @@ def _at(atoms: Sequence[Atom], a: Polynomial, by: int, end: Polynomial) -> Polyn
             found = _number(_square)
         elif one.kind == "root" and not of:
             found = _number(0)
-        elif one.kind == "exp" and not of:
+        elif one.kind in ("atan", "erf_integral") and not of:
+            found = {}
+        elif (one.kind == "gamma" and of in (_number(1), _number(2))) or (
+            one.kind == "exp" and not of
+        ):
             found = _number(1)
         elif one.kind == "log" and of == _number(1):
             found = _number(0)
@@ -1806,7 +1849,7 @@ class Run:
         waiting = [
             n
             for n, atom in enumerate(self.atoms)
-            if atom.kind in ("sin", "cos") and n not in self.exist
+            if atom.kind in ("sin", "cos", "atan", "erf_integral") and n not in self.exist
         ]
         while waiting:
             left = []
@@ -1933,14 +1976,38 @@ class Run:
         one, (kind, shown) = self.atoms[atom], self.fact(why)
         _ask(_atoms_in(one.of) <= self.exist, "an atom is made of what may have no value")
         _ask(self.same(shown, one.of), "that is shown of another formula")
-        allowed = {"root": (">", ">=", "=="), "inverse": (">", "!="), "log": (">",)}
+        allowed = {
+            "root": (">", ">=", "=="),
+            "inverse": (">", "!="),
+            "log": (">",),
+            **{kind: (">",) for kind in _GAMMA},
+        }
         _ask(kind in allowed.get(one.kind, ()), "that does not give it a value")
         self.exist.add(atom)
         self._waves_follow()
-        if one.kind == "log":
+        if one.kind in ("log", *_GAMMA):
             self.facts.append((">", one.of))
         else:
             self.facts.append((">=" if one.kind == "root" else "!=", _atom(atom)))
+
+    def _pi_positive(self, atom: Json) -> None:
+        """A semicircle of unit radius has positive arc length."""
+        self._exp_atom(atom, "pi")
+        self.facts.append((">", _atom(atom)))
+
+    def _gamma_positive(self, atom: Json) -> None:
+        """The integrand of Gamma is positive for positive integration variables."""
+        self._exp_atom(atom, "gamma")
+        self.facts.append((">", _atom(atom)))
+
+    def _gamma_prime_sign(self, atom: Json, why: Json, increasing: Json) -> None:
+        """Strict convexity and Gamma(1) = Gamma(2) put the minimum between 1 and 2."""
+        one = self._exp_atom(atom, "gamma_prime")
+        _ask(type(increasing) is bool, "a derivative sign must have a direction")
+        kind, shown = self.fact(why)
+        gap = _add(one.of, _number(2), -1) if increasing else _add(_number(1), one.of, -1)
+        _ask(kind in (">", ">=", "==") and self.same(shown, gap), "wrong gamma argument range")
+        self.facts.append((">", _times(_number(1 if increasing else -1), _atom(atom))))
 
     def _exp_atom(self, atom: Json, kind: str = "exp") -> Atom:
         """An atom of this kind that has a value."""
@@ -2631,8 +2698,9 @@ _STEPS = {
 _STEPS |= {"square", "integral", "least", "lower", "use", "kept", "window"}
 _STEPS |= {"import", "increases", "floor", "whole", "multiple"}
 _STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_mono"}
-_STEPS |= {"exp_bound", "exp_strict", "exp_quadratic", "exp_midpoint", "log_bound"}
-_STEPS.add("log_enclosure")
+_STEPS |= {"exp_bound", "exp_strict", "exp_quadratic", "exp_midpoint", "log_bound", "log_enclosure"}
+
+_STEPS |= {"pi_positive", "gamma_positive", "gamma_prime_sign"}
 
 _FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
 _KIND_WORDS = {
@@ -2837,6 +2905,24 @@ class Placed:
                 _ask(
                     run.same(run.atoms[lone].of, self.put(atom.of)),
                     "it is e to another power" if atom.kind == "exp" else "it is another log",
+                )
+            elif atom.kind in _ANALYTIC:
+                value = run.read(entry)
+                argument = self.put(atom.of)
+                lone = _lone_atom(value)
+                folded = (atom.kind in ("atan", "erf_integral") and not argument and not value) or (
+                    atom.kind == "gamma"
+                    and argument in (_number(1), _number(2))
+                    and value == _number(1)
+                )
+                _ask(
+                    folded
+                    or (
+                        lone is not None
+                        and run.atoms[lone].kind == atom.kind
+                        and run.same(run.atoms[lone].of, argument)
+                    ),
+                    "it is another function value",
                 )
             elif atom.kind == "root":
                 value, why = run.read(entry[0]), run.fact(entry[1])
@@ -3598,6 +3684,9 @@ def _check_witness(
             members = [evaluate(member) for member in one.members]
             values[atom] = (min(low for low, _ in members), min(high for _, high in members))
             continue
+        if one.kind == "pi":
+            values[atom] = _witness_pi()
+            continue
         _ask(
             one.kind in ("inverse", "root", "floor", "sin", "cos", "exp", "log"),
             "the checker cannot evaluate an atom in this witness exactly",
@@ -3614,18 +3703,62 @@ def _check_witness(
         elif one.kind == "log":
             _ask(low > 0, "a log argument may be nonpositive in a witness")
             values[atom] = (_rational_log_bounds(low)[0], _rational_log_bounds(high)[1])
-        else:
-            _ask(
-                low == high == 0,
-                "the witness gives an inexact function value",
+        elif one.kind in ("sin", "cos"):
+            exact = _exact_wave(atoms, atom)
+            values[atom] = (
+                (exact, exact) if exact is not None else _witness_wave(one.kind, low, high)
             )
-            value = Fraction(one.kind in ("exp", "cos"))
-            values[atom] = (value, value)
+        else:
+            _ask(low == high == 0, "the witness gives an inexact function value")
+            values[atom] = (Fraction(1), Fraction(1))
 
     for kind, formula in claims:
         low, high = evaluate(formula)
         holds = {">": low > 0, ">=": low >= 0, "==": low == high == 0, "!=": low > 0 or high < 0}
         _ask(holds[kind], "the witness does not meet every given")
+
+
+def _witness_pi() -> Interval:
+    """Enclose pi via Machin's identity and alternating arctangent tails."""
+
+    def inverse_atan(n: int) -> Fraction:
+        return sum(
+            (Fraction((-1) ** k, (2 * k + 1) * n ** (2 * k + 1)) for k in range(24)), Fraction(0)
+        )
+
+    middle = 16 * inverse_atan(5) - 4 * inverse_atan(239)
+    # Both partial sums end with a negative term, so the tails are positive
+    # and bounded by the first omitted term.
+    return middle - Fraction(4, 49 * 239**49), middle + Fraction(16, 49 * 5**49)
+
+
+def _witness_wave(kind: str, low: Fraction, high: Fraction) -> Interval:
+    """Enclose an interval of a wave using periodicity, Taylor's theorem and |f'| <= 1."""
+    if low == high == 0:
+        exact = Fraction(kind == "cos")
+        return exact, exact
+    middle = (low + high) / 2
+    radius = (high - low) / 2
+    if abs(middle) > 4:
+        pi_low, pi_high = _witness_pi()
+        turns = round(middle / (pi_low + pi_high))
+        middle -= turns * (pi_low + pi_high)
+        radius += abs(turns) * (pi_high - pi_low)
+    if radius >= 2:
+        return Fraction(-1), Fraction(1)
+    scale = 2**96
+    at = Fraction(round(middle * scale), scale)
+    radius += abs(at - middle)
+    exponent = int(kind == "sin")
+    term = at**exponent
+    value = term
+    for power in range(exponent + 2, exponent + 32, 2):
+        term *= -(at**2) / (power * (power - 1))
+        value += term
+    # The Taylor remainder uses the next order, whose derivative is bounded by 1.
+    order = exponent + 31
+    radius += abs(at) ** order / factorial(order)
+    return max(Fraction(-1), value - radius), min(Fraction(1), value + radius)
 
 
 def _witness_root(value: Fraction) -> Interval:
@@ -5983,7 +6116,7 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
             word = _shown_name(one.name)
         elif one.kind == "whole_turn":
             word = f"whole_turn({inside})"
-        elif one.kind in ("sin", "cos", "exp", "log"):
+        elif one.kind in ("sin", "cos", "exp", "log", *_ANALYTIC):
             word = f"{one.kind}({inside})"
         else:
             word = {

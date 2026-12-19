@@ -44,7 +44,7 @@ on their own pages:
 
 - [Names that the claim does not have](exp-log/names.md): how the prover makes the names a law needs, and
   why `e^x * e^(-x) = 1` is shown.
-- [The log of a number](exp-log/exact-log.md): `exact_log(2)`, a log with no digits.
+- [The log of a number](exp-log/exact-log.md): `exact_log(2)`, a symbolic log with checked rational bounds.
 - [A power that is not a whole number](exp-log/powers.md): `p ** y` as `exp(y * log(p))`.
 - [Rates, bounds, and integrals](exp-log/rates.md): `change`, `increases`, and `integral` with `exp` and `log`.
 

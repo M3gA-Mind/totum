@@ -153,6 +153,8 @@ class _Name:
     """For a natural log: what it is the log of, in the same way. It was shown above zero."""
     arg: Unknown | None = None
     """For e to a power, or a log: the formula that is its power, or that it is the log of."""
+    analytic: str | None = None
+    analytic_of: Polynomial | None = None
     least: tuple[Polynomial, ...] | None = None
     """For the least of some polynomials in unknowns: those polynomials, without repeats."""
     below: Fraction | None = None
@@ -180,6 +182,8 @@ _names: list[_Name] = []
 _roots: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _exps: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _logs: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+_analytics: dict[tuple[str, frozenset[tuple[Monomial, Fraction]]], _Name] = {}
+_POSITIVE_ARGUMENT = frozenset(("gamma", "gamma_prime"))
 _inverses: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _waves: dict[tuple[object, ...], tuple[_Name, _Name]] = {}
 """The sine and cosine names for a base angle and a share of it."""
@@ -851,6 +855,10 @@ class Unknown(OwnArithmetic):
                             f"an integral by parts depends on {free.text}, which changes here, "
                             "and how it changes is not known"
                         )
+            elif name.analytic is not None:
+                assert name.arg is not None
+                inner = name.arg.change(rates)
+                rate = _analytic_slope(name) * inner if inner.top else None
             elif name.arg is not None:
                 # (e^p)' is e^p p', and (log p)' is p' / p, as p is above zero.
                 inner = name.arg.change(rates)
@@ -1042,6 +1050,7 @@ def _is_unknown(name: _Name) -> bool:
         and name.exp is None
         and name.log is None
         and name.trig is None
+        and name.analytic is None
         and not name.pi_symbol
         and not name.whole_turn
     )
@@ -1091,6 +1100,8 @@ def _said_of_forgotten(name: _Name) -> str:
     """Why a root or a log that cancelled still counts, for a message."""
     if name.log is not None:
         where = f"{_text(name.log)} is above zero"
+    elif name.analytic_of is not None:
+        where = f"{_text(name.analytic_of)} is above zero"
     else:
         assert name.square is not None
         where = f"{_text(name.square)} is not below zero"
@@ -1126,7 +1137,7 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                 elif name.least is not None:
                     waiting += list(name.least)
                 else:
-                    inside = (name.square, name.inverse, name.exp, name.log)
+                    inside = (name.square, name.inverse, name.exp, name.log, name.analytic_of)
                     waiting += [a for a in inside if a is not None]
                 if name.whole_turn_of is not None:
                     waiting.append(name.whole_turn_of)
@@ -1552,6 +1563,10 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
             facts.append(_Fact(alone, True, FromName(name, "sign")))
             gap = add(add(alone, constant(-1)), name.exp, -1)
             facts.append(_Fact(gap, False, FromName(name, "exp bound")))
+        elif name.pi_symbol:
+            facts.append(_Fact(alone, True, FromName(name, "pi sign")))
+        elif name.analytic == "gamma":
+            facts.append(_Fact(alone, True, FromName(name, "gamma sign")))
         elif name.log is not None:
             # The log of x is not above x - 1. It has a value only where x is above zero.
             gap = add(add(name.log, constant(-1)), alone, -1)
@@ -1605,7 +1620,29 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
     laws = _laws_of_e_and_log(
         names, about[0] if about else {}, given_facts, _with_signs(facts) if helped else None
     )
-    return facts + _window_facts(names, facts) + laws
+    return facts + _window_facts(names, facts) + laws + _gamma_signs(names, facts)
+
+
+def _gamma_signs(names: Sequence[_Name], facts: list[_Fact]) -> list[_Fact]:
+    """A supporting tangent of strictly convex Gamma has the sign given by its secant."""
+    found = []
+    for name in names:
+        if name.analytic != "gamma_prime":
+            continue
+        assert name.analytic_of is not None
+        for gap, direction, sign in (
+            (add(name.analytic_of, constant(2), -1), "gamma increasing", 1),
+            (add(constant(1), name.analytic_of, -1), "gamma decreasing", -1),
+        ):
+            parts = _searched(gap, False, (), facts, sorted(gap), quick=True)
+            if parts is not None:
+                bound = _Fact(gap, False, Sum(gap, False, parts))
+                found.append(
+                    _Fact(
+                        add({}, _one(name), sign), True, FromLaw(direction, (name,), False, bound)
+                    )
+                )
+    return found
 
 
 def _one(name: _Name) -> Polynomial:
@@ -2806,6 +2843,10 @@ def _is_defined(formula: Unknown) -> bool:
         (name.sure or name.square is None or _shown(name.square, False) is not None)
         and (name.log is None or _shown(name.log, True) is not None)
         and (
+            name.analytic not in _POSITIVE_ARGUMENT
+            or _shown(name.analytic_of or {}, True) is not None
+        )
+        and (
             name.inverse is None
             or _is_not_zero(name.inverse)
             or (name.squared is not None and _is_not_zero(name.squared))
@@ -3365,6 +3406,18 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
                     one = exp(of(one_name.exp))
                 elif one_name.log is not None:
                     one = log(of(one_name.log))
+                elif one_name.analytic is not None:
+                    from totum.functions import atan, erf, gamma, pi
+
+                    argument = of(one_name.analytic_of or {})
+                    if one_name.analytic == "atan":
+                        one = atan(argument)
+                    elif one_name.analytic == "erf_integral":
+                        one = erf(argument) * sqrt(pi) / 2
+                    elif one_name.analytic == "gamma":
+                        one = gamma(argument)
+                    else:
+                        raise ChemError("the checker has no numeric bound on a gamma derivative")
                 elif one_name.trig is not None:
                     wave_angle = one_name.wave_angle
                     assert wave_angle is not None
@@ -3467,6 +3520,7 @@ def _cases(
         and name.exp is None
         and name.log is None
         and name.trig is None
+        and name.analytic is None
         and not name.pi_symbol
         and not name.whole_turn
         and name.inverse is None
@@ -4189,6 +4243,49 @@ def _wave_change(name: _Name, rates: Mapping[int, Unknown]) -> Unknown | None:
     return other * rate if name.trig == "sin" else -(other * rate)
 
 
+def analytic(argument: Unknown, kind: str) -> Unknown:
+    """An integral-defined scalar function, as an exact name."""
+    if any(argument.dimension):
+        label = "erf" if kind == "erf_integral" else kind
+        raise ChemError(f"cannot take {label} of {argument}: divide by a unit first")
+    positive = kind in _POSITIVE_ARGUMENT
+    if positive and not _is_shown(argument > 0):
+        raise ChemError(f"cannot take {kind} of {argument}: its argument must be shown positive")
+    of = _in_parts(argument)
+    if kind in ("atan", "erf_integral") and not of:
+        return Unknown({}, {}, _PLAIN, needs=argument.needs)
+    if kind == "gamma" and of in (constant(1), constant(2)):
+        return Unknown(constant(1), {}, _PLAIN, needs=argument.needs)
+    return _analytic_atom(argument, kind, of)
+
+
+def _analytic_atom(argument: Unknown, kind: str, of: Polynomial) -> Unknown:
+    """Keep the function's argument and domain, including on derived certificate atoms."""
+    key = (kind, _key(of))
+    with _new_waves:
+        name = _analytics.get(key)
+        if name is None:
+            name = _named(f"{kind}({_text(of)})", _PLAIN, arg=argument)
+            name.analytic, name.analytic_of = kind, of
+            _analytics[key] = name
+    needs = argument.needs | ({name.number} if kind in _POSITIVE_ARGUMENT else _NO_PARTS)
+    return Unknown(_one(name), {}, _PLAIN, needs=needs)
+
+
+def _analytic_slope(name: _Name) -> Unknown:
+    """Differentiate the defining integral with respect to its argument."""
+    argument = name.arg
+    assert argument is not None
+    if name.analytic == "atan":
+        return 1 / (1 + argument**2)
+    if name.analytic == "erf_integral":
+        return (-(argument**2)).exponential()
+    if name.analytic == "gamma":
+        assert name.analytic_of is not None
+        return _analytic_atom(argument, "gamma_prime", name.analytic_of)
+    raise ChemError("higher derivatives of gamma are not supported")
+
+
 def angle(name: str) -> Unknown:
     """An unknown angle in radians, for the exact waves `sin` and `cos`."""
     return unknown(name)
@@ -4479,6 +4576,7 @@ def _instance_counterexample(
                 and name.exp is None
                 and name.log is None
                 and name.trig is None
+                and name.analytic is None
                 and not name.pi_symbol
                 and not name.whole_turn
                 and name.number not in case
@@ -4921,6 +5019,8 @@ def _rates(rates: object) -> dict[int, Unknown]:
             raise ChemError(
                 f"give the rate of the angle whose wave {one} is, and not of the wave itself"
             )
+        if name.analytic is not None:
+            raise ChemError(f"give a rate for the argument of {one}, not for the function itself")
         if name.pi_symbol or name.whole or name.whole_turn:
             raise ChemError(f"{one} is a fixed number, and has no rate")
         if name.number in found:
@@ -5027,6 +5127,7 @@ def _is_ordinary_name(name: _Name) -> bool:
         and name.exp is None
         and name.log is None
         and name.trig is None
+        and name.analytic is None
         and not name.pi_symbol
         and not name.whole
         and not name.whole_turn
@@ -7895,7 +7996,13 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
     angles = _wave_angles_in(shown)
     for number in placed.by:
         name = _names[number]
-        if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
+        if (
+            name.trig is not None
+            or name.analytic is not None
+            or name.pi_symbol
+            or name.whole
+            or name.whole_turn
+        ):
             raise ChemError(f"cannot put a formula in for {name.text}: it is not a free number")
     _refuse_wave_placement(placed.by, angles, "where")
 
@@ -8261,7 +8368,13 @@ def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
         name, value = _alone(pair[0]), _formula(pair[1])
         if name is None or value is None:
             raise ChemError(f"`{word}` takes only a single unknown for each formula, not {pair[0]}")
-        if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
+        if (
+            name.trig is not None
+            or name.analytic is not None
+            or name.pi_symbol
+            or name.whole
+            or name.whole_turn
+        ):
             raise ChemError(f"`{word}` cannot put a formula in for {name.text}: it is not free")
         if name.number in found:
             raise ChemError(f"{name.text} has two {word}")
@@ -8344,6 +8457,8 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) ->
         return Unknown(
             one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere, one.needs
         )
+    if name.analytic is not None and name.arg is not None and _mentions(name.arg, by):
+        return analytic(_replaced(name.arg, by, with_e), name.analytic)
     if with_e and name.arg is not None and _mentions(name.arg, by):
         inside = _replaced(name.arg, by, with_e)
         again = inside.exponential() if name.exp is not None else inside.logarithm()
@@ -8355,7 +8470,7 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) ->
             put = wave(_replaced(angle, by, with_e), name.trig)
             assert put is not None
             return put
-    partial = name.square is not None or name.log is not None
+    partial = name.square is not None or name.log is not None or name.analytic in _POSITIVE_ARGUMENT
     alone = Unknown(
         {((name.number, 1),): Fraction(1)},
         {},

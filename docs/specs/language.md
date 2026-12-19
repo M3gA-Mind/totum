@@ -6,8 +6,8 @@ description: The language reference. How a program is written and run, with a ma
 
 Totum programs are Python files that check science. This page says how a program is written and started. The
 other pages, listed at the end, cover chemistry, numbers, claims, laws, and the limits.
-The [vocabulary](language/vocabulary.md) includes numeric `atan`, bounded-domain `erf` and `gamma`, and real
-`tan`, `sinh`, `cosh`, and `tanh` formulas made from the checked sine, cosine, and exponential operations.
+The [real functions](language/functions.md) include `atan`, `erf`, `gamma`, `tan`, `sinh`, `cosh`,
+and `tanh`, with numeric bounds and derivative rules for formulas.
 
 ## Programs
 
@@ -160,6 +160,7 @@ Each page below is a part of this reference. Start with the one that matches wha
   returns. Look here when you meet a word.
 - [Numbers](language/numbers.md): quantities with units, numbers with a bound on their error, and exact
   amplitudes made of turns, affine temperature points, and logarithmic readings.
+- [Real functions with bounds](language/functions.md): numeric domains and exact derivative rules.
 - [Vectors and matrices](vectors.md): fixed-size exact vectors and matrices, including ranks and kernels of formula matrices with replayable proof identities.
 - [Tables](tables.md): read CSV columns as quantities, with their units, bounds, and sources.
 - [Claims](language/claims.md): unit tests with `assert`, and the seven things that a passing claim can rest on.

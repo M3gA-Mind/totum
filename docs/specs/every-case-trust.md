@@ -169,7 +169,7 @@ next theorem, which then showed it with nothing given. The four programs of that
   `repeats` has.
 - A motion needs something to show. `lasts` with no claim in `always` and none in `never_falls` is refused.
 - Numbers have to be exact, so `pi`, `log(2)`, and measured numbers are refused. `pi_angle` and
-  [`exact_log(2)`](exp-log/exact-log.md) are exact, and have no digits.
+  [`exact_log(2)`](exp-log/exact-log.md) are exact. A rational bound on the log can be certified separately.
 - An [`abs_wave_integral`](integrals/waves.md) has a value only between half
   multiples of `pi_angle`, or for an antiderivative zero where the wave is. A window has no value, and is
   bounded only through the three orders of its ends, given as facts.

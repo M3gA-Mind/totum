@@ -113,6 +113,14 @@ matches the argument premise or the midpoint identity. A log of a positive ratio
 supports lower and upper endpoints checked against its series. See [exp and log of an
 unknown](../exp-log.md) and [the log of a number](../exp-log/exact-log.md).
 
+## Integral functions
+
+The checker derives the rates of arctangent and the unnormalized error function
+from their integrands. For Gamma it records the first derivative as a second
+integral atom, checks the positive argument, and uses strict convexity to check
+the derivative sign on the sides of its horizontal secant. See
+[real functions with bounds](../language/functions.md).
+
 ## A value at every moment
 
 `lasts` argues from the first moment at which a claim fails. Just after it, each claim with `>` has to have a

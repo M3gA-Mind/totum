@@ -12,7 +12,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
 - quantities with checked dimensions and named kinds, and programs that build on other programs
-- measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
+- measured numbers, roots, exponentials, and waves with guaranteed error bounds. Arctangent, the error
+  function, Gamma, tangent, and hyperbolic functions have bounded numeric values and symbolic derivatives.
   to 3000
 - proofs with steps still missing, and a list of what is left to show
 - proofs for every case, with unknown numbers, such as that three bodies keep their energy, that a ball is

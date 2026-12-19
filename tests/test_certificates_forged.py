@@ -471,6 +471,24 @@ _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
         "7/10",
         "the series does not verify this log endpoint",
     ),
+    "pi_positive": (
+        _theorem_source(_X, "show(pi_angle + x > 0)", "x >= 0"),
+        (1,),
+        0,
+        "only for an atom of the kind pi",
+    ),
+    "gamma_positive": (
+        _theorem_source(_X, "show(gamma(x) > 0)", "x > 0"),
+        (1,),
+        0,
+        "only for an atom of the kind gamma",
+    ),
+    "gamma_prime_sign": (
+        _theorem_source(_X, "show(change(gamma(x), [(x, 1)]) > 0)", "x >= 2"),
+        (3,),
+        False,
+        "wrong gamma argument range",
+    ),
     "log_bound": (
         _theorem_source(_X, "show(log(x) <= x - 1)", "x > 0"),
         (1,),

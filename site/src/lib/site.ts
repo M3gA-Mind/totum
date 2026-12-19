@@ -68,6 +68,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
       page("Mean values and Taylor bounds", "/specs/intervals/"),
       page("Definite integrals", "/specs/integrals/"),
       page("Powers and logs", "/specs/exp-log/"),
+      page("Real functions with bounds", "/reference/functions/"),
       page("Least and greatest", "/specs/finite-sets/"),
       page("Vectors and matrices", "/specs/vectors/"),
       page("The angle of a point", "/specs/angle-lift/"),
