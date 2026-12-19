@@ -2,8 +2,8 @@
 
 Each time a fast electron bends in a magnet it sheds light, and a very few of those photons flip
 its spin. Flipping against the field is a little likelier than flipping back, so a beam polarizes
-by up to 8 / (5 sqrt 3) = 92.4%, in a time that falls as the fifth power of the energy (Sokolov and
-Ternov, 1964). Positrons settle along the field. The two flip rates are premises from the
+by up to 8 / (5 sqrt 3) = 92.4%, in a time proportional to the inverse fifth power of
+the energy (Sokolov and Ternov, 1964). Positrons settle along the field. The two flip rates are premises from the
 radiation calculation. Barber (https://arxiv.org/abs/physics/9901038), equation 25,
 gives them in terms of the Lorentz factor and bending radius.
 """
@@ -441,6 +441,34 @@ def the_spin_tune_fixes_the_energy_at_lep():
     return abs(energy - quantity("44.7 GeV")) < quantity("0.1 GeV")
 
 
+_LEP_RISE = source(
+    "lep-first-polarization-cern-ppe-91-125",
+    "Knudsen et al., First observation of transverse beam polarization in LEP",
+    year=1991,
+    url="https://repository.cern/records/j53w3-mrw65",
+)
+
+
+@theorem
+def lep_repolarizes_far_faster_than_the_ideal_ring():
+    """At 46.5 GeV the one-radius model gives 308 min. Two LEP fits give 37 and 38 min.
+
+    See Knudsen et al., CERN-PPE-91-125, periods 4 and 9. The central fit is about
+    270 min shorter than the ideal result in each period. The fit to the time series
+    ties its amplitude to the time using equations 3 and 4, including the assumed
+    310 min ideal baseline. It is therefore only partly independent of the law.
+    Residual vertical closed-orbit deviations and dispersion drive spin resonances.
+    For these rise measurements the deliberately excited resonance was switched off.
+    """
+    here = ring_build_up_time(quantity("46.5 GeV"), quantity("3096 m"), quantity("26659 m"))
+    # Add the two reported error contributions as intervals without assuming independence.
+    first = measured("37(10) min", _LEP_RISE) + measured("0(7) min", _LEP_RISE)
+    second = measured("38(8) min", _LEP_RISE) + measured("0(9) min", _LEP_RISE)
+    return quantity("307 min") < here < quantity("308 min") and all(
+        here - fit > quantity("200 min") for fit in (first, second)
+    )
+
+
 _HERA = source(
     "hera-rise-time-calibrations",
     "Gharibyan and Schuler, HERA transverse polarimeter absolute scale and error "
@@ -463,13 +491,21 @@ def every_measured_rise_time_at_hera_is_shorter_than_the_calculated_one():
     paper's lattice calculation with spin rotators (Table 1). HERA has several bend radii.
     Equations 3 to 5 account for spin diffusion from the energy dependence of the stable spin
     direction and include a correction to the polarization scaling from the rotators.
+    The one-radius model gives 38.6 min (2314 s) using 604.81 m (CERN-2009-005, Fig. 37)
+    and 6336 m (Dumas, Table 1.1). The central fits are 677 to 1441 s shorter than this
+    estimate, which omits the other bends and the spin rotators.
+    https://cds.cern.ch/record/1071486/files/cern-2009-005.pdf
+    https://wiki.jlab.org/ciswiki/images/5/5e/PhD_Dumas.pdf
     """
-    time_st = exact("36.0") * quantity("1 min")
+    time_st = quantity("36.0 min")
+    here = ring_build_up_time(quantity("27.5 GeV"), quantity("604.81 m"), quantity("6336 m"))
     fits = [measured(f"{fit} s", _HERA) for fit in _hera_fits]
     return (
         len(fits) == 18
         and all(fit < time_st for fit in fits)
         and all(fit > time_st * exact("0.35") for fit in fits)
+        and quantity("2313 s") < here < quantity("2315 s")
+        and all(fit < here for fit in fits)
     )
 
 
