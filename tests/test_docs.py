@@ -264,7 +264,7 @@ def test_the_readme_shows_what_the_checker_says(
         assert f"```text\n{(printed.out + printed.err).rstrip()}\n```" in README
 
 
-@pytest.mark.parametrize(("page", "programs"), [("values", 4), ("command", 2), ("networks", 3)])
+@pytest.mark.parametrize(("page", "programs"), [("values", 4), ("command", 2), ("networks", 4)])
 def test_the_programs_that_specify_values_networks_and_the_command_pass(
     page: str, programs: int
 ) -> None:
