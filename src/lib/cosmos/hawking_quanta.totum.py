@@ -1,9 +1,11 @@
 """Why a horizon has temperature T = kappa / (2 pi).
 
 A late-time black hole with a settled horizon mixes the positive and negative frequencies of a
-free bosonic field. Let |alpha|^2 and |beta|^2 be the squared magnitudes of the mixing
-coefficients. The Abel-limit Fourier projections give |beta|^2 = exp(-2 pi omega / kappa) |alpha|^2,
-where kappa is the surface gravity. The bosonic commutation relations fix
+free bosonic field. In the near-horizon vacuum model the Fourier basis uses the affine
+coordinate x > 0. The outgoing mode exp(-i omega u) has power x**(i omega / kappa), since
+u = -log(x) / kappa up to a shift (Hawking, 1975, section 2). Its two Abel-limit Fourier
+projections give |beta|^2 = exp(-2 pi omega / kappa) |alpha|^2, where kappa is the surface
+gravity. The bosonic commutation relations fix
 |alpha|^2 - |beta|^2 = 1. The mean mode occupation is |beta|^2.
 
 Together these premises give the Bose-Einstein occupation at T = kappa / (2 pi) for every
@@ -121,8 +123,8 @@ def mode_mixing(y, nu):
     surface gravity kappa. The Fourier frequency nu is positive. Each projection is a sum
     of squares of the real and imaginary parts of the Abel-limit Gamma integral, with
     b = i nu for alpha and b = -i nu for beta. Any common normalization preserves the relation.
-    The model is for free bosonic horizon modes at late times before exterior scattering,
-    with negligible back-reaction. For uniform acceleration in the vacuum, use proper
+    The model uses the near-horizon vacuum of a free bosonic field at late times, before
+    exterior scattering and with negligible back-reaction. For uniform acceleration in the vacuum, use proper
     acceleration for kappa.
     """
     alpha2, beta2 = _fourier_squares(y, nu)
