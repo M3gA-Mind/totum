@@ -155,7 +155,21 @@ def hidden_phase(charge_, flux):
     return charge_ * flux / _constants.reduced_planck
 
 
-@law
+def _a_loop_that_misses_the_flux(corners, flux, rounds):
+    """The loop has at least two corners, and no side of it passes through the flux, which sits at
+    the origin."""
+    if len(corners) < 2:
+        return False
+    sides = zip(corners, [*corners[1:], corners[0]], strict=True)
+
+    # A side passes through the origin if the origin lies on the line through
+    # its ends, between them.
+    return not any(
+        a[0] * b[1] - a[1] * b[0] == 0 and a[0] * b[0] + a[1] * b[1] <= 0 for a, b in sides
+    )
+
+
+@law(when=_a_loop_that_misses_the_flux)
 def only_the_flux_inside_counts(corners, flux, rounds):
     """The potential added up around a loop is the flux, times how often the loop goes around.
 

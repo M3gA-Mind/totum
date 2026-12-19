@@ -98,7 +98,12 @@ def shifts(level):
     return first, second
 
 
-@law
+def _a_well_with_a_lowest_energy(state, strength, lowest):
+    """The strength is not below zero, and the state has some length."""
+    return strength >= 0 and overlap(state, state) > 0
+
+
+@law(when=_a_well_with_a_lowest_energy)
 def no_state_is_below_the_lowest(state, strength, lowest):
     """The average energy of any state whatever is at least the lowest energy (Ritz)."""
     return mean_energy(state, strength) >= lowest

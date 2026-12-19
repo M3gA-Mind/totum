@@ -56,7 +56,14 @@ _unit = _m.identity(4) * amplitude(1)
 _nothing = _unit * 0
 
 
-@law
+def _four_matrices_of_four(matrices):
+    """The argument is four square matrices of four by four."""
+    return len(matrices) == 4 and all(
+        isinstance(a, _m.Matrix) and a.shape == (4, 4) for a in matrices
+    )
+
+
+@law(when=_four_matrices_of_four)
 def clifford_rule(matrices):
     """Any two of the four anticommute, and each squares to plus or minus one.
 
@@ -131,7 +138,15 @@ def dirac_component(energy, signed_mass, component, momentum_term):
     return _dirac_residual(energy, signed_mass, component, momentum_term), 0 * momentum_term
 
 
-@law(source="Dirac, The quantum theory of the electron (1928), doi:10.1098/rspa.1928.0023")
+def _a_spinor_and_a_momentum(state, energy, momentum, mass_):
+    """The state is a column of four amplitudes, and the momentum has three parts."""
+    return isinstance(state, _m.Matrix) and state.shape == (4, 1) and len(momentum) == 3
+
+
+@law(
+    when=_a_spinor_and_a_momentum,
+    source="Dirac, The quantum theory of the electron (1928), doi:10.1098/rspa.1928.0023",
+)
 def dirac_equation(state, energy, momentum, mass_):
     """Apply the Dirac equation to every component of a free-particle spinor."""
     moving = hamiltonian(momentum, 0 * mass_) @ state
