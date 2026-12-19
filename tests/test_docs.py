@@ -232,7 +232,7 @@ def test_the_cell_walkthrough_replays_gene_enablement_and_the_network_claim(
     program = tmp_path / "adh1.totum.py"
     program.write_text(source, encoding="utf-8")
     proofs = tmp_path / "proofs.json"
-    assert main(["--no-sorry", "--proofs", str(proofs), str(program)]) == 0
+    assert main(["--no-sorry", "--certified", "--proofs", str(proofs), str(program)]) == 0
     proof = certificates.check_file(proofs)
     assert not proof.problems
     (theorem,) = [
@@ -240,9 +240,13 @@ def test_the_cell_walkthrough_replays_gene_enablement_and_the_network_claim(
         for name, claims in proof.theorems
         if name == "enabled_oxidation_cannot_sustain_acetaldehyde_output"
     ]
-    assert [claim[0] for claim in theorem] == ["gene_reaction", "production"]
-    assert "ADH1" in theorem[0][-1]
-    assert "acetaldehyde" in theorem[1][-1]
+    gene, production = theorem
+    assert any(step.startswith("exact translation: the 'ADH1' coding sequence") for step in gene)
+    assert any(step.startswith("exact Boolean rule: ") and "enabled" in step for step in gene)
+    assert any(step.startswith("cited: 'Saccharomyces cerevisiae") for step in gene)
+    assert production[-1].startswith(
+        "'acetaldehyde' is not weakly producible from 'ethanol' by conservation of "
+    )
 
 
 def test_the_readme_shows_what_the_checker_says(
