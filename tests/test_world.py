@@ -193,7 +193,6 @@ def test_each_range_is_on_the_map_and_is_seen_to_hold_and_to_stop(
 
 UNREVIEWED_LAYERS = frozenset(
     {
-        "astronomy",
         "bulk",
         "chemistry",
         "cosmos",
@@ -225,7 +224,11 @@ def law_declarations() -> Iterator[tuple[Path, str, dict[str, ast.expr] | None]]
                     and isinstance(decorator.func, ast.Name)
                     and decorator.func.id == "law"
                 ):
-                    yield path, node.name, {item.arg: item.value for item in decorator.keywords if item.arg}
+                    yield (
+                        path,
+                        node.name,
+                        {item.arg: item.value for item in decorator.keywords if item.arg},
+                    )
 
 
 def test_a_bare_law_is_refused() -> None:
@@ -237,12 +240,17 @@ def test_a_bare_law_is_refused() -> None:
     refused = {folder: names for folder, names in bare.items() if folder not in UNREVIEWED_LAYERS}
     assert not refused, f"laws with neither when= nor always=: {refused}"
     finished = sorted(UNREVIEWED_LAYERS - bare.keys())
-    assert not finished, f"these folders are finished, so take them off UNREVIEWED_LAYERS: {finished}"
+    assert not finished, (
+        f"these folders are finished, so take them off UNREVIEWED_LAYERS: {finished}"
+    )
 
 
 def law_reasons_catalog() -> dict[tuple[str, str], str]:
     """The reasons listed in the specification, by program and law."""
-    pages = [DOCS / "specs/language/laws.md", *sorted((DOCS / "specs/language/reasons").glob("*.md"))]
+    pages = [
+        DOCS / "specs/language/laws.md",
+        *sorted((DOCS / "specs/language/reasons").glob("*.md")),
+    ]
     catalog: dict[tuple[str, str], str] = {}
     for page in pages:
         text = page.read_text(encoding="utf-8")
