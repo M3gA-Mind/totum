@@ -2,8 +2,10 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-Totum checks claims such as whether a reaction balances or whether a satellite stays in orbit. It names the line and explains what went wrong when a claim fails. Programs are
-Python files with the extension `.totum.py`. They can build on over 180 programs for the laws of nature, from quarks to the expansion of the universe.
+Totum checks claims such as whether a reaction balances or whether a satellite stays in orbit.
+It names the line and explains what went wrong when a claim fails. Programs are Python files with
+the extension `.totum.py`. They can build on over 180 programs for the laws of nature, from quarks
+to the expansion of the universe.
 
 Euclidean points have exact coordinates. The squared distance from `(0, 0)` to `(3, 4)` is `25`.
 The `tumour_populations` library checks mathematical claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
@@ -62,8 +64,9 @@ CH4 + 2 O2 -> CO2 + 2 H2O
 burn.totum.py: ok (1 assertions, 1 theorems)
 ```
 
-Now forget the two numbers in the reaction, and write `burn = reaction(methane + oxygen >> carbon_dioxide + water)`. The checker counts the atoms and tells you which ones do
-not add up:
+Now forget the two numbers in the reaction, and write
+`burn = reaction(methane + oxygen >> carbon_dioxide + water)`. The checker counts the atoms and
+tells you which ones do not add up:
 
 ```text
 burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
@@ -124,11 +127,13 @@ assert drinking_alcohol == read_smiles("OCC")
 
 ### Numbers with units
 
-Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is exact: `1 / 10` is one tenth, and not the nearest number a computer can store.
-Use `//` to count whole things.
+Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
+exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
+whole things.
 
-Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps those separate even where their dimensions match; write
-`quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` when a change of interpretation is intended.
+Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps
+those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and
+use `.as_kind(...)` when a change of interpretation is intended.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
@@ -164,24 +169,24 @@ assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), 
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
 
-# At 300 K and 600 K, a refrigerator can remove at most one joule per joule of work.
-assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
-
 # Is it a liquid or a gas in an ordinary room?
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
+
+# A refrigerator can remove at most one joule per joule of work at these temperatures.
+assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an error. The
-[map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists every program, where its laws stop holding, which theory takes over there, and what is still
+Most laws only hold within a range. Where the range can be computed, using a law outside it is an
+error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
+lists every program, where its laws stop holding, which theory takes over there, and what is still
 missing.
 
 Some programs check Maxwell's equations or work out the exact curvature of spacetime around a black hole.
 
 ### Formulas, compared with the real thing
 
-A formula is a shortcut for something that happens step by step. The library checks its shortcuts against a simulation: light bouncing between pushed mirrors must give E = m
-c^2, molecules colliding in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula answers alone, often thousands of times faster.
+A formula is a shortcut for something that happens step by step. The library checks its shortcuts against a simulation: light bouncing between pushed mirrors must give E = m c^2, molecules colliding in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula answers alone, often thousands of times faster.
 
 ```python totum
 orbits = use("orbits")
@@ -274,8 +279,7 @@ Graphs may have up to 4,096 states with one to 64 Boolean values each. Save this
 
 ### Molecules from nothing but nuclei and electrons
 
-The library can solve atoms and small molecules from quantum mechanics. You give it the nuclei, how far apart they are, and how many electrons are unpaired. Here it finds out
-why liquid oxygen sticks to a magnet:
+The library can solve atoms and small molecules from quantum mechanics. You give it the nuclei, how far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks to a magnet:
 
 ```python totum
 orbitals = use("molecular_orbitals")
@@ -305,11 +309,7 @@ apart = 2 * orbitals.alone(N, unpaired=3)
 assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
-Benzene has 24 million billion ways to arrange its electrons, but `coupled_clusters` only needs each separate event.
-[`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py) finds how much stronger benzene is than its bonds, and
-[`carbon_monoxide_and_steam`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py) works out a heat of reaction where bond energies
-fail (five such heats were 4 to 14 kJ/mol off). [`bond_strengths`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py) compares three density
-functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the library refuses them for bonds that are pulled apart.
+Benzene has 24 million billion ways to arrange its electrons, but `coupled_clusters` only needs each separate event. [`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py) finds how much stronger benzene is than its bonds, and [`carbon_monoxide_and_steam`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py) works out a heat of reaction where bond energies fail (five such heats were 4 to 14 kJ/mol off). [`bond_strengths`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py) compares three density functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the library refuses them for bonds that are pulled apart.
 
 Two molecules that share no bond still pull on each other, because their electrons sway together. For two
 hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger equation alone puts C
