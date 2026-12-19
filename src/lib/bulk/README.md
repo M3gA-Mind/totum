@@ -6,6 +6,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | --- | --- |
 | [`alloys`](alloys.totum.py) | Two metals melted together: the regular solution splits below T_c = Omega / 2R (proved for every case, with spinodal, binodal, and the lever rule), the ideal copper-nickel lens, the bismuth-cadmium and lead-tin eutectics from the lowering of a freezing point, Hume-Rothery's 15% rule of size, and mean field held against a counted sheet and Onsager's critical point. |
 | [`bands`](bands.totum.py) | Bloch waves on a ring give a cosine band whose bottom acts as an effective mass, counting electrons tells metals from insulators, and thermal filling of silicon's bands gives its carriers, the step across a p-n junction and the current of a diode. |
+| [`bent_metals`](bent_metals.totum.py) | Six stress fits for tensile hardening, hot compression, and fatigue, with published residuals and tests on held-out Waterloo measurements. |
 | [`blast_waves`](blast_waves.totum.py) | A great explosion in air from little matter (Taylor and Sedov): the flow is checked against the gas equations. |
 | [`crystal_bands`](crystal_bands.totum.py) | The fcc reciprocal lattice and Brillouin zone, and the bands of silicon and germanium in three dimensions from three fitted form factors (Cohen and Bergstresser), with bounds on each level: indirect gaps, a valley near 0.85 of the way to X, and valley masses held against cyclotron resonance, where the long masses come out light. |
 | [`colliding_molecules`](colliding_molecules.totum.py) | Molecules as hard balls in a box, followed from one collision to the next; energy is kept. |
@@ -20,6 +21,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`flowing_fluid`](flowing_fluid.totum.py) | A flat sheet of fluid followed cell by cell from Navier and Stokes alone: whirls that fade, flow between plates, and a box under a sliding lid. An estimate, as the cells have a size. |
 | [`glasses`](glasses.totum.py) | Supercooled liquids: the Arrhenius and Vogel-Fulcher-Tammann fits with their ranges (silica, glycerol, o-terphenyl), fragility, how the glass transition moves with cooling rate, the Kauzmann temperature of o-terphenyl under its glass transition, and the Maxwell time that shows cathedral glass does not flow. |
 | [`compressible_flow`](compressible_flow.totum.py) | Euler conservation, finite Bernoulli, sound speed, stagnation ratios, nozzles and expansion fans. |
+| [`leaning_shocks`](leaning_shocks.totum.py) | Oblique compression shocks, a certified maximum turn, and steady wall reflection compared with wind-tunnel angles. |
 | [`normal_shocks`](normal_shocks.totum.py) | Planar gas jumps from the Euler fluxes, including the strong-shock limit. |
 | [`fluids`](fluids.totum.py) | Liquids and gases at rest and in steady flow: hydrostatics, Pascal's law, buoyancy, continuity, and Bernoulli. |
 | [`foams`](foams.totum.py) | At least fourteen faces per cell in a dry lattice foam with equal pressures and uniform face counts. |
