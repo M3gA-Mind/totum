@@ -185,6 +185,16 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             "chemistry/electrode_kinetics",
             {"a_tafel_step_multiplies_the_retained_branch_by_the_chosen_factor"},
         ),
+        (
+            "chemistry/glowing_molecules",
+            {
+                "first_step_determines_every_arrival_probability",
+                "one_step_preserves_kashas_bounds",
+                "a_step_exit_is_bounded_by_its_rate_over_the_downward_rate",
+                "kashas_budgets_give_the_glow_share",
+                "the_same_race_and_all_earlier_rungs_preserve_the_crossing_ratio",
+            },
+        ),
         ("genetics/dna_melting", {"more_strands_melt_higher"}),
         ("genetics/jukes_cantor", {"transition_probabilities_obey_the_forward_equation"}),
         (
