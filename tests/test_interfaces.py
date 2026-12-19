@@ -7,13 +7,15 @@ from totum import ChemError, agrees, amplitude, exact, quantity, use
 
 def test_total_internal_reflection_retains_polarization_phase() -> None:
     interfaces = use("interfaces")
-    s, p = interfaces.evanescent_reflection(2, 1, exact("4/5"))
+    (s, transmitted_s), (p, transmitted_p) = interfaces.evanescent_amplitudes(2, 1, exact("4/5"))
+    assert agrees(transmitted_s.re, 1 + s.re)
+    assert agrees(transmitted_p.im, p.im)
     assert agrees(s.probability, 1)
     assert agrees(p.probability, 1)
     assert s.im < 0 < p.im
     assert not interfaces.total_internal_reflection.applies(1, 2, 1, exact("1/2"))
     with pytest.raises(ChemError, match="above the critical angle"):
-        interfaces.evanescent_reflection(2, 1, exact("1/2"))
+        interfaces.evanescent_amplitudes(2, 1, exact("1/2"))
 
 
 def test_coherent_film_and_etalon_keep_the_round_trip_phase() -> None:

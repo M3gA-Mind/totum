@@ -12,7 +12,7 @@ _constants = use("constants")
 _electrostatics = use("electrostatics")
 _polarization = use("polarization")
 
-_MAXWELL = "MIT 6.013 Electromagnetics and Applications, §2.6.4, Boundary conditions"
+_MAXWELL = "MIT 6.013 Electromagnetics and Applications, §2.6.2, Boundary conditions"
 _d_before, _d_after = unknown("D_before", "C/m^2"), unknown("D_after", "C/m^2")
 _surface_charge = unknown("surface_charge", "C/m^2")
 _b_before, _b_after = unknown("B_before", "T"), unknown("B_after", "T")
@@ -98,8 +98,8 @@ def _normal_decay(index_in, index_out, sine_in):
     return sqrt((index_in * sine_in) ** 2 - index_out**2)
 
 
-def evanescent_reflection(index_in, index_out, sine_in):
-    """Return signed complex s and p tangential electric reflection amplitudes.
+def evanescent_amplitudes(index_in, index_out, sine_in):
+    """Return (r, t) for each of s and p tangential electric polarization.
 
     Use fields proportional to exp(i(kz - ωt)) with depth z into the second medium.
     The media are lossless and nonmagnetic. Both indices are positive, and incidence
@@ -115,10 +115,9 @@ def evanescent_reflection(index_in, index_out, sine_in):
     within_in = index_in / cosine
     across_out = amplitude(0, decay)
     within_out = amplitude(0, -(index_out**2) / decay)
-    return (
-        (across_in - across_out) / (across_in + across_out),
-        (within_in - within_out) / (within_in + within_out),
-    )
+    across = (across_in - across_out) / (across_in + across_out)
+    within = (within_in - within_out) / (within_in + within_out)
+    return (across, 1 + across), (within, 1 + within)
 
 
 def _total_reflection_range(power, index_in, index_out, sine_in):
@@ -160,6 +159,29 @@ def evanescent_depth(depth, wavelength, index_in, index_out, sine_in):
     decaying outgoing wave waits on #321 for named square-root and exponential laws.
     """
     return agrees(depth, wavelength / (2 * pi * _normal_decay(index_in, index_out, sine_in)))
+
+
+def _evanescent_field_range(field, transmitted, depth, wavelength, index_in, index_out, sine_in):
+    """Dimensionless field amplitudes, nonnegative depth, and valid evanescent-wave inputs."""
+    return (
+        all(isinstance(a, Amplitude) and _optical_number(a.re) for a in (field, transmitted))
+        and _evanescent_range(depth, wavelength, index_in, index_out, sine_in)
+        and depth >= quantity("0 m")
+    )
+
+
+@law(when=_evanescent_field_range)
+def evanescent_field(field, transmitted, depth, wavelength, index_in, index_out, sine_in):
+    """The normalized transmitted field falls as exp(-depth / penetration depth).
+
+    Supply amplitudes at the same position along the interface. The depth is
+    measured into the second medium, away from the boundary. Certification
+    from the outgoing dispersion branch waits on #321 for the amplitude of a
+    complex exponential with imaginary wave number.
+    """
+    decay = 2 * pi * _normal_decay(index_in, index_out, sine_in) * depth / wavelength
+    expected = transmitted * exp(-decay)
+    return agrees(field.re, expected.re) and agrees(field.im, expected.im)
 
 
 def _film_range(power, incident, film, substrate, round_trip_cosine):
@@ -290,10 +312,42 @@ def eddy_current(surface, depth, skin):
         or not skin > zero
     ):
         raise ChemError("eddy current needs a nonnegative depth and a positive skin depth")
-    if not isinstance(surface, Amplitude) or surface.re.dimension != quantity("1 A/m^2").dimension:
+    if not _current_density(surface):
         raise ChemError("eddy current needs a surface current density amplitude")
     position = depth / skin
     return surface * exp(-position) * phase(position)
+
+
+def _current_density(value):
+    """Whether a phasor has the units of a volume current density."""
+    return isinstance(value, Amplitude) and value.re.dimension == quantity("1 A/m^2").dimension
+
+
+def _eddy_range(current, surface, depth, skin):
+    """Current density phasors, nonnegative depth, and positive skin depth."""
+    depth, skin = _as_quantity(depth), _as_quantity(skin)
+    zero = quantity("0 m")
+    return (
+        _current_density(current)
+        and _current_density(surface)
+        and depth is not None
+        and skin is not None
+        and depth.dimension == zero.dimension
+        and skin.dimension == zero.dimension
+        and depth >= zero
+        and skin > zero
+    )
+
+
+@law(when=_eddy_range)
+def eddy_current_profile(current, surface, depth, skin):
+    """The eddy-current density in a conducting half-space follows J(0) exp((-1+i)z/δ).
+
+    Supply depths from the plane boundary into the conductor. Certification
+    waits on #321 for differentiating the complex diffusion mode in a named law.
+    """
+    expected = eddy_current(surface, depth, skin)
+    return agrees(current.re, expected.re) and agrees(current.im, expected.im)
 
 
 def _place_in_half_space(place):
@@ -358,9 +412,13 @@ def a_critical_ray_has_no_finite_evanescent_depth():
     """At critical incidence the imaginary normal wave number is zero."""
     wavelength = quantity("600 nm")
     args = (wavelength, wavelength, 2, 1)
+    depth = wavelength / (2 * pi * sqrt(exact("39/25")))
+    (_, transmitted), _ = evanescent_amplitudes(2, 1, 4 / 5)
     return (
         not evanescent_depth.applies(*args, 1 / 2)
-        and evanescent_depth(wavelength / (2 * pi * sqrt(exact("39/25"))), *args[1:], 4 / 5)
+        and evanescent_depth(depth, *args[1:], 4 / 5)
+        and evanescent_field(transmitted * exp(-1), transmitted, depth, *args[1:], 4 / 5)
+        and not evanescent_field.applies(transmitted, transmitted, -depth, *args[1:], 4 / 5)
         and total_internal_reflection(1, 2, 1, 4 / 5)
         and reactive_reflection_preserves_power(1, 1, 0, -1, 1, -1)
         and not reactive_reflection_preserves_power.applies(0, 1, 0, -1, 1, -1)
@@ -387,10 +445,13 @@ def eddy_current_loses_one_e_fold_at_the_skin_depth():
     mu, sigma, omega = quantity("1 H/m"), quantity("2 S/m"), quantity("1 Hz")
     depth = skin_depth(mu, sigma, omega)
     current = amplitude(quantity("1 A/m^2"))
+    inside = eddy_current(current, depth, depth)
     return (
         conducting_skin_depth(depth, mu, sigma, omega)
         and not conducting_skin_depth.applies(depth, mu, sigma, 0 * omega)
-        and agrees(eddy_current(current, depth, depth).probability, current.probability * exp(-2))
+        and agrees(inside.probability, current.probability * exp(-2))
+        and eddy_current_profile(inside, current, depth, depth)
+        and not eddy_current_profile.applies(inside, current, -depth, depth)
     )
 
 
@@ -449,7 +510,8 @@ def _wire_impedance_ratio(depth, radius):
         bottom += term / (k + 1)
     # |bottom| exceeds 3/4 on this range. The two series tails together
     # change the real part of their quotient by less than 10^-10.
-    return (top / bottom).re + quantity("0.0000000000(1)")
+    real = (top / bottom).re
+    return real + Quantity.bounded(0, real.dimension, exact("1e-10"))
 
 
 @theorem
@@ -491,8 +553,9 @@ def smooth_copper_trace_underpredicts_board_loss_at_one_gigahertz():
     loss = 20 / log(10) * amplitude_decay * quantity("200 mm")
     # Compare the plotted reading. The interval allows for reading the graph,
     # whose line covers about 0.05 dB vertically at this frequency.
-    observed = measured("0.45(0)", "liew-2014-copper-loss", sample="single-ended microstrip in Fig. 4")
-    return (
-        abs(depth - quantity("2.09 um")) < quantity("0.01 um")
-        and exact("0.06") < observed - loss < exact("0.12")
+    observed = measured(
+        "0.45(0)", "liew-2014-copper-loss", sample="single-ended microstrip in Fig. 4"
     )
+    return abs(depth - quantity("2.09 um")) < quantity("0.01 um") and exact(
+        "0.06"
+    ) < observed - loss < exact("0.12")
