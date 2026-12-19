@@ -389,7 +389,7 @@ def regular_reflection_broke_early_in_the_wind_tunnel():
     below, above = (_angle_tangent(exact(angle)) for angle in ("39.25", "39.35"))
     return (
         observed < exact("39.25")
-        and gap.least < exact("2.1") < gap.greatest
+        and gap.least < exact("2.1") < gap.most
         and detachment_criterion(air, _MACH, _angle_tangent(exact("34.5")))
         and detachment_criterion(air, _MACH, below)
         and not detachment_criterion(air, _MACH, above)

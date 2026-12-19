@@ -184,11 +184,6 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 
 | Law | Program | Holds when |
 | --- | --- | --- |
-| `theta_beta_mach` | `leaning_shocks` | The heat-capacity ratio and Mach number exceed one, the lean is steeper than sound, and the turn is dimensionless. |
-| `detachment_criterion` | `leaning_shocks` | The heat-capacity ratio and Mach number exceed one, and the lean is steeper than sound. |
-| `regular_reflection` | `leaning_shocks` | A steady incident compression shock leaves supersonic gas that a second shock can turn back along the wall, and the supplied reflected lean is steeper than sound. |
-| `mach_reflection` | `leaning_shocks` | A steady incident compression shock leaves gas that no second compression shock can turn back along the wall. |
-| `von_neumann_criterion` | `leaning_shocks` | A steady incident compression shock leaves supersonic gas that a second shock can turn back along the wall. |
 | `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |

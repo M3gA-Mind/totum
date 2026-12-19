@@ -497,7 +497,6 @@ that can be computed. They help to find where biology is misunderstood, not to p
 
 ## Outside this map
 
-The map covers specific models of living systems and the Earth. Whole-cell predictions and
-personal health predictions remain outside its scope. For a person's genome, the library covers
+The map covers specific models of living systems and the Earth. Whole-cell and personal health predictions remain outside its scope. For a person's genome, the library covers
 variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
 and [ADR 79](../adr/0079-map-life-earth-and-statistics.md). The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level claims would need.
