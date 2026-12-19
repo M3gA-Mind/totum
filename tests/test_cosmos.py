@@ -1246,7 +1246,18 @@ def test_converging_light_focuses_within_two_over_theta(causal_proofs: dict[str,
         statement for statement in causal_proofs["statements"] if statement["rule"] == "hits"
     ]
     assert first_hit["counts"][1] == [["1/2", []]]
-    assert first_hit["clocked"] is not None
+    [claim] = [
+        shown
+        for name, shown in certificates.check(causal_proofs).theorems
+        if name == "inverse_expansion_hits_zero"
+    ]
+    [lines] = claim
+    assert "at every moment: shear_squared >= 0 and Rkk >= 0" in lines
+    assert lines[-1] == (
+        "so, at the start or later, unless the motion ends first: q == 0 and "
+        "lam * theta0 * (1 / (-theta0)) - theta0 * lam0 * (1 / (-theta0)) "
+        "+ 2 * (1 / (-theta0)) >= 0"
+    )
 
 
 def test_raychaudhuri_holds_for_radial_light_in_schwarzschild_at_every_event(
