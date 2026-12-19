@@ -56,3 +56,8 @@ uv run totum src/lib/chemistry
 
 Library programs print nothing and have no `@main`. They are used by other programs with
 `use("name")`, not run.
+
+For the thermodynamic Nernst comparison at any electron count, use
+`agrees(voltage, electrochemistry.cell_voltage(standard, electrons, quotient, temperature))`
+in place of the old `electrochemistry.nernst` law. The kinetic derivation covers one elementary
+electron transfer, with the quotient given by the reduced activity divided by the oxidized activity.

@@ -187,7 +187,7 @@ def a_tafel_step_multiplies_the_retained_branch_by_the_chosen_factor():
     transfer, start = unknown("transfer"), unknown("start")
     advance, factor = unknown("advance"), unknown("factor")
     example = [transfer == exact("0.5"), start == 1, advance == 0, factor == 1]
-    with given(0 < transfer, transfer < 1, factor > 0, example=example):
+    with given(transfer > 0, transfer < 1, factor > 0, example=example):
         with given(transfer * advance == log(factor), example=example):
             increment = show(exp(transfer * advance) == factor)
         with given(exp(transfer * advance) == factor, example=example):
