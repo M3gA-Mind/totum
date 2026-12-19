@@ -253,31 +253,130 @@ def the_two_state_balance_matches_the_turnover_and_reciprocal_formulas():
     )
 
 
-def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
-    """Follow enzyme, substrate, the two bound together, and product, in small steps in time.
+# Normalized by the substrate at the start, the bound pair at that substrate,
+# and the waiting time. The latter is 12 / (kon [S0] + 2 koff + kcat).
+_mm_time, _mm_bound, _mm_product, _mm_decay = (
+    unknown("enzyme_time"),
+    unknown("enzyme_complex"),
+    unknown("enzyme_product"),
+    unknown("enzyme_transient"),
+)
+_mm_on, _mm_turn, _mm_small, _mm_share = (
+    unknown("enzyme_relaxation"),
+    unknown("enzyme_turnover"),
+    unknown("enzyme_smallness"),
+    unknown("enzyme_saturation"),
+)
+_mm_parameters = (_mm_on, _mm_turn, _mm_small, _mm_share)
+_mm_stop = 5 / 4
+_mm_margin = 1 / 1000000
+_mm_loss = 3501 / 1000000
+_mm_example = [
+    _mm_on == 8, _mm_turn == 1, _mm_small == 1 / 1000, _mm_share == 1 / 2,
+    _mm_time == 0, _mm_bound == 0, _mm_product == 0, _mm_decay == 1,
+]
 
-    Enzyme and substrate join, come apart, or the joined pair gives product and a free enzyme.
-    After the pair has settled in time, the product made over the next stretch gives the rate.
+
+def _mm_rates(on, turn, small, share, bound, product):
+    """Mass action after eliminating free enzyme and substrate by conservation."""
+    return (
+        on * (1 - bound - small * (bound + product) * (1 - share * bound)),
+        turn * bound,
+    )
+
+
+def _mm_motion(on, turn, small, share):
+    """Mass action, a clock, and the comparison exponential."""
+    bound, product = _mm_rates(on, turn, small, share, _mm_bound, _mm_product)
+    return [(_mm_time, 1), (_mm_bound, bound), (_mm_product, product), (_mm_decay, -6 * _mm_decay)]
+
+
+@theorem
+def _mm_error_envelope():
+    """A differential comparison bounds the mass-action complex after its fast transient.
+
+    The smallness parameter is E0/(Km + S0), as in Segel and Slemrod (1989),
+    https://doi.org/10.1137/1031091. Compare the displacement-from-nullcline
+    bounds in Eilertsen, Schnell and Walcher, https://arxiv.org/abs/2305.12602.
+    Here the envelope compares with the complex at the initial substrate and
+    includes depletion over the finite time used to sample the rate.
     """
+    on, turn, small, share = _mm_parameters
+    time, bound, product, decay = _mm_time, _mm_bound, _mm_product, _mm_decay
+    d = _mm_margin
+    forcing = small * (bound + product) * (1 - share * bound)
+    # A finite Taylor polynomial bounds the exponential from below. Its product
+    # with the comparison transient never increases, since p' - 6 p <= 0.
+    poly = 1 + 6 * time + 18 * time**2 + 36 * time**3 + 54 * time**4
+    poly += (324 / 5) * (time**5 + time**6) + (1944 / 35) * time**7
+    with given(
+        on >= 6, on <= 12, turn > 0, turn <= 12,
+        small > 0, small <= 1 / 1000, small * turn <= 1 / 500,
+        share > 0, share < 1, example=_mm_example,
+    ):
+        return lasts(
+            _mm_motion(*_mm_parameters),
+            always=[
+                decay > 0, bound > -d, bound < 1 + d, 1 - share * bound > 0,
+                bound > 1 - decay - _mm_loss,
+            ],
+            never_falls=[
+                product + turn * d * time >= 0,
+                turn * (1 + d) * time - product >= 0,
+                decay * poly <= 1,
+            ],
+            throughout=[time >= 0, time <= _mm_stop],
+            using=[
+                turn * time <= 15,
+                small * turn * time <= 1 / 400,
+                bound + product <= (1 + d) * (1 + turn * time),
+                1 - share * bound <= 1 + d,
+                small * (1 + d) * (1 + turn * time) <= (1 + d) * (1 / 1000 + 1 / 400),
+                (1 - share * bound) * (small * (1 + d) * (1 + turn * time)
+                                        - small * (bound + product)) >= 0,
+                small * (1 + d) * (1 + turn * time) * (1 + d - (1 - share * bound)) >= 0,
+                forcing < _mm_loss,
+            ],
+            example=_mm_example,
+        )
+
+
+def _mm_scales(substrate, enzyme, binds, unbinds, turns_over):
+    """The relaxation and turnover per waiting time, smallness, and saturation."""
+    binding_rate = binds * substrate
+    relaxation = binding_rate + unbinds + turns_over
+    wait = 12 / (relaxation + unbinds)
+    return (
+        relaxation * wait,
+        turns_over * wait,
+        binds * enzyme / relaxation,
+        binding_rate / relaxation,
+    )
+
+
+def _mm_model(substrate, enzyme, binds, unbinds, turns_over):
+    """The exact instantaneous production rate at five quarters of the waiting time."""
+    rates = _mm_motion(*_mm_scales(substrate, enzyme, binds, unbinds, turns_over))
+    rate_scale = turns_over * enzyme * (binds * substrate) / (binds * substrate + unbinds + turns_over)
+    start = [(_mm_time, 0), (_mm_bound, 0), (_mm_product, 0), (_mm_decay, 1)]
+    return rates, start, (_mm_time, _mm_stop), rate_scale * _mm_bound
+
+
+def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
+    """Step the mass-action equations, then read the instantaneous product rate.
+
+    Start with free enzyme and substrate and no complexes or product. Read the
+    rate after five quarters of 12 / (kon [S0] + 2 koff + kcat) seconds.
+    """
+    scales = _mm_scales(substrate, enzyme, binds, unbinds, turns_over)
 
     def rule(state):
-        """How fast free enzyme, substrate, the
-        pair, and product change, by mass action.
-        """
-        free, left, joined, _made = state
-        join, split, turn = binds * free * left, unbinds * joined, turns_over * joined
-        return (-join + split + turn, -join + split, join - split - turn, turn)
+        """The rates of formation of the bound pair and the product."""
+        return _mm_rates(*scales, *state)
 
-    # How fast the pair settles; each step is a
-    # quarter of the time that takes, or less.
-    quick = binds * (substrate + michaelis_constant(binds, unbinds, turns_over)) + unbinds
-    step = 1 / (4 * (quick + turns_over))
-
-    # Wait 48 steps for the pair to settle,
-    # then count the product made over 48 more.
-    wait = 48
-    path = _simulation.follow(rule, (enzyme, substrate, _none, _none), step, 2 * wait)
-    return (path[2 * wait][3] - path[wait][3]) / (wait * step)
+    steps = 80
+    bound, _product = _simulation.follow(rule, (0, 0), _mm_stop / steps, steps)[-1]
+    return turns_over * enzyme * scales[-1] * bound
 
 
 def _enzyme(substrate, enzyme, binds="1000000", unbinds="1000", turns_over="100"):
