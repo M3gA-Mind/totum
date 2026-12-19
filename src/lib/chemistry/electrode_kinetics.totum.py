@@ -185,8 +185,7 @@ def _positive_crossing(energy, reorganization, coordinate, driving):
 @law(
     when=_positive_crossing,
     over=_crossing,
-    from_=[(marcus_surface, _surface),
-           (marcus_surface, (_energy - _gap, _lambda, _x - 1))],
+    from_=[(marcus_surface, _surface), (marcus_surface, (_energy - _gap, _lambda, _x - 1))],
 )
 def marcus_crossing(energy, reorganization, coordinate, driving):
     """The two equal-curvature surfaces meet only at x = (1 + ΔG°/λ)/2, with positive λ."""
@@ -202,7 +201,7 @@ def crossing_coordinate(reorganization, driving):
 
 def marcus_barrier(reorganization, driving):
     """Forward activation free energy above the reactant minimum."""
-    return reorganization * crossing_coordinate(reorganization, driving)**2
+    return reorganization * crossing_coordinate(reorganization, driving) ** 2
 
 
 _driving = unknown("normalized_driving")
@@ -221,7 +220,7 @@ def _positive_barrier(energy, reorganization, driving):
 )
 def marcus_activation(energy, reorganization, driving):
     """The barrier at the crossing is λ(1+g)²/4, where g = ΔG°/λ and λ is positive."""
-    return 4 * energy == reorganization * (1 + driving)**2
+    return 4 * energy == reorganization * (1 + driving) ** 2
 
 
 _other_energy = unknown("other_energy", "J/mol")
@@ -236,10 +235,17 @@ def _inverted_range(energy, lower, reorganization, driving, milder):
 @law(
     when=_inverted_range,
     over=(_energy, _other_energy, _lambda, _driving, _other_driving),
-    from_=[(marcus_activation, _barrier),
-           (marcus_activation, (_other_energy, _lambda, _other_driving))],
-    example=[_energy == quantity("1 J/mol"), _other_energy == quantity("0.25 J/mol"),
-             _lambda == quantity("1 J/mol"), _driving == -3, _other_driving == -2],
+    from_=[
+        (marcus_activation, _barrier),
+        (marcus_activation, (_other_energy, _lambda, _other_driving)),
+    ],
+    example=[
+        _energy == quantity("1 J/mol"),
+        _other_energy == quantity("0.25 J/mol"),
+        _lambda == quantity("1 J/mol"),
+        _driving == -3,
+        _other_driving == -2,
+    ],
 )
 def marcus_inverted(energy, lower, reorganization, driving, milder):
     """Beyond ΔG° = −λ a more exergonic transfer has a higher barrier.
@@ -304,13 +310,13 @@ def _exothermic_crossing(energy, reorganization, coordinate, driving):
 @law(when=_endothermic_crossing, over=_crossing, from_=[marcus_crossing])
 def hammond_endergonic(energy, reorganization, coordinate, driving):
     """For 0 < ΔG° ≤ λ the Marcus crossing is closer to the product minimum."""
-    return (coordinate - 1)**2 < coordinate**2
+    return (coordinate - 1) ** 2 < coordinate**2
 
 
 @law(when=_exothermic_crossing, over=_crossing, from_=[marcus_crossing])
 def hammond_exergonic(energy, reorganization, coordinate, driving):
     """For −λ ≤ ΔG° < 0 the Marcus crossing is closer to the reactant minimum."""
-    return coordinate**2 < (coordinate - 1)**2
+    return coordinate**2 < (coordinate - 1) ** 2
 
 
 _HER = "Brülle, Schneider & Stimming (2012), Fig. 2, https://doi.org/10.1524/zpch.2012.0249"

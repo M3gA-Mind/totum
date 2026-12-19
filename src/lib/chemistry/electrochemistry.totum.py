@@ -168,7 +168,6 @@ def cell_voltage_is_zero_exactly_at_equilibrium():
             return at_equilibrium and show(quotient == equilibrium)
 
 
-
 @theorem
 def one_electron_current_is_zero_exactly_at_nernst_voltage():
     """Butler–Volmer balances at the thermodynamic Nernst voltage, and only there.
@@ -184,8 +183,14 @@ def one_electron_current_is_zero_exactly_at_nernst_voltage():
     scale = unknown("scale", "A/m^2")
     current = unknown("j", "A/m^2")
     zero = quantity("0 A/m^2")
-    example = [standard == quantity("0 V"), u == 0, temperature == _ROOM,
-               quotient == 1, scale == quantity("1 A/m^2"), current == zero]
+    example = [
+        standard == quantity("0 V"),
+        u == 0,
+        temperature == _ROOM,
+        quotient == 1,
+        scale == quantity("1 A/m^2"),
+        current == zero,
+    ]
     with given(temperature > 0, quotient > 0, scale > 0, example=example):
         bias = exp(u)
         voltage = standard + (_R * temperature / _faraday) * u
@@ -207,4 +212,13 @@ def one_electron_current_is_zero_exactly_at_nernst_voltage():
             at_balance = show(quotient * bias == 1)
         with given(core, quotient * bias == 1, example=example):
             zero_current = show(_electrode.current_at_balance(current, scale, quotient, 1, bias))
-        return from_current and inverse and exponent and at_nernst and at_inverse and at_exponent and at_balance and zero_current
+        return (
+            from_current
+            and inverse
+            and exponent
+            and at_nernst
+            and at_inverse
+            and at_exponent
+            and at_balance
+            and zero_current
+        )
