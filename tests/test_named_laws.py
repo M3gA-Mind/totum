@@ -6,6 +6,9 @@ from typing import Any
 import pytest
 
 from totum import ChemError, agrees, exact, exp, pi, quantity, use
+from totum.certificates import check, check_spectral_certificate
+from totum.library import LIBRARY, check_once
+from totum.witness import Book
 
 G = quantity("9.81 m/s^2")
 
@@ -158,3 +161,42 @@ def test_density_theorem_covers_four_fermions_and_refuses_a_degenerate_chain() -
         density.hohenberg_kohn((0, 0), 1)
     with pytest.raises(ChemError, match="fewer fermions than sites"):
         density.hohenberg_kohn((1, 2), 3)
+
+
+def test_rayleigh_ritz_certifies_an_irrational_ground_energy_of_a_complex_matrix() -> None:
+    matrices = use("matrices")
+    assert matrices.ground_energy_polynomial(((1, 1), (1, 0))) == (1, -1, -1)
+    assert matrices.ground_energy_polynomial(((1, 0), (0, 0)), ((0, 1), (-1, 0))) == (1, -1, -1)
+    with pytest.raises(ChemError, match="skew-symmetric"):
+        matrices.ground_energy_polynomial(((1, 0), (0, 0)), ((0, 1), (1, 0)))
+    with pytest.raises(ChemError, match="real part .* symmetric"):
+        matrices.ground_energy_polynomial(((0, 0), (1, 0)))
+    with pytest.raises(ChemError, match="exact rational"):
+        matrices.ground_energy_polynomial(((True,),))
+
+
+def test_density_proof_replays_and_rejects_a_broken_occupation_witness() -> None:
+    result = check_once(LIBRARY / "quantum/density_and_potential.totum.py")
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem), theorem.name
+    replay = check(book.data())
+    assert not replay.problems
+    assert len(replay.theorems) == 2
+    claim = result.theorems[0].evidence.shown[0].finite_spectrum
+    assert claim is not None
+    assert check_spectral_certificate(claim)
+    assert not check_spectral_certificate({**claim, "parents": [-1] * 5})
+    assert not check_spectral_certificate({**claim, "hopping": ["1", "0", "1", "3"]})
+
+
+def test_rayleigh_ritz_rejects_an_excited_level_claimed_as_the_ground_energy() -> None:
+    certificate = {
+        "kind": "rayleigh_ritz",
+        "real": [["1", "0"], ["0", "2"]],
+        "imaginary": [],
+        "polynomial": ["1", "-3", "2"],
+    }
+    assert check_spectral_certificate(certificate)
+    # x = 2 is an eigenvalue, but the proposed (x - 2)^2 has dropped the lower one.
+    assert not check_spectral_certificate({**certificate, "polynomial": ["1", "-4", "4"]})

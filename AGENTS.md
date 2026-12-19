@@ -62,6 +62,7 @@ src/totum/
 ├── geometry.py    # Euclidean coordinates and checked planar and spatial lattice rotations
 ├── linear_motions.py # checked symbolic matrix exponentials, Taylor bounds, and linear states
 ├── linear_programs.py # finds and checks rational optimum and infeasibility witnesses
+├── spectral.py     # exact finite Hermitian ground energies and density certificates
 ├── markov.py      # exact transition probabilities and rates on finite states
 ├── stability.py   # checks a quadratic Lyapunov witness at an exact equilibrium
 ├── states.py      # explicit Boolean transition graphs and checked graph claims

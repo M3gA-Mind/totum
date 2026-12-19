@@ -29,7 +29,9 @@ _matrices = use("matrices")
 
 
 def _partly_filled_chain(hopping, particles):
-    """An open chain has exact positive hopping strengths and at least one and fewer fermions than sites."""
+    """An open chain has exact positive hopping strengths and at least one fermion.
+    There must be fewer fermions than sites.
+    """
     return (
         isinstance(hopping, (list, tuple))
         and all(type(t) in (int, _Fraction) and t > 0 for t in hopping)

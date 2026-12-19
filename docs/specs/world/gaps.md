@@ -22,7 +22,6 @@ programs each proposal will need. Library tests do not require planned programs 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
-| `density_and_potential` | site densities of spinless fermions on an open chain | Hohenberg–Kohn uniqueness and the density minimum | positive nearest-neighbor hopping and partial filling | `many_particles` | planned |
 
 ### `information`
 

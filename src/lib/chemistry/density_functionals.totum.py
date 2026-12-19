@@ -1,10 +1,10 @@
 """Molecules from the density of their electrons alone, with how electrons dodge each other.
 
-A state of many electrons is a function of all their places at once. Hohenberg and Kohn (Phys.
-Rev. 136, B864 (1964)) proved that the density is enough: how many electrons are at each point
-decides which nuclei there are, and with them everything else. So the lowest energy is a rule
-that takes a density and gives a number, a functional. Nobody knows the rule, and the proof does
-not say it.
+A state of many electrons depends on all their positions at once. Hohenberg and Kohn (Phys.
+Rev. 136, B864 (1964)) showed how the ground density fixes the external potential up to a
+constant and minimizes the energy functional. The program `density_and_potential` certifies
+these claims for spinless fermions on a partly filled open chain. Here hydrogen illustrates
+the one-electron inversion, and the molecular calculations use approximate functionals.
 
 Kohn and Sham (Phys. Rev. 140, A1133 (1965)) made it useful. Keep one orbital for each electron,
 as in `molecular_orbitals`, which gives most of the motion and all of the push of the clouds on

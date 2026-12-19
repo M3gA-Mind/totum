@@ -147,6 +147,7 @@ They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/
 gases = use("gases")
 catalysts = use("catalysts")
 assert catalysts.turnover_rate.proof is not None
+assert use("density_and_potential").hohenberg_kohn((1, 2), 2)  # Two fermions on three sites.
 assert catalysts.hill_occupancy(1, 1 / 2, 1 / 2)
 assert catalysts.saturation(1, 1, 2, 1) == 1  # Half speed at the Michaelis constant.
 # A square lattice returns after four quarter turns.
