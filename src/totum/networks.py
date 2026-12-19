@@ -248,7 +248,7 @@ class ReactionNetwork:
         """An exact left-kernel basis, each row checked against the stoichiometry."""
         columns = tuple(zip(*self.stoichiometry, strict=True))
         rows = [[Fraction(entry) for entry in column] for column in columns]
-        pivots = _reduce(rows)
+        pivots = _reduce(rows, columns=len(self.species))
         forms = []
         for free in sorted(set(range(len(self.species))) - set(pivots)):
             weights = [Fraction(0)] * len(self.species)

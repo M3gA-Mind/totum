@@ -60,7 +60,7 @@ These names are available to every program:
 
 `describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `encloses`.
 
-`enclosure`, `ending`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `for_each_n`.
+`enclosure`, `ending`, `essential`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `for_each_n`.
 
 `formula`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
@@ -82,7 +82,7 @@ These names are available to every program:
 
 `theorem`, `thing`, `transpose`, `triple`, `turn`, `unknown`, `use`, `vector`.
 
-`whole_turn`, `world`, `write_smiles`, `acetic_acid`, `acetone`, `acetylene`, `ammonia`, `aspirin`.
+`whole_turn`, `without`, `world`, `write_smiles`, `acetic_acid`, `acetone`, `acetylene`, `ammonia`, `aspirin`.
 
 `benzene`, `bromine`, `butane`, `caffeine`, `carbon_dioxide`, `carbon_monoxide`, `carbonic_acid`, `chlorine`.
 
