@@ -3,6 +3,7 @@
 The entropy laws compare a state or ensemble with its actual parts or measurement outcomes.
 Phase information is for noiseless, parallel encoding of a phase in radians. The chain bound is
 for two single-site observables in a finite open chain, with site spacing and hbar set to one.
+Exact states and probabilities use numbers without error bounds or measurement marks.
 """
 
 from totum.units import _provenance
@@ -23,7 +24,12 @@ def _exact_plain(value):
     if isinstance(value, Amplitude):
         return all(_exact_plain(part) for part in (value.re, value.im))
     number = _as_quantity(value)
-    return number is not None and number.dimension == _PLAIN and not number.error
+    return (
+        number is not None
+        and number.dimension == _PLAIN
+        and number.ball is None
+        and not number.measured
+    )
 
 
 def _exact_matrix(matrix, size):
@@ -40,9 +46,7 @@ def _chance(value):
     if isinstance(value, Algebraic):
         return value.is_real and 0 <= value <= 1
     number = _as_quantity(value)
-    return (
-        number is not None and number.dimension == _PLAIN and not number.error and 0 <= number <= 1
-    )
+    return number is not None and _exact_plain(number) and 0 <= number <= 1
 
 
 def _density(matrix, size):

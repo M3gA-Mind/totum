@@ -2,7 +2,7 @@ from fractions import Fraction
 
 import pytest
 
-from totum import ChemError, certificates, exact, use
+from totum import ChemError, certificates, exact, measured, use
 from totum.library import LIBRARY, check_once
 from totum.witness import Book
 
@@ -16,6 +16,15 @@ def test_holevo_bound_accounts_for_the_actual_measurement() -> None:
     assert limits.holevo_gap(ensemble, [matrices.identity(2)]) > 0
     with pytest.raises(ChemError, match="complete qubit measurement"):
         limits.holevo_bound(ensemble, sharp[:1])
+
+
+def test_exact_state_and_phase_ranges_refuse_measurements_even_with_zero_error() -> None:
+    limits, matrices = use("limits"), use("matrices")
+    half = measured("0.5(0)", "zero-error measurement")
+    ways = [matrices.diagonal(1, 0), matrices.diagonal(0, 1)]
+    assert not limits.holevo_bound.applies([(half, ways[0]), (half, ways[1])], ways)
+    assert not limits.strong_subadditivity.applies(matrices.diagonal(half, half, *([0] * 6)))
+    assert not limits.standard_quantum_limit.applies([half])
 
 
 def test_an_ensemble_of_identical_mixed_states_has_no_holevo_gap() -> None:
