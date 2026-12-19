@@ -45,6 +45,8 @@ Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how
 | `consistent(model)` | positive rational weights conserved by every internal reaction, or a refusal |
 | `check_balance(model, composition=...)` | a balance message, or a refusal for an imbalance or missing formula or charge |
 | `no_atp_cycle(model, atp, adp, phosphate, proton, water, composition=...)` | `True` with [certified zero ATP hydrolysis flux](../networks.md#check-for-a-closed-atp-cycle) when every exchange is closed, or a refusal |
+| `without(model, gene)` | remove ordinary reaction columns whose gene rule loses every alternative |
+| `essential(model, medium, gene, flux_bounds=...)` | certify [loss of an objective](../networks.md#gene-essentiality) at steady state after deleting a gene |
 | `at_most(model, medium, formula, flux_bounds=...)` | the maximum of a [linear flux formula](../networks.md#flux-bounds-at-steady-state), in exact units |
 | `blocked(model, reaction, medium=..., flux_bounds=...)` | whether the stated reaction or exchange is always zero at steady state |
 | `coupled(model, left, right, ratio, medium=..., flux_bounds=...)` | whether the left flux always equals the right flux times an exact rational ratio |

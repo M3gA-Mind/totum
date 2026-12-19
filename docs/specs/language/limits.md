@@ -241,6 +241,11 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 - Masses use the abridged IUPAC standard atomic weights and neglect the mass of electrons that ions gain or lose.
 - `balance` fails if the coefficients are not unique up to scale.
 
+- A [knockout](../networks.md#gene-essentiality) needs a gene in the supplied rules.
+  The intact network must attain a finite positive maximum. A feasible knockout must
+  attain a finite nonnegative maximum. Positive reaction lower bounds can make the
+  knockout infeasible, which requires a Farkas certificate.
+
 ## Sequences and genomes
 
 - `show_gene_reaction` retains its input coding sequences in the proof file. Supply public reference

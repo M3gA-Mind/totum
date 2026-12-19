@@ -72,6 +72,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   proved for every reaction flux with explicit accounting for exchanges, plus certified steady-state ATP yield and blocked export
 - a [cited E. coli core network](src/lib/cells/ecoli_core.totum.py), with checked molecular
   structures, conserved pools, a D-lactate yield ceiling, and precursor infeasibility without nitrogen uptake
+- [certified gene knockouts](docs/specs/networks.md#gene-essentiality) with a published biomass objective
+  and a separate comparison against Keio glucose-minimal growth readings
 - [chemostat growth](src/lib/cells/README.md#growth-in-a-chemostat), with a certified dilution equality and uptake ceiling, a measured yield comparison, and marked Monod and Pirt fits
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses

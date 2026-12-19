@@ -52,7 +52,8 @@ def compare_keio_glucose_growth():
     agree, disagreements, missing = keio_glucose_agreement()
     print("Keio glucose minimal medium (BW25113), compared with the MG1655 core model")
     print(
-        f"Agreement: {agree}; disagreement: {len(disagreements)}; no comparable reading: {len(missing)}"
+        f"Agreement: {agree}; disagreement: {len(disagreements)}; "
+        f"no comparable reading: {len(missing)}"
     )
     for locus, (gene, predicted, reading) in sorted(disagreements.items()):
         prediction = "model blocks growth" if predicted else "model allows growth"

@@ -3,7 +3,8 @@
 The textbook reconstruction of Orth, Fleming and Palsson has 72 species in cytosolic
 and extracellular compartments, with 49 metabolic reactions, 25 transport reactions, 20
 exchanges, and one constructed biomass drain. The balance proofs use the chemical
-network. A second network adds the published drain for growth calculations. Orth et al. constructed it
+network. A second network adds the published drain for growth calculations. Orth et al.
+constructed it
 from dry-weight composition of E. coli B/r grown aerobically on glucose minimal medium at
 37 °C and an estimate of growth-associated ATP demand. This model retains all chemical
 and exchange reactions and adds two same-strain reactions from iML1515: GalP glucose/proton

@@ -277,3 +277,41 @@ the two bounds cannot establish zero on a feasible steady-state set.
 The [lactate fermentation example](../../src/lib/cells/cells_metabolism.totum.py) bounds ATP
 hydrolysis flux plus twice the signed glucose exchange by zero. It checks a ceiling of
 two ATP per glucose without dividing by glucose uptake or prescribing a cellular objective.
+
+## Gene essentiality
+
+Give each gene-controlled ordinary reaction a tuple of alternatives. Each alternative is a
+tuple of gene names required together. Give the objective as a linear flux formula.
+
+```python totum
+model = network(
+    [({"feed": 1}, {"product": 1})],
+    gene_rules={0: (("a", "partner"), ("b",))},
+    objective={0: 1},
+)
+bath = medium(
+    "feed",
+    [
+        exchange("feed", taken_up=quantity("1 mol/s")),
+        exchange("product", given_off=quantity("1 mol/s")),
+    ],
+)
+assert not essential(model, bath, "a")
+assert essential(without(model, "a"), bath, "b")
+```
+
+`without` retains ordinary columns with a surviving alternative and every column without
+a rule. It drops alternatives containing the deleted gene so a second deletion uses the
+remaining alternatives. Species rows stay in the original order. The objective and surviving
+rules follow the new column indices.
+
+`essential` uses the supplied medium for both LPs. The intact network must attain a positive
+maximum. The knockout needs an attained nonnegative maximum or a Farkas ray showing
+infeasibility. The result is true when the knockout maximum is zero or the knockout is
+infeasible. A positive knockout maximum gives false. The checker replays the LP witnesses
+and checks the reaction columns, objective, and bounds that remain after applying the rules.
+An optional `flux_bounds` map uses the intact ordinary reaction indices. If you already
+have optimum witnesses, pass them as `intact_witness` and `knockout_witness`.
+
+The [core model comparison](cell-model-limits.md#core-knockout-comparison) records where
+an exact model result agrees with measured growth.
