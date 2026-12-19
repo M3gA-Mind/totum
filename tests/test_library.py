@@ -307,7 +307,7 @@ def test_the_core_network_reuses_the_glycolysis_reactions_of_the_pathways_progra
         left, right = model.reactions[core.reaction_ids.index(identifier)]
         for counts, side in ((left, step.reactants), (right, step.products)):
             assert {
-                species: n for species, n in zip(model.composition, counts) if n
+                species: n for species, n in zip(model.composition, counts, strict=True) if n
             } == side.amounts
 
 
@@ -316,12 +316,15 @@ def test_the_core_network_cites_every_reaction_and_exchange() -> None:
     model = core.core_network
     assert len(model.species) == 73
     assert len(model.exchange_columns) == 20
-    assert len(core.reaction_ids) == len(model.reactions)
+    assert len(core.reaction_ids) == len(model.reactions) == 135
+    assert sum(not name.endswith("_reverse") for name in core.reaction_ids) == 96
     assert len(set(core.reaction_ids)) == len(core.reaction_ids)
     assert set(core.reaction_sources) == set(core.reaction_ids)
     for identifier, sources in core.reaction_sources.items():
         assert sources, identifier
+        reaction_id = identifier.removesuffix("_reverse")
         assert all(url.startswith("https://") for url in sources), identifier
+        assert any(url.endswith(f"/reactions/{reaction_id}") for url in sources), identifier
     for index, entry in model.exchange_columns:
         assert core.reaction_ids[index] == "EX_" + entry.species
 

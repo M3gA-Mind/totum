@@ -11,9 +11,9 @@ See https://doi.org/10.1128/ecosalplus.10.2.1 and the pinned reference at
 https://github.com/opencobra/cobrapy/blob/0.29.1/src/cobra/data/textbook.xml.gz.
 
 The 73 species use explicit molecular drawings and the two parent compartments. Each
-reversible reaction has two forward-only columns, numbered in reaction_ids. Those columns
-share a citation. CYTBD is doubled to count whole oxygen molecules. Stoichiometry and
-directions come from the archive. The check imposes no internal flux caps or ATP maintenance
+reversible reaction has two directed columns in reaction_ids with the same source. PGK
+and PGM use the glycolytic orientation of pathways for the unsuffixed column. CYTBD is
+doubled to count whole oxygen molecules. Stoichiometry and directions come from the archive. The check imposes no internal flux caps or ATP maintenance
 minimum. Medium limits are exact hypothetical bounds, in mmol/s. Glucose, ammonium and
 phosphate can enter at up to 1 each, and water and protons at up to 20 each. Oxygen is
 closed; the other extracellular species can be secreted at up to 20 each. The nitrogen-free
@@ -128,7 +128,47 @@ _core_stoichiometry = {
 }
 
 _reversible = frozenset(
-    "ACALD ACALDt ACKr ACONTa ACONTb ACt2r ADK1 AKGt2r ALCD2x ATPS4r CO2t D_LACt2 ENO ETOHt2r FBA FUM G6PDH2r GAPD GLUDy GLUt2r H2Ot ICDHyr LDH_D MDH NH4t O2t PGI PGK PGM PIt2r PTAr PYRt2 RPE RPI SUCOAS TALA TKT1 TKT2 TPI".split()
+    [
+        "ACALD",
+        "ACALDt",
+        "ACKr",
+        "ACONTa",
+        "ACONTb",
+        "ACt2r",
+        "ADK1",
+        "AKGt2r",
+        "ALCD2x",
+        "ATPS4r",
+        "CO2t",
+        "D_LACt2",
+        "ENO",
+        "ETOHt2r",
+        "FBA",
+        "FUM",
+        "G6PDH2r",
+        "GAPD",
+        "GLUDy",
+        "GLUt2r",
+        "H2Ot",
+        "ICDHyr",
+        "LDH_D",
+        "MDH",
+        "NH4t",
+        "O2t",
+        "PGI",
+        "PGK",
+        "PGM",
+        "PIt2r",
+        "PTAr",
+        "PYRt2",
+        "RPE",
+        "RPI",
+        "SUCOAS",
+        "TALA",
+        "TKT1",
+        "TKT2",
+        "TPI",
+    ]
 )
 
 # GalP links the extracellular glucose of the core to cytosolic glucose for Hex1.
@@ -324,8 +364,8 @@ def the_lactate_ceiling_is_attainable_in_the_model():
 def the_nitrogen_free_medium_cannot_supply_glutamate():
     """The nitrogen-free glucose medium cannot sustain positive net L-glutamate output.
 
-    Glutamate is a required precursor for growth. Conserved nitrogen cannot be replenished
-    by this medium. The zero-flux steady state is feasible, while growth requiring net
-    synthesis of this precursor is ruled out in the model.
+    Glutamate is one of the precursors in the published biomass drain. Conserved nitrogen
+    cannot be replenished by this medium. The zero-flux steady state is feasible, while
+    growth requiring net synthesis of this precursor is ruled out in the model.
     """
     return cannot_make(core_network, nitrogen_free_medium, "glu__L_c")
