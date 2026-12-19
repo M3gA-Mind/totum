@@ -3,10 +3,9 @@
 Each time a fast electron bends in a magnet it sheds light, and a very few of those photons flip
 its spin. Flipping against the field is a little likelier than flipping back, so a beam polarizes
 by up to 8 / (5 sqrt 3) = 92.4%, in a time proportional to the inverse fifth power of
-the energy (Sokolov and Ternov, 1964). Positrons settle along the field. The two flip rates
-are premises from the
-radiation calculation. Barber (https://arxiv.org/abs/physics/9901038), equation 25,
-gives them in terms of the Lorentz factor and bending radius.
+the energy (Sokolov and Ternov, 1964). Positrons settle along the field. The flip rates
+come from the radiation calculation, as given by Barber (https://arxiv.org/abs/physics/9901038),
+equation 25.
 """
 
 from totum import *
@@ -151,15 +150,14 @@ def _classical_beam(limit, time, energy, radius):
 
 @law(when=_classical_beam)
 def sokolov_ternov(limit, time, energy, radius):
-    """A beam in a bend polarizes to 8 / (5 sqrt 3) in 8 m rho^3 / (5 sqrt 3 r_e hbar g^5).
+    """A beam in a bend polarizes to 8 / (5 sqrt 3) with time constant 8 m rho^3 / (5 sqrt 3 r_e hbar gamma^5).
 
     The time is one exponential time constant in a uniform bend. The model describes a
     flat ring without spin rotators or depolarization. The computed range imposes a
     Lorentz factor above 100 and critical photon energy below 1% of total electron energy.
     The checked algebra starts from the leading spin-flip rates.
     """
-    closed = 8 * _electron * radius**3 / (5 * _root_3 * _r_e * _hbar * _stretch(energy) ** 5)
-    return agrees(limit, 8 / (5 * _root_3)) and agrees(time, closed)
+    return agrees(limit, polarization_limit) and agrees(time, build_up_time(energy, radius))
 
 
 def _lepton(direction, charge_):
@@ -284,7 +282,7 @@ def _refused(call, *words):
 def any_two_state_population_relaxes_at_the_sum_of_the_rates():
     """Check the master equation, initial value, and stationary population for every pair.
 
-    The opposite population is 1 - p. The normalized deviation obeys a homogeneous
+    The opposite population is 1 - p. The deviation from equilibrium obeys a homogeneous
     linear equation with constant negative coefficient, so the exponential solution is
     unique and tends to zero. A vanishing rate gives an absorbing state.
     """
@@ -416,8 +414,8 @@ _LEP = source(
 def spear3_polarizes_faster_than_the_formula_says():
     """Wootton et al. (IPAC 2012, MOPPR001, table 2) measured 840 (16) s at SPEAR3, at 3 GeV.
 
-    The single-radius formula gives about 1003 s from the 8.14 m arc radius and 234.143 m
-    circumference (Table 1), about 163 s above the fit to the measured beam-loss rate.
+    The single-radius formula gives about 1002.5 s from the 8.14 m arc radius and 234.143 m
+    circumference (Table 1), about 162.5 s above the fit to the measured beam-loss rate.
     The paper's lattice model gives 1005 s and leaves the difference unresolved. The 8.25 m
     matching cells are absent from the one-radius model. The kicker used for deliberate
     depolarization is described separately from the rise-time measurement.

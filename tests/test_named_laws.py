@@ -112,6 +112,7 @@ def test_what_makes_no_sense_is_refused(
         call(use(program))
 
 
+@pytest.mark.xdist_group("library")
 def test_spin_buildup_scales_with_energy_and_curvature() -> None:
     beam = use("self_polarizing_beams")
     energy, radius = quantity("6 GeV"), quantity("20 m")
@@ -122,6 +123,7 @@ def test_spin_buildup_scales_with_energy_and_curvature() -> None:
     assert beam.sokolov_ternov(beam.polarization_limit, time, energy, radius)
 
 
+@pytest.mark.xdist_group("library")
 @pytest.mark.parametrize(
     ("radius", "message"),
     [

@@ -88,8 +88,8 @@ The program named holds the law or a theorem that shows it.
 | Raoult's law | `solutions` |
 | Saha equation | `statistical_mechanics`, `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
-| Sokolov-Ternov effect | `self_polarizing_beams` |
 | Snell's law | `optics` |
+| Sokolov-Ternov effect | `self_polarizing_beams` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
 | Stokes' law | `viscous_flow` |
 | Stoletov's law | `photocurrents` |
