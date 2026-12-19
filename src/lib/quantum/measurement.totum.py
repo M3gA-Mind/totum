@@ -198,8 +198,17 @@ def spins_obey_the_uncertainty_principle():
 
 @theorem
 def a_matrix_that_is_no_state_would_break_the_principle():
-    """Its arrow is longer than 1, which is why nature has no such state."""
-    return not no_two_sharp(_m.pauli_x, _m.pauli_y, _mixed.from_arrow(0, 0, exact("3/2")))
+    """Its arrow is longer than 1, which is why nature has no such state.
+
+    The law refuses it. Worked by hand, the spreads of x and y multiply to 1, less than the 9/4 that
+    the principle asks of a state with this arrow.
+    """
+    x, y, z = _m.pauli_x, _m.pauli_y, _m.pauli_z
+    odd = _mixed.from_arrow(0, 0, exact("3/2"))
+    return (
+        not no_two_sharp.applies(x, y, odd)
+        and spread_squared(x, odd) * spread_squared(y, odd) < _mixed.average(z, odd) ** 2
+    )
 
 
 @theorem
