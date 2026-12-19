@@ -326,7 +326,6 @@ See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics)
 | `rocket_equation` | `mechanics` | Mass remains positive, cannot increase, and exhaust speed and gain are Newtonian. |
 | `normal_collision_impulse` | `mechanics` | Positive masses and approach speed, with restitution between zero and one. |
 | `oblique_collision` | `mechanics` | Positive masses, a unit normal, approach, Newtonian speeds, and restitution in [0, 1]. |
-| `power_law_virial` | `mechanics` | Mean kinetic energy is nonnegative, all energies have matching units, and the degree is dimensionless. |
 | `euler_axis` | `rigid_bodies` | The principal moments are positive and obey the triangle inequalities. |
 | `rotational_energy_is_constant` | `rigid_bodies` | The principal moments are positive and obey the triangle inequalities. |
 | `spatial_angular_momentum_is_constant` | `rigid_bodies` | The principal moments are positive and obey the triangle inequalities. |
@@ -341,7 +340,6 @@ See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics)
 | `static_friction` | `rubbing` | The surfaces do not slide on each other. |
 | `kinetic_friction` | `rubbing` | The surfaces slide on each other, at any speed above zero. |
 | `resonance_peak` | `rubbing` | The damping is above zero and below sqrt(2 m k), so that the swing is widest at a frequency above zero. |
-| `collinear_balance` | `collinear_orbits` | The three masses and the ratio are all above zero. |
 | `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
 | `a_boiling_star_is_lit_by_protons` | `small_stars` | The star has 0.35 suns or less, and the electrons in its middle are not far above ideal. |
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
