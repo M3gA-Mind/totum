@@ -1531,13 +1531,15 @@ source(
 )
 source(
     "burkov-thermopower-scale",
-    "A. T. Burkov, A. I. Fedotov and S. V. Novikov, Methods and Apparatus for Measuring Thermopower, Table 1",
+    "A. T. Burkov, A. I. Fedotov and S. V. Novikov, Methods and Apparatus for "
+    "Measuring Thermopower, Table 1",
     year=2016,
     url="https://www.intechopen.com/chapters/53165",
 )
 source(
     "amagai-platinum-thomson",
-    "Amagai et al., Precise measurement of absolute Seebeck coefficient from Thomson effect, AIP Advances 9, 065312",
+    "Amagai et al., Precise measurement of absolute Seebeck coefficient "
+    "from Thomson effect, AIP Advances 9, 065312",
     year=2019,
     url="https://aipp.silverchair-cdn.com/article-minimal/22205",
 )

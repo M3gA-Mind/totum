@@ -169,7 +169,7 @@ def every_prefix_has_only_its_two_endpoints():
 
 
 def _junction_range(voltage, first, second, cold, hot):
-    """Two voltage references cover both exact junction temperatures, with the hot above the cold."""
+    """Both voltage references cover both exact junction temperatures. Hot is above cold."""
     return (
         _has_unit(voltage, _V)
         and all(
@@ -294,13 +294,9 @@ def nist_type_k_and_t_junction_voltages():
 def kelvin_for_a_pair_is_the_difference_of_the_two_local_responses():
     """Apply transport's Kelvin relation to both legs and subtract at the junction.
 
-    This is algebra. Amagai et al. (Measurement 225, 114002, 2024) report
-    independent junction calorimetry on bismuth telluride using the ratio of
-    Peltier and Joule temperature signals. The accessible report gives no
-    numerical comparison here. Platinum Thomson heat at 300 K (Amagai et al.,
-    AIP Advances 9, 065312, 2019) can be compared with a slope from Roberts'
-    absolute scale, which was itself constructed using Kelvin's Thomson
-    relation. Such a comparison cannot independently check that relation.
+    The copper-nickel comparison below uses separate junction heat and
+    voltage measurements. Amagai et al. also report direct bismuth telluride
+    measurements (https://doi.org/10.1016/j.measurement.2023.114002).
     """
     t = quantity("300 K")
     a, b = quantity("-5 uV/K"), quantity("35 uV/K")
@@ -318,7 +314,7 @@ _POWERS = (1, exact("3/2"))
 
 
 def _degenerate(temperature, filling_level, scattering):
-    """Exact temperature is positive, filling energy is above 50 k T, and scattering power is 1 or 3/2."""
+    """Exact temperature is positive, filling energy exceeds 50 k T, and power is 1 or 3/2."""
     return (
         _temperature(temperature)
         and _has_unit(filling_level, _ENERGY)
@@ -377,7 +373,8 @@ def mott_thermopower(temperature, filling_level, scattering):
 
 
 def _mott_range(coefficient, temperature, filling_level, scattering):
-    """Coefficient is in V/K, temperature is exact and positive, filling energy is above 50 k T, and scattering power is 1 or 3/2."""
+    """Coefficient is in V/K and exact temperature is positive. Filling energy exceeds
+    50 k T and scattering power is 1 or 3/2."""
     return _has_unit(coefficient, _SEEBECK) and _degenerate(temperature, filling_level, scattering)
 
 
@@ -407,7 +404,7 @@ def mott_stops_when_the_fermi_window_is_not_narrow():
 
 
 def _generator_range(merit, hot, cold):
-    """Mean-temperature ZT is exact, above zero and at most 10, and exact temperatures satisfy 0 K < cold < hot."""
+    """Exact mean-temperature ZT is in (0, 10]. Exact temperatures satisfy 0 K < cold < hot."""
     return (
         type(merit) in (int, _Fraction)
         and 0 < merit <= 10
@@ -461,7 +458,8 @@ def generator_efficiency(merit, hot, cold):
 
 
 def _ioffe_range(merit, hot, cold, efficiency):
-    """Mean-temperature ZT is exact, above zero and at most 10, temperatures are exact with 0 K < cold < hot, and efficiency is dimensionless."""
+    """Exact mean-temperature ZT is in (0, 10]. Exact temperatures satisfy
+    0 K < cold < hot and efficiency is dimensionless."""
     return _generator_range(merit, hot, cold) and (
         type(efficiency) in (int, _Fraction) or _has_unit(efficiency, pi)
     )
@@ -469,7 +467,7 @@ def _ioffe_range(merit, hot, cold, efficiency):
 
 @law(when=_ioffe_range)
 def ioffe_efficiency(merit, hot, cold, efficiency):
-    """The best efficiency equals Carnot efficiency times (s − 1)/(s + cold/hot).
+    """The best efficiency equals Carnot efficiency times (s - 1)/(s + cold/hot).
 
     Here s = sqrt(1 + ZT), with constant transport properties and ZT at
     the mean temperature. The maximizing load is s times the internal
@@ -523,14 +521,14 @@ def copper_nickel_junction_heat_gives_an_independent_kelvin_comparison():
         (373, "9.100", "24.90", "-0.21", "-0.17"),
     ):
         t = kelvins * _K
-        observed = measured(f"{peltier}(2) mV", key, temperature=t, sample="Cu–Ni junction heat")
-        s = measured(f"{seebeck}(2) uV/K", key, temperature=t, sample="Cu–Ni voltage slope")
-        cross = conductivity * s * t
-        # The law's equality uses a bounded comparison when the slope is measured.
-        predicted = s * t
-        miss = observed - predicted
+        observed = measured(f"{peltier}(2) mV", key, temperature=t, sample="Cu-Ni junction heat")
+        s = measured(f"{seebeck}(2) uV/K", key, temperature=t, sample="Cu-Ni voltage slope")
+        # Keep the slope bounds in the residual and instantiate Kelvin with its exact center.
+        center = middle(s)
+        cross = conductivity * center * t
+        miss = observed - s * t
         if not (
-            _transport.kelvin_relation(conductivity, cross, cross, t, s, predicted)
+            _transport.kelvin_relation(conductivity, cross, cross, t, center, center * t)
             and quantity(f"{lower} mV") < miss < quantity(f"{upper} mV")
         ):
             return False
