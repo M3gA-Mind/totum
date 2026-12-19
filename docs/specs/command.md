@@ -19,6 +19,8 @@ burn.totum.py: ok (1 assertions, 1 theorems)
 
 The first line is what the program printed from its `@main`. The second is what the command says of it.
 `python -m totum` is the same command, and `uvx totum` runs it without installing anything.
+Install with `pip install "totum[sos]"` to enable [optional sum-of-squares search](every-case.md#finding-a-sum-of-squares).
+The written proof uses the ordinary format and replays with the standard-library checker.
 
 ## What it does
 
@@ -163,6 +165,9 @@ them, and adds a line:
 proofs.json: ok (1 theorems about every case, checked again)
 ```
 
+Certificates also carry [existential witnesses and refutations](language/claims.md#existential-claims-and-refutations).
+The proof reader displays the chosen terms or point values and whether the comparison holds or fails.
+
 A theorem about every case whose proof cannot be written down is an error. Theorems that only work with
 numbers have no proof to write, and are not counted.
 
@@ -234,25 +239,31 @@ error, and never a float. [Error bounds](language/numbers.md#error-bounds) says 
 
 ## Let your editor know the names
 
-Totum gives every program its names automatically. Editors and type checkers cannot see implicit names,
-so add this import at the top when you want their help:
+Totum supplies its names when it checks a program. To make those names visible to your editor,
+install Totum in the editor's Python environment and import the names your program uses.
 
-```py
-from totum.given import *
+```python totum
+from totum.prelude import mass, water
+
+assert mass(water) > 0
 ```
 
-`totum.given` has a type stub for every name Totum gives to a program. Ruff can then report misspelled names
-while allowing the intended star import:
+The prelude's type stub declares every name Totum supplies. Editors and mypy can also read
+`from totum.prelude import *`. Import names individually so Ruff can flag undefined names.
+
+If your Ruff configuration requires docstrings, you can relax that rule for Totum programs
+in `pyproject.toml` and keep undefined-name checks enabled.
 
 ```toml
 [tool.ruff.lint.per-file-ignores]
-"*.totum.py" = ["D1", "F403", "F405"]
+"*.totum.py" = ["D1"]
 ```
 
-For mypy, include Totum programs and make the source package available:
+For mypy, list the files you want checked in `pyproject.toml`. This example checks programs under
+`programs/`. Use the same Python environment where Totum is installed.
 
 ```toml
 [tool.mypy]
-files = ["src/totum", "tests", "src/lib/**/*.totum.py", "examples/**/*.totum.py"]
-mypy_path = "src"
+files = ["programs/**/*.totum.py"]
+explicit_package_bases = true
 ```

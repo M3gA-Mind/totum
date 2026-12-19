@@ -88,6 +88,11 @@ on a line keep their shape for exactly one ratio of the gaps, for any three mass
 
 ## A unique root in a box
 
+A root box proves both existence and uniqueness by strict inclusion. A
+[polynomial witness term](language/claims.md#existential-claims-and-refutations) exhibits a particular
+value and proves its comparison by substitution. A root box can enclose an irrational root without
+expressing that value as a polynomial term.
+
 `root_in` checks whether a square system of rational polynomials has exactly one common root in a
 box. It uses the Krawczyk operator: an interval enclosure of the Newton map, preconditioned by a
 rational rescaling of the inverse Jacobian at the box center. A strict inclusion of that image
@@ -119,6 +124,26 @@ center must be invertible, and a rational rescaling of its inverse must give a K
 strictly inside every interval; the search tries the inverse and eleven successive halvings. If
 none gives a strict inclusion, `root_in` raises `ChemError`.
 
-The interval result is a `RootBox`, not a new unknown that can be substituted into later formulas.
-This operation establishes a root and uniqueness inside the supplied box; it does not locate roots
-outside that box or prove anything about a model beyond the polynomials provided.
+## Use the root in a later theorem
+
+Unpack `root.coordinates` in the order of the supplied variables. Each coordinate is an exact
+symbolic number. The prover can use the strict box bounds and the original equations at that root.
+
+```python totum
+x = unknown("x")
+(r,) = root_in([x**3 - 2], [x], [(1, 2)]).coordinates
+
+
+@theorem
+def cube_root_of_two():
+    return show(r**3 == 2) and show(r > 1)
+```
+
+The proof file includes the system's Krawczyk certificate. The checker verifies it again and
+reconstructs the equations and bounds used by the proof. A theorem that uses a coordinate can
+be cited by later theorems. Its coordinate is fixed, so `where` refuses to replace it.
+
+`root_in` works on fixed rational systems, including one polynomial in one variable. It locates
+the root only inside the supplied box. `root_between` states the scalar existence and uniqueness
+claim even for symbolic parameters and ends. The `at` in that claim is local to the statement.
+Proofs that need a rational point witness cannot sample a box coordinate.
