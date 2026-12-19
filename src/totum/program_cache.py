@@ -1,0 +1,226 @@
+"""Disk verdicts for explicitly opted-in, reproducible command-line checks."""
+
+import ast
+import hashlib
+import json
+import os
+import platform
+import sys
+from contextlib import suppress
+from dataclasses import dataclass
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from totum import balls, library
+from totum.checker import SUFFIX, Problem
+from totum.errors import ChemError
+
+# This scan rejects common external inputs and effects. Python can reach either indirectly,
+# so opting in still requires programs whose result depends only on the keyed inputs.
+_UNCACHED_NAMES = {
+    "Record",
+    "__import__",
+    "breakpoint",
+    "delattr",
+    "eval",
+    "exec",
+    "getattr",
+    "hash",
+    "id",
+    "globals",
+    "input",
+    "locals",
+    "main",
+    "open",
+    "print",
+    "read_csv_table",
+    "read_fasta",
+    "read_genotypes",
+    "record",
+    "reduction",
+    "setattr",
+    "sorry",
+    "vars",
+}
+_HELPERS = {
+    "array",
+    "bisect",
+    "collections",
+    "collections.abc",
+    "dataclasses",
+    "fractions",
+    "functools",
+    "itertools",
+    "math",
+    "operator",
+    "textwrap",
+    "types",
+    "zlib",
+}
+_TOTUM_HELPERS = {
+    "totum.exactness": {"integer_product", "integer_sumprod"},
+    "totum.units": {"Quantity", "as_quantity", "middle"},
+}
+
+
+def _digest(value: object) -> str:
+    return hashlib.sha256(json.dumps(value, separators=(",", ":")).encode()).hexdigest()
+
+
+def _toolchain() -> str:
+    """Identify the interpreter, platform, arithmetic precision, and actual checker sources."""
+    package = Path(__file__).resolve().parent
+    try:
+        release = version("totum")
+    except PackageNotFoundError:
+        release = None
+    files = [
+        (str(path.relative_to(package)), hashlib.sha256(path.read_bytes()).hexdigest())
+        for path in sorted(package.rglob("*.py"))
+        if path.relative_to(package).parts[0] != "lib"
+    ]
+    return _digest(
+        (
+            1,
+            release,
+            sys.implementation.name,
+            sys.version,
+            sys.flags.optimize,
+            platform.platform(),
+            balls.PRECISION,
+            files,
+        )
+    )
+
+
+def _uses(source: bytes) -> list[str] | None:
+    """Read literal use calls, or decline code with obvious untracked inputs or effects."""
+    tree = ast.parse(source.decode("utf-8"))
+    calls: dict[ast.Name, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "use":
+            if (
+                len(node.args) != 1
+                or node.keywords
+                or not isinstance(argument := node.args[0], ast.Constant)
+                or not isinstance(argument.value, str)
+            ):
+                return None
+            calls[node.func] = argument.value
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and (
+            node.id in _UNCACHED_NAMES
+            or node.id.startswith("__")
+            or (node.id == "use" and node not in calls)
+        ):
+            return None
+        if isinstance(node, ast.Attribute) and (
+            node.attr.startswith("_") or node.attr in _UNCACHED_NAMES | {"use"}
+        ):
+            return None
+        if isinstance(node, ast.Import) and any(alias.name not in _HELPERS for alias in node.names):
+            return None
+        if isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            names = {alias.name for alias in node.names}
+            if node.level or (
+                module not in _HELPERS
+                and not (module == "totum" and names == {"*"})
+                and not names <= _TOTUM_HELPERS.get(module, set())
+            ):
+                return None
+    return list(calls.values())
+
+
+@dataclass(frozen=True)
+class Verdict:
+    """A top-level CLI summary or diagnostics, with no live Python exports."""
+
+    summary: str
+    problems: list[Problem]
+
+
+class ProgramCache:
+    """Read and write source-verdict files in a trusted directory."""
+
+    def __init__(self, directory: Path) -> None:
+        """Prepare this invocation to look up verdicts for its toolchain."""
+        self.directory = directory
+        self.identity: str | None
+        try:
+            self.identity = _toolchain()
+        except OSError:
+            self.identity = None
+
+    def entry(self, program: Path) -> Path | None:
+        """Find the cache path for this source and all files its literal uses resolve to."""
+        if self.identity is None:
+            return None
+        sources: dict[Path, str] = {}
+        pending = [program.resolve()]
+        try:
+            while pending:
+                path = pending.pop()
+                if path in sources:
+                    continue
+                if not path.name.endswith(SUFFIX):
+                    return None
+                source = path.read_bytes()
+                uses = _uses(source)
+                if uses is None:
+                    return None
+                sources[path] = hashlib.sha256(source).hexdigest()
+                pending.extend(library._resolve_use(name, str(path)) for name in uses)
+        except ChemError, OSError, SyntaxError, UnicodeError, ValueError:
+            return None
+        key = _digest(
+            (
+                self.identity,
+                str(program.resolve()),
+                sorted((str(path), digest) for path, digest in sources.items()),
+            )
+        )
+        return self.directory / f"program-{key}.json"
+
+
+def read_verdict(path: Path) -> Verdict | None:
+    """Read an entry only if its key and verdict data have the expected form."""
+    try:
+        key, summary, problems = json.loads(path.read_text(encoding="utf-8"))
+    except OSError, UnicodeError, ValueError, TypeError, RecursionError:
+        return None
+    if key != path.name or not isinstance(summary, str) or not isinstance(problems, list):
+        return None
+    if not all(
+        isinstance(problem, list)
+        and len(problem) == 2
+        and type(problem[0]) is int
+        and problem[0] > 0
+        and isinstance(problem[1], str)
+        for problem in problems
+    ):
+        return None
+    if (problems and not summary) or (not problems and summary.startswith("ok (")):
+        return Verdict(summary, [Problem(line, message) for line, message in problems])
+    return None
+
+
+def write_verdict(path: Path, verdict: Verdict) -> None:
+    """Publish the whole entry atomically, including with several writers."""
+    temporary = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, prefix=".totum-program-", delete=False
+        ) as target:
+            temporary = target.name
+            problems = [(problem.line, problem.message) for problem in verdict.problems]
+            json.dump([path.name, verdict.summary, problems], target)
+            target.write("\n")
+        os.replace(temporary, path)
+    except OSError:
+        if temporary is not None:
+            with suppress(OSError):
+                os.unlink(temporary)

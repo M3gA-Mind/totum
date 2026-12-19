@@ -34,7 +34,7 @@ in the order of their names. For each program:
 
 A program that another one brings in with `use` is checked the same way, and only once in a run.
 
-Checking a program runs it, as Python, with everything your account may do. Check only programs that you
+A fresh check runs the program as Python, with everything your account may do. Check only programs that you
 trust.
 
 ## What it prints
@@ -96,6 +96,8 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 | `--no-sorry` | an error for each missing step; the program is then not started |
 | `--proofs FILE` | writes each proof about every case to `FILE`, and checks them all again from that file |
 | `--cache-verdicts DIR` | reuses successful proof-file replay verdicts in `DIR` when the exact certificate bytes, checker, format, and Python version match; off by default |
+| `--program-cache DIR` | reuses program verdicts in `DIR` for reproducible checks; off by default |
+| `--no-cache` | bypasses both verdict caches, even when a cache directory is given |
 | `--llms` | prints the guide for an agent, and checks nothing; give it no path |
 
 `--evidence`, `--laws`, `--reductions`, and `--sorries` only say more. `--certified`, `--frozen`,
@@ -105,6 +107,21 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 `--cache-verdicts` is an opt-in shortcut for repeated independent replay. The program still runs and
 writes the proof file on every command; only replay of identical proof bytes may be reused. Keep the
 directory trusted: a stored passing verdict stands in for running the independent checker again.
+
+Use `--program-cache DIR` for repeated checks of deterministic programs. A summary or
+diagnostic marked `[cached verdict]` came from a previous check. Totum matches the program
+bytes, the paths and bytes in its transitive `use` dependencies, and the toolchain. The
+toolchain includes the Python version, platform, Totum version and checker sources, and
+arithmetic precision. Keep the directory trusted. Unreadable or invalid entries are checked afresh.
+
+Only the ordinary summary check and `--no-sorry` use program verdicts. Requests for proof
+files, more detail, or frozen records use fresh checks. A `use` call always needs the imported
+program's live definitions, even when its own summary was cached. The cache bypasses
+programs with a `@main`, nonliteral `use` calls, or common signs of outside inputs or side
+effects, including file readers, printing, and imports beyond a small set of helpers. The
+scan is a heuristic. Enable the cache only for programs whose checks have no side effects and
+depend solely on the files and toolchain above. Keep those inputs fixed while the command runs.
+Use `--no-cache` to get a fresh verdict.
 
 `--evidence` lists every claim, its trust label, and the qualified names of outside modules the
 program imports while checking, including imports made by programs it loads with `use`:
@@ -220,8 +237,7 @@ error, and never a float. [Error bounds](language/numbers.md#error-bounds) says 
 
 ## Limits
 
-- There is no option that checks a program without running it, and none that keeps it from reading or writing
-  files.
+- An opted-in cache hit reuses an earlier verdict. A fresh check can read or write files.
 - Only the program is changed. A Python module that it imports divides as Python does, so a float can be made
   there. It is caught only where the program compares it.
 - A float that is never compared is not caught. `math.floor(math.pi) == 3` passes, since `floor` gives a

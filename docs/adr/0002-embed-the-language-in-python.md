@@ -21,7 +21,8 @@ core and proof checker do not import them; see [ADR 76](0076-say-what-a-claim-re
 - Programs need no new syntax. Agents already know Python, and its editors, libraries,
   and tools just work.
 - Theorems written as ordinary Python still cover the concrete cases they compute. ([ADR 18](0018-prove-every-case-in-python.md) later added proofs about unknown numbers, and [ADR 22](0022-write-proofs-down.md) added an independent certificate checker for supported proof rules.)
-- Checking a program executes it, and a program can alter the checker from within.
-  A successful check is only as trustworthy as the program's author.
+- A fresh check executes the program, which can alter the checker from within. A successful
+  check is only as trustworthy as the program's author. An opt-in cached verdict reports an
+  earlier run under recorded inputs. See [ADR 87](0087-reuse-program-verdicts.md).
 - Optional external tools may find candidates, but their results do not certify a claim.
   Totum checks a candidate independently before treating it as a result.

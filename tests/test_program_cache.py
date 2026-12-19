@@ -1,0 +1,131 @@
+from pathlib import Path
+
+import pytest
+
+from totum import library, program_cache
+from totum.checker import Result, check_file
+from totum.cli import main
+
+
+def test_a_cached_verdict_is_reused_only_when_nothing_it_rests_on_changed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = tmp_path / "lib"
+    lib.mkdir()
+    monkeypatch.setattr(library, "LIBRARY", lib)
+    leaf = lib / "cache_leaf.totum.py"
+    middle = tmp_path / "cache_middle.totum.py"
+    root = tmp_path / "cache_root.totum.py"
+    leaf.write_text("answer = 42\n")
+    middle.write_text("item = use('cache_leaf')\n")
+    root.write_text("item = use('cache_middle')\nassert item.item.answer == 42\n")
+    arguments = ["--program-cache", str(tmp_path / "cache"), str(root)]
+    checks: list[Path] = []
+
+    def traced(path: Path) -> Result:
+        checks.append(path)
+        return check_file(path)
+
+    monkeypatch.setattr(library, "check_file", traced)
+
+    def checked(*, cached: bool, exit_code: int = 0) -> None:
+        checks.clear()
+        assert main(arguments) == exit_code
+        assert checks == ([] if cached else [root, middle, leaf])
+        output = capsys.readouterr()
+        assert ("cached verdict" in output.out + output.err) == cached
+        assert ("0 theorems" in output.out) == (exit_code == 0)
+        assert ("this is false" in output.err) == (exit_code == 1)
+
+    checked(cached=False)
+    checked(cached=True)
+
+    (tmp_path / "unrelated.totum.py").write_text("assert False\n")
+    checked(cached=True)
+    leaf.write_text("answer = 43\n")
+    checked(cached=False, exit_code=1)
+    checked(cached=True, exit_code=1)
+    leaf.write_text("answer = 42\n")
+    root.write_text("item = use('cache_middle')\nassert item.item.answer >= 42\n")
+    checked(cached=False)
+    checked(cached=True)
+
+    identity = program_cache._toolchain
+    monkeypatch.setattr(program_cache, "_toolchain", lambda: identity() + "changed")
+    checked(cached=False)
+    checked(cached=True)
+
+    assert main(["--no-cache", *arguments]) == 0
+    assert "cached verdict" not in capsys.readouterr().out
+
+    # A new local candidate hides the library dependency even though no old source changed.
+    shadow = tmp_path / leaf.name
+    shadow.write_text("answer = 42\n")
+    assert main(arguments) == 1
+    output = capsys.readouterr()
+    assert "cannot hide the library program" in output.err
+    assert "cached verdict" not in output.err
+
+
+def test_a_verdict_cannot_supply_exports_or_a_proof_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    child = tmp_path / "exports_child.totum.py"
+    parent = tmp_path / "exports_parent.totum.py"
+    child.write_text("answer = 42\n")
+    parent.write_text("assert use('exports_child').answer == 42\n")
+    cache = ["--program-cache", str(tmp_path / "cache")]
+    assert main([*cache, str(child)]) == 0
+    capsys.readouterr()
+    assert main([*cache, str(child), str(parent)]) == 0
+    output = capsys.readouterr().out
+    assert "exports_child.totum.py: ok (0 theorems) [cached verdict]" in output
+    assert "exports_parent.totum.py: ok (1 assertions, 0 theorems)\n" in output
+
+    proofs = tmp_path / "proofs.json"
+    assert main([*cache, "--proofs", str(proofs), str(parent)]) == 0
+    output = capsys.readouterr().out
+    assert "cached verdict" not in output
+    assert "checked again" in output
+    assert proofs.is_file()
+
+
+@pytest.mark.parametrize(
+    ("source", "diagnostic"),
+    [
+        ("from pathlib import Path\nassert Path(__file__).with_suffix('.txt').exists()\n", True),
+        ("from os import path\nassert path.exists(__file__ + '.txt')\n", True),
+        ("@main\ndef start():\n    print('started')\n", False),
+        ("print('started')\n", False),
+    ],
+)
+def test_programs_with_external_inputs_or_output_run_each_time(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], source: str, diagnostic: bool
+) -> None:
+    program = tmp_path / "effect.totum.py"
+    program.write_text(source)
+    cache = tmp_path / "cache"
+    arguments = ["--program-cache", str(cache), str(program)]
+    for _ in range(2):
+        assert main(arguments) == int(diagnostic)
+        output = capsys.readouterr()
+        assert "cached verdict" not in output.out + output.err
+        assert "this is false" in output.err if diagnostic else "started\n" in output.out
+    assert not cache.exists()
+
+
+def test_a_corrupt_verdict_is_checked_afresh(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "broken.totum.py"
+    program.write_text("assert False\n")
+    cache = tmp_path / "cache"
+    arguments = ["--program-cache", str(cache), str(program)]
+    assert main(arguments) == 1
+    capsys.readouterr()
+    [entry] = cache.iterdir()
+    entry.write_text("[")
+    assert main(arguments) == 1
+    output = capsys.readouterr()
+    assert "this is false" in output.err
+    assert "cached verdict" not in output.err

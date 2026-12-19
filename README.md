@@ -106,7 +106,10 @@ totum burn.totum.py
 totum my_programs
 ```
 
-Checking a program runs it as Python, so only check programs you trust.
+A fresh check runs the program as Python, so only check programs you trust. For repeat
+checks of a reproducible program without side effects, run
+`totum --program-cache .totum-cache src/lib/chemistry/conservation.totum.py`. Use `--no-cache` to check afresh.
+See the [command reference](https://tinyhumansai.github.io/totum/specs/command/).
 
 ## What you can write
 
