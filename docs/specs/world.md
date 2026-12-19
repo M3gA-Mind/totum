@@ -9,13 +9,11 @@ This is the map of the physical world that [`src/lib/`](../../src/lib) describes
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
 The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole`
-give `effusive_flux`, which gives `graham` when applied to two gases at the same
-temperature and density. The graph also lists laws still awaiting classification.
+give `effusive_flux`, which gives `graham` when applied to two gases at the same temperature and density. The graph also lists laws still awaiting classification.
 
 ## How to read it
 
-Physics is not one set of rules. It is a set of theories, each good within a range. So each
-row on the map describes one program and gives the following information.
+Physics is not one set of rules. It is a set of theories, each good within a range. So each row on the map describes one program and gives the following information.
 
 - **Things and state:** what exists at this level, and what you must know to describe it.
 - **Laws:** what the program claims.
