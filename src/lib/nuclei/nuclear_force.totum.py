@@ -51,9 +51,9 @@ _singlet_length = measured("-23.728(13) fm", _NP)
 _triplet_range = measured("1.738(7) fm", _NP)
 _singlet_range = measured("2.56(10) fm", _NP)
 
-# The masses of the proton, neutron, and deuteron, as energies. The deuteron's binding energy
-# is the mass that its parts lack.
-_proton_energy = measured("938.27208943(29) MeV", _NIST + "mpc2mev")
+# The proton, neutron, and deuteron masses, as energies. The deuteron's binding energy is the mass
+# that its parts lack. The proton's CODATA value is shared by `particles` and `scattering`.
+_proton_energy = _particles.proton_rest_energy
 _neutron_energy = measured("939.56542194(48) MeV", _NIST + "mnc2mev")
 _deuteron_energy = measured("1875.61294500(58) MeV", _NIST + "mdc2mev")
 deuteron_binding = _proton_energy + _neutron_energy - _deuteron_energy

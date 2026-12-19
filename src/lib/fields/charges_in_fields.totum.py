@@ -7,6 +7,8 @@ them are held against that. The bodies are slow: Newton's second law is used, an
 each law says where that stops.
 """
 
+from totum.units import middle
+
 # Constants of nature, and the programs whose laws this one builds on.
 _constants = use("constants")
 _c, _e = _constants.speed_of_light, _constants.elementary_charge
@@ -23,9 +25,8 @@ _metre, _rest, _none, _zero = quantity("1 m"), quantity("0 m/s"), quantity("0 V/
 # radian.
 _TICKS = 24
 
-# The masses of the electron and the proton: the CODATA 2022 values that
-# `particles` gives.
-_electron, _proton = quantity("9.1093837139e-31 kg"), quantity("1.67262192595e-27 kg")
+# The measured masses of the electron and proton, from `particles`.
+_electron, _proton = _particles.electron.mass, _particles.proton.mass
 
 
 def charged_body(mass_, charge_, place, velocity):
@@ -167,7 +168,7 @@ def _follow(mass_, charge_, speed, along, electric, magnetic, tick=None):
 
     # The field turns the charge by a radian in m / (|q| B); unless told, a tick
     # is a 24th of that.
-    tick = tick or mass_ / (abs(charge_) * magnetic) / _TICKS
+    tick = tick or middle(mass_) / (abs(charge_) * magnetic) / _TICKS
     return world(tick).add("q", start).let(moves, push)
 
 
@@ -415,7 +416,10 @@ def going_round_takes_the_time_of_the_formula_whatever_the_speed():
 
     # The radius of its circle at a speed: its momentum over its charge times
     # the field.
-    radius = lambda v: _magnetism.circle_radius(_proton * v, _e, quantity("1 T"))  # noqa: E731
+    # The same measured mass cancels from both radii, but bounds do not track
+    # that correlation, so use its middle value for this exact ratio.
+    proton_mass = middle(_proton)
+    radius = lambda v: _magnetism.circle_radius(proton_mass * v, _e, quantity("1 T"))  # noqa: E731
     return (
         abs(faster / slower - 1) < exact("1e-6")
         and abs(faster / cyclotron_period(*case, quantity("1e5 m/s")) - 1) < exact("1e-6")

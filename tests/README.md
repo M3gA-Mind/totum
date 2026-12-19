@@ -31,6 +31,7 @@ One file per area. Tests are deterministic and offline.
 | `test_notation.py` | Reading SMILES and InChI, and writing SMILES. |
 | `test_density.py` | Molecules from the density of their electrons: against PySCF, where bonds are refused, and what wrong input says. |
 | `test_dynamics.py` | What the programs on states that change in time refuse, and the bounds that they promise. |
+| `test_exactness.py` | Integer-only arithmetic helpers: exact products and sums, and refusal of floats or numeric fallbacks. |
 | `test_precision.py` | Keeping more digits than usual, and bounds that stay true when numbers of both kinds meet. |
 | `test_proof_search.py` | The search for proofs: signs, what is not zero or equal, squares of sums, single cases read from what is given, and the exact linear programs. Random claims against exact fractions. |
 | `test_prover.py` | Claims about every case: what is proved, and above all what has to be refused. |
@@ -42,7 +43,9 @@ One file per area. Tests are deterministic and offline.
 | `test_records.py` | Guesses of a search, the questions that judge them, and the record of their fate. |
 | `test_reductions.py` | Formulas that stand in for raw physics, and how they are held against it. |
 | `test_sequences.py` | DNA, RNA, and proteins as letters; FASTA files; and genome files, what they refuse, and that no message shows a genotype. |
+| `test_sos.py` | Supplied exact sums of polynomial squares: replayed proofs, wrong decompositions, and refused weights or units. |
 | `test_sorry.py` | Proofs with a missing step, what rests on them, and how the command lists or refuses them. |
+| `test_stability.py` | Exact Lyapunov discovery, reusable Routh–Hurwitz evidence, and rational eigenpair witnesses of instability for polynomial equilibria; mutated certificates are rejected. |
 | `test_strange_mixtures.py` | How `mix` in `examples/` picks between heats from bonds and from electrons, with a made-up table in the place of the electrons. |
 | `test_things.py` | Things that exist, and drawing outcomes at random. |
 | `test_titrations.py` | What the program on titrations refuses: amounts below zero, solutions past the search, missing activity coefficients, and laws outside their range. |

@@ -19,6 +19,7 @@ _constants = use("constants")
 _counting = use("counting")
 _hydrogen = use("hydrogen")
 _matter_waves = use("matter_waves")
+_particles = use("particles")
 _wells = use("wells")
 
 
@@ -375,7 +376,7 @@ def the_packet_spreads_as_matter_waves_says():
     length = quantity("1 nm")
 
     # The mass of an electron, which is 1 in the units of `packet`.
-    mass_ = quantity("9.109e-31 kg")
+    mass_ = _particles.electron.mass
     unit = mass_ * length**2 / _constants.reduced_planck
     start = length / sqrt(2)
     spread = _matter_waves.spread_after(start, mass_, 3 * unit)

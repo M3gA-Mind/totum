@@ -17,6 +17,7 @@ src/totum/
 ├── law_derivations.py  # frozen law declarations and proofs from named premises
 ├── law_values.py  # evaluates certified comparisons on bounded quantities
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
+├── networks.py     # formal species, stoichiometry, and mass-action rates
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
 ├── graphs.py       # molecules as graphs, and when two are the same
 ├── drawings.py     # every standard way to draw one molecule, for mechanisms to look at
@@ -33,17 +34,32 @@ src/totum/
 ├── checker.py      # runs a program and collects its problems
 ├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
+├── fitting.py      # records the data an already fitted formula used
+├── tables.py       # reads tabular measurements, their units, and their sources
+├── given.pyi       # editor types for the names supplied to every program
 ├── evidence.py     # what each claim rests on: measurements, agreement, steps in time, ...
 ├── balls.py        # whole-number arithmetic on those bounds
 ├── amplitudes.py   # complex quantum amplitudes
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── prover.py       # unknown numbers, and proofs of what holds for every one of them
+├── prover_proofs.py # records of how a proof was found, used by the prover
+├── prover_events.py # events that interrupt a motion
+├── prover_iterations.py # proof from claims for each natural number and one large enough
+├── prover_motion.py # records of what a motion claim showed
 ├── branches.py     # taking cases: each way through an `if` on unknowns, run by itself
 ├── outside.py      # what a claim can reach outside itself, and whether it changed it
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
 ├── witness.py      # writes proofs down, step by step
 ├── certificates.py # checks written proofs, and shares no code with what found them
+├── box_roots.py    # brackets a unique root of a rational polynomial system
+├── geometry.py    # Euclidean coordinates and checked planar lattice rotations
+├── linear_motions.py # exact or bounded matrix exponentials and the states they give
+├── linear_programs.py # finds and checks rational optimum and infeasibility witnesses
+├── markov.py      # exact transition probabilities and rates on finite states
+├── stability.py   # checks a quadratic Lyapunov witness at an exact equilibrium
+├── states.py      # explicit Boolean transition graphs and checked graph claims
+├── sums.py        # checks closed forms for prefixes of indexed sums and products
 ├── joins.py        # puts theorems about one motion together, and says when it goes round
 ├── methods.py      # shows that one method tells how a motion ends, for every exact start
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts
@@ -57,6 +73,7 @@ src/totum/
 ├── questions.py    # cases that judge each guess, once they give the known answers
 ├── records.py      # keeps every guess and its fate in a file, and judges it again
 ├── worlds.py       # things with state, rules for how it changes, and a clock
+├── states.py       # finite Boolean state tables, reachability, and attractors
 ├── library.py      # `use`: one program building on another
 ├── cli.py          # the `totum` command
 └── errors.py       # ChemError and TheoremError
@@ -98,6 +115,8 @@ The parts are made as alike in time as `tests/durations.json` says. A file of te
 stays in one part, so that a part checks each library program it needs once. When a test becomes
 much slower or faster, write the times again with `uv run pytest -n 4 --dist loadgroup
 --write-durations`. Old times only make the parts less even: every test still runs in one of them.
+Use `--write-library-profile FILE` to record each checked library program's own time and the library
+programs it reached through `use`. The collected dependencies describe that test run.
 The `library` group cannot be split, so its part takes as long as checking the whole library. That
 is the least that CI takes, so keep the programs of the library quick.
 

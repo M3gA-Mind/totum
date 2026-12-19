@@ -82,6 +82,8 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
             ("README.md", "What Totum is, with a first program."),
             ("docs/learn.md", ""),
             ("docs/specs/language.md", ""),
+            ("docs/specs/tables.md", ""),
+            ("docs/specs/networks.md", ""),
         ],
     ),
     (
@@ -151,6 +153,8 @@ CORE = [
     "docs/specs/language/laws.md",
     "docs/specs/language/limits.md",
     "docs/specs/values.md",
+    "docs/specs/tables.md",
+    "docs/specs/networks.md",
     "docs/specs/command.md",
     "docs/learn.md",
     "docs/prove.md",
@@ -230,11 +234,22 @@ def _marked(node: ast.FunctionDef, word: str) -> bool:
 
 
 def _layers() -> dict[str, str]:
-    """Each layer of the library in order, with what it covers."""
-    table = re.findall(
-        r"^\| \[`(\w+)`\]\(\w+/README\.md\) \| (.*) \|$", _read("src/lib/README.md"), re.M
-    )
-    return dict(table)
+    """Each library layer, with its introduction from that layer's README."""
+    layers: dict[str, str] = {}
+    for readme in sorted((ROOT / "src/lib").glob("*/README.md")):
+        lines = readme.read_text(encoding="utf-8").splitlines()
+        title = readme.parent.name
+        introduction = []
+        started = False
+        for line in lines:
+            if not line.strip() or (line.startswith("# ") and not started):
+                continue
+            if line.startswith("|") or line.startswith("## "):
+                break
+            started = True
+            introduction.append(line.strip())
+        layers[title] = " ".join(introduction) or title
+    return layers
 
 
 def library() -> str:

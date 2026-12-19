@@ -19,12 +19,13 @@ import sys
 import threading
 from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from copy import copy
 from dataclasses import dataclass, field, fields, is_dataclass
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import comb, isqrt, lcm
-from types import CodeType, FrameType
-from typing import Any, Protocol, cast
+from types import CodeType, FrameType, FunctionType, NotImplementedType
+from typing import Protocol, cast
 
 from totum.certificates import _plain_name
 from totum.errors import ChemError
@@ -34,8 +35,11 @@ from totum.evidence import (
 from totum.evidence import (
     Evidence,
     Limit,
+    UnknownEvidence,
     assume,
+    keep_declaration,
     keep_shown,
+    mark_fixed_unknown,
     note,
     settle,
     stating,
@@ -53,7 +57,65 @@ from totum.polynomials import (
     take_out,
     times,
 )
-from totum.units import Dimension, OwnArithmetic, Quantity, as_quantity, parse_unit
+from totum.prover_events import Event as Event
+from totum.prover_iterations import for_each_n as _for_each_n
+from totum.prover_motion import ABOUT_NUMBERS as ABOUT_NUMBERS
+from totum.prover_motion import Jump as Jump
+from totum.prover_motion import Link as Link
+from totum.prover_motion import Rooted as Rooted
+from totum.prover_motion import Settling as Settling
+from totum.prover_motion import Shown as Shown
+from totum.prover_motion import Steps as Steps
+from totum.prover_motion import _about_motion as _about_motion
+from totum.prover_proofs import (
+    ByLeast as ByLeast,
+)
+from totum.prover_proofs import (
+    ByRates as ByRates,
+)
+from totum.prover_proofs import (
+    ByRoot as ByRoot,
+)
+from totum.prover_proofs import (
+    FromCircle as FromCircle,
+)
+from totum.prover_proofs import (
+    FromClaim as FromClaim,
+)
+from totum.prover_proofs import (
+    FromLaw as FromLaw,
+)
+from totum.prover_proofs import (
+    FromName as FromName,
+)
+from totum.prover_proofs import (
+    FromWindow as FromWindow,
+)
+from totum.prover_proofs import (
+    Kept as Kept,
+)
+from totum.prover_proofs import (
+    NotZero as NotZero,
+)
+from totum.prover_proofs import (
+    PolynomialProof as PolynomialProof,
+)
+from totum.prover_proofs import (
+    Proof as Proof,
+)
+from totum.prover_proofs import (
+    Sum as Sum,
+)
+from totum.prover_proofs import (
+    Use as Use,
+)
+from totum.prover_proofs import (
+    _Fact as _Fact,
+)
+from totum.prover_proofs import (
+    _Part as _Part,
+)
+from totum.units import Dimension, OwnArithmetic, Quantity, _unit_name, as_quantity, parse_unit
 from totum.units import agrees as _agrees
 
 _PLAIN: Dimension = parse_unit("").dimension
@@ -92,6 +154,11 @@ class _Name:
     """For e to a power, or a log: the formula that is its power, or that it is the log of."""
     least: tuple[Polynomial, ...] | None = None
     """For the least of some polynomials in unknowns: those polynomials, without repeats."""
+    below: Fraction | None = None
+    between: tuple[Fraction, Fraction] | None = None
+    measured: bool = False
+    role: str = "parameter"
+    description: str = ""
 
     trig: str | None = None
     """For a wave: "sin" or "cos". The name is the exact value at a symbolic angle."""
@@ -133,6 +200,8 @@ class _Now(threading.local):
     def __init__(self) -> None:
         """Start with nothing."""
         self.given: list[Claim] = []
+        self.given_case: dict[int, Fraction] | None = None
+        """An assignment already checked against the active `given` block."""
         self.moving: frozenset[int] = frozenset()
         """Names that change with time, so that a bound on their start says nothing of later."""
         self.asking: list[object] = []
@@ -320,6 +389,8 @@ class Unknown(OwnArithmetic):
     """
 
     __slots__ = (
+        "_construction",
+        "_declaration",
         "below",
         "dimension",
         "everywhere",
@@ -356,6 +427,7 @@ class Unknown(OwnArithmetic):
         elsewhere. What it is divided by is kept in `below` for the same reason.
         """
         self.top, self.below, self.dimension = top, below, dimension
+        self._declaration: UnknownEvidence | None = None
         self.needs = needs
         if _has_waves(top):
             # A sine squared is one less a cosine squared. Do it here, so that every formula,
@@ -372,6 +444,8 @@ class Unknown(OwnArithmetic):
         """How it was written, as a guide for `monotone.py`. A formula's meaning is its top and
         what it is divided by. A shape decides nothing, and a search that follows a wrong one
         only loses time: everything that it finds is shown from the top and the bottom."""
+        self._construction: Shape | None = None
+        """An operation whose inputs the certificate can replay directly."""
 
     def as_quantity(self) -> Quantity | None:
         """There is no one number to give."""
@@ -546,7 +620,9 @@ class Unknown(OwnArithmetic):
             top = constant(1)
             for key, n in self.below.items():
                 top = _multiply(top, _power(key.base, n))
-            return Unknown(top, dict(self.below), dimension, good, None, everywhere, self.needs)
+            result = Unknown(top, dict(self.below), dimension, good, None, everywhere, self.needs)
+            result.shape = ("^", self, power)
+            return result
         below = {key: n * power for key, n in self.below.items()}
         pieces: _Pieces = {frozenset(): constant(1)}
         for _ in range(power):
@@ -646,7 +722,9 @@ class Unknown(OwnArithmetic):
             number = top.get(ONE, Fraction(0))
             exact = Fraction(isqrt(number.numerator), isqrt(number.denominator))
             if exact**2 == number:
-                return Unknown(constant(exact), below, half, True, None, even, self.needs)
+                rooted = Unknown(constant(exact), below, half, True, None, even, self.needs)
+                rooted.shape = ("sqrt", self)
+                return rooted
         root = _roots.get(_key(top))
         if root is None:
             inside = tuple(power // 2 for power in _dimension(top))
@@ -666,14 +744,18 @@ class Unknown(OwnArithmetic):
             raise ChemError(f"cannot take exp of {self}: its unit is not 1, so divide by a unit")
         power = _in_parts(self)
         if not power:
-            return Unknown(constant(1), {}, _PLAIN, True, None, True, self.needs)
+            folded = Unknown(constant(1), {}, _PLAIN, True, None, True, self.needs)
+            folded._construction = ("exp", self)
+            return folded
         one = _exps.get(_key(power))
         if one is None:
             one = _named(f"exp({_text(power)})", _PLAIN, exp=power, arg=self)
             _exps[_key(power)] = one
         # It is so for every value of what it is made of: nothing is divided by or rooted here.
         alone: Polynomial = {((one.number, 1),): Fraction(1)}
-        return Unknown(alone, {}, _PLAIN, True, None, self.everywhere, self.needs)
+        result = Unknown(alone, {}, _PLAIN, True, None, self.everywhere, self.needs)
+        result._construction = ("exp", self)
+        return result
 
     def logarithm(self) -> Unknown:
         """The natural log, which has a value where this is above zero, and is refused otherwise.
@@ -698,13 +780,17 @@ class Unknown(OwnArithmetic):
             return None
         number = _in_parts(self)
         if number == constant(1):
-            return Unknown({}, {}, _PLAIN, True, None, True, self.needs)
+            found = Unknown({}, {}, _PLAIN, True, None, True, self.needs)
+            found._construction = ("log", self)
+            return found
         one = _logs.get(_key(number))
         if one is None:
             one = _named(f"log({_text(number)})", _PLAIN, log=number, arg=self)
             _logs[_key(number)] = one
         alone: Polynomial = {((one.number, 1),): Fraction(1)}
-        return Unknown(alone, {}, _PLAIN, needs=self.needs | {one.number})
+        found = Unknown(alone, {}, _PLAIN, needs=self.needs | {one.number})
+        found._construction = ("log", self)
+        return found
 
     def _has_sure_roots(self) -> bool:
         """Whether each root in this formula has a value in every case."""
@@ -1229,203 +1315,6 @@ def _factors(a: Polynomial) -> tuple[Fraction, list[tuple[Polynomial, int]]]:
     return size, [*factors, (rest, 1)]
 
 
-# --- Proofs. ---
-
-
-@dataclass(frozen=True, eq=False)
-class _Fact:
-    """Something known: that a polynomial is above zero, or at least not below it."""
-
-    of: Polynomial
-    strict: bool
-    why: _Why = None
-    """Where it is from, for whoever writes the proof down. Nothing is decided by it."""
-
-
-_Part = tuple[Fraction, tuple[_Fact, ...], tuple[Polynomial, ...]]
-"""A number above zero, times some facts, times the squares of some polynomials."""
-
-
-# --- Proofs, as they were found. `certificates.py` can check them without this module. ---
-
-
-@dataclass(frozen=True, eq=False)
-class FromClaim:
-    """A fact that a claim says: its top, or its parts if `split`. `turned` is for minus that."""
-
-    claim: Claim
-    split: bool
-    turned: bool = False
-
-
-@dataclass(frozen=True, eq=False)
-class FromName:
-    """A fact that a name says of itself.
-
-    `says` is "bound" for what it is above, "sign" for that it is not below zero, and "one" or
-    "one turned" for that one over a thing, times that thing, is 1. For the least of some
-    formulas it is "least" with the `index` of one of them, for that the least is not above it,
-    or with their number, for that the product of the gaps is 0, and "least turned" for the other
-    side of that.
-    """
-
-    name: _Name
-    says: str
-    index: int = 0
-    """For "least" and "least turned": which member it is not above, or the number of them."""
-
-
-@dataclass(frozen=True, eq=False)
-class FromLaw:
-    """A fact from a law of e and log, for which the checker has a step of its own.
-
-    `says` is "exp add" for `e^(a + b) = e^a e^b`, with the names `(e^(a + b), e^a, e^b)`;
-    "exp zero" for `e^0 = 1`, with `(e^0,)`; "exp log" for `e^(log x) = x`, with
-    `(e^(log x), log x)`; "log exp" for `log(e^x) = x`, with `(log(e^x), e^x)`; and "exp mono" or
-    "log mono" for a power or number above (or not below) another, with `(high, low)`. The first
-    four are written as two facts, and the second is "turned", for minus the first. `fact` is,
-    for the last two, the given fact that the power or the number of the first is above that of
-    the second.
-    """
-
-    says: str
-    names: tuple[_Name, ...]
-    turned: bool = False
-    fact: _Fact | None = None
-
-
-@dataclass(frozen=True, eq=False)
-class FromCircle:
-    """The circle at a symbolic angle: the squares of its sine and cosine are one, or on the other
-    side, one less them is zero."""
-
-    sine: _Name
-    cosine: _Name
-
-
-@dataclass(frozen=True, eq=False)
-class Sum:
-    """The goal is the sum of these parts. With `against`, they add up to 0 > 0 instead.
-
-    Then `against` is the fact that the goal is not so, which the parts use.
-    """
-
-    goal: Polynomial
-    strict: bool
-    parts: list[_Part]
-    against: _Fact | None = None
-
-
-@dataclass(frozen=True, eq=False)
-class ByRoot:
-    """The goal is a + b, where b has a root in it: `larger` is one of them and is not below zero.
-
-    `gap` shows that its square is larger than that of the other, or as large.
-    """
-
-    goal: Polynomial
-    strict: bool
-    larger: PolynomialProof
-    gap: PolynomialProof
-
-
-@dataclass(frozen=True, eq=False)
-class ByLeast:
-    """The goal is `least + rest`, for the least of some members: each member plus `rest` is so.
-
-    `members` has a proof for each member of the least, in order, that it plus `rest` is above
-    zero, or not below it. The least is one of its members, so it plus `rest` is so too.
-    """
-
-    goal: Polynomial
-    strict: bool
-    name: _Name
-    rest: Polynomial
-    members: tuple[PolynomialProof, ...]
-
-
-PolynomialProof = Sum | ByRoot | ByLeast
-
-
-@dataclass(frozen=True, eq=False)
-class FromWindow:
-    """The window rule: a window inside another has an integral that is not the larger.
-
-    `premises` are the facts that the ends are in order, or None for an order that is the same
-    formula on both sides: start of the outer window to start of the inner, inner start to inner
-    end, and inner end to outer end.
-    """
-
-    inner: _Name
-    outer: _Name
-    premises: tuple[_Fact | None, ...]
-
-
-_Why = FromClaim | FromName | FromLaw | FromCircle | FromWindow | Sum | None
-
-
-@dataclass(frozen=True, eq=False)
-class NotZero:
-    """Why a polynomial is not zero: one of these, whichever is there."""
-
-    of: Polynomial
-    sign: int = 0
-    by: PolynomialProof | None = None
-    """Shows that `sign` times it is above zero."""
-    claim: Claim | None = None
-    """Says so of a multiple of it."""
-    root_of: NotZero | None = None
-    """It is a root, and what it is the root of is not zero."""
-    factors: tuple[NotZero, ...] = ()
-
-
-@dataclass(frozen=True, eq=False)
-class Use:
-    """A claim is what a theorem about numbers showed, put in terms of what is here."""
-
-    shown: Shown
-    which: int
-    by: Mapping[int, Unknown]
-    needs: tuple[Proof, ...]
-    """Of each claim that the theorem was given, in order."""
-    bounds: Mapping[int, Proof]
-    """Of what unknowns are above there, where that is not known of them here."""
-
-
-@dataclass(frozen=True, eq=False)
-class Kept:
-    """A claim is what an earlier induction over the same steps keeps, at one state of them.
-
-    `at` is "start", or "now" for the state before a step, or "next" for the one after it.
-    """
-
-    shown: Shown
-    which: int
-    at: str
-    needs: tuple[Proof, ...]
-    """Of each claim that it was given, then, but at the start, of each that it takes at a step."""
-
-
-@dataclass(frozen=True, eq=False)
-class ByRates:
-    """A claim is that something is not zero, and a rate of the motion divides by it.
-
-    A motion obeys its rates at every moment, so all that is in them has a value then. It ends
-    before something that a rate divides by gets to zero, as at a collision.
-    """
-
-
-@dataclass(frozen=True, eq=False)
-class Proof:
-    """Why a claim is so, if all in `given` is."""
-
-    claim: Claim
-    given: tuple[Claim, ...]
-    split: bool = False
-    by: tuple[PolynomialProof, ...] | NotZero = ()
-    """Two for an equality: that it is not below zero, and not above. None if it is plain."""
-
-
 def _expanded(part: _Part) -> Polynomial:
     number, facts, squares = part
     total = constant(number)
@@ -1674,6 +1563,17 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))
             if name.above > 0:
                 facts.append(_Fact(alone, True, FromName(name, "sign")))
+        if name.below is not None and name.number not in _now.moving:
+            gap = add(constant(name.below), alone, -1)
+            facts.append(_Fact(gap, True, FromName(name, "below bound")))
+        if name.between is not None and name.number not in _now.moving:
+            low, high = name.between
+            facts.append(
+                _Fact(add(alone, constant(low), -1), False, FromName(name, "between lower"))
+            )
+            facts.append(
+                _Fact(add(constant(high), alone, -1), False, FromName(name, "between upper"))
+            )
     # The order of two powers may need the sign of a name, as x > 0 from x > 1.
     laws = _laws_of_e_and_log(names, given_facts, _with_signs(facts) if helped else None)
     return facts + _window_facts(names, facts) + laws
@@ -2911,6 +2811,11 @@ class Claim:
 
     def _proof(self, hints: Sequence[Polynomial], quickly: bool) -> Proof | None:
         if any(
+            name.measured
+            for name in _all_names_in(self.of.top, *(key.base for key in self.of.below))
+        ):
+            note(measured=True)
+        if any(
             name.trig is not None or name.pi_symbol or name.whole_turn
             for name in _all_names_in(self.of.top, *(key.base for key in self.of.below))
         ):
@@ -3498,8 +3403,16 @@ def _cases(
     def drawn(name: _Name) -> Fraction:
         if name.whole:
             return Fraction(chance.randint(-3, 3))
-        low = None if name.number in _now.moving else name.above
+        low = name.above if name.number not in _now.moving else None
+        high = name.below if name.number not in _now.moving else None
+        if name.between is not None and name.number not in _now.moving:
+            low = name.between[0] if low is None else max(low, name.between[0])
+            high = name.between[1] if high is None else min(high, name.between[1])
+        if low is not None and high is not None:
+            return (low + high) / 2
         size = chance.choice(_SIZES)
+        if high is not None:
+            return high - size
         if signs and name.number in signs:
             return size * signs[name.number]
         if low is None:
@@ -3508,7 +3421,7 @@ def _cases(
 
     for _ in range(tries):
         case = {name.number: drawn(name) for name in names}
-        if _is_met(claims, case):
+        if all(_in_bounds(name, case[name.number]) for name in names) and _is_met(claims, case):
             yield case
     between = {name.number: _left_open(name, claims) for name in names}
     settled = _settled(claims, {name.number for name in names})
@@ -3555,7 +3468,13 @@ def _keeps_whole(case: _Case) -> bool:
 
 def _in_bounds(name: _Name, value: Fraction) -> bool:
     """Whether the name may have this value, by what it said of itself when it was made."""
-    return name.above is None or name.number in _now.moving or value > name.above
+    if name.number in _now.moving:
+        return True
+    if name.above is not None and value <= name.above:
+        return False
+    if name.below is not None and value >= name.below:
+        return False
+    return name.between is None or name.between[0] <= value <= name.between[1]
 
 
 def _left_open(name: _Name, claims: Sequence[Claim]) -> list[Fraction]:
@@ -3568,6 +3487,19 @@ def _left_open(name: _Name, claims: Sequence[Claim]) -> list[Fraction]:
     high: tuple[Fraction, bool] | None = None
     if name.above is not None and name.number not in _now.moving:
         low = (name.above, False)
+    if name.below is not None and name.number not in _now.moving:
+        high = (name.below, False)
+    if name.between is not None and name.number not in _now.moving:
+        low = (
+            (name.between[0], True)
+            if low is None
+            else max((low[0], low[1]), (name.between[0], True), key=lambda end: (end[0], end[1]))
+        )
+        high = (
+            (name.between[1], True)
+            if high is None
+            else min((high[0], high[1]), (name.between[1], True), key=lambda end: (end[0], end[1]))
+        )
     for claim in claims:
         top = claim.of.top
         if claim.kind not in (">", ">=") or claim.of.below or set(top) - {alone, ONE}:
@@ -3753,29 +3685,172 @@ def unknown_like(name: str, like: Unknown) -> Unknown:
     return Unknown({((made.number, 1),): Fraction(1)}, {}, like.dimension)
 
 
-def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
+def _unknown_evidence(
+    function: object,
+    statements: Sequence[object],
+    declarations: Sequence[object],
+    fixed: frozenset[str] = frozenset(),
+) -> list[UnknownEvidence]:
+    """Read unknowns named in theorem code, without treating other globals as its own."""
+    if not isinstance(function, FunctionType):
+        return []
+    found: dict[int, UnknownEvidence] = {}
+    derived: dict[int, UnknownEvidence] = {}
+    shown = [statement for statement in statements if isinstance(statement, Shown)]
+    moving = {
+        number for statement in shown if statement.rates is not None for number in statement.rates
+    }
+    facts = [claim for statement in shown for claim in (*statement.given, *statement.always)]
+    used = {name.number for claim in facts for name in _all_names_in(*_parts_of(claim.of))}
+    number_proofs = bool(shown) and all(
+        statement.rule in ("numbers", "cases") for statement in shown
+    )
+
+    def remember(name: _Name, unused: bool = False) -> None:
+        role = "state" if name.number in moving else name.role
+        found[name.number] = UnknownEvidence(
+            name.text, role, name.description, name.text in fixed, unused
+        )
+
+    def visit(target: FunctionType, seen: set[FunctionType]) -> None:
+        if target in seen:
+            return
+        seen.add(target)
+        scope = target.__globals__.copy()
+        if target.__closure__:
+            scope.update(
+                (name, cell.cell_contents)
+                for name, cell in zip(target.__code__.co_freevars, target.__closure__, strict=True)
+            )
+        for word in (*target.__code__.co_names, *target.__code__.co_freevars):
+            value = scope.get(word)
+            if isinstance(value, FunctionType) and not (value.__module__ or "").startswith(
+                "totum."
+            ):
+                visit(value, seen)
+            if not isinstance(value, Unknown):
+                continue
+            if value._declaration is not None:
+                derived[id(value)] = value._declaration
+            for name in _all_names_in(value.top, *(key.base for key in value.below)):
+                if _is_unknown(name):
+                    remember(name)
+
+    visit(function, set())
+    for number in moving:
+        remember(_names[number])
+    for value in declarations:
+        if isinstance(value, Unknown):
+            if value._declaration is not None:
+                derived[id(value)] = value._declaration
+            else:
+                name = _alone(value)
+                if name is not None:
+                    remember(name, number_proofs and name.number not in used)
+    return [*derived.values(), *(found[number] for number in sorted(found))]
+
+
+def unknown(
+    name: str,
+    unit: str = "",
+    above: object = None,
+    below: object = None,
+    between: tuple[object, object] | None = None,
+    whole: bool = False,
+    role: str = "parameter",
+    description: str = "",
+    definition: Unknown | None = None,
+) -> Unknown:
     """A number that nobody has chosen, so that what is shown with it holds for every one.
 
-    `above` is a bound that it is always above, such as 0 for a mass:
+    `above` and `below` are strict bounds. `between` is a closed pair of bounds. A plain bound is
+    taken in `unit`, so `unknown("x", "m", below=3)` is below 3 m. `whole=True` makes a unitless,
+    unbounded unknown a whole number:
 
         m = unknown("m", "kg", above=0)
         assert m + 1 / m * quantity("1 kg^2") >= quantity("2 kg")
+
+        x = unknown("x", "m", between=(1, 3))
+        assert x >= quantity("1 m") and x <= quantity("3 m")
     """
+    if type(whole) is not bool:
+        raise ChemError("'whole' has to be True or False")
+    if role not in {"state", "parameter", "constant", "tolerance", "derived"}:
+        raise ChemError("'role' has to be state, parameter, constant, tolerance, or derived")
+    if (role == "derived") != (definition is not None):
+        raise ChemError(
+            "a derived unknown needs definition=formula, and other roles cannot have one"
+        )
+    if not isinstance(description, str):
+        raise ChemError("'description' has to be text")
     size = parse_unit(unit)
-    least = None
-    if above is not None:
-        bound = as_quantity(above)
-        if bound is None or bound.ball is not None:
-            raise ChemError(f"'above' has to be an exact number, not {above!r}")
-        if bound.dimension == _PLAIN:
-            bound = bound * size
-        if bound.dimension != size.dimension:
-            raise ChemError(f"'above' has another unit than {name}, which is in '{unit}'")
-        least = bound.value
+
+    def bound(value: object, word: str) -> Fraction | None:
+        if value is None:
+            return None
+        found = as_quantity(value)
+        if found is None or found.ball is not None:
+            raise ChemError(f"'{word}' has to be an exact number, not {value!r}")
+        if found.dimension == _PLAIN:
+            found = found * size
+        if found.dimension != size.dimension:
+            raise ChemError(f"'{word}' has another unit than {name}, which is in '{unit}'")
+        return found.value
+
+    lower, upper = bound(above, "above"), bound(below, "below")
+    interval = None
+    if between is not None:
+        if not isinstance(between, tuple) or len(between) != 2:
+            raise ChemError("'between' has to be a pair of exact numbers")
+        first, last = bound(between[0], "between"), bound(between[1], "between")
+        assert first is not None and last is not None
+        interval = (first, last)
+    lower_edges = [one for one in (lower, interval[0] if interval else None) if one is not None]
+    upper_edges = [one for one in (upper, interval[1] if interval else None) if one is not None]
+    if lower_edges and upper_edges:
+        low, high = max(lower_edges), min(upper_edges)
+        closed_low = interval is not None and interval[0] == low and lower != low
+        closed_high = interval is not None and interval[1] == high and upper != high
+        if low > high or (low == high and not (closed_low and closed_high)):
+            raise ChemError("the range of an unknown is empty")
+    if whole and (size.dimension != _PLAIN or lower is not None or upper is not None or interval):
+        raise ChemError("a whole unknown has no unit or range")
     _plain_name_or_refuse(name, 'give an unknown a name to print, as in unknown("x", "m")')
+    if definition is not None:
+        if definition.dimension != size.dimension:
+            raise ChemError(f"the definition of {name} has another unit than '{unit}'")
+        derived = copy(definition)
+        derived._declaration = UnknownEvidence(name, role, " ".join(description.split()))
+        keep_declaration(derived)
+        return derived
     cases = _now.cases
-    made = cases.name(name, size.dimension, least) if cases else _named(name, size.dimension, least)
-    return Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
+    made = cases.name(name, size.dimension, lower) if cases else _named(name, size.dimension, lower)
+    made.above, made.below, made.between = lower, upper, interval
+    made.whole = whole
+    made.role, made.description = role, " ".join(description.split())
+    declared = Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
+    keep_declaration(declared)
+    return declared
+
+
+def measured_unknown(name: str, value: Quantity) -> Unknown:
+    """An unknown that lies in a measured quantity's closed bounds, keeping its unit.
+
+    The measured value's whole ball is given to the proof. Neither endpoint is rounded or
+    treated as strict: both ends of the interval are possible values.
+    """
+    if not isinstance(value, Quantity) or not value.measured:
+        raise ChemError("a measured unknown needs a Quantity made by `measured`")
+    note(measured=True)
+    found = unknown(
+        name,
+        "" if value.dimension == _PLAIN else _unit_name(value.dimension),
+        between=(value.least, value.most),
+        role="constant",
+        description="measured constant",
+    )
+    _names[min(found.top)[0][0]].measured = True
+    return found
 
 
 _MAX_WAVE_TERMS = 10
@@ -4157,23 +4232,36 @@ class given:
                     f"'{claim}' cannot be given, as it may divide by zero; give what rules that "
                     "out in a `with given(...):` block around this one"
                 )
+            if claim.kind == "==":
+                terms = list(claim.of.top.items())
+                variables = [(monomial, coefficient) for monomial, coefficient in terms if monomial]
+                constants = [coefficient for monomial, coefficient in terms if not monomial]
+                if (
+                    len(variables) == 1
+                    and len(constants) <= 1
+                    and len(variables[0][0]) == 1
+                    and variables[0][0][0][1] == 1
+                ):
+                    mark_fixed_unknown(_names[variables[0][0][0][0]].text)
         assume([f"given: '{claim}'" for claim in self._claims], caller)
         before = len(_now.given)
         _now.given.extend(self._claims)
         try:
-            found = _has_a_case(self._example)
+            found = _case_for(self._example)
         except BaseException:
             del _now.given[before:]  # The block never opens, so nothing in it is given.
             raise
-        if not found:
+        if found is None:
             everything = " and ".join(f"'{claim}'" for claim in _now.given)
             del _now.given[before:]
             raise ChemError(
                 f"no case was found in which {everything}. If there is "
                 "one, name it with example=[x == 2, ...], with a number for each unknown"
             )
+        self._previous_case, _now.given_case = _now.given_case, found
 
     def __exit__(self, *failure: object) -> None:
+        _now.given_case = self._previous_case
         first = len(_now.given) - len(self._claims)
         last = _now.given[max(first, 0) :]
         if first < 0 or any(a is not b for a, b in zip(last, self._claims, strict=True)):
@@ -4236,6 +4324,7 @@ def set_aside() -> Iterator[list[_Choice]]:
     """
     given_here, moving, cases, path = _now.given[:], _now.moving, _now.cases, _now.path
     chosen, watch, used, refused = _now.choices, _now.watch, _now.used, _now.refused
+    given_case, _now.given_case = _now.given_case, None
     _now.given[:], _now.moving, _now.cases, _now.path = [], frozenset(), None, []
     _now.choices, _now.watch, _now.used, _now.refused = [], None, [], []
     try:
@@ -4244,6 +4333,7 @@ def set_aside() -> Iterator[list[_Choice]]:
         _now.given[:], _now.moving, _now.cases, _now.path = given_here, moving, cases, path
         _now.choices, _now.watch, _now.used = chosen, watch, used
         _now.refused = refused
+        _now.given_case = given_case
 
 
 def take_choices(chosen: Sequence[_Choice]) -> None:
@@ -4253,10 +4343,18 @@ def take_choices(chosen: Sequence[_Choice]) -> None:
 
 
 def _has_a_case(example: list[Claim]) -> bool:
+    return _case_for(example) is not None
+
+
+def _case_for(example: list[Claim]) -> _Case | None:
+    """Check an exact assignment supplied as equalities, or find one if none was supplied."""
     if not example:
-        return (
-            _a_case(_now.given, 5000) is not None
-        )  # Being refused for bad luck is worse than slow.
+        return _a_case(_now.given, 5000)  # Being refused for bad luck is worse than slow.
+    return _case_for_example(example, _now.given)
+
+
+def _case_for_example(example: Sequence[Claim], given: Sequence[Claim]) -> _Case | None:
+    """The exact case named by an example, if it meets what is given."""
     case: _Case = {}
     for claim in example:
         names = _names_in(claim.of.top)
@@ -4277,38 +4375,67 @@ def _has_a_case(example: list[Claim]) -> bool:
             )
         case[names[0].number] = value
     for name in _all_names_in(
-        *(a for c in _now.given for a in (c.of.top, *(key.base for key in c.of.below)))
+        *(a for c in given for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
-        if (
-            name.square is None
-            and name.integral is None
-            and name.opened is None
-            and name.exp is None
-            and name.log is None
-            and name.trig is None
-            and not name.pi_symbol
-            and not name.whole_turn
-            and name.number not in case
-        ):
+        if _is_unknown(name) and name.number not in case:
             raise ChemError(f"the example gives no number for {name.text}")
-    above = (None if x in _now.moving else _names[x].above for x in case)
+    if not all(_in_bounds(_names[number], value) for number, value in case.items()):
+        return None
+    above = (None if number in _now.moving else _names[number].above for number in case)
     if not all(low is None or value > low for low, value in zip(above, case.values(), strict=True)):
-        return False
-    return _is_met(_now.given, case)
+        return None
+    return case if _is_met(given, case) else None
 
 
-def show(claim: object, using: Sequence[object] = ()) -> bool:
-    """Show a claim for every case, with help for the search.
+def _instance_counterexample(
+    example: Sequence[Claim], given: Sequence[Claim], goals: Sequence[Claim]
+) -> tuple[bool, str | None]:
+    """Whether an exact example meets these givens, and its counterexample if a goal fails."""
+    case = _case_for_example(example, given)
+    if case is None:
+        return False, None
+    for claim in goals:
+        for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
+            if (
+                name.square is None
+                and name.integral is None
+                and name.opened is None
+                and name.exp is None
+                and name.log is None
+                and name.trig is None
+                and not name.pi_symbol
+                and not name.whole_turn
+                and name.number not in case
+            ):
+                raise ChemError(f"the example gives no number for {name.text}")
+    if not _is_met(goals, case):
+        return True, f"the example {_spoken(case)}"
+    return True, None
+
+
+def show(
+    claim: object,
+    using: Sequence[object] = (),
+    *,
+    sos: Sequence[tuple[Fraction | int, Unknown]] | None = None,
+) -> bool:
+    """Show a claim for every case, with help for the search or an exact SOS decomposition.
 
     `using` holds formulas whose squares may help, and claims that are shown first:
 
         show(x**2 + x * y + y**2 >= 0, using=[2 * x + y, y])
+
+    `sos` supplies positive rational weights and polynomial squares that add up to a claim:
+
+        show(x**4 + y**4 + x**2 * y**2 >= 0, sos=[(1, x**2), (1, y**2), (1, x * y)])
 
     It may also hold theorems that used `show`. What such a theorem was given has to follow from
     what is given here, and then what it showed counts as given too. `theorem.where([(x, 2 * y)])`
     uses it with other formulas for its unknowns.
     """
     if isinstance(claim, bool):
+        if sos is not None:
+            raise ChemError("`sos` needs a comparison of unknowns, such as x**2 >= 0")
         return claim
     if not isinstance(claim, Claim):
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
@@ -4316,18 +4443,26 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
     if why:
         if using:
             raise ChemError("a stated claim uses nothing, as it is not shown; leave out `using`")
+        if sos is not None:
+            raise ChemError("a stated claim uses nothing, as it is not shown; leave out `sos`")
         keep_shown(Shown("numbers", given=tuple(_now.given), always=(claim,), open=why))
         return True
     before = len(_now.given)
+    proof: Proof | None
     try:
-        hints = _help_from(using, sys._getframe(1).f_code)
-        proof = claim.proof(hints)
-        if not proof:
-            # What is shown without help stays as it was found. Only a claim that is refused gets
-            # more, so that no proof is lost or made slower by the facts that are added.
-            from totum.monotone import term_by_term  # It builds on this module.
+        if sos is not None:
+            if using:
+                raise ChemError("`using` and `sos` cannot be combined in one `show`")
+            proof = _sos_proof(claim, sos)
+        else:
+            hints = _help_from(using, sys._getframe(1).f_code)
+            proof = claim.proof(hints)
+            if not proof:
+                # What is shown without help stays as it was found. Only a claim that is refused
+                # gets more, so that no proof is lost or made slower by the facts that are added.
+                from totum.monotone import term_by_term  # It builds on this module.
 
-            proof = term_by_term(claim, hints)
+                proof = term_by_term(claim, hints)
         if not proof:
             raise _not_shown(claim)
         if _now.proved is not None:
@@ -4346,6 +4481,110 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
         # Where it fails, the program would go on in its `except`, so this picks the other way.
         said = f"'{claim}' was shown{_placed_in(asked_in)} inside a `try`, which may pick a formula"
         _chose(_Choice(claim, said))
+    return True
+
+
+def _sos_proof(claim: Claim, decomposition: Sequence[tuple[Fraction | int, Unknown]]) -> Proof:
+    """Check a supplied polynomial sum of squares and put it in the ordinary proof format."""
+    if claim.kind != ">=" or claim.of.below:
+        raise ChemError("`sos` proves only a polynomial claim of the kind >=")
+    if not _is_defined(claim.of):
+        raise ChemError("the `sos` claim must have a value in every case here")
+    if not decomposition:
+        raise ChemError("`sos` needs at least one weighted square")
+    goal = _written_out(claim.of.top)
+    parts: list[_Part] = []
+    for part in decomposition:
+        if not isinstance(part, tuple) or len(part) != 2:
+            raise ChemError("each `sos` part is a (positive exact weight, polynomial) pair")
+        weight, formula = part
+        if isinstance(weight, bool) or not isinstance(weight, int | Fraction) or weight <= 0:
+            raise ChemError("each `sos` weight has to be a positive exact number")
+        if not isinstance(formula, Unknown) or formula.below:
+            raise ChemError("each `sos` square has to be a polynomial in unknowns")
+        if not _is_defined(formula):
+            raise ChemError("each `sos` square must have a value in every case here")
+        polynomial = _written_out(formula.top)
+        if any(not _is_unknown(name) for name in _names_in(polynomial)):
+            raise ChemError("each `sos` square has to use plain unknowns, not roots or waves")
+        if tuple(2 * dimension for dimension in formula.dimension) != claim.of.dimension:
+            raise ChemError("an `sos` square has a different unit from the claim")
+        parts.append((Fraction(weight), (), (polynomial,)))
+    if not _adds_up(goal, False, parts, []):
+        raise ChemError("the supplied `sos` squares do not add up to the claim")
+    return Proof(claim, tuple(_now.given), by=(Sum(goal, False, parts),))
+
+
+def there_is(claim: object) -> bool:
+    """Show that a claim holds somewhere by finding and recording one exact case.
+
+    This is a point witness: every unknown in the givens and claim gets an exact rational value.
+    The independent checker evaluates the givens and claim at that point. For example:
+
+        @theorem
+        def a_positive_number_can_exceed_two():
+            with given(x > 0):
+                return there_is(x > 2)
+
+    A missing point, an inexact value, or a formula the checker cannot evaluate is refused. This
+    does not yet express a witness formula that works for every value of other unknowns.
+    """
+    if not isinstance(claim, Claim):
+        raise ChemError(f"there_is takes a comparison of unknowns, such as x > 0, not {claim!r}")
+    if stating():
+        raise ChemError("`there_is` is proved by its witness, so it cannot be inside `stated`")
+    case = _a_case([*_now.given, claim], 5000)
+    if case is None:
+        raise ChemError(f"no exact witness was found for '{claim}'")
+    needed = {
+        name.number
+        for one in [*_now.given, claim]
+        for name in _all_names_in(one.of.top, *(key.base for key in one.of.below))
+        if _is_unknown(name)
+    }
+    if not needed <= case.keys():
+        raise ChemError(f"the exact witness for '{claim}' does not give every unknown a value")
+    keep_shown(
+        Shown("there_is", tuple(_now.given), (claim,), witness_case={n: case[n] for n in needed})
+    )
+    return True
+
+
+def refutes(theorem: Usable) -> bool:
+    """Refute one shown or stated numerical claim at an exact point.
+
+    The checker records a rational assignment that meets the theorem's givens and makes its claim
+    false. The prover's search only finds the point; the certificate checker evaluates it again.
+    """
+    if not isinstance(theorem, Usable):
+        raise ChemError(f"refutes takes a theorem, not {theorem!r}")
+    if stating():
+        raise ChemError("`refutes` is proved by its witness, so it cannot be inside `stated`")
+    shown = [one for one in theorem.shown if isinstance(one, Shown) and one.always]
+    if len(shown) != 1 or len(shown[0].always) != 1 or shown[0].rule not in ABOUT_NUMBERS:
+        raise ChemError("refutes takes a theorem with one claim about every number")
+    original = shown[0]
+    goal = original.always[0]
+    case = _a_case([*original.given, goal.opposite()], 5000)
+    if case is None:
+        raise ChemError(f"no exact refutation was found for '{goal}'")
+    needed = {
+        name.number
+        for one in [*original.given, goal]
+        for name in _all_names_in(one.of.top, *(key.base for key in one.of.below))
+        if _is_unknown(name)
+    }
+    if not needed <= case.keys():
+        raise ChemError(f"the exact refutation of '{goal}' does not give every unknown a value")
+    keep_shown(
+        Shown(
+            "refutes",
+            original.given,
+            (goal,),
+            witness_case={n: case[n] for n in needed},
+            refuted=original,
+        )
+    )
     return True
 
 
@@ -4382,8 +4621,217 @@ def _is_plain_zero(value: Unknown) -> bool:
     return not value.top and not value.below and value.dimension == _PLAIN
 
 
+@dataclass(frozen=True)
+class Motion:
+    """A named set of states and their rates of change.
+
+    The rates are formulas in the states and any fixed parameters. Adding motions sums rates for
+    shared states and keeps rates for distinct states. The same value can be passed to `lasts`,
+    `happens`, `settles`, and the other words that take rates. For affine rates in at most six
+    states, `equilibrium(state)` derives that coordinate of the unique point where every rate is
+    zero, when the rate matrix is provably nonsingular.
+    """
+
+    rates: tuple[tuple[Unknown, Unknown], ...]
+
+    @property
+    def states(self) -> tuple[Unknown, ...]:
+        """The unknowns that have rates in this motion."""
+        return tuple(state for state, _ in self.rates)
+
+    def equilibrium(self, state: Unknown) -> Unknown:
+        """Derive one coordinate of a unique affine equilibrium, if it exists."""
+        return _motion_equilibrium(self, state)
+
+    def __add__(self, other: object) -> Motion | NotImplementedType:
+        """Combine motions by adding rates of shared states."""
+        if not isinstance(other, Motion):
+            return NotImplemented
+        rates: dict[int, tuple[Unknown, Unknown]] = {}
+        for state, rate in (*self.rates, *other.rates):
+            name = _alone(state)
+            if name is None:
+                raise ChemError(f"a motion can only combine rates for one state, not {state!r}")
+            previous = rates.get(name.number)
+            rates[name.number] = (state, rate if previous is None else previous[1] + rate)
+        return motion(tuple(rates.values()))
+
+
+def motion(rates: object) -> Motion:
+    """Name a motion once, then use it wherever a rate list is accepted.
+
+    `rates` has the same pairs as `lasts`, such as `motion([(x, k * (total - x) - d * x)])`.
+    Add motion values with `+` to sum rates for shared states and keep rates for distinct states.
+    The states and rates are checked when the motion is made or combined. Its equilibrium can be
+    derived when a state has one affine rate, as `motion.equilibrium(x)`.
+    """
+    pairs = list(rates) if isinstance(rates, list | tuple) else [rates]
+    changing = _rates(pairs)
+    kept: list[tuple[Unknown, Unknown]] = []
+    for pair in pairs:
+        if isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], Unknown):
+            name = _alone(pair[0])
+            if name is not None:
+                kept.append((pair[0], changing[name.number]))
+    return Motion(tuple(kept))
+
+
+def _motion_equilibrium(moving: Motion, state: Unknown) -> Unknown:
+    """Solve affine motion rates for their zero, keeping all parameters exact."""
+    name = _alone(state)
+    if name is None:
+        raise ChemError(f"an equilibrium needs one state unknown, not {state!r}")
+    state_numbers = set()
+    for variable, _ in moving.rates:
+        variable_name = _alone(variable)
+        if variable_name is not None:
+            state_numbers.add(variable_name.number)
+    if name.number not in state_numbers:
+        raise ChemError(f"'{state}' is not a state in this motion")
+    if len(state_numbers) > 1:
+        return _coupled_motion_equilibrium(moving, name.number)
+    rate = None
+    for variable, candidate in moving.rates:
+        variable_name = _alone(variable)
+        if variable_name is not None and variable_name.number == name.number:
+            rate = candidate
+            break
+    assert rate is not None
+    if rate.below:
+        raise ChemError(
+            f"cannot derive an equilibrium from '{rate}', which has a denominator; "
+            "use an affine rate"
+        )
+    constant: dict[Monomial, Fraction] = {}
+    slope: dict[Monomial, Fraction] = {}
+    changing: set[int] = set()
+    for variable, _ in moving.rates:
+        variable_name = _alone(variable)
+        if variable_name is not None:
+            changing.add(variable_name.number)
+    for monomial, coefficient in rate.top.items():
+        powers = dict(monomial)
+        power = powers.pop(name.number, 0)
+        if power not in (0, 1):
+            raise ChemError(f"cannot derive an equilibrium from nonlinear rate '{rate}'")
+        if changing & powers.keys():
+            raise ChemError(
+                f"cannot derive an equilibrium for '{state}' while its rate depends on "
+                "another state"
+            )
+        if power:
+            slope[tuple(sorted(powers.items()))] = coefficient
+        else:
+            constant[monomial] = coefficient
+    if not slope:
+        raise ChemError(f"the rate of '{state}' is constant, so it has no unique equilibrium")
+    slope_unit = tuple(a - b for a, b in zip(rate.dimension, state.dimension, strict=True))
+    intercept = Unknown(constant, {}, rate.dimension)
+    gradient = Unknown(slope, {}, slope_unit)
+    if _mentions(intercept, changing) or _mentions(gradient, changing):
+        raise ChemError(
+            f"cannot derive an equilibrium for '{state}' while a rate coefficient depends "
+            "on a changing state"
+        )
+    try:
+        return -intercept / gradient
+    except ChemError as error:
+        raise ChemError(
+            f"cannot derive an equilibrium because the rate's slope '{gradient}' may be zero"
+        ) from error
+
+
+def _coupled_motion_equilibrium(moving: Motion, requested: int) -> Unknown:
+    """Solve and check a small affine system of rates with Cramer's rule."""
+    from totum.vectors import Matrix, det
+
+    states = [_alone(state) for state, _ in moving.rates]
+    if any(state is None for state in states):
+        raise ChemError("a coupled equilibrium needs one unknown per motion state")
+    names = [state.number for state in states if state is not None]
+    if len(names) != len(set(names)):
+        raise ChemError("cannot derive a coupled equilibrium from repeated state rates")
+    if len(names) > 6:
+        raise ChemError("cannot derive a coupled equilibrium for more than 6 states")
+    by_state = {number: column for column, number in enumerate(names)}
+    rows: list[list[Unknown]] = []
+    constants: list[Unknown] = []
+    for state, rate in moving.rates:
+        if not _is_plain(rate):
+            raise ChemError(
+                f"cannot derive a coupled equilibrium from non-polynomial rate '{rate}'"
+            )
+        state_name = _alone(state)
+        assert state_name is not None
+        constant: dict[Monomial, Fraction] = {}
+        coefficients: list[dict[Monomial, Fraction]] = [{} for _ in names]
+        for monomial, coefficient in rate.top.items():
+            powers = dict(monomial)
+            present = [(number, powers.pop(number)) for number in names if number in powers]
+            if len(present) > 1 or (present and present[0][1] != 1):
+                raise ChemError(f"cannot derive a coupled equilibrium from nonlinear rate '{rate}'")
+            if present:
+                number, _ = present[0]
+                reduced = tuple(sorted(powers.items()))
+                column = by_state[number]
+                coefficients[column][reduced] = (
+                    coefficients[column].get(reduced, Fraction(0)) + coefficient
+                )
+            else:
+                constant[monomial] = coefficient
+        intercept = Unknown(constant, {}, rate.dimension)
+        if _mentions(intercept, names):
+            raise ChemError(
+                f"cannot derive a coupled equilibrium for '{state}': a rate coefficient depends "
+                "on a changing state"
+            )
+        constants.append(-intercept)
+        row = []
+        for coefficient_terms, (variable, _) in zip(coefficients, moving.rates, strict=True):
+            value = Unknown(
+                coefficient_terms,
+                {},
+                tuple(a - b for a, b in zip(rate.dimension, variable.dimension, strict=True)),
+            )
+            if _mentions(value, names):
+                raise ChemError(
+                    f"cannot derive a coupled equilibrium for '{state}': a rate coefficient "
+                    "depends on a changing state"
+                )
+            row.append(value)
+        rows.append(row)
+    determinant = det(Matrix(rows))
+    solutions: list[Unknown] = []
+    for column, (state, _) in enumerate(moving.rates):
+        replaced = [
+            [*row[:column], constant, *row[column + 1 :]]
+            for row, constant in zip(rows, constants, strict=True)
+        ]
+        try:
+            value = det(Matrix(replaced)) / determinant
+        except ChemError as error:
+            raise ChemError(
+                "cannot derive a coupled equilibrium because its rate matrix may be singular"
+            ) from error
+        if value.dimension != state.dimension and not _is_plain_zero(value):
+            raise ChemError(
+                f"cannot derive a coupled equilibrium for '{state}': the units do not match"
+            )
+        solutions.append(value)
+    substitutions = dict(zip(names, solutions, strict=True))
+    for _, rate in moving.rates:
+        residual = _replaced(rate, substitutions)
+        if residual.top or not _is_defined(residual):
+            raise ChemError(
+                f"cannot verify the coupled equilibrium: '{rate}' does not vanish there"
+            )
+    return solutions[by_state[requested]]
+
+
 def _rates(rates: object) -> dict[int, Unknown]:
     found = {}
+    if isinstance(rates, Motion):
+        rates = rates.rates
     pairs = list(rates) if isinstance(rates, list | tuple) else [rates]
     time = None
     for pair in pairs:
@@ -4529,6 +4977,24 @@ def _is_wave_polynomial(formula: Unknown, by: _Name) -> bool:
     return True
 
 
+def _is_exp_wave_polynomial(formula: Unknown, by: _Name) -> bool:
+    """Whether this is a polynomial in t, sin(t), cos(t), and e to a polynomial in t."""
+    if formula.below:
+        return False
+    parameter = {((by.number, 1),): Fraction(1)}
+    for name in _names_in(formula.top):
+        if name.trig is not None:
+            angle = name.wave_angle
+            if angle is None or angle.below or angle.top != parameter:
+                return False
+        elif name.exp is not None:
+            if any(not _is_ordinary_name(inner) for inner in _all_names_in(name.exp)):
+                return False
+        elif not _is_ordinary_name(name):
+            return False
+    return True
+
+
 def _is_wave_end(formula: Unknown, by: _Name) -> bool:
     """Whether an end is zero, one fixed ordinary angle, or one direct whole turn."""
     if formula.below:
@@ -4558,14 +5024,15 @@ def integral(
         integral_a^b F' du = F(b) - F(a).
 
     `by` is the parameter and changes at the rate 1. The value is `F(end) - F(start)`. The original
-    path takes polynomials in the parameter and fixed ordinary names. A separate path takes only
-    polynomials in `t`, `sin(t)`, `cos(t)`, and fixed ordinary coefficients, on exactly the rate map
-    `t' = 1`, with zero, fixed ordinary-angle, or direct whole-turn ends.
+    path takes polynomials in the parameter and fixed ordinary names. A separate path takes
+    polynomials in `t`, `sin(t)`, and `cos(t)`, optionally multiplied by e to a polynomial in `t`
+    and fixed ordinary coefficients, on exactly the rate map `t' = 1`, with zero, fixed
+    ordinary-angle, or direct whole-turn ends.
 
-    That wave path rebuilds every endpoint wave semantically. It takes no other angle or rate, and
-    neither path takes roots, fractions, or nested integrals. A name in the value may move in the
-    surrounding motion, and then the integral moves at the rate of that value. An integral cannot
-    yet be put in for another name, or used by another theorem.
+    That wave path rebuilds every endpoint wave and exponential semantically. It takes no other
+    angle or rate. Neither path takes roots, formula denominators, or nested integrals. A name in
+    the value may move in the surrounding motion, and then the integral moves at the rate of that
+    value. An integral cannot yet be put in for another name, or used by another theorem.
     """
     formula = _formula(antiderivative)
     parameter = _formula(by)
@@ -4591,11 +5058,18 @@ def integral(
             "without that"
         )
     wave_aware = _has_wave(formula)
+    exp_wave = False
     if wave_aware:
-        if not _is_wave_polynomial(formula, name):
+        exp_wave = _has_e(formula)
+        allowed = (
+            _is_exp_wave_polynomial(formula, name)
+            if exp_wave
+            else _is_wave_polynomial(formula, name)
+        )
+        if not allowed:
             raise ChemError(
                 "a wave integral antiderivative has to be a polynomial in unknowns and "
-                "sin(t), cos(t) of its parameter t"
+                "sin(t), cos(t), and allowed e to a power of its parameter t"
             )
     elif not _is_entire(formula) and not _is_between(formula):
         raise ChemError(
@@ -4603,7 +5077,7 @@ def integral(
             "division, with no integral, least, whole number, or exact angle in it"
         )
     between = not wave_aware and not _is_entire(formula)
-    with_e = not wave_aware and _has_e(formula)
+    with_e = _has_e(formula)
     if not wave_aware and (not _is_plain(first) or not _is_plain(last)):
         raise ChemError("the start and end of an integral have to be polynomials in unknowns")
     changing = _rates(rates)
@@ -4660,8 +5134,15 @@ def integral(
     to_end = {name.number: last}
     integrand = formula.change(changing)
     if wave_aware:
-        if not _is_wave_polynomial(integrand, name):
-            raise ChemError("the wave integrand is not a polynomial in t, sin(t), and cos(t)")
+        allowed = (
+            _is_exp_wave_polynomial(integrand, name)
+            if exp_wave
+            else _is_wave_polynomial(integrand, name)
+        )
+        if not allowed:
+            raise ChemError(
+                "the wave integrand is not a polynomial in t, sin(t), cos(t), and e to a power"
+            )
     elif not _is_entire(integrand):
         raise ChemError("the integrand is not a polynomial in unknowns and in e to a power")
     # e to a power is made again at each end, as the second checker makes it.
@@ -5359,18 +5840,6 @@ def greatest(*members: object) -> Unknown:
     return -least([-one for one in forms])
 
 
-@dataclass(frozen=True, eq=False)
-class Event:
-    """A sudden change in a motion, as `event` makes it. `lasts` takes these in `events`."""
-
-    steps: Mapping[int, Unknown]
-    when: tuple[Claim, ...]
-    example: tuple[Claim, ...]
-
-    def __str__(self) -> str:
-        return ", ".join(f"{_names[x].text} -> {value}" for x, value in self.steps.items())
-
-
 def event(
     steps: Sequence[object], when: Sequence[object] = (), example: Sequence[object] = ()
 ) -> Event:
@@ -5391,7 +5860,12 @@ def event(
     after = _pairs(steps, "steps")
     if not after:
         raise ChemError("say what the event does, as in event([(speed, -speed)])")
-    return Event(after, tuple(_as_claims(when, "when")), tuple(_as_claims(example, "example")))
+    return Event(
+        after,
+        tuple(_as_claims(when, "when")),
+        tuple(_as_claims(example, "example")),
+        {number: _names[number].text for number in after},
+    )
 
 
 def lasts(
@@ -6263,9 +6737,9 @@ def _keep_through(
     # That is not used below. An event that cannot be followed would keep any claim at all.
     before = len(_now.given)
     _now.given.extend(_after(claim, one, "`throughout`") for claim in nature)
-    lands = _has_a_case(example)
+    lands = _case_for(example)
     del _now.given[before:]
-    if not lands:
+    if lands is None:
         raise ChemError(
             f"no state was found from which the event '{one}' leads to one where all of "
             "`throughout` is true, so no flight could follow it. If there is one, name it with "
@@ -6287,7 +6761,7 @@ def _keep_through(
             )
         proofs.append(proof)
         _now.given.append(later.once_shown(proof))
-    return Jump(one.steps, one.when, tuple(proofs))
+    return Jump(one.steps, one.when, tuple(proofs), lands)
 
 
 def _after(claim: Claim, one: Event, where: str) -> Claim:
@@ -6570,8 +7044,8 @@ def returns(
     `happens`. Unknowns without a rate are taken as fixed as they are there, and `using` and
     `example` help in the same way.
     """
-    if not isinstance(goal, Claim):
-        raise ChemError(f"the goal is one claim about unknown numbers, such as x == 0, not {goal}")
+    if not isinstance(goal, Claim) or goal.kind != "==":
+        raise ChemError(f"the goal is one claim of equality, such as x == 0, not {goal}")
     changing = _rates(rates)
     cycle = _formula(cycles)
     cycle_name = _alone(cycle) if cycle is not None else None
@@ -6581,8 +7055,11 @@ def returns(
     if start is None:
         raise ChemError(f"`by` takes a formula or an exact number, not {by!r}")
     start_name = _alone(start)
-    if start_name is None:
+    if start_name is None or not _is_unknown(start_name):
         raise ChemError(f"`by` takes a single unknown, such as Q, not {by!r}")
+    if start_name.number in changing:
+        raise ChemError("the length of the cycle has to be fixed, so leave it out of the rates")
+    at_start = [cycle == start, start >= 0, goal]
     dq_dt = changing[cycle_name.number]
     if dq_dt.top != {(): Fraction(-1)} or dq_dt.below:
         raise ChemError(f"the cycle variable '{cycles}' must change at the rate -1, not {dq_dt}")
@@ -6592,14 +7069,34 @@ def returns(
         raise ChemError(
             f"'{return_var}' does not change in this motion, so it has nothing to return to"
         )
+    turning = cycle_name.number
+    if any(one.number == turning for one in _all_names_in(*(key.base for key in dx_dt.below))):
+        raise ChemError(
+            "keep the cycle variable out of the denominator of the rate that is added up"
+        )
+    other_moving = {n for n, rate in changing.items() if n != turning and rate.top}
+    if _mentions(dx_dt, other_moving):
+        raise ChemError(
+            "the rate that is added up depends on another moving unknown; hold it fixed"
+        )
+    if any(
+        name.number != turning and _mentions(_itself(name), {turning})
+        for name in _names_in(dx_dt.top)
+    ):
+        raise ChemError("write the rate as a polynomial in the cycle variable")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     _choices_hold("returns", changing, nature)
     assumed = [f"at every moment: '{claim}'" for claim in nature]
     seen = [goal.of, *(claim.of for claim in nature)]
-    still = _taken_as_fixed(changing, [cycle, start], seen)
+    still = _taken_as_fixed(changing, [cycle, start, return_var, dx_dt], seen)
     assumed += _said_of_fixed(still)
     assume(assumed, sys._getframe(1).f_code)
-    _ask_for_a_start(nature, _as_claims(example, "example"), changing, "all claims of `throughout`")
+    _ask_for_a_start(
+        [*at_start, *nature],
+        _as_claims(example, "example"),
+        changing,
+        "the start of the cycle and all claims of `throughout`",
+    )
     before, was_moving = _now.given[:], _now.moving
     fixed = [claim for claim in before if not _mentions(claim.of, changing)]
     _now.given[:] = fixed
@@ -6618,6 +7115,8 @@ def returns(
         # Compute the net change over the cycle: Δx = ∫_0^Q (dx/dt) dq when dq/dt = -1.
         integral_poly = _integrate_wrt_q(dx_dt.top, cycle_name.number, start_name.number)
         net_change = Unknown(integral_poly, dx_dt.below, return_var.dimension)
+        if not _is_defined(dx_dt):
+            raise ChemError("the rate that is added up must have a value throughout the cycle")
         zero = Claim(net_change, "==")
         proof = _proof_with(zero, helpers)
         if not proof:
@@ -6633,8 +7132,9 @@ def returns(
             changing,
             still,
             fixed,
+            start=at_start,
             throughout=nature,
-            goal=[goal],
+            goal=[cycle == 0, goal],
             proofs=[proof],
             counts=(cycle, start),
         )
@@ -7086,6 +7586,88 @@ def _proof_with(claim: Claim, helpers: Sequence[Claim]) -> Proof | None:
 # --- For each n, and an n that is large enough. ---
 
 
+class _IterationRuntime:
+    """The core number-proof operations used by `prover_iterations` without a reverse import."""
+
+    @property
+    def given(self) -> list[Claim]:
+        return _now.given
+
+    @property
+    def plain_dimension(self) -> Dimension:
+        return _PLAIN
+
+    def new_number(self, value: object, word: str) -> _Name:
+        return _new_number(value, word)
+
+    def listed(self, values: object, word: str, what: str) -> list[object]:
+        return _listed(values, word, what)
+
+    def is_claim(self, value: object) -> bool:
+        return isinstance(value, Claim)
+
+    def as_claims(self, values: Sequence[object], word: str) -> list[Claim]:
+        return _as_claims(values, word)
+
+    def mentions(self, formula: Unknown, numbers: set[int]) -> bool:
+        return _mentions(formula, numbers)
+
+    def is_defined(self, formula: Unknown) -> bool:
+        return _is_defined(formula)
+
+    def all_names_in(self, *polynomials: Polynomial) -> list[_Name]:
+        return _all_names_in(*polynomials)
+
+    def written_out(self, polynomial: Polynomial) -> Polynomial:
+        return _written_out(polynomial)
+
+    def with_dimension(self, polynomial: Polynomial, like: Unknown) -> Unknown:
+        return Unknown(polynomial, {}, like.dimension)
+
+    def has_a_case(self, example: list[Claim]) -> bool:
+        return _has_a_case(example)
+
+    def help_from(self, using: Sequence[object], caller: CodeType) -> list[Polynomial]:
+        return _help_from(using, caller)
+
+    def prove_claim(self, claim: object, hints: Sequence[Polynomial]) -> Proof | None:
+        if not isinstance(claim, Claim):
+            raise ChemError("for_each_n takes a comparison of unknowns, such as x > 0")
+        return claim.proof(hints)
+
+    def not_shown(self, claim: Claim) -> ChemError:
+        return _not_shown(claim)
+
+    def assume_each_n(self, claims: Sequence[Claim], caller: CodeType) -> None:
+        assume([f"for each n: '{one}'" for one in claims], caller)
+
+    def keep_each_n(
+        self,
+        given: Sequence[Claim],
+        claim: Claim,
+        proof: Proof,
+        each: Sequence[Claim],
+        large: Sequence[Claim],
+        changing: set[int],
+        grows: int,
+    ) -> None:
+        keep_shown(
+            Shown(
+                "each_n",
+                given=tuple(given),
+                always=(claim,),
+                proofs=(proof,),
+                each=tuple(each),
+                large=tuple(large),
+                varies=frozenset(changing),
+                grows=grows,
+            )
+        )
+
+
+_ITERATION_RUNTIME = _IterationRuntime()
+
+
 def for_each_n(
     count: object,
     claim: object,
@@ -7122,291 +7704,20 @@ def for_each_n(
     that a row is possible, and `example=[...]` names one. **That is no proof that there is a
     row for each n.** If there is none, the claim is true and says nothing, as with `given`.
     """
-    caller = sys._getframe(1).f_code
-    grown = _new_number(count, "count")
-    if grown.dimension != _PLAIN:
-        raise ChemError(f"{grown.text} counts, so make it without a unit")
-    others = [_new_number(one, "varying") for one in _listed(varying, "varying", "unknowns")]
-    changing = {grown.number, *(name.number for name in others)}
-    if not isinstance(claim, Claim):
-        raise ChemError(f"for_each_n takes a comparison of unknowns, such as x > 0, not {claim!r}")
-    each_n, large_n = _as_claims(each, "each"), _as_claims(large, "large")
-    if not each_n:
-        raise ChemError("say what is true for each n, as in each=[x <= c]")
-    if not large_n:
-        raise ChemError("say how large it has to be, as in large=[n * a - b >= 0]")
-    rest = _now.given[:]
-    for one in (claim, *rest):
-        if _mentions(one.of, changing):
-            raise ChemError(
-                f"'{one}' is about a number that changes with n. The claim, and what is given, "
-                "have to be about numbers that are the same for each n"
-            )
-    _large_from_some_n(grown, large_n, rest, changing)
-    before = len(_now.given)
-    try:
-        _now.given.extend(each_n)
-        _require_values(each_n)
-        if not _has_a_case(_as_claims(example, "example")):
-            raise ChemError(
-                "no case was found in which what is given and each of `each` are true, so there "
-                "may be no row. If there is one, name it with example=[x == 2, ...]"
-            )
-        _now.given.extend(large_n)
-        _require_values(large_n)
-        proof = claim.proof(_help_from(using, caller))
-        if not proof:
-            raise _not_shown(claim)
-    finally:
-        del _now.given[before:]
-    assume([f"for each n: '{one}'" for one in each_n], caller)
-    keep_shown(
-        Shown(
-            "each_n",
-            given=tuple(rest),
-            always=(claim,),
-            proofs=(proof,),
-            each=tuple(each_n),
-            large=tuple(large_n),
-            varies=frozenset(changing),
-            grows=grown.number,
-        )
+    return _for_each_n(
+        count,
+        claim,
+        each,
+        large,
+        varying,
+        using,
+        example,
+        runtime=_ITERATION_RUNTIME,
+        caller=sys._getframe(1).f_code,
     )
-    return True
 
 
-def _require_values(claims: Sequence[Claim]) -> None:
-    for claim in claims:
-        if not _is_defined(claim.of):
-            raise ChemError(f"'{claim}' may divide by zero, so give what rules that out")
-
-
-def _large_from_some_n(
-    grown: _Name, large: Sequence[Claim], given: Sequence[Claim], changing: Container[int]
-) -> None:
-    """Each claim of `large` is true from some n on: of the first degree, with a sign given."""
-    for claim in large:
-        if claim.kind not in (">", ">="):
-            raise ChemError(f"`large` takes claims with >= or >, and not '{claim}'")
-        value = claim.of
-        names = _all_names_in(value.top)
-        if value.below or any(
-            name.square is not None
-            or name.inverse is not None
-            or name.least is not None
-            or name.exp is not None
-            or name.log is not None
-            for name in names
-        ):
-            raise ChemError(f"'{claim}' has to be sums and products of unknowns, with no division")
-        slope: dict[Monomial, Fraction] = {}
-        rest: dict[Monomial, Fraction] = {}
-        for monomial, number in value.top.items():
-            powers = dict(monomial)
-            power = powers.pop(grown.number, 0)
-            if power > 1:
-                raise ChemError(
-                    f"'{claim}' has to be of the first degree in {grown.text}, as in n * a + b"
-                )
-            (slope if power else rest)[tuple(sorted(powers.items()))] = number
-        if any(name.number in changing for name in _all_names_in(slope, rest)):
-            raise ChemError(f"'{claim}' is about what changes with n, apart from {grown.text}")
-        constant_sign = set(slope) <= {ONE} and slope.get(ONE, Fraction(0)) > 0
-        if not constant_sign and not any(
-            one.kind == ">" and not one.of.below and not _written_out(add(one.of.top, slope, -1))
-            for one in given
-        ):
-            need = _with_dimension(slope, value)
-            raise ChemError(
-                f"what multiplies {grown.text} in '{claim}' has to be given above 0, or there may "
-                f"be no {grown.text} that is large enough: give '{need} > 0'"
-            )
-
-
-def _with_dimension(top: Polynomial, like: Unknown) -> Unknown:
-    return Unknown(top, {}, like.dimension)
-
-
-# --- What was shown, for other theorems to build on. ---
-
-
-@dataclass(frozen=True)
-class Shown:
-    """One thing that a theorem showed, in full: what it took for true, and what follows.
-
-    Without `rates` it is about numbers: whatever they are, if `given` is true of them, so is
-    `always`. The rule "cases" says the same, and shows it for both sides of the comparison `on`.
-    With `rates` it is about every motion that obeys them, in which the unknowns in `fixed` never
-    change, and `given` and `throughout` are true at each moment. If `start` is true at some
-    moment, then `always` is true from then on. If there is a `goal`, there is first a moment at
-    which all of `goal` is true, and `always` is true from that one on. With `at_once`, that is the
-    same moment, so nothing has to be waited for.
-
-    An unknown in `limits` is not any number. It is the one at which its formula there settles in
-    this motion: the greatest floor of what never rises, or the least ceiling of what never falls.
-    If all that is taken for true is, then there is such a number. What is taken for true of that
-    number itself is not used to show that it is there.
-    """
-
-    rule: str
-    """The rule that shows it: "numbers" for `show`, or the word that the program used."""
-    given: tuple[Claim, ...]
-    always: tuple[Claim, ...] = ()
-    rates: Mapping[int, Unknown] | None = None
-    fixed: frozenset[int] = frozenset()
-    start: tuple[Claim, ...] = ()
-    throughout: tuple[Claim, ...] = ()
-    goal: tuple[Claim, ...] = ()
-    at_once: bool = False
-    proofs: tuple[Proof | InProportion, ...] = ()
-    """Of all that the rule asks for, in its order."""
-    counts: tuple[Unknown, Unknown] | None = None
-    """What counts down to the goal, and by how much at least. For "hits": level and rise."""
-    clocked: tuple[Unknown, Unknown] | None = None
-    """For "hits", if it says when: the clock, and the deadline that it is not past at the hit."""
-    steps: Steps | None = None
-    links: tuple[Link, ...] = ()
-    path: object = None
-    """For "reaches": the steps in which `orbits.py` followed the motion."""
-    events: tuple[Jump, ...] = ()
-    """For `lasts`: the events that the motion may have, between its flights."""
-    limits: Mapping[int, Unknown] = field(default_factory=dict)
-    """Each in terms of those before it."""
-    settling: Settling | None = None
-    on: Claim | None = None
-    """For "cases": the comparison that the first proof takes for true, and the second for false."""
-    each: tuple[Claim, ...] = ()
-    """For "each_n": what is true for each n, in numbers that may be others for each n."""
-    large: tuple[Claim, ...] = ()
-    """For "each_n": what is true of n from some n on, such as `n * a + b >= 0`."""
-    varies: frozenset[int] = frozenset()
-    """For "each_n": the unknowns that are other numbers for each n."""
-    grows: int | None = None
-    """For "each_n": the one among them that passes every number."""
-    back: Shown | None = None
-    """For "comes_back": what says that the motion is where it began, at a later moment."""
-    endings: tuple[Any, ...] = ()
-    """For "tells": the answers that the method may give, each an `Ending` of `methods.py`."""
-    method: object = None
-    """For "tells": the `Method` of `methods.py`, with its proofs."""
-    open: str = ""
-    """What is still to be shown, if this was stated in `stated` and not shown. It has no proofs
-    then, and what builds on it rests on it."""
-    root: Rooted | None = None
-    """For "root": the formula, the unknown that runs, the ends, the rise, and the root."""
-    weight: Unknown | None = None
-    """For "dulac": the formula that the two rates are weighed by before their divergence."""
-
-
-ABOUT_NUMBERS = ("numbers", "cases")
-"""The rules for what is so whatever the numbers are: `show`, and two of those put together."""
-
-
-@dataclass(frozen=True)
-class Steps:
-    """What `repeats` was told: where each unknown starts, what a step makes of it, what is new."""
-
-    first: Mapping[int, Unknown]
-    after: Mapping[int, Unknown]
-    fresh: tuple[int, ...]
-
-
-@dataclass(frozen=True)
-class Rooted:
-    """What `root_between` was told: a formula of a runner, an interval, a rise, and the root.
-
-    The proofs of the statement are, in order: that the ends are in order, that the formula is not
-    above zero at the start and not below it at the end, that the rise is above zero, and that
-    the formula less rise times runner does not fall from the start to the end.
-    """
-
-    runner: Unknown
-    of: Unknown
-    start: Unknown
-    end: Unknown
-    rise: Unknown
-    at: Unknown
-
-
-@dataclass(frozen=True)
-class Settling:
-    """What `settles` was told, beside its one limit: the margin, the bound, and which way it goes.
-
-    Its proofs are that the formula never passes the bound, and that it never turns back.
-    """
-
-    margin: int
-    bound: Unknown
-    falls: bool
-
-
-@dataclass(frozen=True)
-class Jump:
-    """An event that `lasts` was given: what it makes of the unknowns, and what holds before it.
-
-    `proofs` has one for each claim that lasts, in the order of `start`: that it is true of what the
-    event makes of a state in which all that holds at each moment is true, and all of `when`.
-    """
-
-    steps: Mapping[int, Unknown]
-    when: tuple[Claim, ...]
-    proofs: tuple[Proof, ...]
-
-
-@dataclass(frozen=True, eq=False)
-class Link:
-    """One theorem about a motion in a chain, and why it fits where it is."""
-
-    shown: Shown
-    by: Mapping[int, Unknown]
-    rates: Mapping[int, Proof]
-    """That an unknown there changes here as it does there. Not for what is the same formula."""
-    bounds: Mapping[int, Proof]
-    given: tuple[Proof, ...]
-    throughout: tuple[Proof, ...]
-    start: tuple[Proof, ...]
-    always: tuple[Claim, ...]
-    goal: tuple[Claim, ...]
-    known: tuple[Claim, ...] = ()
-    """What was true at every moment when it was reached."""
-
-
-def _about_motion(
-    rule: str,
-    rates: Mapping[int, Unknown],
-    still: Iterable[_Name],
-    given: Iterable[Claim],
-    start: Iterable[Claim] = (),
-    throughout: Iterable[Claim] = (),
-    always: Iterable[Claim] = (),
-    goal: Iterable[Claim] = (),
-    proofs: Iterable[Proof | InProportion] = (),
-    counts: tuple[Unknown, Unknown] | None = None,
-    links: Iterable[Link] = (),
-    at_once: bool = False,
-    events: Iterable[Jump] = (),
-    limits: Mapping[int, Unknown] | None = None,
-    settling: Settling | None = None,
-    clocked: tuple[Unknown, Unknown] | None = None,
-) -> Shown:
-    return Shown(
-        rule,
-        given=tuple(given),
-        always=tuple(always),
-        rates=dict(rates),
-        fixed=frozenset(name.number for name in still),
-        start=tuple(start),
-        throughout=tuple(throughout),
-        goal=tuple(goal),
-        proofs=tuple(proofs),
-        counts=counts,
-        links=tuple(links),
-        at_once=at_once,
-        events=tuple(events),
-        limits=dict(limits or {}),
-        settling=settling,
-        clocked=clocked,
-    )
+# --- Using what a theorem showed. ---
 
 
 class Usable:
@@ -7548,6 +7859,19 @@ def _check_formulas(
             bound = Unknown(constant(name.above), {}, one.dimension)
             shown[name.number] = _need(
                 Claim(one - bound, ">"), f"{name.text} is above a bound there"
+            )
+        if name.below is not None and (value is not None or name.number in _now.moving):
+            one = _itself(name) if value is None else value
+            bound = Unknown(constant(name.below), {}, one.dimension)
+            shown[name.number] = _need(
+                Claim(bound - one, ">"), f"{name.text} is below a bound there"
+            )
+        if name.between is not None and (value is not None or name.number in _now.moving):
+            one = _itself(name) if value is None else value
+            low = name.between[0]
+            lo = Unknown(constant(low), {}, one.dimension)
+            shown[name.number] = _need(
+                Claim(one - lo, ">="), f"{name.text} is within its range there"
             )
     return shown
 

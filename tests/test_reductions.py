@@ -1,6 +1,8 @@
 """Formulas that stand in for raw physics, and how they are held against it."""
 
+import sys
 from fractions import Fraction
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -145,6 +147,151 @@ def test_a_range_refuses_the_formula_but_not_the_comparison() -> None:
 def test_a_reduction_must_be_stated_in_full(changes: dict[str, object], message: str) -> None:
     with pytest.raises(ChemError, match=message):
         stated(**changes)
+
+
+def test_a_reduction_whose_raw_physics_calls_the_formula_is_refused() -> None:
+    def formula(n: int) -> Fraction:
+        """Add the numbers from a closed formula."""
+        return halves(n)
+
+    alias = formula
+
+    def helper(n: int) -> Fraction:
+        return alias(n)
+
+    def raw(n: int) -> Fraction:
+        """Add the numbers one by one."""
+        return helper(n)
+
+    previous_profiler = sys.getprofile()
+    events = []
+
+    def profiler(frame: object, event: str, argument: object) -> None:
+        events.append(event)
+
+    sys.setprofile(profiler)
+    try:
+        with pytest.raises(ChemError, match=r"raw physics of 'formula'.*calls its own formula"):
+            reduction(of=raw, tried=[(3,)], within=0)(formula)
+        assert sys.getprofile() is profiler
+    finally:
+        sys.setprofile(previous_profiler)
+    assert events
+
+
+def test_a_reduction_detects_its_formula_when_it_is_a_callable_alias() -> None:
+    class Formula:
+        """Add the numbers from a closed formula."""
+
+        __name__ = "formula"
+
+        def __call__(instance, n: int) -> Fraction:
+            return halves(n)
+
+    formula = Formula()
+    callable_alias = formula
+
+    def raw(n: int) -> Fraction:
+        """Add the numbers one by one."""
+        return callable_alias(n)
+
+    with pytest.raises(ChemError, match=r"raw physics of 'formula'.*calls its own formula"):
+        reduction(of=raw, tried=[(3,)], within=0)(formula)
+
+
+def test_a_reduction_does_not_confuse_another_callable_instance_with_its_formula() -> None:
+    class Formula:
+        """Add the numbers from a closed formula."""
+
+        __name__ = "formula"
+
+        def __call__(instance, n: int) -> Fraction:
+            return halves(n)
+
+    formula = Formula()
+    independent = Formula()
+
+    def raw(n: int) -> Fraction:
+        """Add the numbers one by one."""
+        return independent(n)
+
+    assert reduction(of=raw, tried=[(3,)], within=0)(formula).gap(3) == 0
+
+
+def test_a_reduction_finds_the_receiver_first_in_callable_varargs() -> None:
+    class Formula:
+        """Add the numbers from a closed formula."""
+
+        __name__ = "formula"
+
+        def __call__(*arguments: object) -> Fraction:
+            assert isinstance(arguments[1], int)
+            return halves(arguments[1])
+
+    formula = Formula()
+    alias = formula
+
+    def raw(n: int) -> Fraction:
+        """Add the numbers one by one."""
+        return alias(n)
+
+    with pytest.raises(ChemError, match=r"raw physics of 'formula'.*calls its own formula"):
+        reduction(of=raw, tried=[(3,)], within=0)(formula)
+
+
+def test_a_reduction_keeps_a_named_receiver_ahead_of_varargs() -> None:
+    class Formula:
+        """Add the numbers from a closed formula."""
+
+        __name__ = "formula"
+
+        def __call__(instance, *arguments: int) -> Fraction:
+            return halves(arguments[0])
+
+    formula = Formula()
+
+    def raw(n: int) -> Fraction:
+        """Add the numbers one by one."""
+        return formula(n)
+
+    with pytest.raises(ChemError, match=r"raw physics of 'formula'.*calls its own formula"):
+        reduction(of=raw, tried=[(3,)], within=0)(formula)
+
+
+def test_a_reduction_detects_its_formula_through_a_partial_alias() -> None:
+    def calculate(n: int) -> Fraction:
+        """Add the numbers from a closed formula."""
+        return halves(n)
+
+    formula = partial(calculate)
+    formula.__dict__.update(__name__="formula", __doc__="Add the numbers from a closed formula.")
+    alias = formula
+
+    def raw(n: int) -> Fraction:
+        """Add the numbers one by one."""
+        return alias(n)
+
+    with pytest.raises(ChemError, match=r"raw physics of 'formula'.*calls its own formula"):
+        reduction(of=raw, tried=[(3,)], within=0)(formula)
+
+
+def test_nested_reductions_restore_their_monitoring_and_can_be_reused() -> None:
+    tools = tuple(sys.monitoring.get_tool(number) for number in range(6))
+    inner = stated()
+
+    def raw_with_inner_check(n: int) -> Fraction:
+        """Add the numbers after checking a nested reduction."""
+        inner.gap(n)
+        return add_up(n)
+
+    @reduction(of=raw_with_inner_check, tried=[(3,)], within=0)
+    def outer(n: int) -> Fraction:
+        """Add the numbers up to n, after checking a nested reduction."""
+        return halves(n)
+
+    assert outer.gap(5) == 0
+    assert outer.gap(10) == 0
+    assert tuple(sys.monitoring.get_tool(number) for number in range(6)) == tools
 
 
 def test_both_sides_must_give_a_number_and_the_formula_a_statement() -> None:

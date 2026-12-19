@@ -26,6 +26,16 @@ program and fails if that comment is out of date.
 | [`series_bounds.totum.py`](series_bounds.totum.py) | A geometric sum, and the tail of a power series, are bounded after any number of terms, with a bound on the coefficients. |
 | [`bond_strengths.totum.py`](bond_strengths.totum.py) | How strongly four small molecules hold together, found in four ways and measured. Takes about a minute. |
 | [`nothing_runs_out.totum.py`](nothing_runs_out.totum.py) | A reaction never uses up all of what it runs on, no part of an epidemic goes below zero, and a cup of coffee never cools past the room, for every rate. |
+| [`a_coexistence_sample_moves_nearer.totum.py`](a_coexistence_sample_moves_nearer.totum.py) | A finite enclosure checks one positive start moving closer to coexistence in a three-coordinate model. |
+| [`a_small_population_keeps_falling.totum.py`](a_small_population_keeps_falling.totum.py) | An abstract population starting below its growth threshold eventually stays below any positive margin for as long as the motion continues. |
+| [`capillary_rise_has_a_limit.totum.py`](capillary_rise_has_a_limit.totum.py) | The exact ideal capillary balance bounds the rise of water under stated ranges for a cylindrical tube. |
+| [`mutual_limitation_bounds_two_populations.totum.py`](mutual_limitation_bounds_two_populations.totum.py) | A pair of abstract populations stays inside a bounding box when the product of self-limitation terms exceeds the product of mutual effects. |
+| [`one_resource_limits_competitors.totum.py`](one_resource_limits_competitors.totum.py) | A weighted combination cancels the shared resource and bounds the second population once its margin is reached. |
+| [`overfishing_empties_the_stock.totum.py`](overfishing_empties_the_stock.totum.py) | Constant extraction above the maximum growth rate gives a deadline for an abstract stock to reach zero. |
+| [`prey_with_a_refuge.totum.py`](prey_with_a_refuge.totum.py) | A refuge and the carrying capacity bound an abstract prey population, with a proof for every case and a checked sample trajectory. |
+| [`three_reservoirs_keep_their_contents.totum.py`](three_reservoirs_keep_their_contents.totum.py) | Three abstract pools exchange material, keeping every pool positive and their total fixed. |
+| [`two_stream_countercurrent_exchange.totum.py`](two_stream_countercurrent_exchange.totum.py) | The corresponding ideal heat exchangers show how the direction of flow changes transfer between two streams. |
+| [`two_stage_recurrence_grows_by_lam.totum.py`](two_stage_recurrence_grows_by_lam.totum.py) | An abstract two-stage recurrence grows by at least a factor that meets its exact coefficient condition. |
 | [`common_molecules.totum.py`](common_molecules.totum.py) | Unit tests for common molecules, one claim per line. |
 | [`counting_levels.totum.py`](counting_levels.totum.py) | A search for laws about how many levels a flat molecule can have: which were proved, which are open, and which needed a large molecule to break. It keeps a [record](counting_levels.jsonl). |
 | [`find_what_lasts.totum.py`](find_what_lasts.totum.py) | From the law of gravity alone, what never changes as a planet goes round, and why a body that is fast enough never comes back. Both are found, and then proved. |

@@ -81,7 +81,12 @@ def orbit_speed(distance, half_length, pull):
     return sqrt(pull * (2 / distance - 1 / half_length))
 
 
-@law
+@law(
+    always=(
+        "Angular momentum is conserved under a central force, so radius times transverse speed "
+        "is constant along the orbit."
+    )
+)
 def equal_areas(near, speed_near, far, speed_far):
     """At its closest and furthest points, distance times speed is the same (Kepler's second)."""
     return agrees(near * speed_near, far * speed_far)

@@ -45,6 +45,19 @@ A symbolic range must be proved in the caller's context. If the range is only kn
 assumption, state it with `given`. Calling the law supplies the comparison without assuming
 that it holds.
 
+Some laws have no narrower range. Say why explicitly with `@law(always=...)`:
+
+```python
+@law(always="Lorentz transformations preserve the interval for every permitted speed.")
+def interval_is_the_same_in_every_frame(separation, speed):
+    """Moving observers disagree about time and distance, but not about the interval."""
+    return agrees(interval(separation), interval(seen_from(separation, speed)))
+```
+
+The reason is a domain annotation, not a proof. It must be nonempty text, and a law cannot have both
+`when` and `always`. A bare `@law` remains accepted while existing library laws are migrated. Prefer a
+computed range when one can be stated.
+
 `use("gases")` looks for `gases.totum.py` beside your program first, then in every folder of
 the library. Names that start with `_` stay private. The
 [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
@@ -191,3 +204,30 @@ clock, and rules for how fast the things change.
 
 `world()` makes one, `w.add` and `w.let` give it things and rules, and `@rule` writes a rule. The words, the
 rules, and how good a world is are in [worlds](../worlds.md).
+
+## Reusing a motion in proofs
+
+For claims about unknown states, `motion` names rate pairs once. Add two motions with `+`: rates
+for the same state add, and states present in only one motion keep that rate. The same immutable
+value can be passed to `lasts`, `happens`, `settles`, `reaches`, and the other words that take rates:
+
+```python totum
+amount = unknown("amount", "mol/L", above=0)
+total = unknown("total", "mol/L", above=0)
+forward = unknown("forward", "s^-1", above=0)
+reverse = unknown("reverse", "s^-1", above=0)
+source = motion([(amount, forward * total)])
+sink = motion([(amount, -(forward + reverse) * amount)])
+mixing = source + sink
+equilibrium = mixing.equilibrium(amount)
+```
+
+`equilibrium` is calculated from the rate as `forward * total / (forward + reverse)`. For multiple
+states, it solves the whole affine rate matrix with exact Cramer's rule, up to six states. The matrix
+must be provably nonsingular: parameter ranges can establish that, and a determinant that may be
+zero is refused. Every rate is then substituted back and checked to be exactly zero before a
+coordinate is returned. Nonlinear rates are refused. This derives a stationary point only; it does
+not show that a motion approaches it or is stable.
+For a reversible elementary reaction, `use("kinetics").mass_action_motion(...)` builds rates from
+the reaction's stoichiometric coefficients and the two directional rate constants. Its result is
+a `Motion`, so it can be combined with another reaction's motion in the same way.

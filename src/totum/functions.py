@@ -1,4 +1,7 @@
-"""Roots, exponentials, logarithms, and waves, each with a guaranteed error bound.
+"""Roots, exponentials, logarithms, waves, and exact real formulas built from them.
+
+Numeric results carry guaranteed error bounds. Symbolic results use the exact scalar operations
+already understood by the prover and the independent certificate checker.
 
 Each function works on whole numbers scaled by a power of two, called ulps below. The
 working precision has `_GUARD` bits to spare, and the bounds on lost ulps are generous, so
@@ -18,13 +21,20 @@ that they are easy to check by hand:
 
 from fractions import Fraction
 from functools import cache, lru_cache
-from math import isqrt
-from typing import TYPE_CHECKING, overload
+from math import factorial, isqrt
+from typing import TYPE_CHECKING, Any, cast, overload
 
 from totum import balls
 from totum.balls import Ball, precision
 from totum.errors import ChemError
-from totum.units import OwnArithmetic, Quantity, as_quantity
+from totum.units import (
+    OwnArithmetic,
+    Quantity,
+    _from_ball,
+    _provenance,
+    _shared_ball_affine,
+    as_quantity,
+)
 
 if TYPE_CHECKING:
     from totum.prover import Unknown
@@ -66,7 +76,7 @@ def _nearest(top: int, bottom: int) -> int:
 
 def _result(value: int, error: int, bits: int, of: Quantity) -> Quantity:
     """`value` ulps of 2^-bits, within `error` ulps, worked out from the quantity `of`."""
-    return Quantity.from_ball(balls.rounded(value, error, -bits), measured=of.measured)
+    return _provenance(_from_ball(balls.rounded(value, error, -bits), of.dimension, False), of)
 
 
 def _smallness(top: int, bottom: int) -> int:
@@ -85,12 +95,72 @@ def _arctan_inverse(n: int, sign: int, bits: int) -> int:
     return total
 
 
+def _erf_series(top: int, bottom: int, bits: int) -> tuple[int, int]:
+    """The alternating erf numerator series and error in ulps for |top / bottom| <= 1."""
+    negative = top < 0
+    top = abs(top)
+    term = total = (top << bits) // bottom
+    square_top, square_bottom = top * top, bottom * bottom
+    n, sign, error = 0, -1, 1
+    while term:
+        next_term = term * square_top * (2 * n + 1) // (square_bottom * (n + 1) * (2 * n + 3))
+        if not next_term:
+            # The omitted series is alternating and the first omitted term is below two ulps.
+            error += 3
+            break
+        total += sign * next_term
+        sign = -sign
+        term = next_term
+        n += 1
+        # The exact term ratio is at most 1/3. Each rounded term therefore inherits less than
+        # 3/2 ulps of error from its predecessor, which these two ulps cover.
+        error += 2
+    return (-total if negative else total), error
+
+
 @cache
 def _pi(bits: int) -> int:
     """Pi in ulps of 2^-bits, within 2 ulps (Machin's formula)."""
     wide = bits + _GUARD
     quarter = 4 * _arctan_inverse(5, -1, wide) - _arctan_inverse(239, -1, wide)
     return 4 * quarter >> _GUARD
+
+
+def _arctan_series(top: int, bottom: int, bits: int) -> tuple[int, int]:
+    """The alternating series and its error in ulps for an argument of magnitude at most 1/2."""
+    negative = top < 0
+    top = abs(top)
+    power = total = (top << bits) // bottom
+    square_top, square_bottom = top * top, bottom * bottom
+    denominator, sign = 1, -1
+    error = 1  # The first power is rounded down by less than one ulp.
+    while power:
+        power = power * square_top // square_bottom
+        denominator += 2
+        if not power:
+            break
+        term = power // denominator
+        if not term:
+            break
+        total += sign * term
+        sign = -sign
+        # Each new power retains less than 1 + 1/4 + ... = 4/3 ulps of error. Dividing
+        # by the odd denominator and rounding loses less than two ulps per term.
+        error += 2
+    # The first omitted term is below two ulps by the same bound, and bounds the tail.
+    return (-total if negative else total), error + 2
+
+
+def _arctan_positive(top: int, bottom: int, bits: int) -> tuple[int, int]:
+    """atan of a nonnegative rational, reduced to the series interval [-1/2, 1/2]."""
+    if top > bottom:
+        complement, error = _arctan_positive(bottom, top, bits)
+        return _pi(bits) // 2 - complement, error + 2
+    if 2 * top > bottom:
+        # atan(x) = pi/4 + atan((x - 1) / (x + 1)); this quotient is in [-1/3, 0).
+        difference, error = _arctan_series(top - bottom, top + bottom, bits)
+        return _pi(bits) // 4 + difference, error + 2
+    return _arctan_series(top, bottom, bits)
 
 
 @cache
@@ -146,12 +216,12 @@ def _sine_or_cosine(x: object, name: str) -> Quantity | Unknown:
     angle = _plain(x, name)
     top, bottom = _ratio(angle)
     if not top and angle.ball is None:
-        return Quantity(Fraction(name == "cos"), measured=angle.measured)
+        return _provenance(Quantity(Fraction(name == "cos")), angle)
     cosine, sine, lost, bits = _wave(top, bottom, precision())
     # Neither function is ever steeper than 1, so an error in the angle does not grow.
     error = lost + _spread(angle, bits)
     if error >= 1 << bits:
-        return Quantity(Fraction(0), error=Fraction(1), measured=angle.measured)
+        return _provenance(Quantity(Fraction(0), error=Fraction(1)), angle)
     return _result(cosine if name == "cos" else sine, error, bits, angle)
 
 
@@ -197,6 +267,125 @@ def sin(x: object) -> Quantity | Unknown:
     return _sine_or_cosine(x, "sin")
 
 
+def atan(x: object) -> Quantity:
+    """The arctangent of a dimensionless exact number, with a guaranteed error bound.
+
+    It reduces the rational argument to the alternating series on [-1/2, 1/2] using reciprocal
+    and pi/4 identities. An uncertain input adds its full radius, since atan is never steeper
+    than 1. A formula in unknowns is refused; this function does not make a symbolic atom.
+    """
+    angle = _plain(x, "atan")
+    top, bottom = _ratio(angle)
+    if not top and angle.ball is None:
+        return Quantity(Fraction(0), measured=angle.measured)
+    bits = precision() + _GUARD + _smallness(abs(top), bottom)
+    value, error = _arctan_positive(abs(top), bottom, bits)
+    if top < 0:
+        value = -value
+    error += _spread(angle, bits)
+    return _result(value, error, bits, angle)
+
+
+def erf(x: object) -> Quantity:
+    """The error function on a dimensionless input interval contained in [-1, 1].
+
+    The power series for `erf(x) * sqrt(pi) / 2` alternates with decreasing terms on this range.
+    Its omitted tail is bounded by the first omitted term. The input error is covered using that
+    series' derivative `exp(-x**2) <= 1`, then the result is multiplied by the bounded `2/sqrt(pi)`.
+    Wider domains and symbolic formulas are refused.
+    """
+    value = _plain(x, "erf")
+    if value.least < -1 or value.most > 1:
+        raise ChemError("erf is only bounded for inputs from -1 to 1")
+    top, bottom = _ratio(value)
+    if not top and value.ball is None:
+        return Quantity(Fraction(0), measured=value.measured)
+    bits = precision() + _GUARD + _smallness(abs(top), bottom)
+    middle, error = _erf_series(top, bottom, bits)
+    error += _spread(value, bits)
+    series = _result(middle, error, bits, value)
+    return series * (2 / sqrt(pi))
+
+
+def gamma(x: object) -> Quantity:
+    """Gamma on exact positive integers and half-integers only.
+
+    For a positive integer n it returns `(n - 1)!` exactly. For `n + 1/2`, n >= 0, it returns
+    `(2*n)! / (4**n * n!) * sqrt(pi)`, using the existing bounded square root of pi. An uncertain
+    input or any other real value is refused; no general-domain approximation is claimed.
+    """
+    argument = _plain(x, "gamma")
+    if argument.ball is not None:
+        raise ChemError("gamma takes an exact positive integer or half-integer, not an interval")
+    value = argument.value
+    if value <= 0:
+        raise ChemError("gamma takes only positive integers and half-integers")
+    if value.denominator == 1:
+        return Quantity(Fraction(factorial(value.numerator - 1)), measured=argument.measured)
+    if value.denominator != 2:
+        raise ChemError("gamma takes only positive integers and half-integers")
+    n = value.numerator // 2
+    factor = Fraction(factorial(2 * n), 4**n * factorial(n))
+    result = sqrt(pi) * factor
+    return result * Quantity(Fraction(1), measured=argument.measured)
+
+
+@overload
+def tan(x: Unknown) -> Unknown: ...
+@overload
+def tan(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def tan(x: object) -> Quantity | Unknown: ...
+def tan(x: object) -> Quantity | Unknown:
+    """The tangent of an angle, where its cosine is proved nonzero.
+
+    For an exact formula, the existing division rule requires `cos(x) != 0` to be given or shown.
+    For a quantity, its cosine interval must exclude zero. No pole is rounded through.
+    """
+    return sin(x) / cos(x)
+
+
+@overload
+def sinh(x: Unknown) -> Unknown: ...
+@overload
+def sinh(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def sinh(x: object) -> Quantity | Unknown: ...
+def sinh(x: object) -> Quantity | Unknown:
+    """The hyperbolic sine, `(exp(x) - exp(-x)) / 2`, for dimensionless x."""
+    value = cast(Any, x)
+    return (exp(value) - exp(-value)) / 2
+
+
+@overload
+def cosh(x: Unknown) -> Unknown: ...
+@overload
+def cosh(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def cosh(x: object) -> Quantity | Unknown: ...
+def cosh(x: object) -> Quantity | Unknown:
+    """The hyperbolic cosine, `(exp(x) + exp(-x)) / 2`, for dimensionless x."""
+    value = cast(Any, x)
+    return (exp(value) + exp(-value)) / 2
+
+
+@overload
+def tanh(x: Unknown) -> Unknown: ...
+@overload
+def tanh(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def tanh(x: object) -> Quantity | Unknown: ...
+def tanh(x: object) -> Quantity | Unknown:
+    """The hyperbolic tangent, `(exp(x) - exp(-x)) / (exp(x) + exp(-x))`.
+
+    The positive denominator follows from the existing exponential facts, so a symbolic x needs no
+    added assumption about e or log. The result is dimensionless and avoids doubling the exponent.
+    """
+    value = cast(Any, x)
+    positive, negative = exp(value), exp(-value)
+    return (positive - negative) / (positive + negative)
+
+
 _LARGEST_POWER = 60_000
 
 
@@ -227,7 +416,7 @@ def exp(x: object) -> Quantity:
     if power.most > _LARGEST_POWER:
         raise ChemError(f"exp({power}) is too large to compute")
     if not top and power.ball is None:
-        return Quantity(Fraction(1), measured=power.measured)
+        return _provenance(Quantity(Fraction(1)), power)
     value, lost, bits = _exp(top, bottom)
     if power.ball is None:
         return _result(value, lost, bits, power)
@@ -261,7 +450,7 @@ def log(x: object) -> Quantity:
     if number.least <= 0:
         raise ChemError(f"cannot take log of {number}: it must be above zero")
     if top == bottom and number.ball is None:
-        return Quantity(Fraction(0), measured=number.measured)
+        return _provenance(Quantity(Fraction(0)), number)
     bits = precision() + _GUARD + (_smallness(top - bottom, bottom) if top != bottom else 0)
     halvings = top.bit_length() - bottom.bit_length()
     # Now scale the fraction by 2^-halvings, to bring it between 2/3 and 4/3.
@@ -309,13 +498,13 @@ def sqrt(x: object) -> Quantity:
     if square.ball is None:
         exact = Fraction(isqrt(top), isqrt(bottom))
         if exact**2 == square.value:
-            return Quantity(exact, dimension, measured=square.measured)
+            return _provenance(Quantity(exact, dimension), square)
     shift = precision() + _GUARD + max(0, bottom.bit_length() - top.bit_length())
     root = isqrt((top << 2 * shift) // bottom)
     # |sqrt(v + d) - sqrt(v)| = |d| / (sqrt(v + d) + sqrt(v)) <= |d| / sqrt(v). Rounding the
     # root down makes this larger, and the last two ulps cover rounding the root and this.
     reach = _spread(square, 2 * shift) // root
-    return Quantity.from_ball(balls.rounded(root, reach + 2, -shift), dimension, square.measured)
+    return _provenance(_from_ball(balls.rounded(root, reach + 2, -shift), dimension, False), square)
 
 
 class _Pi(Quantity):
@@ -331,6 +520,16 @@ class _Pi(Quantity):
     @_ball.setter
     def _ball(self, ball: Ball | None) -> None:
         """Making a quantity sets this, and pi has no need of it."""
+
+    @property
+    def _affine_form(self) -> tuple[Fraction, dict[int, Fraction]]:
+        """Share pi's bounded cause at a given working precision."""
+        return _shared_ball_affine(self._ball, precision() + _GUARD)
+
+    @property
+    def _retains_shared_causes(self) -> bool:
+        """Pi's bounded cause is shared at each working precision."""
+        return True
 
     def __reduce__(self) -> str:
         return "pi"  # So that a copy is this same number.

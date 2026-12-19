@@ -330,9 +330,10 @@ def _loose(q1, m1, w1, q2, m2, w2, r):
     return 25 * _volume(q1, m1, w1) * _volume(q2, m2, w2) < r**6
 
 
-# The charge and the mass of an electron, and two angular frequencies of
-# sway for the model atoms below (chosen, not measured).
-_e, _me = _constants.elementary_charge, quantity("9.1093837139e-31 kg")
+# The charge and measured mass of an electron, and two angular frequencies
+# of sway for the model atoms below (chosen, not measured).
+_electron = use("particles").electron
+_e, _me = _constants.elementary_charge, _electron.mass
 _fast, _slow = quantity("2.4e16 s^-1"), quantity("1.0e16 s^-1")
 
 

@@ -1,0 +1,46 @@
+"""Measured quantities give proofs their exact, closed bounds and evidence."""
+
+from totum.checker import check
+
+
+def test_a_measured_constant_is_an_unknown_inside_its_ball() -> None:
+    result = check(
+        "from totum import *\n"
+        'constant = measured("1.0(1) m", "a test measurement")\n'
+        'x = measured_unknown("x", constant)\n'
+        'low = constant.least * quantity("1 m")\n'
+        'high = constant.most * quantity("1 m")\n'
+        "assert x >= low\n"
+        "assert x <= high\n"
+        "assert not x < low\n"
+        "assert not x > high\n"
+    )
+    assert result.ok, result.problems
+    assert all(evidence.measured for evidence in result.evidence)
+
+
+def test_evidence_lists_the_measurement_a_proof_rests_on() -> None:
+    result = check(
+        "from totum import *\n"
+        'constant = measured("1.0(1) m", "a test measurement")\n'
+        'x = measured_unknown("x", constant)\n'
+        'low = constant.least * quantity("1 m")\n'
+        "@theorem\n"
+        "def x_is_positive():\n"
+        "    return show(x >= low)\n"
+    )
+    assert result.ok, result.problems
+    [evidence] = result.evidence
+    assert evidence.measured
+    assert "measurements" in str(evidence)
+
+
+def test_a_dimensionless_measurement_keeps_its_bounds() -> None:
+    result = check(
+        "from totum import *\n"
+        'constant = measured("1.0(1)", "a test measurement")\n'
+        'x = measured_unknown("x", constant)\n'
+        "assert x >= constant.least\n"
+        "assert x <= constant.most\n"
+    )
+    assert result.ok, result.problems

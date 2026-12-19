@@ -568,8 +568,7 @@ def far_from_a_loop_it_is_the_small_magnet_of_maxwell():
 # that it is worked out at.
 _IGRF = (
     "IGRF-13, https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf13coeffs.txt: g 1 0 = -29404.8, "
-    "g 1 1 = -1450.9, h 1 1 = 4652.5 nT at 2020.0; reference radius a = 6371.2 km, from "
-    'https://www.ngdc.noaa.gov/IAGA/vmod/igrf.html ("Here, a = 6371.2 km")'
+    "g 1 1 = -1450.9, h 1 1 = 4652.5 nT at 2020.0"
 )
 
 # NOAA's rough range of the strength of the field over Earth's surface.
@@ -590,7 +589,7 @@ _h11 = measured("4652.5(50) nT", _IGRF)
 _dipole_term = sqrt(_g10**2 + _g11**2 + _h11**2)
 
 # The reference radius of IGRF, the radius of the Earth in its model.
-_earth_radius = quantity("6371.2 km")
+_earth_radius = _constants.earth_igrf_reference_radius
 # The page gives no uncertainty: one unit of the last digit, which is 1000 nT.
 _weakest, _strongest = measured("25000(1000)e-9 T", _NOAA), measured("65000(1000)e-9 T", _NOAA)
 

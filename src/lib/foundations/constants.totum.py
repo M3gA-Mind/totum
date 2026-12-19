@@ -1,12 +1,13 @@
 """The constants of nature.
 
-The speed of light, the Planck constant, the elementary charge, and the Boltzmann and
-Avogadro constants are exact: they define the SI units. The others are measured, or follow
-from measured ones.
+The speed of light, the Planck constant, the elementary charge, and the Boltzmann and Avogadro
+constants are exact: they define the SI units. Other values are measured, follow from these, or are
+fixed by convention. The Earth radii here keep their distinct meanings: mean, equatorial and polar
+radii from JPL or NASA, and the reference sphere used by IGRF.
 """
 
 # Where the measured constants below come from.
-_CODATA = "CODATA 2022, https://physics.nist.gov/cuu/Constants"
+_CODATA = use("sources").codata_2022
 
 # The five constants that define the SI units: exact, by definition.
 speed_of_light = quantity("299792458 m/s")
@@ -29,6 +30,19 @@ stefan_boltzmann = 2 * pi**5 * boltzmann**4 / (15 * planck**3 * speed_of_light**
 # Set by convention, for falling bodies on Earth.
 standard_gravity = quantity("9.80665 m s^-2")
 
+# Earth's mean radius, from https://ssd.jpl.nasa.gov/planets/phys_par.html.
+earth_mean_radius = quantity("6371.0084 km")
+
+# Earth's equatorial and polar radii, from the NASA Earth Fact Sheet. The source
+# gives these rounded values without an uncertainty; retain the bounds already
+# used in the comparison with Clairaut's rule.
+_EARTH = "NASA Earth Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
+earth_equatorial_radius = measured("6378.137(1) km", _EARTH)
+earth_polar_radius = measured("6356.752(1) km", _EARTH)
+
+# The IGRF-13 reference sphere, a = 6371.2 km (https://www.ngdc.noaa.gov/IAGA/vmod/igrf.html).
+earth_igrf_reference_radius = quantity("6371.2 km")
+
 # Measured constants, each with its uncertainty in its last
 # digits, in parentheses. G sets the strength of gravity;
 # the fine-structure constant, that of electromagnetism.
@@ -37,12 +51,20 @@ fine_structure = measured("7.2973525643(11)e-3", _CODATA)
 vacuum_permittivity = measured("8.8541878188(14)e-12 F/m", _CODATA)
 vacuum_permeability = measured("1.25663706127(20)e-6 N A^-2", _CODATA)
 
-# The dalton is a twelfth of the mass of a carbon-12 atom.
-dalton = measured("1.66053906892(52)e-27 kg", _CODATA)
+# The dalton is a twelfth of the mass of a carbon-12 atom, with the CODATA
+# uncertainty carried by Totum's conversion from daltons to kilograms.
+dalton = quantity("1 Da")
 
 # Coulomb's constant: the force between two
 # charges is this, times their product, over r^2.
 coulomb = 1 / (4 * pi * vacuum_permittivity)
+
+
+@theorem
+def gravity_is_positive_within_its_measured_bounds():
+    """The CODATA 2022 uncertainty interval for Newton's constant is above zero."""
+    gravity = measured_unknown("G", gravitational)
+    return show(gravity > 0)
 
 
 @theorem

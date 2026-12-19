@@ -107,6 +107,26 @@ def test_an_unknown_without_a_rate_begins_at_a_number_and_stays() -> None:
     assert "a never changes" in certificates.check(written(result)).theorems[0][1][0]
 
 
+def test_a_bounded_fixed_parameter_is_checked_at_its_exact_start() -> None:
+    """A fixed margin may have a bound, provided its exact starting value meets it."""
+    result = ran(
+        "encloses([(x, 0)], start=[x == 1, margin == exact('1/2')], time=1, goal=[x > margin])",
+        'margin = unknown("margin", above=0)',
+    )
+    assert result.ok, result.problems
+    data = written(result)
+    assert accepted(data)
+
+    forged = copy.deepcopy(data)
+    one = statement(forged)
+    margin = next(i for i, atom in enumerate(one["atoms"]) if atom.get("name") == "margin")
+    start = next(
+        entry for entry in one["start"] if any(powers == [[margin, 1]] for _, powers in entry[1])
+    )
+    start[1] = [["1", [[margin, 1]]]]
+    assert "fixed start is not above its bound" in why(forged)
+
+
 def test_a_claim_may_be_about_a_formula() -> None:
     """The energy x^2 + v^2 of the spring is 1, and the boxes show it between 0.2 and 2."""
     claim = (
@@ -193,15 +213,96 @@ def test_the_time_has_to_be_above_zero() -> None:
     assert "whole number" in problem("encloses(SPRING, start=[x == 1, v == 0], time=1, steps=0)")
 
 
-def test_an_enclosure_is_not_taken_by_joined() -> None:
+@pytest.mark.parametrize(
+    ("rate", "start"),
+    [("exp(x)", "x == 0"), ("log(1 + x**2)", "x == 0")],
+)
+def test_encloses_refuses_exponential_and_logarithmic_rates(rate: str, start: str) -> None:
+    claim = f"encloses([(x, {rate})], start=[{start}], time=1)"
+    assert "a rate is a polynomial here, with no division or root" in problem(claim)
+
+
+@pytest.mark.parametrize("kind", ["exp", "log"])
+def test_encloses_checker_refuses_nonpolynomial_rate_atoms(kind: str) -> None:
+    result = ran("encloses([(x, 1)], start=[x == 1], time=1, steps=4, goal=[x > 1])")
+    data = written(result)
+    one = statement(data)
+    atom = len(one["atoms"])
+    one["atoms"].append({kind: [["1", [[0, 1]]]]})
+    one["rates"][0][1] = [["1", [[atom, 1]]]]
+    assert "only plain unknowns" in why(data)
+
+
+def test_an_enclosure_supplies_its_goal_to_a_later_joined_link() -> None:
     more = """
+    R = [(x, 1)]
     @theorem
     def boxed():
-        return encloses(SPRING, start=[x == 1, v == 0], time=1, steps=16, always=[x > 0, x < 2])
+        return encloses(
+            R, start=[x == 1], time=1, steps=16, goal=[x > exact("1.9")], always=[x < exact("2.1")]
+        )
+    @theorem
+    def reaches_three():
+        return happens(x >= 3, R, counts_down=3 - x, by=1)
+    @theorem
+    def after_the_box():
+        return joined([reaches_three], R, once=[x >= 3], start=[x > exact("1.9")], example=[x == 2])
     """
-    claim = "joined([boxed], SPRING, always=[x < 2], start=[x == 1, v == 0])"
-    found = [one.message for one in ran(claim, more).problems]
-    assert any("does not take" in message for message in found), found
+    result = ran("joined([boxed, after_the_box], R, once=[x >= 3], start=[x == 1])", more)
+    assert result.ok, result.problems
+    data = written(result)
+    assert accepted(data)
+
+
+def test_enclosure_always_is_not_assumed_after_its_end() -> None:
+    more = """
+    R = [(x, 1)]
+    @theorem
+    def boxed():
+        return encloses(R, start=[x == 1], time=1, steps=16, always=[x < exact("2.1")])
+    """
+    result = ran("joined([boxed], R, always=[x < exact('2.1')], start=[x == 1])", more)
+    assert not result.ok
+    assert "cannot show" in result.problems[0].message
+
+    endpoint = ran("joined([boxed], R, once=[x < exact('2.1')], start=[x == 1])", more)
+    assert endpoint.ok, endpoint.problems
+    forged = written(endpoint)
+    joined_statement = next(one for one in forged["statements"] if one["rule"] == "joined")
+    joined_statement["always"] = [forged["statements"][0]["always"][0]]
+    joined_statement["goal"].pop()
+    assert why(forged) == "it: a proof assumes what it may not"
+
+
+def test_an_enclosure_cannot_be_reused_after_a_later_transition() -> None:
+    more = """
+    R = [(x, 1)]
+    @theorem
+    def first():
+        return happens(x >= 2, R, counts_down=2 - x, by=1)
+    @theorem
+    def boxed():
+        return encloses(R, start=[x == 1], time=1, steps=16, goal=[x > exact("1.9")])
+    """
+    result = ran("joined([first, boxed], R, once=[x >= 2], start=[x == 1])", more)
+    assert not result.ok
+    assert "before any theorem that waits" in result.problems[0].message
+
+
+def test_the_checker_drops_initial_facts_at_an_enclosure_endpoint() -> None:
+    more = """
+    R = [(x, 1)]
+    @theorem
+    def boxed():
+        return encloses(R, start=[x == 1], time=1, goal=[x > exact("1.9")])
+    """
+    data = written(ran("joined([boxed], R, once=[x > exact('1.9')], start=[x == 1])", more))
+    assert accepted(data)
+    joined = next(one for one in data["statements"] if one["rule"] == "joined")
+    [[kind, polynomial]] = joined["start"]
+    joined["goal"] = [[kind, polynomial]]
+    joined["proofs"] = [[["given", kind, polynomial, True]]]
+    assert "a proof assumes what it may not" in why(data)
 
 
 # --- The checker is not fooled. ---

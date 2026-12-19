@@ -49,7 +49,6 @@ Sources, all read for this program:
 """
 
 from functools import cache as _cache
-from math import floor as _floor
 
 from totum.units import middle
 
@@ -214,7 +213,8 @@ def _motion_unit(crystal, bits, /):
     """The unit c as a fraction of 2^bits, so that the matrix has short numbers, and the most
     that the true value is from it."""
     true = motion_unit(crystal)
-    near = exact(_floor(true.value * 2**bits + exact("1/2"))) / 2**bits
+    rounded = true.value * 2**bits + exact("1/2")
+    near = exact(rounded.numerator // rounded.denominator) / 2**bits
     return near, max(true.most - near, near - true.least)
 
 

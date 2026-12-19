@@ -12,6 +12,7 @@ import pytest
 
 from totum import (
     ChemError,
+    H,
     angle,
     change,
     exact,
@@ -20,10 +21,14 @@ from totum import (
     integer,
     integral,
     lasts,
+    molecule,
+    motion,
     pi_angle,
     prover,
     quantity,
+    reaction,
     repeats,
+    settles,
     show,
     sin,
     sqrt,
@@ -48,6 +53,186 @@ def test_a_claim_covers_every_mass() -> None:
     assert (m + n) / 2 >= sqrt(m * n)
     assert 1 / m + 1 / n >= 4 / (m + n)
     assert m * n / (m + n) < m
+
+
+def test_an_unknown_between_two_numbers_is_given_both_bounds() -> None:
+    x = unknown("x", between=(1, 3))
+    assert x >= 1
+    assert x <= 3
+    result = check(
+        "from totum import *\n"
+        "@theorem\n"
+        "def in_range():\n"
+        "    x = unknown('x', between=(1, 3))\n"
+        "    return x >= 1 and x <= 3\n"
+    )
+    assert result.problems == []
+
+
+def test_an_empty_range_is_refused() -> None:
+    with pytest.raises(ChemError, match=r"range.*empty"):
+        unknown("x", above=3, below=3)
+
+
+def test_unknown_upper_bound_is_strict() -> None:
+    x = unknown("x", below=3)
+    assert x < 3
+    result = check(
+        "from totum import *\n"
+        "@theorem\n"
+        "def below_bound():\n"
+        "    x = unknown('x', below=3)\n"
+        "    return x < 3\n"
+    )
+    assert result.problems == []
+
+
+def test_unknown_can_be_declared_whole() -> None:
+    result = check(
+        "from totum import *\n"
+        "@theorem\n"
+        "def whole_numbers():\n"
+        "    k = unknown('k', whole=True)\n"
+        "    return k**2 >= 0\n"
+    )
+    assert result.problems == []
+
+
+def test_settles_accepts_a_motion_from_a_law() -> None:
+    amount = unknown("amount", "mol/L", above=0)
+    total = unknown("total", "mol/L", above=0)
+    constant = unknown("constant", "s^-1", above=0)
+    model = motion([(amount, constant * (total - amount))])
+    assert model.states == (amount,)
+    assert settles(
+        amount,
+        model,
+        at=unknown("last", "mol/L"),
+        within=unknown("margin", "mol/L", above=0),
+        never_above=total,
+        throughout=[amount <= total],
+        example=[
+            amount == quantity("0.5 mol/L"),
+            total == quantity("1 mol/L"),
+            constant == quantity("1 s^-1"),
+        ],
+    )
+
+    kinetics = use("kinetics")
+    hydrogen, atom = molecule(H * 2), molecule(H)
+    reactant = unknown("reactant", "mol/L", above=0)
+    product = unknown("product", "mol/L", above=0)
+    rate_constant = unknown("rate constant", "s^-1", above=0)
+    from_mass_action = kinetics.mass_action_motion(
+        reaction(hydrogen >> 2 * atom),
+        {hydrogen: reactant, atom: product},
+        rate_constant,
+        quantity("0 L/mol/s"),
+    )
+    assert settles(
+        reactant,
+        from_mass_action,
+        at=unknown("mass action limit", "mol/L"),
+        within=unknown("mass action margin", "mol/L", above=0),
+        never_below=0,
+        throughout=[reactant >= 0],
+        example=[
+            reactant == quantity("1 mol/L"),
+            product == quantity("0.1 mol/L"),
+            rate_constant == quantity("1 s^-1"),
+        ],
+    )
+
+
+def test_composed_motions_sum_shared_rates_and_keep_other_states() -> None:
+    amount = unknown("amount", "mol/L", above=0)
+    total = unknown("total", "mol/L", above=0)
+    forward = unknown("forward", "s^-1", above=0)
+    reverse = unknown("reverse", "s^-1", above=0)
+    other = unknown("other", "mol/L", above=0)
+
+    source = motion([(amount, forward * total)])
+    sink = motion([(amount, -(forward + reverse) * amount)])
+    another_state = motion([(other, -reverse * other)])
+    combined = source + sink + another_state
+
+    assert combined.states == (amount, other)
+    assert combined.equilibrium(amount) == forward * total / (forward + reverse)
+
+
+def test_an_equilibrium_is_derived_not_declared() -> None:
+    amount = unknown("amount", "mol/L", above=0)
+    total = unknown("total", "mol/L", above=0)
+    forward = unknown("forward", "s^-1", above=0)
+    reverse = unknown("reverse", "s^-1", above=0)
+    model = motion([(amount, forward * (total - amount) - reverse * amount)])
+
+    assert model.equilibrium(amount) == forward * total / (forward + reverse)
+
+
+def test_a_coupled_affine_equilibrium_solves_and_checks_every_rate() -> None:
+    x, y = unknown("x"), unknown("y")
+    model = motion([(x, 1 - 2 * x + y), (y, x - 2 * y)])
+
+    assert model.equilibrium(x) == exact("2/3")
+    assert model.equilibrium(y) == exact("1/3")
+
+
+def test_a_proven_parameter_range_can_make_the_coupled_matrix_nonsingular() -> None:
+    x, y = unknown("x"), unknown("y")
+    rate = unknown("rate", above=0)
+    model = motion([(x, 1 - rate * x + y), (y, rate * x - 2 * y)])
+
+    assert model.equilibrium(x) == 2 / rate
+    assert model.equilibrium(y) == 1
+
+
+def test_a_coupled_equilibrium_refuses_a_matrix_that_may_be_singular() -> None:
+    x, y, rate = unknown("x"), unknown("y"), unknown("rate")
+    model = motion([(x, rate * x + 1), (y, -y)])
+
+    with pytest.raises(ChemError, match="rate matrix may be singular"):
+        model.equilibrium(x)
+
+
+def test_a_coupled_equilibrium_refuses_nonlinear_rates() -> None:
+    x, y = unknown("x"), unknown("y")
+    model = motion([(x, 1 - x * y), (y, x - 2 * y)])
+
+    with pytest.raises(ChemError, match="nonlinear rate"):
+        model.equilibrium(x)
+
+
+def test_a_coupled_equilibrium_refuses_more_states_than_the_determinant_limit() -> None:
+    states = [unknown(f"x{index}") for index in range(7)]
+    model = motion([(state, 1 - state) for state in states])
+
+    with pytest.raises(ChemError, match="more than 6 states"):
+        model.equilibrium(states[0])
+
+
+def test_motion_equilibrium_refuses_a_nonlinear_rate() -> None:
+    amount = unknown("amount")
+    model = motion([(amount, 1 - amount**2)])
+
+    with pytest.raises(ChemError, match="nonlinear rate"):
+        model.equilibrium(amount)
+
+
+def test_evidence_only_lists_unknowns_referenced_by_the_theorem() -> None:
+    result = check(
+        "from totum import *\n"
+        "x = unknown('x')\n"
+        "@theorem\n"
+        "def x_is_positive():\n"
+        "    with given(x > 1):\n"
+        "        return show(x**2 > x)\n"
+    )
+
+    assert result.problems == []
+    assert [(one.name, one.role) for one in result.theorems[0].evidence.unknowns] == [
+        ("x", "parameter")
+    ]
 
 
 def test_roots_and_sizes_are_never_below_zero() -> None:

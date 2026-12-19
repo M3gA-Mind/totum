@@ -6,6 +6,8 @@ description: The language reference. How a program is written and run, with a ma
 
 Totum programs are Python files that check science. This page says how a program is written and started. The
 other pages, listed at the end, cover chemistry, numbers, claims, laws, and the limits.
+The [vocabulary](language/vocabulary.md) includes numeric `atan`, bounded-domain `erf` and `gamma`, and real
+`tan`, `sinh`, `cosh`, and `tanh` formulas made from the checked sine, cosine, and exponential operations.
 
 ## Programs
 
@@ -30,6 +32,50 @@ a float made any other way, such as by `math.sqrt(2)`, is an error. Printing one
 A [law](language/laws.md) tests a concrete case. A law expressed as a comparison can also
 be evaluated on unknown numbers after its range has been established in the proof. A classified
 law names its source, fitted data, or the laws from which it follows.
+
+## Measurements in proofs
+
+`measured_unknown(name, value)` turns a measured `Quantity` into an unknown whose possible values
+are the quantity's closed bounds. Its unit and the fact that the bounds came from a measurement
+remain part of the proof:
+
+```python totum
+gravity = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", "CODATA 2022")
+G = measured_unknown("G", gravity)
+assert G >= quantity("6.67425e-11 m^3 kg^-1 s^-2")
+```
+
+The interval uses the uncertainty rule documented for [`measured`](language/numbers.md). Both
+endpoints are possible values, and evidence for a passing claim says that it rests on measurements.
+
+## Examples for unknowns
+
+An unknown may be declared as a `state`, `parameter`, `constant`, or `tolerance`, with a short
+`description`. The default role is `parameter` for existing programs. `totum --evidence` shows the
+unknowns named by each theorem grouped by role and meaning. A formula that is only a name for an
+expression can use `unknown("name", unit, role="derived", description="...", definition=formula)`;
+the formula itself is used in proofs, so it adds no independent value.
+
+An exact example checks that a theorem's goal is true at one chosen value. It catches a false goal
+before anyone tries to prove it, but it does not show that the goal holds for every value:
+
+```python totum
+x = unknown("x")
+
+
+@theorem(example=[x == 2])
+def x_is_positive():
+    with stated("x is positive"):
+        return show(x > 0)
+```
+
+Write one equality for each unknown, in the same form as `given(..., example=[...])`. Totum checks
+that the values meet what the theorem assumes, then evaluates its stated goals there. An unproved
+theorem about unknowns needs at least one such checked instance. The proof still has to cover every
+value that the theorem claims to cover. For a motion, `encloses` checks a verified tube for its
+exact start and duration, so the example must name that same start. `reaches` checks a verified
+bounded path from its starting box, so the example must meet that box. Other motion claims cannot
+yet be checked by an exact example because they have no bounded path to follow.
 
 ## Where a program starts
 
@@ -71,7 +117,8 @@ def burn_propane():
 Every program in `examples/` does this, and a test fails if the comment differs from what it really prints.
 
 - `use` checks a program but does not start it, so a program can be run by itself and also be built on by
-  others.
+  others. It returns a namespace of that program's public names. A local program cannot share a name with
+  a library program, so it cannot silently replace one.
 - A program has at most one `@main`. It takes no arguments and is not inside anything else.
 - An `assert` inside it is an error, because `use` would skip it. Write claims outside.
 - It is optional. A program that only defines laws, or only tests claims, does not need one.
@@ -85,11 +132,18 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Vocabulary](language/vocabulary.md): every word of the language in tables by topic, with what each
   returns. Look here when you meet a word.
 - [Numbers](language/numbers.md): quantities with units, numbers with a bound on their error, and exact
-  amplitudes made of turns.
+  amplitudes made of turns, affine temperature points, and logarithmic readings.
+- [Vectors and matrices](vectors.md): fixed-size exact vectors and matrices, including replayable rational rank certificates.
+- [Tables](tables.md): read CSV columns as quantities, with their units, bounds, and sources.
 - [Claims](language/claims.md): unit tests with `assert`, and the seven things that a passing claim can rest on.
 - [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction that replaces a simulation,
   a search for new laws, and a world with a clock.
 - [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that
   explains each limit.
 
+- [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
+- [Finite Markov processes](markov.md) describes exact finite transition matrices and a checked escape bound from supplied outward-rate bounds.
+
 [Values](values.md) says what kind of value each word gives back.
+The reusable `Motion` value and the exact affine equilibria it can derive are described under
+[laws and worlds](language/laws.md#reusing-a-motion-in-proofs).

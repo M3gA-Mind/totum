@@ -1,7 +1,12 @@
 import ast
+import json
+import math
+import subprocess
+import sys
+from graphlib import TopologicalSorter
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -54,11 +59,110 @@ def test_every_library_program_is_tested_by_theorems() -> None:
         assert check_once(path).theorems, path.name
 
 
+def _library_replay_partitions(profile_path: Path, count: int) -> list[list[str]]:
+    """Balance replay roots by the measured cost of each root's complete `use` closure."""
+    profile: dict[str, Any] = json.loads(profile_path.read_text(encoding="utf-8"))
+    actual = {path.relative_to(LIBRARY).as_posix() for path in LIBRARY.rglob("*.totum.py")}
+    assert set(profile) == actual, "the measured profile must name every current library program"
+    assert 1 <= count <= len(profile), "the partition count must fit the measured program set"
+    seconds: dict[str, float] = {}
+    dependencies: dict[str, list[str]] = {}
+    for name, entry in profile.items():
+        assert isinstance(entry, dict) and set(entry) == {"seconds", "dependencies"}, name
+        elapsed = entry["seconds"]
+        uses = entry["dependencies"]
+        assert type(elapsed) in (int, float) and math.isfinite(elapsed) and elapsed >= 0, name
+        assert isinstance(uses, list) and all(
+            type(use) is str and use in profile for use in uses
+        ), name
+        seconds[name] = float(elapsed)
+        dependencies[name] = uses
+    TopologicalSorter(dependencies).prepare()
+
+    closures: dict[str, set[str]] = {}
+    for root in profile:
+        found = {root}
+        pending = [root]
+        while pending:
+            for dependency in dependencies[pending.pop()]:
+                if dependency not in found:
+                    found.add(dependency)
+                    pending.append(dependency)
+        closures[root] = found
+
+    roots: list[set[str]] = [set() for _ in range(count)]
+    included: list[set[str]] = [set() for _ in range(count)]
+
+    def cost(names: set[str]) -> float:
+        return math.fsum(seconds[name] for name in sorted(names))
+
+    # Largest isolated closures go first. Add each root to the partition whose checked closure
+    # would be lightest, counting a dependency once per fresh process.
+    ordered = sorted(profile, key=lambda name: (-cost(closures[name]), name))
+    for root in ordered:
+        partition = min(
+            range(count),
+            key=lambda part: (cost(included[part] | closures[root]), len(roots[part]), part),
+        )
+        roots[partition].add(root)
+        included[partition].update(closures[root])
+    return [sorted(part) for part in roots]
+
+
+def test_zero_profile_times_still_give_each_partition_a_replay_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    names = ["one.totum.py", "two.totum.py"]
+    for name in names:
+        (tmp_path / name).touch()
+    profile = tmp_path / "profile.json"
+    profile.write_text(json.dumps({name: {"seconds": 0, "dependencies": []} for name in names}))
+    monkeypatch.setattr(sys.modules[__name__], "LIBRARY", tmp_path)
+
+    assert _library_replay_partitions(profile, len(names)) == [[name] for name in names]
+
+
+def test_library_proof_replay_partition(
+    library_replay_partition: int, pytestconfig: pytest.Config, tmp_path: Path
+) -> None:
+    """Replay this part's theorems in a fresh process, with each root's full dependency closure."""
+    profile = pytestconfig.getoption("--library-replay-profile")
+    assert profile is not None
+    count = pytestconfig.getoption("--library-replay-partitions")
+    partitions = _library_replay_partitions(profile, count)
+    roots = partitions[library_replay_partition]
+    proofs = tmp_path / f"library-part-{library_replay_partition + 1}-of-{count}.json"
+    programs = [str(LIBRARY / name) for name in roots]
+    result = subprocess.run(
+        [sys.executable, "-m", "totum", "--no-sorry", "--proofs", str(proofs), *programs],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    lines = result.stdout.splitlines()
+    assert all(any(line.startswith(f"{program}: ok (") for line in lines) for program in programs)
+    assert any(line.startswith(f"{proofs}: ok (") and "checked again" in line for line in lines)
+
+
 def test_use_shares_what_a_program_defines() -> None:
     conservation = use("conservation")
     assert "atoms_are_conserved" in vars(conservation)
     assert not any(name.startswith("_") for name in vars(conservation))
     assert use("conservation") is conservation
+
+
+def test_chemical_conservation_laws_explain_their_model_domain() -> None:
+    conservation = use("conservation")
+
+    assert all(
+        law.always
+        for law in (
+            conservation.atoms_are_conserved,
+            conservation.charge_is_conserved,
+            conservation.mass_is_conserved,
+        )
+    )
 
 
 def test_a_program_beside_the_caller_comes_first(tmp_path: Path) -> None:
@@ -68,6 +172,16 @@ def test_a_program_beside_the_caller_comes_first(tmp_path: Path) -> None:
         HEADER + "g = use('gases')\n\n@theorem\ndef local():\n    return g.answer == 42\n"
     )
     assert check_file(program).ok
+
+
+def test_a_local_program_cannot_hide_a_library_program(tmp_path: Path) -> None:
+    (tmp_path / "counting.totum.py").write_text("answer = 42\n")
+    program = tmp_path / "main.totum.py"
+    program.write_text(HEADER + "use('counting')\n")
+
+    [problem] = check_file(program).problems
+    assert "cannot hide the library program 'counting'" in problem.message
+    assert "rename the local program" in problem.message
 
 
 def test_one_run_checks_each_program_once(
@@ -80,6 +194,37 @@ def test_one_run_checks_each_program_once(
         )
     assert main([str(tmp_path)]) == 0
     assert capsys.readouterr().out.count("checking") == 1
+
+
+def test_program_timing_excludes_checks_of_its_dependencies(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    child = tmp_path / "timing_child.totum.py"
+    parent = tmp_path / "timing_parent.totum.py"
+    child.write_text(HEADER + "assert 1 == 1\n")
+    parent.write_text(HEADER + "use('timing_child')\nassert 1 == 1\n")
+    clock = iter((0.0, 2.0, 7.0, 10.0))
+    monkeypatch.setattr(library, "perf_counter", lambda: next(clock))
+    assert check_once(parent).ok
+    assert library._check_seconds[parent] == 5.0
+    assert library._check_seconds[child] == 5.0
+
+
+def test_the_check_profile_records_resolved_uses_even_when_they_are_cached(
+    tmp_path: Path,
+) -> None:
+    third = tmp_path / "profile_leaf.totum.py"
+    second = tmp_path / "profile_intermediate.totum.py"
+    first = tmp_path / "profile_root.totum.py"
+    third.write_text("assert 1 == 1\n")
+    second.write_text("use('profile_leaf')\nassert 2 == 2\n")
+    first.write_text("use('profile_intermediate')\nassert 3 == 3\n")
+
+    assert check_once(third).ok
+    assert check_once(first).ok
+    assert library._check_dependencies[first] == {second}
+    assert library._check_dependencies[second] == {third}
+    assert library._check_dependencies[third] == set()
 
 
 def test_each_run_looks_at_every_program_afresh(tmp_path: Path) -> None:
@@ -250,6 +395,36 @@ def it():
     [problem] = result.problems
     assert "range of law 'square_is_positive' is not proved" in problem.message
     assert "does not hold in every case" in problem.message
+
+
+def test_a_law_without_a_range_can_explain_why_it_holds_everywhere() -> None:
+    @law(always="An exact identity of rational arithmetic.")
+    def identity(number: int) -> bool:
+        """Adding zero leaves a number unchanged."""
+        return number + 0 == number
+
+    assert identity.always == "An exact identity of rational arithmetic."
+    assert identity.when is None
+    assert identity(4)
+
+
+@pytest.mark.parametrize("reason", ["", "  ", 1])
+def test_an_everywhere_law_needs_a_nonempty_text_reason(reason: object) -> None:
+    with pytest.raises(ChemError, match=r"everywhere reason.*must be nonempty text"):
+
+        @law(always=cast(str, reason))
+        def identity(x: int) -> bool:
+            """The identity function gives its input back."""
+            return x == x
+
+
+def test_a_law_cannot_have_both_a_computed_range_and_an_everywhere_reason() -> None:
+    def small(x: int) -> bool:
+        """x is below ten."""
+        return x < 10
+
+    with pytest.raises(ChemError, match="both a range and an everywhere reason"):
+        law(when=small, always="An identity.")
 
 
 def test_whole_numbers_in_a_series_never_turn_into_floats() -> None:

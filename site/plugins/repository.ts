@@ -227,6 +227,7 @@ function checker(): string {
   const sources = [
     ...files("src/totum", ".py"),
     ...files("src/lib", SUFFIX),
+    ...files("src/lib", ".csv"),
     ...files("examples", ".txt"),
   ]
   return JSON.stringify(

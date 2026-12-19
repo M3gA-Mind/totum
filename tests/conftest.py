@@ -1,6 +1,7 @@
 """What all tests share."""
 
 import json
+import os
 import sys
 from collections import defaultdict
 from collections.abc import Iterator
@@ -133,6 +134,35 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         action="store_true",
         help="measure each test, and write the times to tests/durations.json",
     )
+    parser.addoption(
+        "--write-library-profile",
+        metavar="FILE",
+        help="write exclusive library check times and observed program dependencies as JSON",
+    )
+    parser.addoption(
+        "--library-replay-profile",
+        metavar="FILE",
+        type=Path,
+        help="opt in to proof replay split by closures in a measured library profile",
+    )
+    parser.addoption(
+        "--library-replay-partitions",
+        metavar="N",
+        type=int,
+        default=4,
+        help="number of closure partitions for the opt-in library replay (default: 4)",
+    )
+
+
+def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
+    """Make one opt-in test item for each independently checked replay partition."""
+    if "library_replay_partition" not in metafunc.fixturenames:
+        return
+    profile = metafunc.config.getoption("--library-replay-profile")
+    count = metafunc.config.getoption("--library-replay-partitions") if profile else 1
+    if profile and count < 1:
+        raise pytest.UsageError("--library-replay-partitions must be at least 1")
+    metafunc.parametrize("library_replay_partition", range(count))
 
 
 def _unit(item: pytest.Item) -> str:
@@ -149,6 +179,13 @@ def _unit(item: pytest.Item) -> str:
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Keep only the tests of this shard. Every process works it out alike, from the same list."""
+    if not config.getoption("--library-replay-profile"):
+        replay = [
+            item for item in items if item.name.startswith("test_library_proof_replay_partition")
+        ]
+        if replay:
+            config.hook.pytest_deselected(items=replay)
+            items[:] = [item for item in items if item not in replay]
     shard = config.getoption("--shard")
     if not shard:
         return
@@ -178,14 +215,66 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 
 _measured: dict[str, float] = {}
+_worker_library_seconds: dict[str, float] = {}
+_worker_library_dependencies: dict[str, set[str]] = defaultdict(set)
 
 
 def pytest_runtest_logreport(report: pytest.TestReport) -> None:
     _measured[report.nodeid] = _measured.get(report.nodeid, 0.0) + report.duration
 
 
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node: Any, error: object) -> None:
+    """Collect library check times and dependency edges from each xdist worker."""
+    output = getattr(node, "workeroutput", {})
+    for path, seconds in output.get("library_seconds", {}).items():
+        _worker_library_seconds[path] = max(seconds, _worker_library_seconds.get(path, 0.0))
+    for path, dependencies in output.get("library_dependencies", {}).items():
+        _worker_library_dependencies[path].update(dependencies)
+
+
 def pytest_sessionfinish(session: pytest.Session) -> None:
-    """Write the times down, if asked, from the process that heard from all the others."""
+    """Write test times, or print the slowest library programs in CI."""
+    profile = session.config.getoption("--write-library-profile")
+    in_ci = os.environ.get("CI")
+    if in_ci or profile:
+        local = {
+            path.relative_to(library.LIBRARY).as_posix(): seconds
+            for path, seconds in library._check_seconds.items()
+            if path.is_relative_to(library.LIBRARY)
+        }
+        dependencies = {
+            path.relative_to(library.LIBRARY).as_posix(): sorted(
+                dependency.relative_to(library.LIBRARY).as_posix()
+                for dependency in seen
+                if dependency.is_relative_to(library.LIBRARY)
+            )
+            for path, seen in library._check_dependencies.items()
+            if path.is_relative_to(library.LIBRARY)
+        }
+        if hasattr(session.config, "workeroutput"):
+            session.config.workeroutput["library_seconds"] = local
+            if profile:
+                session.config.workeroutput["library_dependencies"] = dependencies
+        else:
+            times_by_program = {**local, **_worker_library_seconds}
+            if in_ci and times_by_program:
+                print("\nSlowest library checks (excluding dependencies):")
+                for path, seconds in sorted(
+                    times_by_program.items(), key=lambda item: item[1], reverse=True
+                )[:10]:
+                    print(f"  {path}: {seconds:.2f}s")
+            if profile:
+                programs = {
+                    path: {
+                        "seconds": seconds,
+                        "dependencies": sorted(
+                            set(dependencies.get(path, ())) | _worker_library_dependencies[path]
+                        ),
+                    }
+                    for path, seconds in sorted(times_by_program.items())
+                }
+                Path(profile).write_text(json.dumps(programs, indent=2) + "\n", encoding="utf-8")
     if not session.config.getoption("--write-durations") or hasattr(session.config, "workerinput"):
         return
     times = {name: round(t, 1) for name, t in sorted(_measured.items()) if t >= 0.1}

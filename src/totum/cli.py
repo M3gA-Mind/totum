@@ -1,6 +1,8 @@
 """The `totum` command."""
 
 import argparse
+import gzip
+import io
 import json
 import sys
 from collections.abc import Sequence
@@ -9,10 +11,10 @@ from pathlib import Path
 from runpy import run_path
 
 from totum import certificates
-from totum.checker import OLD_SUFFIX, SUFFIX, Result, run
+from totum.checker import OLD_SUFFIX, SUFFIX, Problem, Result, run
 from totum.errors import ChemError
-from totum.evidence import Sorry
-from totum.language import Law
+from totum.evidence import Evidence, Sorry
+from totum.language import Law, Theorem
 from totum.library import check_once, forget
 from totum.questions import REJECTED
 from totum.records import Record, frozen, take_written
@@ -56,6 +58,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
         "--evidence", action="store_true", help="say what each assertion and theorem rests on"
     )
     parser.add_argument(
+        "--certified",
+        action="store_true",
+        help="fail if a theorem is not checked from a proof file",
+    )
+    parser.add_argument(
         "--reductions", action="store_true", help="say how each formula compares with raw physics"
     )
     parser.add_argument("--laws", action="store_true", help="say what each law rests on")
@@ -77,6 +84,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
         metavar="FILE",
         help="write down each proof about every case, and check them all again from that file",
     )
+    parser.add_argument(
+        "--cache-verdicts",
+        type=Path,
+        metavar="DIR",
+        help="reuse successful replay verdicts for identical proof bytes in this directory",
+    )
     options = parser.parse_args(arguments)
     if options.llms:
         try:
@@ -86,6 +99,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
             return 1
         sys.stdout.write(text)
         return 0
+    if options.cache_verdicts and not options.proofs:
+        parser.error("--cache-verdicts goes with --proofs")
     if not options.paths:
         parser.error("the following arguments are required: paths")
     with frozen() if options.frozen else nullcontext():
@@ -106,9 +121,47 @@ def _check(options: argparse.Namespace) -> int:
             failed = True
         for file in files:
             result = check_once(file)
+            if (
+                not result.problems
+                and result.theorems
+                and not result.assertions
+                and not any(theorem.instance_checked for theorem in result.theorems)
+                and not (options.sorries or options.no_sorry)
+                and all(
+                    theorem.evidence.sorry
+                    and all(gap.claim == theorem.evidence.claim for gap in theorem.evidence.sorry)
+                    for theorem in result.theorems
+                )
+            ):
+                gap = result.theorems[0].evidence.sorry[0]
+                result.problems.append(
+                    Problem(
+                        gap.line,
+                        "this program checks no claim; add a checked instance, a lemma, "
+                        "or an assertion",
+                    )
+                )
+            trust = (
+                {
+                    id(theorem.evidence): _trust_labels(theorem, theorem.evidence, result, file)
+                    for theorem in result.theorems
+                }
+                if (options.evidence or options.certified) and not result.problems
+                else {}
+            )
+            uncertified = [
+                theorem
+                for theorem in result.theorems
+                if options.certified
+                and not result.problems
+                and (
+                    "certified" not in trust[id(theorem.evidence)]
+                    or bool(theorem.evidence.outside_modules or theorem.evidence.sorry)
+                )
+            ]
             # A program that is refused for its gaps is not started. Its @main can have more.
             refused = result.unproved if options.no_sorry and not result.problems else []
-            problems = result.problems or ([] if refused else run(result))
+            problems = result.problems or ([] if refused or uncertified else run(result))
             if options.no_sorry and not problems:
                 refused = result.unproved
             for problem in problems:
@@ -116,7 +169,17 @@ def _check(options: argparse.Namespace) -> int:
             for gap in refused:
                 message = f"{gap.claim} is not finished, still to show: {gap.why}"
                 print(f"{_place(gap, file)}: error: {message}", file=sys.stderr)
-            if not problems and not refused:
+            for theorem in uncertified:
+                outside = (
+                    f" and imports {', '.join(sorted(theorem.evidence.outside_modules))}"
+                    if theorem.evidence.outside_modules
+                    else ""
+                )
+                print(
+                    f"{file}: error: theorem '{theorem.name}' is not certified{outside}",
+                    file=sys.stderr,
+                )
+            if not problems and not refused and not uncertified:
                 laws = f"{len(result.laws)} laws, " if result.laws else ""
                 n = len(result.reductions)
                 reductions = f"{n} reductions, " if n else ""
@@ -130,7 +193,33 @@ def _check(options: argparse.Namespace) -> int:
                 print(f"{file}: {outcome} ({counts}{_rests_on(result)})")
                 if options.evidence:
                     for evidence in result.evidence:
-                        print(f"  {evidence}")
+                        modules = (
+                            f"; outside modules: {', '.join(sorted(evidence.outside_modules))}"
+                            if evidence.outside_modules
+                            else ""
+                        )
+                        labels = trust.get(id(evidence))
+                        if labels is None:
+                            labels = _trust_labels(None, evidence, result, file)
+                        summary, line, details = str(evidence).partition("\n")
+                        print(f"  {summary} [{', '.join(labels)}{modules}]{line}{details}")
+                        if evidence.unknowns:
+                            for role in ("state", "parameter", "constant", "tolerance", "derived"):
+                                members = [one for one in evidence.unknowns if one.role == role]
+                                if members:
+                                    print(
+                                        f"    {role}: "
+                                        + ", ".join(
+                                            f"{one.name} ({one.description or 'no description'})"
+                                            + (
+                                                " [fixed by a given equation; consider deriving it]"
+                                                if one.fixed
+                                                else ""
+                                            )
+                                            + (" [unused in the claim]" if one.unused else "")
+                                            for one in members
+                                        )
+                                    )
                 if options.sorries:
                     for line in _missing(result, file):
                         print(f"  {line}")
@@ -145,11 +234,11 @@ def _check(options: argparse.Namespace) -> int:
                         print(f"  {_described_law(law)}")
             for name, n in take_written().items():
                 print(f"  {n} {'entry' if n == 1 else 'entries'} written to {name}")
-            failed = failed or bool(problems or refused)
+            failed = failed or bool(problems or refused or uncertified)
             if options.proofs and not problems:
                 failed = not _written(result, file, book) or failed
     if options.proofs:
-        failed = not _proved_again(book, options.proofs) or failed
+        failed = not _proved_again(book, options.proofs, options.cache_verdicts) or failed
     return int(failed)
 
 
@@ -166,6 +255,35 @@ def _described_law(law: Law) -> str:
     if law.source:
         return f"{label}, {law.source}"
     return label
+
+
+def _certified(theorem: Theorem, result: Result, file: Path) -> bool:
+    """Whether a directly written proof is accepted independently."""
+    if result.direct_proofs.get(id(theorem)) is not theorem:
+        return False
+    book = Book()
+    try:
+        book.add(theorem, str(file))
+    except NotWritten:
+        return False
+    checked = certificates.check(book.data())
+    return not checked.problems and any(name == theorem.name for name, _ in checked.theorems)
+
+
+def _trust_labels(
+    theorem: Theorem | None, evidence: Evidence, result: Result, file: Path
+) -> list[str]:
+    """Classify a claim by its checked proof and the premises it uses."""
+    labels = (
+        ["certified"] if theorem is not None and _certified(theorem, result, file) else ["computed"]
+    )
+    if evidence.outside_modules:
+        labels.append("outside")
+    if evidence.measured or evidence.reduction or evidence.law:
+        labels.append("law")
+    if evidence.sorry:
+        labels.append("open")
+    return labels
 
 
 def _written(result: Result, file: Path, book: Book) -> bool:
@@ -187,10 +305,21 @@ def _written(result: Result, file: Path, book: Book) -> bool:
     return good
 
 
-def _proved_again(book: Book, file: Path) -> bool:
+def _proved_again(book: Book, file: Path, cache_dir: Path | None = None) -> bool:
     """Write a file of proofs, and check what is in it as anyone who is given it would."""
-    file.write_text(json.dumps(book.data()) + "\n", encoding="utf-8")
-    checked = certificates.check(json.loads(file.read_text(encoding="utf-8")))
+    if file.suffix == ".gz":
+        with (
+            file.open("wb") as raw,
+            gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as compressed,
+            io.TextIOWrapper(compressed, encoding="utf-8") as stream,
+        ):
+            json.dump(book.data(), stream)
+            stream.write("\n")
+    else:
+        with file.open("w", encoding="utf-8") as stream:
+            json.dump(book.data(), stream)
+            stream.write("\n")
+    checked = certificates.check_file(file, cache_dir=cache_dir)
     for problem in checked.problems:
         print(f"{file}: error: {problem}", file=sys.stderr)
     if not checked.problems:
@@ -198,7 +327,8 @@ def _proved_again(book: Book, file: Path) -> bool:
         shown = f"{len(checked.theorems)} theorems about every case{resting}"
         if checked.laws:
             shown += f", {len(checked.laws)} law declarations"
-        print(f"{file}: ok ({shown}, checked again)")
+        replay = "cached verdict" if checked.reused else "checked again"
+        print(f"{file}: ok ({shown}, {replay})")
     return not checked.problems
 
 

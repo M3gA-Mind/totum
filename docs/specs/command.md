@@ -67,6 +67,11 @@ A message of Totum's own stands alone. Any other Python error has its name in fr
 | 1 | a program had a problem, a folder had no programs, or an option below refused something |
 | 2 | the command itself was wrong, such as no path or an unknown option |
 
+A program with theorems that all rest on unfinished steps must also contain a checked assertion when
+it is run normally. If it has none, checking fails with a message to add a checked instance, a lemma,
+or an assertion. `--sorries` and `--no-sorry` still report each unfinished step, so they can be used
+to inspect a plan that has no checked claim yet.
+
 A path that is not a program is a problem too: `notes.py:1: error: the name of a program must end in
 '.totum.py'`, or `empty: error: no *.totum.py programs here` for a folder.
 
@@ -77,32 +82,44 @@ program that asks for it ([ADR 54](../adr/0054-programs-end-in-totum-py.md)).
 
 ## Options
 
-Every option goes with any other, and before or after the paths.
+Options may come before or after the paths. `--cache-verdicts` goes with `--proofs`.
 
 | Option | What it adds |
 | --- | --- |
-| `--evidence` | under each program, what each assertion and theorem rests on |
+| `--evidence` | under each program, what each assertion and theorem rests on, and the unknowns named by each theorem |
 | `--laws` | each law's standing, with its source or the law applications it uses |
+| `--certified` | an error for a theorem that does not have certified evidence |
 | `--reductions` | how far each formula was from the raw physics, and how much time it saves |
 | `--records` | each record of a search, with the claims that no case broke |
 | `--frozen` | an error if a search would change the file of its record |
 | `--sorries` | each missing step of a proof, and the claims that wait for it |
 | `--no-sorry` | an error for each missing step; the program is then not started |
 | `--proofs FILE` | writes each proof about every case to `FILE`, and checks them all again from that file |
+| `--cache-verdicts DIR` | reuses successful proof-file replay verdicts in `DIR` when the exact certificate bytes, checker, format, and Python version match; off by default |
 | `--llms` | prints the guide for an agent, and checks nothing; give it no path |
 
-The first three and `--sorries` only say more. `--frozen`, `--no-sorry`, and `--proofs` can make the command
-exit with 1. CI holds them in its tests: it checks `src/lib` with `--no-sorry --proofs`, and runs each
-example once, held to all three.
+`--evidence`, `--laws`, `--reductions`, and `--sorries` only say more. `--certified`, `--frozen`,
+`--no-sorry`, and `--proofs` can make the command exit with 1. CI holds them in its tests: it checks
+`src/lib` with `--no-sorry --proofs`, and runs each example once, held to all three.
 
-`--evidence` lists every claim, with those that rest on nothing more:
+`--cache-verdicts` is an opt-in shortcut for repeated independent replay. The program still runs and
+writes the proof file on every command; only replay of identical proof bytes may be reused. Keep the
+directory trusted: a stored passing verdict stands in for running the independent checker again.
+
+`--evidence` lists every claim, its trust label, and the qualified names of outside modules the
+program imports while checking, including imports made by programs it loads with `use`:
 
 ```text
 rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
-  assert electron_mass < quantity("1e-30 kg"): rests on measurements
-  theorem 'a_number_above_one_is_below_its_square': rests on assumptions
+  assert electron_mass < quantity("1e-30 kg"): rests on measurements [computed, law]
+    source: CODATA 2022
+  theorem 'a_number_above_one_is_below_its_square': rests on assumptions [certified]
     given: '- 1 + x > 0'
+    parameter: x (no description)
 ```
+
+The theorem's unknowns are grouped by role and include their declared descriptions. An unknown fixed
+by a linear `given` equality is marked as a candidate for a formula definition.
 
 `--laws` prints the derivation graph as a list of laws with their dependencies. Core laws
 name their sources and empirical laws name their fitted data. A law written with the
@@ -212,3 +229,28 @@ error, and never a float. [Error bounds](language/numbers.md#error-bounds) says 
 - Problems in a program stop it from being started, so its `@main` prints nothing then.
 - `--frozen` guards the files of records only. A program can still write any other file.
 - The command has no option for one theorem or one line. It checks whole programs.
+
+## Let your editor know the names
+
+Totum gives every program its names automatically. Editors and type checkers cannot see implicit names,
+so add this import at the top when you want their help:
+
+```py
+from totum.given import *
+```
+
+`totum.given` has a type stub for every name Totum gives to a program. Ruff can then report misspelled names
+while allowing the intended star import:
+
+```toml
+[tool.ruff.lint.per-file-ignores]
+"*.totum.py" = ["D1", "F403", "F405"]
+```
+
+For mypy, include Totum programs and make the source package available:
+
+```toml
+[tool.mypy]
+files = ["src/totum", "tests", "src/lib/**/*.totum.py", "examples/**/*.totum.py"]
+mypy_path = "src"
+```

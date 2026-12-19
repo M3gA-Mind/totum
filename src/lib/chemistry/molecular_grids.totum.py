@@ -14,7 +14,6 @@ steps of 2^-56, as in `tensors`, and lengths are in Bohr radii.
 from itertools import combinations as _combinations
 from itertools import compress as _compress
 from math import isqrt as _isqrt
-from weakref import WeakValueDictionary as _WeakValueDictionary
 
 # Many numbers at once, tables of numbers, and Gaussian functions.
 _columns = use("columns")
@@ -114,10 +113,10 @@ def _radii(count):
 
 # --- The grid ---------------------------------------------------------------------------------
 
-# Grids already made, by all that decides their points and the values there, for as long as
-# something still uses them. A molecule and its parts without some nuclei (`Molecule.part`) often
-# have the same grid, and so do two functionals on one molecule.
-_made = _WeakValueDictionary()
+# Keep the four most recently made grids. A strong cache needs a fixed limit so it cannot retain
+# all the large point tables from molecules that are no longer in use.
+_GRID_CACHE_LIMIT = 4
+_made = {}
 
 
 class Grid:
@@ -166,8 +165,9 @@ class Grid:
                 for s in integrals.shells
             ),
         )
-        same = _made.get(made)
+        same = _made.pop(made, None)
         if same is not None:
+            _made[made] = same
             self.points, self.weights = same.points, same.weights
             self.values, self.slopes = same.values, same.slopes
             return
@@ -199,6 +199,8 @@ class Grid:
         # share the space between atoms.
         owners = self._fill(owners)
         self._share(owners)
+        if len(_made) >= _GRID_CACHE_LIMIT:
+            del _made[next(iter(_made))]
         _made[made] = self
 
     def _share(self, owners):

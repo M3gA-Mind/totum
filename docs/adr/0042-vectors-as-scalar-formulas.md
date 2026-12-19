@@ -32,8 +32,10 @@ does not fit.
 
 - `cross` takes size 3 only.
 - `det` takes square matrices up to 6 by 6. A cofactor sum has n! terms.
-- An entry is an exact number, a quantity, or a formula in unknowns. A float, a truth value, or a vector is
-  refused.
+- Real entries may be exact numbers, quantities, or formulas in unknowns. Vectors also accept exact
+  algebraic entries from `turn`, and their `dot` conjugates the left entry. An algebraic vector contains
+  only algebraic values and rational numbers; matrices and `cross` remain real. A float, a truth value,
+  or a vector entry is refused.
 - `==` on vectors is every entry equal, stopping at the first that is not equal in any case. A vector has
   no order. A claim of order is written on `norm_squared` or `dot`.
 - Division of whole numbers in an entry is an exact fraction.
@@ -91,15 +93,17 @@ spec. The tests narrow it:
   a reader should see.
 - A float matrix, or a numeric `det`. A float run is a guess, not a proof.
 - A vector order such as `u <= v`. It does not say one thing.
+- Complex matrices and a complex `cross`. The Hermitian dot is the ordinary complex operation needed for lengths;
+  a real-space cross product remains limited to real vectors.
 
 ## Review round: complex entries
 
-A breaker made `norm_squared(vector(turn(1/4), 0)) < 0` pass. The scalar claim `i * i < 0` is true, so the
-prover and the checker were right. What was wrong was the entry type: `dot(u, u)` has no conjugate, so
-it is not a squared length for a complex vector. The fix is at the root, in `vectors.py`. An entry may now
-be only an int, a Fraction, a Quantity, or an Unknown. Nothing else of the `OwnArithmetic` family gets in.
-The prover and the checker are unchanged, and so is no claim they accept. A Hermitian `dot` with a
-conjugate is not done. It would need a conjugate on `Algebraic` first.
+A breaker showed that the old bilinear `dot(u, u)` let `norm_squared(vector(turn(1/4), 0))` be negative:
+the scalar product `i * i` is -1. `Algebraic` already has exact conjugation and multiplication, so `dot`
+now uses `conjugate(u[i]) * v[i]` for algebraic vector entries. Then `norm_squared(u)` is a sum of exact
+algebraic probabilities. Algebraic vectors are kept dimensionless and exact: they may contain rational
+numbers, but not `Quantity` or `Unknown` entries, which would need a different complex value type or
+approximation bounds. Matrices and `cross` remain real.
 
 ## Review found, and what was done
 

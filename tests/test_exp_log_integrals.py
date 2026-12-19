@@ -191,10 +191,6 @@ def test_an_integral_of_e_has_only_the_rate_of_its_parameter() -> None:
             "the start and end of an integral have to be polynomials in unknowns",
         ),
         (
-            "integral(-exp(-x) * (sin(x) + cos(x)) / 2, [(x, 1)], by=x, start=0, end=b)",
-            "a wave integral antiderivative has to be a polynomial in unknowns and sin(t), cos(t)",
-        ),
-        (
             "by_parts(x, exp(-x), [(x, 1)], by=x, start=0, end=b)",
             "u and v are polynomials in unknowns, sin(t), and cos(t) of the parameter",
         ),

@@ -56,12 +56,14 @@ from totum.prover import (
     Unknown,
     Usable,
     Use,
+    _a_case,
     _all_names_in,
     _Below,
     _between_given,
     _ends_gap,
     _Fact,
     _forgotten,
+    _is_met,
     _is_unknown,
     _itself,
     _key,
@@ -254,7 +256,10 @@ class _Table:
                 while text in taken:
                     again += 1
                     text = f"{name.text} #{again}"
-                atom = self._new(Atom("unknown", text, name.above), name)
+                atom = self._new(
+                    Atom("unknown", text, above=name.above, below=name.below, range=name.between),
+                    name,
+                )
             self._names[name.number] = atom
         return self._names[name.number]
 
@@ -406,13 +411,121 @@ class _Table:
         """A claim as `json` can write it."""
         return [claim.kind, _data(self.formula(claim.of))]
 
+    def construction(
+        self, formula: Unknown, *, new_atoms: bool, variable_inverses: bool
+    ) -> list[list[Any]]:
+        """Write the arithmetic operations retained from the construction of a polynomial."""
+        nodes: list[list[Any]] = []
+        known: dict[int, int] = {}
+        covers: dict[int, set[int]] = {}
+
+        def partial_atom(one: Unknown, kind: str) -> _Name | None:
+            names = _names_in(one.top)
+            if (
+                len(names) == 1
+                and one.top == {((names[0].number, 1),): Fraction(1)}
+                and not one.below
+                and (names[0].square is not None if kind == "sqrt" else names[0].log is not None)
+            ):
+                return names[0]
+            return None
+
+        def positive_unknown(one: Unknown) -> _Name | None:
+            name = _alone_in(one)
+            return name if name is not None and name.above is not None and name.above >= 0 else None
+
+        def visit(one: Unknown) -> int:
+            if id(one) in known:
+                return known[id(one)]
+            if one.below and not variable_inverses:
+                raise NotWritten("this construction has no positive bound for a divisor")
+            step: list[Any]
+            included: set[int] = set()
+
+            def child(value: Unknown) -> int:
+                index = visit(value)
+                included.update(covers[id(value)])
+                return index
+
+            def entries(values: tuple[object, ...]) -> list[int]:
+                written = []
+                for value in values:
+                    if not isinstance(value, Unknown):
+                        raise NotWritten("a construction entry must have an exact formula")
+                    written.append(child(value))
+                return written
+
+            match one._construction or one.shape:
+                case (("+" | "*") as op, Unknown() as a, Unknown() as b):
+                    step = [op, child(a), child(b)]
+                case ("neg", Unknown() as a):
+                    step = ["neg", child(a)]
+                case ("^", Unknown() as a, int() as power) if power >= 0:
+                    step = ["^", child(a), power]
+                case ("inv", Unknown() as a) if set(a.top) <= {()}:
+                    step = ["inv", child(a)]
+                case ("inv", Unknown() as a) if (
+                    variable_inverses and positive_unknown(a) is not None
+                ):
+                    step = ["inv", child(a), self.inverse(a.top)]
+                case (("sqrt" | "log") as op, Unknown() as a):
+                    atom = partial_atom(one, op)
+                    step = [op, child(a), atom]
+                    if atom is not None:
+                        included.add(atom.number)
+                case ("exp", Unknown() as a):
+                    step = ["exp", child(a), _alone_in(one)]
+                case ("cross", axis, tuple() as left, tuple() as right):
+                    step = ["cross", axis, entries(left), entries(right)]
+                case ("det", tuple() as rows):
+                    step = ["det", [entries(row) for row in rows]]
+                case None if not one.top or set(one.top) == {()}:
+                    step = ["number", str(one.top.get((), Fraction(0)))]
+                case None if (name := _alone_in(one)) is not None and _is_unknown(name):
+                    step = ["atom", name]
+                case _:
+                    raise NotWritten("this formula has no recorded polynomial construction")
+            if not one.needs <= included:
+                raise NotWritten(
+                    "this construction does not record every root or logarithm it uses"
+                )
+            index = len(nodes)
+            nodes.append(step)
+            known[id(one)] = index
+            covers[id(one)] = included
+            return index
+
+        if formula.shape is None and formula._construction is None:
+            return []
+        try:
+            visit(formula)
+        except NotWritten:
+            return []
+        references = [(step, 1) for step in nodes if step[0] == "atom"]
+        references.extend(
+            (step, 2) for step in nodes if step[0] in ("exp", "sqrt", "log") and step[2] is not None
+        )
+        if not new_atoms and any(
+            step[index].number not in self._names for step, index in references
+        ):
+            return []
+        for step, index in references:
+            step[index] = self.name(step[index])
+        return nodes
+
     def data(self) -> list[Any]:
         """All atoms as `json` can write them."""
         found: list[Any] = []
         for atom in self.atoms:
             if atom.kind == "unknown":
-                above = {} if atom.above is None else {"above": str(atom.above)}
-                found.append({"name": atom.name, **above})
+                fields: dict[str, Any] = {"name": atom.name}
+                if atom.above is not None:
+                    fields["above"] = str(atom.above)
+                if atom.below is not None:
+                    fields["below"] = str(atom.below)
+                if atom.range is not None:
+                    fields["between"] = [str(bound) for bound in atom.range]
+                found.append(fields)
             elif atom.kind == "least":
                 found.append({"least": [_data(member) for member in atom.members]})
             elif atom.kind == "integral":
@@ -865,6 +978,10 @@ class _Writer:
                 square = self.add("sum", ">=", _data(of), [["1", [], [_data(_alone(atom))]]])
                 self.signs[atom, "root"] = self.add("exists", atom, square)
             return self.signs[atom, "root"]
+        if why.says == "below bound":
+            return self.add("below", atom)
+        if why.says.startswith("between"):
+            return self.add("between_bound", atom, 0 if why.says.endswith("lower") else 1)
         bound = self.add("above", atom)
         if why.says == "bound":
             return bound
@@ -1005,6 +1122,7 @@ class _Writer:
             _data(self.table.formula(proof.of)),
             ordered,
             steps,
+            proof.strict,
         )
 
     def _valued_inside(self, proof: Increase) -> set[int]:
@@ -1199,6 +1317,33 @@ class _Inside(_Writer):
         return super().claim(claim, given)
 
 
+def _witness_names(claims: Sequence[Claim]) -> list[_Name]:
+    """The free unknowns in the claims to be checked against a witness."""
+    return [
+        name
+        for name in _all_names_in(
+            *(
+                formula
+                for claim in claims
+                for formula in (claim.of.top, *(key.base for key in claim.of.below))
+            )
+        )
+        if _is_unknown(name)
+    ]
+
+
+def _write_witness(
+    table: _Table, names: Iterable[_Name], witness: Mapping[int, Fraction]
+) -> list[list[int | str]]:
+    """The exact value for each unknown, in the statement's atom numbers."""
+    result: list[list[int | str]] = []
+    for name in names:
+        if name.number not in witness:
+            raise NotWritten(f"the exact witness has no value for {name.text}")
+        result.append([table.name(name), str(witness[name.number])])
+    return result
+
+
 class Book:
     """Statements with their proofs, each after those that it builds on."""
 
@@ -1304,17 +1449,56 @@ class Book:
         """The number of a statement, which is written down if it was not."""
         if id(shown) not in self._numbers:
             table = _Table()
+            of = self.number(shown.refuted) if shown.refuted is not None else None
             _say(table, shown)
             if shown.open:
                 statement = {"rule": shown.rule, "open": shown.open, **_stated(table, shown)}
             else:
-                statement = {"rule": shown.rule, **_WRITE[shown.rule](self, table, shown)}
-            for word in ("given", "always", "start", "throughout", "goal"):
+                statement = {
+                    "rule": shown.rule,
+                    **({"of": of} if of is not None else {}),
+                    **_WRITE[shown.rule](self, table, shown),
+                }
+            words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
+            for word in words:
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
+            if shown.rule == "each_n":
+                words += ("each", "large")
+            construction = [
+                [word, index, steps]
+                for word in words
+                for index, claim in enumerate(getattr(shown, word))
+                if (
+                    steps := table.construction(
+                        claim.of,
+                        new_atoms=shown.rule in ("numbers", "cases"),
+                        variable_inverses=shown.rule == "numbers",
+                    )
+                )
+            ]
+            if construction:
+                statement["construction"] = construction
+            given_names = _witness_names(shown.given)
+            witness = shown.given_case
+            required = {name.number for name in given_names}
+            if (
+                witness is None
+                or not required <= witness.keys()
+                or not _is_met(shown.given, witness)
+            ):
+                witness = _a_case(shown.given, 5000) if shown.given else {}
+            if witness is None:
+                raise NotWritten("no exact case meets all the given claims")
+            statement["witness"] = _write_witness(table, given_names, witness)
             if shown.limits:
                 statement["limits"] = [
                     [table.name(_names[n]), _data(table.formula(of))]
                     for n, of in shown.limits.items()
+                ]
+            if shown.witness_case is not None:
+                statement["witness"] = [
+                    [table.name(_names[n]), str(value)]
+                    for n, value in sorted(shown.witness_case.items())
                 ]
             statement["atoms"] = table.data()
             # Atoms that were found later have no entry there.
@@ -1387,6 +1571,15 @@ def _proofs(shown: Shown) -> list[Proof]:
 def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     whole = _one_of(shown.given)
     return {"proofs": [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]}
+
+
+def _write_point(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """A point witness is checked by evaluating its givens and goal again."""
+    if shown.proofs:
+        raise NotWritten(f"a point witness for `{shown.rule}` has no polynomial proof steps")
+    if shown.rule == "refutes" and shown.refuted is None:
+        raise NotWritten("a refutation does not name the statement it refutes")
+    return {}
 
 
 def _write_each_n(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -1498,6 +1691,11 @@ def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
                 "steps": [[atom, _data(one)] for atom, one in steps.items()],
                 "when": [table.claim(claim) for claim in jump.when],
                 "proofs": written,
+                "witness": _write_witness(
+                    table,
+                    _witness_names([*shown.given, *shown.throughout, *lasting, *jump.when]),
+                    jump.case,
+                ),
             }
         )
     return {
@@ -1587,13 +1785,18 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
 
 def _write_returns(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
-    data = _motion(table, shown)[1]
+    rates, data = _motion(table, shown)
     assert shown.counts is not None
     cycle, by = (table.formula(one) for one in shown.counts)
     whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
     # The one proof is that the net change over the cycle is zero. The checker works that
     # integral out again from the rates, so it needs the cycle variable and its length.
-    proofs = [_Writer(book, table, whole, moving).end(proof) for proof in _proofs(shown)]
+    _, goal = shown.goal
+    rate, needed = _rate_of(table, table.formula(goal.of), rates)
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, needed | _atoms_in(rate))
+        for proof in _proofs(shown)
+    ]
     return {**data, "counts": [_data(cycle), _data(by)], "proofs": proofs}
 
 
@@ -2014,8 +2217,25 @@ def _placed_in(method: dict[str, Any]) -> list[Any]:
     return found
 
 
+def _write_finite_states(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write the explicit graph and the claim made on it."""
+    assert shown.finite_claim is not None
+    graph, claim = shown.finite_claim
+    return {"graph": graph, "finite_claim": claim}
+
+
+def _write_linear_program(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write the LP and its rational witness."""
+    assert shown.linear_program is not None
+    return {"linear_program": shown.linear_program}
+
+
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
+    "finite_states": _write_finite_states,
+    "linear_program": _write_linear_program,
     "numbers": _write_numbers,
+    "there_is": _write_point,
+    "refutes": _write_point,
     "cases": _write_cases,
     "each_n": _write_each_n,
     "eventually": _write_eventually,

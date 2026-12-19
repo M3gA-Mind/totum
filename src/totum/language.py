@@ -24,20 +24,30 @@ from totum.chemistry import Mixture, Reaction, Species, Structure, differences
 from totum.discovery import kept as kept
 from totum.discovery import reasons as reasons
 from totum.discovery import rising as rising
-from totum.errors import ChemError
+from totum.errors import ChemError, TheoremError
 from totum.evidence import (
     Evidence,
     begin_stating,
     body_of,
+    declarations_here,
     end_stating,
     gather,
     leave_out,
+    note,
     shown_here,
     stating,
     use_theorem,
 )
+from totum.fitting import fit as fit
 from totum.flows import encloses as encloses
 from totum.flows import enclosure as enclosure
+from totum.functions import atan as atan
+from totum.functions import cosh as cosh
+from totum.functions import erf as erf
+from totum.functions import gamma as gamma
+from totum.functions import sinh as sinh
+from totum.functions import tan as tan
+from totum.functions import tanh as tanh
 from totum.genotypes import read_genotypes as read_genotypes
 from totum.graphs import match, without_marks
 from totum.intervals import along_segment as along_segment
@@ -46,6 +56,9 @@ from totum.intervals import mean_value as mean_value
 from totum.intervals import taylor_bound as taylor_bound
 from totum.joins import comes_back as comes_back
 from totum.law_derivations import LawDeclaration, declare
+from totum.linear_programs import infeasible as infeasible
+from totum.linear_programs import optimum as optimum
+from totum.markov import finite_state_projection_certificate as finite_state_projection_certificate
 from totum.methods import answers as answers
 from totum.methods import asks as asks
 from totum.methods import ending as ending
@@ -53,10 +66,22 @@ from totum.methods import goes_by as goes_by
 from totum.methods import goes_on as goes_on
 from totum.methods import says as says
 from totum.methods import tells as tells
-from totum.prover import Claim, Guard, Unknown, Usable, show
+from totum.networks import network as network
+from totum.prover import (
+    Claim,
+    Guard,
+    Unknown,
+    Usable,
+    _as_claims,
+    _instance_counterexample,
+    _unknown_evidence,
+)
+from totum.prover import Motion as Motion
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
 from totum.prover import least as least
+from totum.prover import motion as motion
+from totum.prover import show as show
 from totum.roots import root_between as root_between
 from totum.sequences import dna as dna
 from totum.sequences import protein as protein
@@ -66,7 +91,30 @@ from totum.series import counted_geometric_sum as counted_geometric_sum
 from totum.series import geometric_sum as geometric_sum
 from totum.series import power_series_tail as power_series_tail
 from totum.solver import solve
+from totum.states import check_state_certificate as check_state_certificate
+from totum.states import finite_states as finite_states
+from totum.sums import product_prefix as product_prefix
+from totum.sums import sum_prefix as sum_prefix
+from totum.tables import Column as Column
+from totum.tables import Table as Table
+from totum.tables import read_csv_table as read_csv_table
+from totum.units import (
+    LogReading as LogReading,
+)
 from totum.units import Quantity, agrees, as_quantity
+from totum.units import (
+    TemperaturePoint as TemperaturePoint,
+)
+from totum.units import (
+    celsius as celsius,
+)
+from totum.units import (
+    decibels as decibels,
+)
+from totum.units import (
+    ph as ph,
+)
+from totum.vectors import rank_certificate as rank_certificate
 
 Atoms = Structure | Fragment
 """Atoms that are not a substance yet: a formula, or a drawing with bonds."""
@@ -314,6 +362,8 @@ class Theorem(Usable):
     evidence: Evidence
     shown: tuple[object, ...] = field(default=(), compare=False, repr=False)
     """What `show`, `lasts`, `gronwall`, `happens`, `settles`, `joined` showed in it."""
+    instance_checked: bool = field(default=False, compare=False, repr=False)
+    """That an exact example checked a goal; this does not stand in for a proof."""
 
     def __call__(self) -> bool:
         """Use this theorem as a step of another claim."""
@@ -378,40 +428,109 @@ class stated:  # A word of the language, written in lower case as the others are
         end_stating()
 
 
-def theorem(claim: Callable[[], bool]) -> Theorem:
+@overload
+def theorem(claim: Callable[[], bool], *, example: Iterable[object] = ()) -> Theorem: ...
+
+
+@overload
+def theorem(
+    claim: None = None, *, example: Iterable[object] = ()
+) -> Callable[[Callable[[], bool]], Theorem]: ...
+
+
+def theorem(
+    claim: Callable[[], bool] | None = None, *, example: Iterable[object] = ()
+) -> Theorem | Callable[[Callable[[], bool]], Theorem]:
     """Check a claim, raising `TheoremError` unless it returns `True`.
 
-    Use it as a decorator. The claim is checked by computing it, once, on the spot:
+    Use it as a decorator. A claim about unknowns may name an exact instance to check too. That
+    catches a false goal, but does not show it for every possible value:
 
         @theorem
         def water_is_neutral():
             return charge(H * 2 + O) == 0
+
+        @theorem(example=[x == 2])
+        def two_is_above_one():
+            with stated("x is above 1"):
+                return show(x > 1)
     """
-    name, body = getattr(claim, "__name__", repr(claim)), body_of(claim)
-    if body is None:
-        raise ChemError(
-            f"a theorem is a plain function, so take the other decorator away from '{name}'"
-        )
+    examples = _as_claims(example, "example")
 
-    def wrong(result: object) -> str | None:
-        if not isinstance(result, bool):
-            return f"theorem '{name}' must return True or False, not {result!r}"
-        return None if result else f"theorem '{name}' is false"
+    def check(function: Callable[[], bool]) -> Theorem:
+        name, body = getattr(function, "__name__", repr(function)), body_of(function)
+        if body is None:
+            raise ChemError(
+                f"a theorem is a plain function, so take the other decorator away from '{name}'"
+            )
 
-    with gather(f"theorem '{name}'", body) as evidence:
-        every_path(f"theorem '{name}'", body, evidence, claim, wrong, reached_by(claim))
-        shown = shown_here()
-    if not shown and _speaks_of_unknowns(claim):
-        raise ChemError(
-            f"theorem '{name}' speaks of unknowns, or of a word that proves, but shows nothing: no "
-            "claim about unknowns was shown on any way through it. Show one, as in "
-            "`return show(x != y)`, or say it with numbers"
+        def wrong(result: object) -> str | None:
+            if not isinstance(result, bool):
+                return f"theorem '{name}' must return True or False, not {result!r}"
+            return None if result else f"theorem '{name}' is false"
+
+        with gather(f"theorem '{name}'", body) as evidence:
+            every_path(f"theorem '{name}'", body, evidence, function, wrong, reached_by(function))
+            shown = shown_here()
+            declarations = declarations_here()
+        evidence.unknowns = _unknown_evidence(
+            function, shown, declarations, frozenset(evidence.fixed_unknowns)
         )
-    return Theorem(name, (claim.__doc__ or "").strip(), evidence, shown)
+        checked = False
+        if examples:
+            for statement in shown:
+                givens = getattr(statement, "given", ())
+                goals = (*getattr(statement, "always", ()), *getattr(statement, "goal", ()))
+                motion = getattr(statement, "rates", None) is not None
+                if motion:
+                    if getattr(statement, "rule", "") not in {"encloses", "reaches"} or not getattr(
+                        statement, "path", None
+                    ):
+                        raise ChemError(
+                            f"theorem '{name}' has a motion goal that no exact-instance "
+                            "checker can follow through time"
+                        )
+                    # These rules already checked a bounded path and its goal independently.
+                    # Require the example to meet the exact start (`encloses`) or the starting
+                    # box (`reaches`) of that verified path.
+                    givens = (*givens, *getattr(statement, "start", ()))
+                    goals = ()
+                elif not goals:
+                    continue
+                matches, failure = _instance_counterexample(examples, givens, goals)
+                if not matches:
+                    continue
+                checked = True
+                if failure is not None:
+                    raise TheoremError(f"theorem '{name}' fails at its example: {failure}")
+            if not checked:
+                raise ChemError(
+                    f"theorem example {examples!r} does not meet any path's givens in '{name}'"
+                )
+        if not shown and _speaks_of_unknowns(function):
+            raise ChemError(
+                f"theorem '{name}' speaks of unknowns, or of a word that proves, "
+                "but shows nothing: no "
+                "claim about unknowns was shown on any way through it. Show one, as in "
+                "`return show(x != y)`, or say it with numbers"
+            )
+        if examples and not checked and _speaks_of_unknowns(function):
+            raise ChemError(f"theorem '{name}' gives an example but shows no goal to check there")
+        if evidence.sorry and _speaks_of_unknowns(function) and not checked:
+            raise ChemError(
+                f"unproved theorem '{name}' speaks of unknowns but has no checked instance; "
+                "give one with `@theorem(example=[x == 2, ...])`"
+            )
+        return Theorem(name, (function.__doc__ or "").strip(), evidence, shown, checked)
+
+    return check if claim is None else check(claim)
 
 
 _PROVING = (
     "show",
+    "measured_unknown",
+    "there_is",
+    "refutes",
     "lasts",
     "happens",
     "hits",
@@ -432,9 +551,13 @@ _PROVING = (
     "root_between",
     "mean_value",
     "taylor_bound",
+    "optimum",
+    "infeasible",
     "geometric_sum",
     "counted_geometric_sum",
     "power_series_tail",
+    "sum_prefix",
+    "product_prefix",
 )
 """The words that prove something about unknowns. A theorem that names one has meant to."""
 _LOADS = frozenset({"LOAD_GLOBAL", "LOAD_NAME", "LOAD_DEREF", "LOAD_FROM_DICT_OR_GLOBALS"})
@@ -542,6 +665,7 @@ class Law:
     """A rule of nature, stated as a test or a comparison of unknowns.
 
     `when` takes the same case and says whether it is inside the law's range.
+    `always` records why no narrower range is stated; it is not part of the proof.
     """
 
     name: str
@@ -551,6 +675,7 @@ class Law:
     standing: str | None = None
     source: str = ""
     declaration: LawDeclaration | None = None
+    always: str | None = None
 
     def applies(self, *case: object) -> bool:
         """Whether a concrete case is inside the range of this law."""
@@ -572,6 +697,7 @@ class Law:
             inside = range_check.passed(self.applies(*case))
         if not inside:
             raise self._outside_range()
+        note(law=True)
         if self.declaration is not None:
             return self.declaration.evaluate(case)
         return _yes_or_no(self.name, self.test(*case))
@@ -626,6 +752,7 @@ def law(
     fitted_on: str | None = None,
     from_: Sequence[object] = (),
     example: Sequence[object] = (),
+    always: str | None = None,
     context: Sequence[object] = (),
     assuming: Callable[..., object] | None = None,
     agreement: bool = False,
@@ -643,6 +770,7 @@ def law(
     fitted_on: str | None = None,
     from_: Sequence[object] = (),
     example: Sequence[object] = (),
+    always: str | None = None,
     context: Sequence[object] = (),
     assuming: Callable[..., object] | None = None,
     agreement: bool = False,
@@ -658,7 +786,13 @@ def law(
 
     If the range of a law can be computed, give it as `@law(when=...)`: a function that takes
     the same case, with a docstring that names the range. Cases outside it are then errors.
+    If a law holds everywhere, `@law(always=...)` gives the reason there is no narrower range.
+    The reason does not prove the law; it makes the scope of the claim explicit.
     """
+    if when is not None and always is not None:
+        raise ChemError("a law cannot have both a range and an everywhere reason")
+    if always is not None and (not isinstance(always, str) or not always.strip()):
+        raise ChemError("the everywhere reason for a law must be nonempty text")
 
     def declared(test: Callable[..., object]) -> Law:
         statement = (test.__doc__ or "").strip()
@@ -671,7 +805,7 @@ def law(
         if (context or assuming is not None) and not from_:
             raise ChemError(f"only a derived law can declare proof context for '{name}'")
         if not any(markings) and not over and not example and not agreement:
-            return Law(name, statement, test, when)
+            return Law(name, statement, test, when, always=always)
         if sum(markings) != 1:
             raise ChemError(f"law '{name}' needs one of source=, fitted_on=, or from_=")
         if not over and (from_ or example or agreement):
@@ -694,7 +828,9 @@ def law(
             if over
             else None
         )
-        return Law(name, statement, test, when, standing, citation or "", declaration)
+        return Law(
+            name, statement, test, when, standing, citation or "", declaration, always=always
+        )
 
     return declared if test is None else declared(test)
 

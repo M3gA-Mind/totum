@@ -119,7 +119,7 @@ _silicon_gap, _diamond_gap = quantity("1.14 eV"), quantity("5.5 eV")
 @theorem
 def x_rays_show_that_silicon_weighs_2_33_grams_per_cubic_centimetre():
     """The edge of the cube is a CODATA 2022 value."""
-    edge = measured("5.431020511(89)e-10 m", "CODATA 2022")
+    edge = measured("5.431020511(89)e-10 m", use("sources").codata_2022)
     density = crystal_density(Si, diamond_like, edge)
 
     # The density of silicon as weighed, to within a thousandth of a gram per
