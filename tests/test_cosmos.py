@@ -789,3 +789,30 @@ def test_the_argument_of_the_example_is_made_of_library_theorems(
     assert "_holes.entropy_given_to_the_world" in source
     result = check(source, str(NOT_COLD))
     assert result.ok, result.problems
+
+
+def test_birkhoff_checks_static_vacuum_across_a_radial_interval() -> None:
+    result = _checked(
+        """
+def radial(r):
+    return 1 - 2 / r
+
+def clock(r):
+    return 4 * radial(r)
+
+def radial_with_matter(r):
+    return 1 + (r - 4) ** 4
+
+@theorem
+def the_vacuum_converse_uses_the_whole_radial_profile():
+    t, r, u, angle = event()
+    with given(r >= 4, r <= 8, u > -1, u < 1, example=[r == 4, u == 0]):
+        assert not einstein.birkhoff_static_vacuum.applies(
+            radial_with_matter, radial_with_matter, t, r, u, angle, 4
+        )
+        assert not einstein.birkhoff_static_vacuum.applies(clock, radial, t, r, u, angle, 2)
+        return show(einstein.birkhoff_static_vacuum(clock, radial, t, r, u, angle, 4))
+"""
+    )
+    assert not result.problems
+    _proved_again(result)
