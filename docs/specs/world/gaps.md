@@ -21,7 +21,6 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `resonance_poles` | a particle in concentric constant shells | certified elastic scattering poles and widths, with an isolated-pole line shape checked against matching and stepping | real finite shells and a box certifying a single pole | `scattering` | planned |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
 
 ### `information`
@@ -134,8 +133,8 @@ proofs. [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
   molecules, computed shapes, and the carbon-dioxide hydrogenation discrepancy remain open.
   [Issue 92](https://github.com/tinyhumansai/totum/issues/92)
 - **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
-  The isolated elastic scattering line shape is covered, and the qubit library exports standard
-  gates to OpenQASM 3. Predicting long-lived resonance poles from potentials remains open.
+  Finite radial shells now give certified elastic poles and widths. Poles of smooth or
+  coupled-channel potentials remain open. The qubit library exports standard gates to OpenQASM 3.
   Weakly repulsive condensates have a quadratic spectrum and sound speed. The faulty-measurement
   and gate model covers repetition codes against bit flips.
   [Issue 93](https://github.com/tinyhumansai/totum/issues/93)

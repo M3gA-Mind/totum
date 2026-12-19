@@ -11,6 +11,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - theorems and assertions checked by exact computation
 - [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
+- [elastic resonance poles of radial shells](src/lib/quantum/resonance_poles.totum.py), with certified locations and widths and a checked isolated-pole window
 - [finite-chain Hohenberg–Kohn proofs](src/lib/quantum/density_and_potential.totum.py) and exact Rayleigh–Ritz certificates for finite Hermitian matrices
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification

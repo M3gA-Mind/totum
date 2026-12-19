@@ -16,10 +16,8 @@ Each row describes one program and the range in which its theory holds.
 - **Things and state:** what exists at this level, and what you must know to describe it.
 - **Laws:** what the program claims.
 - **Holds when:** its range. "Always" means that no exception is known.
-- **Deeper theory:** the program it should agree with inside that range. A dash means that
-  the library has nothing deeper.
-- **Status:** `defined` if the program holds everything in its row, `partial` if it exists
-  but lacks some of it, and `planned` if it does not exist.
+- **Deeper theory:** the program it should agree with inside that range. A dash means the library has nothing deeper.
+- **Status:** `defined` if the program holds everything in its row, `partial` if it lacks some of it, and `planned` if it does not exist.
 
 Each approximate theory has a theorem that builds on its deeper theory, where the library has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas that were compared with raw physics.
 
@@ -30,9 +28,7 @@ for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU no
 temperature. The nominal Earth used in `orbits` has the IAU radius. For Earth's other radii,
 choose the mean, NASA equatorial or polar, WGS 84 equatorial, or IGRF reference radius in
 `constants` according to the model. `use("expansion")` supplies today's measured background
-temperature and Planck's redshift at last scattering. Published reference values can also
-check a calculation. For example, `hydrogen` compares its calculated Bohr radius with
-`use("constants").bohr_radius_codata`.
+temperature and Planck's redshift at last scattering. Published references can also check a calculation. For example, `hydrogen` compares its Bohr radius with `use("constants").bohr_radius_codata`.
 
 Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolean values are refused.
 
@@ -96,6 +92,7 @@ Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolea
 | `magnetic_moments` | the magnetism of electrons, protons, neutrons, and nuclei | splitting in a field; resonance; turning of a spin | weak and steady fields | `quantum_electrodynamics`, `sources` | defined |
 | `self_polarizing_beams` | spin populations of electrons in a storage ring | Sokolov–Ternov limit and build-up time from two spin-flip rates | flat ring, no depolarization, Lorentz factor above 100 and critical photon energy below 1% of beam energy | `constants`, `particles`, `radiating_charges`, `magnetic_moments`, `simulation` | defined |
 | `identical_particles` | fermions and bosons; how many fill each state; two waves to one place | exclusion; the Fermi-Dirac and Bose-Einstein distributions; the area of two identical particles from their two waves, for any spin (`exchange_area`) | the particles do not interact | `superposition` | defined |
+| `resonance_poles` | a particle in concentric constant shells | certified elastic poles and widths; Breit–Wigner area against exact matching and phase against a real-axis march | exact real finite shells, one simple pole per box; use the line shape within one width with certified clearance and background | `scattering`, `constants` | defined |
 | `scattering` | waves bent by a hard ball, a square well, or a screened charge | phase shifts by partial wave; the area 4 pi a^2 at low energy; the optical theorem; Born; Rutherford for two particles that differ; Mott for two identical charges of any spin, from the waves and from the formula, and against Born with a swap; neutron-proton lengths; the Breit–Wigner elastic pole and s-wave square-well Levinson relation | the wave is slow, the well is shallow, or the screen is wide, as each law says; Mott: unpolarised, no force that depends on spin, speed under a fifth of light; Breit–Wigner: within one width of a pure elastic pole | `schrodinger`, `identical_particles`, `sources` | defined |
 | `cold_atoms` | a trap or box of cold bosons, and the excitations of a superfluid | `critical_temperature` (ideal Bose gas in a trap), `trap_condensate_fraction`, `degenerate_gas_condenses`, `doppler_floor` (two-level atoms), `landau_criterion`, `quantized_whirls` | at least 10,000 atoms in a trap; at or below the counted transition temperature (`transition_temperature`, not the large-N `critical_temperature`), with at least 10,000 atoms, for the fraction; two-level atoms for the Doppler floor; whole turns for whirls | `identical_particles`, `lasers`, `sources` | defined |
 | `paired_excitations` | bosonic modes and a dilute condensate | checked paraunitary mixing, the excitation spectrum, and the sound speed compared with sodium pulse data | exact canonical mixing; cold, dilute repulsive condensates; axial comparison uses radial Thomas-Fermi equilibrium | `many_particles`, `ladder_states`, `matrices`, `constants`, `isotopes` | defined |

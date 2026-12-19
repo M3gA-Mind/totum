@@ -17,6 +17,7 @@ print(atoms.ramsey_width(quantity("2 s")).show("Hz"))  # 0.25 Hz
 | `schrodinger_limit` | `klein_gordon` | Positive-energy free waves with momentum magnitude at most mc/10 and (E-mc²)/(mc²) ≥ 0. |
 | `klein_paradox` | `dirac` | The outgoing-to-incident spinor ratio is positive for the two positive-current modes. |
 | `breit_wigner` | `scattering` | Within one full width of the center, with other poles and thresholds at least two full widths from the center. Both detuning and separation are in half-widths. |
+| `shell_breit_wigner` | `resonance_poles` | The incident energy is within one full width of a certified simple pole. No other pole or threshold is within two full widths. The background changes the fraction of the unitarity area by at most 1/20 throughout the window, as checked from the Jost derivative. |
 | `levinson_square_well` | `scattering` | The well depth k0 a / pi is a positive rational number, including half-integer thresholds. |
 | `fermi_golden_rule` | `perturbation` | The state density per energy is positive and the proposed rate is nonnegative. |
 | `dyson_remainder` | `time_evolution` | Give a nonempty list or tuple of pairs of a Hermitian energy matrix and duration, in chronological order. The matrices have the same size, the durations are nonnegative, and hbar is positive. The centre of each segment turns by at most 400 radians. |

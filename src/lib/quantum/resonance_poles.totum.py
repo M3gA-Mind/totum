@@ -13,7 +13,7 @@ inelastic channels, bound states on the imaginary axis, and zero-energy threshol
 
 No measurement is compared. Mellish et al. (https://arxiv.org/abs/cond-mat/0610445,
 Fig. 4) measured a rubidium d-wave shape resonance with smooth coupled potentials.
-The aluminum neutron transmission and capture study
+The aluminum neutron capture study
 (https://wx1.ans.org/pubs/journals/nse/a_18376) reports a radiative capture width.
 Neither supplies an independent finite, single-channel potential and matching
 elastic pole measurement for this comparison.
@@ -181,7 +181,8 @@ def benchmark_pole_phase(k):
 @theorem
 def the_derived_width_follows_the_exact_cross_section():
     """Compare at the peak and on both flanks using the width derived from the shells."""
-    return all(
+    center, width = resonance_energy(_shells, 1, _box, quantity("1 nm"), quantity("1 kg"))
+    return 0 * width < width < center and all(
         shell_breit_wigner(_shells, 1, _box, k) and benchmark_pole_phase.applies(k)
         for k in _samples
     )

@@ -148,6 +148,15 @@ Measured numbers carry their error with them. If the error is too large to decid
 
 They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/). [Guided waves](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/guided_waves.totum.py) covers transmission lines, rectangular guides and cavities, and Gaussian beams. The Michaelis–Menten [reduction](https://tinyhumansai.github.io/totum/reference/laws/#reductions) carries a proved 0.5% error bound against exact mass action in its range. In [wave theory](https://github.com/tinyhumansai/totum/blob/main/src/lib/motion/waves.totum.py), `use("waves").linear_dispersion(quantity("6 Hz"), quantity("2 m^-1"), quantity("3 m/s"))` checks the dispersion of a traveling wave. In a cold dilute condensate, `use("paired_excitations").excitation_energy(quantity("1 eV"), quantity("1 eV"))` gives √3 eV. The [paired excitations program](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/paired_excitations.totum.py) checks the canonical mixing behind that spectrum and compares the sound speed with sodium pulse measurements.
 
+Use [radial shell scattering](https://tinyhumansai.github.io/totum/library/resonance_poles/) to get a resonance width from the potential. For a p-wave square well, the width is about 0.00000381 in units of ℏ²/(2 μ L²).
+
+```python totum
+poles = use("resonance_poles")
+box = [(exact("0.01419391"), exact("0.01419393")), (exact("-0.00006716"), exact("-0.00006715"))]
+pole = poles.resonance_pole([(1, -exact("9.869"))], 1, box)
+assert exact("0.00000381") < pole.width < exact("0.00000382")
+```
+
 For a type T thermocouple, `use("heat_to_voltage").type_t_reference(quantity("373.15 K"))` gives about 4.2785 mV against an ice-point junction. The [thermoelectric program](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/heat_to_voltage.totum.py) also certifies cancellation around a closed path of one material. For [two-state relaxation](https://github.com/tinyhumansai/totum/blob/main/docs/specs/markov.md#two-state-relaxation), `two_state_relaxation(2, 3)` gives equilibrium population `2/5` and decay rate `5`. The [Sokolov–Ternov program](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/self_polarizing_beams.totum.py) uses these identities for electron beams.
 
 ```python totum
@@ -401,8 +410,7 @@ bond_angle = use("bond_angles").bond_angle
 
 # One nitrogen with three hydrogens, which move until nothing pushes them any more.
 simulated = bond_angle.raw(N, (H, H, H))  # 104 degrees, and 106.7 when measured
-counted = bond_angle(N, (H, H, H))  # 109.5 degrees, for 3 bonds and 1 pair of electrons
-assert abs(counted / simulated - 1) < exact("0.06")
+counted = bond_angle(N, (H, H, H))  # 109.5 degrees, for 3 bonds and 1 pair of electrons assert abs(counted / simulated - 1) < exact("0.06")
 ```
 
 Nor do molecules sit still. The library pushes each nucleus a little, asks the electrons how the energy rises, and finds how fast the whole swings, which is the infrared light that it takes in. With few orbitals, the swings of [water](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/molecule_vibrations.totum.py) come out 8 to 32% too fast, and those of [molecules of any shape](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/normal_modes.totum.py) up to 55%.
@@ -412,18 +420,15 @@ Nor do molecules sit still. The library pushes each nucleus a little, asks the e
 The usual gates are kept exactly. Finding a ball in four boxes can take three classical looks, but [Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py) needs one:
 
 ```python totum
-q, tricks = use("qubits"), use("quantum_algorithms")
-mix = q.hadamard(0), q.hadamard(1)
+q, tricks = use("qubits"), use("quantum_algorithms") mix = q.hadamard(0), q.hadamard(1)
 # Two qubits name all four boxes at once. Then comes the only look: is the ball in this box?
 state = tricks.asked(q.run(q.start(2), *mix), lambda box: box == (1, 0))
 # So far the answer is only a sign, which nobody can see. This turns it into a chance.
-state = tricks.asked(q.run(state, *mix), lambda box: box == (0, 0))
-for box, chance in q.chances(q.run(state, *mix)).items():
+state = tricks.asked(q.run(state, *mix), lambda box: box == (0, 0)) for box, chance in q.chances(q.run(state, *mix)).items():
     print(box, float(chance))  # (1, 0) 1.0
 
 limits = use("limits")
-assert limits.product_phase_information([1 / 2, 1 / 2]) == 2
-assert limits.pure_phase_information(2, {0: 1 / 2, 2: 1 / 2}) == 4
+assert limits.product_phase_information([1 / 2, 1 / 2]) == 2 assert limits.pure_phase_information(2, {0: 1 / 2, 2: 1 / 2}) == 4
 ```
 
 Totum simulates perfect circuits of up to 12 qubits. For phase estimation, two balanced independent probes have quantum Fisher information 2, and an equal superposition of both probes in 0 and both in 1 has information 4. To export a Bell circuit to OpenQASM 3, call `q.openqasm(2, q.hadamard(0), q.controlled_not(0, 1), measure=True)`. [Learn](https://tinyhumansai.github.io/totum/learn/) shows how to entangle two. For two ideal pulses 2 seconds apart, `use("driven_atoms").ramsey_width(quantity("2 s"))` gives a fringe width of 0.25 Hz. [Quantum and atomic ranges](https://tinyhumansai.github.io/totum/ranges/quantum/)
@@ -452,17 +457,11 @@ The same laws reach the sky. A [fixed vacuum dipole](https://tinyhumansai.github
 ```python totum
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
-dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
-assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
+dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass) assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
 # How far to the side of the hole light is aimed. The unit is half the radius of the hole.
-assert paths.is_caught(exact("5.19")) and not paths.is_caught(exact("5.20"))
-assert use("rotating_black_holes").turn_with_last_orbit(exact(9)) == -1
-assert use("hawking_quanta").entropy_share == exact("1/4")
-young = stars.new_star(1)
-for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
+assert paths.is_caught(exact("5.19")) and not paths.is_caught(exact("5.20")) assert use("rotating_black_holes").turn_with_last_orbit(exact(9)) == -1 assert use("hawking_quanta").entropy_share == exact("1/4") young = stars.new_star(1) for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
     print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
-crust = use("neutron_star_crust").build(quantity("1e18 kg m^-3"))
-assert crust.core_radius < crust.drip_radius < crust.radius
+crust = use("neutron_star_crust").build(quantity("1e18 kg m^-3")) assert crust.core_radius < crust.drip_radius < crust.radius
 ```
 
 With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [SLy4 crust model](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/neutron_star_crust.totum.py) finds where neutrons drip out of nuclei and where the nuclei dissolve into the core. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium. [Horizon mode mixing](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/hawking_quanta.totum.py) gives Hawking and Unruh temperatures. The Kerr first law then fixes the entropy per Planck area. The [Friedmann constraint](https://tinyhumansai.github.io/totum/library/expansion/#friedmann_constraint) counts matter, radiation, curvature, and vacuum energy. [Sérsic profiles](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/galaxy_shapes.totum.py) give bounded light fractions with `use("galaxy_shapes").light_inside(4, 1)` enclosing one half. For radiation alone at half today's size, `use("expansion").friedmann_constraint(1, exact("1/2"), 0, 1, 0, 0)` checks that a⁴(H/H₀)² is one. The [Schwarzschild metric](https://tinyhumansai.github.io/totum/derivations/) gives the still-clock rate and the radii of the photon sphere and marginally stable orbit, in units with G = c = 1. For a massless scalar wave, the metric gives a positive radial potential whose peak approaches the photon sphere as the spherical harmonic degree grows. Use `use("black_hole_fields").schutz_will_frequency(1, 30, 0)` for the fundamental scalar mode in units with G = c = 1. The GW150914 benchmark gives about 241 Hz and 3.48 ms for a 68-solar-mass detector-frame remnant. [Scalar ringing example](https://github.com/tinyhumansai/totum/tree/main/src/lib/cosmos#scalar-ringing). The static vacuum converse checks the mass and clock normalization of a supplied spherical metric. Two perpendicular boosts at 3/5 and 5/13 of light speed leave a Thomas–Wigner rotation with tangent 15/112. [Einstein equations](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/einstein_equations.totum.py), [relativity](https://github.com/tinyhumansai/totum/blob/main/src/lib/motion/relativity.totum.py).
@@ -481,9 +480,7 @@ shows how two paths can cancel and draws where 3,000 electrons land.
 [Near-field diffraction](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/near_diffraction.totum.py) adds spherical wavelets across an aperture and encloses their sum. For the straight edge, a closed form gives a quarter of the unobstructed intensity on the edge of the geometric shadow.
 
 ```python totum
-diffraction = use("near_diffraction")
-edge = diffraction.edge_intensity(quantity("0 m"), quantity("2 m"), quantity("500 nm"))
-assert edge == 1 / 4
+diffraction = use("near_diffraction") edge = diffraction.edge_intensity(quantity("0 m"), quantity("2 m"), quantity("500 nm")) assert edge == 1 / 4
 ```
 
 ## What a checked claim means
@@ -497,9 +494,7 @@ Give your agent [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). The
 ## Work on Totum
 
 ```sh
-git clone https://github.com/tinyhumansai/totum
-cd totum && uv sync
-uv run totum examples                      # every program in a folder uv run totum examples/combustion.totum.py   # one program
+git clone https://github.com/tinyhumansai/totum cd totum && uv sync uv run totum examples                      # every program in a folder uv run totum examples/combustion.totum.py   # one program
 ```
 
 See the [language](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md), [value](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md), and [command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) references. Find full programs in [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) and contribution steps in [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md). GPL-3.0-only. See [LICENSE](https://github.com/tinyhumansai/totum/blob/main/LICENSE).
