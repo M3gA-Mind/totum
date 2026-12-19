@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **94 are covered, 5 in part, and 2 not at all**.
+these, 101 entries are about physics or chemistry: **95 are covered, 4 in part, and 2 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -82,6 +82,7 @@ The program named holds the law or a theorem that shows it.
 | Leidenfrost effect | `hovering_drops` |
 | Lenz's law | `electromagnetism` |
 | Mach reflection | `leaning_shocks` |
+| Maupertuis's principle | `fixed_energy_paths` |
 | Maxwell's equations and relations | `electromagnetism`, `maxwell` (including monochromatic fields in matter), `fundamental_thermodynamics` |
 | Mitscherlich's law | `crystal_shapes`, 12 of 13 same-anion pairs within 15% of the smaller cation radius share a form. RbCl/CsCl is the exception. The program also compares Vegard interpolation for cubic cells below 10% edge mismatch, within 0.5% of the mean. |
 | MSW effect | `neutrino_oscillation` |
@@ -120,7 +121,6 @@ The program named holds the law or a theorem that shows it.
 | Boltzmann equation | relaxation-time approximation in `transport` |
 | Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
-| Maupertuis's principle | in the form of Euler and Lagrange |
 | Seebeck effect | linear response in `transport` with supplied transport coefficients |
 
 ## Missing

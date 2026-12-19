@@ -211,7 +211,7 @@ See the [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/
 
 ### Formulas, compared with the real thing
 
-A formula is a shortcut for something that happens step by step. The library checks its shortcuts against a simulation: light bouncing between pushed mirrors must give E = m c^2, molecules colliding in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula answers alone, often thousands of times faster.
+A formula is a shortcut for something that happens step by step. The library checks its shortcuts against a simulation: light bouncing between pushed mirrors must give E = m c^2, molecules colliding in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula answers alone, often thousands of times faster. For fixed-energy paths, `use("fixed_energy_paths").midpoint_by_action("kepler")` finds the symmetry crossing of a Kepler arc by comparing bounded actions and returns `159/400` in the example’s length units.
 
 ```python totum
 orbits = use("orbits")
@@ -219,8 +219,7 @@ sun = orbits.sun
 # Two stars as heavy as the Sun, three times as far apart as the Earth and the Sun,
 # on an orbit that is stretched a little (0.3, where 0 is a circle).
 stars = quantity("3 au"), exact("0.3"), sun.pull, sun.pull
-# How long one round takes, by the formula.
-year = orbits.two_body_period(*stars)
+year = orbits.two_body_period(*stars)  # Period from the formula.
 # `gap` also moves the stars step by step, and says how far the formula is off.
 assert orbits.two_body_period.gap(*stars) < exact("0.0001")
 ```
