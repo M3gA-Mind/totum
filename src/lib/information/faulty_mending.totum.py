@@ -21,10 +21,10 @@ are summed:
   that round says. With faulty readings, this is what the bigger codes do worse.
 
 Every round is followed by one more look at all qubits with no fault, which is how a bit is read at
-the end. Quoted, and not computed here: the thresholds of Dennis and others (2002) and of Fowler
-and others (2012), and the experiments of Google Quantum AI (2023, 2024). A threshold of about 3%
-for the repetition code, or about 1% for the circuit-level surface code, is not in those papers
-and is not used.
+the end. For certified finite-size crossings of loss curves, see `code_thresholds`.
+The sizing functions also accept a supplied threshold, as in the example that reproduces
+Fowler's circuit fit. A crossing used in that form gives a sizing estimate for the model
+it came from, with its own prefactor.
 """
 
 from fractions import Fraction as _Fraction
@@ -448,27 +448,53 @@ def suppression(qubits, rounds, p, q=None):
     )
 
 
+def _is_exact_number(value):
+    return _is_whole(value) or isinstance(value, _Fraction)
+
+
+def _threshold_lower(threshold):
+    """Use a lower endpoint so that uncertainty can only raise the model's predicted loss."""
+    if isinstance(threshold, tuple):
+        if (
+            len(threshold) == 2
+            and all(_is_a_chance(p) for p in threshold)
+            and 0 < threshold[0] <= threshold[1]
+        ):
+            return _Fraction(threshold[0])
+    elif _is_a_chance(threshold) and threshold > 0:
+        return _Fraction(threshold)
+    raise ChemError("give an exact unitless threshold above 0 and up to 1/2, or its bounds")
+
+
 def scaled_fail(distance, threshold, prefactor, p):
     """The loss per round of Fowler and others: A times (p / threshold) to (d + 1) / 2.
 
-    A fit to their simulations, for the surface code with a decoder that is not the best. It holds
-    below the threshold and for odd distances from 3, and nowhere else.
+    Use an odd distance from 3, an exact unitless chance strictly between zero and the
+    threshold, and an exact prefactor above zero and at most one. A crossing interval uses
+    its lower endpoint, giving the high side of the formula's loss over that interval.
+    The form is a fit to Fowler's simulations. Its result is an estimate of physical loss.
     """
     if not (_is_whole(distance) and distance >= 3 and distance % 2 == 1):
         raise ChemError(f"the distance is an odd whole number from 3, not {distance!r}")
-    if not 0 < _Fraction(p) < _Fraction(threshold):
-        raise ChemError(f"the form holds below the threshold {threshold}, and {p} is not below it")
-    return _Fraction(prefactor) * (_Fraction(p) / _Fraction(threshold)) ** ((distance + 1) // 2)
+    lower = _threshold_lower(threshold)
+    if not _is_a_chance(p):
+        raise ChemError("use exact unitless chances from 0 to 1/2")
+    if not 0 < p < lower:
+        raise ChemError(f"the form holds below the threshold {lower}, and needs positive p")
+    if not _is_exact_number(prefactor) or not 0 < prefactor <= 1:
+        raise ChemError("the prefactor is exact and above 0 and at most 1")
+    return _Fraction(prefactor) * (_Fraction(p) / lower) ** ((distance + 1) // 2)
 
 
 def distance_for(target, threshold, prefactor, p):
     """The smallest odd distance whose loss `scaled_fail` gives is at most the target.
 
-    Below the threshold, p / threshold is less than 1, so a longer code never loses more. The
-    distance is found by halving the odd distances from 3 to 100001 that may still be it, with
+    Use the range of `scaled_fail` and an exact target strictly between zero and one.
+    Below the threshold, p / threshold is less than 1, so the formula's loss decreases.
+    The distance is found by halving the odd distances from 3 to 100001 that may still be it, with
     about 17 sums instead of one for each.
     """
-    if not 0 < _Fraction(target) < 1:
+    if not _is_exact_number(target) or not 0 < target < 1:
         raise ChemError(f"the target loss is from 0 to 1, not {target!r}")
 
     def meets(distance):

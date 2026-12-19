@@ -501,8 +501,6 @@ def test_the_cutoff_can_omit_every_history(mending: Any) -> None:
 
 def test_crossing_for_a_different_code_and_noise_model(mending: Any) -> None:
     thresholds = use("code_thresholds")
-    # Curves p and 4p^2(1-p), crossing at the rational interior root 1/2 only.
-    # Instead use 3p(1-p), whose crossing with the constant 1/2 is interior.
     code = mending.five_qubits
 
     def family(distance: int) -> Any:
@@ -527,10 +525,14 @@ def test_crossing_refuses_more_than_one_tie_that_changes_sign(mending: Any) -> N
         return mending.three_copies
 
     def noise(_: Any, distance: int) -> tuple[Any, ...]:
-        # Difference is (p - 1/8)(p - 1/4).
+        # Difference is (p - 1/8)(p - 1/4) / 2.
         a, b = exact("1/8"), exact("1/4")
-        constant = exact("1/2") + a * b
-        return (exact("1/2"),) if distance == 3 else (constant, 2 * constant - a - b, constant + 1 - a - b)
+        constant = exact("1/2") + a * b / 2
+        return (
+            (exact("1/2"),)
+            if distance == 3
+            else (constant, 2 * constant - (a + b) / 2, constant + (1 - a - b) / 2)
+        )
 
     with pytest.raises(ChemError, match="more than one crossing"):
         thresholds.crossing(family, noise, 3)

@@ -68,7 +68,7 @@ def loss(counts, p):
     p = _Fraction(p)
     counts = _counts(counts)
     n = len(counts) - 1
-    return sum(a * p**k * (1 - p)**(n - k) for k, a in enumerate(counts))
+    return sum(a * p**k * (1 - p) ** (n - k) for k, a in enumerate(counts))
 
 
 def _power_coefficients(counts):
@@ -230,7 +230,9 @@ def _final_counts(code, rounds, basis, /):
                 changed = state ^ signature
                 after[changed] = after.get(changed, 0) + (weights << stride)
             if len(after) > _MAX_CLASSES:
-                raise ChemError("use a code and basis with at most 16,384 final syndrome/parity classes")
+                raise ChemError(
+                    "use a code and basis with at most 16,384 final syndrome/parity classes"
+                )
             histories = after
             if round_ == 0:
                 # Only one set of data qubits is needed to find the lightest net error.
@@ -246,7 +248,9 @@ def _final_counts(code, rounds, basis, /):
         syndrome = state >> 1
         choice = (*repair, state & 1)
         best[syndrome] = min(choice, best.get(syndrome, choice))
-    lost = sum(weights for state, weights in histories.items() if (state & 1) != best[state >> 1][2])
+    lost = sum(
+        weights for state, weights in histories.items() if (state & 1) != best[state >> 1][2]
+    )
     digit = (1 << stride) - 1
     return tuple((lost >> (k * stride)) & digit for k in range(locations + 1))
 
