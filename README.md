@@ -15,7 +15,6 @@ Totum checks whether a reaction balances or a satellite stays in orbit. If a cla
 This one burns methane, the main part of natural gas. Save it as `burn.totum.py`:
 
 ```python totum
-# Build molecules from atoms. `H * 4` is four hydrogen atoms.
 methane = molecule(C + H * 4)
 oxygen = molecule(O * 2)
 carbon_dioxide = molecule(C + O * 2)
@@ -25,8 +24,7 @@ water = molecule(H * 2 + O)
 # the same atoms and the same charge.
 burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 
-# An assert is a claim on one line. `exact` keeps 18.015 from being rounded.
-assert mass(water) == exact("18.015")
+assert mass(water) == exact("18.015")  # Compare with an exact decimal.
 
 
 # A theorem is a claim with a name, and can take several steps.
@@ -183,6 +181,10 @@ assert growth_squared == spin**2 / 8
 # Opening ATP secretion lets the ATP, ADP, and AMP pool shrink.
 pools = use("cells_metabolism")
 assert pools.atp_open_network.medium.allows("atp", quantity("1 mmol/s"))
+# Free fall in flat spacetime keeps the time momentum.
+q = tuple(unknown(n) for n in "txyz")
+p = tuple(unknown("p_" + n) for n in "txyz")
+assert change(p[0], use("geodesics").rates(use("einstein_equations").flat, q, p)) == 0
 ```
 
 The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. The geometry calls take stated assumptions about a smooth closed membrane and a dry equal-pressure Plateau foam. Two zero-energy states have a partition sum of two, as `use("canonical_ensemble").partition([quantity("0 J")] * 2, quantity("300 K"))` finds.
