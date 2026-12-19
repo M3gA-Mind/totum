@@ -1,6 +1,6 @@
 # Totum
 
-> Totum is a programming language, embedded in Python, for stating and checking science. A program is a `*.totum.py` file that makes claims about chemistry, physics, or biology, with exact arithmetic, units, bounded errors, and proofs. The `totum` command runs it and names each false claim by file and line. The laws of nature come with it, written in the language, in a library of about 190 programs.
+> Totum is a programming language, embedded in Python, for stating and checking science. A program is a `*.totum.py` file that makes claims about chemistry, physics, or biology, with exact arithmetic, units, bounded errors, and proofs. The `totum` command runs it and names each false claim by file and line. The laws of nature come with it, written in the language, in its standard library.
 
 Write a program, save it as `name.totum.py`, and check it with `totum name.totum.py` (`uvx totum` needs no install). Each problem is printed as `file:line: error: message`. Never weaken a claim to make it pass. Floats are refused: write `exact("18.015")`.
 
@@ -22,6 +22,8 @@ The whole guide, in one file for a model to read at once: [llms-full.txt](https:
 - [Limits](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/limits.md): What the language does not do, in groups by topic, with a link from each limit to the page that explains it.
 - [Values](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/values.md): What kind of value each word of the language gives back, what it holds, and what you can do with it.
 - [The command](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/command.md): How the totum command checks and runs programs, its options, and which Python a program may use.
+- [Capabilities](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/capabilities.md): What Totum's language gives a program, held to the names exported by the package.
+- [Gaps in Totum](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/research/gaps/README.md): A dated audit of current capabilities and open gaps.
 
 ## The library
 

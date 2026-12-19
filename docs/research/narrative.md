@@ -108,8 +108,7 @@ synthesis. It takes four things from this framing:
 And it declines two things. It does not claim that a checked program is a fact about nature:
 Totum takes laws as given and tests cases against them, which is why
 [`docs/adr/0003`](../adr/0003-describe-the-physical-world.md) says so plainly. And it does
-not claim completeness. There is no proof kernel, so a theorem covers the concrete cases it
-computes, as [`docs/adr/0002`](../adr/0002-embed-the-language-in-python.md) records.
+not claim completeness. Theorems about unknowns can be checked from written certificates by an independent checker, while ordinary Python claims cover the cases they compute. The approach and its limits are recorded in [`docs/adr/0002`](../adr/0002-embed-the-language-in-python.md) records.
 
 ## Where this leads
 

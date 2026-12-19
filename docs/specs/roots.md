@@ -73,7 +73,7 @@ The rule is `root` in [the certificate file](certificates.md), and `_check_root`
 trusts nothing of the prover. It makes the statement again from the formula, the ends, and the rise, and refuses any
 other. Each of the five things has a proof of its own, and the fifth has to contain an `increases` step of
 `f - c u` between those ends. The tests change the rise, the ends, the goal, the root, and the proofs of a file,
-and each is refused. [ADR 75](../adr/0075-one-root-between-two-ends.md) says why.
+and each is refused. [ADR 80](../adr/0080-one-root-between-two-ends.md) says why.
 
 ## What it does not do
 

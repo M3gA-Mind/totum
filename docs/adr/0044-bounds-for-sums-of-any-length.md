@@ -79,7 +79,7 @@ number. For n = 0 the start is `m = C`, 1, 1, and the join is empty. For other n
   completeness. `settles` has one-way limits only, and shows that a bounded monotone thing settles.
 - **A radius of convergence, and series in more than one variable.** The normal-form charts need both. The
   second follows from the first by a product of bounds, but is not written.
-- **`|x| <= s` for an unknown.** No absolute value: the bounds are `-s <= x <= s`.
+- **Absolute values in a bound.** `abs(x)` is available for unknowns and the prover handles its sign cases.
 
 ## What we decided against
 

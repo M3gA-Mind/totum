@@ -162,16 +162,18 @@ This is a bug fix and ships with a regression test written first.
 
 ### Stage 1 — Say what a result actually means (days)
 
+*Implemented items are marked below. The remaining items are still open.*
+
 *The first two items are done: see
 [ADR 0008](../adr/0008-say-what-a-result-rests-on.md).*
 
-- **Weaken ADR 0004's three-sigma claim.** Treating three standard uncertainties as a
+- **Weaken ADR 0004's three-sigma claim.** *Done: ADR 0004 states the assumption behind measured bounds.* Treating three standard uncertainties as a
   guaranteed bound is an assumption, not a guarantee. Before CODATA stretched the
   uncertainties on *G* by a factor of 3.9, one measurement sat 7.7 of its own standard
   uncertainties from the consensus ([formal-science/error-bounds-audit.md](formal-science/error-bounds-audit.md)).
   The ADR's wording is stronger than the evidence. A new ADR should state the assumption as an
   assumption and say what follows if it fails.
-- **Label theorems by what they rest on**: exact, measured, or passing only through `agrees`.
+- **Label theorems by what they rest on**: *Done: ADR 0008 added evidence tracking.* exact, measured, or passing only through `agrees`.
   The library calls `agrees` 131 times, and `agrees` gets *easier* to pass as error grows — so
   a widening bound silently weakens a check rather than failing it.
 - **Test the ranges against the map**, so "Holds when" and `when=` cannot drift.
@@ -182,6 +184,8 @@ This is a bug fix and ships with a regression test written first.
 
 ### Stage 2 — Make it fast without giving up exactness (1–2 weeks)
 
+*Implemented items are marked below. The remaining items are still open.*
+
 *The first two items are done: see
 [ADR 0007](../adr/0007-hold-inexact-numbers-as-balls.md). `exp` no longer makes the oversized
 fractions that the third describes, though a program's own exact values can still grow.*
@@ -189,11 +193,11 @@ fractions that the third describes, though a program's own exact values can stil
 The cost is the representation, not Python and not exactness. In measured order of value
 ([compilation/measurements.md](compilation/measurements.md), [compilation/caching-plan.md](compilation/caching-plan.md)):
 
-- **Dyadic midpoints.** This is Arb's design: its ball midpoint is a binary float, which is
+- **Dyadic midpoints.** *Done: ADR 0007 introduced bounded balls with dyadic midpoints.* This is Arb's design: its ball midpoint is a binary float, which is
   why a ball multiply costs about the same as an MPFR float multiply. A prototype measured
   294 ns against 12,725 ns for the current `Fraction` path. Needs a note on ADR 0004, since
   `Quantity.value` becomes derived.
-- **Share one check cache.** `check_file` currently runs 89 times for 58 files because the CLI
+- **Share one check cache.** *Done: the command and `use` share results through `check_once` in `library.py`.* `check_file` currently runs 89 times for 58 files because the CLI
   and `use` do not share a cache — about 19% of a cold run.
 - **Bound or reject oversized exact intermediates.** One was measured at 1,660,949 bits.
 - **Better diagnostics**: a range rather than a line, an error code, related locations, and
