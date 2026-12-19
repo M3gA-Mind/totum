@@ -8,19 +8,19 @@ The [map of the world](world.md) says what each program of the library claims. T
 
 The [glycolysis network](../../src/lib/cells/cells_metabolism.totum.py) uses signed fluxes. The base medium allows glucose uptake and pyruvate secretion, each up to 1 mmol/s. ATP, ADP and AMP together, NAD+ and NADH together, and total phosphorus each stay constant for every flux. Carbon stays constant when both exchanges carry zero flux. Otherwise its change is minus six times glucose flux and minus three times pyruvate flux. In the ATP-open medium, ATP secretion of up to 1 mmol/s can lower the adenylate pool by that rate. These identities are exact.
 
-See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light.
+See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
 
 ## Shortcuts that were compared
 
 Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function.
 
-The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below has a separate range for agreement with mass action.
+The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below proves its 0.5% bound against the exact instantaneous mass-action rate at the stated reading time. The time-stepping trials give a separate numerical comparison.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
 | `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
-| `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other in rational steps with rounded state. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
-| `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, in rational steps with rounded grids and pressure modes, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
+| `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
+| `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
 | `spread_of_mean` | `errors` | Draw 4000 sets of readings, average each set, and see how far the averages scatter. | 0.05 | Always. |
 | `spread_after` | `errors` | Draw 4000 readings, put each into the formula, and see how far the results scatter. | 0.05 | The slope changes by less than a tenth anywhere within one spread of the value. |
 | `visibility_left` | `decoherence` | Let 4000 waves meet, each with a phase of its own, and compare bright with dark stripes. | 0.05 | The phase trembles by at most 1 radian, beyond which chance swamps what is left. |
@@ -149,7 +149,7 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 | `light_through` | `solutions` | Send light through a solution one layer of molecules after another. | 0.005 | The solute is under 2% of the molecules, a layer of molecules stops under a thousandth of the light, and at least a ten-thousandth gets through. |
 | `steady_state_product` | `barriers` | Follow a reactant, an intermediate that it makes and unmakes, and the product. | 0.03 | The intermediate goes 50 times as fast as it comes, and the time is 200 times its life. |
 | `slowest_step_product` | `barriers` | Follow a reactant through one intermediate to the product, each step going one way. | 0.01 | One step is 50 times slower than the other, and the time is 100 times what that takes. |
-| `turnover_rate` | `catalysts` | Follow enzyme, substrate, the two bound together, and product, in small steps in time. | 0.005 | The enzyme is under a thousandth of the substrate plus the Michaelis constant, and uses under 0.4% of the substrate while the rate is measured. |
+| `turnover_rate` | `catalysts` | Step the mass-action equations, then read the instantaneous product rate. | 0.005 | Positive substrate, enzyme, binding and turnover, and nonnegative unbinding. Enzyme is at most 1/1000 of Km + [S0], and 24 kcat [E0] / ((kon [S0] + 2 koff + 2 kcat) (Km + [S0])) is at most 1/250. |
 | `share_covered` | `catalysts` | Let 200 sites catch and let go of gas molecules, one chance event at a time. | 0.03 | The first gas lands on at least half of the occasions on which any gas lands, which is a limit of the dice and not of Langmuir's law. |
 | `strongest_line` | `molecular_spectra` | Give each J its Boltzmann weight with 2J + 1 states, up to J = 60, and find the peak. | 0.05 | The thermal energy is 10 to 2000 times the gap hcB, so many levels are filled. |
 | `coulomb_energy` | `ionic_crystals` | Build a crystal of rock salt as a cube of ions, and add up the push on its centre ion. | 0.0003 | Always. |
@@ -496,4 +496,8 @@ See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) 
 
 ## Schwarzschild scalar waves
 
+<<<<<<< HEAD
 In [`black_hole_fields`](world.md#the-cosmos), mass is positive, radius is strictly greater than twice the mass, and degree is nonnegative. The potential and peak bound also hold for real degrees. Separation uses one nonzero spherical harmonic of whole degree and a twice continuously differentiable radial profile, in the angular chart with the cosine of colatitude strictly between −1 and 1. The mode energy has a checked local flux balance. Conservation requires finite energy, passage of the time derivative through the integral, and flux tending to zero at both ends of the tortoise line. These conditions exclude exponential growth in energy for a nonzero mode. [The exponential-tail integral rule](../adr/0093-check-exponential-tails-of-integrals.md) does not cover an arbitrary mode profile.
+=======
+See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
+>>>>>>> 4414c701

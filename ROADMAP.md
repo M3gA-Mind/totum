@@ -98,7 +98,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
-- quantum states that change in time, with a proven error: leaks, lost phases, and phases from loops
+- quantum states that change in time, with a proven error: leaks, lost phases, phases from loops, and ordered drive pulses
+- two-level driven atoms: scattering, power broadening, light shifts, and clock fringes
 - many particles of one kind, rings of spins, light counted photon by photon, sums over every path,
   and the real things that can be qubits, from the spin, charge, mass, and g of a particle to the
   pulse for each gate
@@ -178,6 +179,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses
+
+- molecular dispersion with Tkatchenko-Scheffler pairs, D3(BJ), or finite coupled oscillators
+  in the [chemistry library](docs/specs/world.md#chemistry)
+- Shortcuts with proved error bounds against exact motion models, starting with Michaelis–Menten turnover.
 
 ## Next
 
