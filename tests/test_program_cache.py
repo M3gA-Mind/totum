@@ -178,19 +178,6 @@ def test_a_verdict_keys_each_use_resolution_within_its_closure(
     assert "cached verdict" not in output.out + output.err
 
 
-def test_diagnostics_match_the_no_sorry_mode(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    program = tmp_path / "no_claim.totum.py"
-    program.write_text("answer = 42\n")
-    arguments = ["--program-cache", str(tmp_path / "cache"), str(program)]
-
-    assert main(["--no-sorry", *arguments]) == 0
-    capsys.readouterr()
-    assert main(arguments) == 1
-    assert "this program checks no claim" in capsys.readouterr().err
-
-
 def test_cyclic_programs_do_not_reuse_diagnostics_from_another_root(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

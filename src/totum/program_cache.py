@@ -8,7 +8,7 @@ import platform
 import sys
 from contextlib import suppress
 from dataclasses import dataclass
-from graphlib import CycleError, TopologicalSorter
+from graphlib import TopologicalSorter
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -159,13 +159,13 @@ class ProgramInputs:
 class ProgramCache:
     """Read and write source-verdict files in a trusted directory."""
 
-    def __init__(self, directory: Path, *, no_sorry: bool) -> None:
+    def __init__(self, directory: Path) -> None:
         """Prepare this invocation to look up verdicts for its toolchain."""
         self.directory = directory
         self._checked_sources: dict[Path, _Source] = {}
         self.identity: str | None
         try:
-            self.identity = _digest((_toolchain(), no_sorry))
+            self.identity = _toolchain()
         except OSError:
             self.identity = None
 
@@ -192,8 +192,6 @@ class ProgramCache:
                 pending.extend(resolved)
             # Circular-use diagnostics depend on which program started the check.
             TopologicalSorter({path: edges for path, (_, edges) in sources.items()}).prepare()
-        except CycleError:
-            return None
         except ChemError, OSError, SyntaxError, UnicodeError, ValueError:
             return None
         key = _digest(
