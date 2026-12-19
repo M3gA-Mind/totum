@@ -7891,9 +7891,8 @@ def _check_gene_reaction(data: object) -> tuple[list[str], list[str]]:
     letters = "".join(code[codon] for codon in _CODONS)
     cited, present = [], set()
     steps = [
-        f"given: the genetic code {letters}, read from TTT to GGG with the bases of each codon "
-        f"in the order T, C, A, G, as NCBI lists codes, and the start codons "
-        f"{', '.join(sorted(starts))}"
+        f"given: the genetic code {letters}, one letter per codon from TTT to GGG in NCBI order "
+        f"(bases T, C, A, G), with start codons {', '.join(sorted(starts))}"
     ]
     for gene, entry in genes.items():
         name = _quoted(gene, "gene name")
