@@ -483,9 +483,10 @@ The library cannot define these, and does not guess:
 
 ## What cannot be computed
 
-Exact quantum states grow exponentially with particle count. Totum checks qubit claims up to 12 qubits when every outcome can occur, and larger systems for circuits without an eighth of a turn.
-The theorem docstrings explain why each check covers its stated cases. Irregular magnets, states behind the fractional quantum Hall effect, and simulations of a glass of water from its electrons are out of reach.
-Turbulence and chaos limit prediction over time. Each experiment uses the level of theory that suits it.
+Known laws do not make everything computable. Describing many quantum particles exactly takes effort that grows exponentially with their number, so a glass of water cannot be simulated from
+its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
+states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem about qubits is checked for the number of them that it names, and its docstring says why a
+finite check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time. Each experiment uses the level of theory that suits it.
 
 A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the
 processes somebody wrote down, with constants borrowed from other organisms, and none has a range
