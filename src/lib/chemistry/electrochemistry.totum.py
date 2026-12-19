@@ -174,7 +174,7 @@ def one_electron_current_is_zero_exactly_at_nernst_voltage():
 
     Fix positive temperature and quotient Q = a_red/a_ox. Divide both activity
     terms by a_ox, absorbing it into the positive current scale. The oxidation
-    bias is exp(u) with u = F(E−E°)/(RT). Positive RT/F lets u span every voltage.
+    bias is exp(−u) with u = F(E°−E)/(RT). Positive RT/F lets u span every voltage.
     """
     standard = unknown("standard", "V")
     u = unknown("u")
@@ -192,23 +192,23 @@ def one_electron_current_is_zero_exactly_at_nernst_voltage():
         current == zero,
     ]
     with given(temperature > 0, quotient > 0, scale > 0, example=example):
-        bias = exp(u)
-        voltage = standard + (_R * temperature / _faraday) * u
+        bias = exp(-u)
+        voltage = standard - (_R * temperature / _faraday) * u
         equilibrium = cell_voltage(standard, 1, quotient, temperature)
         core = _electrode.butler_volmer(current, scale, quotient, 1, bias)
         with given(core, current == zero, example=example):
             balance = _electrode.nernst_zero_current(scale, quotient, 1, bias)
             from_current = show(balance)
             with given(balance, example=example):
-                inverse = show(quotient == exp(-u))
-        with given(quotient == exp(-u), example=example):
-            exponent = show(u == -log(quotient))
-        with given(u == -log(quotient), example=example):
+                inverse = show(quotient == exp(u))
+        with given(quotient == exp(u), example=example):
+            exponent = show(u == log(quotient))
+        with given(u == log(quotient), example=example):
             at_nernst = show(voltage == equilibrium)
-            at_inverse = show(quotient == exp(-u))
+            at_inverse = show(quotient == exp(u))
         with given(voltage == equilibrium, example=example):
-            at_exponent = show(u == -log(quotient))
-        with given(quotient == exp(-u), example=example):
+            at_exponent = show(u == log(quotient))
+        with given(quotient == exp(u), example=example):
             at_balance = show(quotient * bias == 1)
         with given(core, quotient * bias == 1, example=example):
             zero_current = show(_electrode.current_at_balance(current, scale, quotient, 1, bias))
