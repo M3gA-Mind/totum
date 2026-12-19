@@ -736,6 +736,14 @@ def test_proved_reductions_reject_a_mismatched_proof(
     assert message in result.problems[0].message
 
 
+@pytest.mark.parametrize("bound", ["above=0", "below=100", "between=(1, 100)"])
+def test_a_proved_reduction_requires_bounds_in_its_explicit_range(bound: str) -> None:
+    source = _PROVED.replace('unknown("n")', f'unknown("n", {bound})')
+    result = check(source.replace("OFFSET", "0"))
+    assert not result.ok
+    assert "use plain unknowns without implicit bounds" in result.problems[0].message
+
+
 def test_a_bound_cannot_use_invariants_established_after_waiting() -> None:
     source = _PROVED.replace(
         "return lasts(rates, always=[], never_falls=[y >= n, y <= n])",
