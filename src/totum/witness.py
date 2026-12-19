@@ -411,7 +411,9 @@ class _Table:
         """A claim as `json` can write it."""
         return [claim.kind, _data(self.formula(claim.of))]
 
-    def construction(self, formula: Unknown, *, new_atoms: bool) -> list[list[Any]]:
+    def construction(
+        self, formula: Unknown, *, new_atoms: bool, variable_inverses: bool
+    ) -> list[list[Any]]:
         """Write the arithmetic operations retained from the construction of a polynomial."""
         nodes: list[list[Any]] = []
         known: dict[int, int] = {}
@@ -428,11 +430,15 @@ class _Table:
                 return names[0]
             return None
 
+        def positive_unknown(one: Unknown) -> _Name | None:
+            name = _alone_in(one)
+            return name if name is not None and name.above is not None and name.above >= 0 else None
+
         def visit(one: Unknown) -> int:
             if id(one) in known:
                 return known[id(one)]
-            if one.below:
-                raise NotWritten("this construction uses division by a variable")
+            if one.below and not variable_inverses:
+                raise NotWritten("this construction has no positive bound for a divisor")
             step: list[Any]
             included: set[int] = set()
 
@@ -458,6 +464,10 @@ class _Table:
                     step = ["^", child(a), power]
                 case ("inv", Unknown() as a) if set(a.top) <= {()}:
                     step = ["inv", child(a)]
+                case ("inv", Unknown() as a) if (
+                    variable_inverses and positive_unknown(a) is not None
+                ):
+                    step = ["inv", child(a), self.inverse(a.top)]
                 case (("sqrt" | "log") as op, Unknown() as a):
                     atom = partial_atom(one, op)
                     step = [op, child(a), atom]
@@ -1430,7 +1440,9 @@ class Book:
                 for index, claim in enumerate(getattr(shown, word))
                 if (
                     steps := table.construction(
-                        claim.of, new_atoms=shown.rule in ("numbers", "cases")
+                        claim.of,
+                        new_atoms=shown.rule in ("numbers", "cases"),
+                        variable_inverses=shown.rule == "numbers",
                     )
                 )
             ]

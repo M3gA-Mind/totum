@@ -52,7 +52,9 @@ Statements may include polynomial `construction` records of the form
 For `each_n`, it can also be `each` or `large`. Each operation yields a polynomial.
 `["number", "3/4"]` yields a constant and `["atom", n]` an unknown. `["+", i, j]`,
 `["*", i, j]`, `["neg", i]`, and `["^", i, k]` use the results of earlier operations, and
-`k` is a nonnegative whole power. `["inv", i]` asks for a nonzero rational constant and
+`k` is a nonnegative whole power. `["inv", i]` asks for a nonzero rational constant;
+`["inv", i, atom]` names one over a single unknown declared strictly above a nonnegative bound
+in a claim about numbers. The checker verifies the argument and records the bound as a premise.
 `["sqrt", i]` remains a rational square root for older proof files. `["sqrt", i, atom]` is a
 rational square root when `atom` is `null`; otherwise `atom` names a root
 whose recorded argument equals the result of operation `i`. `["log", i, atom]` similarly names a
