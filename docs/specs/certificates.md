@@ -385,9 +385,9 @@ Python writes text, so that a line break in it shows as `\n`.
   and `log` of 1 as 0, and `sin(2 * u)` as `2 * sin(u) * cos(u)`. So a theorem that the rate of an energy is 0 is
   written as `0 == 0`, and all of its work was in the arithmetic. Say it with `lasts` instead, and the checker
   works out the rate itself.
-- `there_is` and `refutes` carry a finite exact point, and the checker evaluates every claim there. They accept only
-  plain rational and whole-number atoms. A witness formula that works for every value of other unknowns is not yet
-  represented in the file.
+- `there_is` and `refutes` can carry an exact point, which the checker evaluates. `there_is_by` carries polynomial
+  terms. The checker substitutes them into the bound givens and goal and checks the proofs, including declared
+  bounds. See the [witness term format](certificates/format.md#witness-terms).
 - Units are not in the file. The prover has checked them.
 - It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `settles_at`,
   `repeats`, `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the
