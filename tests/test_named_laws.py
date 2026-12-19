@@ -595,7 +595,7 @@ def test_displaced_ladders_can_have_missing_levels_and_unequal_scales() -> None:
 @pytest.mark.parametrize("bad", ["3", None, True, quantity("3 m"), 0, -1])
 def test_stripped_atoms_refuses_invalid_binding_wavenumbers(bad: object) -> None:
     atoms = use("stripped_atoms")
-    message = "`wavenumber` must be a number, not True" if bad is True else "does not cover"
+    message = "`observed` must be a number, not True" if bad is True else "does not cover"
     with pytest.raises(ChemError, match=message):
         atoms.hydrogen_like_outside_the_core(2, 3, 2, bad)
     with pytest.raises(ChemError, match="positive binding wavenumbers"):
