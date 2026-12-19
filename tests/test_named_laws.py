@@ -285,7 +285,7 @@ def test_fixed_energy_action_of_a_path_in_four_coordinates() -> None:
     paths = use("fixed_energy_paths")
 
     def kinetic(q: Any, w: Any) -> Any:
-        return sum((i + 1) * v**2 for i, v in enumerate(w)) / 2
+        return sum((i + 1) * v**2 for i, v in enumerate(w)) * exact("1/2")
 
     def potential(*q: Any) -> Any:
         return q[-1] ** 2

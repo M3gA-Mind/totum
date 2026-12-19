@@ -185,3 +185,117 @@ def length_is_momentum_and_does_not_choose_a_clock():
     assert show(_length_squared(moving, gap) == momentum**2)
     assert show(_length_squared(scale**2 * moving, gap) == (scale * momentum)**2)
     return show(scale * momentum * (ds / scale) == momentum * ds)
+
+
+def _unit_kinetic(q, w):
+    return sum(v**2 for v in w) / 2
+
+
+def _spring_well(x, y):
+    return (x**2 + y**2) / 2
+
+
+def _kepler_well(x, y):
+    return -1 / _calculus.root(x**2 + y**2)
+
+
+def _newton_arc(z, kind):
+    """Exact Newton solutions in a rational parameter and their parameter rates dz/dt."""
+    cosine, sine = (1 - z**2) / (1 + z**2), 2 * z / (1 + z**2)
+    if kind == "harmonic":
+        return (2 * cosine, sine), (1 + z**2) / 2
+    e = exact("3/5")
+    radius = 1 - e * cosine
+    return (cosine - e, exact("4/5") * sine), (1 + z**2) / (2 * radius)
+
+
+@theorem
+def the_reference_arcs_solve_newtons_force_equations():
+    """The spring ellipse and eccentric Kepler ellipse satisfy their force laws identically."""
+    z = unknown("half_angle_tangent")
+    for kind in ("harmonic", "kepler"):
+        (x, y), pace = _newton_arc(z, kind)
+        u, v = partial(x, z) * pace, partial(y, z) * pace
+        if kind == "harmonic":
+            assert show(partial(u, z) * pace == -x)
+            assert show(partial(v, z) * pace == -y)
+            assert show((u**2 + v**2 + x**2 + y**2) / 2 == exact("5/2"))
+        else:
+            # Since x = cos(anomaly) - e, r = 1 - e cos(anomaly).
+            e = exact("3/5")
+            r = 1 - e * (x + e)
+            assert show(x**2 + y**2 == r**2)
+            assert show(r > 0, using=[z**2 >= 0])
+            assert show(partial(u, z) * pace == -x / r**3)
+            assert show(partial(v, z) * pace == -y / r**3)
+            assert show((u**2 + v**2) / 2 - 1 / r == -exact("1/2"))
+    return True
+
+
+# The endpoints are z = ±1/7 for each Newton solution. Only the endpoints and
+# energy go to the action search. It never sees the Newton midpoint or timing.
+_cases = {
+    "harmonic": (exact("48/25"), exact("7/25"), exact("5/2"), _spring_well),
+    "kepler": (exact("9/25"), exact("28/125"), -exact("1/2"), _kepler_well),
+}
+
+
+def _two_arcs(kind):
+    """The stated dimensionless harmonic or Kepler arc between z = -1/7 and z = 1/7."""
+    return kind in ("harmonic", "kepler")
+
+
+def _newton_midpoint(kind):
+    """Read x at the symmetry crossing y = 0 on the exact Newton arc."""
+    return _newton_arc(exact(0), kind)[0][0]
+
+
+@reduction(
+    of=_newton_midpoint,
+    when=_two_arcs,
+    tried=[("harmonic",), ("kepler",)],
+    within=exact("0.01"),
+)
+def midpoint_by_action(kind):
+    """Compare the x coordinate at y = 0 with the exact solution of Newton's force equation.
+
+    Search 17 parabolic paths with common endpoints and fixed energy. The bends run
+    from 0 to 0.12 in increments of 0.0075. Check the action bounds separate the winner
+    from every other candidate. The comparison is for these two short arcs.
+    """
+    from totum.units import middle
+
+    x, y, energy, potential = _cases[kind]
+    trials = []
+    for n in range(17):
+        bend = n * exact("0.0075")
+
+        def path(s):
+            return (bend * (1 - s**2) + x, s * y), (-2 * bend * s, y)
+
+        action = abbreviated_action(_unit_kinetic, potential, energy, path, -1, 1)
+        trials.append((action, x + bend))
+    winner = min(trials, key=lambda trial: middle(trial[0]))
+    if any(winner[0].most >= trial[0].least for trial in trials if trial is not winner):
+        raise ChemError("the action bounds must separate the best bend from every other bend")
+    return winner[1]
+
+
+@theorem
+def mercury_apsides_match_the_elliptic_shape():
+    """The Kepler ellipse agrees with the reported apsides of Mercury to four significant figures.
+
+    The JPL 1800–2050 fit supplies the J2000 semimajor axis and eccentricity. The
+    NASA Mercury Fact Sheet tabulates the two apsides separately, to 1000 km.
+    The ±500 km bounds account for rounding only. Both references describe a fitted
+    orbit. This is a shape consistency check, since Newton's law fits it too.
+    """
+    use("sources")
+    orbits = use("orbits")
+    near = measured("46000000(500) km", "nasa-mercury-fact-sheet")
+    far = measured("69818000(500) km", "nasa-mercury-fact-sheet")
+    allowance = exact("0.0001")
+    return (
+        abs(orbits.distance_at(orbits.mercury_orbit, 0) - near) < allowance * near
+        and abs(orbits.distance_at(orbits.mercury_orbit, pi) - far) < allowance * far
+    )

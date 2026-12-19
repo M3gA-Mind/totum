@@ -677,6 +677,12 @@ source(
 )
 
 source(
+    "nasa-mercury-fact-sheet",
+    "NASA Mercury Fact Sheet, Orbital Parameters",
+    url="https://nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html?level=1",
+)
+
+source(
     "nasa-moon-fact-sheet",
     "NASA Moon Fact Sheet (nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html)",
 )
