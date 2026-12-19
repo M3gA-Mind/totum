@@ -176,3 +176,49 @@ def test_a_verdict_keys_each_use_resolution_within_its_closure(
     output = capsys.readouterr()
     assert "this is false" in output.err
     assert "cached verdict" not in output.out + output.err
+
+
+def test_diagnostics_match_the_no_sorry_mode(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "no_claim.totum.py"
+    program.write_text("answer = 42\n")
+    arguments = ["--program-cache", str(tmp_path / "cache"), str(program)]
+
+    assert main(["--no-sorry", *arguments]) == 0
+    capsys.readouterr()
+    assert main(arguments) == 1
+    assert "this program checks no claim" in capsys.readouterr().err
+
+
+def test_cyclic_programs_do_not_reuse_diagnostics_from_another_root(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = tmp_path / "cycle_first.totum.py"
+    second = tmp_path / "cycle_second.totum.py"
+    first.write_text("use('cycle_second')\n")
+    second.write_text("use('cycle_first')\n")
+    arguments = ["--program-cache", str(tmp_path / "cache")]
+
+    assert main([*arguments, str(first), str(second)]) == 1
+    capsys.readouterr()
+    assert main([*arguments, str(second)]) == 1
+    diagnostic = capsys.readouterr().err
+    assert "cycle_second.totum.py -> cycle_first.totum.py -> cycle_second.totum.py" in diagnostic
+    assert "cached verdict" not in diagnostic
+
+
+def test_optional_proof_search_does_not_cache_its_verdict(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "optional_search.totum.py"
+    program.write_text(
+        'x = unknown("x")\n'
+        '@theorem\n'
+        'def nonnegative():\n'
+        '    return show(x**2 >= 0, sos=True)\n'
+    )
+    cache = tmp_path / "cache"
+    main(["--program-cache", str(cache), str(program)])
+    capsys.readouterr()
+    assert not cache.exists()
