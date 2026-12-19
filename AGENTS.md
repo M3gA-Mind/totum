@@ -176,9 +176,10 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 - **Laws belong in `src/lib/`,** not in `src/totum/`. Each has a docstring that says what it claims
   and, if it is an approximation, when it holds. Each program proves a theorem or two
   against known values, and says where measured numbers come from.
-- **Map first.** A library program has a row in `docs/specs/world.md` before it is written.
-  Update its status in the change that writes it. Experiments wait until every program they
-  need is `defined`.
+- **Map first.** Give a proposed library program a row under its layer in
+  [the planned-program map](docs/specs/world/gaps.md#planned-programs) before writing it.
+  Move the row to `docs/specs/world.md` and mark it `defined` in the change that writes it.
+  Experiments wait until every program they need is `defined`.
 - **A range is never optional.** Give a law its range with `@law(when=...)` if it can be
   computed. List it in `docs/specs/ranges.md` in the words of its docstring, and show the library
   a case on each side of it. Never add a way to switch a range off or turn it into a warning.
