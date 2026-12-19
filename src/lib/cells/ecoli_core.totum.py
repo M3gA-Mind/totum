@@ -253,8 +253,12 @@ nitrogen_free_medium = _medium("Anaerobic glucose medium without nitrogen", {**_
 core_network = network(_internal.values(), composition=_composition, medium=glucose_medium)
 
 reaction_ids = (*_internal, *("EX_" + species for species in _exchange_species))
+# The pinned archive calls the formate diffusion reaction FORti. BiGG serves it as FORt.
+_source_ids = {"FORti": "FORt"}
 reaction_sources = {
-    identifier: ((_iml_source if name in ("HEX1", "GLCt2pp") else _core_source) + name,)
+    identifier: (
+        (_iml_source if name in ("HEX1", "GLCt2pp") else _core_source) + _source_ids.get(name, name),
+    )
     for identifier in reaction_ids
     for name in (identifier.removesuffix("_reverse"),)
 }
