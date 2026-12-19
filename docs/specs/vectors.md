@@ -108,7 +108,10 @@ avoids this by using cofactors and requires a proven nonzero determinant before 
 `char_poly` accepts exact numbers and formulas in unknowns, but not quantities. It returns coefficients
 of `x**n + c[1]*x**(n-1) + ... + c[n]`; the indeterminate `x` is implicit. It does not compute
 eigenvalues or choose roots. Its formula coefficients can be used in scalar claims, including the
-Cayley–Hamilton identity.
+Cayley–Hamilton identity. For a dimensionless 2 by 2 formula matrix, a test also proves and
+independently replays the scalar identity `det(x I - m) == char_poly(m)(x)` for an exact unknown `x`.
+This uses the ordinary scalar checker, not a new characteristic-polynomial proof rule. The identity
+test is limited to 2 by 2 matrices; the existing `det` operation still has its separate 6 by 6 cap.
 
 ## What `==` means
 

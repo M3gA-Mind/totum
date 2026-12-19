@@ -245,6 +245,20 @@ def cayley_hamilton():
     )
 
 
+def test_symbolic_characteristic_polynomial_matches_the_determinant_identity() -> None:
+    assert certified(
+        """\
+a, b, c, d, x = (unknown(n) for n in "abcdx")
+m = matrix([a, b], [c, d])
+one, linear, constant = char_poly(m)
+shifted = matrix([x - a, -b], [-c, x - d])
+@theorem
+def determinant_polynomial():
+    return show(det(shifted) == one * x**2 + linear * x + constant)
+"""
+    )
+
+
 def test_char_poly_matches_determinant_at_exact_inputs() -> None:
     rng = random.Random(280)
     for size in range(1, 5):
