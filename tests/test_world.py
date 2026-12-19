@@ -1,5 +1,6 @@
 """The map in `docs/specs/` and the library must tell the same story."""
 
+import ast
 import re
 from graphlib import TopologicalSorter
 from pathlib import Path
@@ -116,7 +117,14 @@ def test_each_range_is_on_the_map_and_is_seen_to_hold_and_to_stop(
     """
     ranges = []
     for path in sorted(LIBRARY.rglob("*.totum.py")):
-        if "@law(when=" not in path.read_text(encoding="utf-8"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        if not any(
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "law"
+            and any(keyword.arg == "when" for keyword in node.keywords)
+            for node in ast.walk(tree)
+        ):
             continue
         result = check_once(path)
         assert result.ok, (path.name, result.problems)

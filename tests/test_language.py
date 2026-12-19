@@ -1,4 +1,6 @@
+from copy import deepcopy
 from fractions import Fraction
+from pathlib import Path
 
 import pytest
 
@@ -19,6 +21,7 @@ from totum import (
     amount,
     balance,
     balanced,
+    certificates,
     charge,
     conserved,
     count,
@@ -34,7 +37,10 @@ from totum import (
     simulate,
     theorem,
 )
+from totum.checker import check
+from totum.cli import main
 from totum.elements import ELEMENTS
+from totum.witness import Book
 
 HYDROGEN, OXYGEN, WATER = molecule(H * 2), molecule(O * 2), molecule(H * 2 + O)
 METHANE, CARBON_DIOXIDE = molecule(C + H * 4), molecule(C + O * 2)
@@ -205,3 +211,104 @@ def test_the_words_of_the_proofs_are_words_of_the_language() -> None:
         "taylor_bound",
     ):
         assert getattr(language, word) is getattr(totum, word)
+
+
+DERIVABLE_GAS = """
+pressure = unknown("pressure")
+volume = unknown("volume")
+amount = unknown("amount")
+temperature = unknown("temperature")
+log_volume = unknown("log_volume")
+args = (pressure, volume, amount, temperature)
+
+def positive_volume(pressure, volume, amount, temperature):
+    \"\"\"The volume is positive.\"\"\"
+    return volume > 0
+
+@law(when=positive_volume, over=args, source="Helmholtz ideal-gas model")
+def helmholtz_pressure(pressure, volume, amount, temperature):
+    \"\"\"Pressure times volume is the negative free-energy slope in log volume.\"\"\"
+    energy = -amount * temperature * log_volume
+    return pressure * volume == -change(energy, [(log_volume, 1)])
+
+@law(when=positive_volume, over=args, from_=[helmholtz_pressure],
+     example=[pressure == 1, volume == 1, amount == 1, temperature == 1])
+def ideal_gas(pressure, volume, amount, temperature):
+    \"\"\"The gas relation in normalized units.\"\"\"
+    return pressure * volume == amount * temperature
+"""
+
+
+def test_a_derived_law_is_proved_from_its_core_law_for_every_case() -> None:
+
+    result = check(DERIVABLE_GAS, "derived.totum.py")
+    assert result.ok, result.problems
+    core, derived = result.laws
+    assert core.standing == "core"
+    assert derived.standing == "derived"
+    assert derived(1, 2, 2, 1) is True
+    assert derived(1, 2, 3, 1) is False
+
+
+def test_a_derived_law_whose_range_leaves_its_core_range_is_refused() -> None:
+
+    source = DERIVABLE_GAS.replace("when=positive_volume, over=args, from_", "over=args, from_")
+    [problem] = check(source, "range.totum.py").problems
+    assert "range" in problem.message and "helmholtz_pressure" in problem.message
+    assert "fails for" in problem.message
+
+
+def test_a_derivation_that_does_not_follow_is_refused_and_names_the_case() -> None:
+
+    source = DERIVABLE_GAS.replace(
+        "return pressure * volume == amount * temperature",
+        "return pressure * volume > amount * temperature",
+    )
+    [problem] = check(source, "false_derivation.totum.py").problems
+    assert "ideal_gas" in problem.message and "fails for" in problem.message
+
+
+def test_a_forged_derivation_certificate_is_rejected_by_certificates_py() -> None:
+    checked = check(DERIVABLE_GAS, "derived.totum.py")
+    assert checked.ok, checked.problems
+    _, derived = checked.laws
+    book = Book()
+    book.add_law(derived)
+    data = book.data()
+    assert not certificates.check(data).problems
+
+    for key in ("claim", "range", "uses"):
+        forged = deepcopy(data)
+        law = forged["laws"][1]
+        if key == "claim":
+            law["claim"][0] = ">"
+        elif key == "range":
+            law["range"] = []
+        else:
+            binding = law["uses"][0][1]
+            binding[0], binding[1] = binding[1], binding[0]
+        assert certificates.check(forged).problems, key
+
+
+def test_a_derived_law_binds_a_premises_arguments_in_their_declared_order() -> None:
+    source = DERIVABLE_GAS.replace(
+        "from_=[helmholtz_pressure]",
+        "from_=[(helmholtz_pressure, (2 * pressure, volume, 2 * amount, temperature))]",
+    )
+    result = check(source, "binding.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    assert not certificates.check(book.data()).problems
+
+
+def test_the_command_writes_and_lists_law_derivations(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program, proofs = tmp_path / "gas.totum.py", tmp_path / "proofs.json"
+    program.write_text(DERIVABLE_GAS, encoding="utf-8")
+    assert main(["--laws", "--proofs", str(proofs), str(program)]) == 0
+    out = capsys.readouterr().out
+    assert "law 'ideal_gas': derived from helmholtz_pressure" in out
+    assert "2 law declarations" in out
+    assert certificates.main([str(proofs)]) == 0

@@ -123,8 +123,9 @@ Words that state a rule of nature, and a formula that replaces a simulation. See
 
 | Name | Result |
 | --- | --- |
-| `@law` | states a rule of nature; call it with a concrete case to test it |
+| `@law` | tests a concrete case, or gives a comparison when called with unknown numbers |
 | `@law(when=range)` | the same, for a law whose range can be computed |
+| `@law(over=..., source=...)`, `@law(over=..., fitted_on=...)`, `@law(over=..., from_=...)` | declare a [core, empirical, or derived law](laws.md#core-derived-and-empirical-laws) |
 | `@reduction(of=raw, tried=cases, within=share)` | states a formula that replaces a simulation, after comparing the two |
 | `thing(name, ...)` | something that exists, with its properties, which nobody can change later: `thing("photon", charge=0, spin=1)` |
 

@@ -8,6 +8,18 @@ This page is part of [the proof file](../certificates.md). Read it to see what a
 theorem. Each theorem names a `rule`, which says what has to be shown.
 The checker works out the rates of change itself.
 
+## Derivations of laws
+
+The checker substitutes the stated argument polynomials into each earlier law's range
+and proposition. It checks each resulting range condition from the derived law's own
+range alone. It checks the derived proposition from that range and the instantiated
+premise propositions. It checks the exact goals of the proofs and rejects assumptions
+outside these lists.
+
+This establishes implications between the recorded formulas. The premises about nature
+come from the sources listed in their declarations. Other statement rules do not acquire
+facts merely because a law entry declares them.
+
 ## Given facts
 
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by

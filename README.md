@@ -152,7 +152,7 @@ checker says so and does not guess.
 They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
 describes the world in the language itself. There is a folder each for particles, quantum
 mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
-fields, motion, astronomy, and the cosmos. `use` brings in one program by name:
+fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/language/laws/#core-derived-and-empirical-laws) also carry a proof from named premises:
 
 ```python totum
 gases = use("gases")

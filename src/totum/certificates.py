@@ -2985,6 +2985,113 @@ def _check_numbers(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         _shows(run, kind, goal)
 
 
+@dataclass(frozen=True)
+class _LawFormula:
+    parameters: tuple[int, ...]
+    range: list[Claim]
+    claim: Claim
+
+
+def _law_claim(data: Json, atoms: Sequence[Atom]) -> Claim:
+    _ask(isinstance(data, list) and len(data) == 2 and data[0] in _KINDS, "a law needs a claim")
+    return data[0], _polynomial(data[1], len(atoms))
+
+
+def _law_proof(atoms: list[Atom], steps: Json, allowed: Sequence[Claim], goal: Claim) -> None:
+    _ask(isinstance(steps, list), "a law proof is not written as its steps")
+    run = Run(atoms, []).go(steps)
+    _allow(run, allowed)
+    _shows(run, *goal)
+
+
+def _law_applications(
+    uses: Json, atoms: Sequence[Atom], earlier: Sequence[_LawFormula]
+) -> tuple[list[Claim], list[Claim]]:
+    ranges: list[Claim] = []
+    claims: list[Claim] = []
+    for number, binding in uses:
+        _ask(
+            type(number) is int and 0 <= number < len(earlier), "a law may use only an earlier law"
+        )
+        law = earlier[number]
+        _ask(
+            isinstance(binding, list) and len(binding) == len(law.parameters),
+            "a law application must bind every argument",
+        )
+        by = {
+            atom: _polynomial(of, len(atoms))
+            for atom, of in zip(law.parameters, binding, strict=True)
+        }
+        ranges.extend((kind, _put_atoms(of, by)) for kind, of in law.range)
+        kind, of = law.claim
+        claims.append((kind, _put_atoms(of, by)))
+    return ranges, claims
+
+
+def _check_laws(data: Json) -> list[tuple[str, str]]:
+    """Check that each earlier law applies, then that their propositions give the conclusion."""
+    _ask(isinstance(data, list), "laws are not a list")
+    earlier: list[_LawFormula] = []
+    checked: list[tuple[str, str]] = []
+    for one in data:
+        _ask(isinstance(one, dict), "a law is not written as its fields")
+        _only(
+            one,
+            (
+                "name",
+                "file",
+                "standing",
+                "source",
+                "atoms",
+                "parameters",
+                "range",
+                "claim",
+                "uses",
+                "ranges",
+                "proof",
+            ),
+            "a law has a field that is not read",
+        )
+        name, standing, source = one["name"], one["standing"], one["source"]
+        _ask(_theorem_name(name), "a law name is not one plain name, as Python writes it")
+        _ask(isinstance(one["file"], str) and isinstance(source, str), "a law source is not text")
+        _ask(standing in ("core", "empirical", "derived"), "unknown law standing")
+        atoms = _read_atoms(one["atoms"])
+        _ask(
+            all(atom.kind == "unknown" and atom.above is None for atom in atoms),
+            "law atoms must be unbounded unknowns",
+        )
+        parameters = one["parameters"]
+        _ask(
+            isinstance(parameters, list)
+            and all(type(n) is int for n in parameters)
+            and sorted(parameters) == list(range(len(atoms))),
+            "law parameters must list each unknown exactly once",
+        )
+        valid = [_law_claim(condition, atoms) for condition in one["range"]]
+        claim = _law_claim(one["claim"], atoms)
+        uses, range_proofs, proof = one["uses"], one["ranges"], one["proof"]
+        _ask(
+            all(isinstance(part, list) for part in (uses, range_proofs, proof)),
+            "law proof fields must be lists",
+        )
+        if standing == "derived":
+            _ask(bool(uses) and source == "", "a derived law names the laws it uses")
+            ranges, premises = _law_applications(uses, atoms, earlier)
+            _ask(len(range_proofs) == len(ranges), "each dependency range needs its own proof")
+            for steps, needed in zip(range_proofs, ranges, strict=True):
+                _law_proof(atoms, steps, valid, needed)
+            _law_proof(atoms, proof, [*valid, *premises], claim)
+        else:
+            _ask(
+                bool(source.strip()) and not uses and not range_proofs and not proof,
+                "a core or empirical law needs a source and no proof",
+            )
+        earlier.append(_LawFormula(tuple(parameters), valid, claim))
+        checked.append((name, standing))
+    return checked
+
+
 def _other_side(claim: Claim) -> Claim:
     """What is true exactly where a claim is not, if all in it has a value."""
     kind, of = claim
@@ -5155,6 +5262,7 @@ class Checked:
     still to be shown, and the statement in words. What it says holds if every one of those does.
     It is not among `theorems`."""
     rests: list[bool] = field(default_factory=list)
+    laws: list[tuple[str, str]] = field(default_factory=list)
     """For each theorem of the file, in its order, whether it rests on an open statement: so the
     file's theorems that are in `theorems`, and those in `resting`, are known one by one."""
 
@@ -5186,8 +5294,14 @@ def check(data: Json) -> Checked:
     checked = Checked()
     problems = checked.problems
     try:
-        _only(data, ("format", "theorems", "statements"), "the file has a field that is not read")
+        _only(
+            data,
+            ("format", "theorems", "statements", "laws"),
+            "the file has a field that is not read",
+        )
         _ask(data["format"] == FORMAT, "this is written in another format")
+        if "laws" in data:
+            checked.laws = _check_laws(data["laws"])
         statements: list[Statement] = []
         # A name is printed, also in what is wrong, so it is read before anything is printed.
         for one in data["theorems"]:

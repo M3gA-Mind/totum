@@ -12,7 +12,10 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from fractions import Fraction
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from totum.language import Law
 
 from totum.certificates import (
     FORMAT,
@@ -1206,10 +1209,64 @@ class Book:
         self.tables: list[_Table] = []
         self._numbers: dict[int, int] = {}
         self._keep: list[Shown] = []
+        self.laws: list[dict[str, Any]] = []
+        self._law_numbers: dict[int, int] = {}
+        self._kept_laws: list[Law] = []
 
     def data(self) -> dict[str, Any]:
         """All of it, as `json` can write it."""
-        return {"format": FORMAT, "theorems": self.theorems, "statements": self.statements}
+        result = {"format": FORMAT, "theorems": self.theorems, "statements": self.statements}
+        if self.laws:
+            result["laws"] = self.laws
+        return result
+
+    def add_law(self, law: Law, place: str = "") -> int:
+        """Write a classified law and its dependencies before it."""
+        if id(law) in self._law_numbers:
+            return self._law_numbers[id(law)]
+        declaration = law.declaration
+        if declaration is None or law.standing not in ("core", "empirical", "derived"):
+            raise NotWritten("law has no classified declaration")
+        table = _Table()
+        parameters = [table.name(_names[_runner_number(value)]) for value in declaration.parameters]
+        valid = [table.claim(claim) for claim in declaration.range]
+        claim = table.claim(declaration.claim)
+        uses = [
+            [
+                self.add_law(application.law),
+                [_data(table.formula(argument)) for argument in application.arguments],
+            ]
+            for application in declaration.applications
+        ]
+        ranges = [
+            _Writer(self, table, _one_of(declaration.range)).end(proof)
+            for proof in declaration.range_proofs
+        ]
+        givens = [*declaration.range, *(one.claim for one in declaration.applications)]
+        proof = (
+            _Writer(self, table, _one_of(givens)).end(declaration.proof)
+            if declaration.proof is not None
+            else []
+        )
+        number = len(self.laws)
+        self.laws.append(
+            {
+                "name": law.name,
+                "file": place or getattr(getattr(law.test, "__code__", None), "co_filename", ""),
+                "standing": law.standing,
+                "source": law.source,
+                "atoms": table.data(),
+                "parameters": parameters,
+                "range": valid,
+                "claim": claim,
+                "uses": uses,
+                "ranges": ranges,
+                "proof": proof,
+            }
+        )
+        self._law_numbers[id(law)] = number
+        self._kept_laws.append(law)
+        return number
 
     def add(self, theorem: Usable, place: str = "") -> bool:
         """Write down what a theorem showed. Gives whether it showed anything for every case."""

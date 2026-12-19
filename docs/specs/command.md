@@ -82,6 +82,7 @@ Every option goes with any other, and before or after the paths.
 | Option | What it adds |
 | --- | --- |
 | `--evidence` | under each program, what each assertion and theorem rests on |
+| `--laws` | each law's standing, with its source or the law applications it uses |
 | `--reductions` | how far each formula was from the raw physics, and how much time it saves |
 | `--records` | each record of a search, with the claims that no case broke |
 | `--frozen` | an error if a search would change the file of its record |
@@ -102,6 +103,11 @@ rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on as
   theorem 'a_number_above_one_is_below_its_square': rests on assumptions
     given: '- 1 + x > 0'
 ```
+
+`--laws` prints the derivation graph as a list of laws with their dependencies. Core laws
+name their sources and empirical laws name their fitted data. A law written with the
+existing concrete form has no standing until it is classified. With `--proofs FILE`,
+classified declarations and derivation proofs are written and checked again.
 
 `--reductions` goes with [reductions](language/laws.md#reductions):
 
