@@ -94,8 +94,7 @@ Checking a program runs it as Python, so only check programs you trust.
 
 ## What you can write
 
-[Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products)
-can prove a formula for every prefix length.
+[Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products) can prove a formula for every prefix length.
 
 ```python totum
 n = unknown("n")
@@ -108,8 +107,7 @@ def odd_numbers_add_to_a_square():
 
 ### Molecules with bonds
 
-A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old
-anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
+A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
 
 ```python totum
 # Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
@@ -129,13 +127,11 @@ A network can also declare what crosses its boundary. For example, `exchange("fe
 
 ### Numbers with units
 
-Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
-exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
-whole things.
+Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things.
+Very large exact results can hit the [size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results).
 
-Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps
-those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and
-use `.as_kind(...)` when a change of interpretation is intended.
+Some units name a kind. Hertz is frequency, becquerel is activity, and joule is energy. Kinds stay distinct when dimensions match.
+Write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` to change the interpretation.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
