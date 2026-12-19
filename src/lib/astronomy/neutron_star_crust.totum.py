@@ -2,7 +2,7 @@
 
 In the outer crust, nuclei sit in a sea of electrons. At neutron drip, neutrons begin to escape
 from nuclei and fill the spaces between them. Deeper down, the nuclei dissolve into the liquid
-core. The Tolman–Oppenheimer–Volkoff equations give the radius and mass at each boundary.
+core. The Tolman-Oppenheimer-Volkoff equations give the radius and mass at each boundary.
 
 The pressure and energy density come from the SLy4 table maintained by Haensel and Potekhin
 (https://www.ioffe.ru/astro/NSG/NSEOS/sly4.dat). It uses Douchin and Haensel (2001,
@@ -18,6 +18,7 @@ from totum.units import Quantity, middle
 
 _constants = use("constants")
 _follow = use("simulation").follow
+_solar_mass = use("orbits").sun.pull / middle(_constants.gravitational)
 
 # TOV units: length in tens of kilometres, mass as Gm/c² in the same units, and
 # energy density and pressure in units of c⁴/(4πG L²).
@@ -176,6 +177,7 @@ def _density_in_range(central_density):
         isinstance(central_density, Quantity)
         and central_density.dimension == _DENSITY.dimension
         and central_density.error == 0
+        and not central_density.measured
         and _MIN <= central_density.value <= _MAX
     )
 
@@ -189,7 +191,10 @@ def build(central_density, steps=128):
     lies between the core and drip radii. The outer crust lies between drip and the surface.
 
     These are numerical estimates. The surface is the lowest tabulated density, 45.1 g/cm³.
-    Interpolation, the choice of equation of state, and the numerical steps all affect the result.
+    At 6e17, 9.79e17 and 1.2e18 kg per cubic metre, doubling the default 128 steps moves
+    each radius by under 0.1 m and each mass by under one part in 10,000. This comparison
+    checks the steps within the interpolated table. The choice of equation of state and
+    interpolation also affect the result.
     """
     if not _density_in_range(central_density):
         raise ChemError("give an exact central mass density from 6e17 to 1.2e18 kg per cubic metre")
@@ -242,3 +247,37 @@ def the_crust_has_two_layers_in_the_supported_range():
     return cold_star_has_two_crust_layers(quantity("6e17 kg m^-3")) and not (
         cold_star_has_two_crust_layers.applies(quantity("5e17 kg m^-3"))
     )
+
+
+@theorem
+def the_published_star_has_both_crust_boundaries():
+    """Compare with the 1.4-solar-mass SLy4 calculation of Lander and Gourgouliatos (2019).
+
+    Section 4.1 of https://doi.org/10.1093/mnras/stz1042 gives radii of 10.8, 11.3 and 11.7 km.
+    The check allows one unit in the last place (0.1 km) for the rounded comparison and their
+    slightly different density contours. The density here picks a star near the published mass.
+    This compares two calculations using the same underlying equation of state.
+    """
+    star = build(quantity("9.79e17 kg m^-3"))
+    return abs(star.mass / _solar_mass - exact("1.4")) < exact("0.005") and all(
+        abs(radius - quantity(reference)) < quantity("0.1 km")
+        for radius, reference in (
+            (star.core_radius, "10.8 km"),
+            (star.drip_radius, "11.3 km"),
+            (star.radius, "11.7 km"),
+        )
+    )
+
+
+@theorem
+def smaller_steps_keep_the_crust_boundaries_and_mass():
+    """Halving the steps keeps all radii within 0.1 m and both masses within 0.01%."""
+    for density in ("6e17", "9.79e17", "1.2e18"):
+        coarse, fine = (build(quantity(density + " kg m^-3"), steps) for steps in (128, 256))
+        for field in ("core_radius", "drip_radius", "radius"):
+            if abs(getattr(coarse, field) - getattr(fine, field)) >= quantity("0.1 m"):
+                return False
+        for field in ("mass", "crust_mass"):
+            if abs(getattr(coarse, field) / getattr(fine, field) - 1) >= exact("0.0001"):
+                return False
+    return True

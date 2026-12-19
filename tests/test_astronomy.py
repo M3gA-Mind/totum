@@ -940,8 +940,14 @@ def test_a_neutron_star_has_distinct_inner_and_outer_crusts() -> None:
 
 @pytest.mark.parametrize("density", ["5.99e17 kg m^-3", "1.201e18 kg m^-3", "1e18 Pa"])
 def test_the_crust_model_requires_a_central_density_in_range(density: str) -> None:
-    with pytest.raises(ChemError, match="central mass density from 6e17 to 1.2e18 kg"):
+    with pytest.raises(ChemError, match=r"central mass density from 6e17 to 1\.2e18 kg"):
         use("neutron_star_crust").build(quantity(density))
+
+
+@pytest.mark.parametrize("steps", [31, 513, exact("128"), True])
+def test_the_crust_model_requires_an_integer_shell_count(steps: int | Fraction) -> None:
+    with pytest.raises(ChemError, match="integer from 32 to 512 steps per region"):
+        use("neutron_star_crust").build(quantity("1e18 kg m^-3"), steps)
 
 
 def test_a_moon_inside_ten_radii_is_refused_by_the_lagging_tide() -> None:
