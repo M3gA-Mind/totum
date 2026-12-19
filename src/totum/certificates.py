@@ -4901,6 +4901,9 @@ class Checked:
     each open statement that it rests on: the theorem that states it ("" if none does), what is
     still to be shown, and the statement in words. What it says holds if every one of those does.
     It is not among `theorems`."""
+    rests: list[bool] = field(default_factory=list)
+    """For each theorem of the file, in its order, whether it rests on an open statement: so the
+    file's theorems that are in `theorems`, and those in `resting`, are known one by one."""
 
 
 class _Cited(Sequence["Statement"]):
@@ -4972,6 +4975,7 @@ def check(data: Json) -> Checked:
             if not problems:
                 shown = [in_words(statements[n]) for n in one["shows"]]
                 rest = frozenset().union(*(rests[n] for n in one["shows"]))
+                checked.rests.append(bool(rest))
                 if rest:
                     opened = [
                         (names.get(n, ""), statements[n].open, in_words(statements[n]))

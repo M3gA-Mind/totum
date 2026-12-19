@@ -146,6 +146,14 @@ def test_what_rests_on_a_stated_claim_is_not_among_the_theorems(plan: dict[str, 
     checked = certificates.check(plan)
     assert checked.problems == []
     assert [name for name, _ in checked.theorems] == ["it_stays_behind", "for_a_slow_one"]
+    # One flag for each theorem of the file, in its order: which list it is in.
+    order = [one["name"] for one in plan["theorems"]]
+    assert [name for name, rests in zip(order, checked.rests, strict=True) if not rests] == [
+        name for name, _ in checked.theorems
+    ]
+    assert [name for name, rests in zip(order, checked.rests, strict=True) if rests] == [
+        name for name, _, _ in checked.resting
+    ]
     resting = {name: rests for name, _, rests in checked.resting}
     assert set(resting) == {"for_a_fast_one", "it"}
     [(stating, gap, words)] = resting["it"]

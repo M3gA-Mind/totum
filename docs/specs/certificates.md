@@ -118,7 +118,8 @@ A proof builds on an earlier statement only by reading it. So the checker notes,
 that its proof read, and what those rest on. A statement rests on itself if it is open. A theorem that shows a
 statement which rests on anything open is not among `theorems`: it is in `resting`, with the words of each open
 statement that it rests on. What it says holds if each of those does. A program that reads `theorems` alone can
-never take an open statement for one that was shown.
+never take an open statement for one that was shown. `rests` has one flag for each theorem of the file, in its
+order, so that a program can tell which entry is in which list.
 
 ```text
 proofs.json: ok (2 theorems, 2 resting on what is open)
