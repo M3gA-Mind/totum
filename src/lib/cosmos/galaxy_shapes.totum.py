@@ -216,7 +216,7 @@ def _holdout(name, inner, outer):
     """Fit first, upper middle and last in the calibration window; return all other residuals."""
     rows = [
         (row["radius"], row["V magnitude"])
-        for row in _PHOTOMETRY.rows()
+        for row in _PHOTOMETRY.rows
         if row["galaxy"] == name
     ]
     window = [row for row in rows if inner <= row[0] <= outer]
