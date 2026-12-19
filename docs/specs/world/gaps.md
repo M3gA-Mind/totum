@@ -29,6 +29,12 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `fault_tolerant_surface_code` | surface-code qubits under phase and bit faults | logical failure rates and a threshold over growing codes | finite sizes that can be summed and checked | `faulty_mending` | planned |
 
+### `atoms`
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `stripped_atoms` | sourced excitation and binding ladders | Sommerfeld–Kossel term patterns and Coulomb charge scaling checked against NIST | sodium-like Na I to Si IV; 3d and 4f binding for the Coulomb comparison | `atomic_terms`, `hydrogen`, `constants`, `sources` | planned |
+
 ### `nuclei`
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
