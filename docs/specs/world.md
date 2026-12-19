@@ -6,8 +6,7 @@ This map describes the physical world in [`src/lib/`](../../src/lib). It lists w
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
-The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole`
-give `effusive_flux`, which gives `graham` when applied to two gases at the same temperature and density. The graph also lists laws still awaiting classification.
+The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole` give `effusive_flux`, which gives `graham` when applied to two gases at the same temperature and density. The graph also lists laws still awaiting classification.
 
 ## How to read it
 
@@ -16,10 +15,8 @@ Each row describes one program and the range in which its theory holds.
 - **Things and state:** what exists at this level, and what you must know to describe it.
 - **Laws:** what the program claims.
 - **Holds when:** its range. "Always" means that no exception is known.
-- **Deeper theory:** the program it should agree with inside that range. A dash means that
-  the library has nothing deeper.
-- **Status:** `defined` if the program holds everything in its row, `partial` if it exists
-  but lacks some of it, and `planned` if it does not exist.
+- **Deeper theory:** the program it should agree with inside that range. A dash means that the library has nothing deeper.
+- **Status:** `defined` if the program holds everything in its row, `partial` if it exists but lacks some of it, and `planned` if it does not exist.
 
 Each approximate theory has a theorem that builds on its deeper theory, where the library has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas that were compared with raw physics.
 
@@ -194,7 +191,7 @@ Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolea
 | `metal_complexes` | a metal ion with point-charge ligands (octahedral or tetrahedral), its d electrons | splitting of the d orbitals (10 Dq, tetrahedral -4/9 of octahedral); high and low spin by gap against pairing energy; spin-only moment sqrt(n(n+2)); 18-electron count | point charges with the d electron inside the ligands, a ligand charge above zero and mean r^2 squared under mean r^4; spin from 4 to 7 d electrons, octahedral, with a gap not within 10% of the pairing energy; spin-only where t2g is empty, half or full; 18 electrons with pi-acid ligands only, a tendency, for Ca to Zn, Sr to Cd and Hf to Hg | `magnetic_moments`, `sources` | defined |
 | `reaction_kinds` | molecules, the atoms that take part, and the electrons that move | substitution that flips the hand; elimination; addition to C=C and to C=O; steps add up; the alkene with more carbons around it wins (Zaitsev) | one step at a time; Zaitsev only for open-chain bromides with single bonds and a base that is not crowded; says what is possible, and not how much forms | `kinetics`, `sources` | defined |
 | `carbon_acids` | acids with measured pKa, proton transfers as arrows, groups on benzene rings | proton_transfer, lowest_pka_leaves, hammett | one solvent; hydrogens clearly apart; meta or mild para groups in water | `acids`, `sources` | defined |
-| `carbon_cations` | carbocations, alkenes, alkyl halides, hydride shifts | cation steadiness by carbons, Markovnikov by cation energy, the two roads of substitution, the hydride shift | gas-phase energies listed, where those of primary cations are thresholds and not minima; rates for ethyl and isopropyl | `sources` | defined |
+| `carbon_cations` | carbocations, alkenes, alkyl halides, hydride shifts | cation steadiness by carbons, Markovnikov by cation energy with a measured HBr product comparison for 1-butene, the two roads of substitution, the hydride shift | Markovnikov covers ionic HX addition to drawn hydrocarbon alkenes with sourced gas-phase energies for every candidate cation, without peroxides or other radical initiation. Some primary cation entries are ionisation thresholds. Substitution rates are listed for ethyl and isopropyl | `sources` | defined |
 | `closing_rings` | Diels-Alder and ring-closing arrows; rings of overlapping p orbitals; heat and rates of butadiene + ethylene | huckel_and_mobius, light_swaps_the_rule, suprafacial_cycloaddition, electrocyclic_closing, a_rate_carries_to_another_temperature | a ring of 3 or more atoms with an even number of electrons, no more than the atoms; chains of 4 to 16 atoms; pi systems that add up to 16 atoms; a step that keeps its route | `conjugation`, `sources` | defined |
 | `radical_chains` | halogen atoms, alkyl radicals, alkanes, halogen molecules; steady radical amounts | `heat_of_a_step`, `a_step_climbs_at_least_its_heat`, `share_follows_count_times_reactivity`; `chain_product` (reduction) | shares of 10% or more, hydrogens taken within 20 K of where the reactivities were set; chains of 10 or more, settled for 60 lifetimes, under 1% used, radicals ending in pairs | `barriers`, `sources` | defined |
 | `competing_products` | one start with two ways out, products that can go back or not, and two forms that swap | ratio of products from the barrier gap (kinetic) or the energy gap (thermodynamic); Curtin and Hammett; error in energy to error in ratio | few products have turned back; or the time is twenty lives of the slowest way; or each form swaps out 100 times as fast as it reacts; temperature above zero | `barriers`, `conjugation`, `sources` | defined |
