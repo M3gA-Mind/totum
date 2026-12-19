@@ -164,6 +164,8 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 | `ideal_chain_squared` | `polymers` | Take every walk of N steps of length b on a cubic lattice, and average its squared length. | 0 | Always. |
 | `entropic_pull` | `polymers` | Count the shapes of a chain on a line at two lengths, and read the pull from the loss. | 0.02 | The chain is stretched to less than a quarter of its full length, N b. |
 | `lift_from_circulation` | `ideal_flow` | The lift on a body per length, from the sum of the pressure over its surface. | 1e-09 | The circle clears both foci by a fifth of its radius, and the circulation is not small. |
+| `distance_sunk` | `settling` | Walk whole particles by drift and Brownian jumps in 320 closed radial cells. | 0.005 | Exact positive inputs, with the meniscus inside the bottom. A slice is narrower than D / (s omega^2 bottom). The front travels over 40 D / (s omega^2 meniscus) and leaves room for five diffusion spreads and the bottom pile-up. |
+| `slope_at_rest` | `settling` | Walk whole particles in 40 closed radial cells and compare the final end densities. | 0.01 | Exact inputs with positive diffusivity, nonnegative spin, and outward ordered radii. All slices lie outside the axis and the density changes by less than a factor of exp(3). |
 | `bundle_flux` | `seeping_flow` | Send water down straight pipes side by side, and add up what each one carries. | 0.03 | The widest pipe is at most a fifth wider than the narrowest, and they fit in the area. |
 | `gapped_ring_flux` | `magnetic_circuits` | Flux in the leg beside the gap of a square ring, found from the magnetic potential on a grid. | 0.05 | The ring fits the grid: legs of 6 to 8 cells, sides of 3 to 4 legs, at most 24, a gap of at most a sixth of a leg, and a relative permeability from 300 up, all in whole numbers. |
 | `share_sent_along` | `rough_surfaces` | Photons leave a hole in a box that is full of light going every way, equally. | 0.01 | The sideways travel is at most 6 times the downward one, which is within 80.6 degrees. |
@@ -287,6 +289,7 @@ See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics)
 | `euler_streamline_momentum` | `ideal_flow` | The density along the streamline is positive. |
 | `isentropic_enthalpy_gradient` | `ideal_flow` | The density along the streamline is positive. |
 | `bernoulli_streamline_differential` | `ideal_flow` | The density along the streamline is positive. |
+| `lamm_equation` | `settling` | The density is a function, radius and diffusivity are positive, and time and spin are nonnegative. |
 | `below_diffusion_limit` | `enzymes` | A neutral substrate and positive specificity, viscosity, and absolute temperature. |
 | `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
 | `smoluchowski_flux` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |

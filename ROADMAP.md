@@ -116,6 +116,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [finite Boolean transition graphs](docs/specs/finite-states.md), with independently checked
   proofs of reachability, non-reachability, invariants, and attractors
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
+- particles drifting and diffusing between closed walls, with certified Lamm and Svedberg relations
 - Euler mass, momentum, and energy balances for ideal flow, with finite Bernoulli and normal-shock
   relations certified, oblique shocks with a certified maximum turn, steady wall reflection
   compared with wind-tunnel angles, and choked mass flow compared with a measured nozzle

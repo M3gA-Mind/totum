@@ -73,6 +73,7 @@ The program named holds the law or a theorem that shows it.
 | Lagrangian points | `tides` |
 | Lambert's cosine law | `rough_surfaces` |
 | Langmuir equation | `catalysts` |
+| Lamm equation | `settling` |
 | Larmor formula | `radiating_charges` |
 | Le Chatelier's principle | `heat_and_pressure` |
 | Lenz's law | `electromagnetism` |
@@ -121,7 +122,6 @@ The program named holds the law or a theorem that shows it.
 - Boltzmann equation
 - Haüy's law
 - Kopp's law
-- Lamm equation
 - Leidenfrost effect
 - Mitscherlich's law
 - Seebeck effect
