@@ -7,7 +7,8 @@ The cytosolic D-glucose pool is added for the ATP-dependent glucokinase reaction
 Drawings used in glycolysis come from metabolites. Additional SMILES come from the cited
 ChEBI entries (https://www.ebi.ac.uk/chebi/), with phosphate protons removed from
 acetyl phosphate and alpha-D-ribose 5-phosphate to match the model's dianions. The drawings
-represent the species in the reaction equations at one chosen protonation state.
+represent one protonation state per substance. The glyceraldehyde phosphate and glucose
+drawings retain the stereochemical detail supplied by metabolites.
 """
 
 _m = use("metabolites")
@@ -62,8 +63,8 @@ _molecules = {
     # https://www.ebi.ac.uk/chebi/CHEBI:57287
     "coa": (
         read_smiles(
-            "CC(C)(COP(=O)([O-])OP(=O)([O-])OC[C@H]1O[C@@H](n2cnc3c(N)ncnc32"
-            ")[C@H](O)[C@@H]1OP(=O)([O-])[O-])[C@@H](O)C(=O)NCCC(=O)NCCS"
+            "CC(C)(COP(=O)([O-])OP(=O)([O-])OC[C@H]1O[C@@H](n2cnc3c(N)ncnc32)"
+            "[C@H](O)[C@@H]1OP(=O)([O-])[O-])[C@@H](O)C(=O)NCCC(=O)NCCS"
         ),
         C * 21 + H * 32 + N * 7 + O * 16 + P * 3 + S,
         -4,
@@ -111,9 +112,9 @@ _molecules = {
     # https://www.ebi.ac.uk/chebi/CHEBI:58349
     "nadp": (
         read_smiles(
-            "NC(=O)c1ccc[n+]([C@@H]2O[C@H](COP(=O)([O-])OP(=O)([O-])OC[C@H]3"
-            "O[C@@H](n4cnc5c(N)ncnc54)[C@H](OP(=O)([O-])[O-])[C@@H]3O)[C@@H]"
-            "(O)[C@H]2O)c1"
+            "NC(=O)c1ccc[n+]([C@@H]2O[C@H](COP(=O)([O-])OP(=O)([O-])"
+            "OC[C@H]3O[C@@H](n4cnc5c(N)ncnc54)[C@H](OP(=O)([O-])[O-])"
+            "[C@@H]3O)[C@@H](O)[C@H]2O)c1"
         ),
         C * 21 + H * 25 + N * 7 + O * 17 + P * 3,
         -3,
@@ -121,9 +122,9 @@ _molecules = {
     # https://www.ebi.ac.uk/chebi/CHEBI:57783
     "nadph": (
         read_smiles(
-            "NC(=O)C1=CN([C@@H]2O[C@H](COP(=O)([O-])OP(=O)([O-])OC[C@H]3O[C@"
-            "@H](n4cnc5c(N)ncnc54)[C@H](OP(=O)([O-])[O-])[C@@H]3O)[C@@H](O)["
-            "C@H]2O)C=CC1"
+            "NC(=O)C1=CN([C@@H]2O[C@H](COP(=O)([O-])OP(=O)([O-])"
+            "OC[C@H]3O[C@@H](n4cnc5c(N)ncnc54)[C@H](OP(=O)([O-])[O-])"
+            "[C@@H]3O)[C@@H](O)[C@H]2O)C=CC1"
         ),
         C * 21 + H * 26 + N * 7 + O * 17 + P * 3,
         -4,
@@ -177,9 +178,9 @@ _molecules = {
     # https://www.ebi.ac.uk/chebi/CHEBI:57292
     "succoa": (
         read_smiles(
-            "CC(C)(COP(=O)([O-])OP(=O)([O-])OC[C@H]1O[C@@H](n2cnc3c(N)ncnc32"
-            ")[C@H](O)[C@@H]1OP(=O)([O-])[O-])[C@@H](O)C(=O)NCCC(=O)NCCSC(=O"
-            ")CCC(=O)[O-]"
+            "CC(C)(COP(=O)([O-])OP(=O)([O-])OC[C@H]1O[C@@H](n2cnc3c(N)ncnc32)"
+            "[C@H](O)[C@@H]1OP(=O)([O-])[O-])[C@@H](O)C(=O)NCCC(=O)NCCS"
+            "C(=O)CCC(=O)[O-]"
         ),
         C * 25 + H * 35 + N * 7 + O * 19 + P * 3 + S,
         -5,
