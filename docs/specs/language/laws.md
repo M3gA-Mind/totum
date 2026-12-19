@@ -169,6 +169,10 @@ These laws declare why their claim holds throughout the model they describe. The
 - `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
 - `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
 - `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.
+- `momentum_balance` (`elasticity`): Local momentum balance in a Newtonian continuum.
+- `static_equilibrium` (`elasticity`): A body at rest has zero net force density in each direction.
+- `_bending_resultant` (`elasticity`): Axial stress is linear in distance from the neutral line in this resultant.
+- `_torsion_resultant` (`elasticity`): This is the torque resultant of a shear stress linear in radius.
 
 ## Reductions
 

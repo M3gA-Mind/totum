@@ -59,7 +59,7 @@ The program named holds the law or a theorem that shows it.
 | Helmholtz's theorems | `ideal_flow` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
-| Hooke's law | `solids` |
+| Hooke's law | `elasticity` and `solids` |
 | Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
 | Hund's rules | `atomic_terms` |
