@@ -2357,3 +2357,91 @@ def test_rejects_reused_gamma_integral_whose_abel_mode_changed() -> None:
         [POSITIVE, ZERO, positive_half, ["complex_gamma_value", 1, [2, 1, 0]]]
     ]
     assert "a real Gamma integral component may stand only for itself" in why(data)
+
+
+def test_rejects_boundary_gamma_integral_at_b_zero() -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], [], []], 1, True]}],
+        always=[["==", []]],
+        proofs=[[POSITIVE, ZERO, ["complex_gamma_value", 0, [0, 1, 0]]]],
+    )
+    assert "wrong principal branch or zero b" in why(data)
+
+
+def test_rejects_complex_gamma_value_where_the_real_part_is_not_above_zero() -> None:
+    data = by_hand(
+        atoms=[{"gamma_re": [[], []]}],
+        always=[["==", []]],
+        proofs=[[POSITIVE, ["complex_gamma_value", 0, [0]]]],
+    )
+    assert "complex Gamma needs Re s > 0" in why(data)
+
+
+def test_rejects_gamma_integral_norm_without_its_imaginary_partner() -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], ONE, []], 0, False]}],
+        always=[["==", [["1", []], ["-1", [[0, 2]]]]]],
+        proofs=[[POSITIVE, ["complex_gamma_equation", 0, 1, [0, 0]]]],
+    )
+    assert "the Gamma integral norm needs its imaginary component" in why(data)
+
+
+def test_rejects_gamma_integral_phase_without_the_atan_of_its_ratio() -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], ONE, ONE], 0, False]}],
+        always=[["==", []]],
+        proofs=[[POSITIVE, ["complex_gamma_equation", 0, 0, [0, 0]]]],
+    )
+    assert "the Gamma integral needs atan(Im b / Re b)" in why(data)
+
+
+@pytest.mark.parametrize("side", [2, -2, True, "1"])
+def test_rejects_gamma_integral_side_outside_the_three_branches(side: object) -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], [], ONE], side, True]}],
+        always=[["==", []]],
+        proofs=[[]],
+    )
+    assert "invalid principal branch of log(b)" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("atom", "index", "message"),
+    [
+        (
+            {"gamma_integral_re": [[ONE, [], ONE, []], 0, False]},
+            2,
+            "no such Gamma integral equation",
+        ),
+        (
+            {"gamma_integral_im": [[ONE, [], ONE, []], 0, False]},
+            1,
+            "no such Gamma integral equation",
+        ),
+        (
+            {"gamma_integral_re": [[ONE, [], ONE, []], 0, False]},
+            "0",
+            "expected a complex Gamma equation index",
+        ),
+        ({"gamma_axis_norm": [[ONE]]}, 2, "no such Gamma reflection equation"),
+    ],
+)
+def test_rejects_complex_gamma_equation_with_the_wrong_index(
+    atom: dict[str, Any], index: object, message: str
+) -> None:
+    data = by_hand(
+        atoms=[atom],
+        always=[["==", []]],
+        proofs=[
+            [
+                POSITIVE,
+                [
+                    "complex_gamma_equation",
+                    0,
+                    index,
+                    [0, 0][: 1 if "gamma_axis_norm" in atom else 2],
+                ],
+            ]
+        ],
+    )
+    assert message in why(data)
