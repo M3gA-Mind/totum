@@ -95,6 +95,14 @@ def test_lasalle_refuses_a_box_the_motion_can_leave() -> None:
     assert "follows at every moment" in result.problems[0].message
 
 
+def test_replay_derives_the_zero_conditions_from_the_selected_order() -> None:
+    data = proof(LASALLE)
+    [statement] = [one for one in data["statements"] if one["rule"] == "settles_at"]
+    statement["order"] = 0
+    [problem] = certificates.check(data).problems
+    assert "a proof assumes what it may not" in problem
+
+
 def test_replay_requires_the_margin_to_range_over_all_positive_values() -> None:
     data = proof(LASALLE)
     [statement] = [one for one in data["statements"] if one["rule"] == "settles_at"]
