@@ -1,6 +1,7 @@
 """Programs for the laws that are named after people: cases that they do not try, and refusals."""
 
 from collections.abc import Callable
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -1073,7 +1074,9 @@ def test_positive_generator_efficiency_at_tiny_figure_of_merit() -> None:
     assert result.least > 0
 
 
-def _pole_box(re_low: str, re_high: str, im_low: str, im_high: str) -> tuple[Any, Any]:
+def _pole_box(
+    re_low: str, re_high: str, im_low: str, im_high: str
+) -> tuple[tuple[Fraction, Fraction], tuple[Fraction, Fraction]]:
     return (exact(re_low), exact(re_high)), (exact(im_low), exact(im_high))
 
 

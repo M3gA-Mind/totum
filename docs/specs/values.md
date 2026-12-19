@@ -53,6 +53,10 @@ Two kinds have no name to import. A drawing, such as `H - O - H`, becomes a `Spe
 takes it. A comparison of unknowns, such as `x > 0`, is a claim: [asking whether it is true](every-case.md) asks
 for a proof.
 
+The quantum library's [resonance_poles program](../../src/lib/quantum/resonance_poles.totum.py)
+returns a `ShellPole`. Its `k` is a bounded amplitude and `center` and `width` are bounded
+quantities. The `box`, `shells`, and `orbital` record the exact input used to certify the pole.
+
 No value can be changed after it is made: each word gives another one. The one exception is a `Record`,
 which grows as claims are tried.
 
