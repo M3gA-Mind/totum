@@ -115,13 +115,23 @@ def moment_of_inertia(shape, mass_, size):
 # ---- Laws of turning -----------------------------------------------------------------------
 
 
-@law
+@law(
+    always=(
+        "For rotation about a fixed axis with constant moment of inertia, torque is inertia "
+        "times angular acceleration."
+    )
+)
 def torque_spins_up(torque, inertia, spin_up):
     """A torque is the moment of inertia times the rate at which the spin grows."""
     return agrees(torque, inertia * spin_up)
 
 
-@law
+@law(
+    always=(
+        "With zero external torque, angular momentum conservation keeps the sum of inertia "
+        "times spin unchanged."
+    )
+)
 def angular_momentum_kept(before, after):
     """With no torque, the moment of inertia times the spin stays the same.
 
@@ -130,7 +140,12 @@ def angular_momentum_kept(before, after):
     return agrees(sum(i * w for i, w in before), sum(i * w for i, w in after))
 
 
-@law
+@law(
+    always=(
+        "For parallel axes, the moment of inertia differs by the body's mass times the square "
+        "of the distance between them."
+    )
+)
 def parallel_axes(about_the_axis, about_the_middle, mass_, apart):
     """The moment of inertia about an axis `apart` from the middle exceeds the middle's by m d^2."""
     return agrees(about_the_axis, about_the_middle + mass_ * apart**2)
@@ -591,7 +606,7 @@ def the_earth_is_flatter_where_it_turns_as_clairaut_said():
     not independent: the check is of the arithmetic of the radii, and not of the Earth."""
     # The Earth's equatorial and polar radii, and its gravity at the equator and
     # at the pole.
-    a, c = measured("6378.137(1) km", _NASA), measured("6356.752(1) km", _NASA)
+    a, c = _constants.earth_equatorial_radius, _constants.earth_polar_radius
     g_equator, g_pole = measured("9.780(1) m s^-2", _NASA), measured("9.832(1) m s^-2", _NASA)
 
     # The three ratios of Clairaut's rule: the shape, the outward pull, and the

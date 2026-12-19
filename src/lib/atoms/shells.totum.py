@@ -122,7 +122,9 @@ def is_noble(atom):
     )
 
 
-@law
+@law(
+    always=("The Pauli exclusion principle limits each subshell to its number of available states.")
+)
 def respects_exclusion(filled):
     """No subshell holds more electrons than it has states."""
     return all(number <= capacity(angular) for (_, angular), number in filled.items())

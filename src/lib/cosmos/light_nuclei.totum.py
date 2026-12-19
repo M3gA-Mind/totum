@@ -46,7 +46,7 @@ deuterium_seen = measured("2.527(30)e-5", _COOKE)
 # The weight of ordinary matter, next to what would make space flat at 100 km/s for each Mpc. It
 # comes from the spots in the oldest light. `first_minutes.baryons_per_photon` would not do here, as
 # it was chosen to explain the light nuclei.
-matter_seen = measured("0.02237(15)", _PLANCK)
+matter_seen = _expansion.baryon_density_parameter
 
 # Each nucleus with the number of states that its spin gives it, from the spins in `nuclides`.
 _neutron, _proton = _isotopes.nucleus(0, 1), _isotopes.isotope(H, 1)

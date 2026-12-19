@@ -4,20 +4,25 @@ _interactions = use("interactions")
 _particles = use("particles")
 
 
-@law
+@law(always="Chemical reactions rearrange existing atoms and keep each element's identity.")
 def atoms_are_conserved(r):
     """A chemical reaction rearranges atoms and never makes, destroys, or converts them."""
     left, right = r.reactants.atoms, r.products.atoms
     return all(left[element] == right[element] for element in left | right)
 
 
-@law
+@law(always="Every chemical reaction preserves net electric charge.")
 def charge_is_conserved(r):
     """The net charge before a reaction equals the net charge after it."""
     return charge(r.reactants) == charge(r.products)
 
 
-@law
+@law(
+    always=(
+        "In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; "
+        "the mass defect from chemical binding energy is omitted."
+    )
+)
 def mass_is_conserved(r):
     """The mass of the reactants equals the mass of the products.
 

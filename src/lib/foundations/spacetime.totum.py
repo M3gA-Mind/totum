@@ -36,19 +36,24 @@ def add_speeds(first, second):
     return (first + second) / (1 + first * second / _c**2)
 
 
-@law
+def _sublight(*case):
+    """The frame speed is below light speed."""
+    return abs(case[-1]) < _c
+
+
+@law(always="Lorentz transformations preserve the interval for every permitted speed.")
 def interval_is_the_same_in_every_frame(separation, speed):
     """Moving observers disagree about time and distance, but not about the interval."""
     return agrees(interval(separation), interval(seen_from(separation, speed)))
 
 
-@law
+@law(when=_sublight)
 def time_dilation(elsewhere, own, speed):
     """A clock moving past at `speed` shows less time (`own`) than the clocks it passes."""
     return agrees(elsewhere, gamma(speed) * own)
 
 
-@law
+@law(when=_sublight)
 def length_contraction(moving, at_rest, speed):
     """An object moving at `speed` is shorter along its motion than when it is at rest."""
     return agrees(moving, at_rest / gamma(speed))
@@ -108,3 +113,11 @@ def a_moving_metre_is_shorter():
     speed is 0.8 m long along its motion.
     """
     return length_contraction(quantity("0.8 m"), quantity("1 m"), _three_fifths)
+
+
+@theorem
+def time_dilation_and_length_contraction_stop_at_light_speed():
+    """A frame at light speed is outside both clock and length laws."""
+    return not time_dilation.applies(
+        quantity("1 s"), quantity("1 s"), _c
+    ) and not length_contraction.applies(quantity("1 m"), quantity("1 m"), _c)

@@ -28,7 +28,11 @@ def table_rows(text: str) -> list[list[str]]:
     ]
 
 
-THEORIES, EXPERIMENTS = (table_rows(part) for part in MAP.split("## Experiments"))
+THEORY_TEXT, EXPERIMENT_TEXT = MAP.split("## Experiments")
+THEORIES = table_rows(THEORY_TEXT)
+EXPERIMENTS = table_rows(EXPERIMENT_TEXT)
+GAPS = (DOCS / "specs/world/gaps.md").read_text(encoding="utf-8")
+PLANNED = table_rows(GAPS.split("## What is still missing")[0])
 REDUCTIONS, RANGES = (table_rows(part) for part in CHECKED.split("## Ranges that are checked"))
 STATUS = {row[0].strip("`"): row[-1] for row in THEORIES}
 
@@ -54,6 +58,21 @@ def test_each_program_has_one_complete_row() -> None:
         assert len(row) == 6, row[0]
         assert all(row), row[0]
         assert row[-1] in {"defined", "partial", "planned"}, row[0]
+
+
+def test_every_planned_row_names_its_layer_and_what_it_needs() -> None:
+    assert PLANNED
+    names = {row[0].strip("`") for row in PLANNED}
+    known = set(STATUS) | names
+    for row in PLANNED:
+        assert len(row) == 6, row
+        assert all(row), row[0]
+        assert row[-1] == "planned", row[0]
+        assert row[0].startswith("`") and row[0].endswith("`")
+        assert row[4] == "-" or NAME.findall(row[4]), row[0]
+        assert set(NAME.findall(row[4])) <= known, row[0]
+        if row[0].strip("`").startswith(("life_", "earth_", "statistics_")):
+            assert row[0].strip("`").split("_")[0] in {"life", "earth", "statistics"}
 
 
 def test_the_map_and_the_library_hold_the_same_programs() -> None:
@@ -138,6 +157,75 @@ def test_each_range_is_on_the_map_and_is_seen_to_hold_and_to_stop(
     assert sorted(ranges) == sorted(RANGES)
 
 
+def test_law_reasons_are_cataloged_and_reviewed_layers_declare_their_range() -> None:
+    """Reviewed layers require a range, and the catalog lists each explicit reason."""
+    always: dict[tuple[str, str], str] = {}
+    for path in sorted(LIBRARY.rglob("*.totum.py")):
+        reviewed = path.parent.name in {"foundations", "motion"}
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            for decorator in node.decorator_list:
+                if reviewed and isinstance(decorator, ast.Name) and decorator.id == "law":
+                    pytest.fail(f"{path.name}:{node.name} has a bare @law")
+                if not (
+                    isinstance(decorator, ast.Call)
+                    and isinstance(decorator.func, ast.Name)
+                    and decorator.func.id == "law"
+                ):
+                    continue
+                keywords = {item.arg: item.value for item in decorator.keywords}
+                reason = keywords.get("always")
+                if "when" in keywords:
+                    assert "always" not in keywords, f"{path.name}:{node.name} has both"
+                elif (
+                    isinstance(reason, ast.Constant)
+                    and isinstance(reason.value, str)
+                    and reason.value.strip()
+                ):
+                    always[path.stem.removesuffix(".totum"), node.name] = reason.value
+                elif reviewed:
+                    pytest.fail(f"{path.name}:{node.name} needs @law(when=...) or @law(always=...)")
+
+    section = CHECKED.split("## Laws with no narrower range", 1)[1].split("\n## ", 1)[0]
+    catalog = {
+        (program, name): reason
+        for name, program, reason in re.findall(
+            r"^- `([^`]+)` \(`([^`]+)`\): (.+)$", section, re.MULTILINE
+        )
+    }
+    assert catalog == always
+
+
+@pytest.mark.xdist_group("library")
+def test_each_foundation_range_is_tried_inside_and_outside(
+    tried_by_the_library: Tried,
+) -> None:
+    """Every foundation range has a checked case on each side."""
+    ranges = []
+    for path in sorted((LIBRARY / "foundations").glob("*.totum.py")):
+        if "@law(when=" not in path.read_text(encoding="utf-8"):
+            continue
+        result = check_once(path)
+        assert result.ok, (path.name, result.problems)
+        for law in result.laws:
+            if law.when is not None:
+                assert tried_by_the_library[str(path.resolve()), law.name] == {True, False}
+                ranges.append(
+                    [
+                        f"`{law.name}`",
+                        f"`{path.name.removesuffix('.totum.py')}`",
+                        first_paragraph(law.when.__doc__),
+                    ]
+                )
+    programs = {
+        path.stem.removesuffix(".totum") for path in (LIBRARY / "foundations").glob("*.totum.py")
+    }
+    catalog = [row for row in RANGES if row[1].strip("`") in programs]
+    assert sorted(ranges) == sorted(catalog)
+
+
 def first_paragraph(text: str | None) -> str:
     return " ".join((text or "").split("\n\n")[0].split())
 
@@ -177,7 +265,7 @@ def test_the_audit_proposes_only_what_is_missing() -> None:
     proposed = [name for cell in rows for name in NAME.findall(cell)]
     assert proposed
     assert len(proposed) == len(set(proposed))
-    assert not set(proposed) & set(STATUS)
+    assert not set(proposed) & (set(STATUS) - {row[0].strip("`") for row in PLANNED})
 
 
 def test_the_audit_names_programs_that_exist() -> None:

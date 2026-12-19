@@ -13,20 +13,24 @@ def _possible(chance):
     return (agrees(chance, 0) or chance > 0) and (agrees(chance, 1) or chance < 1)
 
 
-@law
+@law(
+    always=(
+        "A probability distribution assigns shares between 0 and 1 that sum to one by definition."
+    )
+)
 def chances_add_to_one(distribution):
     """Every chance is between 0 and 1, and together they make 1."""
     chances = distribution.values()
     return all(_possible(chance) for chance in chances) and agrees(sum(chances), 1)
 
 
-@law
+@law(always="Independence is defined by the product rule for joint probability.")
 def independent(both, first, second):
     """If neither event affects the other, the chance of both is the product of their chances."""
     return agrees(both, first * second)
 
 
-@law
+@law(always="The probability of a union is the sum of both chances less their intersection.")
 def either(one_or_other, first, second, both):
     """The chance of either event is the sum of their chances, without counting both twice."""
     return agrees(one_or_other, first + second - both)

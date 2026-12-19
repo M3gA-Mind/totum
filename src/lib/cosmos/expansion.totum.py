@@ -2,7 +2,8 @@
 
 `size` is how large distances between galaxies are, compared with today: 1 now, and smaller
 in the past. The measured numbers depend on the standard model of cosmology, in which most
-matter is dark and most energy is dark energy. Nobody knows what either one is.
+matter is dark and most energy is dark energy. Nobody knows what either one is. Planck's matter
+and baryon shares and today's expansion rate are listed with their measured bounds.
 """
 
 _constants = use("constants")
@@ -17,10 +18,11 @@ _PLANCK = use("sources").planck_2018_vi
 parsec = 648000 / pi * quantity("1 au")
 megaparsec = 1_000_000 * parsec
 
-# The rate of expansion today, the share of the universe that is matter, and the
-# heat of the glow left from the beginning.
+# The rate of expansion today, the shares of matter and baryons, and the heat of the glow left
+# from the beginning. The baryon density parameter is Omega_b h^2, for h = H0 / (100 km/s/Mpc).
 hubble_constant = measured("67.4(5) km/s", _PLANCK) / megaparsec
 matter_share = measured("0.315(7)", _PLANCK)
+baryon_density_parameter = measured("0.02237(15)", _PLANCK)
 background_temperature = measured("2.7255(6) K", "Fixsen, ApJ 707, 916 (2009)")
 
 

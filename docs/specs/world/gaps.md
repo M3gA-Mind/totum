@@ -1,0 +1,66 @@
+---
+description: Planned library programs, open scientific questions, and limits outside the map.
+---
+
+# Gaps in the map
+
+This page records proposed programs before they exist and describes questions the library cannot yet answer. A planned row is intent, not a law or guarantee.
+
+## Planned programs
+
+These rows are part of the map before their programs are written. They name an intended subject and
+the programs or facts each will need. Library tests do not require planned programs to exist.
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
+| `multipole_interactions` | distant electrons, atoms, and orbitals | add interactions by multipole moments with a checked remainder | separation exceeds orbital size | `molecular_orbitals` | planned |
+| `unpaired_electron_chemistry` | molecules with unpaired electrons | open-shell coupled-cluster energies and reactions | stated orbital basis and excitation order | `coupled_clusters` | planned |
+| `many_body_dispersion` | atoms in molecules, crystals, and close contact | many-body attraction including overlap and exchange | stated geometry and material | `cloud_attraction` | planned |
+| `nuclear_forces` | two and three nucleons and their quarks | tensor force, short-range repulsion, and three-nucleon terms | nonrelativistic nucleons below pion-production energies | `nuclear_force` | planned |
+| `magnetic_domains` | interacting magnetic grains at finite temperature | coercive fields and antiferromagnetic order beyond mean field | stated lattice and temperature range | `remembering_magnets` | planned |
+| `field_mediated_forces` | moving charges and electromagnetic fields | momentum exchange between fields and charges | fields on a stated spatial grid | `electroweak` | planned |
+| `contact_mechanics` | wet, lubricated, and rolling contacts | measured friction and nonlinear drag | named materials and surface conditions | `mechanics` | planned |
+| `alloy_phase_diagrams` | multicomponent solids and liquids | mixing energies and multicomponent phase rules | sourced phase boundaries and compositions | `alloys` | planned |
+| `heat_transfer` | flow through pipes and boiling surfaces | heat transfer rates against measured data | stated geometry, flow, and heater size | `convection` | planned |
+| `aqueous_chemistry` | salts, acids, soaps, and hydrogen bonds in water | ion pairing, micelles, and intermolecular forces | concentration, temperature, and solvent as measured | `ion_pairs` | planned |
+| `organic_synthesis` | reactants, conditions, products, and yields | selectivity and synthesis planning | named solvent, temperature, and catalysts | `reaction_kinds` | planned |
+| `fault_tolerant_surface_code` | surface-code qubits under phase and bit faults | logical failure rates and a threshold over growing codes | finite sizes that can be summed and checked | `faulty_mending` | planned |
+| `bulk_electronic_structure` | crystals, carriers, and spin-orbit-coupled bands | converged band structures and transistor behavior | material parameters and measured devices | `semiconductors` | planned |
+| `polymer_rheology` | branched, ring, copolymer, and tangled chains | crystallization and viscoelastic flow | stated polymer and temperature | `polymers` | planned |
+| `spin_lattices` | spins on noncubic lattices and with more than two states | critical points, amplitudes, and exponents | stated lattice, spin, and dimension | `order_in_three_dimensions` | planned |
+| `glass_aging` | glasses away from equilibrium | aging viscosity and heat capacity | stated glass, history, and temperature | `glasses` | planned |
+| `turbulent_fluids` | three-dimensional flows and buoyant matter | turbulence and effects of floating bodies | bounded domains and stated fluid properties | `flowing_fluid` | planned |
+| `random_worlds` | physical states subject to random kicks and correlated errors | stochastic motion and shared error sources | stated noise distribution and range | `errors` | planned |
+| `early_universe_inflation` | expansion and density fluctuations in the early universe | inflation and peaks in the oldest light | stated cosmological model | `oldest_light` | planned |
+| `late_stellar_evolution` | stars after helium burning and stars below 0.9 solar masses | shell flashes, mass loss, later burning, and remnants | stated mass and composition | `giants` | planned |
+| `planetary_climate` | air, oceans, and planetary energy balance | greenhouse layers, weather, and climate evolution | stated atmosphere and forcing | `energy_balance` | planned |
+| `neutron_star_crust` | nuclei, electrons, muons, and strange quarks in neutron-star matter | crust structure and dense-matter phases | densities found in neutron stars | `nuclear_matter` | planned |
+| `relativistic_collapse` | collapsing stars, merging black holes, and magnetized jets | strong-gravity motion coupled to fields and matter | stated numerical model and scale | `curved_spacetime` | planned |
+| `life_epidemics` | hosts, infections, recovery, and immunity | epidemic motion and thresholds | stated pathogen and population assumptions | `populations` | planned |
+| `life_physiology` | measurable flows and chemical processes in organisms | physiological balances and response laws | named species and measured conditions | `kinetics` | planned |
+| `life_neurons` | neurons and measured electrical signals | membrane potentials and firing dynamics | stated cell model and measured parameters | `life_physiology` | planned |
+| `earth_oceans` | ocean heat, salinity, and circulation | heat transport and mixing | stated basins and observed boundary conditions | `energy_balance` | planned |
+| `earth_rocks` | rocks, layers, and seismic waves | geological structure and wave propagation | stated material properties and scale | `waves` | planned |
+
+See the longstanding [library gaps](../world-gaps.md) and the [December audit](../world-audit-gaps.md) for the surrounding coverage notes.
+
+## Older issue lists
+
+- **Astronomy.** The library now covers dust extinction and reddening against a measured mean curve.
+  The stellar models cover part of the low-mass and giant stages, and the tidal model covers Moon–Earth
+  evolution with fixed dissipation. Surface convection and settling, additional neutron-star matter,
+  later stages of element formation, other CMB peaks, and planet formation remain open.
+  [Issue 90](https://github.com/tinyhumansai/totum/issues/90)
+- **Named laws.** Beer–Lambert, Gay-Lussac, Gibbs–Helmholtz, Joule, Le Chatelier, Maxwell relations,
+  and Pascal are covered. The named-law audit lists four partial laws and the missing measurements.
+  [Named laws audit](../../research/coverage/named-laws.md) and
+  [issue 91](https://github.com/tinyhumansai/totum/issues/91)
+- **Reaction heats and mixtures.** Methane's formation heat now uses ATcT, and the mixtures example
+  has an electronic method for a specified list of candidate products. The swing-lag correction,
+  larger molecules, computed shapes, and the carbon-dioxide hydrogenation discrepancy remain open.
+  [Issue 92](https://github.com/tinyhumansai/totum/issues/92)
+- **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
+  The faulty-measurement and gate model covers repetition codes against bit flips. Long-lived
+  scattering resonances, interacting condensates, and OpenQASM export remain open.
+  [Issue 93](https://github.com/tinyhumansai/totum/issues/93)

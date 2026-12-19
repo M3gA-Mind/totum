@@ -43,6 +43,19 @@ A symbolic range must be proved in the caller's context. If the range is only kn
 assumption, state it with `given`. Calling the law supplies the comparison without assuming
 that it holds.
 
+Some laws have no narrower range. Say why explicitly with `@law(always=...)`:
+
+```python
+@law(always="Lorentz transformations preserve the interval for every permitted speed.")
+def interval_is_the_same_in_every_frame(separation, speed):
+    """Moving observers disagree about time and distance, but not about the interval."""
+    return agrees(interval(separation), interval(seen_from(separation, speed)))
+```
+
+The reason is a domain annotation, not a proof. It must be nonempty text, and a law cannot have both
+`when` and `always`. A bare `@law` remains accepted while existing library laws are migrated. Prefer a
+computed range when one can be stated.
+
 `use("gases")` looks for `gases.totum.py` beside your program first, then in every folder of
 the library. Names that start with `_` stay private. The
 [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)

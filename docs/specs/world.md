@@ -1,7 +1,7 @@
 # The world
 
-- **Status:** Accepted. Every row is defined. That does not make the map complete: see
-  [What is still missing](#what-is-still-missing).
+- **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
+  programs before anyone writes them. See [What is still missing](#what-is-still-missing).
 
 This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what
 exists, what each theory claims, where each theory stops working, and which deeper theory
@@ -38,10 +38,11 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `constants` | the exact SI constants, the gas and Faraday constants, gravity, and measured constants such as the fine-structure constant | how the constants fix one another | always | `sources` | defined |
+| `constants` | the exact SI constants, the gas and Faraday constants, gravity, measured constants, and distinct sourced Earth radii | how the constants fix one another | always | `sources` | defined |
 | `sources` | registered publications and editions used for measurements, including CODATA, Planck, AME, and NUBASE | one stable citation for each referenced edition | sources are registered when the library is checked | - | defined |
 | `counting` | numbers of things | 0 and 1 are numbers, and `False` and `True` are not, though Python takes them for such | always; how large a number may be is for each program to say | - | defined |
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |
+| `statistics` | exact observations, finite hypotheses, and event counts | least-squares lines checked by their normal equations, proved for aggregate moments when the determinant is positive; finite Bayesian updates; exact one- and two-sided binomial tests; binomial and Poisson tail chances | exact finite data and stated sampling models; Poisson answers carry the error bound of `exp` | `probability` | defined |
 | `errors` | readings, each off by a scatter of its own and an offset that all share | independent errors add as squares; repeating shrinks the scatter and not the offset; errors pass through a formula by its slope, refused where the slope bends over the spread; the best mean; readings that disagree | the spreads are known, and say how errors are spread, not how far off one can be | `probability` | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
 | `columns` | many numbers at once, one for each place, with the steps that led to them | any formula of them, and how fast its result changes with each number that went in | rounded to 2^-160, with no bound kept, so for searches and estimates | `calculus` | defined |
@@ -162,7 +163,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
 | `titrations` | an acid with one to three protons, or several acids in one flask, a strong acid or base added, and salts in water | the charge balance with the balances of mass, of each proton, and of water, solved as an enclosure of H+; titration curves and their equivalence points; the pH of phosphate and carbonate buffers; the one charge balance of a mixture of acids; activity coefficients by the extended law of Debye and Hueckel and by Davies | 25 C; ions of single charge up to 0.1 mol/kg (extended) or 0.2 mol/kg (Davies); H+ from pH -1 to 15; no complexes or ion pairs (those are in `ion_pairs`); neutral molecules have activity 1 | `acids`, `solutions` | defined |
 | `ion_pairs` | magnesium sulfate in water, sodium alkyl sulfates in water, and the water dimer | Bjerrum's distance and integral for the constant of an ion pair, with a bound; the share of ions that pair and the coefficient of the whole salt, by Davies' law on the free ions; the critical micelle concentration of sodium alkyl sulfates (Klevens) and the tension above it; two dipoles for a hydrogen bond | 25 C; charge two on both ions and 0.25 to 0.5 mol/kg of salt, held for MgSO4 only, two measured coefficients; the contact distance is fitted to the measured constant, not predicted; chains of 8 to 14 carbon atoms, even, with no salt added; the tension is one preprint's plateau; the dimer is electrostatics only, without repulsion, induction, dispersion, or zero-point energy | `titrations`, `solutions`, `surfaces`, `weak_attractions`, `calculus` | defined |
-| `kinetics` | reactions with a rate | rate laws; half-life; the Arrhenius equation | the mechanism does not change with temperature | `statistical_mechanics` | defined |
+| `kinetics` | reactions with a rate | rate laws; first- and second-order mass-action solutions; half-life; the Arrhenius equation | the first- and second-order solutions hold for positive starts and rate constants; the mechanism does not change with temperature for Arrhenius | `statistical_mechanics` | defined |
 | `equilibrium` | reversible reactions and concentrations | the reaction quotient; mass action | dilute mixtures | `thermodynamics` | defined |
 | `electrochemistry` | electrodes, cells, and charge passed | Faraday's law of electrolysis; cell energy; the Nernst equation | no side reactions | `thermodynamics` | defined |
 | `swaying_together` | any number of atoms, each one charge on a spring, that pull on each other as dipoles do | the energy of all swings at once from the eigenvalues of a 3N by 3N matrix (Tkatchenko and others), each with a bound that is certain; to second order London's pairs, to third Axilrod and Teller's triples, held against the series of Willby and others; the many-body part of argon in a line, a triangle, a needle and a plane | the atoms do not touch: pairs and triples hold to 4% where no atom is coupled by more than 1/4, and the matrix has no spring left below 2.8 Bohr radii for argon; one frequency for each atom, no overlap or exchange, no light delay; argon only, from a calculation of its pair (Lang and others), and no published number of the many-body energy was read, only the signs of Gatica and others | `weak_attractions`, `far_atoms`, `matrices` | defined |
@@ -206,6 +207,12 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | initially positive populations below capacity stay positive and bounded; the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | equal density-dependent growth and nonnegative losses, ordered for the share claim; exposure is a constant signal until observation | - | defined |
+
+## Life
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `populations` | an abstract population, its positive carrying capacity, and a positive growth coefficient | the polynomial logistic rate; a population that starts between zero and its capacity stays there | the exact logistic model with positive capacity and growth coefficient; no population data or fitted rates | - | defined |
 
 ## Matter in bulk
 
@@ -336,6 +343,13 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `first_atoms` | electrons, protons, and hydrogen atoms in their first two levels, from redshift 1800 to 200 | none of its own: electrons are caught, torn loose, and stuck until light loses its pitch or two photons leave at once; when the light got out | the higher levels are in balance with the second; helium has its electrons; gas as warm as the light | `oldest_light`, `hydrogen` | defined |
 | `galaxies` | rotation speeds of stars and gas, clusters, gas clouds, lumps, lenses | circular speed from enclosed mass; visible matter against measured speed; mass inside grows in a flat curve; cluster mass from galaxy speeds; Tully-Fisher; Einstein ring; Jeans collapse; free fall; growth of lumps | round mass; Tully-Fisher above 50 km/s; Jeans ripples are linear and 1.1 Jeans lengths or more; growth is in the matter era; rings are small angles | `curved_spacetime` | defined |
 
+## Earth
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `energy_balance` | global mean sunlight, reflected light, and outgoing heat | spherical averaging, albedo, and blackbody emission temperature | global means, with no regional heat transport or storage | `constants` | defined |
+| `greenhouse` | global mean emission and idealized atmospheric layers | one grey layer raises ground T^4 by at most a factor of two; n opaque longwave layers give ground flux (n + 1) times outgoing flux by exact radiative balance | both models use isothermal radiative layers with prescribed sunlight absorption at the surface. The multilayer formula uses fully opaque longwave layers | `energy_balance` | defined |
+
 ## Experiments
 
 Each is a program in [`examples/experiments/`](../../examples/experiments), and uses what is
@@ -385,7 +399,7 @@ test keeps it that way.
 
 The [gaps in the library](world-gaps.md) describe what science knows and the library covers
 only in part. The [coverage audit](../research/coverage/README.md) proposes an order for
-filling those gaps.
+filling those gaps. The [planned-program map](world/gaps.md) records requirements before a program is written.
 
 ## What nobody knows
 

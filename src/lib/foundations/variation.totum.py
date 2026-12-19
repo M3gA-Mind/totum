@@ -513,7 +513,12 @@ def independent(states, s, off=1):
     return [list(zip(state, errors, strict=True)) for state in kept]
 
 
-@law
+@law(
+    always=(
+        "For a Hermitian Hamiltonian, positive-definite overlaps, and a nonzero state, the "
+        "Rayleigh quotient is at least the least energy."
+    )
+)
 def no_state_is_below_the_lowest(h, s, state, lowest):
     """Whatever the state, its average energy is at least the lowest energy (Ritz)."""
     found = mean(h, s, state)

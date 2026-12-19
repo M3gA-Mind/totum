@@ -79,9 +79,14 @@ def rydberg_formula(wavelength_, upper, lower, isotope_):
     return abs(wavelength_ - expected) < expected / 50_000
 
 
-@law
+@law(
+    always=(
+        "The electric-dipole selection rule requires the orbital quantum number to change by "
+        "one and the magnetic quantum number by at most one."
+    )
+)
 def allowed_transition(before, after):
-    """One photon changes l by exactly one, and m by at most one. States are (n, l, m)."""
+    """Check allowed changes in (n, l, m) for an electric-dipole transition."""
     return (
         state_exists(*before)
         and state_exists(*after)

@@ -1,8 +1,9 @@
 """The constants of nature.
 
-The speed of light, the Planck constant, the elementary charge, and the Boltzmann and
-Avogadro constants are exact: they define the SI units. The others are measured, or follow
-from measured ones.
+The speed of light, the Planck constant, the elementary charge, and the Boltzmann and Avogadro
+constants are exact: they define the SI units. Other values are measured, follow from these, or are
+fixed by convention. The Earth radii here keep their distinct meanings: mean, equatorial and polar
+radii from JPL or NASA, and the reference sphere used by IGRF.
 """
 
 # Where the measured constants below come from.
@@ -28,6 +29,19 @@ stefan_boltzmann = 2 * pi**5 * boltzmann**4 / (15 * planck**3 * speed_of_light**
 
 # Set by convention, for falling bodies on Earth.
 standard_gravity = quantity("9.80665 m s^-2")
+
+# Earth's mean radius, from https://ssd.jpl.nasa.gov/planets/phys_par.html.
+earth_mean_radius = quantity("6371.0084 km")
+
+# Earth's equatorial and polar radii, from the NASA Earth Fact Sheet. The source
+# gives these rounded values without an uncertainty; retain the bounds already
+# used in the comparison with Clairaut's rule.
+_EARTH = "NASA Earth Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
+earth_equatorial_radius = measured("6378.137(1) km", _EARTH)
+earth_polar_radius = measured("6356.752(1) km", _EARTH)
+
+# The IGRF-13 reference sphere, a = 6371.2 km (https://www.ngdc.noaa.gov/IAGA/vmod/igrf.html).
+earth_igrf_reference_radius = quantity("6371.2 km")
 
 # Measured constants, each with its uncertainty in its last
 # digits, in parentheses. G sets the strength of gravity;
