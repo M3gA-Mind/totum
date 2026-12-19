@@ -8344,8 +8344,10 @@ def _spectral_claim(data: object) -> list[str]:
     # is the convex combination of its eigenvalues weighted by squared amplitudes.
     entries = ", ".join(map(str, polynomial))
     return [
-        f"Hamiltonian with real part {data['real']} and imaginary part {data['imaginary']}",
-        f"the ground energy is the least root of the monic polynomial with coefficients {entries}",
+        "Hermitian Hamiltonian H = real part + i * imaginary part, with "
+        f"real part {data['real']} and imaginary part {data['imaginary']}",
+        "the ground energy is the least root of the monic polynomial with "
+        f"coefficients {entries}, highest power first",
         "every nonzero complex state's Rayleigh quotient is at least that energy, "
         "with equality exactly in the ground eigenspace",
     ]
@@ -8418,6 +8420,9 @@ def _density_chain_claim(data: dict[str, Any]) -> list[str]:
     return [
         f"{particles} spinless fermions on {sites} open-chain sites "
         f"with hoppings {data['hopping']}",
+        "the Hamiltonian has minus the hopping strength as the matrix entry of each "
+        "nearest-neighbor hop in the occupation basis, a fixed real diagonal interaction, "
+        "and the site potential times the occupations",
         "for every common diagonal interaction and every pair of real site potentials, "
         "the ground states are simple and equal ground densities imply "
         "a constant potential difference",
