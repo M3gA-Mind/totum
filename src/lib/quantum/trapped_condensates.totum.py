@@ -317,3 +317,39 @@ def repulsion_must_dominate_the_trap_spacing():
         and isotropic_thomas_fermi_energy.gap(weak) > exact("1/2")
         and abs(raw - exact("3/2")) < exact("1/100")
     )
+
+
+def sodium_image_size():
+    """Return (observed, predicted) radii at a column density of 250 atoms per square micrometre.
+
+    Hau et al., Phys. Rev. A 58, R54 (1998), Fig. 3(b). Read the crossing from the
+    red in-trap optical data on the column-density axis, avoiding the theoretical
+    curve and the 36.3 micrometre Thomas–Fermi arrow. The parenthesized digit gives
+    the graphical reading precision, with no claim about calibration uncertainty.
+    The paper reports 1.6 million atoms (10% release-count uncertainty) separately
+    from the image. The prediction conditions on the nominal count and on the
+    trap calibration of 87 rad/s, using the 2.75 nm spectroscopic length cited in
+    the paper (nominal). The observed radius uses the optical magnification and
+    the optical-density-to-column-density calibration. The other counts in Fig. 2
+    were fitted from images and would not give an independent size comparison.
+
+    Integration along the sight line gives column density C(r) =
+    (4/3) n_peak R (1 - r^2 / R^2)^(3/2) for the spherical model.
+    """
+    citation = use("sources").hau_1998_sodium_images
+    observed = measured("28(1) um", citation)
+    mass = use("isotopes").isotope(Na, 23).mass
+    length = quantity("2.75 nm")
+    rate = measured("87 s^-1", citation)
+    _, (radius, _, _), peak, _ = thomas_fermi_ground_state(1_600_000, mass, length, (rate,) * 3)
+    centre_column = 4 * peak * radius / 3
+    fraction = quantity("250 um^-2") / centre_column
+    predicted = radius * sqrt(1 - exp(log(fraction) * 2 / 3))
+    return observed, predicted
+
+
+@theorem
+def the_sodium_image_crosses_the_predicted_column_near_its_surface():
+    """The nominal prediction is within the graphical reading interval for the in-trap image."""
+    observed, predicted = sodium_image_size()
+    return observed.least < predicted.least <= predicted.most < observed.most

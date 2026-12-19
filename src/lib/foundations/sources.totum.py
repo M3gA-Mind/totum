@@ -33,6 +33,15 @@ source(
     year=1999,
 )
 
+hau_1998_sodium_images = source(
+    "hau-1998-sodium-images",
+    "Hau et al., Near-resonant spatial images of confined Bose-Einstein condensates "
+    "in a 4-Dee magnetic bottle",
+    year=1998,
+    doi="10.1103/PhysRevA.58.R54",
+)
+
+
 planck_2018_i = source(
     "planck-2018-i",
     "Planck 2018 results I",
