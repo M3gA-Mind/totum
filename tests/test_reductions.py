@@ -729,6 +729,16 @@ def test_proved_reductions_reject_a_mismatched_proof(
     assert message in result.problems[0].message
 
 
+def test_a_bound_cannot_use_invariants_established_after_waiting() -> None:
+    source = _PROVED.replace(
+        "return lasts(rates, always=[], never_falls=[y >= n, y <= n])",
+        "return happens(clock >= 2, rates, 2 - clock, 1) and lasts(rates, always=[clock > 1])",
+    )
+    result = check(source.replace("OFFSET", "0"))
+    assert not result.ok
+    assert "motion proof must establish its invariants from the start" in result.problems[0].message
+
+
 def test_michaelis_menten_error_is_proved_within_its_range() -> None:
     result = check_once(LIBRARY / "chemistry" / "catalysts.totum.py")
     assert result.ok, result.problems
