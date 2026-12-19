@@ -906,6 +906,20 @@ def test_writes_gzip_proofs_when_the_destination_ends_in_gz(
     assert "proofs.json.gz: ok (1 theorems)" in capsys.readouterr().out
 
 
+def test_refuses_a_truncated_compressed_file_and_checks_the_next_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = tmp_path / "truncated.json.gz"
+    second = tmp_path / "complete.json"
+    contents = json.dumps(one("show(x**2 >= 0)")).encode()
+    first.write_bytes(gzip.compress(contents)[:-4])
+    second.write_bytes(contents)
+    assert main([str(first), str(second)]) == 1
+    printed = capsys.readouterr()
+    assert "truncated.json.gz: error: cannot read proof file" in printed.err
+    assert "complete.json: ok (1 theorems)" in printed.out
+
+
 def test_says_which_proof_could_not_be_written(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

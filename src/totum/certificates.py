@@ -40,6 +40,7 @@ from itertools import product
 from math import comb, isqrt
 from pathlib import Path
 from typing import Any
+from zlib import error as ZlibError
 
 Monomial = tuple[tuple[int, int], ...]
 Polynomial = dict[Monomial, Fraction]
@@ -5361,9 +5362,8 @@ def check(data: Json) -> Checked:
 def read(path: str | Path) -> Json:
     """Read a proof file, whether it is plain JSON or gzip-compressed JSON.
 
-    Gzip keeps the proof's JSON representation unchanged while allowing long motions to be written
-    and read without making a second, full-size text copy. The magic bytes distinguish it from
-    proof files written before compression was added.
+    Gzip keeps the proof's JSON representation unchanged. The magic bytes distinguish it from
+    plain JSON proof files. The decoded JSON is loaded in memory in both cases.
     """
     with Path(path).open("rb") as source:
         compressed = source.read(2) == b"\x1f\x8b"
@@ -5374,11 +5374,20 @@ def read(path: str | Path) -> Json:
         return json.load(source)
 
 
+def check_file(path: str | Path) -> Checked:
+    """Read and check a proof file, reporting unreadable contents as a refusal."""
+    try:
+        data = read(path)
+    except (EOFError, OSError, RecursionError, ValueError, ZlibError) as error:
+        return Checked(problems=[f"cannot read proof file: {error}"])
+    return check(data)
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     """Check files of proofs, say what each theorem shows, and return 1 if anything is wrong."""
     failed = False
     for name in sys.argv[1:] if arguments is None else arguments:
-        checked = check(read(name))
+        checked = check_file(name)
         for problem in checked.problems:
             print(f"{name}: error: {problem}", file=sys.stderr)
         if not checked.problems:

@@ -203,7 +203,7 @@ def _proved_again(book: Book, file: Path) -> bool:
         with file.open("w", encoding="utf-8") as stream:
             json.dump(book.data(), stream)
             stream.write("\n")
-    checked = certificates.check(certificates.read(file))
+    checked = certificates.check_file(file)
     for problem in checked.problems:
         print(f"{file}: error: {problem}", file=sys.stderr)
     if not checked.problems:
