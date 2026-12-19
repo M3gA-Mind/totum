@@ -49,22 +49,25 @@ An event has a separate `witness` for its guard together with the motion's given
 and assumptions throughout the flight. An initial bound on a moving state does not constrain
 that state's value at the event.
 
-Statements may include polynomial `construction` records of the form
+Format 2 requires one polynomial `construction` record for every covered claim, of the form
 `[field, index, operations]`. The field is `given`, `always`, `start`, `throughout`, or `goal`.
 For `each_n`, it can also be `each` or `large`. Each operation yields a polynomial.
-`["number", "3/4"]` yields a constant and `["atom", n]` an unknown. `["+", i, j]`,
+`["number", "3/4"]` yields a constant and `["atom", n]` an unknown, pi, or a whole turn. `["+", i, j]`,
 `["*", i, j]`, `["neg", i]`, and `["^", i, k]` use the results of earlier operations, and
 `k` is a nonnegative whole power. `["inv", i]` asks for a nonzero rational constant;
 `["inv", i, atom]` names one over a single unknown declared strictly above a nonnegative bound
 in a claim about numbers. The checker verifies the argument and records the bound as a premise.
-`["sqrt", i]` remains a rational square root for older proof files. `["sqrt", i, atom]` is a
-rational square root when `atom` is `null`; otherwise `atom` names a root
-whose recorded argument equals the result of operation `i`. `["log", i, atom]` similarly names a
+`["sqrt", i, atom]` names a root whose argument equals the result of operation `i`.
+`["sqrt", i, null, "3/4"]` gives the rational root 3/4. The checker verifies that it is
+nonnegative and its square equals the argument. `["log", i, atom]` similarly names a
 logarithm atom whose argument matches operation `i`; with `atom` `null`, it is `log(1) = 0`. The
 proof still has to show that each root or logarithm atom has a value wherever it is used.
 `["cross", axis, left, right]` gives one component of the
 cross product. Each operand is a list of three earlier results, and the axis is numbered from 0.
 `["det", rows]` gives the determinant, with one to six square rows of earlier results.
+`["exp", i, atom]` names an exponential of result `i`, or gives 1 with a zero argument and
+`atom` set to `null`. `["normalized", P]` supplies a polynomial at the boundary of construction
+replay. It carries no operations that led to P.
 The last result must equal the polynomial of the named claim. The operation list describes
 arithmetic inside the file and carries no source code or fingerprint of its program.
 
@@ -80,13 +83,13 @@ angle.
   whether it is zero.
 - The checker reads the rate of a wave by the chain rule: the sine changes at the cosine times the rate of its
   angle, and the cosine at minus the sine times that rate. A whole turn and pi do not change.
-- The addition law is not a step. The prover expands `sin(a + b)` into waves of `a` and `b` when it makes the
-  formula, so the checker only sees the result. A wave of the opposite angle or of a whole multiple is made the same
-  way: `sin(2 u)` is in the file as `2 sin(u) cos(u)`, and its bound `sin(2 u) <= 1` as two squares that add up by
-  the circle of `u`.
-- The one place where the checker makes a wave itself is the end of an interval. There it has these laws, as the
-  step `increases` says in [functions, increases, and boxes](functions.md)
-  ([ADR 57](../../adr/0057-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)).
+- `["wave", kind, i, parts]` gives the wave `kind` (`sin` or `cos`) of result `i`. Each part is either
+  `[j]` for an earlier result with exact sine and cosine, or `[n, sine, cosine]` for a signed
+  nonzero whole number of copies of the common angle of the two named atoms. The checker allows
+  at most ten copies across the nonexact parts. It checks that the parts sum to the argument,
+  using `whole_turn(k) = 2 pi k`, and derives the wave using the addition and opposite-angle
+  formulas. It also builds waves at interval ends during the
+  [`increases` step](functions.md).
 - A theorem with one of these atoms may be placed only with that same atom, and not with another formula of the
   same kind. An angle whose wave the theorem uses may not be replaced either, as the wave would then stand for one
   that was not shown. Nor may anything that the angle is made of, all the way down, whatever the kind of atom: an

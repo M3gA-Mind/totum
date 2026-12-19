@@ -31,7 +31,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   each has a value), [polynomial changes of variable and exponential tails to positive infinity](docs/specs/integrals.md), e to a power and the log of an unknown (the log only where it is above zero), a half-life with the exact log of 2 and checked rational bounds on that log, a power that is not a whole number, long proofs whose steps are checked to fit
   together, and proofs that [take cases](docs/specs/cases.md) at an `if`. The search for a proof [uses signs, what
   is given as equal or as not zero, and squares of sums](docs/specs/every-case.md#what-the-search-finds). Each
-  proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover
+  proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover, including [recorded arithmetic and angle expansions](docs/specs/certificates.md#arithmetic-construction-records)
 - [certified roots](docs/specs/roots.md) of fixed polynomial systems, with exact symbolic coordinates
   that later proofs can use
 - [convergence to a named equilibrium](docs/specs/every-case/in-the-end.md#approach-a-named-equilibrium)
