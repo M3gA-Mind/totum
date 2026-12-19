@@ -15,6 +15,8 @@ off would change them by a fifth, so the gap is not the cause: the fit has it ri
 
 from totum.units import middle
 
+use("sources")
+
 # The constants and the laws this program builds on.
 _constants = use("constants")
 _counting = use("counting")
@@ -27,8 +29,7 @@ _electron = use("particles").electron
 
 # One electronvolt, and room temperature, 300 K.
 _eV, _room = quantity("1 eV"), quantity("300 K")
-_PV = "PVEducation, Intrinsic Carrier Concentration, https://www.pveducation.org"
-_GREEN = "Green, J. Appl. Phys. 67, 2944 (1990), abstract, https://doi.org/10.1063/1.345414"
+# Green, J. Appl. Phys. 67, 2944 (1990), abstract, https://doi.org/10.1063/1.345414
 
 
 # The kinds of value that count as a number.
@@ -631,15 +632,15 @@ def silicon_has_about_ten_billion_carriers_per_cubic_centimetre():
     """
     # The carriers measured by Altermatt et al., and those of this program.
     found, model, gap = (
-        measured("9.65(12)e9 cm^-3", _PV),
+        measured("9.65(12)e9 cm^-3", "pveducation-intrinsic-carriers"),
         _silicon_density(_room),
         silicon_gap(_room),
     )
 
     # Green's states for holes and his carriers, and the carriers that his
     # states for holes give.
-    green_states = measured("3.1(1)e19 cm^-3", _GREEN)
-    green_carriers = measured("1.08(1)e10 cm^-3", _GREEN)
+    green_states = measured("3.1(1)e19 cm^-3", "green-1990")
+    green_carriers = measured("1.08(1)e10 cm^-3", "green-1990")
     nc, nv = _silicon_states(_room)
     with_green = intrinsic_density(_room, gap, nc, green_states)
     return (
@@ -671,7 +672,7 @@ def carriers_rise_with_temperature_as_fitted_to_measurements_from_250_to_340_kel
         return exp(exact("2.54") * log(t / _room) - 6726 * quantity("1 K") / t)
 
     cold, hot = quantity("250 K"), quantity("340 K")
-    scale = measured("5.29(5)e19 cm^-3", _PV)
+    scale = measured("5.29(5)e19 cm^-3", "pveducation-intrinsic-carriers")
 
     # How much faster the model rises from 250 K to 340 K than the fit does.
     # 1 is just as fast.

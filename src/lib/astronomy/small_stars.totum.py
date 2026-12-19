@@ -30,6 +30,8 @@ model by a few percent to several, and that is not hidden: see the theorems.
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _c, _hbar, _boltzmann = _constants.speed_of_light, _constants.reduced_planck, _constants.boltzmann
 _binding = use("binding")
@@ -55,7 +57,7 @@ _BOILING = exact("3/2")
 _HYDROGEN, _HELIUM = exact("0.70"), exact("0.28")
 
 # Where the measured numbers come from.
-_TORRES = "Torres, Andersen, and Gimenez, A&ARv 18, 67 (2010), table 2"
+# Torres, Andersen, and Gimenez, A&ARv 18, 67 (2010), table 2
 _MORALES = "Morales and others, ApJ 691, 1400 (2009), table 9"
 _DIETERICH = "Dieterich and others, AJ 147, 94 (2014), abstract and table 8"
 
@@ -80,9 +82,9 @@ def _star(row):
     name, mass_, radius, heat = row
     return thing(
         name,
-        mass=measured(mass_, _TORRES) * _solar,
-        radius=measured(radius, _TORRES) * _sun.radius,
-        temperature=measured(heat, _TORRES),
+        mass=measured(mass_, "torres-andersen-gimenez-2010") * _solar,
+        radius=measured(radius, "torres-andersen-gimenez-2010") * _sun.radius,
+        temperature=measured(heat, "torres-andersen-gimenez-2010"),
     )
 
 

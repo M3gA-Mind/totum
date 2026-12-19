@@ -19,8 +19,8 @@ of the world, so the hole needs an entropy. Its edge is the only thing that neve
 any entropy eta A with eta above zero. Then the first law gives it a temperature above zero, and
 a warm body that only takes in heat breaks the second law in a colder room. So it must shine.
 
-What this does not give is the number eta. That needs quantum fields near the edge, which
-`hawking_radiation.totum.py` takes from Hawking's paper of 1975. Pi is an unknown above 3 here, so
+The value of eta follows from horizon mode mixing in `hawking_quanta`. The argument here
+holds for any positive eta. Pi is an unknown above 3, so
 the proofs hold for any number in its place, and so for pi itself. The steps themselves, from an
 entropy to a temperature and from a temperature to the second law, are those of
 `rotating_black_holes`: `heat_per_entropy` and `entropy_given_to_the_world`, which that program

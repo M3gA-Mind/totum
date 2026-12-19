@@ -24,9 +24,7 @@ _qed = use("quantum_electrodynamics")
 # Where the measured numbers come from.
 _sources = use("sources")
 _PLANCK = _sources.planck_2018_vi
-_PLANCK_TABLE2 = "Planck 2018 results VI (arXiv:1807.06209), table 2, TT,TE,EE+lowE+lensing"
-_FIXSEN = "Fixsen et al., ApJ 473, 576 (1996), arXiv:astro-ph/9605054"
-_PAGE = "Page et al., ApJS 148, 233 (2003), arXiv:astro-ph/0302220"
+# Planck 2018 results VI (arXiv:1807.06209), table 2, TT,TE,EE+lowE+lensing
 _DIPOLE = _sources.planck_2018_i
 
 megaparsec = _expansion.megaparsec
@@ -39,14 +37,12 @@ sound_horizon_measured = measured("144.43(26)", _PLANCK) * megaparsec
 angle_measured = measured("1.04110(31)e-2", _PLANCK)
 
 # Where WMAP saw the first peak, and how much the gas pulls it down.
-first_peak_measured = measured("220.1(8)", _PAGE + ", abstract")
-peak_shift = measured("0.265(6)", _PAGE + ", p. 7, from Doran and Lilley")
+first_peak_measured = measured("220.1(8)", "page-2003")
+peak_shift = measured("0.265(6)", "page-2003")
 
 # How curved space is, and when matter weighed as much as light.
-curvature_measured = measured(
-    "0.0007(19)", _PLANCK_TABLE2.replace("table 2, ", "eq. 47b, ") + "+BAO"
-)
-equality_measured = measured("3402(26)", _PLANCK_TABLE2 + ", z_eq")
+curvature_measured = measured("0.0007(19)", "planck-2018-vi")
+equality_measured = measured("3402(26)", "planck-2018-vi")
 
 # The dipole, the warmth that our own motion adds ahead of us, seen three times.
 dipole_planck = measured("3.36208(99) mK", _DIPOLE)
@@ -54,8 +50,8 @@ dipole_cobe = measured("3.358(24) mK", _DIPOLE)
 dipole_wmap = measured("3.355(8) mK", _DIPOLE)
 
 # Fixsen 1996 gives no error for the summaries below, so each has one unit in its last digit.
-firas_rms = measured("50(1)e-6", _FIXSEN + ", section 6.1 and abstract: 50 ppm of the peak")
-firas_dipole_rms = measured("14(1)", _FIXSEN + ", table 3 caption: 14 kJy/sr rms, in kJy/sr")
+firas_rms = measured("50(1)e-6", "fixsen-1996")
+firas_dipole_rms = measured("14(1)", "fixsen-1996")
 
 # Planck's fitted parameters at their middle, without their errors. The sound horizon and the angle
 # that Planck lists are computed from these same parameters by a Boltzmann code, so comparing with

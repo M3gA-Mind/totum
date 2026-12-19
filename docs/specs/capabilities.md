@@ -17,8 +17,9 @@ Programs can describe molecules, reactions, sequences, and quantities with units
 measured values with bounds, define laws and their ranges, compare formulas with simulations, and
 build one program on another.
 
-Programs can read typed CSV tables, carry source citations through quantity calculations, define
-formal mass-action networks, and use Celsius points and pH or decibel readings.
+Programs can read typed CSV tables, carry registered citations and measurement conditions through
+quantity calculations, and list them in claim evidence. Programs can define formal mass-action
+networks and use Celsius points and pH or decibel readings.
 
 The prover can show exact claims about unknown numbers. Its rules cover polynomial and rational
 inequalities, cases, induction, integrals, exponentials and logarithms, waves, Taylor bounds, and
@@ -71,7 +72,7 @@ These names are available to every program:
 
 `pi`, `pi_angle`, `power_series_tail`.
 
-`periodic_orbit`, `protein`, `quantity`, `question`, `reaches`, `reaction`, `read_fasta`, `read_genotypes`, `read_inchi`.
+`periodic_orbit`, `protein`, `quantity`, `question`, `reaches`, `reaction`, `read_fasta`, `read_gene_set`, `read_genotypes`, `read_inchi`.
 
 `read_smiles`, `reasons`, `record`, `reduction`, `repeats`, `returns`, `ring`, `rising`, `root_between`.
 
@@ -109,14 +110,16 @@ These names are available to every program:
 `check_instability_certificate`, `check_partial_derivative_certificate`, `check_rank_certificate`, `check_routh_hurwitz_certificate`, `check_stability_certificate`,
 `check_state_certificate`.
 `celsius`, `decibels`, `exchange`, `fit`, `medium`, `network`, `ph`, `read_csv_table`, `source`.
+`check_balance`, `consistent`, and `no_atp_cycle` check reaction networks.
 `cannot_make` and `weakly_producible` give checked production claims for
-[reaction networks](networks.md#production-at-steady-state).
+[reaction networks](networks.md#production-at-steady-state). `at_most`, `blocked`, and
+`coupled` certify [steady-state flux bounds and relations](networks.md#flux-bounds-at-steady-state).
 
 ### Types and errors
 
 `Exchange`, `Medium`.
 
-`Algebraic`, `Amplitude`, `ChemError`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
+`Algebraic`, `Amplitude`, `ChemError`, `Gene`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
 `Mechanism`, `Mixture`, `Motion`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
 `Exchange`, `Medium`, `Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
 `Verdict`, `World`.

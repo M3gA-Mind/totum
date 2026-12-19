@@ -50,6 +50,7 @@ from totum import Fr as Fr
 from totum import Ga as Ga
 from totum import Gd as Gd
 from totum import Ge as Ge
+from totum import Gene as Gene
 from totum import Genotype as Genotype
 from totum import Genotypes as Genotypes
 from totum import H as H
@@ -183,10 +184,12 @@ from totum import arrival as arrival
 from totum import arrow as arrow
 from totum import asks as asks
 from totum import aspirin as aspirin
+from totum import at_most as at_most
 from totum import atan as atan
 from totum import balance as balance
 from totum import balanced as balanced
 from totum import benzene as benzene
+from totum import blocked as blocked
 from totum import bond as bond
 from totum import bromine as bromine
 from totum import butane as butane
@@ -224,6 +227,7 @@ from totum import cosh as cosh
 from totum import cosine as cosine
 from totum import count as count
 from totum import counted_geometric_sum as counted_geometric_sum
+from totum import coupled as coupled
 from totum import cross as cross
 from totum import crystallographic_restriction as crystallographic_restriction
 from totum import decibels as decibels
@@ -339,6 +343,7 @@ from totum import reaches as reaches
 from totum import reaction as reaction
 from totum import read_csv_table as read_csv_table
 from totum import read_fasta as read_fasta
+from totum import read_gene_set as read_gene_set
 from totum import read_genotypes as read_genotypes
 from totum import read_inchi as read_inchi
 from totum import read_smiles as read_smiles

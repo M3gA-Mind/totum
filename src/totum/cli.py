@@ -64,7 +64,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         help="fail if a theorem is not checked from a proof file",
     )
     parser.add_argument(
-        "--reductions", action="store_true", help="say how each formula compares with raw physics"
+        "--reductions", action="store_true", help="show proved bounds and raw physics trials"
     )
     parser.add_argument("--laws", action="store_true", help="say what each law rests on")
     parser.add_argument(
@@ -288,7 +288,7 @@ def _trust_labels(
     )
     if evidence.outside_modules:
         labels.append("outside")
-    if evidence.measured or evidence.reduction or evidence.law:
+    if evidence.measured or evidence.reduction or evidence.proved_reduction or evidence.law:
         labels.append("law")
     if evidence.sorry:
         labels.append("open")
@@ -298,7 +298,8 @@ def _trust_labels(
 def _written(result: Result, file: Path, book: Book) -> bool:
     """Write down the proofs of a program, and say which of them could not be."""
     good = True
-    for theorem in result.theorems:
+    bounds = [item.proof for item in result.reductions if item.proof is not None]
+    for theorem in [*result.theorems, *bounds]:
         try:
             book.add(theorem, str(file))
         except NotWritten as error:
@@ -370,8 +371,13 @@ def _compared(reduction: Reduction) -> str:
     worst = max(trial.gap.most for trial in reduction.trials)
     # Round up, so that "at most" stays true.
     shown = printed(worst, 2, up=True)
+    bound = (
+        f"error at most {printed(reduction.within, 2, up=True)} proved against the exact model; "
+        if reduction.proof is not None
+        else ""
+    )
     return (
-        f"reduction '{reduction.name}': {len(reduction.trials)} cases tried, off by at most "
+        f"reduction '{reduction.name}': {bound}{len(reduction.trials)} cases tried, off by at most "
         f"{shown}, about {float(f'{reduction.speedup:.1g}'):,.0f} times faster"
     )
 
@@ -381,12 +387,14 @@ def _rests_on(result: Result) -> str:
     measured = sum(evidence.measured for evidence in result.evidence)
     agreement = sum(evidence.agreement for evidence in result.evidence)
     reduced = sum(evidence.reduction for evidence in result.evidence)
+    proved = sum(evidence.proved_reduction for evidence in result.evidence)
     steps = sum(evidence.steps for evidence in result.evidence)
     trig = sum(evidence.trig for evidence in result.evidence)
     missing = sum(bool(evidence.sorry) for evidence in result.evidence)
     counts = [f"{measured} on measurements"] * bool(measured)
     counts += [f"{agreement} on agreement"] * bool(agreement)
     counts += [f"{reduced} on reductions"] * bool(reduced)
+    counts += [f"{proved} on reductions with proved bounds"] * bool(proved)
     counts += [f"{steps} on steps in time"] * bool(steps)
     counts += [f"{trig} on the trig circle"] * bool(trig)
     counts += [f"{missing} on sorry"] * bool(missing)

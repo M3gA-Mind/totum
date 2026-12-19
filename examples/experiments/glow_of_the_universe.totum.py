@@ -20,6 +20,9 @@ from totum.units import middle
 
 # The library's constants, its rules for errors, the growth of space, and the
 # oldest light.
+use("sources")
+source("srianand-2008", "Srianand and others, A&A 482, L39 (2008)", year=2008)
+
 constants = use("constants")
 errors = use("errors")
 expansion = use("expansion")
@@ -31,7 +34,7 @@ c, h, k = constants.speed_of_light, constants.planck, constants.boltzmann
 # The frequency as waves per centimetre, what the sky gave more than the black body, and the
 # standard error of that. Both are brightness in kilojanskys per steradian, where the sky has up to
 # 385,000.
-firas = "Fixsen et al., ApJ 473, 576 (1996), table 4"
+# Fixsen et al., ApJ 473, 576 (1996), table 4
 table = (
     "2.27 5 14; 2.72 9 19; 3.18 15 25; 3.63 4 23; 4.08 19 22; 4.54 -30 21; 4.99 -30 18; "
     "5.45 -10 18; 5.90 32 16; 6.35 4 14; 6.81 -2 13; 7.26 13 12; 7.71 -22 11; 8.17 8 10; "
@@ -67,7 +70,7 @@ def as_wien_had_it(waves, temperature=warm):
 leftovers = []
 for row in table.split("; "):
     waves, more, error = row.split()
-    more = middle(measured(f"{more}({error})", firas)) / 1000
+    more = middle(measured(f"{more}({error})", "fixsen-1996")) / 1000
     leftovers.append((exact(waves) / quantity("1 cm"), more, exact(error) / 1000))
 
 # The brightness of the sky, put together again: the black body, and what the sky gave more. The
@@ -136,9 +139,9 @@ def strength():
 stronger, unsure = strength()
 
 # Others who measured the temperature of the glow, with errors of 50 mK or less, and not with FIRAS.
-elsewhere = "Fixsen, ApJ 707, 916 (2009), table 2"
+# Fixsen, ApJ 707, 916 (2009), table 2
 others = [
-    (middle(measured(f"{kelvin}({error})", elsewhere)), exact(error) / 1000)
+    (middle(measured(f"{kelvin}({error})", "fixsen-2009")), exact(error) / 1000)
     for kelvin, error in (
         ("2.700", 40),
         ("2.740", 50),
@@ -205,7 +208,7 @@ def others_found_the_same_temperature():
     # The best mean of the thirteen, and FIRAS's own temperature, measured with
     # its thermometers.
     mean, spread = errors.best_mean(others)
-    thermometer = middle(measured("2.7249(10)", elsewhere))
+    thermometer = middle(measured("2.7249(10)", "fixsen-2009"))
 
     # The two may differ by up to twice their errors together, and the thirteen
     # must agree.
@@ -224,7 +227,7 @@ def it_was_hotter_when_the_universe_was_smaller():
     # The measurement, from the gas, and the prediction for the glow when
     # distances were 1 + 2.41837 times smaller: today's temperature, that many
     # times higher.
-    gas = measured("9.15(72) K", "Srianand and others, A&A 482, L39 (2008)")
+    gas = measured("9.15(72) K", "srianand-2008")
     then = middle(expansion.temperature_at(1 / (1 + exact("2.41837"))))
 
     # They agree within two errors, and the gas is far warmer than the glow is

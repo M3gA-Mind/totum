@@ -43,13 +43,13 @@ Use a polynomial term to choose a value for each admissible input to an existent
 ## Measurements in proofs
 
 `measured_unknown(name, value)` turns a measured `Quantity` into an unknown whose possible values
-are the quantity's closed bounds. Its unit and the fact that the bounds came from a measurement
-remain part of the proof:
+are the quantity's closed bounds. Its unit, citation, and reported conditions remain part of
+the proof.
 
 ```python totum
-gravity = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", "CODATA 2022")
+gravity = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", "nist-codata-2022")
 G = measured_unknown("G", gravity)
-assert G >= quantity("6.67425e-11 m^3 kg^-1 s^-2")
+assert G >= quantity("6.6738e-11 m^3 kg^-1 s^-2")
 ```
 
 The interval uses the uncertainty rule documented for [`measured`](language/numbers.md). Both
@@ -209,6 +209,8 @@ for the inputs and the witnesses.
 
 ## Gene rules in proofs
 
+To read a local table of annotated coding regions, use [`read_gene_set(path, dna)`](sequences.md#annotated-gene-sets).
+
 Use `use("cells_gene_reactions")` to associate a protein with a reaction using `catalyses`.
 Its `gene_reaction_data` prepares public coding sequences and cited assignments for
 `show_gene_reaction(data, enabled=True)` in a theorem. The checker replays translation and the Boolean rule.
@@ -220,6 +222,10 @@ Use `cannot_make(model, medium, species)` to prove a production ceiling or infea
 under the stated bounds. Use `weakly_producible(model, nutrients, species)` to check the
 matrix with every internal reaction reversible. [Production in a network](networks.md#production-at-steady-state)
 shows what each certificate says.
+
+Use `at_most(model, medium, formula)` to find the exact maximum of a linear flux formula.
+Use `blocked(model, reaction)` to certify zero flux and `coupled(model, left, right, ratio)`
+to certify a fixed relation between two fluxes. See [flux bounds at steady state](networks.md#flux-bounds-at-steady-state).
 
 ## The parts of the reference
 
@@ -242,7 +248,7 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Claims](language/claims.md): unit tests with `assert`, and the things that a passing claim can rest on.
   [Joining theorems](every-case/joining.md#what-each-proof-contributes) explains what `show` and
   `joined` can use from earlier proofs.
-- [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction that replaces a simulation,
+- [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction with trials or a proved error bound,
   a search for new laws, and a world with a clock.
 - [Indexed sums and products](series.md#indexed-families-sums-and-products): prove a comparison
   for every finite prefix of a family.

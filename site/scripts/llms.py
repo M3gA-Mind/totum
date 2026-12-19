@@ -54,8 +54,9 @@ GUIDE = """\
    and check it again, until the line says `ok`. A folder stands for every program inside it.
 3. Stay exact. A float literal such as `18.015` is refused before anything runs: write
    `exact("18.015")`, or `quantity("18.015 g/mol")` for a number with a unit. `/` of whole numbers
-   gives an exact fraction. A number that was measured is written `measured("9.1(2) g", "source")`,
-   and its source is required. `sqrt`, `exp`, `log`, `sin`, `cos`, and `pi` give bounded quantities.
+   gives an exact fraction. Register a citation with `source("scale", "Scale calibration")`, then
+   write `measured("9.1(2) g", "scale")`. The words `sqrt`, `exp`, `log`, `sin`, `cos`, and `pi`
+   give bounded quantities.
 4. Say what is claimed. `assert` outside a function checks a claim, and every false one is
    reported. `@theorem` marks a function that returns `True` or `False` with a docstring that says
    what it shows. `@law` states a rule of nature, and `@law(when=...)` gives the range in which it
@@ -122,7 +123,13 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
                 "The map of every program in the library: its laws, its range, and its status.",
             ),
             ("docs/specs/ranges.md", ""),
+            (
+                "docs/specs/ranges/fields.md",
+                "Ranges for transmission lines, waveguides, cavities, and Gaussian beams.",
+            ),
+            ("docs/specs/ranges/radiation-and-plasma.md", ""),
             ("docs/specs/ranges/cosmology.md", ""),
+            ("docs/specs/ranges/compressible-flow.md", ""),
             ("src/lib/README.md", "The library's layers, and how `use` finds a program."),
         ],
     ),

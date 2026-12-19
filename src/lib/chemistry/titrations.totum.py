@@ -7,6 +7,8 @@ charge balance is written out, whole, and its root is found as an enclosure of e
 in one flask share the one charge balance, each with its own total and its own constants.
 """
 
+use("sources")
+
 _acids = use("acids")
 _counting = use("counting")
 _solutions = use("solutions")
@@ -32,18 +34,18 @@ _CEILING = exact(10)
 # so each carries an uncertainty of 1 in its last digit (the bound is three times that), and
 # every enclosure below carries it too. Concentrations stand for activities, as in `acids`.
 phosphoric_constants = (
-    measured("7.11(1)e-3", "CRC Handbook, pKa 2.148 of phosphoric acid"),
-    measured("6.34(1)e-8", "CRC Handbook, pKa 7.198 of phosphoric acid"),
-    measured("4.22(1)e-13", "CRC Handbook, pKa 12.375 of phosphoric acid"),
+    measured("7.11(1)e-3", "crc-handbook"),
+    measured("6.34(1)e-8", "crc-handbook"),
+    measured("4.22(1)e-13", "crc-handbook"),
 )
 carbonic_constants = (
-    measured("4.45(1)e-7", "CRC Handbook, pKa 6.352 of carbonic acid, CO2 counted in"),
-    measured("4.69(1)e-11", "CRC Handbook, pKa 10.329 of carbonic acid"),
+    measured("4.45(1)e-7", "crc-handbook"),
+    measured("4.69(1)e-11", "crc-handbook"),
 )
 citric_constants = (
-    measured("7.45(1)e-4", "CRC Handbook, pKa 3.128 of citric acid"),
-    measured("1.73(1)e-5", "CRC Handbook, pKa 4.761 of citric acid"),
-    measured("4.02(1)e-7", "CRC Handbook, pKa 6.396 of citric acid"),
+    measured("7.45(1)e-4", "crc-handbook"),
+    measured("1.73(1)e-5", "crc-handbook"),
+    measured("4.02(1)e-7", "crc-handbook"),
 )
 
 # Acetic acid has one proton: the constant is the one `acids` has.
@@ -606,12 +608,10 @@ def a_strong_acid_holds_a_weak_one_back_and_a_second_acid_lowers_the_ph():
 # the phosphate a standard uncertainty of 0.002 (table A-3). The batch difference, at most 0.003,
 # is taken as a rectangular spread, 0.003 over root 3, which is 0.0017. The two together are 0.0026,
 # so the standard uncertainty here is 0.003, rounded up, and the error allows three times that.
-_PHOSPHATE_STANDARD = measured(
-    "6.865(3)", "IUPAC 2002, Buck et al., table 2, phosphate 1:1 at 25 C"
-)
-_CARBONATE_STANDARD = measured(
-    "10.012(3)", "IUPAC 2002, Buck et al., table 2, carbonate 1:1 at 25 C"
-)
+# IUPAC 2002, Buck et al., table 2, phosphate 1:1 at 25 C
+_PHOSPHATE_STANDARD = measured("6.865(3)", "buck-2002")
+# IUPAC 2002, Buck et al., table 2, carbonate 1:1 at 25 C
+_CARBONATE_STANDARD = measured("10.012(3)", "buck-2002")
 
 
 def _davies_error(charge):
@@ -696,16 +696,16 @@ def phosphate_and_carbonate_buffers_need_activity_coefficients_to_reach_their_ph
 # Mean activity coefficients of sodium chloride in water at 25 C by molality, Hamer and Wu, J. Phys.
 # Chem. Ref. Data 1, 1047 (1972), table 16, which the CRC Handbook prints. Each is given to three
 # digits, so each is taken as good to one unit of the last.
-_SALT = "Hamer and Wu 1972, table 16, NaCl"
+# Hamer and Wu 1972, table 16, NaCl
 _NACL = {
-    "0.001": measured("965(1)e-3", _SALT),
-    "0.005": measured("928(1)e-3", _SALT),
-    "0.01": measured("903(1)e-3", _SALT),
-    "0.05": measured("822(1)e-3", _SALT),
-    "0.1": measured("779(1)e-3", _SALT),
-    "0.2": measured("734(1)e-3", _SALT),
-    "0.5": measured("681(1)e-3", _SALT),
-    "1.0": measured("657(1)e-3", _SALT),
+    "0.001": measured("965(1)e-3", "hamer-wu-1972"),
+    "0.005": measured("928(1)e-3", "hamer-wu-1972"),
+    "0.01": measured("903(1)e-3", "hamer-wu-1972"),
+    "0.05": measured("822(1)e-3", "hamer-wu-1972"),
+    "0.1": measured("779(1)e-3", "hamer-wu-1972"),
+    "0.2": measured("734(1)e-3", "hamer-wu-1972"),
+    "0.5": measured("681(1)e-3", "hamer-wu-1972"),
+    "1.0": measured("657(1)e-3", "hamer-wu-1972"),
 }
 
 
@@ -779,10 +779,10 @@ def each_formula_holds_for_sodium_chloride_to_its_range_and_the_next_one_is_off(
 
 # Mean activity coefficients of MgSO4 in water at 25 C, as (ionic strength, coefficient): that is
 # 0.25 and 0.5 mol/kg of the salt, as each ion has charge two and I is four times the molality.
-_MGSO4 = "Miladinovic, Ninkovic, Todorovic, and Rard, J. Solution Chem. 2007, table 6, MgSO4"
+# Miladinovic, Ninkovic, Todorovic, and Rard, J. Solution Chem. 2007, table 6, MgSO4
 magnesium_sulfate_coefficients = [
-    (quantity("1 mol/kg"), measured("1073(5)e-4", _MGSO4)),
-    (quantity("2 mol/kg"), measured("758(5)e-4", _MGSO4)),
+    (quantity("1 mol/kg"), measured("1073(5)e-4", "miladinovic-2007")),
+    (quantity("2 mol/kg"), measured("758(5)e-4", "miladinovic-2007")),
 ]
 
 
