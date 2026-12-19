@@ -267,6 +267,14 @@ _STATEMENT_CASES = [
         "primal",
     ),
     (
+        "finite_spectrum",
+        "m = use('matrices')\n@theorem\ndef it():\n"
+        "    return m.ground_energy_polynomial(((1, 0), (0, 2))) == (1, -3, 2)\n",
+        ("finite_spectrum", "polynomial"),
+        ["1", "-4", "4"],
+        "the determinant differs",
+    ),
+    (
         "network_production",
         "model = network([({'A': 1}, {'B': 1})])\n"
         "@theorem\ndef it():\n    return cannot_make(model, medium('empty', []), 'B')\n",
