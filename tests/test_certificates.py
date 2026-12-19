@@ -2141,3 +2141,50 @@ def test_the_mixing_ratio_follows_from_the_fourier_coefficients_for_every_freque
 def test_complex_gamma_refuses_inputs_outside_its_domain(call: str, message: str) -> None:
     result = check(dedent(HEAD) + call, "gamma.totum.py")
     assert any(message in problem.message for problem in result.problems)
+
+
+@pytest.mark.parametrize(
+    ("b_real", "b_imag", "side", "abel", "message"),
+    [
+        ([], ONE, 1, False, "ordinary oscillation needs Re s < 1"),
+        ([], ONE, -1, True, "wrong principal branch"),
+        ([["-1", []]], [], 0, True, "interior branch needs Re b > 0"),
+    ],
+)
+def test_forged_gamma_integral_domain_is_refused(
+    b_real: list[Any], b_imag: list[Any], side: int, abel: bool, message: str
+) -> None:
+    positive = ["sum", ">", ONE, [["1", [], []]]]
+    zero = ["sum", "==", [], []]
+    reasons = [0, 1, 0] if side else [0, 0]
+    if not abel:
+        reasons.append(0)
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], b_real, b_imag], side, abel]}],
+        always=[["==", []]],
+        proofs=[[positive, zero, ["complex_gamma_value", 0, reasons]]],
+    )
+    assert message in why(data)
+
+
+def test_a_hand_written_gamma_integral_cannot_claim_the_wrong_value() -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], ONE, []], 0, False]}],
+        always=[["==", [["1", []], ["1", [[0, 1]]]]]],
+        proofs=[
+            [
+                ["sum", ">", ONE, [["1", [], []]]],
+                ["complex_gamma_equation", 0, 0, [0, 0]],
+            ]
+        ],
+    )
+    assert "another" in why(data)
+
+
+def test_forged_gamma_reflection_cannot_include_the_pole() -> None:
+    data = by_hand(
+        atoms=[{"gamma_axis_norm": [[]]}],
+        always=[["==", []]],
+        proofs=[[["sum", ">", ONE, [["1", [], []]]], ["complex_gamma_equation", 0, 1, [0]]]],
+    )
+    assert "Gamma reflection needs y != 0" in why(data)
