@@ -1,4 +1,4 @@
-# ADR 88. Check exponential tails of integrals
+# 93. Check exponential tails of integrals
 
 A proof of an improper integral must show that the values over finite intervals
 converge. An integral to positive infinity uses the same antiderivative and

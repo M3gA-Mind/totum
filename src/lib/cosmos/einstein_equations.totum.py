@@ -2,11 +2,19 @@
 
 A spacetime is a table of 4 by 4 numbers at each event, the metric, which says how far apart
 two neighbours are. Its slopes give the paths of falling things, and the slopes of those give
-the curvature. Here the curvature is computed exactly, with fractions and no rounding, at chosen
-events. A solution found by someone else can then be tested against the equation itself.
+the curvature. Here the curvature is computed exactly, with fractions and no rounding. A solution
+found by someone else can then be tested against the equation itself.
 
-Lengths, times, and masses are all plain numbers, in units where G = c = 1. The second
-coordinate angle is replaced by its cosine, which turns every metric here into fractions.
+An event may be four numbers, and then the curvature is a table of numbers there. It may also be
+four unknowns, made by `unknown`, and then it is a table of formulas in the coordinates, and a
+claim about it holds at every event that the unknowns may be. `given` says which events: a metric
+may break down at some, such as the horizon, and a claim is refused where it does. The same code
+works the tensors out in both cases, and only the slopes differ: `change` takes them of formulas,
+and `calculus` of numbers.
+
+Lengths, times, and masses are all plain numbers, in units where G = c = 1, so that a proof for
+every event needs no measured constant. The second coordinate angle is replaced by its cosine,
+which turns every metric here into fractions.
 """
 
 _calculus = use("calculus")
@@ -65,6 +73,21 @@ def charged(mass_, charge_):
     return metric
 
 
+def coulomb(charge_):
+    """The electric field of a charge, as the table of its field (Faraday's): E = charge / r^2.
+
+    A function of the event, as a metric is. With the time down and the distance down, the entry
+    is minus the field strength, and the other entries are zero.
+    """
+
+    def field(t, r, u, angle):
+        """The field at an event: time, distance, cosine u, and angle."""
+        push = -charge_ / r**2
+        return [[0, push, 0, 0], [-push, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
+    return field
+
+
 def expanding(size):
     """Flat space that grows. `size` is a function of time, counted in steps of `size` itself."""
 
@@ -87,22 +110,89 @@ def wave(shape):
     return metric
 
 
-def _inverse(table):
-    """The inverse of a table of fractions, by elimination."""
-    size = len(table)
+def _is_zero(x):
+    """Whether an entry is the number 0, written out or left over when a formula cancelled.
 
-    # Put the unit table beside the table, and clear one column at a time.
-    rows = [[*row, *(exact(int(i == j)) for j in range(size))] for i, row in enumerate(table)]
-    for i in range(size):
-        # A row with a factor in this column goes up, and is scaled to 1.
-        pivot = next(k for k in range(i, size) if rows[k][i] != 0)
-        rows[i], rows[pivot] = rows[pivot], rows[i]
-        rows[i] = [x / rows[i][i] for x in rows[i]]
-        for k in range(size):
-            if k != i:
-                factor = rows[k][i]
-                rows[k] = [a - factor * b for a, b in zip(rows[k], rows[i], strict=True)]
-    return [row[size:] for row in rows]
+    A formula that may be zero somewhere is not: only an entry that is zero at every event allows
+    a shortcut, and treating any other as zero would give a wrong inverse.
+    """
+    return not x.top if isinstance(x, Unknown) else x == 0
+
+
+def _determinant(rows):
+    """The determinant of a table of fractions or formulas, along its first row.
+
+    No division is made, so a table of formulas gives a formula that is one product and sum of
+    its entries. Entries that are zero are left out.
+    """
+    if not rows:
+        return exact(1)
+    total = exact(0)
+    for j, x in enumerate(rows[0]):
+        if not _is_zero(x):
+            rest = [row[:j] + row[j + 1 :] for row in rows[1:]]
+            total = total + (-1) ** j * x * _determinant(rest)
+    return total
+
+
+def _blocks(table):
+    """The sets of directions that the entries of the table tie together.
+
+    A diagonal metric falls into four blocks of one, and Kerr's into three: one for time and
+    the angle round, and one each for the other directions.
+    """
+    blocks = []
+    for i in range(len(table)):
+        tied = [
+            b
+            for b in blocks
+            if any(not _is_zero(table[i][j]) or not _is_zero(table[j][i]) for j in b)
+        ]
+        merged = sorted([i, *(j for b in tied for j in b)])
+        blocks = [b for b in blocks if b not in tied] + [merged]
+    return blocks
+
+
+def _inverse(table):
+    """The inverse of a table of fractions or formulas, block by block, from its cofactors.
+
+    One division is made for each block, by its determinant. Where that may be zero the table is
+    refused, and the message names it. Elimination on formulas would divide by a pivot of its
+    choice, such as the time entry of Kerr, which is zero inside the ergosphere where the table is
+    still fine.
+    """
+    size = len(table)
+    inverse = [[exact(0)] * size for _ in range(size)]
+    for block in _blocks(table):
+        rows = [[table[i][j] for j in block] for i in block]
+        det = _determinant(rows)
+        for a, i in enumerate(block):
+            for b, j in enumerate(block):
+                # The entry (i, j) of the inverse is the cofactor of (j, i) over the determinant.
+                cut = [r[:a] + r[a + 1 :] for k, r in enumerate(rows) if k != b]
+                cofactor = (-1) ** (a + b) * _determinant(cut)
+                inverse[i][j] = _divided(cofactor, det, block)
+    return inverse
+
+
+def _divided(cofactor, det, block):
+    """A cofactor over the determinant of its block, or the refusal to divide by zero."""
+    if not isinstance(det, Unknown) and det == 0:
+        raise ChemError(
+            f"the metric has no inverse here: the block of directions {block} has determinant 0"
+        )
+    try:
+        return cofactor / det
+    except ChemError as error:
+        raise ChemError(
+            f"the metric has no inverse where its determinant may be zero: directions {block} "
+            f"have determinant {det}. {error}"
+        ) from error
+
+
+def _by(x, coordinate):
+    """The slope of a formula along a coordinate that is an unknown."""
+    return change(x, [(coordinate, 1)]) if isinstance(x, Unknown) else exact(0)
 
 
 def _slope(x, *by):
@@ -112,20 +202,55 @@ def _slope(x, *by):
     return exact(0) if by else exact(1) * x
 
 
+def _slopes(table_of, event, twice):
+    """A table of the event, its slopes along each direction, and if asked the slopes of those.
+
+    `table_of` takes the four coordinates, as the metric does. For unknowns the slopes are
+    taken of formulas, and for numbers of a series that carries them, and nothing after this
+    depends on which. The slope along `e` of the entry `(m, c)` is `first[e][m][c]`, and along
+    `e` and then `f` it is `second[e][f][m][c]`.
+    """
+    if all(isinstance(x, Unknown) for x in event):
+        table = table_of(*event)
+        at = [list(row) for row in table]
+        first = [[[_by(x, event[e]) for x in row] for row in table] for e in _ALL]
+        second = None
+        if twice:
+            second = [
+                [[[_by(x, event[f]) for x in row] for row in first[e]] for f in _ALL] for e in _ALL
+            ]
+        return at, first, second
+    table = table_of(*_calculus.variables(*event, order=2 if twice else 1))
+    at = [[_slope(x) for x in row] for row in table]
+    first = [[[_slope(x, e) for x in row] for row in table] for e in _ALL]
+    second = None
+    if twice:
+        second = [[[[_slope(x, e, f) for x in row] for row in table] for f in _ALL] for e in _ALL]
+    return at, first, second
+
+
 class Curvature:
-    """Everything about the curvature of a metric at one event."""
+    """Everything about the curvature of a metric at one event, or at every event.
+
+    The event is four numbers, and then each entry is a number. Or it is four unknowns, and then
+    each is a formula in them: give an unknown also for a direction that the metric does not use,
+    such as time for a metric that stays the same. Four of one kind are needed, as a slope along a
+    number cannot be taken.
+    """
 
     def __init__(self, metric, event):
         """Work out the slopes of the metric, and from them the curvature."""
         event = [exact(x) if isinstance(x, (int, str)) else x for x in event]
+        unknowns = [isinstance(x, Unknown) for x in event]
+        if any(unknowns) and not all(unknowns):
+            raise ChemError(
+                "an event is four numbers or four unknowns, not a mix: make an unknown also for "
+                "each direction that the metric does not depend on"
+            )
+        self.event = event
 
-        # The metric as numbers that carry their own first and second slopes.
-        table = metric(*_calculus.variables(*event, order=2))
-
-        # Its value, and its slopes along each direction, once and twice.
-        at = [[_slope(x) for x in row] for row in table]
-        first = [[[_slope(x, e) for x in row] for row in table] for e in _ALL]
-        second = [[[[_slope(x, e, f) for x in row] for row in table] for f in _ALL] for e in _ALL]
+        # The metric, and its slopes along each direction, once and twice.
+        at, first, second = _slopes(metric, event, True)
         self.metric, self.inverse = at, _inverse(at)
 
         # How falling things turn, with every index down (Christoffel).
@@ -175,7 +300,11 @@ class Curvature:
 
     @property
     def strength(self):
-        """The sum of all squared curvatures, which no choice of coordinates can hide."""
+        """The sum of all squared curvatures, which no choice of coordinates can hide.
+
+        For an event of numbers. For unknowns it is a sum of products of formulas, which is
+        too long to be worth proving anything about, so the theorems for every event do not use it.
+        """
         g = self.inverse
 
         # Only the entries of the inverse metric that are not zero.
@@ -201,6 +330,79 @@ def empty_space(curvature):
 
 
 @law
+def has_no_curvature(curvature):
+    """Without curvature every entry of the Riemann tensor is zero, in any coordinates."""
+    return all(x == 0 for a in curvature.riemann for b in a for c in b for x in c)
+
+
+@law
+def dark_energy_curves_space(curvature, stretch):
+    """With a cosmological constant L and no matter, R_ab = L g_ab, and so R = 4 L (Kottler).
+
+    Where L is an unknown the last comparison, the trace, is given back as a claim, for `show` to
+    prove with what `given` says about the event. The sixteen before it are proved by the law.
+    """
+    return all(
+        curvature.ricci[a][b] == stretch * curvature.metric[a][b] for a in _ALL for b in _ALL
+    ) and (curvature.scalar == 4 * stretch)
+
+
+@law
+def field_obeys_maxwell(curvature, field):
+    """Maxwell's equations on the curved background: dF = 0 and the divergence of F is zero.
+
+    `field` takes the event as a metric does, and gives the table F_ab of the field with both
+    indices down. The first holds if the three slopes F_bc, F_ca, F_ab, turned round, cancel. For
+    the second, the slopes are corrected for the turning of the paths, which is `paths`.
+    """
+    at, slope, _ = _slopes(field, curvature.event, False)
+    closed = all(
+        slope[e][b][c] + slope[b][c][e] + slope[c][e][b] == 0
+        for e in _ALL
+        for b in _ALL
+        for c in _ALL
+    )
+    return closed and all(
+        sum(
+            curvature.inverse[e][b]
+            * (
+                slope[e][b][c]
+                - sum(curvature.paths[p][e][b] * at[p][c] for p in _ALL)
+                - sum(curvature.paths[p][e][c] * at[b][p] for p in _ALL)
+            )
+            for e in _ALL
+            for b in _ALL
+        )
+        == 0
+        for c in _ALL
+    )
+
+
+@law
+def field_curves_space(curvature, field):
+    """An electromagnetic field curves space: G_ab = 8 pi T_ab, with T_ab the stress of the field.
+
+    The stress is (F_ac F_b^c - g_ab F_cd F^cd / 4) / 4 pi, in units with G = c = 1 and the charge
+    in Gaussian ones. To stay with fractions, the 8 pi goes to the other side: this compares G_ab
+    with 2 (F_ac F_b^c - g_ab F_cd F^cd / 4). A field with no energy curves nothing, and then this
+    is the empty space of `empty_space`.
+    """
+    at, _, _ = _slopes(field, curvature.event, False)
+    g, inverse = curvature.metric, curvature.inverse
+
+    # F with its second index up, and then both, for the size F_ac F^ac of the field.
+    mixed = [[sum(inverse[c][d] * at[b][d] for d in _ALL) for c in _ALL] for b in _ALL]
+    both = [[sum(inverse[a][e] * mixed[e][c] for e in _ALL) for c in _ALL] for a in _ALL]
+    size = sum(at[a][c] * both[a][c] for a in _ALL for c in _ALL)
+    return all(
+        curvature.einstein[a][b]
+        == 2 * (sum(at[a][c] * mixed[b][c] for c in _ALL) - g[a][b] * size / 4)
+        for a in _ALL
+        for b in _ALL
+    )
+
+
+@law
 def matter_tells_space_how_to_curve(curvature, density, pressure, motion):
     """G_ab = 8 pi T_ab, for a fluid with this density and pressure.
 
@@ -219,6 +421,15 @@ def matter_tells_space_how_to_curve(curvature, density, pressure, motion):
 _event = (0, 7, exact("3/5"), 1)
 
 
+def _everywhere():
+    """The four coordinates of an event that nobody has chosen: time, distance, cosine u, and angle.
+
+    The distance is above zero. Time and the angle are unknowns too, though no metric here depends
+    on them, so that a slope along each is taken and found to be zero.
+    """
+    return unknown("t"), unknown("r", above=0), unknown("u"), unknown("angle")
+
+
 @theorem
 def flat_space_has_no_curvature():
     """In any coordinates: around a center without a mass, only the coordinates are curved."""
@@ -227,6 +438,110 @@ def flat_space_has_no_curvature():
     return all(
         x == 0 for c in (plain, round_) for a in c.riemann for b in a for d in b for x in d
     ) and not _nothing(round_.turning[2])
+
+
+@theorem
+def round_coordinates_alone_do_not_curve_space_anywhere():
+    """For every event, not one: with no mass, the curvature is zero in round coordinates too."""
+    t, r, u, angle = _everywhere()
+    with given(u < 1, u > -1, example=[r == 7, u == exact("3/5")]):
+        return has_no_curvature(Curvature(kerr(0, 0), (t, r, u, angle)))
+
+
+@theorem
+def schwarzschild_is_empty_at_every_event():
+    """Outside the horizon of any mass: R_ab = 0 at every distance and every cosine u.
+
+    Not at one chosen event, as `schwarzschild_solved_the_equation` is. The proof is of the
+    formulas, for every mass above zero, every r above 2 M, and every u between -1 and 1, and
+    `certificates` checks it again.
+    """
+    mass = unknown("M", above=0)
+    t, r, u, angle = _everywhere()
+    with given(r > 2 * mass, u < 1, u > -1, example=[mass == 1, r == 7, u == exact("3/5")]):
+        return empty_space(Curvature(kerr(mass, 0), (t, r, u, angle)))
+
+
+@theorem
+def dark_energy_curves_every_event_of_a_mass_alike():
+    """Schwarzschild and de Sitter (Kottler, 1918): R_ab = L g_ab at every event, for any L.
+
+    The clocks of those at rest run where r - 2 M - L r^3 / 3 is above zero, which is between
+    the two horizons if L is above zero and outside the only one if it is not.
+    """
+    mass, stretch = unknown("M", above=0), unknown("L")
+    t, r, u, angle = _everywhere()
+    with given(
+        r - 2 * mass - stretch * r**3 / 3 > 0,
+        u < 1,
+        u > -1,
+        example=[mass == 1, stretch == exact("1/1000"), r == 7, u == exact("3/5")],
+    ):
+        found = Curvature(kerr(mass, 0, stretch), (t, r, u, angle))
+        return show(dark_energy_curves_space(found, stretch))
+
+
+@theorem
+def a_charged_mass_solves_einstein_and_maxwell_at_every_event():
+    """Reissner and Nordstrom (1916, 1918): the field of a charge, and the curvature that it sets.
+
+    The field obeys Maxwell's equations on the curved background, and 8 pi times its stress is
+    the Einstein tensor, for every mass, every charge, and every event where the clocks of those
+    at rest run: r above M, and r^2 - 2 M r + Q^2 above zero, which is outside the outer horizon.
+    """
+    mass, charge_ = unknown("M", above=0), unknown("Q", above=0)
+    t, r, u, angle = _everywhere()
+    outside = r**2 - 2 * mass * r + charge_**2
+    with given(
+        outside > 0,
+        r > mass,
+        u < 1,
+        u > -1,
+        example=[mass == 2, charge_ == 1, r == 7, u == exact("3/5")],
+    ):
+        found = Curvature(charged(mass, charge_), (t, r, u, angle))
+        field = coulomb(charge_)
+        return field_obeys_maxwell(found, field) and field_curves_space(found, field)
+
+
+@theorem
+def a_wrong_metric_is_refused_with_a_case_where_it_fails():
+    """The prover does not only refuse a metric that is not empty: it names an event."""
+    mass = unknown("M", above=0)
+    t, r, u, angle = _everywhere()
+
+    def wrong(t, r, u, angle):
+        """Schwarzschild's metric, with lengths along r stretched twice as much."""
+        table = kerr(mass, 0)(t, r, u, angle)
+        table[1][1] = 2 * table[1][1]
+        return table
+
+    with given(r > 2 * mass, u < 1, u > -1, example=[mass == 1, r == 7, u == exact("3/5")]):
+        try:
+            empty_space(Curvature(wrong, (t, r, u, angle)))
+        except ChemError as refused:
+            # It says which numbers, and gives each of the unknowns a value.
+            return "does not hold in every case: it fails for" in str(refused) and "r = " in str(
+                refused
+            )
+    return False
+
+
+@theorem
+def a_metric_that_may_have_no_inverse_is_refused():
+    """A table that is not invertible at one distance is refused, with the number to keep away."""
+    t, r, u, angle = _everywhere()
+
+    def pinched(t, r, u, angle):
+        """A metric whose r entry is zero where r is 1."""
+        return [[-1, 0, 0, 0], [0, r - 1, 0, 0], [0, 0, r**2, 0], [0, 0, 0, r**2]]
+
+    with given(u < 1, u > -1, example=[r == 7, u == exact("3/5")]):
+        try:
+            Curvature(pinched, (t, r, u, angle))
+        except ChemError as refused:
+            return "the metric has no inverse where its determinant may be zero" in str(refused)
+    return False
 
 
 @theorem
@@ -272,6 +587,20 @@ def electric_fields_bend_space_as_well():
     """There the averaged curvature is not zero, but its trace is, as light has no mass."""
     found = Curvature(charged(2, 1), _event)
     return not empty_space(found) and found.scalar == 0 and found.ricci[2][2] != 0
+
+
+@theorem
+def a_charge_and_its_field_solve_einstein_and_maxwell_at_one_event():
+    """The same at a chosen event, with numbers: only its own charge sets this curvature."""
+    found = Curvature(charged(2, 1), _event)
+    return (
+        field_obeys_maxwell(found, coulomb(1))
+        and field_curves_space(found, coulomb(1))
+        and not field_curves_space(found, coulomb(2))
+        and not field_obeys_maxwell(
+            found, lambda t, r, u, angle: [[0, 0, 0, 0], [0, 0, 0, 1], [0, 0, 0, 0], [0, -1, 0, 0]]
+        )
+    )
 
 
 @theorem
