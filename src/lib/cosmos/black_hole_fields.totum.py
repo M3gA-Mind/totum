@@ -90,11 +90,17 @@ def separation_gives_the_regge_wheeler_equation_at_every_event():
     the wave equation holds automatically. A nonzero harmonic has a direction off
     its nodes, which gives the converse for each (t,r) when □(RY/r)=0 at every angle.
     """
-    mass_, degree = unknown("M", above=0), unknown("l", at_least=0)
+    mass_, degree = unknown("M", above=0), unknown("l")
     t, r, u, angle = unknown("t"), unknown("r"), unknown("u"), unknown("azimuth")
     a, b, c, d, e = [unknown(name) for name in ("R0", "Rt0", "Rr0", "Rtt", "Rrr")]
     p, q, s, v, w = [unknown(name) for name in ("Y0", "Yu0", "Ya0", "Yuu", "Yaa")]
-    with given(r > 2 * mass_, u > -1, u < 1, example=[mass_ == 1, r == 4, u == 0]):
+    with given(
+        r > 2 * mass_,
+        u > -1,
+        u < 1,
+        degree >= 0,
+        example=[mass_ == 1, r == 4, u == 0, degree == 1],
+    ):
         radial = a + b * t + c * r + (d * t**2 + e * r**2) / 2
         harmonic = p + q * u + s * angle + (v * u**2 + w * angle**2) / 2
         side = 1 - u**2
