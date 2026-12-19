@@ -12,11 +12,12 @@ CONSTANTS = {
     "6371.2": "foundations/constants.totum.py",
     "2.7255": "cosmos/expansion.totum.py",
     "0.02237": "cosmos/expansion.totum.py",
+    "6.02214076": "foundations/constants.totum.py",
 }
 
 
 def test_no_constant_is_typed_twice_in_the_library() -> None:
-    """Known measured values and reference data are entered only at their source."""
+    """Known constants, measured values, and reference data are entered only at their source."""
     found: dict[str, list[str]] = {number: [] for number in CONSTANTS}
     for path in LIBRARY.rglob("*.totum.py"):
         source = path.read_text(encoding="utf-8")
