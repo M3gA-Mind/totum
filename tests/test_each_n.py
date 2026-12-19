@@ -283,7 +283,7 @@ def test_refuses_to_say_nothing_of_each_n_or_of_largeness() -> None:
     )
 
 
-def test_a_theorem_built_on_it_is_told_why_it_cannot_be_used_as_numbers() -> None:
+def test_show_requires_the_givens_of_an_each_n_statement() -> None:
     text = problem(
         """
 @theorem
@@ -296,7 +296,7 @@ def after():
     return show(G <= 0, using=[once])
 """
     )
-    assert "shown for each n" in text
+    assert "cannot show 'G > 0' here, and it was given" in text
 
 
 # --- What the checker refuses, in a file that was broken on purpose. ---
@@ -391,7 +391,7 @@ def test_refuses_a_growing_number_with_no_unknown_at_that_place() -> None:
     assert why(data)
 
 
-def test_other_theorems_cannot_use_it_as_a_statement_about_numbers() -> None:
+def test_the_checker_requires_the_premises_of_an_each_n_application() -> None:
     data = written()
     first = the_statement(data)
     number = data["statements"].index(first)
@@ -405,7 +405,7 @@ def test_other_theorems_cannot_use_it_as_a_statement_about_numbers() -> None:
         }
     )
     data["theorems"].append({"name": "later", "file": "", "shows": [len(data["statements"]) - 1]})
-    assert "only what is about numbers" in why(data)
+    assert "each claim that is needed has to be shown" in why(data)
 
 
 # --- Random attacks: no claim that fails for some row may be shown. ---
@@ -479,7 +479,7 @@ def test_no_claim_that_fails_for_some_row_is_shown() -> None:
     assert refused >= 20
 
 
-def test_a_motion_cannot_be_joined_with_a_claim_for_each_n() -> None:
+def test_joined_requires_the_givens_of_an_each_n_statement() -> None:
     text = problem(
         """
 x = unknown("x")
@@ -494,4 +494,4 @@ def after():
     return joined([once], [(x, 1)], always=[G <= 0])
 """
     )
-    assert "keeps nothing to build on" in text
+    assert "cannot show 'G > 0' here, and it was given" in text

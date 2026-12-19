@@ -62,6 +62,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `eventually(goal, rates, by=..., throughout=[...])` | [`happens` with the distance to the goal as what counts down](every-case/in-the-end.md#when-the-goal-itself-counts-down-eventually), which falls at a fixed rate `by` above zero while the goal is not met |
 | `hits(level, rates, rising_by=..., clock=..., deadline=...)` | [a first hit](first-hits.md): what starts below zero comes to zero, and by when |
 | `settles(formula, rates, at=w, within=e, never_below=...)` | [what never rises and has a floor](every-case/in-the-end.md#what-it-settles-at) comes as near as you like to one number `w` |
+| `show(claim, using=[a, b], rates=..., start=[...])` | [a comparison at the last moment](every-case/joining.md#what-each-proof-contributes) of a chain of motion proofs |
 | `joined([a, b], rates, start=[...], always=[...])` | [theorems about one motion, put together](every-case/joining.md), with each join checked |
 | `comes_back(theorem, rates, clock=t)` | [a motion that is back where it began](rounds.md) goes round for ever |
 | `tells(rates, start=[...], endings=[...], method=...)` | [one method](methods.md) says how a motion ends, for every exact start, and always stops |

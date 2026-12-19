@@ -468,17 +468,10 @@ Both slits open, 3000 electrons
 
 ## What a checked claim means
 
-Claims are checked by exact computation, or with guaranteed bounds on the error of measured numbers,
-roots, and waves. Hidden rounding never decides one.
-
-There are limits. A theorem is a fact about the molecules and mixtures that it names. It can hold for
-[every mass, distance, or speed at once](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [by cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or for
-[every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and
-[a second program can check its proof](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md). It cannot be about every
-reaction. Totum takes core laws as given. It checks the proofs of derived laws against their premises. It also cannot know whether a balanced reaction really happens. An
-[early decision](https://github.com/tinyhumansai/totum/blob/main/docs/adr/0002-embed-the-language-in-python.md)
-explains why, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) has what is missing. A program can also [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess), and
-[leave a step of a proof open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
+Claims are checked by exact computation or with guaranteed error bounds. A theorem can cover [every number](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), take [cases](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or follow [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md).
+For example, `show(x > 3 / 2, using=[bounded], rates=rates, start=[x == 1])` proves a comparison at the endpoint certified by `bounded`. [Joining theorems](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case/joining.md#what-each-proof-contributes) has the full program.
+[A second program can check the proof](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md). Totum takes core laws as given and checks derived laws against their premises. Balancing a reaction certifies conservation, while whether the reaction happens is outside that proof.
+The [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) describes the limits. A program can also [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess) and [leave proof steps open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
 
 ## Use it with an agent
 

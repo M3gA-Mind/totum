@@ -101,7 +101,8 @@ All numbers in the file are exact fractions, as strings. A float, `1e3`, or a fr
 
 - An enclosure follows one exact start for one stretch of time. In `joined`, it can be the first link
   that advances time. The next link starts with the enclosure's `goal` and `always` claims at the
-  certified endpoint. A theorem of `lasts` can prove which claims continue from there.
+  certified endpoint. `show(..., using=[...], rates=..., start=...)` can also prove a comparison at
+  that moment. A theorem of `lasts` can prove which claims continue from there.
 - The boxes are not Taylor models. The end of a step is of the second order in `h`, and the boxes lose accuracy
   to the wrapping effect of intervals. The spring above needs 100 steps for four digits, and 1000 for six. For a box
   of starts, or for many digits, `reaches` is better.

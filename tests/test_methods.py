@@ -377,11 +377,11 @@ def test_refuses_a_count_that_may_be_below_zero() -> None:
     assert "what counts down is not below zero" in problem(claim)
 
 
-def test_refuses_to_build_on_what_a_method_tells() -> None:
+def test_refuses_to_use_branch_specific_endings_as_common_claims() -> None:
     more = f"\n\n@theorem\ndef told():\n    return {PUCK}\n"
-    assert "nothing builds on it yet" in problem("show(a > 0, using=[told])", more)
+    assert "give `rates` to `show`" in problem("show(a > 0, using=[told])", more)
     joined = "joined([told], slide, start=[x == a], always=[x > a])"
-    assert "`joined` does not take" in problem(joined, more)
+    assert "no common claim that holds from the start" in problem(joined, more)
 
 
 def test_an_answer_from_the_start_on_is_not_shown_by_what_comes_later() -> None:

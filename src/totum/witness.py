@@ -34,6 +34,7 @@ from totum.certificates import (
 )
 from totum.errors import ChemError
 from totum.intervals import Increase
+from totum.joins import _method_initial_claims
 from totum.methods import Asked, Method, Place, Went, WentBy
 from totum.prover import (
     _PLAIN,
@@ -73,6 +74,8 @@ from totum.prover import (
     _names_in,
     _not_zero,
     _now,
+    _number_conclusions,
+    _number_premises,
     _one_put_in,
     _ordered_ends,
     _Part,
@@ -1195,7 +1198,8 @@ class _Writer:
         table = self.book.tables[number]
         needs = [self.proof(one) for one in use.needs]
         needed = [
-            table.formula(claim.of) for claim in (*use.shown.given, use.shown.always[use.which])
+            table.formula(claim.of)
+            for claim in (*_number_premises(use.shown), _number_conclusions(use.shown)[use.which])
         ]
         into = self.into(table, needed, use.by, given)
         return self.add("use", number, use.which, into, needs, self.bounds(table, use.bounds))
@@ -1917,7 +1921,8 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         # All these proofs have the same given, up to what was shown on the way.
         proofs = [*link.given, *link.throughout, *link.rates.values(), *link.bounds.values()]
         given = max((proof.given for proof in proofs), key=len, default=link.known)
-        claims = (*other.given, *other.throughout, *other.start, *other.always, *other.goal)
+        lasting = _method_initial_claims(other) if other.rule == "tells" else other.always
+        claims = (*other.given, *other.throughout, *other.start, *lasting, *other.goal)
         followed = [_names[n] for n in (*(other.rates or {}), *sorted(other.fixed))]
         needed = [
             *(there.formula(claim.of) for claim in claims),

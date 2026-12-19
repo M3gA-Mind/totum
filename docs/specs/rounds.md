@@ -157,8 +157,9 @@ part of it.
   checker passes that on through `joined`, and prints the words without "if it gets there", but the evidence of
   the prover does not yet. It does so only where neither `joined` nor `comes_back` has a claim in `throughout`, as
   the motion ends where one of those stops being true.
-- Nothing builds on it yet: `joined` and `show` refuse it. So it does not say where the motion is at a moment far
-  off, only that it is where it was a whole number of turns before.
+- A chain in `joined` or motion `show` can use the return goal at the later moment. It must show the
+  start and match the rates. The return is conditional if the proof it builds on is conditional.
+  A claim about a particular time in a later turn needs its own proof.
 
 [`a_spring_goes_round.totum.py`](../../examples/a_spring_goes_round.totum.py) has this proof, and prints when the spring
 is first at rest. See [ADR 63](../adr/0063-a-motion-that-is-back-goes-round.md) for why it is built so.

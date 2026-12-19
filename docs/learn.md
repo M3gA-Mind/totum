@@ -491,10 +491,9 @@ Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the d
 
 ## Where next
 
-- Go on to [Prove things](prove.md): let a program search for claims, leave a step of a proof open,
-  and prove a claim for every number at once.
-- Read [the language reference](specs/language.md). It is one page, and beside it are
-  [the values](specs/values.md) that its words give back, and [the command](specs/command.md).
+- [Prove things](prove.md) shows how to prove a claim for every number, search for claims, and leave steps open.
+- [Join theorems](specs/every-case/joining.md) to use the result of one proof in another.
+- Read the [language reference](specs/language.md), [values](specs/values.md), and [command reference](specs/command.md).
 - Open an experiment, such as the
   [double slit](../examples/experiments/double_slit.totum.py), and change it.
 - Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.

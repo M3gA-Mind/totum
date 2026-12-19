@@ -4418,6 +4418,10 @@ def show(
     using: Sequence[object] = (),
     *,
     sos: Sequence[tuple[Fraction | int, Unknown]] | None = None,
+    rates: object = None,
+    start: Sequence[object] = (),
+    throughout: Sequence[object] = (),
+    example: Sequence[object] = (),
 ) -> bool:
     """Show a claim for every case, with help for the search or an exact SOS decomposition.
 
@@ -4429,10 +4433,23 @@ def show(
 
         show(x**4 + y**4 + x**2 * y**2 >= 0, sos=[(1, x**2), (1, y**2), (1, x * y)])
 
-    It may also hold theorems that used `show`. What such a theorem was given has to follow from
-    what is given here, and then what it showed counts as given too. `theorem.where([(x, 2 * y)])`
-    uses it with other formulas for its unknowns.
+    Earlier theorems can supply claims once their premises are proved. `for_each_n` needs its
+    `given`, `each`, and `large` at the chosen values. `repeats` supplies claims at the initial
+    state. `theorem.where([(x, 2 * y)])` puts other formulas in for the unknowns of a theorem.
+
+    With `rates`, `using` gives the theorems of a motion in order. The claim is about the
+    last moment reached, as in `joined(..., once=[claim])`.
     """
+    if rates is not None:
+        from totum.joins import _joined
+
+        if sos is not None or stating():
+            raise ChemError("motion `show` takes neither `sos` nor `stated`")
+        return _joined(
+            sys._getframe(1).f_code, using, rates, (), [claim], start, throughout, (), example
+        )
+    if start or throughout or example:
+        raise ChemError("give `rates` to use motion premises in `show`")
     if isinstance(claim, bool):
         if sos is not None:
             raise ChemError("`sos` needs a comparison of unknowns, such as x**2 >= 0")
@@ -7754,34 +7771,11 @@ def _used(what: Usable | Placed, caller: CodeType) -> list[Claim]:
             f"theorem '{placed.of.name}' keeps nothing to build on; "
             "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
-    numbers = [one for one in about if one.rule in ABOUT_NUMBERS]
-    if not numbers and any(one.rule == "each_n" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' is shown for each n, and says nothing of one number, so "
-            "it cannot be used here. Use `for_each_n` in a theorem of your own"
-        )
-    if not numbers and all(one.rule == "repeats" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' holds after any number of steps, and not for every "
-            "number. Use it in `repeats` with the same steps, as in repeats(..., using=[it])"
-        )
-    if not numbers and all(one.rule == "encloses" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' encloses one motion from one start, and nothing builds "
-            "on it yet: it can only be read as it is"
-        )
-    if not numbers and all(one.rule == "comes_back" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' says that a motion goes round, and nothing builds on it "
-            "yet: it can only be read as it is"
-        )
-    if not numbers and all(one.rule == "tells" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' says that a method tells how a motion ends, and nothing "
-            "builds on it yet: it can only be read as it is"
-        )
+    numbers = [one for one in about if one.rule in NUMBER_PREMISES]
     if not numbers:
-        raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
+        raise ChemError(
+            f"theorem '{placed.of.name}' is about a motion; give `rates` to `show` or use `joined`"
+        )
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
 
 
@@ -7822,17 +7816,31 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
     _refuse_wave_placement(placed.by, angles, "where")
 
 
+NUMBER_PREMISES = (*ABOUT_NUMBERS, "each_n", "repeats")
+
+
+def _number_premises(shown: Shown) -> tuple[Claim, ...]:
+    """The hypotheses of a statement used as a scalar implication."""
+    if shown.rule == "each_n":
+        return (*shown.given, *shown.each, *shown.large)
+    return shown.given
+
+
+def _number_conclusions(shown: Shown) -> tuple[Claim, ...]:
+    """The claims of a scalar implication or the checked initial claims of an induction."""
+    return shown.initial if shown.rule == "repeats" else shown.always
+
+
 def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
     """What a statement about numbers says here. All that it was given has to be shown here."""
     _check_placement(placed, shown)
-    names = _unknowns_in(claim.of for claim in (*shown.given, *shown.always))
+    premises, conclusions = _number_premises(shown), _number_conclusions(shown)
+    names = _unknowns_in(claim.of for claim in (*premises, *conclusions))
     bounds = _check_formulas(placed, names)
-    needs = tuple(
-        _need(_put_into(claim, placed.by), "it was given", helpers) for claim in shown.given
-    )
+    needs = tuple(_need(_put_into(claim, placed.by), "it was given", helpers) for claim in premises)
     return [
         _put_into(claim, placed.by).once_shown(Use(shown, which, placed.by, needs, bounds))
-        for which, claim in enumerate(shown.always)
+        for which, claim in enumerate(conclusions)
     ]
 
 
@@ -8036,8 +8044,9 @@ def _repeats(
                 )
         _keep_earlier(earlier, first, after, "start")
         proofs: list[Proof] = []
-        for claim in kept:
-            proof = Claim(_replaced(claim.of, first), claim.kind).proof()
+        initial = tuple(Claim(_replaced(claim.of, first), claim.kind) for claim in kept)
+        for claim, at_start in zip(kept, initial, strict=True):
+            proof = at_start.proof()
             if not proof:
                 raise ChemError(f"'{claim}' is not so at the start, or that cannot be shown")
             proofs.append(proof)
@@ -8083,6 +8092,7 @@ def _repeats(
             throughout=tuple(true),
             proofs=tuple(proofs),
             steps=in_steps,
+            initial=initial,
         )
     )
     return True
