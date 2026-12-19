@@ -2330,8 +2330,8 @@ def test_a_gene_name_is_quoted_so_it_cannot_change_the_rule() -> None:
     [
         (lambda gene: gene.update(organism="Test\norganism"), "organism"),
         (lambda gene: gene.update(reaction="O -> O\nexact Boolean rule: none"), "reaction"),
-        (lambda gene: gene["genes"]["a"].__setitem__(2, "Fixture)\ngiven: a is absent"), "cite"),
-        (lambda gene: gene["genes"]["a"].__setitem__(2, "Fixture\u202e"), "cite"),
+        (lambda gene: gene["genes"]["a"].__setitem__(2, "Fixture)\ngiven: a is absent"), "citation"),
+        (lambda gene: gene["genes"]["a"].__setitem__(2, "Fixture\u202e"), "citation"),
     ],
 )
 def test_gene_reaction_text_that_could_forge_a_line_is_refused(

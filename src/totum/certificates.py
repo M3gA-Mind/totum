@@ -7843,30 +7843,34 @@ def _check_state_graph(data: Json) -> tuple[set[_FiniteState], set[frozenset[_Fi
     return reachable, set(attractors)
 
 
+_CODONS = tuple(a + b + c for a in "TCAG" for b in "TCAG" for c in "TCAG")
+"""The 64 codons in the order of the NCBI tables of genetic codes: TTT, TTC, TTA, ..., GGG."""
+
+
 def _check_gene_reaction(data: object) -> tuple[list[str], list[str]]:
-    """Replay translation and a Boolean rule using the cited assignments as premises."""
+    """Replay translation and a Boolean rule using the cited assignments as premises.
+
+    The words name every premise: the code, letter by letter, its start codons, each coding
+    sequence and protein, the organism, the reaction, and each citation."""
     fields = {"reaction", "organism", "code", "starts", "genes", "rule", "enabled"}
     _ask(isinstance(data, dict) and set(data) == fields, "write all gene reaction fields")
     assert isinstance(data, dict)
-    reaction, organism = data["reaction"], data["organism"]
-    _ask(
-        all(isinstance(text, str) and text.strip() for text in (reaction, organism)),
-        "name the reaction and its organism",
-    )
+    reaction = _quoted(data["reaction"], "reaction")
+    organism = _quoted(data["organism"], "organism")
     amino = set("ACDEFGHIKLMNPQRSTVWY")
-    codons = {a + b + c for a in "ACGT" for b in "ACGT" for c in "ACGT"}
     code, starts = data["code"], data["starts"]
     _ask(
         isinstance(code, dict)
-        and set(code) == codons
+        and set(code) == set(_CODONS)
         and all(isinstance(letter, str) and letter in amino | {"*"} for letter in code.values()),
         "give one amino acid or stop for each DNA codon",
     )
     _ask(
         isinstance(starts, list)
         and bool(starts)
-        and all(isinstance(c, str) and c in codons and code[c] != "*" for c in starts),
-        "give the start codons of the code",
+        and len(set(starts)) == len(starts)
+        and all(isinstance(c, str) and c in code and code[c] != "*" for c in starts),
+        "give the start codons of the code, each once",
     )
     genes, rule, enabled = data["genes"], data["rule"], data["enabled"]
     _ask(isinstance(genes, dict), "give the named genes and their cited proteins")
@@ -7884,16 +7888,22 @@ def _check_gene_reaction(data: object) -> tuple[list[str], list[str]]:
     _ask(
         set(genes) == {gene for part in rule for gene in part}, "give exactly the genes in the rule"
     )
+    letters = "".join(code[codon] for codon in _CODONS)
     cited, present = [], set()
-    steps = ["given: the supplied genetic code and start codons"]
+    steps = [
+        f"given: the genetic code {letters}, read from TTT to GGG with the bases of each codon "
+        f"in the order T, C, A, G, as NCBI lists codes, and the start codons "
+        f"{', '.join(sorted(starts))}"
+    ]
     for gene, entry in genes.items():
+        name = _quoted(gene, "gene name")
         _ask(isinstance(entry, list) and len(entry) == 3, "give RNA or DNA, protein and citation")
         bases, chain, citation = entry
         _ask(isinstance(chain, str) and bool(chain) and set(chain) <= amino, "give a protein")
-        _ask(isinstance(citation, str) and bool(citation.strip()), "cite each protein's function")
-        cited.append(f"cited: {organism}, {gene} protein catalyses {reaction} ({citation})")
+        source = _quoted(citation, "citation of each protein's function")
+        cited.append(f"cited: {organism}, the {name} protein {chain} catalyses {reaction} ({source})")
         if bases is None:
-            steps.append(f"given: {gene} is absent")
+            steps.append(f"given: {name} is absent")
             continue
         _ask(
             isinstance(bases, str)
@@ -7910,12 +7920,12 @@ def _check_gene_reaction(data: object) -> tuple[list[str], list[str]]:
         )
         _ask("M" + "".join(translated[1:-1]) == chain, "translation differs from the cited protein")
         present.add(gene)
-        steps.append(f"exact translation: {gene} spells its cited protein")
+        steps.append(f"exact translation: the {name} coding sequence {bases} spells its cited protein")
     _ask(
         type(enabled) is bool and enabled == any(present.issuperset(part) for part in rule),
         "the Boolean gene rule gives a different result",
     )
-    formula = " or ".join("(" + " and ".join(part) + ")" for part in rule)
+    formula = " or ".join("(" + " and ".join(map(repr, part)) + ")" for part in rule)
     steps.append(f"given: the reaction uses the gene rule {formula}")
     status = "enabled" if enabled else "disabled"
     steps.append(f"exact Boolean rule: {formula} makes {reaction} {status} in the model")
