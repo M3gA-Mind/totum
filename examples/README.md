@@ -29,6 +29,7 @@ program and fails if that comment is out of date.
 | [`a_coexistence_sample_moves_nearer.totum.py`](a_coexistence_sample_moves_nearer.totum.py) | A finite enclosure checks one positive start moving closer to coexistence in a three-coordinate model. |
 | [`a_small_population_keeps_falling.totum.py`](a_small_population_keeps_falling.totum.py) | An abstract population starting below its growth threshold eventually stays below any positive margin for as long as the motion continues. |
 | [`capillary_rise_has_a_limit.totum.py`](capillary_rise_has_a_limit.totum.py) | The exact ideal capillary balance bounds the rise of water under stated ranges for a cylindrical tube. |
+| [`mutual_limitation_bounds_two_populations.totum.py`](mutual_limitation_bounds_two_populations.totum.py) | A pair of abstract populations stays inside a bounding box when the product of self-limitation terms exceeds the product of mutual effects. |
 | [`one_resource_limits_competitors.totum.py`](one_resource_limits_competitors.totum.py) | A weighted combination cancels the shared resource and bounds the second population once its margin is reached. |
 | [`overfishing_empties_the_stock.totum.py`](overfishing_empties_the_stock.totum.py) | Constant extraction above the maximum growth rate gives a deadline for an abstract stock to reach zero. |
 | [`prey_with_a_refuge.totum.py`](prey_with_a_refuge.totum.py) | A refuge and the carrying capacity bound an abstract prey population, with a proof for every case and a checked sample trajectory. |
