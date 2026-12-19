@@ -124,8 +124,8 @@ These proposals cover model claims under stated conditions.
 - **Astronomy.** The library now covers dust extinction and reddening against a measured mean curve.
   The stellar models cover part of the low-mass and giant stages, and the tidal model covers Moon–Earth
   evolution with fixed dissipation. SLy4 gives the two crust layers of a cold neutron star. Surface
-  convection and settling, dense-core composition,
-  later stages of element formation, other CMB peaks, and planet formation remain open.
+  convection and settling, dense-core composition, later stages of element formation, the CMB
+  temperature and polarization power spectra, and planet formation remain open.
   [Issue 90](https://github.com/tinyhumansai/totum/issues/90)
 - **Named laws.** Beer–Lambert, Gay-Lussac, Gibbs–Helmholtz, Joule, Le Chatelier, Maxwell relations,
   and Pascal are covered. The named-law audit lists four partial laws and the missing measurements.
