@@ -108,6 +108,22 @@ theorem could be used for `p = -2`. So it was "shown" that a thing which falls s
 - [The rules](certificates/rules.md): what each kind of theorem has to show, and the words that have no rule of
   their own.
 
+## Open statements
+
+A statement may be open: it has `"open"`, the words of what is still to be shown, and no proof. `stated` writes
+them. Only one about numbers (no `proofs`) or a method (no `method`) can be open. The checker reads what it says,
+as for any other, and checks nothing more of it.
+
+A proof builds on an earlier statement only by reading it. So the checker notes, for each statement, every one
+that its proof read, and what those rest on. A statement rests on itself if it is open. A theorem that shows a
+statement which rests on anything open is not among `theorems`: it is in `resting`, with the words of each open
+statement that it rests on. What it says holds if each of those does. A program that reads `theorems` alone can
+never take an open statement for one that was shown.
+
+```text
+proofs.json: ok (2 theorems, 2 resting on what is open)
+```
+
 ## Using another prover
 
 Nothing in the file is special to Totum or to Python, so a program in another language can check it. The step

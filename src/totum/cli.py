@@ -167,7 +167,9 @@ def _proved_again(book: Book, file: Path) -> bool:
     for problem in checked.problems:
         print(f"{file}: error: {problem}", file=sys.stderr)
     if not checked.problems:
-        print(f"{file}: ok ({len(checked.theorems)} theorems about every case, checked again)")
+        resting = f", {len(checked.resting)} resting on what is open" * bool(checked.resting)
+        shown = f"{len(checked.theorems)} theorems about every case{resting}"
+        print(f"{file}: ok ({shown}, checked again)")
     return not checked.problems
 
 
