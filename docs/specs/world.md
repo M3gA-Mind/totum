@@ -2,8 +2,7 @@
 
 - **Status:** Accepted. Defined rows describe library programs. Planned rows record [what is still missing](#what-is-still-missing).
 
-The [library map](../../src/lib) says what each theory claims, where it holds, and what explains it.
-Put proposed programs in the [planned-program map](world/gaps.md#planned-programs).
+This map says what each [library](../../src/lib) program claims, where it holds, and what explains it. Put proposals in the [planned-program map](world/gaps.md#planned-programs).
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
