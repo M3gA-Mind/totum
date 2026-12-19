@@ -400,6 +400,7 @@ Python writes text, so that a line break in it shows as `\n`.
   the resulting interval leaves its comparison undecided.
 - An event's witness gives a state where its guard, the invariants and the assumptions of the flight hold.
   It gives no guarantee that a motion reaches the event or that a flight can follow it.
-- A `reaches` statement has only unknown atoms, roots, and one over something. It refuses a whole
-  number, an exact angle, or a wave, as its tubes are checked for those three only.
+- A `reaches` statement accepts unknown, root, reciprocal, exponential, and log atoms.
+  An `encloses` statement accepts unknown, reciprocal, exponential, and log atoms. Both
+  recompute the function bounds from rational data during replay.
 - A file says what follows from a law, and not that nature obeys it.

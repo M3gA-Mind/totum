@@ -99,7 +99,8 @@ over the interval. Supply the start and the fixed inputs of the motion. The `at`
 a limit and `within` names an arbitrary margin. Neither needs a value in the example. The
 finite run leaves later behavior and the value of the limit to the general proof.
 
-The run uses the polynomial rates and bounds supported by `encloses`. If the checker cannot
+The run uses the rates supported by [`encloses`](flows.md), including division, exponential,
+and log, and checks polynomial bounds. If the checker cannot
 establish a comparison from its boxes, it refuses the example. For a theorem using `encloses`
 or `reaches` directly, the already verified path supplies the check and the example must meet
 its exact start or starting box. Other motion goals have no bounded example check.
