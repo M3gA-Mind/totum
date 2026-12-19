@@ -12,7 +12,9 @@ def _phase_direction(phase, direction):
     """Choose the decaying exponential numerically and the requested branch symbolically."""
     if isinstance(phase, Unknown):
         return direction
-    return -1 if middle(phase) < 0 * phase else 1
+    # The midpoint chooses an algebraic form. The exponential still uses the whole bound.
+    midpoint = phase.value if isinstance(phase, Quantity) else phase
+    return -1 if midpoint < 0 else 1
 
 
 def _soliton(dispersion, inverse_width, centre, place, time, direction=1):
@@ -29,7 +31,7 @@ def kdv_soliton(value, dispersion, inverse_width, centre, place, time):
     On the infinite line with positive dispersion beta and inverse width a, the
     pulse has speed c = 4 beta a² and height c/2 times sech² of its moving phase.
     The substitution theorem checks the equation at every place and time. Named
-    derivations under #349 would need to accept the partials from #292. For the
+    derivations under #349 would need to accept the partials from #292. See #321. For the
     unit-dispersion case, see https://www.math.utoronto.ca/khesin/teaching/integrable/scattering.pdf.
     """
     return agrees(value, _soliton(dispersion, inverse_width, centre, place, time))
@@ -56,7 +58,7 @@ def burgers_shock(value, viscosity, left, right, centre, place, time):
     On the infinite line with positive viscosity, the left velocity exceeds the
     right velocity and the front travels at their mean. The substitution theorem
     checks the equation at every place and time. Named derivations of function-valued
-    PDE solutions under #349 would need to accept the partials from #292. See
+    PDE solutions under #349 would need to accept the partials from #292. See #321 and
     https://www.math.umd.edu/~mariakc/burgers.pdf, equation (2).
     """
     return agrees(value, _shock(viscosity, left, right, centre, place, time))
