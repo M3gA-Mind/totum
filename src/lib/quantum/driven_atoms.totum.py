@@ -8,6 +8,8 @@ Ramsey interrogation uses two ideal, equal-phase π/2 pulses and a coherent dark
 
 from totum.units import as_quantity, middle
 
+use("sources")
+
 _m = use("matrices")
 _mixed = use("mixed_states")
 _open = use("open_systems")
@@ -326,9 +328,7 @@ def two_pulses_make_a_ramsey_fringe():
     )
 
 
-_NIST_F3 = (
-    "Hoth et al., PTTI 2023, §II, https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=936233"
-)
+_NIST_F3 = "hoth-2023-nist-f3"
 
 
 @theorem

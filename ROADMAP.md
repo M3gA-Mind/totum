@@ -116,6 +116,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [finite Boolean transition graphs](docs/specs/finite-states.md), with independently checked
   proofs of reachability, non-reachability, invariants, and attractors
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
+- particles drifting and diffusing between closed walls, with certified Lamm and Svedberg relations
 - Euler mass, momentum, and energy balances for ideal flow, with finite Bernoulli and normal-shock
   relations certified, oblique shocks with a certified maximum turn, steady wall reflection
   compared with wind-tunnel angles, and choked mass flow compared with a measured nozzle
@@ -150,7 +151,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - what heat and pressure do to a balance and a heat, held against measured Haber constants
 - the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
-  light that they set free, with the spectrum that COBE saw; and how galaxies turn
+  light that they set free, with the spectrum that COBE saw; how galaxies turn; and where
+  Sérsic profiles follow and miss measured galaxy light
 - Hawking and Unruh temperatures from bosonic horizon mode mixing, and the quarter in the
   black-hole entropy from the Kerr first law
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
@@ -166,6 +168,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - electrode kinetics, with a proof of zero-current Nernst from Butler–Volmer and of barrier trends from Marcus surfaces
 - lift and no drag in a fluid without friction, water through sand, iron rings with gaps that carry a
   magnetic flux, and rough ground that scatters light and polarizes it
+- the Weinberg–Witten helicity bounds for massless particles, with certificates for covariant currents and stress tensors
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES

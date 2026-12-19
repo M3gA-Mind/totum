@@ -14,6 +14,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`conduction`](conduction.totum.py) | Electrons pushed by a field and stopped by collisions give conductivity, the Hall coefficient (with the wrong sign for beryllium and zinc), the Lorenz number pi^2/3 (k/e)^2, and Hall steps of h/(n e^2). |
 | [`crowd_correlations`](crowd_correlations.totum.py) | Why a crowd cannot be followed one particle at a time: how fast an average over s particles changes needs the distribution of s + 1 (the BBGKY hierarchy), shown exactly in made-up crowds of 3 to 5. Dropping the correlations is exact without any and wrong with them. Nothing measured is in it. |
 | [`diffusion`](diffusion.totum.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
+| [`settling`](settling.totum.py) | Counted drift and diffusion with closed walls, Lamm transport, and molar mass from Svedberg's relation. |
 | [`equilibrium_diffusion`](equilibrium_diffusion.totum.py) | Einstein's diffusion relation from zero flux and the equilibrium Boltzmann gradient. |
 | [`elasticity`](elasticity.totum.py) | Symmetric stress, static equilibrium, and isotropic Hooke elasticity. The moduli give bending, buckling, torsion, elastic waves, and the Griffith crack criterion. |
 | [`electron_gas`](electron_gas.totum.py) | Electrons with the same density everywhere: their energy against simulations, and the density and low-temperature electronic heat capacity of sodium. |
