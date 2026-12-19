@@ -279,3 +279,21 @@ def test_oblique_shock_certificates_replay() -> None:
     checked = certificates.check(book.data())
     assert not checked.problems
     assert {name for name, _ in checked.theorems} == names
+
+
+def test_fixed_energy_action_of_a_path_in_four_coordinates() -> None:
+    paths = use("fixed_energy_paths")
+
+    def kinetic(q: Any, w: Any) -> Any:
+        return sum((i + 1) * v**2 for i, v in enumerate(w)) / 2
+
+    def potential(*q: Any) -> Any:
+        return q[-1] ** 2
+
+    def path(s: Any) -> Any:
+        return (s, 0, 0, 1), (1, 0, 0, 0)
+
+    assert agrees(paths.abbreviated_action(kinetic, potential, exact(3), path, 0, 1), 2)
+    assert paths.maupertuis(kinetic, potential, exact(3), (0, 0, 0, 1), (2, 0, 0, 0))
+    with pytest.raises(ChemError, match="E is strictly above V"):
+        paths.abbreviated_action(kinetic, potential, exact(1), path, 0, 1)
