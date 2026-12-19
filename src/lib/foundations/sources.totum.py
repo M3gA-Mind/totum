@@ -284,6 +284,13 @@ source(
     url="https://arxiv.org/abs/0908.0249",
 )
 
+source(
+    "dollfus-bowell-1971",
+    "Dollfus and Bowell, Astronomy & Astrophysics 10, 29, Table 4",
+    year=1971,
+    url="https://articles.adsabs.harvard.edu/pdf/1971A%26A....10...29D#page=15",
+)
+
 source("dresselhaus-1955", "Dresselhaus, Kip and Kittel, Phys. Rev. 98, 368", year=1955)
 
 source(
@@ -310,13 +317,6 @@ source(
 )
 
 source("equilibrator-3", "eQuilibrator", edition="3", url="https://equilibrator.weizmann.ac.il")
-
-source(
-    "dollfus-bowell-1971",
-    "Dollfus and Bowell, Astronomy & Astrophysics 10, 29, Table 4",
-    year=1971,
-    url="https://articles.adsabs.harvard.edu/pdf/1971A%26A....10...29D#page=15",
-)
 
 source(
     "eriksen-2020",
@@ -859,6 +859,13 @@ source("russell-1916", "Russell 1916, ApJ 43, 103", year=1916)
 
 source("sakashita-2012", "Sakashita 2012, Int. J. Heat Mass Transfer 55, 7312", year=2012)
 
+source(
+    "samuri-2026",
+    "Samuri et al., Physics Education 61, 015039, Table 1(b)",
+    year=2026,
+    url="https://iopscience.iop.org/article/10.1088/1361-6552/ae2e73/pdf#page=7",
+)
+
 source("schaffer-2007", "Schaffer et al. 2007, bulk value, mean of 21 beads", year=2007)
 
 source(
@@ -917,26 +924,19 @@ source(
 
 source("straumanis-yu-1969", "Straumanis and Yu 1969, a(25 C) = 3.61491 A", year=1969)
 
+source(
+    "selmi-2025",
+    "Selmi et al., Planetary Science Journal 6, 26, section 4.1 and Table 4",
+    year=2025,
+    url="https://doi.org/10.3847/PSJ/ada563",
+)
+
 source("supermagnete-curie", "supermagnete.de, Curie temperature table")
 
 source(
     "teaching-rlc-1908-01891",
     "Table 1 of 'Teaching forced damped oscillator using RLC circuit' (arXiv:1908.01891)",
     url="https://arxiv.org/abs/1908.01891",
-)
-
-source(
-    "samuri-2026",
-    "Samuri et al., Physics Education 61, 015039, Table 1(b)",
-    year=2026,
-    url="https://iopscience.iop.org/article/10.1088/1361-6552/ae2e73/pdf#page=7",
-)
-
-source(
-    "selmi-2025",
-    "Selmi et al., Planetary Science Journal 6, 26, section 4.1 and Table 4",
-    year=2025,
-    url="https://doi.org/10.3847/PSJ/ada563",
 )
 
 source(

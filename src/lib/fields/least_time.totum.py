@@ -393,7 +393,7 @@ def a_search_with_the_index_of_water_bends_blue_more_than_red():
 
 @theorem
 def water_refraction_misses_the_readings_by_less_than_half_a_degree():
-    """At 532 nm the calculated bends miss the observed means by -0.15 to +0.46 degrees.
+    """At 532 nm the calculated bends miss the observed means by -0.33 to +0.46 degrees.
 
     Samuri et al. (2026), Table 1(b), read angles with a 1-degree protractor, correcting for the
     empty cell. They used Snell's law to fit an index from those angles. The comparison uses the
@@ -421,7 +421,7 @@ def water_refraction_misses_the_readings_by_less_than_half_a_degree():
         incoming = sin(incidence * pi / 180)
         tangent = incoming / sqrt(n**2 - incoming**2)
 
-        def time(x):
+        def time(x, incoming=incoming):
             return x * incoming / _c + light_time([(x, 0 * _m), (0 * _m, -depth)], [n])
 
         if not fermat(wavelength, depth, time, [-depth * tangent]):

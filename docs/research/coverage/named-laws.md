@@ -105,6 +105,26 @@ The program named holds the law or a theorem that shows it.
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 
+## Limits of the light measurements
+
+- **Fermat.** At 532 nm, the stationary path into water misses the five observed mean angles
+  by −0.15°, −0.33°, +0.46°, +0.02°, and +0.12° at nominal incidence angles of 20° through
+  60°. The angles come from a 1° protractor and the index comes from a separate interferometer
+  on distilled water. The water temperature and purity of the angle experiment are unspecified,
+  and the mirage still has no measured path. [Samuri et al., Table 1(b)](https://iopscience.iop.org/article/10.1088/1361-6552/ae2e73/pdf#page=7), [Chen et al., Table 1](https://opg.optica.org/ao/abstract.cfm?uri=ao-52-16-3655)
+- **Umov.** The normal albedo and maximum polarization of two sites in Palus Somnii at 600 nm
+  have products that differ by 1.9% of their mean. Between Mare Tranquillitatis and Proclus,
+  albedo rises by a factor of 2.81 and polarization drops by 3.68. The products differ by 26.6%,
+  outside the law's quarter-wide albedo range. Dollfus and Bowell's fit to the lunar observations
+  has polarization proportional to albedo to the power −1.38, steeper than −1.
+  [Dollfus and Bowell, Table 4 and Eq. 6](https://articles.adsabs.harvard.edu/pdf/1971A%26A....10...29D#page=15)
+- **Asteroids.** Ivar was outside Cellino's 15-object fit. Its measured inversion slope gives
+  0.246 on that line, 0.044 below the photometric/radar albedo of 0.29(3). Ivar's measurements
+  do not reach the polarization peak. A direct comparison of peak polarization with albedo for
+  comparable asteroid surfaces remains open. Ito et al. had measurements short of the peak for
+  Phaethon and used an extrapolated peak for Icarus.
+  [Cellino et al., Table 2](https://arxiv.org/abs/1506.00554), [Selmi et al., Table 4](https://doi.org/10.3847/PSJ/ada563), [Ito et al., Figs. 1–2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6021421/)
+
 ## In part
 
 | Law | What is there |
