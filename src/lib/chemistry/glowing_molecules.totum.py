@@ -175,9 +175,8 @@ def first_step_determines_every_arrival_probability():
     down = unknown("downward rate")
     direct = unknown("direct rate")
     below = unknown("probability below")
-    p = unknown("arrival probability")
-    with given(total * p == direct + down * below):
-        return p == (direct + down * below) / total
+    probability = (direct + down * below) / total
+    return show(total * probability == direct + down * below)
 
 
 @theorem
@@ -196,9 +195,8 @@ def one_step_preserves_kashas_bounds():
     with given(glow >= 0, exits >= 0, survival >= 0, upper >= 0):
         total = down + exits
         with given(survival >= 1 - losses, upper <= photons):
-            return show(
-                down * survival / total >= 1 - losses - exits / down,
-                (glow + down * upper) / total <= photons + glow / down,
+            return show(down * survival / total >= 1 - losses - exits / down) and show(
+                (glow + down * upper) / total <= photons + glow / down
             )
 
 
@@ -217,7 +215,9 @@ def the_same_race_and_all_earlier_rungs_preserve_the_crossing_ratio():
     total = unknown("total rate", above=0)
     factor = unknown("downward probability")
     with given(changed >= 10 * same, factor >= 0):
-        return show(changed / total >= 10 * (same / total), factor * changed >= 10 * factor * same)
+        return show(changed / total >= 10 * (same / total)) and show(
+            factor * changed >= 10 * factor * same
+        )
 
 
 def _follow_molecules(rungs, start):
