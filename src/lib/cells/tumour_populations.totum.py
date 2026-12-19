@@ -263,37 +263,26 @@ def the_mixed_medium_preserves_the_feed_total():
     )
 
 
-def _balanced_motion(sensitive_loss, resistant_loss):
-    return _population_rates(_sensitive, _resistant, _uptake * _gap, sensitive_loss, resistant_loss)
-
-
-@theorem
-def the_balanced_mixture_gives_the_reduced_population_rates():
-    """On the balanced medium, the two biomass equations have the capacity gap as growth."""
-    with given(_break_even, _difference == 0, example=[*_vessel_example, *_start_example]):
-        full = _mixed_motion(_sensitive_loss, _resistant_loss)
-        reduced = _balanced_motion(_sensitive_loss, _resistant_loss)
-        return show(change(_sensitive, full) == change(_sensitive, reduced)) and show(
-            change(_resistant, full) == change(_resistant, reduced)
-        )
-
-
 @theorem
 def treatment_preserves_the_deficit_from_untreated_capacity():
     """A balanced, positive mixture starting below its untreated equilibrium stays below it."""
-    rates = _balanced_motion(_sensitive_loss, _resistant_loss)
+    rates = _mixed_motion(_sensitive_loss, _resistant_loss)
     with given(
+        _death >= 0,
+        _break_even,
         _sensitive_loss >= 0,
         _resistant_loss >= 0,
-        example=[_sensitive_loss == 2, _resistant_loss == 1],
+        example=[*_vessel_example, _sensitive_loss == 2, _resistant_loss == 1],
     ):
         return lasts(
             rates,
             always=[_sensitive > 0, _resistant > 0, _gap > 0],
+            throughout=[_difference == 0],
             using=[
                 _sensitive * _sensitive_loss >= 0,
                 _resistant * _resistant_loss >= 0,
             ],
+            so=[_substrate > 0],
             example=[*_vessel_example, *_start_example, _sensitive_loss == 2, _resistant_loss == 1],
         )
 
@@ -312,25 +301,46 @@ def untreated_mixed_biomass_follows_the_logistic_equation_on_the_balanced_medium
         return show(change(_total, rates) == rate) and show(change(_substrate, rates) == -rate)
 
 
+_biomass = unknown("total biomass", role="state")
+_floor = unknown("positive floor", above=0)
+_margin = unknown("margin", above=0)
+
+
+@theorem
+def the_logistic_total_settles_at_capacity():
+    """A logistic total from below capacity approaches it from any positive start."""
+    with given(_floor < _capacity, example=[_floor == 1, _capacity == 4]):
+        return settles_at(
+            _biomass,
+            [(_biomass, _uptake * _biomass * (_capacity - _biomass))],
+            at=[(_biomass, _capacity)],
+            within=_margin,
+            lyapunov=(_biomass - _capacity) ** 2,
+            box=[(_biomass, _floor, _capacity)],
+            always=[_biomass - _floor > 0, _capacity - _biomass > 0],
+            using=[_uptake * _biomass >= 0],
+            example=[_floor == 1, _biomass == 2, _capacity == 4, _uptake == 1, _margin == 1],
+        )
+
+
 @theorem
 def the_population_returns_after_treatment_stops():
-    """The total at the switch is positive and below capacity, with the feed total balanced.
+    """The switch leaves the mixed state unchanged and sets both added losses to zero.
 
-    Switching off added mortality changes the rates without changing the state. On the balanced
-    medium, the untreated total continues for all time and settles at the positive equilibrium.
+    Start the untreated motion at the balanced switch state, with total biomass above any
+    chosen positive floor and below untreated capacity. The total approaches that capacity.
     """
-    total = unknown("total biomass", role="state")
-    lower = unknown("positive floor", above=0)
-    margin = unknown("margin", above=0)
-    with given(lower < _capacity, example=[lower == 1, _capacity == 4]):
-        return settles_at(
-            total,
-            [(total, _uptake * total * (_capacity - total))],
-            at=[(total, _capacity)],
-            within=margin,
-            lyapunov=(total - _capacity) ** 2,
-            box=[(total, lower, _capacity)],
-            always=[total - lower > 0, _capacity - total > 0],
-            using=[_uptake * total >= 0],
-            example=[lower == 1, total == 2, _capacity == 4, _uptake == 1, margin == 1],
+    with given(_death >= 0, _break_even, example=_vessel_example):
+        return joined(
+            [
+                the_mixed_medium_preserves_the_feed_total.where(
+                    [(_sensitive_loss, 0), (_resistant_loss, 0)]
+                ),
+                untreated_mixed_biomass_follows_the_logistic_equation_on_the_balanced_medium,
+                the_logistic_total_settles_at_capacity.where([(_biomass, _total)]),
+            ],
+            _mixed_motion(0, 0),
+            start=[_difference == 0, _total > _floor, _gap > 0],
+            once=[_gap < _margin, -_gap < _margin],
+            example=[*_vessel_example, *_start_example, _floor == 1, _margin == 1],
         )

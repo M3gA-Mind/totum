@@ -47,7 +47,6 @@ def test_the_resistant_share_never_falls_under_treatment(checked_proofs: str) ->
 
 def test_the_population_returns_after_treatment_stops(checked_proofs: str) -> None:
     assert "the_mixed_medium_preserves_the_feed_total" in checked_proofs
-    assert "the_balanced_mixture_gives_the_reduced_population_rates" in checked_proofs
     assert "treatment_preserves_the_deficit_from_untreated_capacity" in checked_proofs
     assert "untreated_mixed_biomass_follows_the_logistic_equation_on_the_balanced_medium" in (
         checked_proofs
