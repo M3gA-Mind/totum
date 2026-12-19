@@ -5,6 +5,8 @@ so the two masses come closer and circle faster, until they merge. The formulas 
 masses that move slowly compared with light (Einstein 1918; Peters and Mathews 1963).
 """
 
+from totum.units import middle
+
 _calculus = use("calculus")
 _constants = use("constants")
 _c, _gravity = _constants.speed_of_light, _constants.gravitational
@@ -15,7 +17,7 @@ _stars = use("stars")
 
 # The Sun's mass, a year of 365.25 days, and where the measurements come from.
 solar_mass = _stars.solar_mass
-_year = quantity("365.25 day")
+_year = quantity("1 yr")
 _LIGO = "Abbott et al., PRL 116, 241102 (2016)"
 _HULSE = "Weisberg and Huang, ApJ 829, 55 (2016)"
 
@@ -163,6 +165,9 @@ def thin_orbits_send_out_more():
     return agrees(gain, stretch_gain(e)) and exact("11.8") < gain < exact("11.9")
 
 
+_hulse_period = measured("0.322997448918(3) day", _HULSE)
+
+
 @theorem
 def a_pair_of_neutron_stars_loses_the_right_energy():
     """The pulsar that Hulse and Taylor found in 1974. Its orbit of 7.75 h shrinks as it should.
@@ -173,8 +178,7 @@ def a_pair_of_neutron_stars_loses_the_right_energy():
 
     # The masses of the two neutron stars, and the period of their orbit.
     a, b = (measured(m, _HULSE) * solar_mass for m in ("1.438(1)", "1.390(1)"))
-    period = measured("0.322997448918(3) day", _HULSE)
-    return orbits_shrink(seen, a, b, period, measured("0.6171340(4)", _HULSE))
+    return orbits_shrink(seen, a, b, _hulse_period, measured("0.6171340(4)", _HULSE))
 
 
 @theorem
@@ -192,7 +196,7 @@ def the_last_moments_of_a_merger_are_outside_the_rule():
 @theorem
 def that_orbit_shrinks_by_three_and_a_half_metres_a_year():
     """Kepler turns the change in time into one in size: 2/3 as large a share."""
-    period = quantity("0.322997448918 day")
+    period = middle(_hulse_period)
 
     # Both neutron stars together, 2.828 suns, and the size of their orbit by
     # Kepler's third law.
