@@ -1565,16 +1565,20 @@ class Book:
         parameters = [table.name(_names[_runner_number(value)]) for value in declaration.parameters]
         valid = [table.claim(claim) for claim in declaration.range]
         claim = table.claim(declaration.claim)
-        uses: list[Any] = [self._law_application(table, declaration, one) for one in declaration.applications]
+        uses: list[Any] = [
+            self._law_application(table, declaration, one) for one in declaration.applications
+        ]
         for application in declaration.theorems:
             self.add(application.theorem)
             writer = _Writer(self, table, _one_of(declaration.range))
             writer.use(application.use, declaration.range)
-            uses.append({
-                "theorem": self._theorem_numbers[id(application.theorem)],
-                "claim": table.claim(application.claim),
-                "proof": writer.steps,
-            })
+            uses.append(
+                {
+                    "theorem": self._theorem_numbers[id(application.theorem)],
+                    "claim": table.claim(application.claim),
+                    "proof": writer.steps,
+                }
+            )
         ranges = [
             _Writer(self, table, _one_of(declaration.range)).end(proof)
             for proof in declaration.range_proofs
@@ -1638,8 +1642,12 @@ class Book:
         by = dict(zip(map(_runner_number, premise.parameters), application.arguments, strict=True))
         with writer.within(declaration.range):
             by = law_placement(formulas, by)
-        into = writer.into(other, [*needed, *(_atom(n) for n in range(len(premise.parameters)))],
-                           by, declaration.range)
+        into = writer.into(
+            other,
+            [*needed, *(_atom(n) for n in range(len(premise.parameters)))],
+            by,
+            declaration.range,
+        )
         return [number, binding, into, writer.steps]
 
     def _remember_law(self, law: Law, record: dict[str, Any]) -> int:

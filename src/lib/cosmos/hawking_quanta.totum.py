@@ -109,7 +109,11 @@ def the_ratio_follows_from_the_fourier_projections():
         return show(beta2 == weight * alpha2, using=[alpha_norm, beta_norm, powers])
 
 
-@law(when=_positive_frequencies, over=(_y, _nu), from_=[the_ratio_follows_from_the_fourier_projections])
+@law(
+    when=_positive_frequencies,
+    over=(_y, _nu),
+    from_=[the_ratio_follows_from_the_fourier_projections],
+)
 def mode_mixing(y, nu):
     """The squared negative Fourier projection equals exp(-2 pi y) times the positive one.
 

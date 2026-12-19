@@ -180,12 +180,16 @@ def declare(
             )
             proof = None
             if premises:
-                with given(*(one.claim for one in applications), example=example):
-                    # These conclusions have already been checked on this range.
+                polynomial = [one.claim for one in applications if _is_plain(one.claim.of)]
+                analytic = [one.claim for one in applications if not _is_plain(one.claim.of)]
+                with given(*polynomial, example=example):
+                    # A symbolic premise can have a proof without a numerical evaluator.
                     before = len(_now.given)
-                    _now.given.extend(one.claim for one in theorems)
+                    _now.given.extend([*analytic, *(one.claim for one in theorems)])
                     try:
-                        proof = _need(proposition, f"law '{name}' must follow from its named premises")
+                        proof = _need(
+                            proposition, f"law '{name}' must follow from its named premises"
+                        )
                     finally:
                         del _now.given[before:]
         if choices:
@@ -208,8 +212,10 @@ def _formal(argument: object) -> Unknown:
     if not isinstance(argument, Unknown):
         raise ChemError("over= takes the law's arguments as unknowns")
     name = _alone(argument)
-    if not _is_plain(argument) or name is None or any(
-        bound is not None for bound in (name.above, name.below, name.between)
+    if (
+        not _is_plain(argument)
+        or name is None
+        or any(bound is not None for bound in (name.above, name.below, name.between))
     ):
         raise ChemError("over= needs plain unknowns without bounds; put bounds in when=")
     return argument
@@ -252,14 +258,19 @@ def _free_names(formula: Unknown) -> set[int]:
 
 def _law_formula(formula: Unknown, names: set[int], law: str, plain: bool = False) -> None:
     if plain and not _is_plain(formula):
-        raise ChemError(f"agreement law '{law}' must use polynomials in the unknowns declared in over=")
+        raise ChemError(
+            f"agreement law '{law}' must use polynomials in the unknowns declared in over="
+        )
     if (
         formula._has_partial
         or _forgotten(formula)
         or not _free_names(formula) <= names
         or any(
-            atom.whole or atom.integral is not None or atom.opened is not None
-            or atom.least is not None or atom.box_root is not None
+            atom.whole
+            or atom.integral is not None
+            or atom.opened is not None
+            or atom.least is not None
+            or atom.box_root is not None
             for atom in _all_names_in(*_parts_of(formula))
         )
     ):
@@ -347,7 +358,10 @@ def law_placement(formulas: Iterable[Unknown], by: dict[int, Unknown]) -> dict[i
         if rule is None:
             continue
         args = tuple(_put_in(arg, placed, True) for arg in rule.arguments)
-        if all(arg.top == before and not arg.below for arg, before in zip(args, rule.arguments, strict=True)):
+        if all(
+            arg.top == before and not arg.below
+            for arg, before in zip(args, rule.arguments, strict=True)
+        ):
             continue
         match rule.kind:
             case "gamma_axis_norm":

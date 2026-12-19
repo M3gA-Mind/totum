@@ -939,7 +939,9 @@ def test_a_law_cannot_use_an_open_theorem() -> None:
 def test_a_law_refuses_a_changed_theorem_statement() -> None:
     data = _theorem_law_certificate()
     data["statements"][-1]["always"][0][0] = "=="
-    assert any("a proof shows something else" in problem for problem in certificates.check(data).problems)
+    assert any(
+        "a proof shows something else" in problem for problem in certificates.check(data).problems
+    )
 
 
 def test_a_law_refuses_a_gamma_atom_at_moved_arguments() -> None:

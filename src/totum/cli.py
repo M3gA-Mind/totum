@@ -255,10 +255,15 @@ def _described_law(law: Law) -> str:
     """Report the standing and the declared source or dependency applications."""
     label = f"law '{law.name}': {law.standing or 'unclassified'}"
     declaration = law.declaration
-    if declaration is not None and declaration.applications:
+    if declaration is not None and (declaration.applications or declaration.theorems):
         uses = ", ".join(
-            f"{one.law.name}({', '.join(map(str, one.arguments))})"
-            for one in declaration.applications
+            [
+                *(
+                    f"{one.law.name}({', '.join(map(str, one.arguments))})"
+                    for one in declaration.applications
+                ),
+                *dict.fromkeys(one.theorem.name for one in declaration.theorems),
+            ]
         )
         return f"{label} from {uses}"
     if law.source:
