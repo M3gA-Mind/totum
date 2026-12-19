@@ -57,7 +57,19 @@ def carries(order, kind):
     return (-1) ** (order if kind == ELECTRIC else order + 1)
 
 
-@law
+def _a_photon_between_two_states(before, after, order, kind):
+    """The order is a whole number from 1, the kind is electric or magnetic, and each state has a
+    spin of 0 or more and a parity of 1 or -1.
+    """
+    return (
+        isinstance(order, int)
+        and order >= 1
+        and kind in (ELECTRIC, MAGNETIC)
+        and all(spin >= 0 and parity in (1, -1) for spin, parity in (before, after))
+    )
+
+
+@law(when=_a_photon_between_two_states)
 def photon_allowed(before, after, order, kind):
     """Angular momentum and parity are conserved. States are written as (spin, parity)."""
     _counting.no_truth_values(order=order)

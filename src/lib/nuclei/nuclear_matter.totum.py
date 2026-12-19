@@ -244,7 +244,12 @@ def proton_share(made, crowd):
     return (low + high) / 2
 
 
-@law
+def _matter_at_a_density(made, crowd):
+    """The matter is made by `matter`, or is `soft`, `usual`, or `stiff`, and the density is above zero."""
+    return getattr(made, "lone_push", None) is not None and crowd > 0
+
+
+@law(when=_matter_at_a_density)
 def sound_is_slower_than_light(made, crowd):
     """Nothing that is squeezed may answer faster than light.
 
@@ -360,6 +365,14 @@ def the_force_first_helps_squeezing_and_then_resists_it():
 def one_in_twenty_is_a_proton():
     """At the density of nuclei. A lone neutron decays, but here the electrons have no room left."""
     return all(exact("0.03") < proton_share(made, 1) < exact("0.06") for made in (soft, stiff))
+
+
+@theorem
+def the_speed_of_sound_needs_matter_and_a_density():
+    """No matter and no density are refused, which is not the same as sound outrunning light."""
+    return sound_is_slower_than_light.applies(stiff, exact(9)) and not any(
+        sound_is_slower_than_light.applies(*case) for case in ((stiff, exact(0)), (exact(1), exact(9)))
+    )
 
 
 @theorem

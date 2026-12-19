@@ -25,7 +25,14 @@ def energy_freed(before, after):
     return _binding.energy_released(before, after)
 
 
-@law
+def _nuclei_only(before, after):
+    """Every particle on each side is a nucleus, with a mass number and protons."""
+    return all(
+        "mass_number" in x.properties and "protons" in x.properties for x in (*before, *after)
+    )
+
+
+@law(when=_nuclei_only)
 def nucleons_are_kept(before, after):
     """Protons and neutrons together are never lost, and nor is charge. Use isotopes only."""
     # Count the mass numbers on each side, and then the protons.

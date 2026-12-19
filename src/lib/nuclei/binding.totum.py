@@ -60,13 +60,23 @@ def _coulomb_scaled(protons):
     return coulomb_coefficient * protons * (protons - 1)
 
 
-@law(over=(_a, _surface), fitted_on=_ROHLF)
+def _heavy_enough_for_the_fit(mass_number, surface):
+    """The nucleus has at least 40 protons and neutrons."""
+    return mass_number >= 40
+
+
+@law(when=_heavy_enough_for_the_fit, over=(_a, _surface), fitted_on=_ROHLF)
 def mass_formula_surface(mass_number, surface):
     """The mass formula's surface cost in MeV, multiplied by A^(1/3)."""
     return surface == _surface_scaled(mass_number)
 
 
-@law(over=(_z, _coulomb), fitted_on=_ROHLF)
+def _charged(protons, coulomb):
+    """The nucleus has at least one proton."""
+    return protons >= 1
+
+
+@law(when=_charged, over=(_z, _coulomb), fitted_on=_ROHLF)
 def mass_formula_coulomb(protons, coulomb):
     """The mass formula's Coulomb cost in MeV, multiplied by A^(1/3)."""
     return coulomb == _coulomb_scaled(protons)

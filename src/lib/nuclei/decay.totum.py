@@ -33,7 +33,14 @@ def age(remaining, half_life):
     return -log(remaining) / log(2) * half_life
 
 
-@law
+def _a_decay_in_time(at_start, left, time, half_life):
+    """The half-life is above zero, and the time and the numbers of nuclei are not below zero."""
+    return (
+        half_life > 0 * half_life and time >= 0 * time and at_start >= 0 and left >= 0
+    )
+
+
+@law(when=_a_decay_in_time)
 def exponential_decay(at_start, left, time, half_life):
     """The expected number left halves with every half-life.
 
@@ -157,6 +164,21 @@ def two_half_lives_leave_a_quarter():
     """
     life = _carbon.half_life
     return exponential_decay(1000, 250, 2 * life, life)
+
+
+@theorem
+def decay_needs_a_positive_half_life_and_no_time_before_the_start():
+    """A zero half-life, a time before the start, and a negative count are refused."""
+    life = _carbon.half_life
+    return exponential_decay.applies(1000, 500, life, life) and not any(
+        exponential_decay.applies(*case)
+        for case in (
+            (1000, 500, life, 0 * life),
+            (1000, 500, -life, life),
+            (-1000, 500, life, life),
+            (1000, -500, life, life),
+        )
+    )
 
 
 @theorem
