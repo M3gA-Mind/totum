@@ -19,6 +19,7 @@ from totum import (
     O,
     acetylene,
     ammonia,
+    amplitude,
     carbon_monoxide,
     certificates,
     exact,
@@ -163,6 +164,70 @@ def test_chemical_conservation_laws_explain_their_model_domain() -> None:
             conservation.mass_is_conserved,
         )
     )
+
+
+def test_guided_wave_laws_check_ranges_and_replay_line_derivations(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    proofs = tmp_path / "guided-wave-proofs.json"
+    program = LIBRARY / "fields" / "guided_waves.totum.py"
+    assert main(["--no-sorry", "--proofs", str(proofs), str(program)]) == 0
+    assert any(
+        line.startswith(f"{proofs}: ok (") and "checked again" in line
+        for line in capsys.readouterr().out.splitlines()
+    )
+
+    derived = {
+        item["name"]
+        for item in json.loads(proofs.read_text(encoding="utf-8"))["laws"]
+        if item["standing"] == "derived" and item["proof"]
+    }
+    assert {
+        "characteristic_impedance",
+        "propagation_speed",
+        "reflection_coefficient",
+        "quarter_wave_transformer",
+    } <= derived
+
+    waves = use("guided_waves")
+    inductance, capacitance = quantity("4 H/m"), quantity("1 F/m")
+    impedance, speed = quantity("2 ohm"), quantity("0.5 m/s")
+
+    assert waves.characteristic_impedance(impedance, inductance, capacitance)
+    assert not waves.characteristic_impedance(2 * impedance, inductance, capacitance)
+    assert waves.propagation_speed(speed, inductance, capacitance)
+    assert not waves.propagation_speed.applies(speed, inductance, 0 * capacitance)
+    with pytest.raises(ChemError, match="'propagation_speed' does not cover this case"):
+        waves.propagation_speed(speed, inductance, 0 * capacitance)
+    assert waves.reflection_coefficient(exact("1/3"), impedance, 2 * impedance)
+    assert not waves.reflection_coefficient(exact("-1/3"), impedance, 2 * impedance)
+    assert waves.standing_wave_ratio(2, exact("-1/3"))
+    assert not waves.standing_wave_ratio.applies(2, 1)
+
+    frequency, width = quantity("149896229 Hz"), quantity("1 m")
+    args = (frequency, width, width, 1, 0)
+    assert waves.rectangular_cutoff(*args, "TE")
+    assert not waves.rectangular_cutoff.applies(*args, "TM")
+    assert not waves.rectangular_cutoff.applies(frequency, width, width, True, 0, "TE")
+    assert not waves.rectangular_cutoff.applies(width, width, width, 1, 0, "TE")
+    assert not waves.cavity_mode.applies(frequency, width, width, frequency, 1, 1, 0)
+    assert not waves.short_line_lc.applies(width, frequency, capacitance, inductance)
+    assert not waves.standing_wave_ratio.applies(2, width)
+    assert not waves.gaussian_beam.applies(
+        width, width, 0, amplitude(1), width, width, 0 * width, 0 * width, 0 * frequency
+    )
+    assert not waves.gaussian_beam.applies(
+        width, width, 0, 1, width, width, 0 * width, 0 * width, 0 * width
+    )
+
+    tiny_section = (
+        quantity("1e-20 m"),
+        quantity("1 GHz"),
+        quantity("250 nH/m"),
+        quantity("100 pF/m"),
+    )
+    assert waves.short_line_lc.applies(*tiny_section)
+    assert waves.short_line_lc(*tiny_section)
 
 
 def test_a_program_beside_the_caller_comes_first(tmp_path: Path) -> None:
