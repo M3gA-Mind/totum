@@ -96,6 +96,23 @@ def test_program_timing_excludes_checks_of_its_dependencies(
     assert library._check_seconds[child] == 5.0
 
 
+def test_the_check_profile_records_resolved_uses_even_when_they_are_cached(
+    tmp_path: Path,
+) -> None:
+    third = tmp_path / "profile_leaf.totum.py"
+    second = tmp_path / "profile_intermediate.totum.py"
+    first = tmp_path / "profile_root.totum.py"
+    third.write_text("assert 1 == 1\n")
+    second.write_text("use('profile_leaf')\nassert 2 == 2\n")
+    first.write_text("use('profile_intermediate')\nassert 3 == 3\n")
+
+    assert check_once(third).ok
+    assert check_once(first).ok
+    assert library._check_dependencies[first] == {second}
+    assert library._check_dependencies[second] == {third}
+    assert library._check_dependencies[third] == set()
+
+
 def test_each_run_looks_at_every_program_afresh(tmp_path: Path) -> None:
     """Fixing a program must also fix the programs that use it, even if they did not change."""
     (tmp_path / "dep.totum.py").write_text("assert 1 == 2\n")

@@ -98,6 +98,8 @@ The parts are made as alike in time as `tests/durations.json` says. A file of te
 stays in one part, so that a part checks each library program it needs once. When a test becomes
 much slower or faster, write the times again with `uv run pytest -n 4 --dist loadgroup
 --write-durations`. Old times only make the parts less even: every test still runs in one of them.
+Use `--write-library-profile FILE` to record each checked library program's own time and the library
+programs it reached through `use`. The collected dependencies describe that test run.
 The `library` group cannot be split, so its part takes as long as checking the whole library. That
 is the least that CI takes, so keep the programs of the library quick.
 

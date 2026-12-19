@@ -134,6 +134,11 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         action="store_true",
         help="measure each test, and write the times to tests/durations.json",
     )
+    parser.addoption(
+        "--write-library-profile",
+        metavar="FILE",
+        help="write exclusive library check times and observed program dependencies as JSON",
+    )
 
 
 def _unit(item: pytest.Item) -> str:
@@ -180,6 +185,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 _measured: dict[str, float] = {}
 _worker_library_seconds: dict[str, float] = {}
+_worker_library_dependencies: dict[str, set[str]] = defaultdict(set)
 
 
 def pytest_runtest_logreport(report: pytest.TestReport) -> None:
@@ -188,29 +194,56 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 
 @pytest.hookimpl(optionalhook=True)
 def pytest_testnodedown(node: Any, error: object) -> None:
-    """Collect library check times from each xdist worker."""
-    for path, seconds in getattr(node, "workeroutput", {}).get("library_seconds", {}).items():
+    """Collect library check times and dependency edges from each xdist worker."""
+    output = getattr(node, "workeroutput", {})
+    for path, seconds in output.get("library_seconds", {}).items():
         _worker_library_seconds[path] = max(seconds, _worker_library_seconds.get(path, 0.0))
+    for path, dependencies in output.get("library_dependencies", {}).items():
+        _worker_library_dependencies[path].update(dependencies)
 
 
 def pytest_sessionfinish(session: pytest.Session) -> None:
     """Write test times, or print the slowest library programs in CI."""
-    if os.environ.get("CI"):
+    profile = session.config.getoption("--write-library-profile")
+    in_ci = os.environ.get("CI")
+    if in_ci or profile:
         local = {
             path.relative_to(library.LIBRARY).as_posix(): seconds
             for path, seconds in library._check_seconds.items()
             if path.is_relative_to(library.LIBRARY)
         }
+        dependencies = {
+            path.relative_to(library.LIBRARY).as_posix(): sorted(
+                dependency.relative_to(library.LIBRARY).as_posix()
+                for dependency in seen
+                if dependency.is_relative_to(library.LIBRARY)
+            )
+            for path, seen in library._check_dependencies.items()
+            if path.is_relative_to(library.LIBRARY)
+        }
         if hasattr(session.config, "workeroutput"):
             session.config.workeroutput["library_seconds"] = local
+            if profile:
+                session.config.workeroutput["library_dependencies"] = dependencies
         else:
-            slowest = sorted(
-                {**local, **_worker_library_seconds}.items(), key=lambda item: item[1], reverse=True
-            )[:10]
-            if slowest:
+            times_by_program = {**local, **_worker_library_seconds}
+            if in_ci and times_by_program:
                 print("\nSlowest library checks (excluding dependencies):")
-                for path, seconds in slowest:
+                for path, seconds in sorted(
+                    times_by_program.items(), key=lambda item: item[1], reverse=True
+                )[:10]:
                     print(f"  {path}: {seconds:.2f}s")
+            if profile:
+                programs = {
+                    path: {
+                        "seconds": seconds,
+                        "dependencies": sorted(
+                            set(dependencies.get(path, ())) | _worker_library_dependencies[path]
+                        ),
+                    }
+                    for path, seconds in sorted(times_by_program.items())
+                }
+                Path(profile).write_text(json.dumps(programs, indent=2) + "\n", encoding="utf-8")
     if not session.config.getoption("--write-durations") or hasattr(session.config, "workerinput"):
         return
     times = {name: round(t, 1) for name, t in sorted(_measured.items()) if t >= 0.1}

@@ -20,6 +20,8 @@ _library_files: dict[Path, bytes] = {}
 """What the library held when its programs were last looked at afresh."""
 _check_seconds: dict[Path, float] = {}
 """How long each program took to check most recently, excluding its dependency checks."""
+_check_dependencies: dict[Path, set[Path]] = {}
+"""The resolved programs each check reached through `use`, including existing results."""
 _dependency_seconds: list[float] = []
 
 
@@ -40,6 +42,7 @@ def check_once(path: Path) -> Result:
         raise ChemError(f"programs cannot use each other in a circle: {cycle}")
     _loading.append(path)
     _dependency_seconds.append(0.0)
+    _check_dependencies[path] = set()
     started = perf_counter()
     try:
         result = _checked[path] = check_file(path)
@@ -82,6 +85,8 @@ def use(name: str) -> SimpleNamespace:
     path = next((path.resolve() for path in candidates if path.is_file()), None)
     if path is None:
         raise ChemError(f"cannot find '{name}{SUFFIX}' beside this program or in the library")
+    if _loading:
+        _check_dependencies[_loading[-1]].add(path)
     result = check_once(path)
     if not result.ok:
         problems = (f"{path}:{p.line}: {p.message}" for p in result.problems)
