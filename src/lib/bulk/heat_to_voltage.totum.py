@@ -157,7 +157,9 @@ def every_prefix_has_only_its_two_endpoints():
     The next value may vary freely at each step. On return to the start the
     reference takes its original value, so the certified difference is zero.
     """
-    first, here, next_value, total = (unknown(name, "V") for name in ("first", "here", "next", "sum"))
+    first, here, next_value, total = (
+        unknown(name, "V") for name in ("first", "here", "next", "sum")
+    )
     return repeats(
         [(here, next_value), (total, total + (next_value - here))],
         start=[(here, first), (total, 0 * _V)],
@@ -195,22 +197,46 @@ def thermocouple_voltage(voltage, first, second, cold, hot):
 
 
 # Monograph 175, tables 7.3.1 and 9.3.1. The coordinate is degrees Celsius, the output mV.
-_K_COEFFICIENTS = tuple(map(exact, (
-    "-0.176004136860e-1", "0.389212049750e-1", "0.185587700320e-4",
-    "-0.994575928740e-7", "0.318409457190e-9", "-0.560728448890e-12",
-    "0.560750590590e-15", "-0.320207200030e-18", "0.971511471520e-22",
-    "-0.121047212750e-25",
-)))
-_T_COEFFICIENTS = tuple(map(exact, (
-    "0", "0.387481063640e-1", "0.332922278800e-4", "0.206182434040e-6",
-    "-0.218822568460e-8", "0.109968809280e-10", "-0.308157587720e-13",
-    "0.454791352900e-16", "-0.275129016730e-19",
-)))
+_K_COEFFICIENTS = tuple(
+    map(
+        exact,
+        (
+            "-0.176004136860e-1",
+            "0.389212049750e-1",
+            "0.185587700320e-4",
+            "-0.994575928740e-7",
+            "0.318409457190e-9",
+            "-0.560728448890e-12",
+            "0.560750590590e-15",
+            "-0.320207200030e-18",
+            "0.971511471520e-22",
+            "-0.121047212750e-25",
+        ),
+    )
+)
+_T_COEFFICIENTS = tuple(
+    map(
+        exact,
+        (
+            "0",
+            "0.387481063640e-1",
+            "0.332922278800e-4",
+            "0.206182434040e-6",
+            "-0.218822568460e-8",
+            "0.109968809280e-10",
+            "-0.308157587720e-13",
+            "0.454791352900e-16",
+            "-0.275129016730e-19",
+        ),
+    )
+)
 
 
 def _type_k(temperature):
     t = (temperature - _ZERO_C) / _K
-    correction = exact("0.118597600000") * exp(-exact("0.0001183432") * (t - exact("126.9686"))**2)
+    correction = exact("0.118597600000") * exp(
+        -exact("0.0001183432") * (t - exact("126.9686")) ** 2
+    )
     return _MV * (_polynomial(_K_COEFFICIENTS, t) + correction)
 
 
@@ -250,9 +276,7 @@ def nist_type_k_and_t_junction_voltages():
         low = measured(f"{exact(e_cold) * 100}(2)e-2 uV", "nist-monograph-175", temperature=cold_t)
         high = measured(f"{exact(e_hot) * 100}(2)e-2 uV", "nist-monograph-175", temperature=hot_t)
         expected = high - low
-        s_cold, s_mid, s_hot = (
-            measured(f"{v}(1) uV/K", "nist-monograph-175") for v in s
-        )
+        s_cold, s_mid, s_hot = (measured(f"{v}(1) uV/K", "nist-monograph-175") for v in s)
         estimate = (hot_t - cold_t) * (s_cold + 4 * s_mid + s_hot) / 6
         if not (
             thermocouple_voltage(expected, _zero_reference, ref, cold_t, hot_t)
@@ -261,7 +285,9 @@ def nist_type_k_and_t_junction_voltages():
             and abs(estimate - expected) < expected / 100
         ):
             return False
-    return not thermocouple_voltage.applies(_V, _zero_reference, type_t_reference, _ZERO_C, 700 * _K)
+    return not thermocouple_voltage.applies(
+        _V, _zero_reference, type_t_reference, _ZERO_C, 700 * _K
+    )
 
 
 @theorem
@@ -436,9 +462,8 @@ def generator_efficiency(merit, hot, cold):
 
 def _ioffe_range(merit, hot, cold, efficiency):
     """Mean-temperature ZT is exact, above zero and at most 10, temperatures are exact with 0 K < cold < hot, and efficiency is dimensionless."""
-    return (
-        _generator_range(merit, hot, cold)
-        and (type(efficiency) in (int, _Fraction) or _has_unit(efficiency, pi))
+    return _generator_range(merit, hot, cold) and (
+        type(efficiency) in (int, _Fraction) or _has_unit(efficiency, pi)
     )
 
 
@@ -462,7 +487,7 @@ def load_matching_maximizes_efficiency():
     gives (m - s)^2/m, nonnegative at every positive load.
     """
     m, s = unknown("load", above=0), unknown("matched load", above=1)
-    return show(m + s**2 / m - 2 * s == (m - s)**2 / m) and show(m + s**2 / m >= 2 * s)
+    return show(m + s**2 / m - 2 * s == (m - s) ** 2 / m) and show(m + s**2 / m >= 2 * s)
 
 
 @theorem
@@ -530,10 +555,9 @@ def platinum_thomson_heat_and_the_roberts_scale_share_kelvin():
     observed = measured("-8.6(2) uV/K", "amagai-platinum-thomson", temperature=_ROOM, sample="Pt")
     a, b, c, d = values
     finite_difference = _ROOM * (-11 * a + 18 * b - 9 * c + 2 * d) / (300 * _K)
-    return (
-        quantity("-9.3 uV/K") < finite_difference < quantity("-9.1 uV/K")
-        and quantity("-1.3 uV/K") < finite_difference - observed < quantity("0.1 uV/K")
-    )
+    return quantity("-9.3 uV/K") < finite_difference < quantity("-9.1 uV/K") and quantity(
+        "-1.3 uV/K"
+    ) < finite_difference - observed < quantity("0.1 uV/K")
 
 
 @theorem
