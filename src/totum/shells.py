@@ -9,7 +9,7 @@ from totum.amplitudes import Amplitude, amplitude, phase
 from totum.box_roots import Interval
 from totum.certificates import _krawczyk_image
 from totum.errors import ChemError
-from totum.functions import exp
+from totum.functions import exp, sqrt
 from totum.units import _NONE, Quantity
 
 _Box = tuple[Interval, Interval]
@@ -281,6 +281,8 @@ def shell_pole(shells: object, orbital: object, box: object) -> ShellPole:
         raise ChemError("cannot certify exactly one simple pole in the wave number box")
     inverse = _inverse(value.slope)
     image = _newton(bounds, value.value, enclosure.slope, inverse)
+    if any(d < a or b < c for (a, b), (c, d) in zip(bounds, image, strict=True)):
+        raise ChemError("the wave number box contains no pole")
     if not all(a < c <= d < b for (a, b), (c, d) in zip(bounds, image, strict=True)):
         raise ChemError("cannot certify exactly one simple pole in the wave number box")
 
@@ -291,7 +293,7 @@ def shell_pole(shells: object, orbital: object, box: object) -> ShellPole:
             break
         mid = _wronskian(_midpoint(image), layers, orbital_number)
         slopes = _wronskian(_point(image), layers, orbital_number).slope
-        narrowed = _newton(image, mid.value, slopes, inverse)
+        narrowed = _newton(image, mid.value, slopes, _inverse(mid.slope))
         image = (
             (max(image[0][0], narrowed[0][0]), min(image[0][1], narrowed[0][1])),
             (max(image[1][0], narrowed[1][0]), min(image[1][1], narrowed[1][1])),
@@ -315,3 +317,46 @@ def shell_fraction(shells: object, orbital: object, k: object) -> Quantity:
         raise ChemError("the incident wave number must be positive")
     value = _jost(amplitude(real), layers, orbital_number).value
     return value.im**2 / value.probability
+
+
+def _energy_span(center: Quantity, offset: Fraction) -> Interval:
+    low, high = center.least - offset, center.most + offset
+    start, end = sqrt(low), sqrt(high)
+    assert isinstance(start, Quantity) and isinstance(end, Quantity)
+    return start.least, end.most
+
+
+def shell_isolated_window(pole: ShellPole) -> bool:
+    """Check two widths of clearance and a 1/20 background bound within one width."""
+    center, width = pole.center, pole.width.most
+    if center.least <= 2 * width:
+        return False
+
+    # For |E-center| <= 2 width, Re(k)² = (|E| + Re(E))/2 lies between
+    # center - 2 width and center + 3 width. |Im(k)| = |Im(E)|/(2 Re(k)).
+    low = _energy_span(center, 2 * width)[0]
+    high = _energy_span(center, 3 * width)[1] if center.least > 3 * width else None
+    if high is None or low <= 0:
+        return False
+    y = width / low
+    clearance = _point(((min(low, pole.k.re.least), max(high, pole.k.re.most)), (-y, y)))
+    slope = _wronskian(clearance, pole.shells, pole.orbital).slope
+    # The mean of F' on any segment stays in its rectangular enclosure.
+    # If zero is excluded, F is injective throughout the rectangle.
+    if not any(q.most < 0 or q.least > 0 for q in (slope.re, slope.im)):
+        return False
+
+    low, high = _energy_span(center, width)
+    real_band = _bounded(low, high)
+    region = _point(
+        ((min(low, pole.k.re.least), max(high, pole.k.re.most)), (pole.k.im.least, Fraction()))
+    )
+    slope = _jost(region, pole.shells, pole.orbital).slope
+    # On the real axis let H(k) = F(k)/((k-k_p)(k+k_p)). The segment
+    # average of F' is an enclosure of the divided difference F(k)/(k-k_p).
+    # Then S/S_BW = conj(H)/H, so the cross section in units of its
+    # unitarity area differs by at most |Im(H)|/|H|.
+    background = slope / (pole.k + amplitude(real_band))
+    real, imag = background.re, background.im
+    real_min = max(real.least, -real.most)
+    return real_min > 20 * max(abs(imag.least), abs(imag.most))
