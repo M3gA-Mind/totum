@@ -22,7 +22,9 @@ formal mass-action networks, and use Celsius points and pH or decibel readings.
 
 The prover can show exact claims about unknown numbers. Its rules cover polynomial and rational
 inequalities, cases, induction, integrals, exponentials and logarithms, waves, Taylor bounds, and
-motions. It also checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
+motions. Partial derivatives can be replayed in comparisons of closed-form expressions,
+including the Gaussian heat equation. The library also checks the two-species Turing condition.
+Totum checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
 witnesses, and exact numerical models of linear stability, finite Markov chains, and linear motions.
 Points and vectors can be used in scalar proofs of distance and angle relations. The independent
 certificate checker rechecks written proofs using only the Python standard library. Theorems can
@@ -37,7 +39,7 @@ The prover shows existence and uniqueness of a root between two ends for a one-v
 and rules out closed orbits in planar motions. The box root checker also handles square polynomial
 systems under a strict interval contraction. Stability certificates use a rational quadratic
 witness at a fixed equilibrium. These rules do not cover general roots in several variables,
-symbolic rank, arbitrary probability distributions, partial differential equations, or general
+symbolic rank, arbitrary probability distributions, validated PDE enclosures, or general
 geometric constructions. Tables, offset and logarithmic units, reaction networks, life science,
 Earth science, and statistics have only the specific forms described in their reference pages;
 they do not make those topics general features of the language.
@@ -65,7 +67,7 @@ These names are available to every program:
 
 `law`, `least`, `lift_angle`, `log`, `main`, `mass`, `matrix`, `mean_value`.
 
-`measured`, `measured_unknown`, `mechanism`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `phase`.
+`measured`, `measured_unknown`, `mechanism`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `partial`, `phase`.
 
 `pi`, `pi_angle`, `power_series_tail`.
 

@@ -37,7 +37,7 @@ import re
 import sys
 import tempfile
 import unicodedata
-from collections.abc import Container, Iterable, Mapping, Sequence
+from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
@@ -57,7 +57,7 @@ Json = Any
 
 FORMAT = 1
 _KINDS = (">", ">=", "==", "!=")
-_UNIVERSAL_NUMBERS = ("numbers", "cases")
+_UNIVERSAL_NUMBERS = ("numbers", "cases", "partials")
 _NUMBERS = (*_UNIVERSAL_NUMBERS, "there_is", "there_is_by", "refutes")
 _OPPOSITE = {">": ">=", ">=": ">"}
 _MOTIONS = ("lasts", "happens", "hits", "settles", "settles_at", "joined", "reaches", "eventually")
@@ -3102,6 +3102,8 @@ class Statement:
     """Terms substituted simultaneously for bound unknowns."""
     refuted: int | None = None
     """The earlier statement whose one claim a refutation makes false."""
+    partial_words: list[str] = field(default_factory=list)
+    """The checked residual, including any partial derivatives marked in the statement."""
     explicit_words: list[str] = field(default_factory=list)
     """The checked statement of a rule whose input is separate from scalar claims."""
     matrix_rank: tuple[list[list[Polynomial]], int] | None = None
@@ -3122,6 +3124,7 @@ _FIELDS = {
     "finite_states": {"graph", "finite_claim"},
     "linear_program": {"linear_program"},
     "numbers": {"proofs", "matrix_rank"},
+    "partials": {"proofs", "residuals"},
     "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
     "eventually": {*_MOTION, "counts", "proofs"},
@@ -3638,10 +3641,11 @@ def _ask_what_it_tells(s: Statement) -> None:
 
 def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Check one statement with its proofs, and note which bounds it used."""
-    rules = {
+    rules: dict[str, Callable[[Statement, Json, Sequence[Statement]], None]] = {
         "finite_states": _check_finite_statement,
         "linear_program": _check_linear_statement,
         "numbers": _check_numbers,
+        "partials": _check_partials,
         "cases": _check_cases,
         "each_n": _check_each_n,
         "lasts": _check_lasts,
@@ -3818,7 +3822,9 @@ def _shows(run: Run, kind: str, goal: Polynomial, needed: Iterable[int] = ()) ->
     _ask({*_atoms_in(goal), *needed} <= run.exist, "a formula may have no value")
 
 
-def _check_numbers(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+def _check_numbers(
+    s: Statement, data: Json, before: Sequence[Statement], *, residuals: Json = None
+) -> None:
     motion = (s.rates, s.fixed, s.start, s.throughout, s.goal)
     _ask(not any(motion), "what is said of numbers is not about a motion")
     _ask(len(data["proofs"]) == len(s.always), "each claim needs a proof")
@@ -3827,11 +3833,19 @@ def _check_numbers(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     if "matrix_rank" in data:
         s.matrix_rank, rank_goals, needed = _matrix_rank_goals(s.atoms, data["matrix_rank"])
     _ask(not rank_goals or len(rank_goals) == len(s.always), "each matrix product needs a proof")
-    for i, ((kind, goal), steps) in enumerate(zip(s.always, data["proofs"], strict=True)):
+    traces = [None] * len(s.always) if residuals is None else residuals
+    for i, ((kind, goal), steps, trace) in enumerate(
+        zip(s.always, data["proofs"], traces, strict=True)
+    ):
         run = _run(s, steps, before)
         _ask("moving" not in {step[0] for step in steps}, "nothing moves here")
         _allow(run, s.given)
         _shows(run, kind, goal)
+        if trace is not None:
+            s.partial_words.append(_read_residual(run, trace, kind, goal))
+        elif residuals is not None:
+            s.partial_words.append(f"{_formula_in_words(s.atoms, goal)} {kind} 0")
+
         if rank_goals:
             if i == 0:
                 _ask(needed <= run.exist, "a matrix rank operand may have no value")
@@ -3839,6 +3853,102 @@ def _check_numbers(s: Statement, data: Json, before: Sequence[Statement]) -> Non
                 kind == "==" and run.same(goal, rank_goals[i]),
                 "a proof shows another matrix product",
             )
+
+
+def _check_partials(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Check the numeric proofs and independently rebuild the residuals they compare."""
+    rows = data.get("residuals")
+    _ask(
+        isinstance(rows, list) and len(rows) == len(s.always) and any(rows),
+        "a partial claim needs a residual with partial derivatives",
+    )
+    _check_numbers(s, data, before, residuals=rows)
+
+
+def _read_residual(run: Run, rows: Json, kind: str, goal: Polynomial) -> str:
+    """Replay the arithmetic of a residual, including the chain rule and its domain."""
+    _ask(isinstance(rows, list) and bool(rows), "a partial residual is a list of operations")
+    known: list[tuple[Polynomial, str, bool, set[int]]] = []
+    names: dict[int, str] = {}
+
+    def earlier(index: Json) -> tuple[Polynomial, str, bool, set[int]]:
+        _ask(
+            type(index) is int and 0 <= index < len(known),
+            "a partial residual uses an earlier operation",
+        )
+        value, text, differentiates, domain = known[index]
+        if len(text) > 180:
+            names[index] = text
+            text = f"[operation {index + 1}]"
+        return value, text, differentiates, domain
+
+    def defined(domain: Json) -> set[int]:
+        _ask(
+            isinstance(domain, list) and all(type(n) is int and n in run.exist for n in domain),
+            "a partial residual uses what may have no value",
+        )
+        return set(domain)
+
+    for row in rows:
+        match row:
+            case ["formula", value, domain]:
+                result = run.read(value)
+                domain = defined(domain)
+                name, differentiates = _formula_in_words(run.atoms, result), False
+            case ["partial", part, by, value, domain, root_facts]:
+                source, text, _, source_domain = earlier(part)
+                _ask_unknowns(run.atoms, [by])
+                domain = defined(domain)
+                _ask(source_domain <= domain, "a partial derivative must retain its source domain")
+                reach = _reachable(run.atoms, source, *(_atom(n) for n in domain))
+                _ask(
+                    all(run.atoms[n].kind in _SMOOTH for n in reach),
+                    "a partial derivative needs a smooth formula in real unknowns",
+                )
+                roots = sorted(n for n in reach if run.atoms[n].kind == "root")
+                _ask(
+                    isinstance(root_facts, list) and len(roots) == len(root_facts),
+                    "a partial derivative needs every root to be strictly positive",
+                )
+                for root, (n, proof) in zip(roots, root_facts, strict=True):
+                    sign, fact = run.fact(proof)
+                    _ask(
+                        type(n) is int
+                        and n == root
+                        and sign == ">"
+                        and run.same(fact, run.atoms[root].of),
+                        "a partial derivative needs every root to be strictly positive",
+                    )
+                needed: set[int] = set()
+                derivative = _change(run.atoms, source, {by: _number(1)}, needed)
+                _ask(needed <= run.exist, "the partial derivative may have no value")
+                result = run.read(value)
+                _ask(run.same(result, derivative), "the partial derivative does not match")
+                name, differentiates = f"partial({text}, {run.atoms[by].name})", True
+            case [("+" | "*") as op, a, b]:
+                left, u, first, left_domain = earlier(a)
+                right, v, second, right_domain = earlier(b)
+                result = _add(left, right) if op == "+" else _times(left, right)
+                domain = left_domain | right_domain
+                name, differentiates = f"({u}) {op} ({v})", first or second
+            case ["neg", a]:
+                value, text, differentiates, domain = earlier(a)
+                result, name = _add({}, value, -1), f"-({text})"
+            case ["^", a, power]:
+                value, text, differentiates, domain = earlier(a)
+                _ask(type(power) is int and power >= 0, "a residual power must be whole")
+                result, name = _power(value, power), f"({text})^{power}"
+            case _:
+                raise Refused("a partial residual has an unknown operation")
+        known.append((result, name, differentiates, domain))
+    result, name, differentiates, _ = known[-1]
+    _ask(differentiates, "a partial residual must use a partial derivative")
+    _ask(run.same(result, goal), "a partial residual does not match the comparison")
+    comparison = f"{name} {kind} 0"
+    if names:
+        definitions = ", ".join(f"operation {n + 1} = {names[n]}" for n in sorted(names))
+        comparison += f", where {definitions}"
+    return comparison
 
 
 def _matrix_rank_goals(
@@ -6620,6 +6730,7 @@ def in_words(s: Statement) -> list[str]:
     words = {
         "no_closed_orbit": "so, no path closes in the region, as their divergence, or minus it, is",
         "numbers": "so",
+        "partials": "so",
         "cases": "so",
         "each_n": "so",
         "repeats": "so, after any number of steps",
@@ -6662,7 +6773,12 @@ def in_words(s: Statement) -> list[str]:
         if word == goal and s.rule == "settles_at":
             lines.append("the unique forward solution from each such start continues for all time")
         if found:
-            lines.append(f"{word}: {claims(found)}")
+            text = (
+                " and ".join(s.partial_words)
+                if found is s.always and s.partial_words
+                else claims(found)
+            )
+            lines.append(f"{word}: {text}")
     if s.matrix_rank is not None:
         source, rank = s.matrix_rank
         rows = [", ".join(_formula_in_words(s.atoms, entry) for entry in row) for row in source]
@@ -7262,7 +7378,7 @@ def check(data: Json) -> Checked:
                         statement.atoms,
                         one["construction"],
                         claims,
-                        variable_inverses=statement.rule == "numbers",
+                        variable_inverses=statement.rule in ("numbers", "partials"),
                     )
             except Exception as error:  # A file that cannot be read is refused, whatever is wrong.
                 why = error if isinstance(error, Refused) else f"it cannot be read: {error!r}"
