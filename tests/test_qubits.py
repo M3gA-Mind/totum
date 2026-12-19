@@ -47,7 +47,7 @@ def test_openqasm_preserves_gate_and_operand_order(q: Any) -> None:
         q.controlled(q.flip(2), 1, 0),
     )
     assert q.openqasm(3, *circuit, measure=True) == (
-        'OPENQASM 3.0;\n'
+        "OPENQASM 3.0;\n"
         'include "stdgates.inc";\n'
         "qubit[3] q;\n"
         "bit[3] c;\n"
