@@ -241,6 +241,9 @@ def the_oblique_jump_keeps_the_euler_fluxes():
         # is 1/s on both sides, so its momentum and kinetic energy cancel from the balances.
         return (
             show((1 / v) * v == 1)
+            and show((1 / v) * v / _s == 1 / _s)
+            and show(v < 1)
+            and show(p > 1)
             and show(q + 1 == p * q + (1 / v) * v**2)
             and show(
                 _g * q / (_g - 1) + (1 + 1 / _s**2) / 2
@@ -431,7 +434,7 @@ def regular_reflection_broke_early_in_the_wind_tunnel():
     return (
         observed < exact("39.25")
         and gap.least < exact("2.1") < gap.most
-        and detachment_criterion(air, _MACH, _angle_tangent(exact("34.5")))
+        and von_neumann_criterion(air, _MACH, _angle_tangent(exact("34.5")))
         and detachment_criterion(air, _MACH, below)
         and not detachment_criterion(air, _MACH, above)
     )

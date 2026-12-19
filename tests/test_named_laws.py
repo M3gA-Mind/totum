@@ -5,7 +5,9 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, pi, quantity, use
+from totum import ChemError, agrees, certificates, exact, pi, quantity, use
+from totum.library import LIBRARY, check_once
+from totum.witness import Book
 
 G = quantity("9.81 m/s^2")
 
@@ -140,3 +142,22 @@ def test_a_leaning_shock_refuses_nonpositive_slopes(bad: int) -> None:
     shocks = use("leaning_shocks")
     with pytest.raises(ChemError, match="must lean steeper"):
         shocks.oblique_jump(shocks.air, 3, bad)
+
+
+def test_oblique_shock_certificates_replay() -> None:
+    result = check_once(LIBRARY / "bulk" / "leaning_shocks.totum.py")
+    assert result.ok, result.problems
+    names = {
+        "the_oblique_jump_keeps_the_euler_fluxes",
+        "the_turn_is_the_cross_product_over_the_dot_product",
+        "the_maximum_lean_is_in_the_compression_range",
+        "the_stationary_lean_gives_the_unique_largest_turn",
+        "the_turn_rises_on_the_weak_branch_and_falls_on_the_strong_branch",
+    }
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert book.add(theorem), theorem.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
