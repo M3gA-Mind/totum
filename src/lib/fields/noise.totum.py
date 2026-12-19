@@ -14,6 +14,7 @@ _calculus = use("calculus")
 _constants = use("constants")
 _diffusion = use("diffusion")
 _errors = use("errors")
+_fluctuations = use("fluctuations")
 _probability = use("probability")
 _simulation = use("simulation")
 _statistical = use("statistical_mechanics")
@@ -28,22 +29,31 @@ _WINDOWS = 2000
 
 def thermal_noise(resistance, temperature, band):
     """The mean square voltage across a resistor that nobody touches."""
-    return 4 * _k * temperature * resistance * band
+    return _fluctuations.equilibrium_voltage_noise(resistance, temperature, band)
 
 
-def _warm_enough(mean_square, resistance, temperature, band, highest):
-    """The highest frequency is so low that h f is below a fiftieth of k T."""
-    return 50 * _h * highest < _k * temperature
+_voltage_square = unknown("mean square voltage", "V^2")
+_resistance = unknown("resistance", "ohm")
+_temperature = unknown("temperature", "K")
+_band = unknown("bandwidth", "Hz")
+_highest = unknown("highest frequency", "Hz")
+_noise = (_voltage_square, _resistance, _temperature, _band, _highest)
 
 
-@law(when=_warm_enough)
+@law(
+    when=_fluctuations.classical_band,
+    over=_noise,
+    from_=[(_fluctuations.classical_voltage_fluctuation, _noise)],
+    agreement=True,
+)
 def johnson_nyquist(mean_square, resistance, temperature, band, highest):
     """Heat alone makes a voltage with the mean square 4 k T R * band, whatever it is made of.
 
     Approximate: to 1%, as a wave of high frequency holds less than k T. `highest` is the highest
-    frequency in the band.
+    frequency in the band. For a resistor the real impedance is R throughout
+    the band, so the classical fluctuation–dissipation law uses R as its mean.
     """
-    return agrees(mean_square, thermal_noise(resistance, temperature, band))
+    return mean_square, thermal_noise(resistance, temperature, band)
 
 
 @law
