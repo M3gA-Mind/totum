@@ -29,7 +29,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies
   through a whole period of the figure of eight
 - [one motion from an exact start](docs/specs/flows.md) shown to exist, to be the only one, and to stay in
-  boxes for a whole time, with every box checked again by the small checker
+  boxes for a whole time, with every box checked again by the small checker. A [theorem example](docs/specs/language.md#examples-of-motion)
+  can check a `happens` goal at the endpoint or check a `settles` bound and direction over the run
 - [a motion that goes round for ever](docs/specs/rounds.md), shown from one turn: a stiff spring that is back
   exactly where it began, as it keeps its energy
 - [one method for every start](docs/specs/methods.md) that says how a motion ends, always stops, and is never wrong: for

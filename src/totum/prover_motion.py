@@ -54,6 +54,8 @@ class Shown:
     rule: str
     """The rule that shows it: "numbers" for `show`, or the word that the program used."""
     given: tuple[Claim, ...]
+    example_start: tuple[Claim, ...] = field(default=(), kw_only=True)
+    """Initial givens about moving unknowns, used only when checking an exact example."""
     finite_claim: tuple[dict[str, Any], list[Any]] | None = field(default=None, kw_only=True)
     """For a finite-state theorem, the graph and proposition checked on it."""
     linear_program: dict[str, object] | None = field(default=None, kw_only=True)
@@ -203,11 +205,14 @@ def _about_motion(
     limits: Mapping[int, Unknown] | None = None,
     settling: Settling | None = None,
     clocked: tuple[Unknown, Unknown] | None = None,
+    *,
+    example_start: Iterable[Claim] = (),
 ) -> Shown:
     """Build the common record for a theorem about a motion."""
     return Shown(
         rule,
         given=tuple(given),
+        example_start=tuple(example_start),
         always=tuple(always),
         rates=dict(rates),
         fixed=frozenset(name.number for name in still),
