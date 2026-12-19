@@ -124,7 +124,7 @@ def a_population_on_a_bounded_medium_stays_bounded():
     difference = _feed - _biomass - _substrate
     # The factors can start at one along every motion. The weighted biomass is constant,
     # and the weighted substrate gains the nonnegative feed and recycling terms.
-    with given(_death >= 0):
+    with given(_death >= 0, example=[_death == 0]):
         return lasts(
             [
                 *_rates,
