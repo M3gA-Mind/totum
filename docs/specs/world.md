@@ -471,8 +471,10 @@ The library cannot define these, and does not guess:
 
 - **Dark matter:** what makes up most of the mass in galaxies.
 - **Dark energy:** why the expansion of the universe is speeding up.
-- **Quantum gravity:** how gravity works where quantum effects matter, as inside black holes and at the very start of the universe.
-- **Measurement:** why a quantum measurement has one outcome. The library uses the Born rule, which predicts the chances without explaining them.
+- **Quantum gravity:** how gravity works where quantum effects matter, as inside black holes
+  and at the very start of the universe.
+- **Measurement:** why a quantum measurement has one outcome. The library uses the Born
+  rule, which predicts the chances without explaining them.
 - **More matter than antimatter:** how the early universe came to be lopsided.
 - **Neutrino masses:** their values. Only the differences between their squares are measured.
 - **Genotype to phenotype:** which trait, or which disease, a given genome produces. Over half of the variants in ClinVar are of uncertain clinical significance, even where an effect on a molecule is measured, and the methods that estimate a causal effect from genetics rest on assumptions that no data can test.
