@@ -468,10 +468,11 @@ Both slits open, 3000 electrons
 
 ## What a checked claim means
 
-Claims are checked by exact computation or with guaranteed error bounds. A theorem can cover [every number](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), take [cases](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or follow [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md).
+Totum checks claims by exact computation or with guaranteed error bounds. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices).
+Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint.
 For example, `show(x > 3 / 2, using=[bounded], rates=rates, start=[x == 1])` proves a comparison at the endpoint certified by `bounded`. [Joining theorems](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case/joining.md#what-each-proof-contributes) has the full program.
-[A second program can check the proof](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md). Totum takes core laws as given and checks derived laws against their premises. Balancing a reaction certifies conservation, while whether the reaction happens is outside that proof.
-The [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) describes the limits. A program can also [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess) and [leave proof steps open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
+Totum takes core laws as given and checks derived laws against their premises. It checks whether reactions balance. For open proofs, see [how to leave a step open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
+The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md) describe what a proof covers, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) lists what is missing.
 
 ## Use it with an agent
 
