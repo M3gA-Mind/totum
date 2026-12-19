@@ -371,7 +371,9 @@ def dies_out(chances):
 
 
 def _a_split_into_nuclei(heavy, way):
-    """The nuclei have protons and mass numbers, and the loose neutrons are a whole number, not below zero."""
+    """The nuclei have protons and mass numbers, and the loose neutrons are a whole number, not
+    below zero.
+    """
     first, second, neutrons = way
     return (
         all(

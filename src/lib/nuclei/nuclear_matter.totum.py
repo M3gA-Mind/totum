@@ -245,7 +245,9 @@ def proton_share(made, crowd):
 
 
 def _matter_at_a_density(made, crowd):
-    """The matter is made by `matter`, or is `soft`, `usual`, or `stiff`, and the density is above zero."""
+    """The matter is made by `matter`, or is `soft`, `usual`, or `stiff`, and the density is above
+    zero.
+    """
     return getattr(made, "lone_push", None) is not None and crowd > 0
 
 
