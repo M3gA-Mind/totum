@@ -66,14 +66,8 @@ def _checked(rungs, start):
     return tuple(tuple(rate.value for rate in rung) for rung in rungs)
 
 
-def arrivals(rungs, start=0):
-    """Exact probabilities keyed by (rung index, exit), from any initial rung.
-
-    Exit names are photon, loss, changed triplet and same triplet. The jump chain divides
-    each rate by the total rate out of the rung. Markov absorption checks the first-step
-    equations for every exit, including exits that cannot be reached from the start.
-    """
-    rates = _checked(rungs, start)
+def _arrival_columns(rates):
+    """Solve each exit's absorption column once for all initial states."""
     count = len(rates)
     size = count * (1 + len(_EXITS))
     rows = [[0] * size for _ in range(size)]
@@ -87,15 +81,26 @@ def arrivals(rungs, start=0):
         rows[i][i] = 1
     chain = markov_chain(rows)
     return {
-        (i, kind): chain.absorption([count + i * len(_EXITS) + j])[start]
+        (i, kind): chain.absorption([count + i * len(_EXITS) + j])
         for i in range(count)
         for j, kind in enumerate(_EXITS)
     }
 
 
+def arrivals(rungs, start=0):
+    """Exact probabilities keyed by (rung index, exit), from any initial rung.
+
+    Exit names are photon, loss, changed triplet and same triplet. The jump chain divides
+    each rate by the total rate out of the rung. Markov absorption checks the first-step
+    equations for every exit, including exits that cannot be reached from the start.
+    """
+    rates = _checked(rungs, start)
+    return {exit: chances[start] for exit, chances in _arrival_columns(rates).items()}
+
+
 def fluorescence_yield(rungs, start=0):
     """Photons per excitation, summed over all emitting rungs."""
-    return sum(chance for (_, kind), chance in arrivals(rungs, start).items() if kind == "photon")
+    return _exit_yield(rungs, start, "photon")
 
 
 def _refuses(call, words):
@@ -112,9 +117,10 @@ def _kasha_range(rungs):
     divided by downward rate sums to at most 1/2, and photon rate divided by downward rate
     sums to at most 1/200 of the lowest rung's fluorescence yield.
     """
-    if _refuses(lambda: _checked(rungs, 0), ""):
+    try:
+        rates = _checked(rungs, 0)
+    except ChemError:
         return False
-    rates = _checked(rungs, 0)
     base = rates[-1][1] / sum(rates[-1])
     loss = sum(sum(rung[1:]) / rung[0] for rung in rates[:-1])
     glow = sum(rung[1] / rung[0] for rung in rates[:-1])
@@ -129,8 +135,9 @@ def kasha_rule(rungs):
     must be at most 1/2 and the sum of photon-to-down rate ratios at most 1/200 of the
     lowest rung's fluorescence yield. Exit rates include spin crossings and dark losses.
     """
+    columns = _arrival_columns(_checked(rungs, 0))
     for start in range(len(rungs)):
-        photons = [chance for (_, kind), chance in arrivals(rungs, start).items() if kind == "photon"]
+        photons = [columns[i, "photon"][start] for i in range(len(rungs))]
         if 100 * photons[-1] < 99 * sum(photons):
             return False
     return True
@@ -140,10 +147,11 @@ def _el_sayed_range(rungs, rung):
     """The indicated singlet rung has a positive same-orbital triplet crossing rate and its
     orbital-changing triplet crossing rate is at least ten times as large.
     """
-    if _refuses(lambda: _checked(rungs, rung), ""):
+    try:
+        _, _, _, changed, same = _checked(rungs, rung)[rung]
+    except ChemError:
         return False
-    _, _, _, changed, same = rungs[rung]
-    return same > _ZERO and changed >= 10 * same
+    return same > 0 and changed >= 10 * same
 
 
 @law(when=_el_sayed_range)
@@ -155,13 +163,9 @@ def el_sayed_rule(rungs, rung):
     on that rung or any higher rung, conditional on crossing from that rung. The rate
     contrast is an empirical premise supplied by the caller.
     """
-    for start in range(rung + 1):
-        probabilities = arrivals(rungs, start)
-        changed = probabilities[rung, "changed triplet"]
-        same = probabilities[rung, "same triplet"]
-        if changed < 10 * same:
-            return False
-    return True
+    columns = _arrival_columns(_checked(rungs, rung))
+    changed, same = columns[rung, "changed triplet"], columns[rung, "same triplet"]
+    return all(same[i] > 0 and changed[i] >= 10 * same[i] for i in range(rung + 1))
 
 
 @theorem
@@ -221,33 +225,47 @@ def the_same_race_and_all_earlier_rungs_preserve_the_crossing_ratio():
     changed, same = unknown("changed orbital rate"), unknown("same orbital rate")
     total = unknown("total rate", above=0)
     factor = unknown("downward probability")
-    with given(changed >= 10 * same, factor >= 0):
-        return show(changed / total >= 10 * (same / total)) and show(
-            factor * changed >= 10 * factor * same
+    with given(changed >= 10 * same, factor > 0, same > 0):
+        return (
+            show(same / total > 0)
+            and show(changed / total >= 10 * (same / total))
+            and show(factor * same > 0)
+            and show(factor * changed >= 10 * factor * same)
         )
 
 
-def _follow_molecules(rungs, start):
-    """Follow 32000 molecules one event at a time and count the share that emit a photon."""
+def _follow_molecules(rungs, start, kind):
+    """Follow 32000 molecules one event at a time and count exits of the chosen kind."""
     rates = _checked(rungs, start)
     ends = [tuple(_accumulate(rung)) for rung in rates]
     dice = _dice.Dice(7)
-    photons = 0
+    chosen = 1 + _EXITS.index(kind)
+    count = 0
     for _ in range(32000):
         place = start
         while True:
             limits = ends[place]
             event = _bisect_right(limits, dice.share() * limits[-1])
             if event != 0:
-                photons += int(event == 1)
+                count += int(event == chosen)
                 break
             place += 1
-    return exact(photons) / 32000
+    return exact(count) / 32000
 
 
-def _bright_enough(rungs, start):
-    """The fluorescence yield from the initial rung is at least 1/3."""
-    return not _refuses(lambda: _checked(rungs, start), "") and 3 * fluorescence_yield(rungs, start) >= 1
+def _exit_yield(rungs, start, kind):
+    """Sum the probabilities of all exits of one kind."""
+    return sum(chance for (_, exit), chance in arrivals(rungs, start).items() if exit == kind)
+
+
+def _often_enough(rungs, start, kind):
+    """The chosen exit kind has yield at least 1/3, in a ladder of at most 100 rungs."""
+    return (
+        kind in _EXITS
+        and not _refuses(lambda: _checked(rungs, start), "")
+        and len(rungs) <= 100
+        and 3 * _exit_yield(rungs, start, kind) >= 1
+    )
 
 
 def _assumed_rung(down, glow, loss, changed=0, same=0):
@@ -262,14 +280,21 @@ _bright = ladder(
 _leaky = ladder(_assumed_rung(4, 3, 1), _assumed_rung(0, 1, 19, 1, 2))
 
 
-@reduction(of=_follow_molecules, when=_bright_enough, tried=[(_bright, 0), (_leaky, 0)], within=exact("0.03"))
-def yield_instead_of_following(rungs, start):
+@reduction(
+    of=_follow_molecules,
+    when=_often_enough,
+    tried=[(_bright, 0, "photon"), (_leaky, 0, "photon"), (_quick, 0, "changed triplet")],
+    within=exact("0.03"),
+)
+def yield_instead_of_following(rungs, start, kind):
     """The exact Markov yield agrees with the event count to 3% in the trial ladders.
 
     Use the event count for comparison at yields of at least 1/3, where independent draws
-    would have a relative standard error of at most sqrt(2/32000), about 0.8%.
+    would have a relative standard error of at most sqrt(2/32000), about 0.8%. At most four
+    interior cuts of the dice's 32-bit grid per move and at most 100 moves contribute less
+    than 400 / 2**32 absolute probability error.
     """
-    return fluorescence_yield(rungs, start)
+    return _exit_yield(rungs, start, kind)
 
 
 @theorem
@@ -281,5 +306,96 @@ def rates_inside_and_outside_the_two_rules():
         and el_sayed_rule(_quick, 1)
         and _refuses(lambda: kasha_rule(_leaky), "does not cover")
         and _refuses(lambda: el_sayed_rule(_leaky, 1), "does not cover")
-        and _refuses(lambda: yield_instead_of_following(_leaky, 1), "does not cover")
+        and _refuses(lambda: yield_instead_of_following(_leaky, 1, "photon"), "does not cover")
     )
+
+
+_benzazulene = source(
+    "awuku-benzazulene-2021",
+    "Awuku et al., Photophysics and spectroscopy of 1,2-benzazulene",
+    year=2021,
+    url="https://minerva-access.unimelb.edu.au/server/api/core/bitstreams/28555d85-820b-4ea2-a776-252b4832c308/content",
+)
+benzazulene_s2_yield = measured("2.0(1)e-3", _benzazulene, sample="toluene, 405 nm excitation")
+# Table 2 gives 66 ps. Awuku's thesis, Table 4, gives the spread as 2 ps.
+benzazulene_s2_life = measured(
+    "66(2) ps",
+    "Awuku, The spectroscopy and the photophysics of 1,2-benzazulene, Table 4, toluene",
+)
+# The paper gives an estimated upper limit on S1 fluorescence, following Table 2.
+benzazulene_s1_yield_limit = exact("3e-7")
+
+
+@theorem
+def measured_benzazulene_upper_glow_excludes_kashas_range():
+    """1,2-Benzazulene in toluene emits much more from S2 than S1.
+
+    Even if every excitation reached S1 and it glowed at the published upper limit, S1
+    would account for less than 1% of the photons. Thus any ladder matching these
+    observations lies outside the range. The paper derives its S2 rates from the yield
+    and lifetime, so the yield is used directly and those rates are excluded as inputs.
+    """
+    return benzazulene_s1_yield_limit * 99 < benzazulene_s2_yield
+
+
+_pyrene = source(
+    "majumdar-pyrene-2025",
+    "Majumdar et al., Mechanism of the Non-Kasha Fluorescence in Pyrene",
+    year=2025,
+    url="https://www.osti.gov/pages/servlets/purl/2569984",
+)
+# The paper quotes these two separate experiments. For the comparison only, assume one
+# last digit of standard uncertainty where the quoted lifetimes omit uncertainties.
+pyrene_s2_life = measured("85(1) fs", _pyrene, sample="Borrego-Varillas et al., methanol")
+pyrene_s1_life = measured("354(1) ns", _pyrene, sample="Crawford et al., degassed solvent")
+
+
+@theorem
+def pyrene_upper_state_empties_faster_than_benzazulenes():
+    """Measured lifetimes distinguish total decay rates from photon rates.
+
+    Pyrene S2 empties over 600 times faster than benzazulene S2, and millions of times
+    faster than pyrene S1 in the cited measurements. These are lifetime comparisons
+    across experiments. They supply no upper-state photon branching ratio for pyrene.
+    """
+    pyrene_upper = 1 / pyrene_s2_life
+    return pyrene_upper > 600 / benzazulene_s2_life and pyrene_upper > 4_000_000 / pyrene_s1_life
+
+
+# NBS SP 260-64, p. 51 and Fig. 7, relative photon yield in 0.05 mol/L H2SO4.
+# Each yield is within 5% of the common reference over 224–390 nm, so two yields
+# can differ by up to (1 + 0.05) / (1 - 0.05). This is a reported band.
+quinine_relative_yield_band = (exact("0.95"), exact("1.05"))
+
+_dye = source(
+    "yushchenko-rndi-2015",
+    "Yushchenko et al., Ultrafast Intersystem-Crossing Dynamics and Breakdown of the "
+    "Kasha–Vavilov’s Rule of Naphthalenediimides",
+    year=2015,
+    url="https://archive-ouverte.unige.ch/unige:74041",
+)
+# Fig. 1 and its text give rounded values without errors. Assume a last digit of standard
+# uncertainty for these two measurements. The sub-200 fs observation is an upper limit.
+dye_yield_drop = measured("1.9(1)", _dye, sample="rNDI in acetonitrile, S1 over S2 excitation")
+dye_s1_life = measured("5.5(1) ns", _dye, sample="rNDI in acetonitrile, 375 and 470 nm")
+dye_s2_life_limit = quantity("200 fs")
+
+
+@theorem
+def quinine_and_the_red_dye_have_different_excitation_dependence():
+    """The quinine yield band allows much less change than is observed for rNDI.
+
+    This tests the excitation dependence of the yield (Vavilov's observation), which
+    concerns how much light comes out. The dye has the same measured S1 lifetime at both
+    pump wavelengths and its S2 decays within the instrument response. The study identifies
+    a competing spin crossing but does not resolve a pair of crossing rates from one singlet.
+    """
+    least, most = quinine_relative_yield_band
+    return dye_yield_drop > most / least and 1 / dye_s2_life_limit > 20_000 / dye_s1_life
+
+
+# The two triplet rates in _quick are assumptions. In the xanthone literature, the
+# pair quoted by Alías-Rodríguez et al. (doi:10.1021/jacs.1c07039) comes from calculations
+# by Rai-Constapel et al. (doi:10.1021/jp401755j). The thioxanthone study
+# doi:10.1039/C5CP06849E compares transient spectra with computed channel rates.
+# Neither supplies two measured competing orbital-specific rates from the same singlet.
