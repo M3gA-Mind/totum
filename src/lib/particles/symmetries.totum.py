@@ -16,9 +16,8 @@ in the isospin limit.
 from totum import *
 
 _dirac = use("dirac")
-_METRIC = _dirac.METRIC
 _TONG = "David Tong, Quantum Field Theory, https://www.damtp.cam.ac.uk/user/tong/qft/"
-_CPT = "Masao Takeuchi, CPT, Majorana Fermions, and Particle Physics Beyond the Standard Model, doi:10.1093/ptep/ptae014"
+_CPT = "CPT, Majorana Fermions, and Particle Physics Beyond the Standard Model, doi:10.1093/ptep/ptae089"
 _PROVER = "https://github.com/tinyhumansai/totum/issues/321"
 
 _m = unknown("mass")
@@ -234,7 +233,7 @@ def the_goldstone_kernel_has_one_direction_per_tangent_coordinate():
 _frequency = unknown("positive frequency")
 _field = unknown("field sign")
 _exchange = unknown("exchange sign")
-_gap = unknown("one-particle energy above vacuum")
+_gap = unknown("one particle energy above vacuum")
 _reordered = unknown("reordered antiparticle pair")
 _occupation = unknown("occupation")
 
@@ -298,3 +297,387 @@ def positive_free_mode_energy(frequency, field_sign, exchange_sign, gap):
     excitations cost energy.
     """
     return gap == frequency * field_sign * exchange_sign
+
+
+@law(
+    when=_scalar_range,
+    over=(_m, _k, _u, _v, _l),
+    source=_CPT + " Eq. (4)",
+)
+def scalar_density_inputs_under_cpt(mass_, kinetic, real, imag, reflected_norm):
+    """For a free complex scalar with nonnegative mass, the CPT-reflected
+    squared field magnitude is |φ|². Up to a constant phase, CPT exchanges
+    φ and its adjoint and sends x to −x. In a derivative contraction each
+    derivative supplies one reflection sign, so the two signs cancel.
+    """
+    return reflected_norm == real**2 + (-imag) ** 2
+
+
+def _scalar_cpt_range(mass_, kinetic, real, imag, density, reflected):
+    """A free complex scalar with nonnegative mass."""
+    return mass_ >= 0
+
+
+@law(
+    when=_scalar_cpt_range,
+    over=(_m, _k, _u, _v, _l, _c),
+    from_=[
+        (free_scalar_lagrangian, (_m, _k, _u, _v, _l)),
+        (free_scalar_lagrangian, (_m, _k, _u, -_v, _c)),
+    ],
+)
+def free_scalar_cpt(mass_, kinetic, real, imag, density, reflected):
+    """A free complex scalar with nonnegative mass has the same density under
+    CPT, evaluated at the reflected event.
+
+    In the commuting scalar density the conjugation exchanges the two factors
+    of each norm. The kinetic contraction has two derivative reflection signs.
+    The kinetic and mass coefficients are real, so antiunitarity leaves them fixed.
+    """
+    return reflected == density
+
+
+def _dirac_cpt_range(mass_, imag_kinetic, scalar_bilinear, density, reflected):
+    """A free Dirac field with nonnegative mass and canonical Fermi statistics."""
+    return mass_ >= 0
+
+
+@law(
+    when=_dirac_cpt_range,
+    over=(_m, _k, _b, _l, _c),
+    from_=[
+        (free_dirac_lagrangian, (_m, _k, _b, _l)),
+        (free_dirac_lagrangian, (_m, -(-_k), _b, _c)),
+    ],
+)
+def free_dirac_cpt(mass_, imag_kinetic, scalar_bilinear, density, reflected):
+    """A free Dirac field with nonnegative mass and canonical Fermi statistics
+    has the same Hermitian density under CPT, evaluated at the reflected event.
+
+    Use the CPT bilinear rule (Eq. 3 of the cited CPT review). The scalar
+    bilinear goes to its adjoint, which equals itself. The gamma-vector
+    sign cancels the derivative reflection sign. The one-sided kinetic
+    bilinear then goes to its adjoint. The adjoint reverses its imaginary
+    part, and antiunitarity reverses i in taking that part. Both signs
+    are needed. The bilinear rule assumes fermion anticommutation.
+    The prover checks the density identity after that operator rule is
+    applied. Formal operator CPT transformations await issue #321.
+    """
+    return reflected == density
+
+
+@theorem
+def chirality_keeps_the_scalar_and_reverses_the_vector():
+    """Check the gamma factors in the Dirac CPT bilinear rule in the library's representation."""
+    matrices = use("matrices")
+    g5 = _dirac.chirality
+    return matrices.same(g5 @ g5, matrices.identity(4)) and all(
+        matrices.same(g5 @ gamma @ g5, -gamma) for gamma in _dirac.gamma
+    )
+
+
+def _noether_range(divergence, variational_symmetry):
+    """A differentiable continuous global variational symmetry of a local action, on shell."""
+    return variational_symmetry is True
+
+
+@law(when=_noether_range, source="Emmy Noether, Invariant Variation Problems (1918), arXiv:physics/0503066")
+def noether_current_conservation(divergence, variational_symmetry):
+    """A differentiable continuous global variational symmetry of a local
+    action gives a current with zero divergence on solutions of the field equations.
+
+    Pass True to assert those hypotheses. This is a sourced core statement.
+    A proof for arbitrary field actions awaits functional laws under issue #321.
+    """
+    return divergence == 0
+
+
+def _quantum_goldstone_range(massless_excitation, broken_current):
+    """A Lorentz-invariant vacuum breaking a continuous global symmetry with a conserved local current."""
+    return broken_current is True
+
+
+@law(
+    when=_quantum_goldstone_range,
+    source="Goldstone, Salam and Weinberg, Broken Symmetries (1962), doi:10.1103/PhysRev.127.965",
+)
+def quantum_goldstone(massless_excitation, broken_current):
+    """In a local relativistic quantum field theory, a Lorentz-invariant
+    vacuum that breaks a continuous global symmetry with a conserved local
+    current requires a massless excitation coupled to the broken current.
+
+    Pass True to assert those hypotheses. This is a sourced core statement.
+    Its spectral proof awaits quantum field operators under issue #321.
+    """
+    return massless_excitation is True
+
+
+def _spin_statistics_range(twice_spin, exchange_sign, local_positive_theory):
+    """A nonnegative integer twice-spin in a positive-metric local relativistic field theory with the spectrum condition."""
+    return type(twice_spin) is int and twice_spin >= 0 and local_positive_theory is True
+
+
+@law(when=_spin_statistics_range, source="Wolfgang Pauli, doi:10.1103/PhysRev.58.716")
+def relativistic_spin_statistics(twice_spin, exchange_sign, local_positive_theory):
+    """In a local relativistic field theory with positive Hilbert-space metric,
+    invariant vacuum and the spectrum condition, physical integer-spin
+    particles obey Bose statistics and half-odd-integer-spin particles obey
+    Fermi statistics. Give twice the spin and the exchange sign (+1 or −1).
+
+    Pass True to assert the field theory hypotheses, including local (graded)
+    commutativity. This is a sourced core statement. A general proof awaits
+    axiomatic quantum field theory under issue #321.
+    """
+    return exchange_sign == (-1) ** (twice_spin % 2)
+
+
+def _cpt_theorem_range(expectation, transformed, wightman_theory):
+    """A quantum field theory satisfying the Wightman axioms."""
+    return wightman_theory is True
+
+
+@law(when=_cpt_theorem_range, source=_CPT + " §2")
+def relativistic_cpt(expectation, transformed, wightman_theory):
+    """The Wightman axioms imply an antiunitary CPT operator implementing
+    spacetime reflection and conjugation of the fields. For a Hermitian
+    observable and state, its real expectation equals the expectation of
+    the CPT image of the observable in the CPT image of the state.
+
+    Pass True to assert the axioms. This is a sourced core statement. Its
+    general proof awaits analytic continuation of field correlators under issue #321.
+    """
+    return transformed == expectation
+
+
+def _axial_anomaly_range(charge_, field_dual_contraction, scaled_divergence, massless_qed):
+    """One massless Dirac species in four-dimensional QED with a conserved vector current."""
+    return massless_qed is True
+
+
+@law(
+    when=_axial_anomaly_range,
+    source="Stephen Adler, doi:10.1103/PhysRev.177.2426; Bell and Jackiw, doi:10.1007/BF02823296",
+)
+def abelian_axial_anomaly(charge_, field_dual_contraction, scaled_divergence, massless_qed):
+    """For one massless Dirac species in four-dimensional QED, the axial
+    current has divergence −e² F·F̃ /(8π²), with the dual convention
+    F·F̃ = −4 E·B and axial-current sign fixed by that formula.
+
+    Supply π² times the divergence so the comparison uses exact arithmetic.
+    Pass True to assert the massless QED model and vector-current conservation.
+    The anomaly is a sourced core statement. Its regularized quantum
+    derivation awaits operator and loop calculations under issue #321.
+    """
+    return 8 * scaled_divergence == -charge_**2 * field_dual_contraction
+
+
+@theorem
+def free_field_laws_cover_their_physical_ranges():
+    """Check concrete calls on both sides of each free-field range."""
+    return (
+        free_scalar_lagrangian(2, 8, 1, 2, -12)
+        and not free_scalar_lagrangian.applies(-2, 8, 1, 2, -12)
+        and free_dirac_lagrangian(2, 8, 3, -14)
+        and not free_dirac_lagrangian.applies(-2, 8, 3, -14)
+        and scalar_phase_current(0, 1, 2, 3, 4, 1, 25, 1, 25, 26)
+        and not scalar_phase_current.applies(0, 1, 2, 3, 4, 1, 25, 0, 25, 26)
+        and dirac_phase_current(0, 8, 3, 2, 4, -8, -16)
+        and not dirac_phase_current.applies(-1, 8, 3, 2, 4, -8, -16)
+        and radial_quartic_potential(2, 3, 9, 0)
+        and not radial_quartic_potential.applies(2, 0, 9, 0)
+        and radial_quartic_line(2, 3, 1, 5, 2, 648)
+        and not radial_quartic_line.applies(2, 3, 1, -5, 2, 648)
+        and free_scalar_cpt(2, 8, 1, 2, -12, -12)
+        and not free_scalar_cpt.applies(-2, 8, 1, 2, -12, -12)
+        and free_dirac_cpt(2, 8, 3, -14, -14)
+        and not free_dirac_cpt.applies(-2, 8, 3, -14, -14)
+        and antiparticle_mode_energy(5, -1, 2, -10)
+        and not antiparticle_mode_energy.applies(0, -1, 2, -10)
+        and canonical_mode_order(-1, 1, 0)
+        and not canonical_mode_order.applies(0, 1, 0)
+        and positive_free_mode_energy(5, -1, -1, 5)
+        and not positive_free_mode_energy.applies(0, -1, -1, 0)
+    )
+
+
+@theorem
+def source_statements_refuse_cases_without_their_hypotheses():
+    """Exercise the tests for the sourced statements on admitted and excluded inputs."""
+    return (
+        noether_current_conservation(0, True)
+        and not noether_current_conservation.applies(0, False)
+        and quantum_goldstone(True, True)
+        and not quantum_goldstone.applies(True, False)
+        and relativistic_spin_statistics(3, -1, True)
+        and not relativistic_spin_statistics.applies(3, -1, False)
+        and relativistic_cpt(1, 1, True)
+        and not relativistic_cpt.applies(1, 1, False)
+        and abelian_axial_anomaly(2, -4, 2, True)
+        and not abelian_axial_anomaly.applies(2, -4, 2, False)
+    )
+
+
+_particles = use("particles")
+_hadrons = use("hadrons")
+_quark_model_source = "PDG 2025, Quark Model §§15.2–15.5, https://pdg.lbl.gov/2025/reviews/rpp2025-rev-quark-model.pdf"
+
+_hadron_charge = unknown("hadron_charge")
+_net_up, _net_down, _net_strange = (unknown(name) for name in ("net_up", "net_down", "net_strange"))
+_light_charge_arguments = (_hadron_charge, _net_up, _net_down, _net_strange)
+
+
+def _ordinary_light_counts(charge, up, down, strange):
+    """Each signed light flavor count lies between minus three and three."""
+    return tuple(claim for count in (up, down, strange) for claim in (count >= -3, count <= 3))
+
+
+@law(when=_ordinary_light_counts, over=_light_charge_arguments, source=_quark_model_source)
+def light_valence_charge(charge, up, down, strange):
+    """Light-quark charges add with each signed flavor count between minus three and three.
+
+    This is the light-flavor specialization of the particles program's additive
+    charge rule. A signed count subtracts antiquarks of the same flavor.
+    """
+    return charge == (
+        up * _particles.up.charge
+        + down * _particles.down.charge
+        + strange * _particles.strange.charge
+    )
+
+
+def _flavor_numbers(up, down, strange):
+    """Compute the third isospin component, baryon number, and strangeness."""
+    return (up - down) / 2, (up + down + strange) / 3, -strange
+
+
+@law(when=_ordinary_light_counts, over=_light_charge_arguments, from_=[light_valence_charge])
+def gell_mann_nishijima(charge, up, down, strange):
+    """Q = I3 + (B + S)/2 for signed light flavor counts between minus three and three.
+
+    Only up, down, and strange flavors contribute. Q is in elementary charge units.
+    """
+    isospin_z, baryon_number, strangeness = _flavor_numbers(up, down, strange)
+    return charge == isospin_z + (baryon_number + strangeness) / 2
+
+
+_light_quark_names = tuple(q.name for q in (_particles.up, _particles.down, _particles.strange))
+_light_antiquark_names = tuple(
+    _particles.antiparticle(q).name for q in (_particles.up, _particles.down, _particles.strange)
+)
+_light_names = (*_light_quark_names, *_light_antiquark_names)
+
+
+def _light_counts(hadron):
+    """Read signed up, down, and strange constituent counts from a light hadron."""
+    names = tuple(q.name for q in hadron.quarks)
+    if any(name not in _light_names for name in names):
+        raise ChemError("use a hadron with only up, down, and strange constituents")
+    return tuple(
+        names.count(quark) - names.count(antiquark)
+        for quark, antiquark in zip(_light_quark_names, _light_antiquark_names)
+    )
+
+
+def light_flavor_numbers(hadron):
+    """Return (I3, B, S) from the signed constituent counts of a light hadron.
+
+    For an entry that represents a mixture, these are the numbers of the
+    constituent assignment in the catalogue. The long and short neutral
+    kaons mix opposite strangenesses.
+    """
+    return _flavor_numbers(*_light_counts(hadron))
+
+
+_lowest_weight, _highest_weight, _weight_count = (
+    unknown(name) for name in ("lowest_weight", "highest_weight", "weight_count")
+)
+_weight_arguments = (_lowest_weight, _highest_weight, _weight_count)
+
+
+def _isospin_weight_range(low, high, count):
+    """The lowest weight is nonpositive, the highest nonnegative, and the count positive."""
+    return low <= 0, high >= 0, count >= 1
+
+
+@law(when=_isospin_weight_range, over=_weight_arguments, source=_quark_model_source)
+def isospin_weight_reflection(low, high, count):
+    """In one irreducible isospin multiplet the lowest weight is minus the highest.
+
+    The lowest weight is nonpositive, the highest nonnegative, and the count positive.
+    """
+    return low == -high
+
+
+@law(when=_isospin_weight_range, over=_weight_arguments, source=_quark_model_source)
+def isospin_weight_ladder(low, high, count):
+    """One irreducible isospin multiplet has one state per weight in unit steps.
+
+    The lowest weight is nonpositive, the highest nonnegative, and the count positive.
+    """
+    return count - 1 == high - low
+
+
+@law(
+    when=_isospin_weight_range,
+    over=_weight_arguments,
+    from_=[isospin_weight_reflection, isospin_weight_ladder],
+)
+def isospin_multiplet_size(low, high, count):
+    """An irreducible isospin multiplet of highest weight I has 2 I + 1 states.
+
+    The lowest weight is nonpositive, the highest nonnegative, and the count positive.
+    """
+    return count == 2 * high + 1
+
+
+def light_isospin_multiplets():
+    """Return (family name, isospin I, members in increasing I3) for the ground-state families.
+
+    The PDG quark model identifies the pion and kaon families and the octet and
+    decuplet baryon families. Within each family the library constituents give I3.
+    Its largest value is I. This is the light-flavor isospin limit with equal
+    up and down quark masses and electromagnetism omitted.
+    """
+    h = _hadrons.hadron
+    families = (
+        ("pion", (_particles.antiparticle(h(211)), h(111), h(211))),
+        ("kaon", (h(311), h(321))),
+        ("antikaon", (_particles.antiparticle(h(321)), _particles.antiparticle(h(311)))),
+        ("nucleon", (h(2112), h(2212))),
+        ("lambda", (h(3122),)),
+        ("sigma", (h(3112), h(3212), h(3222))),
+        ("xi", (h(3312), h(3322))),
+        ("delta", (h(1114), h(2114), h(2214), h(2224))),
+        ("sigma(1385)", (h(3114), h(3214), h(3224))),
+        ("xi(1530)", (h(3314), h(3324))),
+        ("omega", (h(3334),)),
+    )
+    return tuple(
+        (name, max(light_flavor_numbers(member)[0] for member in members), members)
+        for name, members in families
+    )
+
+
+@theorem
+def the_light_hadron_catalogue_follows_gell_mann_nishijima():
+    """Each light-flavor valence assignment and its conjugate give the catalogue charge."""
+    light = [h for h in _hadrons.hadrons() if all(q.name in _light_names for q in h.quarks)]
+    return all(
+        light_valence_charge(h.charge, *_light_counts(h))
+        and gell_mann_nishijima(h.charge, *_light_counts(h))
+        for h in (*light, *(_particles.antiparticle(h) for h in light))
+    )
+
+
+@theorem
+def the_light_families_fill_their_isospin_ladders():
+    """Every listed family has each weight from minus I through I once, at fixed B and S."""
+    for _, isospin, members in light_isospin_multiplets():
+        weights = tuple(light_flavor_numbers(h)[0] for h in members)
+        if weights != tuple(-isospin + step for step in range(len(members))):
+            return False
+        if not isospin_multiplet_size(weights[0], weights[-1], len(weights)):
+            return False
+        if len({light_flavor_numbers(h)[1:] for h in members}) != 1:
+            return False
+    return True

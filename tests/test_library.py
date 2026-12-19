@@ -1119,6 +1119,19 @@ def test_light_hadron_symmetries_follow_from_flavor_premises() -> None:
     with pytest.raises(ChemError, match="does not cover this case"):
         model.gell_mann_nishijima(0, 0, 0, 4)
 
+    families = {
+        name: (isospin, tuple(model.light_flavor_numbers(member)[0] for member in members))
+        for name, isospin, members in model.light_isospin_multiplets()
+    }
+    half = exact("1/2")
+    assert families["lambda"] == (0, (0,))
+    assert families["sigma"] == (1, (-1, 0, 1))
+    assert families["delta"] == (3 * half, (-3 * half, -half, half, 3 * half))
+    with pytest.raises(ChemError, match="does not cover this case"):
+        model.isospin_multiplet_size(1, 1, 1)
+    with pytest.raises(ChemError, match="only up, down, and strange constituents"):
+        model.light_flavor_numbers(hadron(411))
+
 
 def test_nernst_zero_current_certificate_replays_with_the_kinetic_premise() -> None:
     program = check_once(LIBRARY / "chemistry" / "electrode_kinetics.totum.py")
