@@ -114,3 +114,19 @@ Sums and products of whole numbers are whole, so that is all the checker asks.
 - A statement that has a `whole` or a `floor` is of the rule `numbers` or `cases` only.
 - A statement may be used for other formulas in its whole unknowns only if they are whole numbers. A `floor`
   cannot be put in for another value yet.
+
+## Law declarations
+
+The optional top-level `laws` array is ordered so each dependency precedes the laws
+that use it. Each entry has a `name`, `file`, `standing` and `source`. The standing is
+`core`, `empirical` or `derived`. Core and empirical entries cite a source and have
+empty `uses`, `ranges` and `proof` fields. The derived entry records its dependencies
+in place of a separate source.
+
+Each entry has its own table of `atoms`, all unbounded unknowns. Its `parameters`
+list every atom once in argument order. The `range` lists comparisons and `claim`
+is the comparison the law states. Each item in `uses` is a pair containing an earlier
+law index and one polynomial per parameter of that earlier law. The `ranges`
+contain one list of proof steps for each instantiated dependency condition, in order.
+The `proof` contains the steps for the declared conclusion. Both kinds of proof
+use the current law's atom table.

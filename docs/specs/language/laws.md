@@ -55,29 +55,63 @@ a standing. A core law states a premise and cites its source. A derived law name
 it uses and supplies a proof over its range. An empirical law names the observations it was
 fitted to and the conditions of the fit.
 
-For an ideal gas at fixed temperature and amount, each pressure-volume product equals the
-same value. A theorem can already derive the equality of those products. Here the names
-represent the numerical values in consistent units.
+For an ideal gas at fixed temperature and amount, the pressure-volume product is fixed.
+The same core premise can be applied to two different states. The numbers in this example
+express the quantities in consistent units. [OpenStax Chemistry, §9.2][ideal-gas-source].
 
 ```python totum
-p, v = unknown("p", above=0), unknown("v", above=0)
-q, w = unknown("q", above=0), unknown("w", above=0)
-energy = unknown("energy", above=0)
+p, v = unknown("p"), unknown("v")
+q, w = unknown("q"), unknown("w")
+energy = unknown("energy")
 
 
-@theorem
-def pressure_times_volume_stays_fixed():
-    """The pressure-volume product is the same in both states of this model."""
-    with given(
-        p * v == energy, q * w == energy, example=[p == 1, v == 2, q == 2, w == 1, energy == 2]
-    ):
-        return show(p * v == q * w)
+def positive_volume(p, v, energy):
+    """The volume is positive."""
+    return v > 0
+
+
+@law(when=positive_volume, over=(p, v, energy), source="OpenStax Chemistry 2e, §9.2")
+def one_state(p, v, energy):
+    """Pressure times volume equals the fixed energy scale."""
+    return p * v == energy
+
+
+def positive_volumes(p, v, q, w, energy):
+    """Both volumes are positive."""
+    return v > 0, w > 0
+
+
+@law(
+    when=positive_volumes,
+    over=(p, v, q, w, energy),
+    from_=[(one_state, (p, v, energy)), (one_state, (q, w, energy))],
+    example=[p == 1, v == 2, q == 2, w == 1, energy == 2],
+)
+def same_product(p, v, q, w, energy):
+    """The pressure-volume product agrees in the two states."""
+    return p * v == q * w
+
+
+assert same_product(1, 2, 2, 1, 2)
 ```
 
-A pressure curve fitted to measurements would cite its measurements and their conditions.
+[ideal-gas-source]: https://openstax.org/books/chemistry-2e/pages/9-2-relating-pressure-volume-amount-and-temperature-the-ideal-gas-law
 
-The declaration and proof-file support for standing is tracked in
-[#349](https://github.com/tinyhumansai/totum/issues/349).
+`over=` lists distinct unknowns in argument order. Put bounds in `when=`, which can
+return one comparison or a tuple of comparisons. The declaration proves the implication
+for every case. An `example=` provides one exact case when Totum needs help finding one
+that satisfies the range and the premises.
+
+Use `source=` for a core premise or `fitted_on=` for the data behind an empirical law.
+Use `from_=` for a derived law. A dependency can be a law with the same positional
+arguments or a pair of the law and its argument formulas. The proof covers both the range
+of each dependency and the conclusion.
+
+Classified declarations currently take exact polynomial comparisons, with the units
+checked as the formulas are made. Totum freezes those comparisons so that concrete
+calls use the same formulas that were proved. Concrete arguments must be exact. The
+earlier law form supports concrete comparisons such as agreement within measurement
+errors.
 
 ## Reductions
 

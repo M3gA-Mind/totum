@@ -195,7 +195,7 @@ A marked function is no longer a function. Each kind has `.name` and `.statement
 | Kind | Calling it | It also has |
 | --- | --- | --- |
 | `Theorem` | gives `True`, and only inside another theorem or an `assert`, which then rests on what it rests on | `.evidence`, which says [what it rests on](language/claims.md#what-a-result-rests-on) |
-| `Law` | tests a concrete case with `True` or `False`, or gives a comparison on unknown numbers after proving its range | `.applies(case)`, which says whether a concrete case is in its range |
+| `Law` | tests a concrete case with `True` or `False`, or gives a comparison on unknown numbers after proving its range | `.applies(case)` for a concrete range check, `.standing` for core, empirical, or derived, and `.source` for a citation |
 | `Reduction` | uses the formula; outside its range it is an error | `.raw(case)`, `.gap(case)`, `.within`, `.trials`, `.speedup`, as [Reductions](language/laws.md#reductions) says |
 | `Main` | is not called by a program: [the command](command.md) starts it | nothing more |
 

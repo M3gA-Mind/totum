@@ -12,6 +12,7 @@ from totum import certificates
 from totum.checker import OLD_SUFFIX, SUFFIX, Result, run
 from totum.errors import ChemError
 from totum.evidence import Sorry
+from totum.language import Law
 from totum.library import check_once, forget
 from totum.questions import REJECTED
 from totum.records import Record, frozen, take_written
@@ -57,6 +58,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--reductions", action="store_true", help="say how each formula compares with raw physics"
     )
+    parser.add_argument("--laws", action="store_true", help="say what each law rests on")
     parser.add_argument(
         "--records", action="store_true", help="say which claims of a search were not rejected"
     )
@@ -138,6 +140,9 @@ def _check(options: argparse.Namespace) -> int:
                 if options.reductions:
                     for reduction in result.reductions:
                         print(f"  {_compared(reduction)}")
+                if options.laws:
+                    for law in result.laws:
+                        print(f"  {_described_law(law)}")
             for name, n in take_written().items():
                 print(f"  {n} {'entry' if n == 1 else 'entries'} written to {name}")
             failed = failed or bool(problems or refused)
@@ -146,6 +151,21 @@ def _check(options: argparse.Namespace) -> int:
     if options.proofs:
         failed = not _proved_again(book, options.proofs) or failed
     return int(failed)
+
+
+def _described_law(law: Law) -> str:
+    """Report the standing and the declared source or dependency applications."""
+    label = f"law '{law.name}': {law.standing or 'unclassified'}"
+    declaration = law.declaration
+    if declaration is not None and declaration.applications:
+        uses = ", ".join(
+            f"{one.law.name}({', '.join(map(str, one.arguments))})"
+            for one in declaration.applications
+        )
+        return f"{label} from {uses}"
+    if law.source:
+        return f"{label}, {law.source}"
+    return label
 
 
 def _written(result: Result, file: Path, book: Book) -> bool:
@@ -157,6 +177,13 @@ def _written(result: Result, file: Path, book: Book) -> bool:
         except NotWritten as error:
             print(f"{file}: error: the proof of {theorem.name}: {error}", file=sys.stderr)
             good = False
+    for law in result.laws:
+        if law.declaration is not None:
+            try:
+                book.add_law(law, str(file))
+            except NotWritten as error:
+                print(f"{file}: error: the proof of law {law.name}: {error}", file=sys.stderr)
+                good = False
     return good
 
 
@@ -169,6 +196,8 @@ def _proved_again(book: Book, file: Path) -> bool:
     if not checked.problems:
         resting = f", {len(checked.resting)} resting on what is open" * bool(checked.resting)
         shown = f"{len(checked.theorems)} theorems about every case{resting}"
+        if checked.laws:
+            shown += f", {len(checked.laws)} law declarations"
         print(f"{file}: ok ({shown}, checked again)")
     return not checked.problems
 
