@@ -14,7 +14,11 @@ from totum.amplitudes import Amplitude, amplitude, phase
 from totum.atoms import *
 from totum.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
 from totum.box_roots import RootBox, check_krawczyk_certificate, root_in
-from totum.certificates import check_linear_program_certificate, check_routh_hurwitz_certificate
+from totum.certificates import (
+    check_instability_certificate,
+    check_linear_program_certificate,
+    check_routh_hurwitz_certificate,
+)
 from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
 from totum.flows import encloses, enclosure
@@ -128,8 +132,10 @@ from totum.smiles import read_smiles, write_smiles
 from totum.stability import (
     RouthHurwitzEvidence,
     StableEquilibrium,
+    UnstableEquilibrium,
     check_stability_certificate,
     stable_at,
+    unstable_at,
 )
 from totum.states import FiniteStates, check_state_certificate, finite_states
 from totum.sums import product_prefix, sum_prefix
@@ -189,6 +195,7 @@ __all__ = [
     "TheoremError",
     "Thing",
     "Unknown",
+    "UnstableEquilibrium",
     "Vector",
     "Verdict",
     "World",
@@ -213,6 +220,7 @@ __all__ = [
     "charge",
     "check_crystallographic_certificate",
     "check_exponential_certificate",
+    "check_instability_certificate",
     "check_krawczyk_certificate",
     "check_linear_motion_certificate",
     "check_linear_program_certificate",
@@ -345,6 +353,7 @@ __all__ = [
     "triple",
     "turn",
     "unknown",
+    "unstable_at",
     "use",
     "vector",
     "whole_turn",

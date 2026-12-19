@@ -9,6 +9,9 @@ from typing import Any
 
 from totum.box_roots import _derivative, _equations, _evaluate, _variables, _write_polynomial
 from totum.certificates import (
+    check_instability_certificate as check_instability_certificate,
+)
+from totum.certificates import (
     check_routh_hurwitz_certificate as check_routh_hurwitz_certificate,
 )
 from totum.certificates import check_stability_certificate as check_stability_certificate
@@ -48,6 +51,17 @@ class RouthHurwitzEvidence:
     certificate: dict[str, Any]
 
 
+@dataclass(frozen=True)
+class UnstableEquilibrium:
+    """A rational equilibrium with a checked positive rational eigenpair of its Jacobian."""
+
+    point: tuple[Fraction, ...]
+    jacobian: tuple[tuple[Fraction, ...], ...]
+    eigenvalue: Fraction
+    eigenvector: tuple[Fraction, ...]
+    certificate: dict[str, Any]
+
+
 def stable_at(
     rates: Sequence[Unknown],
     variables: Sequence[Unknown],
@@ -82,6 +96,48 @@ def stable_at(
     if not check_stability_certificate(certificate):
         raise ChemError("the equilibrium or Lyapunov conditions failed their independent check")
     return StableEquilibrium(place, jacobian, p, certificate)
+
+
+def unstable_at(
+    rates: Sequence[Unknown],
+    variables: Sequence[Unknown],
+    point: Sequence[Number],
+    eigenvalue: Number,
+    eigenvector: Sequence[Number],
+) -> UnstableEquilibrium:
+    """Check a positive rational eigenpair that proves a polynomial equilibrium unstable.
+
+    The rates must be dimensionless rational polynomials, and the exact rational point must be an
+    equilibrium. The supplied positive eigenvalue and nonzero rational eigenvector must satisfy
+    `J v = eigenvalue * v` for the exact Jacobian at that point. The independent checker repeats
+    the equilibrium and eigenpair calculations.
+    """
+    names = _variables(variables)
+    polynomials = _equations(rates, names)
+    place = _point(point, len(names))
+    growth = _number(eigenvalue, "the eigenvalue")
+    if growth <= 0:
+        raise ChemError("the instability witness needs a positive eigenvalue")
+    direction = tuple(_number(value, "the eigenvector") for value in eigenvector)
+    if len(direction) != len(names):
+        raise ChemError("the eigenvector has one coordinate per variable")
+    if not any(direction):
+        raise ChemError("the instability eigenvector is nonzero")
+    if any(_evaluate(poly, place) for poly in polynomials):
+        raise ChemError("the point is not an equilibrium")
+    jacobian = tuple(
+        tuple(_evaluate(_derivative(poly, variable), place) for variable in range(len(names)))
+        for poly in polynomials
+    )
+    certificate = {
+        "polynomials": [_write_polynomial(poly) for poly in polynomials],
+        "point": [str(value) for value in place],
+        "eigenvalue": str(growth),
+        "eigenvector": [str(value) for value in direction],
+    }
+    if not check_instability_certificate(certificate):
+        raise ChemError("the equilibrium or positive eigenpair failed its independent check")
+    return UnstableEquilibrium(place, jacobian, growth, direction, certificate)
 
 
 def _routh_hurwitz(jacobian: tuple[tuple[Fraction, ...], ...]) -> RouthHurwitzEvidence:

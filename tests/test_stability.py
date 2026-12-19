@@ -7,10 +7,13 @@ import pytest
 
 from totum import (
     ChemError,
+    UnstableEquilibrium,
+    check_instability_certificate,
     check_routh_hurwitz_certificate,
     check_stability_certificate,
     stable_at,
     unknown,
+    unstable_at,
 )
 
 
@@ -92,3 +95,31 @@ def test_stable_at_requires_an_exact_equilibrium() -> None:
     x = unknown("x")
     with pytest.raises(ChemError, match="equilibrium"):
         stable_at([-x], [x], [1], [[1]])
+
+
+def test_a_saddle_has_an_exact_rational_instability_witness() -> None:
+    x, y = unknown("x"), unknown("y")
+    witness = unstable_at([x, -y], [x, y], [0, 0], 1, [1, 0])
+
+    assert isinstance(witness, UnstableEquilibrium)
+    assert witness.point == (Fraction(0), Fraction(0))
+    assert witness.eigenvalue == 1
+    assert witness.eigenvector == (Fraction(1), Fraction(0))
+    assert check_instability_certificate(witness.certificate)
+
+
+def test_checker_rejects_a_mutated_instability_eigenvalue() -> None:
+    x = unknown("x")
+    witness = unstable_at([x], [x], [0], 1, [1])
+    forged = copy.deepcopy(witness.certificate)
+    forged["eigenvalue"] = "-1"
+
+    assert not check_instability_certificate(forged)
+
+
+def test_unstable_at_requires_an_equilibrium_and_a_positive_eigenvalue() -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError, match="equilibrium"):
+        unstable_at([x], [x], [1], 1, [1])
+    with pytest.raises(ChemError, match="positive"):
+        unstable_at([x], [x], [0], -1, [1])

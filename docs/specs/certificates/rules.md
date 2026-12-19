@@ -40,6 +40,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | Krawczyk certificate | existence and uniqueness of a polynomial system's root in a rational box, checked by recomputing the interval image. See [a unique root in a box](../roots.md). |
 | Stability certificate | local asymptotic stability at an exact equilibrium, checked from the Jacobian and a positive definite Lyapunov matrix. See [local stability](../stability.md). |
 | Routh–Hurwitz evidence | negative real parts of all eigenvalues of a stated rational matrix, checked by deriving its characteristic coefficients and checking each leading Hurwitz determinant. See [local stability](../stability.md). |
+| Instability certificate | instability of a polynomial equilibrium with a positive rational eigenvalue, checked by recomputing the Jacobian and testing the exact eigenvector equation. See [local stability](../stability.md). |
 | Exponential certificate | a nilpotent matrix exponential or a rational Taylor sum with an independently checked norm bound. See [matrix exponentials](../linear-motions.md). |
 | Crystallographic certificate | an integer planar isometry preserving a positive rational Gram matrix, with its trace and finite rotation order. See [exact Euclidean geometry](../geometry.md). |
 | `cases` | one claim twice: once with `on` given too, and once with its other side. `on` is a comparison whose formula has a value where the rest is given |

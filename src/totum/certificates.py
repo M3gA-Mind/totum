@@ -5980,6 +5980,15 @@ def check_routh_hurwitz_certificate(data: object) -> bool:
     return True
 
 
+def check_instability_certificate(data: object) -> bool:
+    """Check an exact positive-eigenpair witness for a polynomial equilibrium."""
+    try:
+        _check_instability_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, IndexError, ZeroDivisionError:
+        return False
+    return True
+
+
 def check_linear_program_certificate(data: object) -> bool:
     """Check a serialized primal/dual or Farkas witness using only exact arithmetic."""
     try:
@@ -6128,6 +6137,40 @@ def _check_stability_certificate(data: object) -> None:
     _ask(_symmetric(symmetric), "the Lyapunov derivative matrix is symmetric")
     negative = [[-value for value in row] for row in symmetric]
     _ask(_positive_definite(negative), "the Lyapunov derivative is negative definite")
+
+
+def _check_instability_certificate(data: object) -> None:
+    """Recompute the equilibrium Jacobian and check its positive rational eigenpair."""
+    fields = {"polynomials", "point", "eigenvalue", "eigenvector"}
+    _ask(isinstance(data, dict) and set(data) == fields, "an instability witness has four fields")
+    assert isinstance(data, dict)
+    raw_polynomials = data["polynomials"]
+    _ask(isinstance(raw_polynomials, list), "the rates are listed")
+    assert isinstance(raw_polynomials, list)
+    size = len(raw_polynomials)
+    _ask(1 <= size <= 6, "an instability system has 1 to 6 variables")
+    polynomials = [_read_box_polynomial(raw, size) for raw in raw_polynomials]
+    point = _read_rational_list(data["point"], size, "the equilibrium point")
+    eigenvalue = _fraction(data["eigenvalue"], "the eigenvalue is rational")
+    eigenvector = _read_rational_list(data["eigenvector"], size, "the eigenvector")
+    _ask(eigenvalue > 0, "the eigenvalue is positive")
+    _ask(any(eigenvector), "the eigenvector is nonzero")
+    _ask(
+        all(value == 0 for value in _evaluate_vector_field(polynomials, point)),
+        "the point is an equilibrium",
+    )
+    jacobian = [
+        [_evaluate_box_polynomial(_derivative(poly, column), point) for column in range(size)]
+        for poly in polynomials
+    ]
+    image = [
+        sum((jacobian[row][column] * eigenvector[column] for column in range(size)), Fraction())
+        for row in range(size)
+    ]
+    _ask(
+        image == [eigenvalue * value for value in eigenvector],
+        "the vector is not an eigenvector for the stated eigenvalue",
+    )
 
 
 def _check_routh_hurwitz_certificate(data: object) -> None:
