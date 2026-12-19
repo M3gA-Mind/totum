@@ -66,7 +66,7 @@ jobs:
 
   # The tests take over an hour on one core. They are split into parts that take about as long as
   # each other, by the times in tests/durations.json, and each part runs on the four cores of its
-  # own machine. A file of tests, or a group that must share a process, stays in one part. The
+  # own machine. Library tests are seeded across shards using the cost of their use closures. The
   # tests also do what `totum --no-sorry --proofs proofs.json src/lib examples` would: they check
   # the whole library that way, and run each example once, with its proofs checked again.
   tests:
@@ -90,16 +90,19 @@ jobs:
       - run: >-
           uv run pytest -n auto --dist loadgroup --shard ${{ matrix.shard }}/4
           --cov=totum --cov-report= --cov-fail-under=0
+          --library-observations library-observations.json
 
       - uses: actions/upload-artifact@v7
         with:
           name: coverage-${{ matrix.shard }}
-          path: .coverage
+          path: |
+            .coverage
+            library-observations.json
           include-hidden-files: true
           if-no-files-found: error
 
   coverage:
-    name: Coverage
+    name: Coverage and library observations
     needs: tests
     runs-on: ubuntu-latest
     steps:
@@ -115,6 +118,8 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           pattern: coverage-*
+
+      - run: uv run python tests/library_observations.py 4 coverage-*/library-observations.json
 
       # Each part wrote `.coverage` into a folder named for it.
       - run: |

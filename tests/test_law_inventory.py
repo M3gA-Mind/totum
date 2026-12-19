@@ -5,11 +5,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
-
-from totum import Law
+from totum import Law, library
 from totum.checker import Result, check
-from totum.library import LIBRARY, check_once
+from totum.library import LIBRARY
 
 
 def _called_laws(
@@ -36,7 +34,9 @@ def _called_laws(
     return sorted(calls)
 
 
-def _inventory(programs: Mapping[Path, Result]) -> tuple[list[str], list[str]]:
+def _inventory(
+    programs: Mapping[Path, Result], roots: tuple[Path, ...] | None = None
+) -> tuple[list[str], list[str]]:
     qualified = {
         id(law): f"{path.name.removesuffix('.totum.py')}.{law.name}"
         for path, result in programs.items()
@@ -44,7 +44,8 @@ def _inventory(programs: Mapping[Path, Result]) -> tuple[list[str], list[str]]:
     }
     missing = []
     candidates = []
-    for path, result in programs.items():
+    for path in programs if roots is None else roots:
+        result = programs[path]
         tree = ast.parse(path.read_text(encoding="utf-8"))
         functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
         for law in result.laws:
@@ -90,11 +91,12 @@ def separate(x):
     ]
 
 
-@pytest.mark.xdist_group("library")
-def test_report_laws_without_a_standing_and_possible_restatements() -> None:
+def check_law_inventory(roots: tuple[Path, ...]) -> None:
     """Run with -s for the inventory. Only a proof can establish a dependency."""
-    programs = {path: check_once(path) for path in sorted(LIBRARY.rglob("*.totum.py"))}
-    missing, candidates = _inventory(programs)
+    programs = {
+        path: result for path, result in library._checked.items() if path.is_relative_to(LIBRARY)
+    }
+    missing, candidates = _inventory(programs, roots)
     print(f"\n{len(missing)} laws without standing", *missing, sep="\n  ")
     print(f"{len(candidates)} possible restatements", *candidates, sep="\n  ")
     assert len(missing) == len(set(missing))

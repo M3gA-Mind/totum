@@ -10,23 +10,15 @@ from types import CodeType
 from typing import Any
 
 import pytest
+from library_observations import Called, Observations, Tried
+from library_partitions import PROFILE, library_partitions
 
 from totum import Law, Reduction, library
 
-Tried = dict[tuple[str, str], set[bool]]
-"""For each file and name in it, the answers that its range has given."""
 
-
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture
 def tried_by_the_library() -> Iterator[Tried]:
-    """Which sides of each range the library tries, noted whenever its programs are checked.
-
-    Each is checked once for all tests, so this listens from the start. It leaves out what
-    examples and tests try themselves, since the library must show both sides on its own.
-
-    Some programs are checked even before, while tests are collected. Those results are dropped. So
-    each process has them from its own tests only, whichever tests it runs and in whatever order.
-    """
+    """Listen to both sides of each range while checking this library partition."""
     answers: Tried = defaultdict(set)
 
     def listen(kind: type[Any], code: str) -> None:
@@ -43,19 +35,15 @@ def tried_by_the_library() -> Iterator[Tried]:
     with pytest.MonkeyPatch.context() as patch:
         listen(Law, "test")
         listen(Reduction, "formula")
-        library.forget()
+        library._checked.clear()
         yield answers
 
-
-Called = dict[tuple[str, str], dict[str, dict[str, object]]]
-"""For each file and public function in it, and each argument of that function that was a whole
-number at some time, all the arguments of one such call."""
 
 _LISTENER = 4
 """Our number among the tools that may listen to Python. Coverage has 1."""
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture
 def called_by_the_library(tried_by_the_library: Tried) -> Iterator[Called]:
     """One call of each public function of the library for each whole number among its arguments.
 
@@ -112,6 +100,7 @@ def called_by_the_library(tried_by_the_library: Tried) -> Iterator[Called]:
     monitoring.register_callback(_LISTENER, events.PY_RETURN, answered)
     monitoring.register_callback(_LISTENER, events.PY_YIELD, answered)
     monitoring.register_callback(_LISTENER, events.PY_UNWIND, failed)
+    monitoring.restart_events()
     heard_of = events.PY_START | events.PY_RETURN | events.PY_YIELD | events.PY_UNWIND
     monitoring.set_events(_LISTENER, heard_of)
     yield calls
@@ -143,26 +132,51 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         "--library-replay-profile",
         metavar="FILE",
         type=Path,
-        help="opt in to proof replay split by closures in a measured library profile",
+        default=PROFILE,
+        help="measured profile for library checks (default: tests/library-profile.json)",
     )
     parser.addoption(
         "--library-replay-partitions",
         metavar="N",
         type=int,
         default=4,
-        help="number of closure partitions for the opt-in library replay (default: 4)",
+        help="number of library closure partitions (default: 4)",
+    )
+
+    parser.addoption(
+        "--library-observations",
+        type=Path,
+        metavar="FILE",
+        help="write the range and Boolean cases seen in this shard for CI to combine",
     )
 
 
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
-    """Make one opt-in test item for each independently checked replay partition."""
-    if "library_replay_partition" not in metafunc.fixturenames:
+    """Give each closure partition its own test item and worker group."""
+    if "library_partition" not in metafunc.fixturenames:
         return
     profile = metafunc.config.getoption("--library-replay-profile")
-    count = metafunc.config.getoption("--library-replay-partitions") if profile else 1
-    if profile and count < 1:
+    count = metafunc.config.getoption("--library-replay-partitions")
+    if count < 1:
         raise pytest.UsageError("--library-replay-partitions must be at least 1")
-    metafunc.parametrize("library_replay_partition", range(count))
+    metafunc.parametrize(
+        "library_partition",
+        [
+            pytest.param(
+                (part, roots), id=str(part + 1), marks=pytest.mark.xdist_group(f"lib-{part}")
+            )
+            for part, roots in enumerate(library_partitions(profile, count))
+        ],
+    )
+
+
+_observations = Observations()
+
+
+@pytest.fixture
+def library_observations() -> Observations:
+    """Keep evidence from the partitions that completed in this process."""
+    return _observations
 
 
 def _unit(item: pytest.Item) -> str:
@@ -179,13 +193,6 @@ def _unit(item: pytest.Item) -> str:
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Keep only the tests of this shard. Every process works it out alike, from the same list."""
-    if not config.getoption("--library-replay-profile"):
-        replay = [
-            item for item in items if item.name.startswith("test_library_proof_replay_partition")
-        ]
-        if replay:
-            config.hook.pytest_deselected(items=replay)
-            items[:] = [item for item in items if item not in replay]
     shard = config.getoption("--shard")
     if not shard:
         return
@@ -204,7 +211,12 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     # The longest first, each to the shard with the least so far: never more than 4/3 of the best.
     loads = [0.0] * int(count)
     mine: set[str] = set()
-    for name in sorted(units, key=lambda name: (-weight(name), name)):
+
+    def library_part(name: str) -> bool:
+        return name.startswith("group lib-")
+
+    # Seed the shards with library partitions before fitting other test units around them.
+    for name in sorted(units, key=lambda name: (not library_part(name), -weight(name), name)):
         least = loads.index(min(loads))
         loads[least] += weight(name)
         if least == int(number) - 1:
@@ -227,6 +239,8 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 def pytest_testnodedown(node: Any, error: object) -> None:
     """Collect library check times and dependency edges from each xdist worker."""
     output = getattr(node, "workeroutput", {})
+    if "library_observations" in output:
+        _observations.merge(output["library_observations"])
     for path, seconds in output.get("library_seconds", {}).items():
         _worker_library_seconds[path] = max(seconds, _worker_library_seconds.get(path, 0.0))
     for path, dependencies in output.get("library_dependencies", {}).items():
@@ -235,6 +249,21 @@ def pytest_testnodedown(node: Any, error: object) -> None:
 
 def pytest_sessionfinish(session: pytest.Session) -> None:
     """Write test times, or print the slowest library programs in CI."""
+    if hasattr(session.config, "workeroutput"):
+        session.config.workeroutput["library_observations"] = _observations.data()
+    elif report := session.config.getoption("--library-observations"):
+        report.write_text(json.dumps(_observations.data()) + "\n", encoding="utf-8")
+    if not hasattr(session.config, "workeroutput") and not session.config.getoption("--shard"):
+        count = session.config.getoption("--library-replay-partitions")
+        if len(_observations.parts) == count:
+            from test_world import documented_ranges
+
+            try:
+                _observations.verify(set(range(count)), documented_ranges())
+            except AssertionError as error:
+                print(f"\nLibrary observations: {error}")
+                session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
     profile = session.config.getoption("--write-library-profile")
     in_ci = os.environ.get("CI")
     if in_ci or profile:
@@ -267,7 +296,7 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
             if profile:
                 programs = {
                     path: {
-                        "seconds": seconds,
+                        "seconds": round(seconds, 3),
                         "dependencies": sorted(
                             set(dependencies.get(path, ())) | _worker_library_dependencies[path]
                         ),

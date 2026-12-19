@@ -5,9 +5,9 @@ from pathlib import Path
 from types import GeneratorType
 
 import pytest
-from conftest import Called
+from library_observations import Called
 
-from totum import ChemError, Law, Reduction, use
+from totum import ChemError, Law, Reduction, library, use
 from totum.library import LIBRARY, check_once
 
 ANY_NUMBER = {
@@ -76,41 +76,47 @@ TRUE_OR_FALSE = {
 """Numbers that may well come from a condition."""
 
 
-@pytest.mark.xdist_group("library")
-def test_the_library_refuses_true_and_false_where_it_counts(called_by_the_library: Called) -> None:
+def check_truth_value_calls(called_by_the_library: Called) -> set[tuple[str, str, str]]:
     """Each public function is called again as the library calls it, with one number replaced.
 
     This finds programs that nobody thought of. What it cannot see are functions that the library
     itself never calls with a whole number, and those that start with an underscore.
     """
-    files = [(path.resolve(), check_once(path)) for path in sorted(LIBRARY.rglob("*.totum.py"))]
+    files = sorted(
+        (path, result) for path, result in library._checked.items() if path.is_relative_to(LIBRARY)
+    )
     excused = {
         (program, name)
         for names in (ANY_NUMBER, TRUE_OR_FALSE)
         for program, listed in names.items()
         for name in listed.split()
     }
-    answered, tried = {}, 0
+    answered: dict[str, tuple[tuple[str, str], str]] = {}
+    tried = set()
     for path, result in files:
         assert result.ok, (path.name, result.problems)
         program = path.name.removesuffix(".totum.py")
         for name, function in vars(result.public).items():
             for changed, given in called_by_the_library.get((str(path), name), {}).items():
+                tried.add((program, name, changed))
                 for truth in (True, False):
-                    tried += 1
                     if (trouble := _answer(function, {**given, changed: truth})) is not None:
                         call = f"{program}.{name}({changed}={truth})"
                         answered[call] = (program, changed), trouble
-    assert tried > 1000
     unexcused = [f"{c}: {trouble}" for c, (key, trouble) in answered.items() if key not in excused]
     advice = "call `no_truth_values` of `counting` first in these:"
     assert not unexcused, "\n".join([advice, *unexcused])
+    return tried
 
 
-@pytest.mark.xdist_group("library")
-def test_each_excuse_is_for_an_argument_that_is_there() -> None:
+def check_truth_value_exceptions(roots: tuple[Path, ...]) -> None:
+    """Every documented Boolean exception names an existing function argument."""
+    programs = {path.name.removesuffix(".totum.py"): path for path in roots}
     for program, names in [*ANY_NUMBER.items(), *TRUE_OR_FALSE.items()]:
-        public = vars(use(program)).values()
+        if program not in programs:
+            assert any(LIBRARY.rglob(f"{program}.totum.py")), program
+            continue
+        public = vars(check_once(programs[program]).public).values()
         functions = [x.test if isinstance(x, Law) else x for x in public]
         functions = [x.formula if isinstance(x, Reduction) else x for x in functions]
         codes = [f.__code__ for f in functions if inspect.isfunction(f)]

@@ -1,14 +1,16 @@
 import ast
 import json
-import math
-import subprocess
-import sys
-from graphlib import TopologicalSorter
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
+import library_partitions
 import pytest
+from library_observations import Called, Observations, Tried
+from test_law_graph import check_law_graph
+from test_law_inventory import check_law_inventory
+from test_truth_values import check_truth_value_calls, check_truth_value_exceptions
+from test_world import check_ranges, check_reductions
 
 from totum import (
     ChemError,
@@ -39,110 +41,98 @@ from totum.witness import Book
 HEADER = "from totum import *\n"
 
 
-@pytest.mark.xdist_group("library")
-def test_the_whole_library_checks_with_no_step_missing_and_its_proofs_checked_again(
-    capsys: pytest.CaptureFixture[str], tmp_path: Path
-) -> None:
-    """As CI wants it: nothing unfinished, and each proof about every case checked from its file."""
-    proofs = tmp_path / "proofs.json"
-    assert main(["--no-sorry", "--proofs", str(proofs), str(LIBRARY)]) == 0
-    printed = capsys.readouterr().out
-    assert "conservation.totum.py: ok (3 laws, " in printed
-    assert f"{proofs}: ok (" in printed
-
-
-@pytest.mark.xdist_group("library")
-def test_every_library_program_is_tested_by_theorems() -> None:
-    programs = sorted(LIBRARY.rglob("*.totum.py"))
-    assert programs
-    for path in programs:
-        assert check_once(path).theorems, path.name
-
-
-def _library_replay_partitions(profile_path: Path, count: int) -> list[list[str]]:
-    """Balance replay roots by the measured cost of each root's complete `use` closure."""
-    profile: dict[str, Any] = json.loads(profile_path.read_text(encoding="utf-8"))
-    actual = {path.relative_to(LIBRARY).as_posix() for path in LIBRARY.rglob("*.totum.py")}
-    assert set(profile) == actual, "the measured profile must name every current library program"
-    assert 1 <= count <= len(profile), "the partition count must fit the measured program set"
-    seconds: dict[str, float] = {}
-    dependencies: dict[str, list[str]] = {}
-    for name, entry in profile.items():
-        assert isinstance(entry, dict) and set(entry) == {"seconds", "dependencies"}, name
-        elapsed = entry["seconds"]
-        uses = entry["dependencies"]
-        assert type(elapsed) in (int, float) and math.isfinite(elapsed) and elapsed >= 0, name
-        assert isinstance(uses, list) and all(
-            type(use) is str and use in profile for use in uses
-        ), name
-        seconds[name] = float(elapsed)
-        dependencies[name] = uses
-    TopologicalSorter(dependencies).prepare()
-
-    closures: dict[str, set[str]] = {}
-    for root in profile:
-        found = {root}
-        pending = [root]
-        while pending:
-            for dependency in dependencies[pending.pop()]:
-                if dependency not in found:
-                    found.add(dependency)
-                    pending.append(dependency)
-        closures[root] = found
-
-    roots: list[set[str]] = [set() for _ in range(count)]
-    included: list[set[str]] = [set() for _ in range(count)]
-
-    def cost(names: set[str]) -> float:
-        return math.fsum(seconds[name] for name in sorted(names))
-
-    # Largest isolated closures go first. Add each root to the partition whose checked closure
-    # would be lightest, counting a dependency once per fresh process.
-    ordered = sorted(profile, key=lambda name: (-cost(closures[name]), name))
-    for root in ordered:
-        partition = min(
-            range(count),
-            key=lambda part: (cost(included[part] | closures[root]), len(roots[part]), part),
-        )
-        roots[partition].add(root)
-        included[partition].update(closures[root])
-    return [sorted(part) for part in roots]
-
-
-def test_zero_profile_times_still_give_each_partition_a_replay_root(
+def test_zero_profile_times_still_give_each_partition_a_library_root(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    names = ["one.totum.py", "two.totum.py"]
-    for name in names:
-        (tmp_path / name).touch()
+    paths = tuple(tmp_path / f"{name}.totum.py" for name in ("one", "two"))
+    for path in paths:
+        path.touch()
     profile = tmp_path / "profile.json"
-    profile.write_text(json.dumps({name: {"seconds": 0, "dependencies": []} for name in names}))
-    monkeypatch.setattr(sys.modules[__name__], "LIBRARY", tmp_path)
+    profile.write_text(json.dumps({path.name: {"seconds": 0} for path in paths}))
+    monkeypatch.setattr(library_partitions, "LIBRARY", tmp_path)
 
-    assert _library_replay_partitions(profile, len(names)) == [[name] for name in names]
-
-
-def test_library_proof_replay_partition(
-    library_replay_partition: int, pytestconfig: pytest.Config, tmp_path: Path
-) -> None:
-    """Replay this part's theorems in a fresh process, with each root's full dependency closure."""
-    profile = pytestconfig.getoption("--library-replay-profile")
-    assert profile is not None
-    count = pytestconfig.getoption("--library-replay-partitions")
-    partitions = _library_replay_partitions(profile, count)
-    roots = partitions[library_replay_partition]
-    proofs = tmp_path / f"library-part-{library_replay_partition + 1}-of-{count}.json"
-    programs = [str(LIBRARY / name) for name in roots]
-    result = subprocess.run(
-        [sys.executable, "-m", "totum", "--no-sorry", "--proofs", str(proofs), *programs],
-        capture_output=True,
-        text=True,
-        check=False,
+    assert library_partitions.library_partitions(profile, len(paths)) == tuple(
+        (path,) for path in paths
     )
-    assert result.returncode == 0, result.stdout + result.stderr
-    lines = result.stdout.splitlines()
-    assert all(any(line.startswith(f"{program}: ok (") for line in lines) for program in programs)
-    assert any(line.startswith(f"{proofs}: ok (") and "checked again" in line for line in lines)
+
+
+def test_library_partitions_keep_every_file_even_when_basenames_match(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = tuple(tmp_path / layer / "same.totum.py" for layer in ("one", "two"))
+    for path in paths:
+        path.parent.mkdir()
+        path.touch()
+    profile = tmp_path / "profile.json"
+    profile.write_text("{}")
+    monkeypatch.setattr(library_partitions, "LIBRARY", tmp_path)
+
+    assert library_partitions.library_partitions(profile, 2) == tuple((path,) for path in paths)
+
+
+def test_library_partitions_count_shared_dependencies_once_per_worker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    profile = tmp_path / "profile.json"
+    sources = {"heavy": "", "left": 'use("heavy")', "right": 'use("heavy")', "other": ""}
+    for name, source in sources.items():
+        (tmp_path / f"{name}.totum.py").write_text(source)
+    profile.write_text(
+        json.dumps(
+            {
+                f"{name}.totum.py": {"seconds": seconds}
+                for name, seconds in (("heavy", 10), ("left", 2), ("right", 2), ("other", 9))
+            }
+        )
+    )
+    monkeypatch.setattr(library_partitions, "LIBRARY", tmp_path)
+
+    parts = library_partitions.library_partitions(profile, 2)
+    assert [{path.name for path in part} for part in parts] == [
+        {"heavy.totum.py", "left.totum.py", "right.totum.py"},
+        {"other.totum.py"},
+    ]
+
+
+def test_library_observations_combine_range_sides_across_workers() -> None:
+    first, second = Observations(), Observations()
+    probes = {("formula", "apply", f"arg{i}") for i in range(501)}
+    first.record(0, {("/checkout/formula.totum.py", "form"): {True}}, probes)
+    second.record(1, {("/other/formula.totum.py", "form"): {False}}, probes)
+    expected = {("formula", "form")}
+    with pytest.raises(AssertionError, match="missing library range cases"):
+        first.verify({0}, expected)
+
+    first.merge(json.loads(json.dumps(second.data())))
+    first.verify({0, 1}, expected)
+
+
+def test_library_partition(
+    library_partition: tuple[int, tuple[Path, ...]],
+    tried_by_the_library: Tried,
+    called_by_the_library: Called,
+    library_observations: Observations,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    """Check every root's claims, replay its proofs, and audit the checked declarations."""
+    part, roots = library_partition
+    proofs = tmp_path / "proofs.json"
+    assert main(["--no-sorry", "--proofs", str(proofs), *map(str, roots)]) == 0
+    printed = capsys.readouterr().out.splitlines()
+    assert all(any(line.startswith(f"{root}: ok (") for line in printed) for root in roots)
+    assert any(line.startswith(f"{proofs}: ok (") and "checked again" in line for line in printed)
+    for root in roots:
+        assert check_once(root).theorems, root.name
+
+    check_ranges(roots)
+    check_reductions(roots)
+    check_law_graph(roots)
+    check_law_inventory(roots)
+    check_truth_value_exceptions(roots)
+    library_observations.record(
+        part, tried_by_the_library, check_truth_value_calls(called_by_the_library)
+    )
 
 
 def test_use_shares_what_a_program_defines() -> None:
