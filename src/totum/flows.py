@@ -179,13 +179,14 @@ class _Motion:
 
 
 def _plain(formula: Unknown) -> bool:
-    """Whether a formula is of plain unknowns alone: no root, no one over something, no integral,
-    no wave, no pi, and no whole number."""
+    """Whether a formula is a polynomial of plain unknowns, without other function atoms."""
     return all(
         _names[number].square is None
         and _names[number].inverse is None
         and _names[number].integral is None
         and _names[number].trig is None
+        and _names[number].exp is None
+        and _names[number].log is None
         and not _names[number].pi_symbol
         and not _names[number].whole
         and not _names[number].whole_turn
@@ -218,11 +219,14 @@ def _read(
         lost = _forgotten(rate)
         if lost:
             raise ChemError(
-                "a rate is a polynomial here, with no division or root; one was made with "
+                "a rate is a polynomial here, with no division or root or other function; one was "
+                "made with "
                 f"{_said_of_forgotten(lost[0])}, so write it without that"
             )
         if rate.below or not _plain(rate):
-            raise ChemError("a rate is a polynomial here, with no division or root")
+            raise ChemError(
+                "a rate is a polynomial here, with no division or root or other function"
+            )
         if any(one.above is not None for one in _unknowns_in([rate, _itself(_names[number])])):
             raise ChemError("an unknown with a bound cannot be followed; say it in a claim")
     begins = _as_claims(_listed(start, "start", "claims"), "start")

@@ -193,6 +193,26 @@ def test_the_time_has_to_be_above_zero() -> None:
     assert "whole number" in problem("encloses(SPRING, start=[x == 1, v == 0], time=1, steps=0)")
 
 
+@pytest.mark.parametrize(
+    ("rate", "start"),
+    [("exp(x)", "x == 0"), ("log(1 + x**2)", "x == 0")],
+)
+def test_encloses_refuses_exponential_and_logarithmic_rates(rate: str, start: str) -> None:
+    claim = f"encloses([(x, {rate})], start=[{start}], time=1)"
+    assert "a rate is a polynomial here, with no division or root" in problem(claim)
+
+
+@pytest.mark.parametrize("kind", ["exp", "log"])
+def test_encloses_checker_refuses_nonpolynomial_rate_atoms(kind: str) -> None:
+    result = ran("encloses([(x, 1)], start=[x == 1], time=1, steps=4, goal=[x > 1])")
+    data = written(result)
+    one = statement(data)
+    atom = len(one["atoms"])
+    one["atoms"].append({kind: [["1", [[0, 1]]]]})
+    one["rates"][0][1] = [["1", [[atom, 1]]]]
+    assert "only plain unknowns" in why(data)
+
+
 def test_an_enclosure_supplies_its_goal_to_a_later_joined_link() -> None:
     more = """
     R = [(x, 1)]
