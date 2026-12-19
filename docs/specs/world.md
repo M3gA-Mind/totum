@@ -423,8 +423,7 @@ and proposes an order for filling the gaps:
   copper and nickel could be read at its source, so only those two quoted ranges and the melting points are compared.
   Missing: a heat of mixing worked out from the atoms (Omega is a number that is given); a liquid or a solid that is
   not ideal (Redlich-Kister, or Omega for each phase); solid solubility at a eutectic, compounds, peritectics, and the
-  phase rule for three metals; the exact critical point of a three-dimensional lattice, where `order_in_three_dimensions` is
-  not on the map yet; and radii of lead, tin, and bismuth in the same table as the others.
+  phase rule for three metals; an exact solution for the three-dimensional Ising critical point, which `order_in_three_dimensions` only brackets and estimates; and radii of lead, tin, and bismuth in the same table as the others.
 - **Heat that flows.** `convection` works out when a layer between two free surfaces churns, exactly,
   and bounds it from above between two rigid plates, and it finds the cooling of a body in a flow
   and the largest heat flux of a boiling pool. Missing: the lower bound for rigid plates (the number

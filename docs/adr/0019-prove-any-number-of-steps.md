@@ -29,4 +29,4 @@ at each step. Their bounds were argued by hand.
 - **Unknown whole numbers with sums over them.** That needs a notation for sums and rules for moving terms about.
   Nothing that we had to show needed more than one step at a time.
 - **Finding what is kept by itself.** A wrong guess would only be refused, so this can be added later.
-  For motions it was, in [ADR 23](0023-look-for-what-lasts.md).
+  For motions it was, in [ADR 23](0077-look-for-what-lasts.md).

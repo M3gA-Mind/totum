@@ -1,6 +1,6 @@
 # 74. State a piece, so that a plan is checked
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-19
 
 ## Context

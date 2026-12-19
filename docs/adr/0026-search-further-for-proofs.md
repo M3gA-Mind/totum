@@ -87,6 +87,8 @@ The search changes, and what a proof is does not. `_adds_up` in the prover and `
 
 ## Left for later
 
+This list records the limits on 2026-12-11. Whole-number unknowns and powers of unknowns were added later; the series page describes the current limit for symbolic-length sums. The first item below remains an open limit of the general search.
+
 - A product of three or more given things that are not single names, such as `(x - y)**3 >= 0` from `x >= y`.
   A name for each given thing would bring it within reach, and would change the form of every goal.
 - Squares that need a choice between two ways to split a term. Completing the square makes none.

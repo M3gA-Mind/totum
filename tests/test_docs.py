@@ -379,3 +379,10 @@ def test_the_command_still_asks_for_a_path_without_the_option_for_agents(
         main([])
     assert stopped.value.code == 2
     assert "the following arguments are required: paths" in capsys.readouterr().err
+
+
+def test_the_capability_page_names_every_public_language_word() -> None:
+    reference = (DOCS / "specs/capabilities.md").read_text(encoding="utf-8")
+    names = reference.split("## Language names\n", 1)[1]
+    named = set(re.findall(r"`([A-Za-z][A-Za-z_0-9]*)`", names))
+    assert named == set(totum.__all__)

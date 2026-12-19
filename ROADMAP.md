@@ -1,5 +1,7 @@
 # Roadmap
 
+See the [gap audit](docs/research/gaps/README.md) for the dated capability audit and the [capability map](docs/specs/capabilities.md) for the current language surface.
+
 ## Works today
 
 - molecules, ions, and reactions built from variables; exact molar masses; atom and charge counts

@@ -113,15 +113,15 @@ def what_is_left_after_any_number_of_terms_is_at_most_c_over_one_less_q_s():
 ## What it does not do
 
 - **n is not a number here.** `power` is `x^n`, `majorant` is `C q^n` and `power_size` is `s^n` by reading:
-  nothing checks it, and nothing can, as the language has no whole numbers and no power with an unknown
-  exponent. For n = 0 they are 1, `C` and 1, and there is nothing to join.
+  the certificate checker does not verify that step. Whole-number unknowns and powers with an unknown exponent
+  exist in the language, but this series rule does not currently write a proof for them. For n = 0 they are 1, `C` and 1, and there is nothing to join.
 - **The result is a claim about steps.** As with any `repeats`, `show` and `joined` cannot use it, so the bound
   is not a fact about numbers that other theorems can build on. A theorem that needs it states its own
   `repeats`, or reads it.
 - **There is no limit.** The tail is bounded for each number of terms. That `D` has a limit, that the series
   converges, and that the remainder goes to 0 with n are not shown. [`for_each_n`](each-n.md) shows a claim
   from what holds for each n, but it has not been joined to these words.
-- **No `|x| <= s` from `x`.** There is no absolute value of an unknown: the bounds are written `-s <= x <= s`.
+- **Absolute values are bounded by cases.** Use `abs(x)` in a claim; the prover takes the cases `x >= 0` and `x < 0`.
 - **No series with a changing point, or a point that is a complex number.**
 
 The decision is in [ADR 44](../adr/0044-bounds-for-sums-of-any-length.md).

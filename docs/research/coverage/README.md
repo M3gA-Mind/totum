@@ -34,7 +34,7 @@ did not know of Totum:
 - the list of scientific laws named after people on Wikipedia
 - the branches of chemistry in the outline of chemistry on Wikipedia
 
-**Count on 2026-12-14.** The library has 192 programs, with 395 laws, 120 reductions, and 1,911
+**Historical count on 2026-12-14.** The library then had 192 programs, with 395 laws, 120 reductions, and 1,911
 theorems, counted by the decorator at the start of a line with this command from the repository root:
 
 ```sh

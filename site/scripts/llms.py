@@ -37,7 +37,7 @@ SUMMARY = (
     "A program is a `*.totum.py` file that makes claims about chemistry, physics, or biology, "
     "with exact arithmetic, units, bounded errors, and proofs. The `totum` command runs it "
     "and names each false claim by file and line. "
-    "The laws of nature come with it, written in the language, in a library of about 190 programs."
+    "The laws of nature come with it, written in the language, in its standard library."
 )
 
 GUIDE = """\
@@ -95,6 +95,11 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
             ("docs/specs/language/limits.md", ""),
             ("docs/specs/values.md", ""),
             ("docs/specs/command.md", ""),
+            ("docs/specs/capabilities.md", ""),
+            (
+                "docs/research/gaps/README.md",
+                "A dated audit of current capabilities and open gaps.",
+            ),
         ],
     ),
     (

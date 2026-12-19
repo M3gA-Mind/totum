@@ -19,7 +19,6 @@ dependencies.
 
 - Programs need no new syntax. Agents already know Python, and its editors, libraries,
   and tools just work.
-- There is no proof kernel. ([ADR 18](0018-prove-every-case-in-python.md) later added proofs about unknown numbers.) Theorems cover the concrete cases they compute, not
-  statements about all reactions.
+- Theorems written as ordinary Python still cover the concrete cases they compute. ([ADR 18](0018-prove-every-case-in-python.md) later added proofs about unknown numbers, and [ADR 22](0022-write-proofs-down.md) added an independent certificate checker for supported proof rules.)
 - Checking a program executes it, and a program can alter the checker from within.
   A successful check is only as trustworthy as the program's author.

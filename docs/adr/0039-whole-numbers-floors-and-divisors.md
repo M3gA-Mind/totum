@@ -65,8 +65,7 @@ The proof rules were sound. The text was not. A floor shows as `floor(...)`, so 
 
 ## What is not done
 
-- No `integer(name)` in the language, and the prover does not write the new atoms or steps. So no
-  Python program can use this yet. Each proof is written by hand.
+- `integer(name)` now names a whole-number unknown. The prover writes its atoms and proof steps, so programs can use it.
 - No greatest common divisor in the file. For concrete numbers Python's `math.gcd` is exact, but a
   program that uses it is not checked by the file. A sound version would carry Bezout numbers
   `g = s a + t b` with `g | a` and `g | b`, and check them with exact whole arithmetic.

@@ -23,7 +23,7 @@ that nothing can be the first to fail.
   made the search reach further, with no new rule.)
 - There is one rule for motion, `lasts`. (Since [ADR 20](0020-prove-that-something-happens.md) there are two,
   [ADR 23](0023-join-motion-with-events.md) added events to `lasts`, and
-  [ADR 24](0024-prove-what-never-runs-out.md) a second way for it to show that an amount stays above zero.
+  [ADR 24](0078-prove-what-never-runs-out.md) a second way for it to show that an amount stays above zero.
   [ADR 25](0025-prove-that-something-settles.md) is a third rule.)
 
 ## Consequences

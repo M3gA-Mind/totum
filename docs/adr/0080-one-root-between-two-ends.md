@@ -1,4 +1,4 @@
-# 75. Show that a formula has exactly one root between two ends
+# 80. Show that a formula has exactly one root between two ends
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

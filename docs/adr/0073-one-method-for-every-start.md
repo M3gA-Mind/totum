@@ -1,6 +1,6 @@
 # 73. One method for every start
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
 
 ## Context
@@ -59,7 +59,7 @@ Two things in the prover came with it, and change nothing in the second checker:
 - **What a rate divides by is not zero, for who asks.** With `using=[r != 0]`, `lasts` can show that a body never gets to
   the centre of the one that pulls it, as the pull has no value there and the motion ends before. The checker could follow
   that proof already, by `moving` and `nonzero`. It is not done by itself: `x' = -1/x` empties `x` in a finite time, and
-  [ADR 24](0024-prove-what-never-runs-out.md) has `lasts` refuse `x > 0` there, so that nobody takes it for good news.
+  [ADR 24](0078-prove-what-never-runs-out.md) has `lasts` refuse `x > 0` there, so that nobody takes it for good news.
 - **The writer asks the motion first** why something in the rates has a value, unless a given claim says just that. It used to
   look for another reason first, and for a distance in a plane that took over 30 seconds.
 

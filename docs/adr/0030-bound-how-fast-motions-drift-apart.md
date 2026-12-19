@@ -22,7 +22,7 @@ chosen.
 - **It is `lasts`, with the claim and the rates made for you.** `E` gets the rate `K E`, `W` the rate `c E`, and
   `lasts` is asked to show `a E + W - g > 0` with `c (E - 1) - K W >= 0` and its opposite kept (they change by 0).
   The change of `p = a E + W - g` is `K p + (K g + c - g') - (c (E - 1) - K W)`, so the rule 2a of
-  [`lasts`](0024-prove-what-never-runs-out.md) applies with the share `K`, and the rest is not below 0 from
+  [`lasts`](0078-prove-what-never-runs-out.md) applies with the share `K`, and the rest is not below 0 from
   `throughout`. That is the proof of Gronwall, with `p e^(-K t)` that does not fall.
 - **The second checker is not changed.** It checks this as `lasts`, and works out the changes itself. A part of
   `certificates.py` would be the same proof of `lasts` over again. It prints the rates of `E` and `W`, so that the
