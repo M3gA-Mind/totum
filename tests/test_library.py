@@ -155,7 +155,10 @@ def test_chemical_conservation_laws_explain_their_model_domain() -> None:
     )
 
 
-def test_a_program_beside_the_caller_comes_first(tmp_path: Path) -> None:
+def test_a_program_beside_the_caller_comes_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(library, "LIBRARY", tmp_path / "library")
     (tmp_path / "gases.totum.py").write_text("answer = 42\n")
     program = tmp_path / "main.totum.py"
     program.write_text(
@@ -289,8 +292,9 @@ def test_use_explains_failure(tmp_path: Path) -> None:
 
 
 def test_use_names_the_new_suffix_for_a_program_that_still_has_the_old_one(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(library, "LIBRARY", tmp_path / "library")
     (tmp_path / "gases.chem.py").write_text(HEADER)
     program = tmp_path / "main.totum.py"
     program.write_text(HEADER + "use('gases')\n")
