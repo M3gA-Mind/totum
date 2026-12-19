@@ -132,6 +132,17 @@ def test_every_library_program_is_tested_by_theorems() -> None:
     [
         ("bulk/diffusion", {"the_cloud_solves_the_diffusion_equation_everywhere"}),
         (
+            "bulk/settling",
+            {
+                "every_closed_grid_step_keeps_the_total_amount",
+                "divergence_of_the_sector_current_is_the_lamm_rate",
+                "the_sharp_front_follows_the_radial_drift",
+                "svedberg_mass_follows_from_a_common_mobility",
+                "zero_flux_fixes_the_equilibrium_logarithmic_slope",
+                "equilibrium_exponent_in_molar_units",
+            },
+        ),
+        (
             "bulk/elasticity",
             {
                 "gravity_is_balanced_by_a_stress_gradient",
@@ -168,18 +179,6 @@ def test_every_library_program_is_tested_by_theorems() -> None:
                 "cell_voltage_is_zero_exactly_at_equilibrium",
                 "one_electron_current_is_zero_exactly_at_nernst_voltage",
             },
-        ),
-        (
-            "bulk/settling",
-            {
-                "every_closed_grid_step_keeps_the_total_amount",
-                "divergence_of_the_sector_current_is_the_lamm_rate",
-                "the_sharp_front_follows_the_radial_drift",
-                "svedberg_mass_follows_from_a_common_mobility",
-                "zero_flux_fixes_the_equilibrium_logarithmic_slope",
-                "equilibrium_exponent_in_molar_units",
-            },
-        ),
         ),
         (
             "bulk/charged_crowds",
