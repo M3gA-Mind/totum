@@ -9,6 +9,21 @@ page is about claims that nobody has checked yet. A program can guess them, you 
 a proof before every step is done, and a claim about a number that nobody has chosen gets a proof
 that holds for every value.
 
+## Use a root in a proof
+
+A [certified root](specs/roots.md#use-the-root-in-a-later-theorem) is an exact symbolic number.
+Get it from `root_in` and use it in `show`.
+
+```python totum
+x = unknown("x")
+(r,) = root_in([x**3 - 2], [x], [(1, 2)]).coordinates
+
+
+@theorem
+def cube_root_of_two():
+    return show(r**3 == 2)
+```
+
 ## Search, and keep every guess
 
 To look for something nobody told you, let a program guess. Guesses are cheap, so what counts is a

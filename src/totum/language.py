@@ -76,6 +76,7 @@ from totum.prover import (
     _as_claims,
     _case_for_example,
     _instance_counterexample,
+    _mentions,
     _unknown_evidence,
 )
 from totum.prover import Motion as Motion
@@ -86,6 +87,7 @@ from totum.prover import least as least
 from totum.prover import motion as motion
 from totum.prover import show as show
 from totum.prover_motion import Shown
+from totum.prover_proofs import Proof
 from totum.roots import root_between as root_between
 from totum.sequences import dna as dna
 from totum.sequences import protein as protein
@@ -528,6 +530,15 @@ def theorem(
                     goals = ()
                 elif not goals:
                     continue
+                if isinstance(statement, Shown) and statement.witness_terms:
+                    givens = tuple(
+                        one
+                        for one in statement.given
+                        if not _mentions(one.of, statement.witness_terms)
+                    )
+                    goals = tuple(one.claim for one in statement.proofs if isinstance(one, Proof))
+                elif isinstance(statement, Shown) and statement.rule == "refutes":
+                    goals = tuple(goal.opposite() for goal in statement.always)
                 matches, failure = _instance_counterexample(examples, givens, goals)
                 if not matches:
                     continue

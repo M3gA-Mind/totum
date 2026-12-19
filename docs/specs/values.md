@@ -37,11 +37,11 @@ so does a test such as `isinstance(x, Quantity)`.
 | `FiniteStates` | `finite_states` | explicit Boolean states and permitted transitions |
 | `MarkovChain`, `ContinuousMarkovChain` | `markov_chain`, `continuous_markov_chain` | exact finite transition probabilities or rates, with checked absorption probabilities and expected hitting times |
 | `OptimumCertificate`, `FarkasCertificate` | `optimum`, `infeasible` | a primal point and dual weights for an optimum, or nonnegative weights that prove infeasibility |
-| `RootBox` | `root_in` | an exact box containing the unique common root certified by the Krawczyk operator |
+| `RootBox` | `root_in` | the exact `bounds`, a Krawczyk `certificate`, and symbolic `coordinates` for the unique common root in variable order |
 | `StableEquilibrium` | `stable_at` | an exact polynomial equilibrium with a checked supplied or discovered quadratic Lyapunov witness and reusable Routh–Hurwitz evidence |
 | `RouthHurwitzEvidence` | `stable_at` | the exact Jacobian, characteristic coefficients, and leading Hurwitz determinants, with a certificate the independent checker can replay |
 | `UnstableEquilibrium` | `unstable_at` | an exact polynomial equilibrium with a positive rational eigenvalue and a nonzero rational eigenvector checked against its Jacobian |
-| `CrystallographicRotation` | `crystallographic_restriction` | a checked integer isometry of a planar lattice and its only possible rotation order |
+| `CrystallographicRotation` | `crystallographic_restriction` | an integer rotation of a 2D or 3D lattice, with its matrix trace, exact order, and certificate |
 | `MatrixExponential`, `LinearMotion`, `MotionState` | `expm`, `linear_motion` | a matrix exponential with a checked bound or an exact formula, a linear system, and its state at a rational time. At symbolic time, `LinearMotion.at` returns a `Vector` of scalar formulas |
 | `Question`, `Verdict`, `Record` | `@question`, `judge`, `record` | the cases of a search, and the fate of a guess |
 | `ChemError`, `TheoremError` | any word, and the checker | what is wrong with a program |
