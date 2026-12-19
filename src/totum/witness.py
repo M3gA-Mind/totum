@@ -1404,8 +1404,11 @@ class _Writer:
                 continue
             wanted.add(atom)
             one = table.atoms[atom]
-            parts = one.value if one.kind == "integral" and _total_integral(one) else one.of
-            waiting.extend(_atoms_in(parts))
+            if one.kind in _COMPLEX_GAMMA:
+                waiting.extend(part for arg in one.members for part in _atoms_in(arg))
+            else:
+                parts = one.value if one.kind == "integral" and _total_integral(one) else one.of
+                waiting.extend(_atoms_in(parts))
         found: list[Any] = []
         for atom, made_of in enumerate(table.made_of):
             if atom not in wanted:

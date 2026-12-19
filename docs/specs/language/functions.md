@@ -61,7 +61,7 @@ Definitions follow the NIST Digital Library of Mathematical Functions.
 ## Complex Gamma
 
 `complex_gamma(a, y)` gives a pair of exact formulas for the real and
-imaginary parts of `Gamma(a + i*y)`. It accepts `a > 0`, or `a == 0`
+imaginary parts of `Gamma(a + i*y)`. It accepts `a > 0`, or exact zero for `a`
 with `y != 0`. On the imaginary axis it uses
 `Gamma(i*y) = Gamma(1 + i*y)/(i*y)`.
 

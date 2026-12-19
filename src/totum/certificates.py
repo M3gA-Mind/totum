@@ -1839,7 +1839,9 @@ _Waves = tuple[Polynomial | None, Polynomial | None]
 """The sine and the cosine of one angle. One that is `None` is not in the list of atoms."""
 
 
-def _wave_by_laws(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Polynomial:
+def _wave_by_laws(
+    atoms: Sequence[Atom], kind: str, angle: Polynomial, *, budget: int | None = None
+) -> Polynomial:
     """The sine or cosine of an angle that has no atom of its own, from waves that are in the list.
 
     The angle is a sum of terms, each a number times a product of atoms, and three laws are used.
@@ -1854,7 +1856,11 @@ def _wave_by_laws(atoms: Sequence[Atom], kind: str, angle: Polynomial) -> Polyno
     missing = "an atom at an end is not in the list of atoms"
     # A term with zero in front adds nothing, and is no multiple of any angle.
     angle = {monomial: share for monomial, share in angle.items() if share}
-    terms = [_waves_of_term(atoms, monomial, share) for monomial, share in sorted(angle.items())]
+    _ask(budget is None or len(angle) <= budget, "too many terms in a wave expansion")
+    terms = [
+        _waves_of_term(atoms, monomial, share, max_multiple=budget)
+        for monomial, share in sorted(angle.items())
+    ]
     if len(terms) == 1:
         alone = terms[0][0 if kind == "sin" else 1]
         _ask(alone is not None, missing)
@@ -1878,7 +1884,9 @@ def _waves_added(
     )
 
 
-def _waves_of_term(atoms: Sequence[Atom], monomial: Monomial, share: Fraction) -> _Waves:
+def _waves_of_term(
+    atoms: Sequence[Atom], monomial: Monomial, share: Fraction, *, max_multiple: int | None = None
+) -> _Waves:
     """The sine and cosine of one term of an angle: `share` times a product of atoms.
 
     It is exact where the term is a known angle. Otherwise it is made from the two waves of a part
@@ -1893,7 +1901,11 @@ def _waves_of_term(atoms: Sequence[Atom], monomial: Monomial, share: Fraction) -
     for number, one in enumerate(atoms):
         if one.kind in ("sin", "cos") and set(one.of) == {monomial} and one.of[monomial]:
             times = share / one.of[monomial]
-            if times.denominator == 1 and times:
+            if (
+                times.denominator == 1
+                and times
+                and (max_multiple is None or abs(times) <= max_multiple)
+            ):
                 parts.setdefault(times, {}).setdefault(one.kind, number)
     if not parts:
         return None, None
@@ -2144,7 +2156,7 @@ class Run:
         self._exp_atom(atom, "pi")
         self.facts.append((">", _atom(atom)))
 
-    def _complex_gamma_value(self, atom: Json, reasons: Json) -> None:
+    def _check_complex_gamma_domain(self, atom: Json, reasons: Json) -> Atom:
         """Verify convergence or the domain of a complex Gamma value."""
         _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
         one = self.atoms[atom]
@@ -2180,6 +2192,10 @@ class Run:
             seen_kind, seen = self.fact(reason)
             _ask(seen_kind == kind and self.same(seen, expected), message)
         self._let_exist({atom})
+        return one
+
+    def _complex_gamma_value(self, atom: Json, reasons: Json) -> None:
+        self._check_complex_gamma_domain(atom, reasons)
         self.facts.append(("==", {}))
 
     def _gamma_function(self, kind: str, *args: Polynomial) -> Polynomial:
@@ -2203,7 +2219,7 @@ class Run:
             if kind in ("sin", "cos") and self.same(candidate.of, _times(_number(-1), arg)):
                 return _times(_number(-1 if kind == "sin" else 1), _atom(n))
         if kind in ("sin", "cos"):
-            wave = _wave_by_laws(self.atoms, kind, arg)
+            wave = _wave_by_laws(self.atoms, kind, arg, budget=10)
             _ask(_atoms_in(wave) <= self.exist, "a Gamma integral wave has no value")
             return wave
         raise Refused(f"the complex Gamma equation needs {kind} at its specified argument")
@@ -2215,9 +2231,7 @@ class Run:
 
     def _complex_gamma_equation(self, atom: Json, index: Json, reasons: Json) -> None:
         """Replay the Euler transform or imaginary-axis reflection with its domain proofs."""
-        self._complex_gamma_value(atom, reasons)
-        self.facts.pop()
-        one = self.atoms[atom]
+        one = self._check_complex_gamma_domain(atom, reasons)
         _ask(type(index) is int, "expected a complex Gamma equation index")
         if one.kind == "gamma_axis_norm":
             (y,) = one.members
@@ -3014,6 +3028,11 @@ _KIND_WORDS = {
     "whole_turn": "whole turn",
     "sin": "sine",
     "cos": "cosine",
+    "gamma_re": "real Gamma component",
+    "gamma_im": "imaginary Gamma component",
+    "gamma_axis_norm": "Gamma squared magnitude",
+    "gamma_integral_re": "real Gamma integral component",
+    "gamma_integral_im": "imaginary Gamma integral component",
 }
 
 

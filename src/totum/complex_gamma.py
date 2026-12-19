@@ -87,14 +87,16 @@ def _component(
 def complex_gamma(real: object, imag: object) -> tuple[Unknown, Unknown]:
     """Return real and imaginary parts of Gamma on Re s > 0 and the nonzero imaginary axis."""
     a, y = _parts(real, imag)
-    if _is_shown(a == 0):
+    if not _in_parts(a):
         _require(y**2 > 0, "Gamma on the imaginary axis needs a nonzero imaginary part")
         re, im = complex_gamma(1, y)
         # Gamma(1+iy) = iy Gamma(iy).
-        return im * y / y**2, -re * y / y**2
-    positive = _require(a > 0, "complex Gamma needs Re s > 0 or a nonzero imaginary argument")
+        return im * y / y**2 + a, -re * y / y**2 + a
+    positive = _require(
+        a > 0, "complex Gamma needs Re s > 0; for a nonzero imaginary argument pass 0 as Re s"
+    )
     if not _in_parts(y):
-        return analytic(a, "gamma"), y
+        return analytic(a, "gamma") + y, y
     return (
         _component("gamma_re", (a, y), (positive,)),
         _component("gamma_im", (a, y), (positive,)),
