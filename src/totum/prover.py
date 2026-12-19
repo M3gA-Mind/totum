@@ -24,7 +24,7 @@ from dataclasses import dataclass, field, fields, is_dataclass
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import comb, isqrt, lcm
-from types import CodeType, FrameType, FunctionType
+from types import CodeType, FrameType, FunctionType, NotImplementedType
 from typing import Any, Protocol, cast
 
 from totum.certificates import _plain_name
@@ -4624,8 +4624,9 @@ def _is_plain_zero(value: Unknown) -> bool:
 class Motion:
     """A named set of states and their rates of change.
 
-    The rates are formulas in the states and any fixed parameters. The same value can be passed to
-    `lasts`, `happens`, `settles`, and the other words that take rates. For a one-state affine rate,
+    The rates are formulas in the states and any fixed parameters. Adding motions sums rates for
+    shared states and keeps rates for distinct states. The same value can be passed to `lasts`,
+    `happens`, `settles`, and the other words that take rates. For a one-state affine rate,
     `equilibrium(state)` derives the unique point where that rate is zero.
     """
 
@@ -4640,13 +4641,27 @@ class Motion:
         """Derive the unique equilibrium of a one-state affine rate, if it exists."""
         return _motion_equilibrium(self, state)
 
+    def __add__(self, other: object) -> Motion | NotImplementedType:
+        """Combine motions by adding rates of shared states."""
+        if not isinstance(other, Motion):
+            return NotImplemented
+        rates: dict[int, tuple[Unknown, Unknown]] = {}
+        for state, rate in (*self.rates, *other.rates):
+            name = _alone(state)
+            if name is None:
+                raise ChemError(f"a motion can only combine rates for one state, not {state!r}")
+            previous = rates.get(name.number)
+            rates[name.number] = (state, rate if previous is None else previous[1] + rate)
+        return motion(tuple(rates.values()))
+
 
 def motion(rates: object) -> Motion:
     """Name a motion once, then use it wherever a rate list is accepted.
 
     `rates` has the same pairs as `lasts`, such as `motion([(x, k * (total - x) - d * x)])`.
-    The states and rates are checked when the motion is made. Its equilibrium can be derived when
-    a state has one affine rate, as `motion.equilibrium(x)`.
+    Add motion values with `+` to sum rates for shared states and keep rates for distinct states.
+    The states and rates are checked when the motion is made or combined. Its equilibrium can be
+    derived when a state has one affine rate, as `motion.equilibrium(x)`.
     """
     pairs = list(rates) if isinstance(rates, list | tuple) else [rates]
     changing = _rates(pairs)

@@ -12,6 +12,7 @@ import pytest
 
 from totum import (
     ChemError,
+    H,
     angle,
     change,
     exact,
@@ -20,10 +21,12 @@ from totum import (
     integer,
     integral,
     lasts,
+    molecule,
     motion,
     pi_angle,
     prover,
     quantity,
+    reaction,
     repeats,
     settles,
     show,
@@ -114,6 +117,47 @@ def test_settles_accepts_a_motion_from_a_law() -> None:
             constant == quantity("1 s^-1"),
         ],
     )
+
+    kinetics = use("kinetics")
+    hydrogen, atom = molecule(H * 2), molecule(H)
+    reactant = unknown("reactant", "mol/L", above=0)
+    product = unknown("product", "mol/L", above=0)
+    rate_constant = unknown("rate constant", "s^-1", above=0)
+    from_mass_action = kinetics.mass_action_motion(
+        reaction(hydrogen >> 2 * atom),
+        {hydrogen: reactant, atom: product},
+        rate_constant,
+        quantity("0 L/mol/s"),
+    )
+    assert settles(
+        reactant,
+        from_mass_action,
+        at=unknown("mass action limit", "mol/L"),
+        within=unknown("mass action margin", "mol/L", above=0),
+        never_below=0,
+        throughout=[reactant >= 0],
+        example=[
+            reactant == quantity("1 mol/L"),
+            product == quantity("0.1 mol/L"),
+            rate_constant == quantity("1 s^-1"),
+        ],
+    )
+
+
+def test_composed_motions_sum_shared_rates_and_keep_other_states() -> None:
+    amount = unknown("amount", "mol/L", above=0)
+    total = unknown("total", "mol/L", above=0)
+    forward = unknown("forward", "s^-1", above=0)
+    reverse = unknown("reverse", "s^-1", above=0)
+    other = unknown("other", "mol/L", above=0)
+
+    source = motion([(amount, forward * total)])
+    sink = motion([(amount, -(forward + reverse) * amount)])
+    another_state = motion([(other, -reverse * other)])
+    combined = source + sink + another_state
+
+    assert combined.states == (amount, other)
+    assert combined.equilibrium(amount) == forward * total / (forward + reverse)
 
 
 def test_an_equilibrium_is_derived_not_declared() -> None:

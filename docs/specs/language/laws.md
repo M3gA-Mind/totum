@@ -180,15 +180,18 @@ rules, and how good a world is are in [worlds](../worlds.md).
 
 ## Reusing a motion in proofs
 
-For claims about unknown states, `motion` names rate pairs once. The same immutable value can be
-passed to `lasts`, `happens`, `settles`, `reaches`, and the other words that take rates:
+For claims about unknown states, `motion` names rate pairs once. Add two motions with `+`: rates
+for the same state add, and states present in only one motion keep that rate. The same immutable
+value can be passed to `lasts`, `happens`, `settles`, `reaches`, and the other words that take rates:
 
 ```python totum
 amount = unknown("amount", "mol/L", above=0)
 total = unknown("total", "mol/L", above=0)
 forward = unknown("forward", "s^-1", above=0)
 reverse = unknown("reverse", "s^-1", above=0)
-mixing = motion([(amount, forward * (total - amount) - reverse * amount)])
+source = motion([(amount, forward * total)])
+sink = motion([(amount, -(forward + reverse) * amount)])
+mixing = source + sink
 equilibrium = mixing.equilibrium(amount)
 ```
 
@@ -197,4 +200,5 @@ solve works for one state whose rate is affine in that state and whose slope is 
 zero. It refuses nonlinear rates, rates depending on another changing state, and slopes that may
 be zero. Other rates can still be reused by motion proofs; no equilibrium is guessed for them.
 For a reversible elementary reaction, `use("kinetics").mass_action_motion(...)` builds rates from
-the reaction's stoichiometric coefficients and the two directional rate constants.
+the reaction's stoichiometric coefficients and the two directional rate constants. Its result is
+a `Motion`, so it can be combined with another reaction's motion in the same way.

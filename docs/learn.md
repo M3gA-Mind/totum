@@ -108,7 +108,9 @@ amount = unknown("amount", "mol/L", above=0)
 total = unknown("total", "mol/L", above=0)
 forward = unknown("forward", "s^-1", above=0)
 reverse = unknown("reverse", "s^-1", above=0)
-mixing = motion([(amount, forward * (total - amount) - reverse * amount)])
+source = motion([(amount, forward * total)])
+sink = motion([(amount, -(forward + reverse) * amount)])
+mixing = source + sink
 limit = mixing.equilibrium(amount)
 
 

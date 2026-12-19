@@ -309,5 +309,9 @@ def mass_action_builds_a_motion_from_stoichiometry():
         there,
         back,
     )
+    combined = model + model
     net = forward - reverse
-    return model.rates == ((pair_amount, -net), (single_amount, 2 * net))
+    return model.rates == ((pair_amount, -net), (single_amount, 2 * net)) and combined.rates == (
+        (pair_amount, -2 * net),
+        (single_amount, 4 * net),
+    )
