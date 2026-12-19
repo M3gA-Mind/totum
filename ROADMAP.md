@@ -16,6 +16,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
 - finite canonical and grand-canonical ensembles, ideal-gas entropy, the Sommerfeld heat-capacity term,
   and a bounded Lennard-Jones second virial coefficient
+- Boltzmann transport in relaxation time, dilute hard-sphere gas transport compared with argon,
+  and certified steady Drude and Wiedemann–Franz model relations
 - torque-free rigid-body rotation, the intermediate-axis instability, oblique collisions, the ideal
   rocket equation, the power-law virial theorem, and analytic closure in the two Bertrand potentials
 - geometry laws for lattice rotations, genus-zero membrane bending, and uniform face counts in equal-pressure lattice foams
@@ -109,6 +111,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
 - quantum states that change in time, with a proven error: leaks, lost phases, phases from loops, and ordered drive pulses
+- near-field scalar diffraction from aperture grids, with bounded Fresnel integrals and laws for a
+  straight edge, a circular opening and the Arago spot
 - two-level driven atoms: scattering, power broadening, light shifts, and clock fringes
 - many particles of one kind, rings of spins, light counted photon by photon, sums over every path,
   and the real things that can be qubits, from the spin, charge, mass, and g of a particle to the

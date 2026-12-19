@@ -510,3 +510,60 @@ def test_uniform_wall_injection_supports_the_mean_pressure_in_a_round_gap() -> N
         quantity("2 m"), quantity("1 Pa s"), quantity("3 m^2/s"), quantity("2 Pa")
     )
     assert fourth == quantity("9 m^4")
+
+
+def test_fresnel_integrals_enclose_reference_values_and_are_odd() -> None:
+    from totum import fresnel
+
+    # NIST DLMF 7.2 defines the normalization. Reference values rounded to 15 decimal places.
+    for x, expected in (
+        (1, ("0.779893400376823", "0.438259147390355")),
+        (7, ("0.545467092546970", "0.499704789453447")),
+        (20, ("0.499987334972344", "0.484084535925954")),
+    ):
+        pair = fresnel(x)
+        for value, negative, reference in zip(pair, fresnel(-x), expected, strict=True):
+            assert abs(value - exact(reference)) < exact("1e-15")
+            assert agrees(value, -negative)
+    assert all(value == 0 for value in fresnel(0))
+
+
+def test_near_field_patterns_away_from_the_library_examples() -> None:
+    diffraction = use("near_diffraction")
+    wavelength, distance = quantity("625 nm"), quantity("5 m")
+    radius = quantity("2.5 mm")  # Fresnel number two.
+    assert abs(diffraction.circular_intensity(radius, distance, wavelength)) < exact("1e-12")
+    assert diffraction.arago_intensity(radius, distance, wavelength) == 1
+    offset = quantity("1 mm")
+    assert diffraction.edge_intensity(-offset, distance, wavelength) < exact("1/4")
+    assert diffraction.edge_intensity(offset, distance, wavelength) > exact("1/4")
+
+
+@pytest.mark.parametrize("bad", ["1 mm", None, True, quantity("1 s")])
+def test_diffraction_refuses_non_lengths(bad: object) -> None:
+    diffraction = use("near_diffraction")
+    with pytest.raises(ChemError, match="radius must be a length quantity with a unit"):
+        diffraction.circular_intensity(bad, quantity("2 m"), quantity("500 nm"))
+
+
+@pytest.mark.parametrize("bad", [quantity("0 m"), quantity("-1 mm")])
+def test_diffraction_refuses_nonpositive_lengths(bad: object) -> None:
+    diffraction = use("near_diffraction")
+    with pytest.raises(ChemError, match="radius must be strictly positive"):
+        diffraction.arago_intensity(bad, quantity("2 m"), quantity("500 nm"))
+
+
+def test_a_tilted_boundary_cell_encloses_an_open_or_closed_patch() -> None:
+    diffraction = use("near_diffraction")
+    m, zero = quantity("1 m"), quantity("0 m")
+    wavelength = quantity("500 nm")
+    screen = (zero, zero, m)
+    one = quantity("10 um")
+    cell = ((zero, zero, zero), (one, zero, one / 2), (zero, one, zero))
+    field = diffraction.wavelet_amplitude(wavelength, screen, [cell])
+    boundary = diffraction.wavelet_amplitude(wavelength, screen, [], [cell])
+    assert diffraction.wavelet_amplitude(wavelength, screen, []).probability == 0
+    assert field.im.most < 0
+    for edge, whole in ((boundary.re, field.re), (boundary.im, field.im)):
+        assert edge.least < 0 < edge.most
+        assert edge.least < whole.least <= whole.most < edge.most
