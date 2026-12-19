@@ -374,10 +374,12 @@ _TICKS = 64
 
 
 def _sheet_frequency():
+    """Read the oscillation period from the independently advanced sheets."""
     return _sheet_benchmark(_CELLS, _TICKS)[0]
 
 
 def _sheet_damping():
+    """Read the slope decay from the independently advanced sheets."""
     return _sheet_benchmark(_CELLS, _TICKS)[1]
 
 
