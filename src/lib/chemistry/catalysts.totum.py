@@ -344,6 +344,8 @@ def _mm_substrate_stays_near_its_start():
             ],
             throughout=[*_mm_clock_range, *_mm_positive_factors],
             using=[
+                (1 - depletion) * (1 - share * bound) >= 0,
+                on * sink >= 0,
                 bound >= 0,
                 depletion >= 0,
                 depletion * (1 - share * bound) >= 0,
