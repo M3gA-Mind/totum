@@ -10,11 +10,9 @@ from totum import ChemError, quantity, use
 
 @pytest.mark.parametrize("side", [2, 3])
 def test_the_bound_covers_every_pair_in_a_plus_boundary_box(side: int) -> None:
-    law = use("statistical_mechanics").ising_low_temp_correlation
-    coupling, temperature = quantity("10 meV"), quantity("140 K")
-    # u = 1/5 weights a warmer box than this concrete law call. Check the law on
-    # weights from the Hamiltonian at the same J and T using bounded arithmetic.
     stats = use("statistical_mechanics")
+    law = stats.ising_low_temp_correlation
+    coupling, temperature = quantity("10 meV"), quantity("140 K")
     u = stats.boltzmann_ratio(2 * coupling, temperature)
     assert u < Fraction(1, 5)
     sites = list(product(range(side), repeat=2))
@@ -39,9 +37,7 @@ def test_the_bound_covers_every_pair_in_a_plus_boundary_box(side: int) -> None:
     weights = [u**exponent for exponent in range(len(counts))]
     partition = sum(n * weight for n, weight in zip(counts, weights, strict=True))
     for pair in pairs:
-        same_weight = sum(
-            n * weight for n, weight in zip(same[pair], weights, strict=True)
-        )
+        same_weight = sum(n * weight for n, weight in zip(same[pair], weights, strict=True))
         assert law(2 * same_weight / partition - 1, coupling, temperature)
 
 
