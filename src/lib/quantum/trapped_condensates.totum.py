@@ -1,11 +1,12 @@
 """The ground state of cold, dilute repulsive bosons in a three-dimensional harmonic trap.
 
-Thomas–Fermi theory drops the wave's kinetic energy. In that model the density is
+Thomas-Fermi theory drops the wave's kinetic energy. In that model the density is
 max(0, (mu - V) / g), with g = 4 pi hbar^2 a / m. The radii mark the ellipsoid
-V = mu. The Gross–Pitaevskii wave rounds that surface and has a tail.
+V = mu. The Gross-Pitaevskii wave rounds that surface and has a tail.
 See Dalfovo et al., Rev. Mod. Phys. 71, 463 (1999), doi:10.1103/RevModPhys.71.463.
 """
 
+from itertools import pairwise as _pairwise
 from math import isqrt as _isqrt
 
 _HBAR = use("constants").reduced_planck
@@ -32,7 +33,10 @@ def _input_error(number, mass, length, frequencies, temperature, interaction):
     if not _positive(mass, _KG):
         return "give a positive mass in kg"
     if not _positive(length, _METRE):
-        return "give a scattering length in m that is positive; attractive and ideal gases are outside the model"
+        return (
+            "give a scattering length in m that is positive. "
+            "Attractive and ideal gases are outside the model"
+        )
     if not (
         isinstance(frequencies, (tuple, list))
         and len(frequencies) == 3
@@ -42,7 +46,10 @@ def _input_error(number, mass, length, frequencies, temperature, interaction):
     if not _zero_temperature(temperature):
         return "the ground state requires zero temperature"
     if type(interaction) is not str or interaction != "contact":
-        return "use repulsive contact interactions; dipolar and Lee-Huang-Yang terms are outside the model"
+        return (
+            "use repulsive contact interactions. "
+            "Dipolar and Lee-Huang-Yang terms are outside the model"
+        )
     return None
 
 
@@ -78,14 +85,17 @@ def _range_error(number, mass, length, frequencies):
     strength = (number * length) ** 6 * (mass / _HBAR) ** 3 * wx * wy * wz
     if strength.least < _STRONG**6:
         return (
-            "Thomas–Fermi requires N a / a_ho at least 50; use ladder_states in the ideal-gas limit"
+            "Thomas-Fermi requires N a / a_ho at least 50; use ladder_states in the ideal-gas limit"
         )
     speed = _edge_speed(number, mass, length, frequencies, _HBAR)
     mu = mass * speed**2 / 2
     if any((mu - 3 * _HBAR * rate).least < 0 for rate in frequencies):
         return "the chemical potential must be at least three level spacings along every axis"
     if (mu / _coupling(mass, length, _HBAR, pi) * length**3).most >= _DILUTE:
-        return "the peak gas parameter n a^3 must be below 1/1000; Lee-Huang-Yang terms are outside the model"
+        return (
+            "the peak gas parameter n a^3 must be below 1/1000. "
+            "Lee-Huang-Yang terms are outside the model"
+        )
     return None
 
 
@@ -122,7 +132,7 @@ def thomas_fermi_ground_state(
     Give the three angular frequencies in s^-1, repeating the frequency for equal axes.
     The range is that of `thomas_fermi_condensate`. The cutoffs select a dilute 3D cloud
     whose mean-field energy is larger than the oscillator spacing even on the tightest axis.
-    They give no uniform bound on the Gross–Pitaevskii error. In the ideal-gas limit the
+    They give no uniform bound on the Gross-Pitaevskii error. In the ideal-gas limit the
     ground state is the product of the three oscillator ground states in `ladder_states`.
     """
     problem = _input_error(number, mass, length, frequencies, temperature, interaction)
@@ -137,7 +147,7 @@ def thomas_fermi_ground_state(
 def thomas_fermi_condensate(
     number, mass, length, frequencies, temperature=0, interaction="contact"
 ):
-    """The Thomas–Fermi ellipsoid holds N atoms and has total energy 5 N mu / 7.
+    """The Thomas-Fermi ellipsoid holds N atoms and has total energy 5 N mu / 7.
 
     Positive whole atom count, mass, scattering length and three angular frequencies;
     zero temperature and repulsive contact interactions; N a / a_ho at least 50, chemical
@@ -246,7 +256,7 @@ def _radial_grid_energy(strength, divisions):
     hop = int(scale * kinetic)
     linear_grid = [int(scale * value) for value in diagonal]
     nonlinear_grid = [int(scale * value) for value in nonlinear]
-    for _ in range(20 * (4 * divisions**2 + 100)):
+    for _ in range(6 * (4 * divisions**2 + 100)):
         norm = _isqrt(sum(value**2 for value in wave))
         wave = [value * scale // norm for value in wave]
         padded = [0, *wave, 0]
@@ -269,9 +279,7 @@ def _radial_grid_energy(strength, divisions):
     push_energy = sum(push * weight for push, weight in zip(field, weights, strict=True)) / 2
     effective = [v + push for v, push in zip(diagonal, field, strict=True)]
     upper = sum(v * weight for v, weight in zip(diagonal, weights, strict=True)) + push_energy
-    upper -= (
-        2 * kinetic * exact(sum(a * b for a, b in zip(wave, wave[1:], strict=False))) / norm_squared
-    )
+    upper -= 2 * kinetic * exact(sum(a * b for a, b in _pairwise(wave))) / norm_squared
 
     # The tangent to the convex quartic term bounds the energy below by the lowest
     # eigenvalue of the effective tridiagonal matrix minus push_energy. Check that
@@ -290,7 +298,7 @@ def _radial_grid_energy(strength, divisions):
 
 
 def _raw_radial_energy(strength):
-    """Minimize the radial Gross–Pitaevskii energy on an oscillator-length grid."""
+    """Minimize the radial Gross-Pitaevskii energy on an oscillator-length grid."""
     return _radial_grid_energy(strength, 8)
 
 
@@ -306,7 +314,7 @@ def _isotropic_shortcut_range(strength):
     within=exact("0.07"),
 )
 def isotropic_thomas_fermi_energy(strength):
-    """Return the Thomas–Fermi energy per atom in hbar omega for an isotropic trap.
+    """Return the Thomas-Fermi energy per atom in hbar omega for an isotropic trap.
 
     Use only for a cold, dilute, repulsive contact gas. The trials compare
     (5/14)(15 N a / a_ho)^(2/5) with the minimum of the raw radial grid
@@ -338,7 +346,7 @@ def sodium_image_size():
 
     Hau et al., Phys. Rev. A 58, R54 (1998), Fig. 3(b). Read the crossing from the
     red in-trap optical data on the column-density axis, avoiding the theoretical
-    curve and the 36.3 micrometre Thomas–Fermi arrow. The parenthesized digit gives
+    curve and the 36.3 micrometre Thomas-Fermi arrow. The parenthesized digit gives
     the graphical reading precision, with no claim about calibration uncertainty.
     The paper reports 1.6 million atoms (10% release-count uncertainty) separately
     from the image. The prediction conditions on the nominal count and on the
@@ -354,7 +362,7 @@ def sodium_image_size():
     observed = measured("28(1) um", citation)
     mass = use("isotopes").isotope(Na, 23).mass
     length = quantity("2.75 nm")
-    rate = measured("87 s^-1", citation)
+    rate = quantity("87 s^-1")
     _, (radius, _, _), peak, _ = thomas_fermi_ground_state(1_600_000, mass, length, (rate,) * 3)
     centre_column = 4 * peak * radius / 3
     fraction = quantity("250 um^-2") / centre_column

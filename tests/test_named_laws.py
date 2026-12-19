@@ -1089,11 +1089,15 @@ def test_a_triaxial_condensate_has_one_chemical_potential_and_three_radii() -> N
     assert agrees(energy, 5 * number * mu / 7)
     local = trapped.centre_sound_speed(number, mass, length, frequencies)
     assert paired.bogoliubov_sound(local, peak, mass, length, 0)
+    healing = trapped.centre_healing_length(number, mass, length, frequencies)
+    assert agrees(8 * pi * peak * length * healing**2, 1)
+    with pytest.raises(ChemError, match="both transverse frequencies"):
+        paired.trapped_axial_sound_speed(number, mass, length, frequencies)
 
 
 @pytest.mark.parametrize("bad", ["5 nm", None, True, quantity("1 s"), quantity("-5 nm")])
 def test_thomas_fermi_refuses_nonpositive_or_nonlength_scattering(bad: object) -> None:
-    with pytest.raises(ChemError, match="scattering length.*positive.*attractive"):
+    with pytest.raises(ChemError, match=r"scattering length.*positive.*Attractive"):
         use("trapped_condensates").thomas_fermi_ground_state(
             240_000, quantity("1.44e-25 kg"), bad, (quantity("220 s^-1"),) * 3
         )
@@ -1107,5 +1111,32 @@ def test_thomas_fermi_refuses_zero_atoms_temperature_and_other_interactions() ->
     with pytest.raises(ChemError, match="zero temperature"):
         solve(240_000, *trap, quantity("1 nK"))
     for model in ("dipolar", "Lee-Huang-Yang"):
-        with pytest.raises(ChemError, match="dipolar.*Lee-Huang-Yang"):
+        with pytest.raises(ChemError, match=r"Dipolar.*Lee-Huang-Yang"):
             solve(240_000, *trap, 0, model)
+
+
+def test_thomas_fermi_certificates_replay() -> None:
+    result = check_once(LIBRARY / "quantum" / "trapped_condensates.totum.py")
+    assert result.ok, result.problems
+    names = {
+        "thomas_fermi_normalization_and_energy",
+        "the_positive_fifth_root_solves_the_normalization",
+    }
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert book.add(theorem)
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert {name for name, _ in replayed.theorems} == names
+
+
+def test_thomas_fermi_rejects_weak_tightly_confined_and_dense_clouds() -> None:
+    trapped = use("trapped_condensates")
+    mass, length, rate = quantity("1.44e-25 kg"), quantity("5 nm"), quantity("220 s^-1")
+    with pytest.raises(ChemError, match="use ladder_states in the ideal-gas limit"):
+        trapped.thomas_fermi_ground_state(1, mass, length, (rate,) * 3)
+    with pytest.raises(ChemError, match="three level spacings along every axis"):
+        trapped.thomas_fermi_ground_state(240_000, mass, length, (rate, rate, 1000 * rate))
+    with pytest.raises(ChemError, match="peak gas parameter"):
+        trapped.thomas_fermi_ground_state(240_000, mass, 100 * length, (rate,) * 3)

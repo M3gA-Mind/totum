@@ -405,11 +405,11 @@ def _axial_speed(centre):
 
 
 def trapped_axial_sound_speed(number, mass, length, frequencies):
-    """Predict the long axial wave speed near the centre of an elongated Thomas–Fermi cloud.
+    """Predict the long axial wave speed near the centre of an elongated Thomas-Fermi cloud.
 
     The third frequency is the axial frequency. Use a trap with both transverse
     frequencies at least ten times the axial frequency, and a wavelength long enough
-    for the transverse profile to adjust in radial Thomas–Fermi equilibrium.
+    for the transverse profile to adjust in radial Thomas-Fermi equilibrium.
     """
     _, _, peak, _ = _trapped.thomas_fermi_ground_state(number, mass, length, frequencies)
     wx, wy, wz = frequencies
