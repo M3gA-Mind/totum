@@ -354,6 +354,14 @@ def a_few_gates_make_a_fourier_sum():
 
 
 @theorem
+def a_register_has_whole_qubits_and_at_least_one():
+    """No qubits, and half of one, are not a register, so the law refuses them."""
+    return is_a_fourier_sum.applies(1) and not any(
+        is_a_fourier_sum.applies(count) for count in (0, -1, exact("1/2"))
+    )
+
+
+@theorem
 def a_phase_that_fits_is_found_for_sure():
     """One that does not fit is found to the nearest number in at least 4 / pi^2 of cases."""
     nearest = phase_found(1 / 3, 4)

@@ -7,8 +7,10 @@ import test_world as w
 
 SCOPE = os.environ["SCOPE"].split(",")
 
+
 @pytest.mark.xdist_group("library")
 def test_scope(tried_by_the_library: Tried) -> None:
+    bad = []
     for path in sorted(LIBRARY.rglob("*.totum.py")):
         if path.stem.removesuffix(".totum") not in SCOPE:
             continue
@@ -20,6 +22,13 @@ def test_scope(tried_by_the_library: Tried) -> None:
                 continue
             if law.name not in os.environ["LAWS"].split(","):
                 continue
-            row = [f"`{law.name}`", f"`{path.stem.removesuffix('.totum')}`", w.first_paragraph(law.when.__doc__)]
-            assert row in w.RANGES, row
-            assert tried_by_the_library[file, law.name] == {True, False}, law.name
+            row = [
+                f"`{law.name}`",
+                f"`{path.stem.removesuffix('.totum')}`",
+                w.first_paragraph(law.when.__doc__),
+            ]
+            if row not in w.RANGES:
+                bad.append(("row", row))
+            if tried_by_the_library[file, law.name] != {True, False}:
+                bad.append(("sides", law.name, tried_by_the_library[file, law.name]))
+    assert not bad, bad
