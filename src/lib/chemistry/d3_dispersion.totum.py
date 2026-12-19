@@ -152,3 +152,19 @@ def energy(atoms, functional):
         c6 = _c6(one, other, weights[i], weights[j])
         total -= c6 * (1 / (square**3 + radius**6) + s8 * ratio / (square**4 + radius**8))
     return total
+
+
+@theorem
+def rational_damping_agrees_with_simple_dftd3():
+    """Four unlike atoms check all reference tables against simple-dftd3 1.7.0.
+
+    The reference uses the same geometry in Bohr radii, with its three-body term disabled.
+    """
+    atoms = [(H, (0, 0, 0)), (C, (0, 0, 2)), (N, (0, 3, 2)), (O, (3, 3, 2))]
+    return all(
+        abs(energy(atoms, rule) - exact(reference)) < exact("1e-11")
+        for rule, reference in (
+            ("pbe", "-0.0015865616050390625"),
+            ("pbe0", "-0.001294987795196502"),
+        )
+    )

@@ -36,6 +36,7 @@ from math import isqrt as _isqrt
 _columns = use("columns")
 _constants = use("constants")
 _counting = use("counting")
+_d3 = use("d3_dispersion")
 _functionals = use("density_functionals")
 _gaussians = use("gaussian_orbitals")
 _orbitals = use("molecular_orbitals")
@@ -308,21 +309,24 @@ def _part(molecule_, kept):
     return result
 
 
-def hold(molecule_, count, functional, *, many_body=False, **points):
+def hold(molecule_, count, functional, *, dispersion="pairwise", **points):
     """How two molecules change their energy by being together: from the functional, and the pull.
 
     `molecule_` has both, and the first `count` atoms are those of the one. Both must have all
     their spins in pairs, and no charge. Below zero means that they hold together. Each is also
     solved alone with the orbitals of both, so that neither gains from borrowing (`Molecule.part`).
-    Set `many_body=True` to use MBD@TS instead of the pairwise correction.
+    Choose `dispersion="pairwise"` for Tkatchenko-Scheffler, `"many_body"` for MBD@TS, or
+    `"d3"` for D3(BJ). The default is the pairwise Tkatchenko-Scheffler correction.
     """
-    if not isinstance(many_body, bool):
-        raise ChemError("set many_body to True or False")
+    if dispersion not in ("pairwise", "many_body", "d3"):
+        raise ChemError("choose dispersion='pairwise', 'many_body', or 'd3'")
     if not isinstance(molecule_, _orbitals.Molecule):
         raise ChemError(f"start from a Molecule of `molecular_orbitals`, not {molecule_!r}")
     total = len(molecule_.atoms)
     if not isinstance(count, int) or isinstance(count, bool) or not 0 < count < total:
         raise ChemError(f"the first molecule has from 1 to {total - 1} of the atoms, not {count!r}")
+    if functional not in (_functionals.sloped, _functionals.mixed):
+        raise ChemError("the pull is fitted to the functionals `sloped` and `mixed` only")
     if len(set(molecule_.filled)) > 1 or sum(molecule_.filled) != sum(molecule_.protons):
         raise ChemError("each molecule must have all its spins in pairs, and no charge")
 
@@ -337,8 +341,17 @@ def hold(molecule_, count, functional, *, many_body=False, **points):
     # The pair less each molecule alone: first from the functional, then from
     # the pull.
     def pull(density):
+        if dispersion == "d3":
+            atoms = [
+                (atom, tuple(exact(x) / _GRID for x in place))
+                for (atom, _), (z, place) in zip(
+                    density.atoms, density.integrals.nuclei, strict=True
+                )
+                if z
+            ]
+            return _d3.energy(atoms, "pbe" if functional is _functionals.sloped else "pbe0")
         swaying = Swaying(density)
-        return swaying.many_body_energy if many_body else swaying.energy
+        return swaying.many_body_energy if dispersion == "many_body" else swaying.energy
 
     return (
         whole.energy - times * sum(part.energy for part in parts),
