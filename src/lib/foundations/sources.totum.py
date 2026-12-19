@@ -1277,3 +1277,19 @@ source(
     year=1962,
     doi="10.1016/S0021-9258(18)60292-3",
 )
+
+source(
+    "brulle-schneider-stimming-2012",
+    "Brülle, Schneider and Stimming, Fundamental Investigation of the HER on a Pt(111) Surface",
+    edition="Zeitschrift für Physikalische Chemie 226, 919, Figure 2",
+    year=2012,
+    doi="10.1524/zpch.2012.0249",
+)
+
+source(
+    "hoth-2023-nist-f3",
+    "Hoth et al., NIST-F3, a Cesium Fountain Frequency Reference",
+    edition="PTTI, section II",
+    year=2023,
+    doi="10.33012/2023.18691",
+)
