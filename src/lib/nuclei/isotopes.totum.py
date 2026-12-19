@@ -106,6 +106,14 @@ def isotopes_give_the_atomic_weight(atom, weight):
 
 
 @theorem
+def only_a_nucleus_counts_nucleons():
+    """A free neutron lists no mass number, so the law refuses it and does not call it wrong."""
+    return mass_number_counts_nucleons.applies(isotope(C, 12)) and not (
+        mass_number_counts_nucleons.applies(_particles.neutron)
+    )
+
+
+@theorem
 def every_isotope_counts_its_nucleons():
     """Every isotope of tin adds up its nucleons.
 

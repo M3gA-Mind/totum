@@ -142,6 +142,17 @@ def the_formula_fits_every_stable_heavy_isotope():
 
 
 @theorem
+def the_pieces_of_the_formula_stop_where_the_fit_does():
+    """The surface cost is for 40 nucleons or more, and the Coulomb cost needs a proton."""
+    return (
+        mass_formula_surface.applies(exact(40), exact(712))
+        and not mass_formula_surface.applies(exact(39), exact(694))
+        and mass_formula_coulomb.applies(exact(26), exact(462))
+        and not mass_formula_coulomb.applies(exact(0), exact(0))
+    )
+
+
+@theorem
 def the_formula_does_not_cover_helium():
     """Helium-4 is far too light for the liquid drop, so the law refuses it."""
     return not liquid_drop.applies(_isotopes.isotope(He, 4))

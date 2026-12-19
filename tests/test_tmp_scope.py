@@ -1,9 +1,11 @@
 import os
 from pathlib import Path
+
 import pytest
-from conftest import Tried
-from totum.library import LIBRARY, check_once
 import test_world as w
+from conftest import Tried
+
+from totum.library import LIBRARY, check_once
 
 SCOPE = os.environ["SCOPE"].split(",")
 
