@@ -1,5 +1,7 @@
 """Current at one electrode and the barrier for transfer between two wells."""
 
+use("sources")
+
 _constants = use("constants")
 _F, _R = _constants.faraday, _constants.gas_constant
 
@@ -360,7 +362,7 @@ def hammond_exergonic(energy, reorganization, coordinate, driving):
     return coordinate**2 < (coordinate - 1) ** 2
 
 
-_HER = "Brülle, Schneider & Stimming (2012), Fig. 2, https://doi.org/10.1524/zpch.2012.0249"
+_HER = "brulle-schneider-stimming-2012"
 
 
 @theorem
