@@ -215,6 +215,10 @@ def radial_quartic_line(stiffness, radius, parallel, tangent_squared, step, dens
     )
 
 
+def _radial_curvature(stiffness, radius):
+    return 2 * stiffness * radius**2
+
+
 def goldstone_modes(dimension, stiffness, radius):
     """Count massless modes of the radial quartic at its broken minimum.
 
@@ -241,14 +245,25 @@ def the_goldstone_kernel_has_one_direction_per_tangent_coordinate():
     stiffness = unknown("positive stiffness", above=0)
     radius = unknown("positive radius", above=0)
     parallel = unknown("radial direction")
-    curvature = 2 * stiffness * radius**2 * parallel**2
-    show(2 * stiffness * radius**2 > 0)
-    with given(curvature == 0):
-        show(parallel == 0)
+    radial = _radial_curvature(stiffness, radius)
+    show(radial > 0)
+    with given(parallel != 0):
+        show(radial * parallel**2 > 0)
     with given(parallel == 0):
-        show(curvature == 0)
+        show(radial * parallel**2 == 0)
     n = unknown("tangent coordinates")
     return sum_prefix(1, by=n, closed=n)
+
+
+@theorem
+def the_four_component_hessian_has_the_expected_certified_kernel():
+    """An explicit rank and kernel witness for the four-component case."""
+    stiffness = unknown("quartic stiffness", above=0)
+    radius = unknown("vacuum radius", above=0)
+    hessian = matrix(
+        [_radial_curvature(stiffness, radius), 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]
+    )
+    return rank(hessian) == 1 and len(null_space(hessian)) == goldstone_modes(4, 1, 1)
 
 
 _frequency = unknown("positive frequency")
@@ -707,3 +722,20 @@ def the_light_families_fill_their_isospin_ladders():
         if len({light_flavor_numbers(h)[1:] for h in members}) != 1:
             return False
     return True
+
+
+@theorem
+def the_nucleon_masses_split_outside_the_isospin_limit():
+    """The neutron exceeds the proton by 1.29333251 ± 0.00000077 MeV.
+
+    Exact isospin in an invariant Hamiltonian would give zero splitting.
+    The two measured mass energies are the CODATA 2022 neutron and proton
+    entries (mnc2mev and mpc2mev), determined without this degeneracy.
+    The stated error bound adds the individual reported uncertainties.
+    """
+    difference = _particles.neutron_rest_energy - _particles.proton_rest_energy
+    return (
+        difference.measured
+        and difference.least >= quantity("1.29333174 MeV").value
+        and difference.greatest <= quantity("1.29333328 MeV").value
+    )
