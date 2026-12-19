@@ -25,7 +25,24 @@ from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
 from totum.fitting import fit
 from totum.flows import encloses, enclosure
-from totum.functions import atan, cos, cosh, erf, exp, gamma, log, pi, sin, sinh, sqrt, tan, tanh
+from totum.functions import (
+    atan,
+    cos,
+    cosh,
+    erf,
+    exp,
+    fresnel,
+    gamma,
+    gamma_median,
+    log,
+    lower_gamma,
+    pi,
+    sin,
+    sinh,
+    sqrt,
+    tan,
+    tanh,
+)
 from totum.genotypes import Genotype, Genotypes, read_genotypes
 from totum.geometry import (
     CrystallographicRotation,
@@ -98,6 +115,7 @@ from totum.markov import (
     finite_state_projection_bound,
     finite_state_projection_certificate,
     markov_chain,
+    two_state_relaxation,
 )
 from totum.mechanisms import Mechanism, arrow, mechanism, site
 from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
@@ -330,7 +348,9 @@ __all__ = [
     "fit",
     "for_each_n",
     "formula",
+    "fresnel",
     "gamma",
+    "gamma_median",
     "geometric_sum",
     "given",
     "goes_by",
@@ -357,6 +377,7 @@ __all__ = [
     "lift_angle",
     "linear_motion",
     "log",
+    "lower_gamma",
     "main",
     "markov_chain",
     "mass",
@@ -437,6 +458,7 @@ __all__ = [
     "transpose",
     "triple",
     "turn",
+    "two_state_relaxation",
     "unknown",
     "unstable_at",
     "use",

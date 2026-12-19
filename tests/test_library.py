@@ -18,6 +18,7 @@ from totum import (
     He,
     N,
     O,
+    Quantity,
     acetylene,
     agrees,
     ammonia,
@@ -45,9 +46,13 @@ from totum import (
     use,
     water,
 )
+from totum import (
+    theorem as check_theorem,
+)
 from totum.checker import _allows_import, check, check_file
 from totum.cli import main
 from totum.library import LIBRARY, check_once
+from totum.tables import read_csv_table
 from totum.witness import Book
 
 HEADER = "from totum import *\n"
@@ -73,6 +78,35 @@ def test_library_imports_only_the_allowlist() -> None:
                 if not allowed:
                     outside.append(f"{path.relative_to(root)}:{node.lineno}: {ast.unparse(node)}")
     assert not outside, "imports outside the allowlist:\n" + "\n".join(outside)
+
+
+def test_collecting_tests_does_not_check_library_programs() -> None:
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+from unittest.mock import patch
+
+import pytest
+from totum import library
+
+
+def refuse(path):
+    raise AssertionError(f"test collection checked {path}")
+
+
+with patch.object(library, "check_file", refuse):
+    raise SystemExit(pytest.main(["--collect-only", "-qq"]))
+""",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.xdist_group("library")
@@ -101,7 +135,26 @@ def test_every_library_program_is_tested_by_theorems() -> None:
 @pytest.mark.parametrize(
     ("path", "names"),
     [
+        (
+            "bulk/hovering_drops",
+            {
+                "the_positive_gap_is_unique_and_scales_as_the_square_root_of_radius",
+                "the_mass_balance_integrates_to_the_lifetime_at_any_two_radii",
+            },
+        ),
+        ("bulk/viscous_flow", {"uniform_injection_gives_the_mean_load_of_a_round_gap"}),
         ("bulk/diffusion", {"the_cloud_solves_the_diffusion_equation_everywhere"}),
+        (
+            "bulk/settling",
+            {
+                "every_closed_grid_step_keeps_the_total_amount",
+                "divergence_of_the_sector_current_is_the_lamm_rate",
+                "the_sharp_front_follows_the_radial_drift",
+                "svedberg_mass_follows_from_a_common_mobility",
+                "zero_flux_fixes_the_equilibrium_logarithmic_slope",
+                "equilibrium_exponent_in_molar_units",
+            },
+        ),
         (
             "bulk/elasticity",
             {
@@ -141,8 +194,25 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             },
         ),
         (
+            "bulk/charged_crowds",
+            {
+                "sheets_conserve_number_momentum_and_energy",
+                "smooth_collisionless_flow_preserves_phase_space",
+            },
+        ),
+        (
             "chemistry/electrode_kinetics",
             {"a_tafel_step_multiplies_the_retained_branch_by_the_chosen_factor"},
+        ),
+        (
+            "chemistry/glowing_molecules",
+            {
+                "first_step_determines_every_arrival_probability",
+                "one_step_preserves_kashas_bounds",
+                "a_step_exit_is_bounded_by_its_rate_over_the_downward_rate",
+                "kashas_budgets_give_the_glow_share",
+                "the_same_race_and_all_earlier_rungs_preserve_the_crossing_ratio",
+            },
         ),
         ("genetics/dna_melting", {"more_strands_melt_higher"}),
         ("genetics/jukes_cantor", {"transition_probabilities_obey_the_forward_equation"}),
@@ -222,6 +292,70 @@ def test_every_enzyme_constant_names_its_organism_temperature_and_ph() -> None:
             assert context.sample and "Escherichia coli" in context.sample
             assert context.temperature is not None and context.temperature > 0
             assert context.ph is not None
+
+
+def test_a_chemostat_at_steady_state_grows_at_the_dilution_rate() -> None:
+    names = {
+        "a_chemostat_at_steady_state_grows_at_the_dilution_rate",
+        "growth_is_bounded_by_medium_uptake",
+    }
+    result = check_file(LIBRARY / "cells" / "cells_growth.totum.py")
+    assert not result.problems
+    assert not result.unproved
+    book = Book()
+    for claim in result.theorems:
+        if claim.name in names:
+            assert book.add(claim), claim.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
+
+
+def test_a_fitted_constant_cannot_be_tested_against_the_data_it_was_fitted_to() -> None:
+    growth = use("cells_growth")
+    cells = LIBRARY / "cells"
+    monod = read_csv_table(cells / "growth_monod.csv", "franchini-2015-growth").rows[0]
+    pirt = read_csv_table(cells / "growth_pirt.csv", "esquerre-2014-growth").rows[0]
+    with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
+
+        @check_theorem
+        def compares_to_calibration_dilution() -> bool:
+            predicted = cast(Quantity, growth.monod_growth(quantity("0.54 mg/L")))
+            return predicted == monod["chemostat dilution"]
+
+    with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
+
+        @check_theorem
+        def compares_to_training_uptake() -> bool:
+            predicted = cast(Quantity, growth.pirt_uptake(pirt["growth"]))
+            return predicted == pirt["uptake"]
+
+
+def test_growth_fits_use_their_stated_ranges() -> None:
+    growth = use("cells_growth")
+    assert growth.monod_growth(quantity("12 ug/L")) == quantity("0 h^-1")
+    assert growth.monod_growth(quantity("0.54 mg/L")) > quantity("0 h^-1")
+    with pytest.raises(ChemError, match="at least 12 ug/L"):
+        growth.monod_growth(quantity("11 ug/L"))
+
+    assert growth.pirt_uptake(quantity("0.40 h^-1")) > growth.pirt_uptake(quantity("0.10 h^-1"))
+    for rate in ("0.09 h^-1", "0.41 h^-1"):
+        with pytest.raises(ChemError, match=r"from 0.10 to 0.40 h\^-1"):
+            growth.pirt_uptake(quantity(rate))
+
+
+def test_growth_yield_comparison_uses_independent_measurements() -> None:
+    result = check_file(LIBRARY / "cells" / "cells_growth.totum.py")
+    assert not result.problems
+    [comparison] = [
+        claim
+        for claim in result.theorems
+        if claim.name == "the_carbon_yield_bounds_an_independent_measurement"
+    ]
+    assert {source.key for source in comparison.evidence.sources} == {
+        "folsom-carlson-2015-carbon",
+        "sauer-1999-growth",
+    }
 
 
 def test_adenosine_is_conserved_for_every_flux() -> None:
@@ -610,6 +744,32 @@ def test_chemical_conservation_laws_explain_their_model_domain() -> None:
             conservation.mass_is_conserved,
         )
     )
+
+
+@pytest.mark.xdist_group("library")
+def test_vacuum_braking_index_replays_from_magnetic_dipole_radiation() -> None:
+    program = check_once(LIBRARY / "astronomy" / "neutron_stars.totum.py")
+    assert not program.problems
+    laws = {found.name: found for found in program.laws}
+    braking = laws["vacuum_dipole_braking_index"]
+    book = Book()
+    book.add_law(braking)
+    data = book.data()
+    radiation, spin_down, index = data["laws"]
+    assert radiation["name"] == "magnetic_dipole_radiation"
+    assert radiation["standing"] == "core"
+    assert spin_down["name"] == "vacuum_dipole_spin_down"
+    assert index["name"] == braking.name
+    assert [premise for premise, _ in spin_down["uses"]] == [0]
+    assert [premise for premise, _ in index["uses"]] == [1]
+    assert all(item["standing"] == "derived" and item["proof"] for item in (spin_down, index))
+    assert not certificates.check(data).problems
+    comparison = next(
+        theorem
+        for theorem in program.theorems
+        if theorem.name == "the_crab_has_a_lower_braking_index_than_a_vacuum_dipole"
+    )
+    assert comparison.evidence.measured
 
 
 def test_guided_wave_laws_check_ranges_and_replay_line_derivations(

@@ -38,6 +38,7 @@ program and fails if that comment is out of date.
 | [`two_stage_recurrence_grows_by_lam.totum.py`](two_stage_recurrence_grows_by_lam.totum.py) | An abstract two-stage recurrence grows by at least a factor that meets its exact coefficient condition. |
 | [`common_molecules.totum.py`](common_molecules.totum.py) | Unit tests for common molecules, one claim per line. |
 | [`counting_levels.totum.py`](counting_levels.totum.py) | A search for laws about how many levels a flat molecule can have: which were proved, which are open, and which needed a large molecule to break. It keeps a [record](counting_levels.jsonl). |
+| [`carters_constant.totum.py`](carters_constant.totum.py) | Finds Carter’s angular invariant from the affine rates of a rotating black hole. The library proves it is conserved throughout the subextremal exterior chart. |
 | [`find_what_lasts.totum.py`](find_what_lasts.totum.py) | From the law of gravity alone, what never changes as a planet goes round, and why a body that is fast enough never comes back. Both are found, and then proved. |
 | [`a_spring_goes_round.totum.py`](a_spring_goes_round.totum.py) | A stiff spring is followed for one turn, its energy says that it is then exactly where it began, and so it goes round for ever, with no long simulation. |
 | [`a_scallop_gets_nowhere.totum.py`](a_scallop_gets_nowhere.totum.py) | A swimmer with one hinge ends each stroke where it began, because its speed over the stroke adds up to nothing: Purcell's scallop theorem, shown with `returns`. |
