@@ -532,7 +532,7 @@ def copper_nickel_junction_heat_gives_an_independent_kelvin_comparison():
         observed = measured(f"{peltier}(2) mV", key, temperature=t, sample="Cu-Ni junction heat")
         s = measured(f"{seebeck}(2) uV/K", key, temperature=t, sample="Cu-Ni voltage slope")
         # Keep the slope bounds in the residual and instantiate Kelvin with its exact center.
-        center = middle(s)
+        center = s.value * _SEEBECK
         cross = conductivity * center * t
         miss = observed - s * t
         if not (
