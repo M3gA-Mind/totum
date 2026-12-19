@@ -296,7 +296,7 @@ def _a_ripple_in_gas(grows, sound_speed, density, wavelength):
 
 
 @law(when=_a_ripple_in_gas)
-def jeans_collapse(grows, sound_speed, density, wavelength):
+def jeans_collapse(grows: bool, sound_speed, density, wavelength):
     """A ripple in still gas grows if it is longer than the Jeans length, and otherwise rings."""
     return grows == (wavelength > jeans_length(sound_speed, density))
 

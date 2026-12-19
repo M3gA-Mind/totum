@@ -47,7 +47,7 @@ def _trial_velocity(x, y):
     within=exact("0.06"),
     when=_thin_layer,
 )
-def prandtl_streamwise_pressure_gradient(aspect, laminar_attached, viscosity, velocity, x, y):
+def prandtl_streamwise_pressure_gradient(aspect, laminar_attached: bool, viscosity, velocity, x, y):
     """Omit streamwise viscous diffusion when finding the required pressure gradient.
 
     All inputs are dimensionless, with both coordinates divided by the streamwise reference
@@ -74,7 +74,7 @@ def _prandtl_range(aspect, laminar_attached, viscosity, velocity, pressure, x, y
 
 
 @law(when=_prandtl_range)
-def prandtl_boundary_layer(aspect, laminar_attached, viscosity, velocity, pressure, x, y):
+def prandtl_boundary_layer(aspect, laminar_attached: bool, viscosity, velocity, pressure, x, y):
     """Check continuity, streamwise momentum and zero normal pressure gradient at a point.
 
     The smooth fluid is incompressible and Newtonian, with constant kinematic viscosity and no

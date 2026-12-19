@@ -278,7 +278,7 @@ def _slow_and_flat(binds, depth, radius, mass_):
 
 
 @law(when=_slow_and_flat)
-def s_wave_binds(binds, depth, radius, mass_):
+def s_wave_binds(binds: bool, depth, radius, mass_):
     """A flat well holds a bound s-wave exactly when k0 R is above pi/2, and not otherwise.
 
     The wave is sin(K r) inside, and it can fade outside only if it has turned past its top by the

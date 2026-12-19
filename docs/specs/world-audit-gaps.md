@@ -46,7 +46,7 @@ normalization for four-photon coincidence events. [Sun et al., Figure 5 and disc
 
 Unassigned topics include nonlinear optics, birefringence, piezoelectricity, ferroelectricity,
 magnetoresistance, liquid crystals, polymer dynamics, defect and surface physics, phase growth,
-Gross–Pitaevskii, Feshbach resonances, Born–Oppenheimer validity, Landau levels, particle structure,
+general Gross–Pitaevskii dynamics, Feshbach resonances, Born–Oppenheimer validity, Landau levels, particle structure,
 and Kohlrausch, Stern–Volmer, van Deemter, BET, and Pourbaix relations.
 
 The Earth and life proposals are tracked separately in

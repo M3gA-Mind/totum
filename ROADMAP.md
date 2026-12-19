@@ -124,6 +124,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - exact bosonic Bogoliubov commutators, the spectrum of a dilute condensate, and its sound speed
   compared with corrected sodium pulse measurements
+- Thomas–Fermi ground states in three-dimensional harmonic traps, with radial Gross–Pitaevskii
+  energy trials, an in-trap sodium size comparison, and axial sound from the computed peak density
 - the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
   transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
 - liquid-drop quadrupole stiffness and the inverse-speed limit of a single absorption resonance,
@@ -163,6 +165,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
   the edge of a black hole, with a picture of one. SLy4 gives a cold neutron star's inner and
   outer crust, their thicknesses, and the mass of the crust
+- [Classic black hole results](docs/research/gravity/papers.md) with checked Kerr identities,
+  conditional horizon area and spherical focusing proofs, and Hawking and Unruh mode
+  occupation. The ledger records the premises and links to the open tool gaps.
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
 - how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the

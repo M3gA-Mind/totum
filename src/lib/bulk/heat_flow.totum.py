@@ -406,7 +406,7 @@ def _wide_and_warmed_below(churning, gap, width, drop, expansion, viscosity, rat
 
 
 @law(when=_wide_and_warmed_below)
-def convection_onset(churning, gap, width, drop, expansion, viscosity, rate):
+def convection_onset(churning: bool, gap, width, drop, expansion, viscosity, rate):
     """Between two rigid flat plates a fluid churns exactly when the Rayleigh number is above 1708.
 
     "Exactly" is for plates that hold the fluid still at both faces (rigid, no slip): that gives

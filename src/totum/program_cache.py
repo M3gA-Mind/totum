@@ -63,6 +63,7 @@ _HELPERS = {
 }
 _TOTUM_HELPERS = {
     "totum.exactness": {"integer_product", "integer_sumprod"},
+    "totum.library_inputs": {"check_numbers"},
     "totum.units": {"Quantity", "as_quantity", "middle"},
 }
 

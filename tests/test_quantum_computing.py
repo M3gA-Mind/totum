@@ -464,7 +464,9 @@ def test_a_mixed_check_and_y_faults_are_read_in_both_bases(mending: Any) -> None
 
 def test_surface_faults_refuse_bad_chances_and_dependent_checks(mending: Any) -> None:
     noisy = use("fault_tolerant_surface_code")
-    for chance in ("1/10", None, True, exact("3/5"), quantity("1 m")):
+    with pytest.raises(ChemError, match=r"^`x` must be a number, not True$"):
+        noisy.logical_failures(mending.surface, 1, True, 0, 0, 0)
+    for chance in ("1/10", None, exact("3/5"), quantity("1 m")):
         with pytest.raises(ChemError, match="exact unitless chances from 0 to 1/2"):
             noisy.logical_failures(mending.surface, 1, chance, 0, 0, 0)
     with pytest.raises(ChemError, match="one of the checks follows from the others"):
