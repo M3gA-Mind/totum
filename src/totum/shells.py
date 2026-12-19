@@ -321,10 +321,11 @@ def shell_fraction(shells: object, orbital: object, k: object) -> Quantity:
 
 
 def _energy_span(center: Quantity, offset: Fraction) -> Interval:
+    """Bounds on Re k for energies within `offset` of the center, taking the positive root."""
     low, high = center.least - offset, center.most + offset
-    start, end = sqrt(low), sqrt(high)
-    assert isinstance(start, Quantity) and isinstance(end, Quantity)
-    return start.least, end.most
+    if low < 0:
+        raise ChemError("the energy window reaches below zero, so it has no real wave number")
+    return sqrt(low).least, sqrt(high).most
 
 
 def shell_isolated_window(pole: ShellPole) -> bool:
@@ -341,7 +342,6 @@ def shell_isolated_window(pole: ShellPole) -> bool:
         return False
     y = clearance_radius / (2 * low)
     upper = sqrt(center.most + clearance_radius + y**2)
-    assert isinstance(upper, Quantity)
     clearance = _point(
         (
             (min(low, pole.k.re.least), max(upper.most, pole.k.re.most)),
