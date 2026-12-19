@@ -631,3 +631,71 @@ def test_nuclei_that_lose_their_way_ask_for_another_start() -> None:
     """The advice was only about places and unpaired electrons, which nobody chose here."""
     with pytest.raises(ChemError, match=r"on the way to rest.*give a `start` nearer its shape"):
         use("bond_angles").settled(O, (H, H), start=((7,), (9, 100)))
+
+
+_PROVED = """
+n, y, clock = unknown("n"), unknown("y"), unknown("clock")
+
+def positive(n):
+    "The input is positive."
+    return n > 0
+
+def raw(n):
+    "Read the unchanged input at time 1."
+    return n
+
+rates = [(y, 0), (clock, 1)]
+
+def model(n):
+    return rates, [(y, n), (clock, 0)], (clock, 1), y
+
+@theorem
+def unchanged():
+    with given(n > 0):
+        return lasts(rates, always=[], never_falls=[y >= n, y <= n])
+
+@reduction(of=raw, tried=[(2,)], within=0, when=positive, over=(n,), model=model, proof=unchanged)
+def short(n):
+    "Read the unchanged input."
+    return n + OFFSET
+
+@theorem
+def uses_short():
+    return short(4) == 4
+"""
+
+
+def test_a_reduction_proves_its_formula_against_the_exact_model() -> None:
+    result = check(_PROVED.replace("OFFSET", "0"))
+    assert result.ok, result.problems
+    [item] = result.reductions
+    assert item.proof is not None
+    assert result.evidence[-1].proved_reduction
+    assert not result.evidence[-1].reduction
+
+
+@pytest.mark.parametrize(
+    ("original", "changed", "message"),
+    [
+        ("n + OFFSET", "n + (n - 2)**2", "error bound"),
+        ("proof=unchanged", "proof=unrelated", "error bound"),
+        ("[(y, n), (clock, 0)]", "[(y, n + 1), (clock, 0)]", "error bound"),
+        ("return n > 0", "return n >= 0", "error bound"),
+    ],
+)
+def test_proved_reductions_reject_a_mismatched_proof(
+    original: str, changed: str, message: str
+) -> None:
+    source = _PROVED.replace(original, changed).replace("OFFSET", "0")
+    result = check("@theorem\ndef unrelated():\n    return True\n" + source)
+    assert not result.ok
+    assert message in result.problems[0].message
+
+
+def test_michaelis_menten_error_is_proved_within_its_range() -> None:
+    result = check_once(LIBRARY / "chemistry" / "catalysts.totum.py")
+    assert result.ok, result.problems
+    rate = next(one for one in result.reductions if one.name == "turnover_rate")
+    assert rate.proof is not None
+    assert rate.within == Fraction(1, 200)
+    assert len(rate.trials) == 4
