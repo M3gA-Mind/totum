@@ -21,24 +21,6 @@ _NUMBERS = (int, Fraction, float, complex)
 _PLAIN = {int, bool, str, Fraction, Quantity, type(None)}
 """What most values in a comparison are. Nothing in here can be a float or hold one."""
 _COLLECTIONS = {list, tuple, set, frozenset, dict}
-_MAX_EXACT_BITS = 1_000_000
-"""The largest exact integer or fraction component that program arithmetic may make."""
-
-
-def _bounded(value: Any) -> Any:
-    """Refuse an exact arithmetic result whose reduced parts exceed the working limit."""
-    if isinstance(value, Fraction):
-        bits = max(abs(value.numerator).bit_length(), value.denominator.bit_length())
-    elif type(value) is int:
-        bits = abs(value).bit_length()
-    else:
-        return value
-    if bits > _MAX_EXACT_BITS:
-        raise ChemError(
-            f"exact arithmetic made a value with {bits} bits, beyond the "
-            f"{_MAX_EXACT_BITS}-bit limit; keep the exact numbers smaller"
-        )
-    return value
 
 
 def divide(a: Any, b: Any) -> Any:
@@ -53,12 +35,12 @@ def divide(a: Any, b: Any) -> Any:
         common = gcd(a, b)
         if b < 0:
             common = -common
-        return _bounded(_coprime(a // common, b // common))
+        return _coprime(a // common, b // common)
     if isinstance(a, int) and isinstance(b, int):
         if b == 0:
             raise ChemError("division by zero")
-        return _bounded(Fraction(a, b))
-    return _bounded(a / b)
+        return Fraction(a, b)
+    return a / b
 
 
 def power(a: Any, b: Any) -> Any:
@@ -67,11 +49,11 @@ def power(a: Any, b: Any) -> Any:
         # The most common powers, which are exact without any of the checks below.
         kind = type(a)
         if kind is Quantity or kind is Fraction or (kind is int and b >= 0):
-            return _bounded(a**b)
+            return a**b
     if isinstance(a, int) and isinstance(b, int) and b < 0:
         if a == 0:
             raise ChemError("division by zero")
-        return _bounded(Fraction(a) ** b)
+        return Fraction(a) ** b
     if type(a) is Fraction and not isinstance(b, _NUMBERS):
         # Python 3.11 makes the fraction a float before the power sees it.
         raised = getattr(type(b), "__rpow__", None)
@@ -83,7 +65,7 @@ def power(a: Any, b: Any) -> Any:
         raise ChemError(
             f"{a} to the power {b} is not exact; use sqrt(x), or exp(y * log(x)) for x ** y"
         )
-    return _bounded(result)
+    return result
 
 
 def comparable(value: Any) -> Any:

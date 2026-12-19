@@ -31,7 +31,7 @@ from totum import (
 )
 from totum.checker import check
 from totum.evidence import gather
-from totum.exactness import _MAX_EXACT_BITS, divide, power
+from totum.exactness import power
 from totum.prover import nothing_given
 from totum.witness import Book
 
@@ -48,16 +48,6 @@ m = unknown("m", "m")
 def _inside_a_claim(request: pytest.FixtureRequest) -> Iterator[None]:
     with gather("a test", request.function.__code__), nothing_given():
         yield
-
-
-def test_division_refuses_exact_results_past_the_bit_limit() -> None:
-    with pytest.raises(ChemError, match=f"{_MAX_EXACT_BITS}-bit limit"):
-        divide(1, 1 << _MAX_EXACT_BITS)
-
-
-def test_power_refuses_exact_results_past_the_bit_limit() -> None:
-    with pytest.raises(ChemError, match=f"{_MAX_EXACT_BITS}-bit limit"):
-        power(2, _MAX_EXACT_BITS)
 
 
 def program(claim: str, when: str = "", using: str = "") -> str:
