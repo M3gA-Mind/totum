@@ -353,7 +353,7 @@ def test_fresnel_integrals_enclose_reference_values_and_are_odd() -> None:
         for value, negative, reference in zip(pair, fresnel(-x), expected, strict=True):
             assert abs(value - exact(reference)) < exact("1e-15")
             assert agrees(value, -negative)
-    assert fresnel(0) == (0, 0)
+    assert all(value == 0 for value in fresnel(0))
 
 
 def test_near_field_patterns_away_from_the_library_examples() -> None:
