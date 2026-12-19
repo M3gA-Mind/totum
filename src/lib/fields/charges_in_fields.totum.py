@@ -402,7 +402,12 @@ def relativistic_period(mass_, charge_, field, momentum):
     return 2 * pi * energy / (abs(charge_) * field * _c**2)
 
 
-@law
+def _a_charge_in_a_field(period, mass_, charge_, field, momentum):
+    """The mass and the field are above zero, and the charge is not zero."""
+    return _real(mass_, charge_, field)
+
+
+@law(when=_a_charge_in_a_field)
 def relativistic_cyclotron(period, mass_, charge_, field, momentum):
     """The time of one turn is 2 pi E / (|q| B c^2), at any speed."""
     return agrees(period, relativistic_period(mass_, charge_, field, momentum))
@@ -508,6 +513,21 @@ def muons_in_that_ring_turn_in_149_ns_where_the_slow_formula_gives_5():
         and relativistic_cyclotron(seen, mass_, _e, field, momentum)
         and not cyclotron_law.applies(seen, mass_, _e, field, _c * exact("0.9994"))
         and seen / slow_one > 25
+    )
+
+
+@theorem
+def a_relativistic_turn_needs_a_mass_a_field_and_a_charge():
+    """A field of zero, a mass of zero, and a charge of zero are refused, not found wrong."""
+    case = (_proton, _e, quantity("1 T"), quantity("1e-22 kg m/s"))
+    period = relativistic_period(*case)
+    return relativistic_cyclotron.applies(period, *case) and not any(
+        relativistic_cyclotron.applies(period, *other)
+        for other in (
+            (_proton, _e, quantity("0 T"), case[3]),
+            (0 * _proton, _e, case[2], case[3]),
+            (_proton, 0 * _e, case[2], case[3]),
+        )
     )
 
 
