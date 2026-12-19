@@ -2229,3 +2229,103 @@ def test_a_complex_gamma_theorem_can_be_reused_at_the_same_arguments() -> None:
             return show(real >= 0, using=[the_integral_is_imaginary])
         """)
     assert not certificates.check(data).problems
+
+
+Y = [["1", [[0, 1]]]]
+Y_SQUARED = [["1", [[0, 2]]]]
+POSITIVE = ["sum", ">", ONE, [["1", [], []]]]
+ZERO = ["sum", "==", [], []]
+
+
+def reusing_gamma(
+    atom: dict[str, Any],
+    reasons: list[int],
+    *,
+    squared: bool = False,
+    put_for_y: list[Any] = ONE,
+) -> dict[str, Any]:
+    """A statement that proves an atom exists, and another that reuses it with `y` put for.
+
+    The second statement writes the atom with the same arguments, in `y`, and gives it to itself
+    in `into`, while `y` is put for `put_for_y`.
+    """
+    given = [[">", Y_SQUARED]] if squared else []
+    there = {
+        "rule": "numbers",
+        "atoms": [{"name": "y"}, atom],
+        "given": given,
+        "always": [["==", []]],
+        "proofs": [
+            [
+                *([["given", ">", Y_SQUARED, False]] if squared else [POSITIVE]),
+                *([] if squared else [ZERO]),
+                ["complex_gamma_value", 1, reasons],
+            ]
+        ],
+    }
+    here = {
+        "rule": "numbers",
+        "atoms": [{"name": "y"}, atom],
+        "always": [["==", []]],
+        "proofs": [
+            [POSITIVE, ["use", 0, 0, [put_for_y, [["1", [[1, 1]]]]], [0] if squared else [], []]]
+        ],
+    }
+    data = {
+        "format": 2,
+        "theorems": [
+            {"name": "there", "file": "", "shows": [0]},
+            {"name": "here", "file": "", "shows": [1]},
+        ],
+        "statements": [there, here],
+    }
+    return add_normalized_construction(data)
+
+
+_GAMMA_ATOMS = [
+    ("gamma_axis_norm", {"gamma_axis_norm": [Y]}, [0], True, "gamma_axis_norm"),
+    ("gamma_re", {"gamma_re": [ONE, Y]}, [0], False, "gamma_re"),
+    ("gamma_im", {"gamma_im": [ONE, Y]}, [0], False, "gamma_im"),
+    (
+        "gamma_integral_re",
+        {"gamma_integral_re": [[ONE, Y, [], ONE], 1, True]},
+        [0, 1, 0],
+        False,
+        "",
+    ),
+    (
+        "gamma_integral_im",
+        {"gamma_integral_im": [[ONE, Y, [], ONE], 1, True]},
+        [0, 1, 0],
+        False,
+        "",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("atom", "reasons", "squared"),
+    [case[1:4] for case in _GAMMA_ATOMS],
+    ids=[c[0] for c in _GAMMA_ATOMS],
+)
+def test_rejects_reused_gamma_atom_whose_argument_moved(
+    atom: dict[str, Any], reasons: list[int], squared: bool
+) -> None:
+    data = reusing_gamma(atom, reasons, squared=squared)
+    assert "it is another function value" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("atom", "reasons", "squared"),
+    [case[1:4] for case in _GAMMA_ATOMS],
+    ids=[c[0] for c in _GAMMA_ATOMS],
+)
+def test_takes_reused_gamma_atom_whose_argument_stayed(
+    atom: dict[str, Any], reasons: list[int], squared: bool
+) -> None:
+    data = reusing_gamma(atom, reasons, squared=squared, put_for_y=Y)
+    if squared:
+        data["statements"][1]["proofs"][0][0] = ["given", ">", Y_SQUARED, False]
+        data["statements"][1]["given"] = [[">", Y_SQUARED]]
+        data["statements"][1]["construction"].insert(0, ["given", 0, [["normalized", Y_SQUARED]]])
+    assert not certificates.check(data).problems
