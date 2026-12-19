@@ -103,7 +103,7 @@
 - more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
   measured
 - the rest of astronomy and the cosmos: the flash of helium itself and the later shells of giants, why
-  0.35 suns is where stars stop boiling all through, dust between the stars, inflation and the heights of
+  0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), inflation and the heights of
   the peaks in the oldest light, and the crust of a neutron star
 - the library's rates, equilibria, and decay proved for every case: the language has exponentials and
   logarithms of an unknown now, and these programs do not use them yet
