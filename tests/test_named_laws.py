@@ -824,6 +824,6 @@ def test_tabulated_coefficient_integrates_the_linear_interpolant() -> None:
     unit = quantity("1 uV/K")
     ref = heat.tabulated_coefficient([(a, unit), (b, 3 * unit), (c, 7 * unit)], 0 * unit)
     # From 305 to 320 K, the areas are 5 K times 2.5 uV/K and 10 K times 4 uV/K.
-    assert heat.temperature_integral(
-        [(ref, quantity("305 K"), quantity("320 K"))]
-    ) == quantity("52.5 uV")
+    assert heat.temperature_integral([(ref, quantity("305 K"), quantity("320 K"))]) == quantity(
+        "52.5 uV"
+    )

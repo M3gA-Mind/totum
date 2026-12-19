@@ -86,12 +86,7 @@ class TemperatureReference:
         return value + Quantity.bounded(exact(0), self.bound.dimension, self.bound.value)
 
 
-def tabulated_reference(rows, bound):
-    """Interpolate a table of primitive values at strictly increasing Kelvin knots.
-
-    Use at least two (temperature, value) rows. The bound covers the interpolation
-    and calibration model between knots. Each value retains its own measurement error.
-    """
+def _reference_rows(rows, bound):
     if not isinstance(rows, list | tuple) or len(rows) < 2:
         raise ChemError("a reference table needs at least two temperature and value rows")
     temperatures, values = [], []
@@ -106,6 +101,16 @@ def tabulated_reference(rows, bound):
             raise ChemError("reference values and their bound must have the same unit")
         temperatures.append(temperature)
         values.append(value)
+    return temperatures, values
+
+
+def tabulated_reference(rows, bound):
+    """Interpolate a table of primitive values at strictly increasing Kelvin knots.
+
+    Use at least two (temperature, value) rows. The bound covers the interpolation
+    and calibration model between knots. Each value retains its own measurement error.
+    """
+    temperatures, values = _reference_rows(rows, bound)
 
     def interpolate(temperature):
         i = min(_bisect_right(temperatures, temperature), len(temperatures) - 1)
@@ -113,6 +118,32 @@ def tabulated_reference(rows, bound):
         return (1 - share) * values[i - 1] + share * values[i]
 
     return TemperatureReference(interpolate, temperatures[0], temperatures[-1], bound)
+
+
+def tabulated_coefficient(rows, bound):
+    """Integrate a linearly interpolated table of coefficients at exact Kelvin knots.
+
+    Supply a pointwise coefficient error bound for the interpolation model, in
+    addition to any measurement error on the values. Multiplying that bound by
+    the full interval width bounds the primitive error at every temperature.
+    """
+    temperatures, values = _reference_rows(rows, bound)
+    prefix = [0 * bound * _K]
+    for before, after, left, right in zip(
+        temperatures[:-1], temperatures[1:], values[:-1], values[1:], strict=True
+    ):
+        prefix.append(prefix[-1] + (after - before) * (left + right) / 2)
+
+    def primitive(temperature):
+        i = min(_bisect_right(temperatures, temperature), len(temperatures) - 1)
+        width = temperatures[i] - temperatures[i - 1]
+        share = (temperature - temperatures[i - 1]) / width
+        quadratic = share**2 / 2
+        return prefix[i - 1] + width * ((share - quadratic) * values[i - 1] + quadratic * values[i])
+
+    return TemperatureReference(
+        primitive, temperatures[0], temperatures[-1], (temperatures[-1] - temperatures[0]) * bound
+    )
 
 
 def temperature_integral(legs):
@@ -479,7 +510,7 @@ def ioffe_efficiency(merit, hot, cold, efficiency):
 
     Here s = sqrt(1 + ZT), with constant transport properties and ZT at
     the mean temperature. The maximizing load is s times the internal
-    resistance. The assertion concerns the steady model.
+    resistance. See Kim et al., https://pmc.ncbi.nlm.nih.gov/articles/PMC4500231/.
     """
     return agrees(efficiency, generator_efficiency(merit, hot, cold))
 
