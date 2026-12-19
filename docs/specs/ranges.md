@@ -184,6 +184,7 @@ checks that the library tries every law here both inside its range and outside i
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
 | `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
@@ -402,3 +403,12 @@ checks that the library tries every law here both inside its range and outside i
 | `lambert_cosine` | `rough_surfaces` | The angle is less than a quarter turn from the normal, so the patch can be seen at all. |
 | `umov` | `rough_surfaces` | The albedos are within a quarter, and all four numbers are above 0 and at most 1. |
 | `slope_albedo` | `rough_surfaces` | The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to. |
+| `global_mean_energy_balance` | `energy_balance` | Global radiative balance has nonnegative fluxes and an albedo from 0 to 1. |
+| `one_layer_greenhouse_bound` | `greenhouse` | Emission is nonnegative and grey absorptivity is from 0 to 1. |
+
+## Laws with no narrower range
+
+These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
+
+- `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every
+  permitted speed.

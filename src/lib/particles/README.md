@@ -8,7 +8,7 @@ The Standard Model: quarks, leptons, force carriers, and the hadrons built from 
 | [`hadrons`](hadrons.totum.py) | All 305 well-established particles made of quarks: charge from quarks, spin read from each particle's number and checked against the quark count, and the mass rules of Gell-Mann. |
 | [`interactions`](interactions.totum.py) | What particles may turn into: charge, baryon number, lepton number, energy, and momentum are conserved. |
 | [`neutrino_oscillation`](neutrino_oscillation.totum.py) | Neutrinos that change kind as they fly: in empty space the three kinds always add up to one, and from the Sun the chance of arriving as made. |
-| [`particles`](particles.totum.py) | The particles of the Standard Model with mass, charge, spin, and lifetime; a hadron's charge and baryon number come from its quarks. |
+| [`particles`](particles.totum.py) | The particles of the Standard Model with mass, charge, spin, and lifetime; a hadron's charge and baryon number come from its quarks, and CODATA's proton rest energy is shared with nuclear calculations. |
 | [`strong_force`](strong_force.totum.py) | Quantum chromodynamics: the algebra of color, the strength at each energy, counting colors, and confinement. |
 | [`weak_force`](weak_force.totum.py) | The force that changes one particle into another: lepton lifetimes, quark mixing, a broken mirror, and matter against antimatter. |
 

@@ -38,7 +38,6 @@ _MEV, _SECOND, _CC = quantity("1 MeV"), quantity("1 s"), quantity("1 cm^3")
 # Where the rates come from. They are fits to measured cross sections, for a gas of a given heat.
 _SERPICO = "Serpico et al., JCAP 12 (2004) 010, arXiv:astro-ph/0408076, appendix C"
 _COOKE = "Cooke, Pettini, and Steidel, ApJ 855, 102 (2018)"
-_PLANCK = "Planck 2018 results VI (arXiv:1807.06209), eq. 24"
 
 # Deuterium for each hydrogen atom, in clouds of gas that stars have hardly touched.
 deuterium_seen = measured("2.527(30)e-5", _COOKE)
@@ -46,7 +45,7 @@ deuterium_seen = measured("2.527(30)e-5", _COOKE)
 # The weight of ordinary matter, next to what would make space flat at 100 km/s for each Mpc. It
 # comes from the spots in the oldest light. `first_minutes.baryons_per_photon` would not do here, as
 # it was chosen to explain the light nuclei.
-matter_seen = measured("0.02237(15)", _PLANCK)
+matter_seen = _expansion.baryon_density_parameter
 
 # Each nucleus with the number of states that its spin gives it, from the spins in `nuclides`.
 _neutron, _proton = _isotopes.nucleus(0, 1), _isotopes.isotope(H, 1)

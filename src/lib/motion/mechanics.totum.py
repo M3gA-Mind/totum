@@ -128,7 +128,7 @@ def earth_pulls_with_about_9_8_newtons_per_kilogram():
     """
     # Earth's mass, and its mean radius: a kilogram on the ground is that far
     # from the centre.
-    pull = gravity(quantity("5.972e24 kg"), quantity("1 kg"), quantity("6371 km"))
+    pull = gravity(quantity("5.972e24 kg"), quantity("1 kg"), _constants.earth_mean_radius)
     return abs(pull - quantity("9.82 N")) < quantity("0.01 N")
 
 

@@ -36,7 +36,7 @@ def add_speeds(first, second):
     return (first + second) / (1 + first * second / _c**2)
 
 
-@law
+@law(always="Lorentz transformations preserve the interval for every permitted speed.")
 def interval_is_the_same_in_every_frame(separation, speed):
     """Moving observers disagree about time and distance, but not about the interval."""
     return agrees(interval(separation), interval(seen_from(separation, speed)))

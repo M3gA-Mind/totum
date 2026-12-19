@@ -1,0 +1,157 @@
+"""Exact inference for finite data and models.
+
+This program fits a straight line to exact observations, updates a finite set of hypotheses by
+Bayes' rule, and computes finite binomial and Poisson tail probabilities. These answers describe
+the stated models only. They do not account for measurement error, selection, or a model chosen
+after seeing the data.
+"""
+
+_counting = use("counting")
+_probability = use("probability")
+
+
+def _no_floats(**numbers):
+    """Keep these exact statistical calculations out of binary floating-point arithmetic."""
+    for name, number in numbers.items():
+        if isinstance(number, float):
+            raise ChemError(f"`{name}` must be exact; use `exact(...)` instead of a float")
+
+
+def least_squares_line(points):
+    """Return the exact intercept and slope minimizing squared vertical residuals.
+
+    `points` is a nonempty sequence of exact `(x, y)` pairs with at least two distinct x values.
+    The result is checked against both normal equations before it is returned.
+    """
+    points = tuple(points)
+    for x, y in points:
+        _no_floats(x=x, y=y)
+    if len(points) < 2:
+        raise ChemError("a line fit needs at least two points with different x values")
+    xs = [x for x, _ in points]
+    n = len(points)
+    sum_x = sum(xs)
+    sum_y = sum(y for _, y in points)
+    sum_xx = sum(x * x for x in xs)
+    sum_xy = sum(x * y for x, y in points)
+    determinant = n * sum_xx - sum_x * sum_x
+    if determinant == 0:
+        raise ChemError("a line fit needs at least two different x values")
+    intercept = (sum_y * sum_xx - sum_x * sum_xy) / determinant
+    slope = (n * sum_xy - sum_x * sum_y) / determinant
+    if not _normal_equations_hold(points, intercept, slope):
+        raise ChemError("the computed line does not satisfy its normal equations")
+    return intercept, slope
+
+
+def _normal_equations_hold(points, intercept, slope):
+    """Whether residuals sum to zero and have zero product with x."""
+    return (
+        sum(y - intercept - slope * x for x, y in points) == 0
+        and sum(x * (y - intercept - slope * x) for x, y in points) == 0
+    )
+
+
+def _line_range(points, intercept, slope):
+    """At least two points have different x values, so the least-squares line is unique."""
+    return len(points) >= 2 and len({x for x, _ in points}) >= 2
+
+
+@law(when=_line_range)
+def line_satisfies_normal_equations(points, intercept, slope):
+    """A least-squares line has residuals summing to zero and residuals times x summing to zero."""
+    return _normal_equations_hold(points, intercept, slope)
+
+
+def bayes(prior, likelihood):
+    """Update a finite prior by likelihoods, returning normalized posterior chances.
+
+    Both mappings use the same hypotheses. Prior values must be nonnegative and sum to one;
+    likelihoods must lie from zero to one. A zero probability for the observation is refused.
+    """
+    if set(prior) != set(likelihood):
+        raise ChemError("prior and likelihood must name the same finite hypotheses")
+    for chance in (*prior.values(), *likelihood.values()):
+        _counting.no_truth_values(chance=chance)
+        _no_floats(chance=chance)
+    if not prior or any(chance < 0 for chance in prior.values()) or sum(prior.values()) != 1:
+        raise ChemError("prior chances must be nonnegative and add to one")
+    if any(not 0 <= chance <= 1 for chance in likelihood.values()):
+        raise ChemError("likelihoods must be between zero and one")
+    weighted = {hypothesis: prior[hypothesis] * likelihood[hypothesis] for hypothesis in prior}
+    evidence = sum(weighted.values())
+    if evidence == 0:
+        raise ChemError("the observation has zero chance under every hypothesis")
+    return {hypothesis: chance / evidence for hypothesis, chance in weighted.items()}
+
+
+def binomial_tail(successes, tries, chance, *, upper=True):
+    """Return the exact binomial chance of at least `successes`, or at most when `upper` is false.
+
+    Trials are independent, have the same exact chance of success, and `tries` is a nonnegative
+    whole number. The finite sum is exact for rational chances.
+    """
+    _counting.no_truth_values(successes=successes, tries=tries)
+    if not isinstance(successes, int) or not isinstance(tries, int):
+        raise ChemError("successes and tries must be whole numbers")
+    if tries < 0 or not 0 <= successes <= tries:
+        raise ChemError("successes must be from zero through the nonnegative number of tries")
+    _counting.no_truth_values(chance=chance)
+    _no_floats(chance=chance)
+    if not 0 <= chance <= 1:
+        raise ChemError("the chance of success must be between zero and one")
+    outcomes = range(successes, tries + 1) if upper else range(successes + 1)
+    return sum(_probability.binomial(k, tries, chance) for k in outcomes)
+
+
+def poisson_tail(events, expected, *, upper=True):
+    """Return the Poisson chance of at least `events`, or at most when `upper` is false.
+
+    The mean `expected` is nonnegative. The upper tail is the complement of the finite sum below
+    `events`; `exp` carries Totum's bound on its numerical error.
+    """
+    _counting.no_truth_values(events=events)
+    if not isinstance(events, int) or events < 0:
+        raise ChemError("events must be a nonnegative whole number")
+    _counting.no_truth_values(expected=expected)
+    _no_floats(expected=expected)
+    if not expected >= 0:
+        raise ChemError("the expected count cannot be below zero")
+    if upper:
+        return 1 - sum(_probability.poisson(k, expected) for k in range(events))
+    return sum(_probability.poisson(k, expected) for k in range(events + 1))
+
+
+@theorem
+def points_on_a_line_fit_themselves():
+    """The exact fit to three points on y = 2 + 3x recovers its intercept and slope."""
+    points = ((-1, -1), (0, 2), (2, 8))
+    intercept, slope = least_squares_line(points)
+    return (
+        (intercept, slope) == (2, 3)
+        and line_satisfies_normal_equations(points, intercept, slope)
+        and not line_satisfies_normal_equations.applies(((2, 0), (2, 1)), 0, 0)
+    )
+
+
+@theorem
+def finite_bayes_updates_and_normalizes():
+    """Bayes' rule updates two exact prior chances and the posterior still sums to one."""
+    posterior = bayes(
+        {"a": exact("1/2"), "b": exact("1/2")}, {"a": exact("3/4"), "b": exact("1/4")}
+    )
+    return posterior == {"a": exact("3/4"), "b": exact("1/4")} and sum(posterior.values()) == 1
+
+
+@theorem
+def exact_binomial_and_bounded_poisson_tails():
+    """Three heads in four fair flips is 5/16; Poisson tails on either side of two sum to one."""
+    binomial_answer = binomial_tail(3, 4, exact("1/2"))
+    poisson_lower = poisson_tail(2, 3, upper=False)
+    poisson_upper = poisson_tail(3, 3)
+    return (
+        binomial_answer == exact("5/16")
+        and poisson_lower >= 0
+        and poisson_upper >= 0
+        and agrees(poisson_lower + poisson_upper, 1)
+    )

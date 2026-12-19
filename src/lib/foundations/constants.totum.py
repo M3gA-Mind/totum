@@ -1,8 +1,8 @@
 """The constants of nature.
 
-The speed of light, the Planck constant, the elementary charge, and the Boltzmann and
-Avogadro constants are exact: they define the SI units. The others are measured, or follow
-from measured ones.
+The speed of light, the Planck constant, the elementary charge, and the Boltzmann and Avogadro
+constants are exact: they define the SI units. Other values are measured, follow from these, or are
+fixed by convention. The Earth mean radius is the shared reference value from JPL.
 """
 
 # Where the measured constants below come from.
@@ -28,6 +28,9 @@ stefan_boltzmann = 2 * pi**5 * boltzmann**4 / (15 * planck**3 * speed_of_light**
 
 # Set by convention, for falling bodies on Earth.
 standard_gravity = quantity("9.80665 m s^-2")
+
+# Earth's mean radius, from https://ssd.jpl.nasa.gov/planets/phys_par.html.
+earth_mean_radius = quantity("6371.0084 km")
 
 # Measured constants, each with its uncertainty in its last
 # digits, in parentheses. G sets the strength of gravity;

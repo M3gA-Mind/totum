@@ -883,7 +883,7 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     """
     # The masses of the proton, neutron, and deuteron, as energies, from CODATA
     # 2022.
-    proton = measured("938.27208943(29) MeV", _NIST + "mpc2mev")
+    proton = _particles.proton_rest_energy
     neutron = measured("939.56542194(48) MeV", _NIST + "mnc2mev")
     deuteron = measured("1875.61294500(58) MeV", _NIST + "mdc2mev")
     binding = proton + neutron - deuteron

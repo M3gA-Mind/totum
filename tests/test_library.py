@@ -1,7 +1,7 @@
 import ast
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -250,6 +250,36 @@ def it():
     [problem] = result.problems
     assert "range of law 'square_is_positive' is not proved" in problem.message
     assert "does not hold in every case" in problem.message
+
+
+def test_a_law_without_a_range_can_explain_why_it_holds_everywhere() -> None:
+    @law(always="An exact identity of rational arithmetic.")
+    def identity(number: int) -> bool:
+        """Adding zero leaves a number unchanged."""
+        return number + 0 == number
+
+    assert identity.always == "An exact identity of rational arithmetic."
+    assert identity.when is None
+    assert identity(4)
+
+
+@pytest.mark.parametrize("reason", ["", "  ", 1])
+def test_an_everywhere_law_needs_a_nonempty_text_reason(reason: object) -> None:
+    with pytest.raises(ChemError, match=r"everywhere reason.*must be nonempty text"):
+
+        @law(always=cast(str, reason))
+        def identity(x: int) -> bool:
+            """The identity function gives its input back."""
+            return x == x
+
+
+def test_a_law_cannot_have_both_a_computed_range_and_an_everywhere_reason() -> None:
+    def small(x: int) -> bool:
+        """x is below ten."""
+        return x < 10
+
+    with pytest.raises(ChemError, match="both a range and an everywhere reason"):
+        law(when=small, always="An identity.")
 
 
 def test_whole_numbers_in_a_series_never_turn_into_floats() -> None:

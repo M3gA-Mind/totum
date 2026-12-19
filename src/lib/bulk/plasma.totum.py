@@ -259,7 +259,7 @@ def saha_equation(share, density, temperature):
 
 # The share of the gas at the surface of the Sun that is ionized.
 _SUN_IONIZED = measured("3(1)e-2", "Wikipedia, Sun: the extent of ionisation is about 3%")
-_BARYONS = measured("0.02237(15)", _PLANCK)  # Omega_b h^2, where h is the Hubble rate over 100.
+_BARYONS = _expansion.baryon_density_parameter  # Omega_b h^2, where h is the Hubble rate over 100.
 
 # Planck 2018 VI: the helium mass fraction, which they calculate from nucleosynthesis (PArthENoPE)
 # and do not measure, so it is no `measured` number.
@@ -271,7 +271,7 @@ _FLAT_AT_UNIT_H = _expansion.critical_density(quantity("100 km/s") / _expansion.
 
 
 # The middle value of Omega_b h^2, for sums that carry no error.
-_BARYONS_MIDDLE = exact("0.02237")
+_BARYONS_MIDDLE = _BARYONS.value
 
 
 def early_hydrogen_density(temperature, baryons=_BARYONS_MIDDLE):

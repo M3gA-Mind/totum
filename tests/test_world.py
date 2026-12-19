@@ -28,7 +28,11 @@ def table_rows(text: str) -> list[list[str]]:
     ]
 
 
-THEORIES, EXPERIMENTS = (table_rows(part) for part in MAP.split("## Experiments"))
+THEORY_TEXT, EXPERIMENT_TEXT = MAP.split("## Experiments")
+THEORIES = table_rows(THEORY_TEXT)
+EXPERIMENTS = table_rows(EXPERIMENT_TEXT)
+GAPS = (DOCS / "specs/world/gaps.md").read_text(encoding="utf-8")
+PLANNED = table_rows(GAPS.split("## What is still missing")[0])
 REDUCTIONS, RANGES = (table_rows(part) for part in CHECKED.split("## Ranges that are checked"))
 STATUS = {row[0].strip("`"): row[-1] for row in THEORIES}
 
@@ -54,6 +58,21 @@ def test_each_program_has_one_complete_row() -> None:
         assert len(row) == 6, row[0]
         assert all(row), row[0]
         assert row[-1] in {"defined", "partial", "planned"}, row[0]
+
+
+def test_every_planned_row_names_its_layer_and_what_it_needs() -> None:
+    assert PLANNED
+    names = {row[0].strip("`") for row in PLANNED}
+    known = set(STATUS) | names
+    for row in PLANNED:
+        assert len(row) == 6, row
+        assert all(row), row[0]
+        assert row[-1] == "planned", row[0]
+        assert row[0].startswith("`") and row[0].endswith("`")
+        assert row[4] == "-" or NAME.findall(row[4]), row[0]
+        assert set(NAME.findall(row[4])) <= known, row[0]
+        if row[0].strip("`").startswith(("life_", "earth_", "statistics_")):
+            assert row[0].strip("`").split("_")[0] in {"life", "earth", "statistics"}
 
 
 def test_the_map_and_the_library_hold_the_same_programs() -> None:
@@ -177,7 +196,7 @@ def test_the_audit_proposes_only_what_is_missing() -> None:
     proposed = [name for cell in rows for name in NAME.findall(cell)]
     assert proposed
     assert len(proposed) == len(set(proposed))
-    assert not set(proposed) & set(STATUS)
+    assert not set(proposed) & (set(STATUS) - {row[0].strip("`") for row in PLANNED})
 
 
 def test_the_audit_names_programs_that_exist() -> None:

@@ -112,8 +112,11 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the rest of astronomy and the cosmos: the flash of helium itself and the later shells of giants, why
   0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), inflation and the heights of
   the peaks in the oldest light, and the crust of a neutron star
-- the library's rates, equilibria, and decay proved for every case: the language has exponentials and
-  logarithms of an unknown now, and these programs do not use them yet
+- the library's rates, equilibria, and decay proved for every case. Diffusion's Gaussian equation
+  and the exact first-order decay identity now have universal proofs. The measured decay function
+  still computes `log(2)` with a bounded value. First- and second-order mass-action solutions also
+  have universal proofs; general fitted orders, Michaelis–Menten, DNA melting, Jukes–Cantor,
+  Hodgkin–Huxley, and Nernst/GHK still need universal proofs or rules the prover does not yet have
 - the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other

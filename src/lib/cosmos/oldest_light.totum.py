@@ -9,6 +9,8 @@ and measures its spots: the sound that travelled before then, and the angle that
 sky. It also compares three measurements of the dipole, and what the sky says about flat space.
 """
 
+from totum.units import middle
+
 _constants = use("constants")
 _c, _h, _k = _constants.speed_of_light, _constants.planck, _constants.boltzmann
 _stat = use("statistical_mechanics")
@@ -55,11 +57,14 @@ firas_dipole_rms = measured("14(1)", _FIXSEN + ", table 3 caption: 14 kJy/sr rms
 # that Planck lists are computed from these same parameters by a Boltzmann code, so comparing with
 # them checks our integral against that code, and is not a second measurement.
 _hubble = quantity("67.36 km/s") / megaparsec  # table 2, H0 = 67.36
-_matter, _baryons, _helium = exact("0.3153"), exact("0.02237"), exact("0.2454")
+_matter, _helium = exact("0.3153"), exact("0.2454")
+_baryons = _expansion.baryon_density_parameter.value
 
 # The weight of baryons is given for 100 km/s per Mpc. Then the glow today.
 _h100 = quantity("100 km/s") / megaparsec
-_background = quantity("2.7255 K")
+# The formulas below use the measured glow's middle value; the measurement and its bound remain in
+# `expansion.background_temperature` and `temperature_today`.
+_background = middle(_expansion.background_temperature)
 
 # Neutrinos next to light: 7/8 as fermions, (4/11)^(4/3) as they are cooler, and
 # 3.046 families in effect.
@@ -135,7 +140,12 @@ def _warm(temperature):
 @reduction(
     of=photon_density_raw,
     when=_warm,
-    tried=[quantity("2.7255 K"), quantity("3000 K"), quantity("0.1 K"), quantity("1e9 K")],
+    tried=[
+        _background,
+        quantity("3000 K"),
+        quantity("0.1 K"),
+        quantity("1e9 K"),
+    ],
     within=exact("1e-6"),
 )
 def photon_density(temperature):
