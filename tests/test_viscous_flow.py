@@ -10,7 +10,7 @@ def test_oseen_uses_diameter_reynolds_number_and_refuses_its_limit() -> None:
     assert flow.oseen_sphere_drag(exact("201/2"), exact("1/4"))
     assert not flow.oseen_sphere_drag(96, exact("1/4"))
     for reynolds in (0, exact("2/5")):
-        with pytest.raises(ChemError, match="below 0.4"):
+        with pytest.raises(ChemError, match=r"below 0\.4"):
             flow.oseen_drag_coefficient(reynolds)
 
 

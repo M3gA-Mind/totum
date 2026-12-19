@@ -104,6 +104,27 @@ def prandtl_boundary_layer(aspect, laminar_attached, viscosity, velocity, pressu
     )
 
 
+@theorem
+def the_thin_layer_checks_both_momentum_directions():
+    """A parabolic shear flow balances a constant streamwise pressure gradient."""
+
+    def velocity(x, y):
+        return 2 * y - y**2, 0
+
+    def pressure(x, y):
+        return -x / 50
+
+    viscosity = exact("0.01")
+    inside, outside = exact("0.1"), exact("0.11")
+    return (
+        prandtl_boundary_layer(inside, True, viscosity, velocity, pressure, 1, 0)
+        and not prandtl_boundary_layer.applies(outside, True, viscosity, velocity, pressure, 1, 0)
+        and not prandtl_streamwise_pressure_gradient.applies(
+            outside, True, viscosity, velocity, 1, 0
+        )
+    )
+
+
 def _above_the_plate(eta, profile, curvature, third_derivative):
     """The dimensionless distance from the plate is nonnegative."""
     return eta >= 0

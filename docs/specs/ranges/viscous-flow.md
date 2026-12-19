@@ -19,7 +19,7 @@ the unique wall curvature normalized to unit velocity at infinity.
 | `blasius_equation` | `boundary_layers` | The dimensionless distance from the plate is nonnegative. |
 | `oseen_sphere_drag` | `viscous_flow` | Steady continuum flow past an isolated rigid no-slip sphere at diameter Re above 0 and below 0.4. |
 | `kolmogorov_four_fifths` | `turbulent_flow` | Homogeneous and isotropic incompressible turbulence in the stationary inertial limit. |
-| `inertial_spectrum` | `turbulent_flow` | Mid-layer longitudinal spectra for the two wind-tunnel runs in Figures 12–13. |
+| `inertial_spectrum` | `turbulent_flow` | Mid-layer longitudinal spectra for the two wind-tunnel runs in Figures 12-13. |
 | `cylinder_shedding` | `turbulent_flow` | The unheated circular-cylinder case in Hu and Koochesfahani (2011), nominal diameter Re 135. |
 | `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
 | `faxen_force` | `uneven_flow` | The ball creeps: the Reynolds number of its speed against the fluid is below 0.1. |

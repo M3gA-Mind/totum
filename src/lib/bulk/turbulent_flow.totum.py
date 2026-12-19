@@ -25,11 +25,11 @@ def _four_fifths_range(moment, dissipation, separation, homogeneous, isotropic, 
 def kolmogorov_four_fifths(moment, dissipation, separation, homogeneous, isotropic, inertial_limit):
     """The longitudinal velocity increment cubed, ensemble averaged, is -4 epsilon r/5.
 
-    In three-dimensional incompressible Navier–Stokes turbulence, take the stationary inertial
+    In three-dimensional incompressible Navier-Stokes turbulence, take the stationary inertial
     limit: the separation lies far above the viscous scale and far below the forcing scale,
     with a finite positive limiting dissipation. The flow is statistically homogeneous and
     isotropic. The caller attests those statistical and limit hypotheses.
-    With those hypotheses the Kármán–Howarth balance gives
+    With those hypotheses the Kármán-Howarth balance gives
     d(r^4 S_3)/dr = -4 epsilon r^4, with the integration constant zero by regularity.
     The exact coefficient follows by integration. Deriving that statistical balance and
     taking its limit in a certificate from navier_stokes remain open under #321.
@@ -60,7 +60,7 @@ def the_four_fifths_law_needs_the_inertial_limit():
 
 
 def _spectrum_range(low_k, high_k, low_level, high_level, mid_layer):
-    """Mid-layer longitudinal spectra for the two wind-tunnel runs in Figures 12–13.
+    """Mid-layer longitudinal spectra for the two wind-tunnel runs in Figures 12-13.
 
     Both k eta values must be between 0.004 and 0.012 inclusive, in increasing order.
     Both compensated spectral densities must be positive.
@@ -85,7 +85,9 @@ def inertial_spectrum(low_k, high_k, low_level, high_level, mid_layer):
 
 
 def _shedding_range(strouhal_number, reynolds, unheated_circular_cylinder):
-    """The unheated circular-cylinder case in Hu and Koochesfahani (2011), nominal diameter Re 135."""
+    """The unheated circular-cylinder case in Hu and Koochesfahani (2011),
+    nominal diameter Re 135.
+    """
     return unheated_circular_cylinder is True and reynolds == 135
 
 
