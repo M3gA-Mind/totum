@@ -378,16 +378,16 @@ def regular_reflection_broke_early_in_the_wind_tunnel():
 
     These are incident shock angles. Chpoun et al.'s transition is reported by Ben-Dor et al.
     on p. 351 and in Fig. 3. The limit from the model rounds to the review's theoretical 39.3°.
-    The 0.1° bound on the reported 37.2° is a reading allowance, since the review gives no
-    experimental uncertainty for it. This single experiment shows a miss of 2.1° if the
+    The 0.1° standard uncertainty on the reported 37.2° is a reading allowance. Totum uses
+    three times that allowance as a bound. The review gives no experimental uncertainty. This single experiment shows a miss of 2.1° if the
     detachment angle is used as the transition angle. The model gives no cause for the miss.
     The review's Fig. 4 shows both patterns at 34.5°, depending on the preceding pattern.
     """
     observed = measured("37.2(1)", _WIND_TUNNEL)
     below, above = (_angle_tangent(exact(angle)) for angle in ("39.25", "39.35"))
     return (
-        exact("39.25") - observed > exact("1.9")
-        and exact("39.35") - observed < exact("2.3")
+        observed < exact("39.25")
+        and exact("39.3") - observed.value == exact("2.1")
         and detachment_criterion(air, _MACH, _angle_tangent(exact("34.5")))
         and detachment_criterion(air, _MACH, below)
         and not detachment_criterion(air, _MACH, above)
