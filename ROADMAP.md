@@ -121,6 +121,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 ## Next
 
+- [core cell models](docs/specs/world/gaps.md#planned-cell-programs) with claims about what
+  the stated network constraints force
 - positions of atoms in a molecule, with exact coordinates (Euclidean points and distances are available now)
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
