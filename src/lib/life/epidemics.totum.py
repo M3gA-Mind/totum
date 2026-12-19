@@ -61,9 +61,11 @@ def sir_rate_laws_check_the_model_range():
     )
 
 
-_s, _i, _r = unknown("S"), unknown("I"), unknown("R")
-_beta = unknown("beta", "s^-1", above=0)
-_gamma = unknown("gamma", "s^-1", above=0)
+_s = unknown("S", role="state", description="susceptible count")
+_i = unknown("I", role="state", description="infectious count")
+_r = unknown("R", role="state", description="removed count")
+_beta = unknown("beta", "s^-1", above=0, description="transmission coefficient")
+_gamma = unknown("gamma", "s^-1", above=0, description="removal rate per infectious individual")
 _s_rate, _i_rate, _r_rate = sir_rates(_s, _i, _beta, _gamma)
 _sir_motion = motion([(_s, _s_rate), (_i, _i_rate), (_r, _r_rate)])
 
@@ -85,7 +87,7 @@ def sir_infections_do_not_rise_at_or_below_threshold():
 @theorem
 def sir_keeps_its_logarithmic_quantity():
     """S + I - (gamma / beta) log S keeps its initial value whenever S starts positive."""
-    initial = unknown("initial")
+    initial = unknown("initial", description="value of the conserved quantity at the start")
     with given(_s > 0):
         conserved = _s + _i - (_gamma / _beta) * log(_s)
     return lasts(

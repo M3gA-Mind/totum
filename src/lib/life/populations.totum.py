@@ -36,9 +36,9 @@ def the_logistic_law_takes_only_nonnegative_populations():
     return checked and not logistic_growth_rate.applies(one, -1, 2, one)
 
 
-_population = unknown("population")
-_capacity = unknown("capacity", above=0)
-_growth = unknown("growth", "s^-1", above=0)
+_population = unknown("population", role="state", description="population at the current time")
+_capacity = unknown("capacity", above=0, description="carrying capacity")
+_growth = unknown("growth", "s^-1", above=0, description="logistic growth coefficient")
 _logistic_motion = motion([(_population, logistic_rate(_population, _capacity, _growth))])
 
 
@@ -67,8 +67,10 @@ def logistic_growth_approaches_capacity():
     Choose any positive lower bound at or below the starting population. The interval from that
     bound to K is compact, and the squared gap decreases strictly wherever x is below K.
     """
-    lower = unknown("lower bound", above=0)
-    margin = unknown("margin", above=0)
+    lower = unknown(
+        "lower bound", above=0, description="positive lower bound on the starting population"
+    )
+    margin = unknown("margin", above=0, role="tolerance", description="distance from capacity")
     return settles_at(
         _population,
         _logistic_motion,
@@ -138,12 +140,13 @@ def lotka_volterra_rate_laws_check_the_model_range():
 @theorem
 def lotka_volterra_keeps_its_logarithmic_quantity():
     """For positive prey x and predators y, d x - c log x + b y - a log y stays constant."""
-    x, y = unknown("prey"), unknown("predator")
-    a = unknown("a", "s^-1", above=0)
-    b = unknown("b", "s^-1", above=0)
-    c = unknown("c", "s^-1", above=0)
-    d = unknown("d", "s^-1", above=0)
-    initial = unknown("initial H", "s^-1")
+    x = unknown("prey", role="state", description="prey count")
+    y = unknown("predator", role="state", description="predator count")
+    a = unknown("a", "s^-1", above=0, description="prey growth rate per prey")
+    b = unknown("b", "s^-1", above=0, description="prey loss coefficient")
+    c = unknown("c", "s^-1", above=0, description="predator loss rate per predator")
+    d = unknown("d", "s^-1", above=0, description="predator growth coefficient")
+    initial = unknown("initial H", "s^-1", description="value of H at the start")
     x_rate, y_rate = lotka_volterra_rates(x, y, a, b, c, d)
     with given(x > 0, y > 0):
         conserved = d * x - c * log(x) + b * y - a * log(y)
@@ -192,9 +195,9 @@ def hardy_weinberg_after_one_generation():
     makes the gamete allele frequency p equal to AA plus half of Aa. Pairing independent
     draws gives the three genotype frequencies below and leaves the allele frequency unchanged.
     """
-    parent_first = unknown("parent AA")
-    parent_mixed = unknown("parent Aa")
-    parent_second = unknown("parent aa")
+    parent_first = unknown("parent AA", role="state", description="parental frequency of AA")
+    parent_mixed = unknown("parent Aa", role="state", description="parental frequency of Aa")
+    parent_second = unknown("parent aa", role="state", description="parental frequency of aa")
     parents = [parent_first >= 0, parent_mixed >= 0, parent_second >= 0]
     with given(*parents, parent_first + parent_mixed + parent_second == 1):
         p = parent_first + parent_mixed / 2
