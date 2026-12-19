@@ -1,4 +1,4 @@
-# 88. Check bounds and rates of real functions
+# 96. Check bounds and rates of real functions
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
