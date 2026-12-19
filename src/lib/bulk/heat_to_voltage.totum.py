@@ -30,7 +30,7 @@ def _has_unit(value, unit):
 
 
 def _temperature(value):
-    return _has_unit(value, _K) and value.error == 0 and value > 0
+    return _has_unit(value, _K) and value.error == 0 and value > 0 * _K
 
 
 def _check_temperature(value):
@@ -68,7 +68,7 @@ class TemperatureReference:
             raise ChemError("the reference needs increasing temperature limits")
         if not callable(self.primitive):
             raise ChemError("the reference primitive must be callable")
-        if not isinstance(self.bound, Quantity) or self.bound.error or self.bound < 0:
+        if not isinstance(self.bound, Quantity) or self.bound.error or self.bound.value < 0:
             raise ChemError("the reference bound must be a nonnegative exact quantity")
 
     def covers(self, temperature):
