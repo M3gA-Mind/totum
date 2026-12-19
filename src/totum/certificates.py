@@ -8941,7 +8941,7 @@ def _essentiality_words(data: Json) -> list[str]:
     )
     gene, rules, intact, knockout = (data[key] for key in ("gene", "rules", "intact", "knockout"))
     _ask(
-        type(gene) is str and gene.strip() and isinstance(rules, list),
+        type(gene) is str and bool(gene.strip()) and isinstance(rules, list),
         "invalid knockout gene or rules",
     )
     _ask(
