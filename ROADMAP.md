@@ -64,6 +64,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [conserved pools in a glycolysis network](src/lib/cells/cells_metabolism.totum.py),
   proved for every reaction flux with explicit accounting for exchanges, plus certified steady-state ATP yield and blocked export
 - [chemostat growth](src/lib/cells/README.md#growth-in-a-chemostat), with a certified dilution equality and uptake ceiling, a measured yield comparison, and marked Monod and Pirt fits
+- [populations sharing a substrate](src/lib/cells/README.md#populations-on-a-shared-medium), with certified feed bounds and equilibrium or washout, and empirical LM2-4 tumour fits
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked

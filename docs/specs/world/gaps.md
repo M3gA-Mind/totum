@@ -116,7 +116,6 @@ organism model with feasibility and yield bounds is tracked in
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `cells_populations` | hypothetical populations sharing a medium | bounds and long-term behaviour under stated population equations | stated division, loss, and medium assumptions | `populations`, `cells_growth` | planned |
 
 ## Older issue lists
 

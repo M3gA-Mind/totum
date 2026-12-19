@@ -1431,3 +1431,12 @@ source(
     year=2021,
     url="https://arxiv.org/abs/2107.00438",
 )
+
+
+source(
+    "benzekry-2014-breast-growth",
+    "Benzekry et al., Classical Mathematical Models for Description and Prediction "
+    "of Experimental Tumor Growth",
+    doi="10.1371/journal.pcbi.1003800",
+    year=2014,
+)

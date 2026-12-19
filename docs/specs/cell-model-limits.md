@@ -22,7 +22,10 @@ describe where the available evidence supports each kind of claim.
   amounts are changing. [Glycolysis network](../../src/lib/cells/cells_metabolism.totum.py).
 - **Population changes.** A claim about a population's share, bounds, or long-term behaviour
   follows from the specified rates and starting conditions. See the
-  [hypothetical tumour population model](../../src/lib/cells/README.md).
+  [hypothetical tumour population model](../../src/lib/cells/README.md) and the
+  [shared-medium equations](../../src/lib/cells/README.md#populations-on-a-shared-medium).
+  The Gompertz and logistic curves describe the cited mouse tumour data. The medium model's
+  proofs give no evidence for either fitted curve.
 - **Fits and optima.** A fit describes data through a chosen equation. Report a cell-model
   result that depends on a chosen objective as `computed`, and name the objective in the
   claim. A mathematical certificate for the optimum checks the calculation for that objective.

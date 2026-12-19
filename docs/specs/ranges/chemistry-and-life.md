@@ -39,3 +39,22 @@ lactate and proton secretion at 2 mmol/s each. All other exchanges are closed.
 Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at full uptake.
 The ceiling is exact and applies to the stated glycolysis and fermentation reactions.
 An aerobic whole-cell yield requires respiratory reactions and a separate medium.
+
+## Cell populations and growth
+
+In `cells_growth`, positive biomass and zero biomass change force net growth to equal nonnegative dilution in a fixed-volume, well-mixed vessel with cell-free feed and no retention. Washout satisfies the balance even when growth and dilution differ. At steady carbon balance with positive biomass carbon, nonnegative fluxes, and glucose as the sole carbon input, growth times biomass carbon is at most six times the glucose uptake cap. Other carbon outflow can lower biomass yield.
+
+The modified Monod and Pirt fits use aerobic, glucose-limited E. coli K-12 MG1655 at 37 °C and pH 7. Modified Monod accepts residual glucose at or above the adopted minimum of 12 µg/L. The Pirt range is 0.10 to 0.40 per hour, the reported chemostat span. The parameter bounds give no bound on prediction error.
+
+In `cells_populations`, the rate function takes nonnegative biomass and substrate, positive
+feed, uptake and dilution, and nonnegative death. Biomass and substrate use the same normalized
+resource units. The proofs start with biomass plus substrate equal to feed. They apply to a
+well-mixed vessel with cell-free feed, linear uptake, unit yield, and immediate recycling of
+dead biomass. Positive biomass settles to feed minus break-even when feed is above break-even.
+At or below break-even it tends to zero. Zero initial biomass stays zero.
+
+The Gompertz and logistic fits cover day 18 through day 38 after implantation for LM2-4
+breast carcinoma xenografts in female SCID mice. They use the fixed day-zero volume of 1 mm³
+and published median coefficients. The data supply no bound on prediction error. See
+[the cell library](../../../src/lib/cells/README.md#populations-on-a-shared-medium) for the
+calibration source and model assumptions.

@@ -14,6 +14,7 @@ coefficients. [McGehee and Mori 2024](https://doi.org/10.1038/s41540-024-00461-2
 | [`tumour_populations`](tumour_populations.totum.py) | Positive populations that start below capacity stay positive and bounded; the less affected population’s share cannot fall under unequal losses; growth without losses approaches capacity from below; a later onset reduces the integral of a constant signal up to the same observation time. |
 | [`cells_metabolism`](cells_metabolism.totum.py) | Every flux of the glycolysis network conserves the adenylate pool, the NAD pool, and total phosphorus when only glucose and pyruvate cross the boundary. Glucose uptake and pyruvate secretion account for the carbon flux. An ATP exchange lets the adenylate pool shrink during a transient and is blocked at steady state. The lactate fermentation network can supply at most two ATP per glucose. |
 | [`cells_growth`](cells_growth.totum.py) | At positive steady biomass, net growth equals dilution. Glucose uptake caps biomass production by carbon balance. Monod and Pirt are empirical fits. |
+| [`cells_populations`](cells_populations.totum.py) | Biomass stays nonnegative and within the shared medium's supply. It approaches a positive equilibrium or washes out. Gompertz and logistic fits describe LM2-4 breast carcinoma xenograft growth. |
 
 ## Growth in a chemostat
 
@@ -57,3 +58,34 @@ Scott and Hwa's proteome-allocation relations are empirical. A resource-allocati
 the form of the relationships under its assumptions. Its slopes and offsets still require
 measurements. This program leaves those relations for separate fits.
 [Scott and Hwa 2011](https://doi.org/10.1016/j.copbio.2011.04.014).
+
+## Populations on a shared medium
+
+```python
+cells = use("cells_populations")
+assert cells.medium_rates(1, 2, 3, 2, 1, 1) == (2, -2)
+```
+
+The arguments are biomass, substrate, substrate concentration in the feed, uptake coefficient,
+death rate, and dilution rate. The result gives the biomass rate first and the substrate rate
+second. Biomass and substrate use a common normalized resource unit. In this example division
+adds four units of biomass, death recycles one, and dilution removes one. The net substrate
+rate accounts for uptake, recycling, and a feed concentration one unit above the vessel's.
+
+The model assumes a fixed-volume, well-mixed vessel with cell-free feed, linear uptake, unit
+conversion yield, and immediate recycling of dead biomass. If the total starts at the feed
+concentration, the total stays there. This reduces the two rates to one polynomial equation
+for biomass. The break-even substrate is (death + dilution) / uptake. A seeded vessel settles
+to biomass equal to feed minus break-even when that difference is positive. At or below
+break-even, the biomass tends to zero and the substrate tends to feed. With no initial
+biomass, the vessel stays cell-free at any feed concentration.
+
+The same program gives empirical Gompertz and logistic curves fitted to LM2-4 breast carcinoma
+xenograft volumes in female SCID mice. Pass a time such as `quantity("20 day")` measured from
+implantation. Both functions accept days 18 through 38 inclusive, the observed span in the
+study's five breast tumour experiments with 34 animals. The study fixed starting volume at
+1 mm³ for both models. The CSV records that starting volume and the reported median fit
+coefficients. The Gompertz coefficients have inter-animal coefficients of variation of
+18.4% and 26.4%. The logistic capacity and growth coefficient have coefficients of variation
+of 31.4% and 10.2%. The logistic model describes these data less well than the Gompertz fit.
+Neither curve has a prediction error bound. [Benzekry et al. 2014, equations 2 and 4 and Table 4](https://doi.org/10.1371/journal.pcbi.1003800).
