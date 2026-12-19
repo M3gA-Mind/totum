@@ -1565,7 +1565,7 @@ class Book:
         parameters = [table.name(_names[_runner_number(value)]) for value in declaration.parameters]
         valid = [table.claim(claim) for claim in declaration.range]
         claim = table.claim(declaration.claim)
-        uses = [self._law_application(table, declaration, one) for one in declaration.applications]
+        uses: list[Any] = [self._law_application(table, declaration, one) for one in declaration.applications]
         for application in declaration.theorems:
             self.add(application.theorem)
             writer = _Writer(self, table, _one_of(declaration.range))
@@ -1575,15 +1575,6 @@ class Book:
                 "claim": table.claim(application.claim),
                 "proof": writer.steps,
             })
-        domains = []
-        if any(atom.kind != "unknown" for atom in table.atoms):
-            for raw, given in [
-                *((condition, ()) for condition in valid),
-                (claim, declaration.range),
-            ]:
-                writer = _Writer(self, table, _one_of(given))
-                writer.let_exist(_atoms_in(_polynomial(raw[1], len(table.atoms))), given)
-                domains.append(writer.steps)
         ranges = [
             _Writer(self, table, _one_of(declaration.range)).end(proof)
             for proof in declaration.range_proofs
@@ -1598,6 +1589,15 @@ class Book:
             if declaration.proof is not None
             else []
         )
+        domains = []
+        if any(atom.kind != "unknown" for atom in table.atoms):
+            for raw, given in [
+                *((condition, ()) for condition in valid),
+                (claim, declaration.range),
+            ]:
+                writer = _Writer(self, table, _one_of(given))
+                writer.let_exist(_atoms_in(_polynomial(raw[1], len(table.atoms))), given)
+                domains.append(writer.steps)
         self._law_tables[len(self.laws)] = table
         return self._remember_law(
             law,

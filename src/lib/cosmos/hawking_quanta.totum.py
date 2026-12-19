@@ -2,7 +2,7 @@
 
 A late-time black hole with a settled horizon mixes the positive and negative frequencies of a
 free bosonic field. Let |alpha|^2 and |beta|^2 be the squared magnitudes of the mixing
-coefficients. Hawking's mixing relation gives |beta|^2 = exp(-2 pi omega / kappa) |alpha|^2,
+coefficients. The Abel-limit Fourier projections give |beta|^2 = exp(-2 pi omega / kappa) |alpha|^2,
 where kappa is the surface gravity. The bosonic commutation relations fix
 |alpha|^2 - |beta|^2 = 1. The mean mode occupation is |beta|^2.
 
@@ -27,11 +27,10 @@ _holes = use("rotating_black_holes")
 _identical = use("identical_particles")
 _stars = use("stars")
 
-_HAWKING = "Hawking, Commun. Math. Phys. 43, 199 (1975); Unruh, Phys. Rev. D 14, 870 (1976)"
 _NORM = "Hawking, Commun. Math. Phys. 43, 199 (1975), the commutation relations of the field"
 
-# The squares of the coefficients, and the weight e^(-x) of the mixing, with x = 2 pi omega / kappa.
-_alpha2, _beta2, _weight = unknown("alpha2"), unknown("beta2"), unknown("w")
+# The squares of the normalized coefficients.
+_alpha2, _beta2 = unknown("alpha2"), unknown("beta2")
 
 
 def thermal_exponent(frequency, pull, circle):
@@ -67,52 +66,69 @@ def temperature_of_pull(pull):
     return _hbar * pull / (2 * pi * _c * _boltzmann)
 
 
-def _small_weight(alpha2, beta2, weight):
-    """The weight is strictly between 0 and 1, the alpha square is positive,
-    and the beta square is nonnegative.
-    """
-    return weight > 0, weight < 1, alpha2 > 0, beta2 >= 0
-
-
 def _squares(alpha2, beta2):
     """The beta square is nonnegative."""
     return beta2 >= 0
 
 
-_example = [_alpha2 == 2, _beta2 == 1, _weight == exact("1/2")]
+_y, _nu = unknown("y"), unknown("nu")
 
 
-@law(when=_small_weight, over=(_alpha2, _beta2, _weight), source=_HAWKING, example=_example)
-def mode_mixing(alpha2, beta2, weight):
-    """|beta|^2 = w |alpha|^2, with w = e^(-2 pi omega / kappa) for a wave of frequency omega.
+def _positive_frequencies(y, nu):
+    """The ratio y = omega / kappa and the Fourier frequency nu are both positive."""
+    return y > 0, nu > 0
 
-    Put `mixing_weight(omega, kappa, pi)` in for w. Use a positive angular frequency in the
-    horizon frame and a positive surface gravity kappa. The relation holds for free bosonic
-    horizon modes at late times before exterior scattering, with negligible back-reaction
-    (Hawking, 1975). For a uniformly accelerated observer in the vacuum, kappa is the proper
-    acceleration (Unruh, 1976).
+
+def _fourier_squares(y, nu):
+    # With x the positive affine coordinate, the Mellin power is x**(i*y).
+    # Opposite Fourier signs give b = i*nu and b = -i*nu at zero damping.
+    alpha_re, alpha_im = gamma_integral(1, y, 0, nu, abel=True)
+    beta_re, beta_im = gamma_integral(1, y, 0, -nu, abel=True)
+    return alpha_re**2 + alpha_im**2, beta_re**2 + beta_im**2
+
+
+@theorem
+def the_ratio_follows_from_the_fourier_projections():
+    """The squared Abel-limit projections differ by the weight exp(-2 pi y)."""
+    with given(*_positive_frequencies(_y, _nu)):
+        alpha2, beta2 = _fourier_squares(_y, _nu)
+        re, im = complex_gamma(1, _y)
+        base = log(_nu**2) / 2
+        plus = exp(_y * pi_angle / 2 - base)
+        minus = exp(-_y * pi_angle / 2 - base)
+        norm = re**2 + im**2
+        alpha_norm = alpha2 == plus**2 * norm
+        beta_norm = beta2 == minus**2 * norm
+        weight = mixing_weight(_y, 1, pi_angle)
+        shift = exp(-_y * pi_angle)
+        show(alpha_norm)
+        show(beta_norm)
+        show(minus == plus * shift)
+        powers = minus**2 == weight * plus**2
+        show(powers, using=[minus == plus * shift, shift**2 == weight])
+        return show(beta2 == weight * alpha2, using=[alpha_norm, beta_norm, powers])
+
+
+@law(when=_positive_frequencies, over=(_y, _nu), from_=[the_ratio_follows_from_the_fourier_projections])
+def mode_mixing(y, nu):
+    """The squared negative Fourier projection equals exp(-2 pi y) times the positive one.
+
+    Use y = omega / kappa for a positive horizon-frame angular frequency omega and positive
+    surface gravity kappa. The Fourier frequency nu is positive. Each projection is a sum
+    of squares of the real and imaginary parts of the Abel-limit Gamma integral, with
+    b = i nu for alpha and b = -i nu for beta. Any common normalization preserves the relation.
+    The model is for free bosonic horizon modes at late times before exterior scattering,
+    with negligible back-reaction. For uniform acceleration in the vacuum, use proper
+    acceleration for kappa.
     """
-    return beta2 == weight * alpha2
+    alpha2, beta2 = _fourier_squares(y, nu)
+    return beta2 == mixing_weight(y, 1, pi_angle) * alpha2
 
 
 @law(when=_squares, over=(_alpha2, _beta2), source=_NORM, example=[_alpha2 == 2, _beta2 == 1])
 def unit_norm(alpha2, beta2):
     """|alpha|^2 - |beta|^2 = 1: what keeps the commutation relations of the bosons of the field."""
     return alpha2 - beta2 == 1
-
-
-@law(
-    when=_small_weight,
-    over=(_alpha2, _beta2, _weight),
-    from_=[mode_mixing, (unit_norm, (_alpha2, _beta2))],
-    example=_example,
-)
-def mixing_gives_the_number(alpha2, beta2, weight):
-    """The number of quanta in the mode, |beta|^2, has |beta|^2 (1 - w) = w.
-
-    With w = e^(-x) this is |beta|^2 = 1 / (e^x - 1). The theorems below put that in.
-    """
-    return beta2 * (1 - weight) == weight
 
 
 def number_in_the_mode(weight):
@@ -126,10 +142,10 @@ def the_two_laws_leave_one_number_in_the_mode():
     # The squares of the coefficients and the weight of the mixing.
     alpha2, beta2, weight = unknown("alpha2"), unknown("beta2"), unknown("w")
     case = [alpha2 == 2, beta2 == 1, weight == exact("1/2")]
-    # The laws are called once their range is given, so each is a `given` of its own.
+    # The checked Fourier relation is unchanged by the common normalization.
     with (
         given(alpha2 > 0, beta2 >= 0, weight > 0, weight < 1, example=case),
-        given(mode_mixing(alpha2, beta2, weight), unit_norm(alpha2, beta2), example=case),
+        given(beta2 == weight * alpha2, unit_norm(alpha2, beta2), example=case),
     ):
         return show(beta2 == number_in_the_mode(weight)) and show(alpha2 == 1 / (1 - weight))
 
@@ -144,7 +160,7 @@ def _planck_at_the_horizon(omega, pull, circle):
     # The unique occupation comes from the two laws for any weight in (0, 1).
     # Check that the predicted thermal occupation solves both with this exponential weight.
     show(beta2 == number_in_the_mode(weight))
-    return show(mode_mixing(alpha2, beta2, weight)) and show(unit_norm(alpha2, beta2))
+    return show(beta2 == weight * alpha2) and show(unit_norm(alpha2, beta2))
 
 
 @theorem
@@ -252,13 +268,11 @@ def the_pull_of_a_still_hole_gives_hawkings_temperature():
 
 @theorem
 def the_laws_refuse_what_is_not_a_mode():
-    """Check valid weights, boundary weights, and the sign of the squared magnitude."""
-    inside = mode_mixing.applies(exact(2), exact(1), exact("1/2"))
+    """Check positive Fourier inputs and the sign of the squared magnitude."""
     return (
-        inside
-        and mixing_gives_the_number.applies(exact(2), exact(1), exact("1/2"))
-        and unit_norm.applies(exact(2), exact(1))
-        and not mode_mixing.applies(exact(2), exact(1), exact(2))
-        and not mixing_gives_the_number.applies(exact(2), exact(1), exact(0))
-        and not unit_norm.applies(exact(0), exact(-1))
+        mode_mixing.applies(1, 1)
+        and not mode_mixing.applies(0, 1)
+        and not mode_mixing.applies(1, 0)
+        and unit_norm.applies(2, 1)
+        and not unit_norm.applies(0, -1)
     )

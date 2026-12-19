@@ -42,7 +42,7 @@ from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
-from functools import partial
+from functools import partial, partial
 from graphlib import CycleError, TopologicalSorter
 from itertools import permutations, product
 from math import ceil, comb, factorial, floor, gcd, isqrt
@@ -4650,8 +4650,7 @@ def _law_applications(
                 and all(atoms[n].kind == "unknown" for f in by.values() for n in _atoms_in(f)),
                 "an analytic law application needs a checked placement",
             )
-            def put(of: Polynomial) -> Polynomial:
-                return _put_atoms(of, by)
+            put = partial(_put_atoms, by=by)
         ranges.extend((kind, put(of)) for kind, of in law.range)
         kind, of = law.claim
         claims.append((kind, put(of)))
@@ -4680,7 +4679,7 @@ def _law_theorem(
     )
     number = steps[-1][1]
     _ask(type(number) is int and number in theorem["shows"], "a law premise must use its named theorem")
-    _ask(not rests[number], "a law premise theorem must be proved")
+    _ask(not any(rests[n] for n in theorem["shows"]), "a law premise theorem must be proved")
     cited = _Cited(statements)
     run = Run(atoms, cited).go(steps)
     _ask(cited.read == {number}, "a law theorem application may use only its named statement")
