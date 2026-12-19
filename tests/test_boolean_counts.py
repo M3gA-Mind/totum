@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from totum import ChemError, H, Sc, exact, use
+from totum import ChemError, H, O, S, Sc, count, exact, ion, molecule, use
 
 
 @pytest.mark.parametrize("boolean", [False, True])
@@ -92,3 +92,31 @@ def test_the_least_rounds_and_the_least_distance_are_still_answered() -> None:
     assert faulty.an_unprotected_bit_fails(0, exact("1/10")) == 0
     assert faulty.an_unprotected_bit_fails(1, exact("1/10")) == exact("1/10")
     assert faulty.qubits_for(1) == 1
+
+
+@pytest.mark.parametrize("boolean", [False, True])
+def test_atoms_and_substances_are_not_repeated_a_truth_value_of_times(boolean: bool) -> None:
+    water = molecule(H * 2 + O)
+    for repeat in (
+        lambda: H * boolean,
+        lambda: boolean * H,
+        lambda: water * boolean,
+        lambda: boolean * water,
+        lambda: (water + water) * boolean,
+    ):
+        with pytest.raises(ChemError, match="whole number"):
+            repeat()
+
+
+@pytest.mark.parametrize("boolean", [False, True])
+def test_an_ion_and_an_atom_are_not_charged_a_truth_value(boolean: bool) -> None:
+    with pytest.raises(ChemError, match="ion\\(S"):
+        ion(S + O * 4, boolean)
+    with pytest.raises(ChemError, match="charge"):
+        H(charge=boolean)
+    with pytest.raises(ChemError, match="isotope"):
+        H(isotope=boolean)
+
+
+def test_one_atom_is_still_made_by_multiplying_with_one() -> None:
+    assert count(H, H * 1 + O) == 1

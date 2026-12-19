@@ -96,7 +96,11 @@ def ion(atoms: Atoms, charge: int | None = None) -> Species:
 
     A drawing says which atoms are charged, so the charge need not be given again.
     """
-    if not isinstance(atoms, Atoms) or not isinstance(charge, int | None):
+    if (
+        not isinstance(atoms, Atoms)
+        or not isinstance(charge, int | None)
+        or isinstance(charge, bool)
+    ):
         raise _not_text((atoms, charge), "ion(S + O * 4, -2)")
     if isinstance(atoms, Structure):
         if charge is None:
