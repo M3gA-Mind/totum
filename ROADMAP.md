@@ -67,6 +67,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
+- atomic term counts in LS and jj coupling, the one-electron magnetic crossover, linear Stark
+  splitting of hydrogen n = 2, and measured comparisons for Kα and sodium Rydberg spectra
 - molecules up to naphthalene from the density of their electrons (density functional theory), and
   the gas of electrons behind it; orbitals alone up to anthracene, with the small pushes left out
   and counted in the bound
@@ -137,6 +139,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   from the raw file of 23andMe or AncestryDNA, never showing a genotype
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
   one base does, amino acids and the mass of a protein, and when two strands of DNA melt
+- gene-to-reaction rules with exact translation and Boolean alternatives over cited enzyme
+  assignments, including a replayable proof for yeast ADH1 and ethanol oxidation
 - a person's genome, from the raw file of 23andMe or AncestryDNA, read against five cited variants
   with a measured effect on a molecule each; never health
 

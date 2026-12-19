@@ -110,7 +110,7 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 writes the proof file on every command; only replay of identical proof bytes may be reused. Keep the
 directory trusted: a stored passing verdict stands in for running the independent checker again.
 
-`--evidence` lists every claim, its trust label, and the qualified names of outside modules the
+`--evidence` lists every claim, its trust label, and gene-rule proof steps, and the qualified names of outside modules the
 program imports while checking. This includes calls to `__import__` and imports made by a helper
 from a program loaded with `use`. Every claim in a program receives the same outside-import list.
 Imports observed while checking a used program carry over to its callers. Imports made later inside

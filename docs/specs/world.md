@@ -101,7 +101,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `dirac` | an electron at any speed, with four amplitudes | the Dirac equation; spin, antiparticles, and g = 2 | the number of particles does not change | `quantum_electrodynamics` | defined |
 | `quantum_electrodynamics` | electrons, positrons, and photons | the magnetism of the electron to twelve digits; Compton scattering and muon pairs from diagrams; the running strength of light | energies where the weak force does not matter | `electroweak`, `sources` | defined |
 | `spin` | spin-1/2 states, alone or in entangled pairs | measuring along an axis; the limit on local hidden variables (CHSH), and the quantum limit | always | `angular_momentum` | defined |
-| `angular_momentum` | spins of any size, alone or added | the turning algebra; adding spins; selection by direction | always | - | defined |
+| `angular_momentum` | spins of any size, alone or added | the turning algebra; adding spins; Wigner–Eckart matrix elements and selection by direction | always | - | defined |
 | `magnetic_moments` | the magnetism of electrons, protons, neutrons, and nuclei | splitting in a field; resonance; turning of a spin | weak and steady fields | `quantum_electrodynamics`, `sources` | defined |
 | `identical_particles` | fermions and bosons; how many fill each state; two waves to one place | exclusion; the Fermi-Dirac and Bose-Einstein distributions; the area of two identical particles from their two waves, for any spin (`exchange_area`) | the particles do not interact | `superposition` | defined |
 | `scattering` | waves bent by a hard ball, a square well, or a screened charge | phase shifts by partial wave; the area 4 pi a^2 at low energy; the optical theorem; Born; Rutherford for two particles that differ; Mott for two identical charges of any spin, from the waves and from the formula, and against Born with a swap; neutron-proton lengths | the wave is slow, the well is shallow, or the screen is wide, as each law says; Mott: unpolarised, no force that depends on spin, speed under a fifth of light | `schrodinger`, `identical_particles`, `sources` | defined |
@@ -147,10 +147,11 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `hydrogen` | one electron around a nucleus, with quantum numbers n, l, and m | energy levels; the Rydberg formula; allowed transitions | one electron and at most 13 protons, ignoring fine structure | `schrodinger`, `sources` | defined |
-| `fine_structure` | the small splittings of hydrogen | spin and orbit; the Lamb shift; the 21 cm line; splitting in a field | light atoms with one electron | `dirac`, `sources` | defined |
+| `hydrogen` | one electron around a nucleus, with quantum numbers n, l, and m | central-field radial equation; Coulomb energy levels; the Rydberg formula; allowed transitions | spin-independent central fields; the physical hydrogenic energy calculator takes at most 13 protons and ignores fine structure | `schrodinger`, `sources` | defined |
+| `fine_structure` | the small splittings of hydrogen | spin and orbit; the Lamb shift; the 21 cm line; Zeeman through Paschen–Back; linear Stark splitting | light atoms with one electron; one isolated multiplet for the magnetic crossover; degenerate Coulomb n = 2 at first order for Stark | `dirac`, `atomic_terms`, `perturbation`, `sources` | defined |
 | `shells` | the electron configuration of each element | exclusion; filling order; Hund's rule | neutral atoms in their lowest state, with listed exceptions | `identical_particles`, `many_electrons` | defined |
-| `atomic_terms` | configurations of occupied subshells | exact LS term multiplicities, Hund ordering against H through Kr, and the weak-field Landé factor | nonrelativistic LS coupling, with specified occupations of distinct subshells; weak field and positive total angular momentum for the Landé factor | `angular_momentum` | defined |
+| `atomic_spectra` | screened Coulomb levels and neutral sodium Rydberg levels | Moseley Kα scaling compared with direct Fe, Cu and Mo measurements; a fitted sodium s-series quantum defect with held-out levels | fixed unit of screening for Kα; sodium ns₁/₂ with n from 8 to 12 | `hydrogen`, `constants`, `isotopes`, `sources` | defined |
+| `atomic_terms` | configurations of occupied subshells | exact LS levels with total J and parity, jj term multiplicities, Hund ordering against H through Kr, and the weak-field Landé factor | specified occupations of distinct LS or jj subshells; weak field and positive total angular momentum for the Landé factor | `angular_momentum` | defined |
 | `periodic_trends` | ionization energy, electronegativity, and radius | trends along periods and groups | as a tendency, with exceptions | `shells`, `many_electrons` | defined |
 | `two_electrons` | helium and the hydride ion, with the distance between the two electrons | the energy from above, to a part in 100,000 for helium | a still nucleus, and electrons much slower than light | `identical_particles` | defined |
 | `far_atoms` | two or three hydrogen atoms far apart | the constant of the pull C / R^6 between two exact fractions, 0.0002% apart; how easily hydrogen leans, 9/2 exactly; the constant of three atoms | the clouds do not touch, and light crosses the gap faster than the electrons sway, so up to some hundred Bohr radii; the next term is 10% at 14 | `hydrogen` | defined |
@@ -225,7 +226,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 ## Cells
 
-The Cells layer has a hypothetical tumour population model and plans for core metabolism,
+The Cells layer has gene-to-reaction rules and a hypothetical tumour population model, with plans for core metabolism,
 growth under stated conditions, and populations that share a medium. For a metabolic
 network, the [objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule)
 limits proofs to what the matrix, medium, and flux bounds force. See the
@@ -234,6 +235,7 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
+| `cells_gene_reactions` | coding sequences, protein annotations, and alternatives of required genes | translation and Boolean enablement replay from the supplied data | whole coding sequences and cited protein assignments for one organism and reaction | `genetic_code`, `metabolites` | defined |
 | `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | initially positive populations below capacity stay positive and bounded; the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | equal density-dependent growth and nonnegative losses, ordered for the share claim; exposure is a constant signal until observation | - | defined |
 
 ## Life

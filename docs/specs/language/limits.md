@@ -216,6 +216,10 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## Sequences and genomes
 
+- `show_gene_reaction` retains its input coding sequences in the proof file. Supply public reference
+  sequences. Translation needs a whole coding sequence, and the reaction needs an explicit
+  organism and citation for each assignment.
+
 - A sequence is letters, not atoms. `read_genotypes` reads only the raw files of 23andMe and AncestryDNA, and does
   not move positions from one reference genome to another. See [sequences and genomes](../sequences.md).
 

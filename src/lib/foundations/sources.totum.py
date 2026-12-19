@@ -1159,3 +1159,28 @@ source(
     year=1967,
     doi="10.1364/JOSA.57.000645",
 )
+
+source(
+    "baig-1995", "Baig et al., J. Phys. B 28, Table 2", year=1995, doi="10.1088/0953-4075/28/8/007"
+)
+
+source(
+    "ciocca-1992",
+    "Ciocca et al., Phys. Rev. A 45, 4720, as tabulated by Sansonetti",
+    year=1992,
+    url="https://www.nist.gov/system/files/documents/srd/jpcrd3720081763p.pdf",
+)
+
+source(
+    "nist-xray-2003",
+    "Deslattes et al., NIST X-Ray Transition Energies",
+    year=2003,
+    url="https://physics.nist.gov/cgi-bin/XrayTrans/search.pl?element=All&trans=KL3&units=eV",
+)
+
+source(
+    "risberg-1956",
+    "Risberg, Ark. Fys. 10, 583, as tabulated by Sansonetti",
+    year=1956,
+    url="https://www.nist.gov/system/files/documents/srd/jpcrd3720081763p.pdf",
+)

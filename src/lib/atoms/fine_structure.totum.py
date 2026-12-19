@@ -9,7 +9,10 @@ Each layer is about a factor of alpha^2 or alpha^3 below the first. A level is n
 and j, where j is the total angular momentum of the electron with its spin.
 """
 
+from math import factorial as _factorial
+
 _angular = use("angular_momentum")
+_terms = use("atomic_terms")
 _constants = use("constants")
 _CODATA_2022 = use("sources").codata_2022
 _counting = use("counting")
@@ -20,6 +23,7 @@ _hydrogen = use("hydrogen")
 _isotopes = use("isotopes")
 _moments = use("magnetic_moments")
 _particles = use("particles")
+_perturbation = use("perturbation")
 _electron, _proton = _particles.electron.mass, _particles.proton.mass
 
 # The electron's rest energy, m c^2, about 511 keV: the unit in which these
@@ -108,9 +112,7 @@ def lande_factor(angular, spin, j):
 
     The spin counts twice, and each part only as far as it points along the total.
     """
-    whole = j * (j + 1)
-    orbit = (whole + angular * (angular + 1) - spin * (spin + 1)) / (2 * whole)
-    return orbit + 2 * (1 - orbit)
+    return _terms.lande_factor(angular, spin, j)
 
 
 def sublevels(angular, spin, j, field):
@@ -276,3 +278,202 @@ def a_field_spreads_a_level_evenly_about_its_middle():
 def heavy_atoms_need_the_full_equation():
     """For gold, with 79 protons, the next term is no longer small."""
     return not fine_structure_rule.applies(quantity("1 eV"), 1, _half, 79)
+
+
+_l, _m = unknown("l"), unknown("m")
+_a, _b, _e = (unknown(name, "J") for name in ("spin_orbit", "field_energy", "shift"))
+_magnetic_level = (_l, _m, _a, _b, _e)
+
+
+def _mixed_projection(orbital, m, spin_orbit, field_energy, shift):
+    """The orbital number is at least one, both spin projections fit, and spin-orbit is positive."""
+    return orbital >= 1, m >= -orbital + _half, m <= orbital - _half, spin_orbit > quantity("0 J")
+
+
+def _magnetic_block(orbital, m, spin_orbit, field_energy):
+    """Diagonal entries and squared link in the (spin up, spin down) basis."""
+    up = spin_orbit * (m - _half) / 2 + field_energy * (m + _half)
+    down = -spin_orbit * (m + _half) / 2 + field_energy * (m - _half)
+    link_squared = spin_orbit**2 / 4 * ((orbital + _half) ** 2 - m**2)
+    return up, down, link_squared
+
+
+@law(
+    when=_mixed_projection,
+    over=_magnetic_level,
+    agreement=True,
+    source="Fitzpatrick, Quantum Mechanics, Zeeman Effect",
+)
+def spin_orbit_zeeman_block(orbital, m, spin_orbit, field_energy, shift):
+    """In a mixed block, the determinant of H-shift I vanishes at an energy.
+
+    Physically l is an integer and m is a half-integer. The polynomial
+    extends to real l and m in the stated range.
+    H = A L·S + b(L_z + 2S_z), where b = μ_B B is signed. The link comes
+    from A(L_+ S_- + L_- S_+)/2. The symbolic projection onto the angular
+    momentum basis awaits operator algebra under https://github.com/tinyhumansai/totum/issues/321.
+    https://farside.ph.utexas.edu/teaching/qm/Quantum/node72.html
+    """
+    up, down, link_squared = _magnetic_block(orbital, m, spin_orbit, field_energy)
+    return (shift - up) * (shift - down), link_squared
+
+
+@law(
+    when=_mixed_projection,
+    over=_magnetic_level,
+    agreement=True,
+    from_=[spin_orbit_zeeman_block],
+    example=[
+        _l == 1,
+        _m == _half,
+        _a == quantity("2 J"),
+        _b == quantity("0 J"),
+        _e == quantity("1 J"),
+    ],
+)
+def paschen_back_relation(orbital, m, spin_orbit, field_energy, shift):
+    """The two shifts satisfy the centered quadratic at any field in the model.
+
+    This relation has the same real extension as the determinant of the mixed block.
+    Use `paschen_back` to calculate the shifts for physical orbital numbers and projections.
+    """
+    centered = shift - field_energy * m + spin_orbit / 4
+    return 4 * centered**2, spin_orbit**2 * (orbital + _half) ** 2 + (
+        2 * spin_orbit * field_energy * m + field_energy**2
+    )
+
+
+def paschen_back(orbital, m, spin_orbit, field_energy):
+    """Give the ordered shifts of one electron at fixed l and m = m_l + m_s.
+
+    Supply A (the coefficient of L·S) and signed μ_B B as energies. Use A > 0
+    for l > 0. The shifts are relative to the level before spin-orbit and
+    magnetic interactions. The model keeps one isolated orbital multiplet,
+    sets the spin g to 2, and drops hyperfine and quadratic magnetic terms.
+    Strong field here means strong relative to A, while those omissions still hold.
+    """
+    _counting.no_truth_values(orbital=orbital, m=m)
+    if not isinstance(orbital, int) or orbital < 0:
+        raise ChemError("give a nonnegative integer orbital number")
+    if m not in _angular.directions(orbital + _half):
+        raise ChemError("give an allowed total projection m for this orbital")
+    zero = quantity("0 J")
+    if not all(
+        isinstance(energy, Quantity) and energy.dimension == zero.dimension
+        for energy in (spin_orbit, field_energy)
+    ):
+        raise ChemError("give the spin-orbit coefficient and magnetic field scale in energy units")
+    if orbital and not spin_orbit > zero:
+        raise ChemError("give a positive spin-orbit energy coefficient for l > 0")
+    up, down, link_squared = _magnetic_block(orbital, m, spin_orbit, field_energy)
+    if m == orbital + _half:
+        return (up,)
+    if m == -orbital - _half:
+        return (down,)
+    middle = (up + down) / 2
+    return tuple(
+        middle + shift for shift in _perturbation.two_levels(up - down, sqrt(link_squared))
+    )
+
+
+_n, _electric, _shift = unknown("n"), unknown("ea0E", "J"), unknown("shift", "J")
+_electric_level = (_n, _electric, _shift)
+
+# In x = r/a0 the 2s and 2p radial factors are (2-x)e^(-x/2)/(2√2)
+# and x e^(-x/2)/(2√6), in a0^(-3/2). The angular z/r integral is 1/√3.
+# Including r³ dr leaves (2x⁴-x⁵)e^(-x)/24, whose moments are factorials.
+_n_two_dipole = (2 * _factorial(4) - _factorial(5)) / 24
+
+
+def _n_two(n, field_energy, shift):
+    """The principal quantum number is two in the degenerate Coulomb model."""
+    return n == 2
+
+
+@law(
+    when=_n_two,
+    over=_electric_level,
+    agreement=True,
+    source="Littlejohn, Physics 221A, The Stark Effect in Hydrogen",
+)
+def projected_electric_dipole(n, field_energy, shift):
+    """The 2s and 2p,m=0 orbitals link through eEz, with the m=±1 orbitals uncoupled.
+
+    Parity makes the diagonal dipole elements zero. Axial symmetry forbids a
+    change of m. The relation is the determinant of the four-orbital block.
+    A general certified projection of the differential operator onto a degenerate
+    eigenspace awaits https://github.com/tinyhumansai/totum/issues/321.
+    https://bohr.physics.berkeley.edu/classes/221/s07/notes/stark.pdf
+    """
+    link = _n_two_dipole * field_energy
+    return shift**2 * (shift - link) * (shift + link), 0 * shift**4
+
+
+@law(
+    when=_n_two,
+    over=_electric_level,
+    agreement=True,
+    from_=[projected_electric_dipole],
+    example=[_n == 2, _electric == quantity("1 J"), _shift == quantity("3 J")],
+)
+def linear_stark_relation(n, field_energy, shift):
+    """The first-order spectrum is -3ea₀|E|, 0, 0, +3ea₀|E| per spin direction."""
+    return shift**4, (3 * field_energy * shift) ** 2
+
+
+def linear_stark_shifts(n, field):
+    """Give the four first-order orbital shifts of fixed-nucleus hydrogen at n = 2.
+
+    Use a uniform axial electric field, weak on the scale separating principal
+    levels. Fine structure, Lamb and hyperfine splittings are omitted and the
+    unperturbed n = 2 orbitals are degenerate. Each listed shift occurs for both
+    electron spin projections. This is the first-order spectrum of that model.
+    """
+    _counting.no_truth_values(n=n)
+    if n != 2:
+        raise ChemError("the linear Stark spectrum here needs n = 2")
+    if not isinstance(field, Quantity) or field.dimension != quantity("1 V/m").dimension:
+        raise ChemError("give the electric field in units of V/m")
+    scale = _constants.elementary_charge * _hydrogen.bohr_radius * field
+    reach = -_n_two_dipole * abs(scale)
+    return -reach, 0 * reach, 0 * reach, reach
+
+
+@theorem
+def the_two_magnetic_branches_connect_weak_and_strong_field():
+    """At zero field the roots are the spin-orbit levels; their slopes are g m.
+
+    At large b the roots approach the uncoupled diagonal energies. The test
+    uses energies in one fixed unit, rather than identifying b with the field
+    strength in tesla.
+    """
+    a, weak, strong = quantity("2 eV"), quantity("0.0001 eV"), quantity("100 eV")
+    zero = 0 * a
+    at_zero = paschen_back(1, _half, a, zero)
+    at_weak = paschen_back(1, _half, a, weak)
+    at_strong = paschen_back(1, _half, a, strong)
+    uncoupled = (-a / 2, strong)
+    laws = (spin_orbit_zeeman_block, paschen_back_relation)
+    return (
+        all(agrees(x, y) for x, y in zip(at_zero, (-a, a / 2), strict=True))
+        and all(
+            abs((shift - start) / weak - lande_factor(1, _half, j) * _half) < exact("0.0001")
+            for j, start, shift in zip((_half, 3 * _half), at_zero, at_weak, strict=True)
+        )
+        and all(abs(x - y) < quantity("0.02 eV") for x, y in zip(at_strong, uncoupled, strict=True))
+        and all(rule(1, _half, a, strong, shift) for rule in laws for shift in at_strong)
+        and all(not rule.applies(1, 3 * _half, a, strong, zero) for rule in laws)
+    )
+
+
+@theorem
+def the_linear_stark_block_has_four_roots():
+    """Check the determinant at the shifted and unshifted levels for both field signs."""
+    field = quantity("1e6 V/m")
+    laws = (projected_electric_dipole, linear_stark_relation)
+    return all(
+        rule(2, _constants.elementary_charge * _hydrogen.bohr_radius * field, shift)
+        for field in (field, -field, 0 * field)
+        for shift in linear_stark_shifts(2, field)
+        for rule in laws
+    ) and all(not rule.applies(3, quantity("1 J"), quantity("0 J")) for rule in laws)
