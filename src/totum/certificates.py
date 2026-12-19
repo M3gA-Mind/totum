@@ -9235,7 +9235,10 @@ def _essentiality_words(data: Json) -> list[str]:
     _ask(value > 0, "the intact objective must be positive")
     if knockout["kind"] == "flux_forced":
         _ask(
-            set(knockout) == {"kind", "reaction"} and knockout["reaction"] == forced[:1],
+            set(knockout) == {"kind", "reaction"}
+            and bool(forced)
+            and type(knockout["reaction"]) is int
+            and knockout["reaction"] == forced[0],
             "a forced knockout names the first deleted reaction with a positive lower bound",
         )
         lower = _production_number(intact["reaction_bounds"][forced[0]][0])
@@ -9266,18 +9269,16 @@ def _knockout_outcome(intact: Json, knockout: Json, kept: list[int]) -> str:
     )
     indices = {old: new for new, old in enumerate(kept)}
     if knockout["kind"] == "flux_infeasible":
-        outcome = "the knockout has no steady state by a Farkas ray"
-    else:
-        expected = [
-            [indices[key] if type(key) is int else key, coefficient]
-            for key, coefficient in intact["formula"]
-            if type(key) is str or key in indices
-        ]
-        _ask(knockout["formula"] == expected, "the knockout must retain the intact objective")
-        remaining = _production_value(knockout["program"])
-        _ask(remaining >= 0, "the knockout objective must be nonnegative")
-        outcome = f"the knockout objective attains {remaining} {intact['unit']}"
-    return outcome
+        return "the knockout has no steady state by a Farkas ray"
+    expected = [
+        [indices[key] if type(key) is int else key, coefficient]
+        for key, coefficient in intact["formula"]
+        if type(key) is str or key in indices
+    ]
+    _ask(knockout["formula"] == expected, "the knockout must retain the intact objective")
+    remaining = _production_value(knockout["program"])
+    _ask(remaining >= 0, "the knockout objective must be nonnegative")
+    return f"the knockout objective attains {remaining} {intact['unit']}"
 
 
 def _production_value(program: Json) -> Fraction:
