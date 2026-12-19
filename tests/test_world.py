@@ -182,9 +182,6 @@ UNREVIEWED_LAYERS = frozenset(
         "chemistry",
         "cosmos",
         "fields",
-        "information",
-        "nuclei",
-        "particles",
         "quantum",
     }
 )
