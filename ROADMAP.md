@@ -4,19 +4,27 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 ## Works today
 
+- Viscous flow covers thin-layer momentum, a checked Blasius wall-shear enclosure, Oseen sphere
+  drag against falling-sphere measurements, and empirical inertial spectra and cylinder shedding.
+
 - [editor types for the names given to programs](docs/specs/command.md#let-your-editor-know-the-names)
 - molecules, ions, and reactions built from variables; exact molar masses; atom and charge counts
 - reactions checked for balance, and a solver that finds coefficients
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
+- opt-in reuse of [program verdicts](docs/specs/command.md) across runs
 - [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
 - [finite-chain Hohenberg–Kohn proofs](src/lib/quantum/density_and_potential.totum.py) and exact Rayleigh–Ritz certificates for finite Hermitian matrices
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
+- free scalar and Dirac phase currents, the Goldstone count for a broken radial quartic at every
+  field dimension, finite free-mode energy signs, and light-hadron isospin
 - finite canonical and grand-canonical ensembles, ideal-gas entropy, the Sommerfeld heat-capacity term,
   and a bounded Lennard-Jones second virial coefficient
+- [overdamped thermal motion and finite Markov work protocols](docs/specs/ranges/fluctuations.md),
+  with checked Johnson–Nyquist and Onsager derivations and exact Jarzynski and Crooks relations
 - Boltzmann transport in relaxation time, dilute hard-sphere gas transport compared with argon,
   and certified steady Drude and Wiedemann–Franz model relations
 - [Seebeck path integrals](src/lib/bulk/heat_to_voltage.totum.py) with certified closed-path cancellation, NIST thermocouple references, Mott thermopower and Ioffe efficiency
@@ -232,6 +240,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - molecular dispersion with Tkatchenko-Scheffler pairs, D3(BJ), or finite coupled oscillators
   in the [chemistry library](docs/specs/world.md#chemistry)
 - Shortcuts with proved error bounds against exact motion models, starting with Michaelis–Menten turnover.
+- [exact linear programs](docs/specs/linear-programs.md): `optimum` and `infeasible` return primal and dual
+  or Farkas witnesses that `certificates.py` checks again without the search
+- a [`statistics` program](src/lib/statistics/statistics.totum.py): exact least-squares lines checked by their
+  normal equations, finite Bayes updates, and exact binomial and Poisson tails
 
 ## Next
 

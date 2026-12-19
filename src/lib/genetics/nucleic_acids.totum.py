@@ -75,7 +75,12 @@ def bonds_between(strand):
     return sum(hydrogen_bonds[letter] for letter in _bases(strand))
 
 
-@law
+@law(
+    always=(
+        "Each base of a double strand faces its partner, so A pairs with T and G with C for every "
+        "double strand, of any length or sequence."
+    )
+)
 def chargaff(strand):
     """In a double strand there is as much A as T, and as much G as C (Chargaff's rule).
 
