@@ -48,7 +48,9 @@ can be checked:
 - **A genome stays where it is.** It is read from a file on the user's machine. A genotype never
   goes into a file of proofs, a record of guesses, or an error message; a message may name the
   rsid. The language does not reach the network, and this decision does not change that.
-- **Still out:** cells, physiology, organisms, ecology, geology, weather, and engineering.
+- **Still out:** whole-cell physiology, organisms, ecology, geology, weather, and engineering.
+  The [map](../specs/world.md#cells) covers mathematical claims about hypothetical cell
+  populations under stated assumptions.
 
 ## What was decided against
 

@@ -200,6 +200,12 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `mutations` | a change of one base in a gene | synonymous, missense, nonsense, or stop lost, from the code alone, named in HGVS, and a changed start as p.Met1?; transitions and transversions; HBB c.20A>T is p.Glu7Val | what changes in the protein, not what that does to a body | `genetic_code` | defined |
 | `variants` | five variants of the human genome, each with its place on GRCh37 and GRCh38, its two bases, and a measured effect with its source; a person's genotypes | how many copies a person carries; each listed change of an amino acid follows from its RefSeq codon | the file is on a listed reference genome and reads two listed bases; what was measured on a molecule, never on health ([ADR 51](../adr/0051-describe-the-chemistry-of-life.md)) | `mutations` | defined |
 
+## Cells
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | initially positive populations below capacity stay positive and bounded; the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | equal density-dependent growth and nonnegative losses, ordered for the share claim; exposure is a constant signal until observation | - | defined |
+
 ## Matter in bulk
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
@@ -421,7 +427,7 @@ that can be computed. They help to find where biology is misunderstood, not to p
 
 ## Outside this map
 
-Cells, physiology, organisms, ecology, geology, weather, and engineering. They rest on these
-theories but need maps of their own. Of biology, only biochemistry and genetics are inside, and of
-a person's genome, only the variants with a measured effect on a molecule
+Whole-cell physiology, organisms, ecology, geology, weather, and engineering need maps of their
+own. The cells layer here covers only hypothetical populations with stated equations. Of a
+person's genome, only the variants with a measured effect on a molecule are in scope
 ([ADR 51](../adr/0051-describe-the-chemistry-of-life.md)).

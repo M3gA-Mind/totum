@@ -47,6 +47,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
       page("Shortcuts and ranges", "/ranges/"),
       page("Kinds of reactions", "/mechanisms/"),
       page("Sequences and genomes", "/specs/sequences/"),
+      page("Limits of cell models", "/specs/cell-model-limits/"),
       page("Worlds", "/specs/worlds/"),
       page("Records of a search", "/records/"),
       page("Library", "/library/"),
