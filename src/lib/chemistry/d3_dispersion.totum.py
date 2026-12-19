@@ -1,4 +1,4 @@
-"""Pairwise D3 dispersion with Becke–Johnson damping for finite H, C, N, O systems.
+"""Pairwise D3 dispersion with Becke-Johnson damping for finite H, C, N, O systems.
 
 Grimme et al., J. Chem. Phys. 132, 154104 (2010), use a smooth coordination number to
 interpolate C6 between tabulated reference environments. Grimme, Ehrlich and Goerigk,
@@ -28,10 +28,10 @@ _DAMPING = {
 
 # Coordination numbers and C6 coefficients from s-dftd3 v1.3.0, src/dftd3/reference.f90.
 _REFERENCES = {
-    H: tuple(map(exact, "0.9118 0.0000".split())),
-    C: tuple(map(exact, "0.0000 0.9868 1.9985 2.9987 3.9844".split())),
-    N: tuple(map(exact, "0.0000 0.9944 2.0143 2.9903".split())),
-    O: tuple(map(exact, "0.0000 0.9925 1.9887".split())),
+    H: tuple(map(exact, ["0.9118", "0.0000"])),
+    C: tuple(map(exact, ["0.0000", "0.9868", "1.9985", "2.9987", "3.9844"])),
+    N: tuple(map(exact, ["0.0000", "0.9944", "2.0143", "2.9903"])),
+    O: tuple(map(exact, ["0.0000", "0.9925", "1.9887"])),
 }
 _C6 = {
     (H, H): (
