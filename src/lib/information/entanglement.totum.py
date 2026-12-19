@@ -55,7 +55,16 @@ def shared_bits(state, *places):
     return _mixed.entropy(seen_from(state, *places))
 
 
-@law
+def _a_whole_state_and_parts_of_it(state, *places):
+    """The chances of the state add up to 1, and the places are different qubits of it."""
+    return (
+        _superposition.state_is_complete(state)
+        and len(set(places)) == len(places)
+        and set(places) <= set(range(_q.count(state)))
+    )
+
+
+@law(when=_a_whole_state_and_parts_of_it)
 def stands_alone(state, *places):
     """In a state that is fully known, a part with a purity of 1 shares nothing with the rest."""
     return agrees(_mixed.purity(seen_from(state, *places)), 1)
@@ -174,7 +183,12 @@ def matched_pairs(state, place):
     return found
 
 
-@law
+def _tangles(whole, *pairs):
+    """Every tangle is from 0 to 1."""
+    return all(0 <= tangle <= 1 for tangle in (whole, *pairs))
+
+
+@law(when=_tangles)
 def one_partner_at_a_time(whole, *pairs):
     """What a qubit shares with each other one adds up to at most what it shares with all.
 
