@@ -189,6 +189,10 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 
 See the [gravity ranges](ranges/gravity.md) for Schwarzschild and the null focusing hypotheses.
 
+See the [astronomy ranges](ranges/astronomy.md) for stars and compact stars.
+
+See the [information ranges](ranges/information.md) for entanglement, circuits, and stabilizer tables.
+
 | Law | Program | Holds when |
 | --- | --- | --- |
 | `leidenfrost_gap` | `hovering_drops` | Give a positive gap in m and a puddle in the range of film_gap. The steam temperature is within 0.01 K of the mean of the plate temperature and the boiling point. |

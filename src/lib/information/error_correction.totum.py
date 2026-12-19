@@ -124,7 +124,12 @@ def errors_on(count, most, letters="XYZ"):
                 yield _pauli("".join(word))
 
 
-@law
+@law(
+    always=(
+        "The condition of Knill and Laflamme for a stabilizer code: it holds for any set of Pauli "
+        "errors, which are all the errors that need be checked."
+    )
+)
 def can_mend(code, errors):
     """Any two errors look different to the checks, or the same repair serves for both.
 
