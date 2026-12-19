@@ -63,6 +63,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   [map of the world](docs/specs/world.md)
 - [conserved pools in a glycolysis network](src/lib/cells/cells_metabolism.totum.py),
   proved for every reaction flux with explicit accounting for exchanges, plus certified steady-state ATP yield and blocked export
+- a [cited E. coli core network](src/lib/cells/ecoli_core.totum.py), with checked molecular
+  structures, conserved pools, a D-lactate yield ceiling, and precursor infeasibility without nitrogen uptake
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked

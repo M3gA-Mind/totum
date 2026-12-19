@@ -221,7 +221,7 @@ Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolea
 
 ## Cells
 
-The Cells layer has gene-to-reaction rules, conservation in a glycolysis network, and a hypothetical
+The Cells layer has gene-to-reaction rules, proofs for glycolysis and E. coli core metabolism, and a hypothetical
 tumour population model, with plans for growth under stated conditions and populations that
 share a medium. For a metabolic network, the [objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule)
 limits proofs to what the matrix, medium, and flux bounds force. See the
@@ -233,6 +233,8 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | `cells_gene_reactions` | coding sequences, protein annotations, and alternatives of required genes | translation and Boolean enablement replay from the supplied data | whole coding sequences and cited protein assignments for one organism and reaction | `genetic_code`, `metabolites` | defined |
 | `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | initially positive populations below capacity stay positive and bounded; the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | equal density-dependent growth and nonnegative losses, ordered for the share claim; exposure is a constant signal until observation | - | defined |
 | `cells_metabolism` | glycolysis, adenylate kinase, ATP hydrolysis, lactate dehydrogenase, and named exchanges | conserved pools and boundary accounting, blocked ATP export, and a ceiling of two ATP per glucose | every flux of the stated reactions for the pool identities. ATP export is blocked at steady state in the ATP-open medium. The yield applies to steady-state lactate fermentation with glucose uptake and lactate and proton secretion | `metabolites`, `pathways` | defined |
+| `core_metabolites` | drawn molecules for the E. coli core | drawings agree with the model’s atoms and charges | the chosen ionic forms in the archived model, plus cytosolic glucose | `metabolites` | defined |
+| `ecoli_core` | 73 species, 76 metabolic and transport reactions before splitting reversible directions, and 20 exchanges | conserved pools, exchange accounting, a ceiling of two D-lactate per glucose, and blocked net glutamate production without nitrogen uptake | every flux for pool identities. Yield and precursor proofs require steady state in their stated media | `core_metabolites`, `pathways` | defined |
 
 ## Life
 
