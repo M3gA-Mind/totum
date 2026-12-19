@@ -27,7 +27,7 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `fault_tolerant_surface_code` | surface-code qubits under phase and bit faults | logical failure rates and a threshold over growing codes | finite sizes that can be summed and checked | `faulty_mending` | planned |
+| `fault_tolerant_surface_code` | stabilizer memories under bit, phase, and reading faults | logical failure in both bases | finite fault histories and exact bounds on omitted histories | `error_correction`, `stabilizers`, `sources` | planned |
 
 ### `nuclei`
 

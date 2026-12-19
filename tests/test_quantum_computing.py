@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, exact, turn, use
+from totum import ChemError, exact, quantity, turn, use
 
 HALF = exact("1/2")
 
@@ -448,3 +448,24 @@ def test_the_sums_of_faulty_mending_agree_with_a_hand_count() -> None:
     assert faulty.phenomenological_fail(3, 1, 0, 0) == 0
     # Without any fault in a gate the circuit is the line itself, and lost nothing.
     assert faulty.circuit_fail(3, 2, 0) == 0
+
+
+def test_a_mixed_check_and_y_faults_are_read_in_both_bases(mending: Any) -> None:
+    noisy = use("fault_tolerant_surface_code")
+    code = mending.Code(("YZ",), "ZY", "ZI")
+    p = exact("1/10")
+    # A Y on the first qubit is invisible and flips X and Z. A Y on the
+    # second qubit is visible and can be undone with the final reading.
+    assert noisy.logical_failures(code, 1, 0, 0, p, p) == {
+        "best": {"Z": (p, p), "X": (p, p)},
+        "final_only": {"Z": (p, p), "X": (p, p)},
+    }
+
+
+def test_surface_faults_refuse_bad_chances_and_dependent_checks(mending: Any) -> None:
+    noisy = use("fault_tolerant_surface_code")
+    for chance in ("1/10", None, True, exact("3/5"), quantity("1 m")):
+        with pytest.raises(ChemError, match="exact unitless chances from 0 to 1/2"):
+            noisy.logical_failures(mending.surface, 1, chance, 0, 0, 0)
+    with pytest.raises(ChemError, match="one of the checks follows from the others"):
+        mending.Code(("ZZI", "ZZI"), "IIX", "IIZ")
