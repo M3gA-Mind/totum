@@ -45,6 +45,11 @@ def test_a_wave_keeps_its_height_where_nothing_changes() -> None:
     ("path", "name", "source_key"),
     [
         (
+            "bulk/uneven_flow",
+            "a_ball_in_a_real_pipe_lags_more_than_curvature_alone_predicts",
+            "goldsmith-mason-1962",
+        ),
+        (
             "motion/shoaling_waves",
             "a_free_long_wave_on_a_beach_first_grows_then_loses_height",
             "van-dongeren-2007",
@@ -80,6 +85,14 @@ def test_green_refuses_the_wave_on_the_measured_delft_slope() -> None:
     )
     with pytest.raises(ChemError, match="law 'green' does not cover this case"):
         waves.green(quantity("25.9 mm"), *case)
+
+
+def test_free_ball_speed_refuses_the_sphere_in_the_narrowest_measured_pipe() -> None:
+    flow = use("uneven_flow")
+    with pytest.raises(ChemError, match="the ball is at most a fifth as wide as the pipe"):
+        flow.free_ball_speed(
+            quantity("1 cm/s"), quantity("0.053 cm"), quantity("0.100 cm"), quantity("0 cm")
+        )
 
 
 def test_light_takes_longer_around_a_corner_and_in_glass() -> None:
