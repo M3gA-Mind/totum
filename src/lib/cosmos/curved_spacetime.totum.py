@@ -96,6 +96,151 @@ def bend_from_path(pull, closest):
     return 2 * _calculus.integral(extra, exact(0), pi / 2)
 
 
+_s, _u, _energy2, _rate = (
+    unknown("s"),
+    unknown("u"),
+    unknown("energy_squared"),
+    unknown("radial_rate"),
+)
+
+
+def _outside_null_range(s, u, energy_squared, radial_squared):
+    """The turn is outside the horizon and the inverse radius u is in (0, 1]."""
+    return s >= 0, s < 1, u > 0, u <= 1
+
+
+@law(
+    when=_outside_null_range,
+    over=(_s, _u, _energy2, _rate),
+    source="Schwarzschild metric and its time and azimuth symmetries, "
+    "https://academic.oup.com/book/56195/chapter/443487490",
+)
+def schwarzschild_null_ray(s, u, energy_squared, radial_squared):
+    """The equatorial Schwarzschild interval vanishes along a light ray.
+
+    Scale lengths by the closest radius, write u for its inverse scaled radius, and let
+    f = 1 - s u, where s is the scaled Schwarzschild radius. Dots are affine derivatives.
+    The metric gives f t_dot^2 - r_dot^2/f - r^2 phi_dot^2 = 0. Its independence of t
+    and phi conserves E = f t_dot and L = r^2 phi_dot. A rescaling and choice of azimuth
+    direction set L = 1 for a ray with a turning point. Multiplying by f gives this law.
+    """
+    return energy_squared == radial_squared + (1 - s * u) * u**2
+
+
+def _scattering_leg_range(s, u, energy_squared, rate):
+    """The mass is nonnegative, the turn is outside the photon sphere, and 0 < u < 1."""
+    return s >= 0, 3 * s < 2, u > 0, u < 1
+
+
+def _ray_rate_numerator(s, u):
+    """The numerator of the squared affine rate of x = sqrt(r^2 - 1)."""
+    return 1 + u - s * (1 + u + u**2)
+
+
+@law(
+    when=_scattering_leg_range,
+    over=(_s, _u, _energy2, _rate),
+    from_=[
+        (schwarzschild_null_ray, (_s, 1, _energy2, 0)),
+        (schwarzschild_null_ray, (_s, _u, _energy2, (1 - _u) * _rate)),
+    ],
+    example=[_s == 0, _u == exact("1/2"), _energy2 == 1, _rate == exact("3/2")],
+)
+def shapiro_radial_rate(s, u, energy_squared, rate):
+    """The squared affine rate of x = sqrt(r^2 - 1) is rate / (1 + u).
+
+    The mass is nonnegative, the turn is outside the photon sphere, and 0 < u < 1.
+    The first metric premise fixes E^2 at the turn, where u = 1 and r_dot = 0.
+    Away from the turn r_dot^2 = (1 - u^2) x_dot^2 = (1 - u) rate. The
+    certified equality has the positive factor 1 - u on both sides, and thus fixes rate.
+    The numerator extends to u = 1 by continuity, where it is 2 - 3 s.
+    """
+    return (1 - u) * rate == (1 - u) * _ray_rate_numerator(s, u)
+
+
+def _shapiro_range(pull, closest, start, end, delay=None):
+    """The mass is nonnegative, the turn is outside the photon sphere,
+    and both endpoints are beyond the turn.
+    """
+    edge = schwarzschild_radius(pull)
+    return edge >= 0 and 2 * closest > 3 * edge and start > closest and end > closest
+
+
+def _shapiro_leg(f, limit):
+    """Integrate a leg on panels that grow with x, which scales like radius far out."""
+    total, left, right = exact(0), exact(0), exact(1)
+    while right < limit.least:
+        total += _calculus.integral(f, left, right, pieces=2)
+        left, right = right, 2 * right
+    return total + _calculus.integral(f, left, limit, pieces=2)
+
+
+def shapiro_delay(pull, closest, start, end):
+    """One-way Schwarzschild coordinate time in excess of the flat chord time.
+
+    The mass is nonnegative, the turn is outside the photon sphere, and both endpoints
+    are beyond the turn. The whole ray must be in the vacuum exterior of the body.
+    The ray starts inward at radius start, turns at closest, and goes outward to end.
+    Its azimuthal sweep fixes the angle between the endpoints used for the flat chord.
+
+    Put s = Schwarzschild radius / closest, x = sqrt((r / closest)^2 - 1),
+    u = 1 / sqrt(1 + x^2), and h = (1 + u - s (1 + u + u^2)) / (1 + u).
+    The certified radial rate gives |dx/dlambda| = sqrt(h) in the scaled affine
+    parameter. The conserved E = sqrt(1 - s) and L = 1 then give the time
+    integrand sqrt(1 - s) / ((1 - s u) sqrt(h)) in units of closest / c, and
+    the azimuth integrand u^2 / sqrt(h). Integrate both from zero to each endpoint's
+    x and add the two legs. The change of variable gives a finite limit at the turn.
+
+    This prediction has no independent measurement comparison. Shapiro et al. (1971,
+    doi:10.1103/PhysRevLett.26.1132) plot residuals after fitting a delay term and orbital
+    parameters together. Reasenberg et al. (1979, 1979ApJ...234L.219R) also fit the delay
+    coefficient alongside the orbital parameters. Cassini (Bertotti et al. 2003,
+    doi:10.1038/nature01997) estimates gamma using the delay's Doppler signature.
+    The raw ranging observables do not supply a flat travel time at independently
+    determined endpoints.
+    """
+    if not _shapiro_range(pull, closest, start, end):
+        raise ChemError(
+            "give a nonnegative mass, a turn outside the photon sphere, "
+            "and both endpoint radii beyond the turn"
+        )
+    s = schwarzschild_radius(pull) / closest
+    if s.most == 0:
+        return closest * 0 / _c
+    energy = sqrt(1 - s)
+
+    def inverse_and_rate(x):
+        """Inverse scaled radius and the positive affine rate of x."""
+        u = 1 / _calculus.root(1 + x**2)
+        # Equivalent to the certified numerator divided by 1 + u. Writing
+        # 1 - u as x^2 u^2 / (1 + u) avoids cancellation at the turn.
+        h = 1 - 3 * s / 2 + s * x**2 * u**2 * (1 + 2 * u) / (2 * (1 + u) ** 2)
+        return u, _calculus.root(h)
+
+    def time_density(x):
+        """Coordinate time per unit x, in units of closest / c."""
+        u, rate = inverse_and_rate(x)
+        return energy / ((1 - s * u) * rate)
+
+    def azimuth_density(x):
+        """Azimuth swept per unit x."""
+        u, rate = inverse_and_rate(x)
+        return u**2 / rate
+
+    a, b = start / closest, end / closest
+    limits = sqrt((a - 1) * (a + 1)), sqrt((b - 1) * (b + 1))
+    travel = sum(_shapiro_leg(time_density, limit) for limit in limits)
+    angle = sum(_shapiro_leg(azimuth_density, limit) for limit in limits)
+    chord = sqrt((a - b) ** 2 + 4 * a * b * sin(angle / 2) ** 2)
+    return (travel - chord) * closest / _c
+
+
+@law(when=_shapiro_range)
+def shapiro_time_excess(pull, closest, start, end, delay):
+    """The reported delay agrees with the integrated Schwarzschild time excess."""
+    return agrees(delay, shapiro_delay(pull, closest, start, end))
+
+
 @law(when=_weak_bend)
 def light_bends(angle, pull, distance):
     """Gravity turns light twice as much as Newton's laws would suggest."""
@@ -302,6 +447,22 @@ def light_seems_slower_near_a_mass():
     outward = interval(_sun.pull, 2 * edge, time, step / 2, none)
     sideways = interval(_sun.pull, 2 * edge, time, none, step / sqrt(2))
     return agrees(outward, quantity("0 m^2")) and agrees(sideways, quantity("0 m^2"))
+
+
+@theorem
+def a_flat_ray_has_no_time_excess():
+    """Without a mass the ray follows the flat chord, so its time excess is zero."""
+    metre = quantity("1 m")
+    return shapiro_time_excess(0 * metre * _c**2, metre, 2 * metre, 3 * metre, quantity("0 s"))
+
+
+@theorem
+def a_turn_on_the_photon_sphere_is_refused():
+    """At the photon sphere the limiting radial rate vanishes at the turn."""
+    metre = quantity("1 m")
+    return not shapiro_time_excess.applies(
+        metre * _c**2 / 3, metre, 2 * metre, 3 * metre, quantity("0 s")
+    )
 
 
 @theorem
