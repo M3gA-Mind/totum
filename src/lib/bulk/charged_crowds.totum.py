@@ -425,7 +425,7 @@ def the_response_matches_the_published_dispersion_calculation():
 def long_waves_approach_bohm_gross():
     """At k λ_D = 1/10 the frequency is within 0.05% of the long-wave expansion."""
     reach = exact("1/10")
-    turning, _ = _wave_parameters(_crossing(reach, 1, 2), _crossing(reach, 7, 8))
+    turning, _ = _wave_parameters(_crossing(reach, 7, 8), _crossing(reach, 13, 15))
     expected = sqrt(1 + 3 * reach**2)
     return (
         _waves.bohm_gross(expected, 1, reach)
