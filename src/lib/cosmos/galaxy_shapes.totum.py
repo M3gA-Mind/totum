@@ -213,9 +213,9 @@ _RESIDUAL_LIMIT = exact("0.1")
 def _holdout(name, inner, outer):
     """Fit first, upper middle and last in the calibration window; return all other residuals."""
     rows = [
-        (r, magnitude)
-        for galaxy, r, magnitude in _PHOTOMETRY.rows()
-        if galaxy == name
+        (row["radius"], row["V magnitude"])
+        for row in _PHOTOMETRY.rows()
+        if row["galaxy"] == name
     ]
     window = [row for row in rows if inner <= row[0] <= outer]
     chosen = (window[0], window[len(window) // 2], window[-1])
