@@ -497,4 +497,4 @@ See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) 
 
 The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table.
 
-See the [relativistic quantum and resonance ranges](ranges/quantum.md) for free waves, step transmission, and isolated poles.
+See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems.
