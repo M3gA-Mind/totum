@@ -640,6 +640,9 @@ class Quantity:
         """This plus a quantity of the same kind."""
         other = value
         kind = self._kind or value._kind
+        if self._ball is None and value._ball is None:
+            result = _exactly(self._exact + value._exact, self._dimension, False, kind)
+            return _provenance(result, self, other)
         affine_self, affine_value = self._affine_form, value._affine_form
         center = affine_self[0] + affine_value[0]
         terms = affine_self[1].copy()
@@ -703,6 +706,9 @@ class Quantity:
         original = value
         dimension = _product(self._dimension, value._dimension)
         kind = _product_kind(self, value)
+        if self._ball is None and value._ball is None:
+            result = _exactly(self._exact * value._exact, dimension, False, kind)
+            return _provenance(result, self, original)
         center_a, terms_a = self._affine_form
         center_b, terms_b = value._affine_form
         terms = {symbol: center_b * coefficient for symbol, coefficient in terms_a.items()}
