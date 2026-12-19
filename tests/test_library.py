@@ -18,6 +18,7 @@ from totum import (
     N,
     O,
     acetylene,
+    agrees,
     ammonia,
     carbon_monoxide,
     certificates,
@@ -28,6 +29,7 @@ from totum import (
     measured,
     nitrogen,
     oxygen,
+    pi,
     quantity,
     reaction,
     use,
@@ -248,6 +250,28 @@ def test_use_shares_what_a_program_defines() -> None:
     assert "atoms_are_conserved" in vars(conservation)
     assert not any(name.startswith("_") for name in vars(conservation))
     assert use("conservation") is conservation
+
+
+def test_first_order_transition_weight_resolves_the_resonant_peak() -> None:
+    perturbation = use("perturbation")
+    hbar = quantity("1 J s")
+    time = quantity("2 s")
+    link = quantity("0.01 J")
+    resonance = perturbation.transition_weight(link, quantity("0 J"), time, hbar)
+    assert resonance == exact("0.0004")
+    assert perturbation.transition_weight(link, link, 0 * time, hbar) == 0
+    for duration in (time, 0 * time):
+        with pytest.raises(ChemError, match="link times duration must have the units of hbar"):
+            perturbation.transition_weight(quantity("1 kg"), 0 * link, duration, hbar)
+    detuning = measured("0.00(1) J", "test input")
+    peak = perturbation.transition_weight(link, detuning, time, hbar)
+    assert peak.measured and agrees(peak, resonance)
+    for sign in (-1, 1):
+        detuning = sign * pi * hbar / time
+        assert agrees(
+            perturbation.transition_weight(link, detuning, time, hbar),
+            4 * resonance / pi**2,
+        )
 
 
 @pytest.mark.xdist_group("library")
