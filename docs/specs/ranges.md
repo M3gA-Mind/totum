@@ -330,7 +330,7 @@ See the [gravity ranges](ranges/gravity.md) for spherical trapping, null focusin
 | `a_boiling_star_is_lit_by_protons` | `small_stars` | The star has 0.35 suns or less, and the electrons in its middle are not far above ideal. |
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
 | `birkhoff_static_vacuum` | `einstein_equations` | Exact rational static spherical profiles with positive radii and time and inverse radial factors, away from the polar axes, and zero Ricci curvature as an identity in radius. |
-| `edges_never_shrink` | `rotating_black_holes` | The early and carried areas and the margin are positive. If the carried area fell, the margin is at most the loss. The late cut contains at least the carried area. See the [assumed geometry](ranges/gravity.md#horizon-area). |
+| `edges_never_shrink` | `rotating_black_holes` | The early and carried areas and the margin are positive. If the carried area fell, the margin is at most the loss. The late cut contains at least the carried area. |
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
 | `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
 | `hubble_law` | `expansion` | The galaxy moves away at less than a tenth of the speed of light. |

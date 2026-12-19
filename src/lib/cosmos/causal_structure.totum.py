@@ -546,4 +546,11 @@ def transported_horizon_area_never_shrinks(early_area, carried_area, margin):
 def the_area_theorem_checks_the_lookahead():
     """A margin at the supposed loss is in range and contradicts regular transport."""
     area = transported_horizon_area_never_shrinks
-    return area(1, 1, 1) and not area(2, 1, 1) and not area.applies(2, 1, 2)
+    bound = integrated_horizon_focusing_bound
+    return (
+        bound(1, 1, 1)
+        and not bound.applies(1, 1, 0)
+        and area(1, 1, 1)
+        and not area(2, 1, 1)
+        and not area.applies(2, 1, 2)
+    )
