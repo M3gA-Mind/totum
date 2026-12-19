@@ -201,7 +201,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | positive populations with equal density-dependent growth and ordered losses; exposure is a constant signal until observation | - | defined |
+| `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | initially positive populations below capacity stay positive and bounded; the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | equal density-dependent growth and nonnegative losses, ordered for the share claim; exposure is a constant signal until observation | - | defined |
 
 ## Matter in bulk
 

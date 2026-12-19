@@ -25,6 +25,7 @@ def test_the_tumour_population_claims_have_standalone_certificates(tmp_path: Pat
     assert "greater_loss_cannot_lower_the_resistant_share" in checked.stdout
     assert "the_untreated_total_follows_the_logistic_equation" in checked.stdout
     assert "the_untreated_population_approaches_capacity" in checked.stdout
+    assert "nonnegative_losses_preserve_positive_populations_below_capacity" in checked.stdout
     assert "delaying_an_onset_reduces_exposure_within_the_observation_window" in checked.stdout
 
 

@@ -29,6 +29,13 @@ def _share_derivative(sensitive, resistant, sensitive_loss, resistant_loss):
     return sensitive * resistant * (sensitive_loss - resistant_loss) / (sensitive + resistant) ** 2
 
 
+def _population_rates(sensitive, resistant, common_growth, sensitive_loss, resistant_loss):
+    return [
+        (sensitive, sensitive * (common_growth - sensitive_loss)),
+        (resistant, resistant * (common_growth - resistant_loss)),
+    ]
+
+
 @theorem
 def greater_loss_cannot_lower_the_resistant_share():
     """For every pair of positive populations and ordered losses, the resistant share's
@@ -38,10 +45,7 @@ def greater_loss_cannot_lower_the_resistant_share():
     resistant = unknown("R", above=0)
     sensitive_loss, resistant_loss = unknown("loss_S"), unknown("loss_R")
     common_growth = unknown("g")
-    rates = [
-        (sensitive, sensitive * (common_growth - sensitive_loss)),
-        (resistant, resistant * (common_growth - resistant_loss)),
-    ]
+    rates = _population_rates(sensitive, resistant, common_growth, sensitive_loss, resistant_loss)
     total = sensitive + resistant
     derivative = _share_derivative(sensitive, resistant, sensitive_loss, resistant_loss)
     with given(
@@ -61,7 +65,7 @@ def the_untreated_total_follows_the_logistic_equation():
     growth = unknown("growth", above=0)
     total = sensitive + resistant
     common_growth = growth * (1 - total)
-    rates = [(sensitive, sensitive * common_growth), (resistant, resistant * common_growth)]
+    rates = _population_rates(sensitive, resistant, common_growth, 0, 0)
     return show(change(total, rates) == growth * total * (1 - total))
 
 
@@ -95,6 +99,37 @@ def the_untreated_population_approaches_capacity():
                 growth * floor * (1 - total - margin) >= 0,
             ],
             example=[growth == 1, floor == 1 / 4, total == 1 / 4, margin == 1 / 4],
+        )
+
+
+@theorem
+def nonnegative_losses_preserve_positive_populations_below_capacity():
+    """Positive populations below shared capacity remain positive and below capacity.
+
+    Each rate is a multiple of its own population, so the populations stay positive.
+    The gap to capacity contracts with growth and increases with the two losses.
+    """
+    sensitive, resistant = unknown("S"), unknown("R")
+    growth = unknown("growth", above=0)
+    sensitive_loss, resistant_loss = unknown("loss_S"), unknown("loss_R")
+    gap = 1 - (sensitive + resistant)
+    rates = _population_rates(sensitive, resistant, growth * gap, sensitive_loss, resistant_loss)
+    with given(
+        sensitive_loss >= 0,
+        resistant_loss >= 0,
+        example=[sensitive_loss == 1, resistant_loss == 2],
+    ):
+        return lasts(
+            rates,
+            always=[sensitive > 0, resistant > 0, gap > 0],
+            using=[sensitive * sensitive_loss >= 0, resistant * resistant_loss >= 0],
+            example=[
+                sensitive == 1 / 4,
+                resistant == 1 / 4,
+                growth == 1,
+                sensitive_loss == 1,
+                resistant_loss == 2,
+            ],
         )
 
 
