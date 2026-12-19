@@ -1,15 +1,16 @@
 # The world
 
-- **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
-  programs before anyone writes them. See [What is still missing](#what-is-still-missing).
+- **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing programs before anyone writes them. See [What is still missing](#what-is-still-missing).
 
-This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what exists, what each theory claims, where each theory stops working, and which deeper theory takes over there. Give a proposed program a row in the
+This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what
+exists, what each theory claims, where each theory stops working, and which deeper theory
+takes over there. Give a proposed program a row in the
 [planned-program map](world/gaps.md#planned-programs) before writing it.
-
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
-
-The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole`
-give `effusive_flux`, which gives `graham` when applied to two gases at the same temperature and density. The graph also lists laws still awaiting classification.
+The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows
+individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole`
+give `effusive_flux`, which gives `graham` when applied to two gases at the same
+temperature and density. The graph also lists laws still awaiting classification.
 
 ## How to read it
 
@@ -18,8 +19,7 @@ Physics is not one set of rules. It is a set of theories, each good within a ran
 - **Things and state:** what exists at this level, and what you must know to describe it.
 - **Laws:** what the program claims.
 - **Holds when:** its range. "Always" means that no exception is known.
-- **Deeper theory:** the program it should agree with inside that range. A dash means that
-  the library has nothing deeper.
+- **Deeper theory:** the program it should agree with inside that range. A dash means that the library has nothing deeper.
 - **Status:** `defined` if the program holds everything in its row, `partial` if it exists
   but lacks some of it, and `planned` if it does not exist.
 
@@ -234,7 +234,7 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | --- | --- | --- | --- | --- | --- |
 | `cells_gene_reactions` | coding sequences, protein annotations, and alternatives of required genes | translation and Boolean enablement replay from the supplied data | whole coding sequences and cited protein assignments for one organism and reaction | `genetic_code`, `metabolites` | defined |
 | `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | initially positive populations below capacity stay positive and bounded; the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | equal density-dependent growth and nonnegative losses, ordered for the share claim; exposure is a constant signal until observation | - | defined |
-| `cells_metabolism` | the ten glycolysis reactions, adenylate kinase, ATP hydrolysis, and named exchanges | conserves the adenylate pool, the NAD pool, and total phosphorus; glucose and pyruvate account for the carbon crossing the boundary; ATP export drains the adenylate pool | every flux of the stated reactions, with glucose uptake and pyruvate secretion as the only exchanges for the conservation claims; a second medium permits ATP export | `metabolites`, `pathways` | defined |
+| `cells_metabolism` | glycolysis, adenylate kinase, ATP hydrolysis, lactate dehydrogenase, and named exchanges | conserved pools and boundary accounting, blocked ATP export, and a ceiling of two ATP per glucose | every flux of the stated reactions for the pool identities. ATP export is blocked at steady state in the ATP-open medium. The yield applies to steady-state lactate fermentation with glucose uptake and lactate and proton secretion | `metabolites`, `pathways` | defined |
 
 ## Life
 
