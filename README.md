@@ -428,6 +428,7 @@ The [Carter constant example](https://github.com/tinyhumansai/totum/blob/main/ex
 
 [`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments) repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree.
 
+<<<<<<< HEAD
 In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.totum.py), electrons are fired one at a time at a wall with two slits. This is the heart of it:
 
 ```python totum
@@ -473,6 +474,10 @@ Both slits open, 3000 electrons
                   ######    #######   ########    #######    ######
      ######### ###########################################  ########## ########
 ```
+=======
+The [double-slit example](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/README.md#the-double-slit)
+shows how two paths can cancel and draws where 3,000 electrons land.
+>>>>>>> 495f64e4 (docs(examples): move double-slit walkthrough to experiments readme)
 
 [Near-field diffraction](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/near_diffraction.totum.py) adds spherical wavelets across an aperture and encloses their sum. For the straight edge, a closed form gives a quarter of the unobstructed intensity on the edge of the geometric shadow.
 
