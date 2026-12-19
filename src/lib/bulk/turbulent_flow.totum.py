@@ -50,6 +50,15 @@ def the_inertial_flux_integrates_to_four_fifths():
     )
 
 
+@theorem
+def the_four_fifths_law_needs_the_inertial_limit():
+    """Check the signed moment in the limiting model and refuse a finite-scale request."""
+    values = quantity("-8 m^3/s^3"), quantity("5 m^2/s^3"), quantity("2 m")
+    return kolmogorov_four_fifths(*values, True, True, True) and not kolmogorov_four_fifths.applies(
+        *values, True, True, False
+    )
+
+
 def _spectrum_range(low_k, high_k, low_level, high_level, mid_layer):
     """Mid-layer longitudinal spectra for the two wind-tunnel runs in Figures 12–13.
 

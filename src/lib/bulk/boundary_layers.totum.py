@@ -216,3 +216,4 @@ def blasius_wall_shear_bounds():
 
 
 assert blasius_equation(2, 3, 4, -6)
+assert not blasius_equation.applies(-1, 3, 4, -6)
