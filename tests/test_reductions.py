@@ -28,6 +28,7 @@ from totum import (
 from totum.checker import check
 from totum.cli import main
 from totum.library import LIBRARY, check_once
+from totum.witness import Book
 
 PROGRAM = """from totum import *
 
@@ -727,3 +728,21 @@ def test_michaelis_menten_error_is_proved_within_its_range() -> None:
     assert rate.proof is not None
     assert rate.within == Fraction(1, 200)
     assert len(rate.trials) == 4
+    book = Book()
+    assert book.add(rate.proof)
+    replay = certificates.check(book.data())
+    assert not replay.problems
+    assert [name for name, _ in replay.theorems] == ["turnover_rate_error_bound"]
+
+    # Enzyme reaches exactly one thousandth of Km + S at this boundary.
+    case = (
+        quantity("0.5 mmol/L"),
+        quantity("1 umol/L"),
+        quantity("1000000 L/mol/s"),
+        quantity("250 s^-1"),
+        quantity("250 s^-1"),
+    )
+    assert rate.applies(*case)
+    assert rate(*case) == quantity("125 umol/L/s")
+    assert not rate.applies(case[0], 2 * case[1], *case[2:])
+    assert not rate.applies(0 * case[0], *case[1:])
