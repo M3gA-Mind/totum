@@ -786,6 +786,7 @@ def _proof(data: dict[str, Any]) -> dict[str, Any]:
         for step in data["statements"]
         if step.get("rule") == "network_production"
     ]
+    assert isinstance(proof, dict)
     return proof
 
 
