@@ -272,3 +272,45 @@ def test_constant_rate_certificates_agree_with_exact_trajectories_and_reject_a_r
         [[_, [term]]] = statement["rates"]
         term[0] = str(-speed)
         assert certificates.check(data).problems
+
+
+@pytest.mark.parametrize("rule", ["reaches", "encloses"])
+def test_tubes_agree_with_exact_quadratic_paths(rule: str) -> None:
+    """Follow x' = a + b*t and t' = 1 from several exact rational starts."""
+    random_ = random.Random(290)
+    for _ in range(5):
+        a = Fraction(random_.randint(1, 5), random_.randint(1, 5))
+        b = Fraction(random_.randint(1, 5), random_.randint(1, 5))
+        initial = Fraction(random_.randint(2, 5), random_.randint(1, 5))
+        exact_end = initial + a + b / 2
+        # Midpoint integration of this affine rate is exact at each rational time.
+        step = Fraction(1, 8)
+        path = [initial]
+        for index in range(8):
+            path.append(path[-1] + step * (a + b * (index * step + step / 2)))
+        assert path[-1] == exact_end
+
+        def code(value: Fraction) -> str:
+            return f"exact({str(value)!r})"
+
+        rates = f"[(x, {code(a)} + {code(b)} * t), (t, 1)]"
+        start = f"[x == {code(initial)}, t == 0]"
+        if rule == "reaches":
+            threshold = (initial + exact_end) / 2
+            assert path[0] < threshold < path[-1]
+            claim = f"reaches({rates}, start={start}, goal=[x >= {code(threshold)}], within=1)"
+        else:
+            floor = initial / 2
+            assert all(point > floor for point in path)
+            claim = f"encloses({rates}, start={start}, time=1, steps=8, goal=[x > {code(floor)}])"
+        data = _written(
+            f"x, t = unknown('x'), unknown('t')\n@theorem\ndef it():\n    return {claim}\n"
+        )
+        [statement] = data["statements"]
+        assert statement["rule"] == rule
+        [rate] = [
+            rate for atom, rate in statement["rates"] if statement["atoms"][atom]["name"] == "x"
+        ]
+        for term in rate:
+            term[0] = str(-Fraction(term[0]))
+        assert certificates.check(data).problems

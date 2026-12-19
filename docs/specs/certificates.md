@@ -128,8 +128,8 @@ covered in part, including the `sum` for a return equality.
 | `settles` | Reverse the rate | Reciprocal of an affine path |
 | `repeats` | Change the step from adding one to subtracting one | — |
 | `joined` | Remove its links | — |
-| `reaches` | Reverse the rate | Constant rate |
-| `encloses` | Reverse the rate | Constant rate |
+| `reaches` | Reverse the rate | Constant and affine rates |
+| `encloses` | Reverse the rate | Constant and affine rates |
 | `comes_back` | Refer to a missing return statement | — |
 | `tells` | Remove the possible endings | — |
 | `root` | Change the lower bound | — |
@@ -138,7 +138,8 @@ covered in part, including the `sum` for a return equality.
 The exact-cycle test samples rational durations, rates, and starting values. Since the return rate is affine in the
 cycle coordinate, midpoint integration computes its net change exactly. It also changes the written rate and asks
 the independent checker to refuse the forgery. The constant-rate tests solve the motion at exact rational
-times, compare it with the certified claim, then reverse the signed rate in the certificate.
+times, compare it with the certified claim, then reverse the signed rate in the certificate. The tube
+tests also follow a coupled motion with a clock and a quadratic trajectory.
 
 ## Open statements
 
