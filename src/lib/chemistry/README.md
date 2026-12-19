@@ -9,18 +9,20 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`bond_angles`](bond_angles.totum.py) | Nuclei that settle into their own shape: water bent, ammonia a pyramid. Compared with the angles that counting electron pairs gives. |
 | [`carbon_acids`](carbon_acids.totum.py) | Which way a proton goes between acids of one solvent, which hydrogen of a molecule leaves, and Hammett's relation from benzoic acids to phenols. |
 | [`carbon_cations`](carbon_cations.totum.py) | Each carbon beside a positive carbon steadies it, which picks the end where H+ adds, orders substitution through a cation against the one-step road, and moves a hydride. |
-| [`catalysts`](catalysts.totum.py) | A catalyst changes rates and never the balance or the equilibrium; Hill binding, enzyme inhibition, the Lineweaver–Burk line, the Michaelis–Menten curve proved monotone and saturating, with its reduction and Langmuir held against stepping and dice; carbonic anhydrase II against the meeting limit, and why yeast TIM is not shown to be perfect. The Brusselator has a certified periodic orbit and Hopf bifurcation. |
+| [`catalysts`](catalysts.totum.py) | A catalyst changes rates and never the balance or the equilibrium; Hill binding, enzyme inhibition, the Lineweaver–Burk line, the Michaelis–Menten curve proved monotone and saturating, with a 0.5% turnover error bound against mass action and numerical trials. Langmuir is compared with molecules landing and leaving by chance; carbonic anhydrase II against the meeting limit, and why yeast TIM is not shown to be perfect. The Brusselator has a certified periodic orbit and Hopf bifurcation. |
 | [`closing_rings`](closing_rings.totum.py) | Which rings of overlapping orbitals are steady (Huckel and Mobius) and so which ring closings and cycloadditions go in the dark or in light, and the heat, rates, and turn-over temperature of butadiene + ethylene -> cyclohexene. |
-| [`cloud_attraction`](cloud_attraction.totum.py) | The weak attraction between molecules from the density of their electrons, and pairs that hold together only by it. |
+| [`cloud_attraction`](cloud_attraction.totum.py) | Interaction energies with Tkatchenko-Scheffler pairs, D3(BJ), or coupled dipoles. |
 | [`competing_products`](competing_products.totum.py) | Why one product wins: the ratio of products is exp(gap / RT) with the gap of barriers at first and the gap of energies at last, forms that swap fast give products by the tops of the barriers alone (Curtin and Hammett), shown on hydrogen bromide with 1,3-butadiene (adducts drawn by a mechanism) and on chlorine atoms with propane. |
 | [`conjugation`](conjugation.totum.py) | Electrons shared along a chain or ring: Hueckel's rule, why benzene is stable, and the color of longer chains. |
 | [`conservation`](conservation.totum.py) | What a reaction cannot change: atoms, charge, and mass. |
 | [`coupled_clusters`](coupled_clusters.totum.py) | Electrons that dodge each other in larger molecules, such as benzene, and where that method fails. |
 | [`covalent_bonds`](covalent_bonds.totum.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
+| [`d3_dispersion`](d3_dispersion.totum.py) | D3(BJ) dispersion for finite H, C, N, and O geometries, with PBE and PBE0 parameters. |
 | [`density_functionals`](density_functionals.totum.py) | Molecules from the density of their electrons (Hohenberg, Kohn, and Sham), with three rules for how electrons dodge each other, and where these fail. |
 | [`dodging_pairs`](dodging_pairs.totum.py) | What electrons gain by dodging each other, one pair at a time: rough but quick, so that they can have many more orbitals. |
 | [`effusion`](effusion.totum.py) | Graham's rate ratio and how far the hydrogen and oxygen measurements fall from it. |
-| [`electrochemistry`](electrochemistry.totum.py) | Chemistry driven by charge: electrolysis and the Nernst equation, whose voltage decreases to zero at the equilibrium quotient. |
+| [`electrochemistry`](electrochemistry.totum.py) | Electrolysis and thermodynamic cell voltage, with the one-electron Nernst voltage proved from zero current. |
+| [`electrode_kinetics`](electrode_kinetics.totum.py) | Butler–Volmer current, exchange current, Tafel limits, and the Marcus barrier with its inverted region, linear limits and Hammond comparison. |
 | [`electron_correlation`](electron_correlation.totum.py) | How electrons in molecules dodge each other, and how that adds to the bond (nitrogen, oxygen). |
 | [`equilibrium`](equilibrium.totum.py) | Where a reversible reaction settles: mass action, and equilibrium as the point where Gibbs energy stops falling. |
 | [`flat_molecules`](flat_molecules.totum.py) | How the links or double bonds of a flat molecule limit how many levels lie above 1, between -1 and 1, or at zero, for all shapes at once. The proofs are by an AI, and nobody has checked them. |
@@ -45,7 +47,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`reaction_kinds`](reaction_kinds.totum.py) | Kinds of organic reactions as curly arrows, which find their own products; heavy oxygen and flipped hands tell one road from another. |
 | [`solutions`](solutions.totum.py) | Solutes lower the chemical potential of water, which gives Raoult's law, boiling and freezing constants and osmotic pressure; gases follow Henry's law, sparingly soluble salts their solubility product, and dilute ions the Debye-Hueckel law. Light gets through by the law of Beer and Lambert. |
 | [`titrations`](titrations.totum.py) | Several balances at once: the charge balance of an acid with up to three protons, or of a mixture of acids, solved as an enclosure; titration curves with their equivalence points (acetic, phosphoric, citric); phosphate and carbonate buffers at pH 6.865 and 10.012; and activity coefficients by Guentelberg and Davies against sodium chloride, with magnesium sulfate where they fail. |
-| [`swaying_together`](swaying_together.totum.py) | All atoms swaying at once, as coupled dipoles with a certain bound on the energy: London's pairs and the triples of Axilrod and Teller as its first two orders, and what is left for argon in a line, a triangle, a needle, and a plane. |
+| [`swaying_together`](swaying_together.totum.py) | All atoms swaying at once, as coupled dipoles with a certain bound on the energy: London's pairs and the triples of Axilrod and Teller as its first two orders, and what is left for argon in a line, a triangle, a needle, and a plane. Short-range damping is available for molecules. |
 | [`weak_attractions`](weak_attractions.totum.py) | The weak pulls between molecules (dipole-dipole, Keesom, Debye, London) held against raw sums, with argon's pair, the Lennard-Jones shape, and a crude comparison that leaves water boiling 100 K later than its weak pulls suggest. |
 
 ## Fluorescence yield
@@ -66,3 +68,8 @@ uv run totum src/lib/chemistry
 
 Library programs print nothing and have no `@main`. They are used by other programs with
 `use("name")`, not run.
+
+For the thermodynamic Nernst comparison at any electron count, use
+`agrees(voltage, electrochemistry.cell_voltage(standard, electrons, quotient, temperature))`
+in place of the old `electrochemistry.nernst` law. The kinetic derivation covers one elementary
+electron transfer, with the quotient given by the reduced activity divided by the oxidized activity.

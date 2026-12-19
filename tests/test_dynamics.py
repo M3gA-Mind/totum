@@ -7,11 +7,13 @@ import pytest
 
 from totum import (
     ChemError,
+    agrees,
     amplitude,
     cos,
     exact,
     measured,
     phase,
+    pi,
     quantity,
     sin,
     source,
@@ -43,6 +45,12 @@ def test_the_true_state_lies_within_the_stated_error(m: Any, evolution: Any, tim
     for found, right in ((x.re, cos(exact(time))), (y.im, -sin(exact(time)))):
         assert 0 < found.error < exact("1e-20")
         assert abs(found - right).least <= 0
+
+
+def test_an_evolution_error_cannot_cancel_between_components(m: Any, evolution: Any) -> None:
+    start = m.column(m.root(HALF), m.root(HALF))
+    after = evolution.evolved(start, m.pauli_z, pi / 2)
+    assert agrees(m.average(m.pauli_x, after), -1)
 
 
 def test_a_measured_energy_keeps_its_source_and_conditions(m: Any, evolution: Any) -> None:
@@ -250,6 +258,45 @@ def test_quanta_are_whole() -> None:
 def test_a_way_has_corners() -> None:
     with pytest.raises(ChemError, match="at least two corners"):
         use("geometric_phase").way_sum([], exact(1))
+
+
+def test_dyson_orders_later_hamiltonians_on_the_left(m: Any, evolution: Any) -> None:
+    time = exact("1/10")
+    x, z = m.pauli_x, m.pauli_z
+    segments = ((x, time), (z, time))
+    result, remainder = evolution.dyson_second_order(segments)
+    reverse, _ = evolution.dyson_second_order(tuple(reversed(segments)))
+    assert m.same(result - reverse, (x @ z - z @ x) * time**2)
+    assert exact("1/750") <= remainder < exact("1/750") + exact("1e-40")
+    assert evolution.dyson_remainder(segments, 1)
+    assert not evolution.dyson_remainder.applies((*segments, (m.identity(3), time)), 1)
+    with pytest.raises(ChemError, match="durations are nonnegative"):
+        evolution.dyson_second_order(((x, -time),))
+
+
+def test_dyson_refuses_segments_without_a_hermitian_energy_and_duration(
+    m: Any, evolution: Any
+) -> None:
+    for bad in (((m.pauli_x,),), ((m.Matrix([[0, 1], [0, 0]]), 1),)):
+        assert not evolution.dyson_remainder.applies(bad, 1)
+        with pytest.raises(ChemError, match="Hermitian energy matrix and duration"):
+            evolution.dyson_second_order(bad)
+
+
+def test_driven_spatial_schrodinger_uses_the_potential_at_each_time() -> None:
+    schrodinger, calculus = use("schrodinger"), use("calculus")
+
+    def real(x: Any, t: Any) -> Any:
+        return calculus.cosine(t**2 / 2) + 0 * x
+
+    def imaginary(x: Any, t: Any) -> Any:
+        return -calculus.sine(t**2 / 2) + 0 * x
+
+    points = [(exact(0), exact(t)) for t in (0, 1, 2)]
+    assert schrodinger.moves_as_schrodinger_says(
+        real, imaginary, lambda x, t: t, points, time_dependent=True
+    )
+    assert not schrodinger.moves_as_schrodinger_says(real, imaginary, lambda x: 1, points)
 
 
 def test_oblique_collision_keeps_tangential_velocity_and_reverses_normal_approach() -> None:

@@ -8,19 +8,17 @@ The [map of the world](world.md) says what each program of the library claims. T
 
 The [glycolysis network](../../src/lib/cells/cells_metabolism.totum.py) uses signed fluxes. The base medium allows glucose uptake and pyruvate secretion, each up to 1 mmol/s. ATP, ADP and AMP together, NAD+ and NADH together, and total phosphorus each stay constant for every flux. Carbon stays constant when both exchanges carry zero flux. Otherwise its change is minus six times glucose flux and minus three times pyruvate flux. In the ATP-open medium, ATP secretion of up to 1 mmol/s can lower the adenylate pool by that rate. These identities are exact.
 
-See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light.
+At steady state, ATP export in the ATP-open medium is zero because the adenylate pool has no source. The lactate fermentation model caps glucose uptake at 1 mmol/s and lactate and proton secretion at 2 mmol/s each. All other exchanges are closed. Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at full uptake. The ceiling is exact and applies to the stated glycolysis and fermentation reactions. An aerobic whole-cell yield requires respiratory reactions and a separate medium. See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
 
 ## Shortcuts that were compared
 
-Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function.
-
-The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below has a separate range for agreement with mass action.
+Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function. The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below proves its 0.5% bound against the exact instantaneous mass-action rate at the stated reading time. The time-stepping trials give a separate numerical comparison.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
 | `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
-| `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other in rational steps with rounded state. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
-| `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, in rational steps with rounded grids and pressure modes, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
+| `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
+| `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
 | `spread_of_mean` | `errors` | Draw 4000 sets of readings, average each set, and see how far the averages scatter. | 0.05 | Always. |
 | `spread_after` | `errors` | Draw 4000 readings, put each into the formula, and see how far the results scatter. | 0.05 | The slope changes by less than a tenth anywhere within one spread of the value. |
 | `visibility_left` | `decoherence` | Let 4000 waves meet, each with a phase of its own, and compare bright with dark stripes. | 0.05 | The phase trembles by at most 1 radian, beyond which chance swamps what is left. |
@@ -149,7 +147,7 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 | `light_through` | `solutions` | Send light through a solution one layer of molecules after another. | 0.005 | The solute is under 2% of the molecules, a layer of molecules stops under a thousandth of the light, and at least a ten-thousandth gets through. |
 | `steady_state_product` | `barriers` | Follow a reactant, an intermediate that it makes and unmakes, and the product. | 0.03 | The intermediate goes 50 times as fast as it comes, and the time is 200 times its life. |
 | `slowest_step_product` | `barriers` | Follow a reactant through one intermediate to the product, each step going one way. | 0.01 | One step is 50 times slower than the other, and the time is 100 times what that takes. |
-| `turnover_rate` | `catalysts` | Follow enzyme, substrate, the two bound together, and product, in small steps in time. | 0.005 | The enzyme is under a thousandth of the substrate plus the Michaelis constant, and uses under 0.4% of the substrate while the rate is measured. |
+| `turnover_rate` | `catalysts` | Step the mass-action equations, then read the instantaneous product rate. | 0.005 | Positive substrate, enzyme, binding and turnover, and nonnegative unbinding. Enzyme is at most 1/1000 of Km + [S0], and 24 kcat [E0] / ((kon [S0] + 2 koff + 2 kcat) (Km + [S0])) is at most 1/250. |
 | `share_covered` | `catalysts` | Let 200 sites catch and let go of gas molecules, one chance event at a time. | 0.03 | The first gas lands on at least half of the occasions on which any gas lands, which is a limit of the dice and not of Langmuir's law. |
 | `strongest_line` | `molecular_spectra` | Give each J its Boltzmann weight with 2J + 1 states, up to J = 60, and find the peak. | 0.05 | The thermal energy is 10 to 2000 times the gap hcB, so many levels are filled. |
 | `coulomb_energy` | `ionic_crystals` | Build a crystal of rock salt as a cube of ions, and add up the push on its centre ion. | 0.0003 | Always. |
@@ -170,17 +168,11 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
 | `yield_instead_of_following` | `glowing_molecules` | Follow 32000 molecules one event at a time and count exits of the chosen kind. | 0.03 | The chosen exit kind has yield at least 1/3, in a ladder of at most 100 rungs. |
 
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
-given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
-Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
-ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library. `reaction_heats.heat` accepts balanced reactions of the eleven gases listed in the [world map](world.md#chemistry) at absolute zero. Its bound covers rounding and the measured swings only.
+The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole. Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library. `reaction_heats.heat` accepts balanced reactions of the eleven gases listed in the [world map](world.md#chemistry) at absolute zero. Its bound covers rounding and the measured swings only.
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md).
-
-In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule
-applies to a balanced reaction with cited assignments for every gene in one organism.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md). In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule applies to a balanced reaction with cited assignments for every gene in one organism. See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -218,8 +210,6 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `one_high_level_takes_three_links` | `flat_molecules` | Every atom can be reached from every other along links. |
 | `weak_levels_and_double_bonds_share_the_links` | `flat_molecules` | Every atom can be reached from every other along links. |
 | `weak_levels_take_two_links` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
-| `kasha_rule` | `glowing_molecules` | The lowest rung has positive fluorescence yield. Over upper rungs, total exit rate divided by downward rate sums to at most 1/2, and photon rate divided by downward rate sums to at most 1/200 of the lowest rung's fluorescence yield. |
-| `el_sayed_rule` | `glowing_molecules` | The indicated singlet rung has a positive same-orbital triplet crossing rate and its orbital-changing triplet crossing rate is at least ten times as large. |
 | `levels_at_zero_take_three_links` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `levels_at_zero_cost_double_bonds` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
@@ -281,6 +271,7 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `canonical_free_energy` | `canonical_ensemble` | The absolute temperature is positive. |
 | `helmholtz_entropy` | `canonical_ensemble` | The absolute temperature is positive. |
 | `canonical_entropy` | `canonical_ensemble` | The absolute temperature is positive. |
+| `ising_low_temp_correlation` | `statistical_mechanics` | Square-lattice Ising spins with zero field, uniform nearest-neighbour coupling J > 0, and exterior spins fixed at +1, or the limit of growing boxes with that boundary. The absolute temperature T is positive and u = e^(-2J/kT) is at most 1/5. |
 | `quadratic_equipartition` | `statistical_mechanics` | Positive stiffness in energy units and positive absolute temperature. |
 | `monatomic_entropy` | `statistical_mechanics` | Positive amount, volume, particle mass and temperature, with fewer than one particle per 100 thermal cells. |
 | `identical_gas_mixing` | `statistical_mechanics` | Both amounts are positive, at the same temperature and molar volume, and have fewer than one particle per 100 thermal cells. |
@@ -296,6 +287,7 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `euler_streamline_momentum` | `ideal_flow` | The density along the streamline is positive. |
 | `isentropic_enthalpy_gradient` | `ideal_flow` | The density along the streamline is positive. |
 | `bernoulli_streamline_differential` | `ideal_flow` | The density along the streamline is positive. |
+| `below_diffusion_limit` | `enzymes` | A neutral substrate and positive specificity, viscosity, and absolute temperature. |
 | `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
 | `smoluchowski_flux` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
 | `boltzmann_density_gradient` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
@@ -320,6 +312,7 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `boosted_light_direction` | `relativity` | The boost is subluminal with its positive Lorentz factor, positive frequencies, and cosines in [-1, 1]. |
 | `light_aberration` | `relativity` | The boost is subluminal with its positive Lorentz factor, positive frequencies, and cosines in [-1, 1]. |
 | `transverse_doppler` | `relativity` | The ray is perpendicular to a subluminal boost in the observer frame. |
+| `thomas_precession` | `relativity` | Both boosts are subluminal with their positive Lorentz factors, and the spatial trace is positive. |
 | `energy_of_motion` | `mechanics` | The speed is below a tenth of the speed of light. |
 | `rocket_equation` | `mechanics` | Mass remains positive, cannot increase, and exhaust speed and gain are Newtonian. |
 | `normal_collision_impulse` | `mechanics` | Positive masses and approach speed, with restitution between zero and one. |
@@ -348,7 +341,11 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `schwarzschild_metric` | `curved_spacetime` | Radius is positive and strictly greater than twice the mass. |
 | `gravity_slows_time` | `curved_spacetime` | The clock is at a positive distance strictly beyond the Schwarzschild radius. |
 | `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
+| `schwarzschild_null_ray` | `curved_spacetime` | The turn is outside the horizon and the inverse radius u is in (0, 1]. |
+| `shapiro_time_density` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and 0 < u < 1. |
+| `shapiro_time_excess` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and both endpoints are beyond the turn. |
 | `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
+| `birkhoff_static_vacuum` | `einstein_equations` | Exact rational static spherical profiles with positive radii and time and inverse radial factors, away from the polar axes, and zero Ricci curvature as an identity in radius. |
 | `edges_never_shrink` | `rotating_black_holes` | Every hole has a mass above zero and a turn of at most its mass. |
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
 | `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
@@ -493,10 +490,11 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `one_layer_greenhouse_bound` | `greenhouse` | Emission T^4 is nonnegative and grey absorptivity is from 0 to 1. |
 | `opaque_layers_greenhouse_law` | `greenhouse` | Outgoing and ground fluxes are nonnegative, and layer count is a whole number from 0 up. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
+| `lorentz_boost_component` | `spacetime` | The boost is subluminal, with its positive Lorentz factor. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions.
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
 
-The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table.
+## Schwarzschild scalar waves
 
-See the [relativistic quantum and resonance ranges](ranges/quantum.md) for free waves, step transmission, and isolated poles. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
+In [`black_hole_fields`](world.md#the-cosmos), mass is positive, radius is strictly greater than twice the mass, and degree is nonnegative. The potential and peak bound also hold for real degrees. Separation uses one nonzero spherical harmonic of whole degree and a twice continuously differentiable radial profile, in the angular chart with the cosine of colatitude strictly between −1 and 1. The mode energy has a checked local flux balance. Conservation requires finite energy, passage of the time derivative through the integral, and flux tending to zero at both ends of the tortoise line. These conditions exclude exponential growth in energy for a nonzero mode. [The exponential-tail integral rule](../adr/0093-check-exponential-tails-of-integrals.md) does not cover an arbitrary mode profile.

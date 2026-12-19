@@ -81,6 +81,22 @@ def _rotating_metric(mass_, turn, charge_, stretch):
     return metric
 
 
+def static_spherical(time_factor, radial_factor):
+    """A static spherical metric in areal radius, with g_tt = -A(r) and g_rr = 1/F(r)."""
+
+    def metric(t, r, u, angle):
+        """The metric in time, areal radius, cosine of polar angle, and azimuth."""
+        side = 1 - u**2
+        return [
+            [-time_factor(r), 0, 0, 0],
+            [0, 1 / radial_factor(r), 0, 0],
+            [0, 0, r**2 / side, 0],
+            [0, 0, 0, r**2 * side],
+        ]
+
+    return metric
+
+
 def charged(mass_, charge_):
     """Outside a mass with electric charge (Reissner and Nordstrom)."""
 
@@ -385,6 +401,51 @@ def empty_space(curvature):
     return _nothing(curvature.ricci)
 
 
+def _static_spherical_vacuum(time_factor, radial_factor, t, r, u, angle, reference):
+    """Exact rational static spherical profiles with positive radii and time and inverse radial
+    factors, away from the polar axes, and zero Ricci curvature as an identity in radius.
+    """
+    if not isinstance(r, Unknown):
+        return False
+    if not (
+        r > 0
+        and reference > 0
+        and u > -1
+        and u < 1
+        and time_factor(r) > 0
+        and radial_factor(r) > 0
+        and time_factor(reference) > 0
+        and radial_factor(reference) > 0
+    ):
+        return False
+    found = Curvature(static_spherical(time_factor, radial_factor), (t, r, u, angle))
+    # A nonzero rational numerator cannot vanish on an open chart.
+    return all(_is_zero(x) for row in found.ricci for x in row)
+
+
+@law(when=_static_spherical_vacuum)
+def birkhoff_static_vacuum(time_factor, radial_factor, t, r, u, angle, reference):
+    """Birkhoff's static spherical vacuum converse, in areal radius.
+
+    Give single radial formulas A = -g_tt and F = 1/g_rr, a symbolic event, and a reference radius
+    in the same connected static chart. The callables must express the same formulas at both radii.
+    The mass r(1 - F)/2 and clock normalization A/F equal their values at the reference.
+    This fixes both metric coefficients to Schwarzschild's, up to a constant rescaling of time.
+
+    The vacuum Einstein equations give zero radial derivatives of r(1 - F)
+    and A/F, as `static_spherical_curvature_controls_the_two_constants` checks.
+    The mean value theorem then makes both constant on a connected static chart. A named
+    derivation over arbitrary profiles remains open: `from_=` cannot bind formula-valued
+    premises and require vacuum throughout an interval (see #321).
+    See the static part of the derivation in Oregon State's Geometry of General Relativity,
+    https://sites.science.oregonstate.edu/physics/coursewikis/GGR/book/ggr/birkhoff.
+    """
+    f, f_ref = radial_factor(r), radial_factor(reference)
+    mass_gap = r * (1 - f) - reference * (1 - f_ref)
+    clock_gap = time_factor(r) * f_ref - time_factor(reference) * f
+    return mass_gap**2 + clock_gap**2 == 0
+
+
 @law
 def has_no_curvature(curvature):
     """Without curvature every entry of the Riemann tensor is zero, in any coordinates."""
@@ -516,6 +577,62 @@ def schwarzschild_is_empty_at_every_event():
     t, r, u, angle = _everywhere()
     with given(r > 2 * mass, u < 1, u > -1, example=[mass == 1, r == 7, u == exact("3/5")]):
         return empty_space(Curvature(kerr(mass, 0), (t, r, u, angle)))
+
+
+@theorem
+def static_spherical_curvature_controls_the_two_constants():
+    """The radial derivatives of twice the mass and of A/F come from the Einstein tensor.
+
+    Quadratic profiles have independent values, first slopes, and second slopes at a radius.
+    These are all the radial data the curvature uses, so the identities apply to any smooth
+    static profiles. In vacuum both Einstein entries vanish because every Ricci entry vanishes.
+    """
+    t, r, u, angle = _everywhere()
+    a0, a1, a2 = unknown("A"), unknown("A'"), unknown("A''")
+    f0, f1, f2 = unknown("F"), unknown("F'"), unknown("F''")
+    center = unknown("center")
+
+    def lapse(radius):
+        """The time profile with independent Taylor coefficients at center."""
+        step = radius - center
+        return a0 + a1 * step + a2 * step**2 / 2
+
+    def radial(radius):
+        """The inverse radial profile with independent Taylor coefficients at center."""
+        step = radius - center
+        return f0 + f1 * step + f2 * step**2 / 2
+
+    a, f = lapse(r), radial(r)
+    example = [r == 4, center == 4, u == 0, a0 == 2, a1 == 1, a2 == 0, f0 == 1, f1 == 2, f2 == 3]
+    with given(a > 0, f > 0, u > -1, u < 1, example=example):
+        found = Curvature(static_spherical(lapse, radial), (t, r, u, angle))
+        tt = found.einstein[0][0]
+        rr = found.einstein[1][1]
+        return show(change(r * (1 - f), [(r, 1)]) == r**2 * tt / a) and show(
+            change(a / f, [(r, 1)]) == r * (a * f * rr + tt) / f**2
+        )
+
+
+@theorem
+def birkhoff_recovers_mass_and_clock_normalization_across_a_vacuum():
+    """A different clock normalization leaves the same mass at every radius."""
+    t, r, u, angle = _everywhere()
+
+    def radial(radius):
+        """The inverse radial entry of the Schwarzschild metric."""
+        return 1 - 2 / radius
+
+    def time(radius):
+        """A time coordinate running at half the normalized rate."""
+        return 4 * radial(radius)
+
+    with given(r > 2, u > -1, u < 1, example=[r == 7, u == 0]):
+        case = (time, radial, t, r, u, angle)
+        return (
+            birkhoff_static_vacuum.applies(*case, 4)
+            and not birkhoff_static_vacuum.applies(*case, 2)
+            and show(birkhoff_static_vacuum(*case, 4))
+        )
 
 
 @theorem

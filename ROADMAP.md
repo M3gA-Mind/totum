@@ -61,7 +61,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - [conserved pools in a glycolysis network](src/lib/cells/cells_metabolism.totum.py),
-  proved for every reaction flux with explicit accounting for exchanges
+  proved for every reaction flux with explicit accounting for exchanges, plus certified steady-state ATP yield and blocked export
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
@@ -70,6 +70,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
   derivation, and exact circular-orbit proofs for every positive mass
+- Thomas–Wigner rotation certified for perpendicular Lorentz boosts, and the static Birkhoff converse checked on supplied rational profiles
+- scalar waves in the Schwarzschild exterior, with exact separation, a single potential peak
+  approaching the photon sphere, and a local mode energy balance
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
@@ -98,7 +101,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
-- quantum states that change in time, with a proven error: leaks, lost phases, and phases from loops
+- quantum states that change in time, with a proven error: leaks, lost phases, phases from loops, and ordered drive pulses
+- two-level driven atoms: scattering, power broadening, light shifts, and clock fringes
 - many particles of one kind, rings of spins, light counted photon by photon, sums over every path,
   and the real things that can be qubits, from the spin, charge, mass, and g of a particle to the
   pulse for each gate
@@ -129,7 +133,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   largest heat flux of boiling, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
 - phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
-  Ginzburg–Landau lengths and critical fields
+  Ginzburg–Landau lengths and critical fields. Cold square-lattice Ising boxes with a plus
+  boundary have a distance-independent lower bound on two-spin correlation.
 - long chains: polymers that swell, stretch, and form step by step, held against every walk
 - thermodynamic response and stability, Joule–Thomson throttling and its dilute-gas inversion limit,
   ideal Otto and Diesel cycles, and the two-reservoir refrigerator bound
@@ -147,6 +152,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions and titration curves (with ion pairs, mixtures of acids, and soaps), dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
+- electrode kinetics, with a proof of zero-current Nernst from Butler–Volmer and of barrier trends from Marcus surfaces
 - lift and no drag in a fluid without friction, water through sand, iron rings with gaps that carry a
   magnetic flux, and rough ground that scatters light and polarizes it
 - every known nuclide and 305 particles made of quarks, from the published tables
@@ -158,6 +164,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - molecular shapes and bond energies; states of matter; rates and equilibria
 - the chemistry of life: the molecules of glycolysis drawn as the ions they are in a cell, its ten steps
   adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
+- measured glucokinase turnover and Michaelis constant, with assay conditions and a certified
+  comparison to the diffusion limit
 - DNA, RNA, and proteins from FASTA files and [local annotated gene tables](docs/specs/sequences.md#annotated-gene-sets),
   and a person's genotypes from the raw file of 23andMe or AncestryDNA, never showing a genotype
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
@@ -178,6 +186,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses
+
+- molecular dispersion with Tkatchenko-Scheffler pairs, D3(BJ), or finite coupled oscillators
+  in the [chemistry library](docs/specs/world.md#chemistry)
+- Shortcuts with proved error bounds against exact motion models, starting with Michaelis–Menten turnover.
 
 ## Next
 

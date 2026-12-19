@@ -19,14 +19,34 @@ Near a bond the functional already counts how electrons dodge each other. So the
 off there, at 0.94 or 0.96 times the sum of the radii of two atoms, depending on the functional.
 That number is the only one that was fitted, to 22 pairs of molecules.
 
-The result is an estimate, and not a bound. It is at its worst for small energies: two methanes hold
-together 1.8 times too well, though theirs is one of the 22 pairs of the fit, so even that is no
-independent test. Nor is it for lack of orbitals. The constant of methane falls from 175 to 137 with
-many more of them, where 130 is measured, but the energy of the pair stays (both found with PySCF
-2.15).
+Two alternatives use published parameters. D3(BJ) takes the geometry and interpolates the
+dispersion coefficients by coordination number. MBD@TS uses the Hirshfeld-scaled atoms above
+as coupled dipole oscillators, with the damping of Ambrosetti et al., J. Chem. Phys. 140,
+18A508 (2014). It treats finite systems and uses unscreened static polarizabilities and one
+isotropic frequency per atom.
 
-Each atom sways by itself here, with no others in between, and that fails for large molecules whose
-electrons move freely. Lengths are in Bohr radii and energies in hartrees.
+These are S22 interaction energies in kJ/mol, using rich orbitals and 20 radial points. The
+counterpoise energies use each fragment in the basis of the dimer. The geometries and CCSD(T)
+references are from Jurecka et al., Phys. Chem. Chem. Phys. 8, 1985 (2006), as collected in ASE's
+S22 data. TS was fitted to that set. MBD@TS uses the published S66x8 fit, and none of the
+coefficients was adjusted here.
+
+| Dimer | Functional | Alone | With TS | With D3(BJ) | With MBD@TS | CCSD(T) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Methane | PBE | +0.11 | -4.07 | -2.40 | -3.28 | -2.22 |
+| Methane | PBE0 | +0.11 | -3.91 | -2.29 | -3.11 | -2.22 |
+| Water | PBE | -25.77 | -27.01 | -27.50 | -27.77 | -21.00 |
+| Water | PBE0 | -25.89 | -26.99 | -27.39 | -27.68 | -21.00 |
+| Ammonia | PBE | -15.17 | -17.12 | -17.62 | -17.98 | -13.26 |
+| Ammonia | PBE0 | -14.78 | -16.55 | -16.97 | -17.33 | -13.26 |
+
+D3(BJ) overbinds methane by 0.18 kJ/mol with PBE and 0.07 with PBE0. For the hydrogen-bonded
+dimers it overbinds water by 6.38 to 6.49 kJ/mol and ammonia by 3.70 to 4.35 kJ/mol. MBD@TS
+also improves methane while increasing the error for both hydrogen-bonded dimers.
+
+More orbitals reduce methane's TS C6 from 175 to 137 where 130 is measured, but still leave
+the pair 1.7 times too strong (PySCF 2.15). All three interaction energies are estimates.
+Lengths are in Bohr radii and energies are in hartrees.
 """
 
 from itertools import permutations as _permutations
@@ -38,6 +58,7 @@ use("sources")
 _columns = use("columns")
 _constants = use("constants")
 _counting = use("counting")
+_d3 = use("d3_dispersion")
 _functionals = use("density_functionals")
 _gaussians = use("gaussian_orbitals")
 _orbitals = use("molecular_orbitals")
@@ -67,6 +88,10 @@ _UNPAIRED = {H: 1, C: 2, N: 3, O: 2}
 # Where the pull is switched off, as a part of the sum of two radii, and how steeply.
 _SWITCH = {_functionals.sloped: exact("0.94"), _functionals.mixed: exact("0.96")}
 _STEEPNESS = 20
+
+# Ambrosetti et al. (2014), table I, MBD@TS range parameters fitted on S66x8.
+_BETA = {_functionals.sloped: exact("0.81"), _functionals.mixed: exact("0.83")}
+_DAMPING_RULE = {_functionals.sloped: "pbe", _functionals.mixed: "pbe0"}
 
 # Free atoms already solved, by atom, functional, and number of functions.
 _known = {}
@@ -200,6 +225,7 @@ class Swaying:
         if not density.rich or not {atom for atom, _ in density.atoms} <= set(_FREE):
             raise ChemError("the pull needs a molecule of H, C, N, and O with `rich` orbitals")
         self.switch = _SWITCH[density.functional]
+        self._beta = _BETA[density.functional]
         grid, cloud = density.density()
         places = [place for _, place in density.integrals.nuclei]
         real = [i for i, z in enumerate(density.protons) if z]
@@ -239,6 +265,17 @@ class Swaying:
     def energy(self):
         """All pulls between its atoms, each counted once."""
         return sum(self._pull(a, b) for i, a in enumerate(self.atoms) for b in self.atoms[:i])
+
+    @property
+    def many_body_energy(self):
+        """MBD@TS energy in hartrees from the coupled Hirshfeld-scaled oscillators."""
+        if len(self.atoms) < 2:
+            return exact(0)
+        oscillators = [
+            (alpha, 4 * c6 / (3 * alpha**2), place) for place, alpha, c6, _ in self.atoms
+        ]
+        sways = use("swaying_together")
+        return sways.damped_energy(oscillators, [atom[3] for atom in self.atoms], self._beta)
 
     def _pull(self, one, other):
         """The energy of two atoms, switched off where they touch."""
@@ -295,13 +332,17 @@ def _part(molecule_, kept):
     return result
 
 
-def hold(molecule_, count, functional, **points):
+def hold(molecule_, count, functional, *, dispersion="pairwise", **points):
     """How two molecules change their energy by being together: from the functional, and the pull.
 
     `molecule_` has both, and the first `count` atoms are those of the one. Both must have all
     their spins in pairs, and no charge. Below zero means that they hold together. Each is also
     solved alone with the orbitals of both, so that neither gains from borrowing (`Molecule.part`).
+    Choose `dispersion="pairwise"` for Tkatchenko-Scheffler, `"many_body"` for MBD@TS, or
+    `"d3"` for D3(BJ). The default is the pairwise Tkatchenko-Scheffler correction.
     """
+    if dispersion not in ("pairwise", "many_body", "d3"):
+        raise ChemError("choose dispersion='pairwise', 'many_body', or 'd3'")
     if not isinstance(molecule_, _orbitals.Molecule):
         raise ChemError(f"start from a Molecule of `molecular_orbitals`, not {molecule_!r}")
     total = len(molecule_.atoms)
@@ -320,9 +361,24 @@ def hold(molecule_, count, functional, **points):
 
     # The pair less each molecule alone: first from the functional, then from
     # the pull.
+    def pull(density):
+        if dispersion == "d3":
+            if functional not in _DAMPING_RULE:
+                raise ChemError("D3(BJ) uses the functionals `sloped` and `mixed` only")
+            atoms = [
+                (atom, tuple(exact(x) / _GRID for x in place))
+                for (atom, _), (z, place) in zip(
+                    density.atoms, density.integrals.nuclei, strict=True
+                )
+                if z
+            ]
+            return _d3.energy(atoms, _DAMPING_RULE[functional])
+        swaying = Swaying(density)
+        return swaying.many_body_energy if dispersion == "many_body" else swaying.energy
+
     return (
         whole.energy - times * sum(part.energy for part in parts),
-        Swaying(whole).energy - times * sum(Swaying(part).energy for part in parts),
+        pull(whole) - times * sum(pull(part) for part in parts),
     )
 
 
