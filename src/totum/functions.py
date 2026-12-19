@@ -344,6 +344,11 @@ class _Pi(Quantity):
         """Share pi's bounded cause at a given working precision."""
         return _shared_ball_affine(self._ball, precision() + _GUARD)
 
+    @property
+    def _retains_shared_causes(self) -> bool:
+        """Pi's bounded cause is shared at each working precision."""
+        return True
+
     def __reduce__(self) -> str:
         return "pi"  # So that a copy is this same number.
 

@@ -483,7 +483,7 @@ class Quantity:
         "_sources",
     )
     _ball: Ball | None
-    _affine: Affine
+    _affine: Affine | None
     _data: frozenset[DataIdentity]
     _dimension: Dimension
     _exact: Fraction
@@ -570,7 +570,18 @@ class Quantity:
     @property
     def _affine_form(self) -> Affine:
         """The center and shared bounded causes for this quantity."""
+        if self._affine is None:
+            assert self._ball is not None
+            self._affine = _fresh_affine(
+                _fraction(self._ball[0], self._ball[2]),
+                _fraction(self._ball[1], self._ball[2]),
+            )
         return self._affine
+
+    @property
+    def _retains_shared_causes(self) -> bool:
+        """Whether affine metadata already exists for a cause shared with another value."""
+        return self._affine is not None and _has_persistent_cause(self._affine[1])
 
     @property
     def measured(self) -> bool:
@@ -657,8 +668,11 @@ class Quantity:
         checked = _checked_kind(kind, self._dimension)
         result = Quantity.__new__(Quantity)
         result._ball, result._dimension, result._exact = self._ball, self._dimension, self._exact
-        affine = self._affine_form
-        result._affine = (affine[0], affine[1].copy())
+        if self._affine is None and not self._retains_shared_causes:
+            result._affine = None
+        else:
+            affine = self._affine_form
+            result._affine = (affine[0], affine[1].copy())
         result._kind, result._measured, result._sources = checked, self._measured, self._sources
         result._data, result._fit_data = self._data, self._fit_data
         result._contexts = self._contexts
@@ -749,8 +763,7 @@ class Quantity:
         if self._ball is None and value._ball is None:
             result = _exactly(self._exact + value._exact, self._dimension, False, kind)
             return _provenance(result, self, other)
-        affine_self, affine_value = self._affine_form, value._affine_form
-        if not _has_persistent_cause(affine_self[1]) and not _has_persistent_cause(affine_value[1]):
+        if not self._retains_shared_causes and not value._retains_shared_causes:
             sources = self._sources | value._sources
             if self._ball is not None and value._ball is not None:
                 ball = balls.add(self._ball, value._ball)
@@ -771,6 +784,7 @@ class Quantity:
                 self,
                 other,
             )
+        affine_self, affine_value = self._affine_form, value._affine_form
         center = affine_self[0] + affine_value[0]
         terms = affine_self[1].copy()
         for symbol, coefficient in affine_value[1].items():
@@ -843,7 +857,7 @@ class Quantity:
             return _provenance(
                 _exactly(-self._exact, self._dimension, self._sources, self._kind), self
             )
-        if not _has_persistent_cause(self._affine_form[1]):
+        if not self._retains_shared_causes:
             return _provenance(
                 _from_ball(
                     (-ball[0], ball[1], ball[2]), self._dimension, self._sources, self._kind
@@ -878,8 +892,7 @@ class Quantity:
         if self._ball is None and value._ball is None:
             result = _exactly(self._exact * value._exact, dimension, False, kind)
             return _provenance(result, self, original)
-        affine_self, affine_value = self._affine_form, value._affine_form
-        if not _has_persistent_cause(affine_self[1]) and not _has_persistent_cause(affine_value[1]):
+        if not self._retains_shared_causes and not value._retains_shared_causes:
             sources = self._sources | value._sources
             if self._ball is not None and value._ball is not None:
                 ball = balls.multiply(self._ball, value._ball)
@@ -1309,8 +1322,11 @@ def _copy(value: Quantity) -> Quantity:
         result = _exactly(value._exact, value._dimension, value._sources, value._kind)
     else:
         result = _from_ball(value._ball, value._dimension, value._sources, value._kind)
-    affine = value._affine_form
-    result._affine = (affine[0], affine[1].copy())
+    if value._affine is None and not value._retains_shared_causes:
+        result._affine = None
+    else:
+        affine = value._affine_form
+        result._affine = (affine[0], affine[1].copy())
     result._measured = value._measured
     result._data = value._data
     result._fit_data = value._fit_data
@@ -1359,7 +1375,7 @@ def _from_ball(
     result._contexts = frozenset()
     result._exact = _ZERO
     result._ball = ball
-    result._affine = _fresh_affine(_fraction(ball[0], ball[2]), _fraction(ball[1], ball[2]))
+    result._affine = None
     result._sources = measured if isinstance(measured, frozenset) else frozenset()
     return result
 
