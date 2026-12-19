@@ -145,7 +145,7 @@ from totum.stability import (
     unstable_at,
 )
 from totum.states import FiniteStates, check_state_certificate, finite_states
-from totum.sums import product_prefix, sum_prefix
+from totum.sums import indexed, product_prefix, sum_prefix
 from totum.tables import Column, Table, read_csv_table
 from totum.turns import Algebraic, turn
 from totum.units import (
@@ -309,6 +309,7 @@ __all__ = [
     "happens",
     "hits",
     "increases",
+    "indexed",
     "infeasible",
     "integer",
     "integral",

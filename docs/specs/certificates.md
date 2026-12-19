@@ -177,6 +177,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | `returns` | Change the rate or equality proof, or [give a fixed coefficient a rate](../../tests/test_returns.py#L119) | Affine rate, and quadratic rate for the moving-coefficient counterexample |
 | `hits` | Reverse the rate | Constant rate |
 | `settles` | Reverse the rate | Reciprocal of an affine path |
+| Indexed `repeats` | Change a recorded fold term while leaving its update alone, or identify two distinct family values | — |
 | `repeats` | Change the update from adding one to subtracting one | — |
 | `joined` | Remove its links | — |
 | `reaches` | Reverse the rate | Constant and affine rates |
@@ -364,6 +365,11 @@ The relevant construction and translation sites are:
 - [`cross`](../../src/totum/vectors.py#L310) and [`det`](../../src/totum/vectors.py#L355) retain vector
   operands before the certificate is made. The series and Gronwall translations have separate limits
   described below and in their own pages.
+
+An indexed `repeats` can record its position, family triples (current, first, next), and
+fold triples (operation, accumulator, term). The reader checks the state set, the counter that starts
+at zero and increments by one, and distinct unrestricted family values. It derives each fold's
+empty value and update from its recorded term. Then it checks the ordinary start and step proofs.
 
 Other translations remain explicit assumptions at the API boundary. The `repeats` certificate for
 [`power_series_tail`](series.md#power_series_tailpoint-size-shrink-majorant-coefficient-power1-power_size1)

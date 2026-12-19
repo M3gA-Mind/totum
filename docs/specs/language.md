@@ -165,6 +165,8 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Claims](language/claims.md): unit tests with `assert`, and the seven things that a passing claim can rest on.
 - [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction that replaces a simulation,
   a search for new laws, and a world with a clock.
+- [Indexed sums and products](series.md#indexed-families-sums-and-products): prove a comparison
+  for every finite prefix of a family.
 - [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that
   explains each limit.
 

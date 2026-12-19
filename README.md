@@ -10,14 +10,12 @@ checker names the line and says what is wrong.
 The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
 the expansion of the universe. Your own programs can build on any of them.
 
-For a mathematical tumour model, `use("tumour_populations")` checks claims about
-the populations under stated assumptions. See the
-[limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
+Use `use("tumour_populations")` to check mathematical claims about tumour populations under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
 Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
 names end in `.totum.py`.
 
-Euclidean points use exact coordinates too: the squared distance from `(0, 0)` to `(3, 4)` is exactly `25`.
+Euclidean points use exact coordinates. The squared distance from `(0, 0)` to `(3, 4)` is `25`.
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
@@ -87,8 +85,6 @@ burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
   O: 2 on the left, 3 on the right
 ```
 
-Common molecules, these four included, are already defined, so the examples below use them.
-
 ## Install it
 
 ```sh
@@ -99,16 +95,22 @@ pip install totum       # or into a Python 3.14 or later environment
 It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename
 `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
 
-Give it a file or a folder:
-
-```sh
-totum burn.totum.py
-totum my_programs
-```
-
+Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`.
 Checking a program runs it as Python, so only check programs you trust.
 
 ## What you can write
+
+[Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products)
+can prove a formula for every prefix length.
+
+```python totum
+n = unknown("n")
+
+
+@theorem
+def odd_numbers_add_to_a_square():
+    return indexed(n, lambda i: i.sum(2 * i.position + 1) == n**2)
+```
 
 ### Molecules with bonds
 

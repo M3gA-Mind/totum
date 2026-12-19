@@ -14,6 +14,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - quantities with checked dimensions and named kinds, and programs that build on other programs
 - measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
   to 3000
+- [indexed sums and products](docs/specs/series.md#indexed-families-sums-and-products) with
+  certificates for identities at every finite prefix length
 - proofs with steps still missing, and a list of what is left to show
 - proofs for every case, with unknown numbers, such as that three bodies keep their energy, that a ball is
   never above where it was dropped, through every flight and every bounce, that no reactant of a reaction

@@ -45,6 +45,12 @@ also accept `assert mass(water)`, because a number counts as true, but Totum doe
 is a longer example.
 
 
+## Claims about indexed families
+
+[`indexed`](../series.md#indexed-families-sums-and-products) proves comparisons of sums and
+products for every nonnegative integer length. It uses an empty-prefix proof and a step proof
+for arbitrary family values. A proof file records and checks the folds as part of that induction.
+
 ## What a result rests on
 
 Not every claim that passes is equally strong. `totum` counts the claims that rest on more than the numbers

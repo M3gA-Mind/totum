@@ -2974,6 +2974,8 @@ class Statement:
     """The checked statement of a rule whose input is separate from scalar claims."""
     matrix_rank: tuple[list[list[Polynomial]], int] | None = None
     """The verified matrix and rank for a scalar statement with matrix products."""
+    indexed: tuple[int, list[int], list[tuple[str, int, Polynomial]]] | None = None
+    """The position, family values and verified folds of an indexed induction."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -2999,7 +3001,7 @@ _FIELDS = {
     "hits": {*_MOTION, "counts", "clocked", "proofs"},
     "settles": {*_MOTION, "limits", "margin", "bound", "falls", "proofs"},
     "root": {"by", "at", "of", "low", "high", "rise", "proofs"},
-    "repeats": {"first", "after", "new", "proofs"},
+    "repeats": {"first", "after", "new", "proofs", "indexed"},
     "joined": {*_MOTION, "limits", "at_once", "links", "proofs"},
     "reaches": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps"},
     "encloses": {*_MOTION, "time", "steps"},
@@ -4599,6 +4601,8 @@ def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     _ask(not _unknowns(s.atoms, *(of for _, of in s.always)) & new, "a claim is about what is new")
     _ask(not s.rates and not s.start and not s.goal and bool(s.always), "it is not about a motion")
     s.steps, s.fresh = {atom: (first[atom], after[atom]) for atom in first}, new
+    if "indexed" in data:
+        _check_indexed(s, data["indexed"], first, after, new)
     proofs = data["proofs"]
     _ask(len(proofs) == 2 * len(s.always), "each claim needs two proofs")
     for number, proof in enumerate(proofs):
@@ -4613,6 +4617,102 @@ def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         # All of them need a value, and not only those that this claim is about.
         _shows(run, kind, placed.put(goal), {a for one in values.values() for a in _atoms_in(one)})
     _ask(not s.bounds & after.keys(), "a bound is used of what changes")
+
+
+def _check_indexed(
+    s: Statement,
+    data: Json,
+    first: dict[int, Polynomial],
+    after: dict[int, Polynomial],
+    new: set[int],
+) -> None:
+    """Check that these induction states describe the claimed folds of arbitrary families."""
+    _ask(
+        isinstance(data, dict) and set(data) == {"position", "families", "folds"},
+        "indexed induction needs a position, families, and folds",
+    )
+    position, families, folds = (data[key] for key in ("position", "families", "folds"))
+    _ask(
+        isinstance(families, list) and isinstance(folds, list) and bool(folds),
+        "indexed induction needs a list of families and at least one fold",
+    )
+    _ask(not s.throughout, "indexed induction makes no assumptions at each step")
+    used: set[int] = set()
+
+    def bind(*numbers: int) -> None:
+        _ask_unknowns(s.atoms, numbers)
+        for number in numbers:
+            atom = s.atoms[number]
+            _ask(
+                number not in used
+                and atom.above is None
+                and atom.below is None
+                and atom.range is None,
+                "indexed induction requires distinct, unrestricted unknowns",
+            )
+            used.add(number)
+
+    bind(position)
+    _ask(
+        first.get(position) == {} and after.get(position) == _add(_atom(position), _number(1)),
+        "the index starts at zero and advances by one",
+    )
+    current = {position}
+    seeds: set[int] = set()
+    fresh: set[int] = set()
+    for row in families:
+        _ask(
+            isinstance(row, list) and len(row) == 3,
+            "an indexed family needs a current, first and next value",
+        )
+        member, seed, following = row
+        bind(member, seed, following)
+        _ask(
+            first.get(member) == _atom(seed) and after.get(member) == _atom(following),
+            "an indexed family advances to an arbitrary next value",
+        )
+        current.add(member)
+        seeds.add(seed)
+        fresh.add(following)
+    totals: set[int] = set()
+    parsed = []
+    for row in folds:
+        _ask(
+            isinstance(row, list) and len(row) == 3,
+            "an indexed fold needs an operation, total and term",
+        )
+        kind, total, formula = row
+        _ask(kind in ("sum", "product"), "an indexed fold is a sum or product")
+        bind(total)
+        totals.add(total)
+        term = _polynomial(formula, len(s.atoms))
+        _ask(
+            all(s.atoms[atom].kind == "unknown" for atom in _atoms_in(term)),
+            "an indexed term is a polynomial in ordinary unknowns",
+        )
+        if kind == "sum":
+            empty, step = {}, _add(_atom(total), term)
+        else:
+            empty, step = _number(1), _times(_atom(total), term)
+        _ask(
+            first.get(total) == empty and after.get(total) == step,
+            "an indexed fold must start empty and append its term",
+        )
+        parsed.append((kind, total, term))
+    _ask(
+        first.keys() == current | totals and new == fresh,
+        "indexed induction has only its position, families, and fold states",
+    )
+    hidden = seeds | fresh
+    _ask(
+        not any(_atoms_in(term) & (hidden | totals) for _, _, term in parsed),
+        "indexed terms cannot depend on fold totals or hidden family values",
+    )
+    _ask(
+        not _unknowns(s.atoms, *(of for _, of in [*s.given, *s.always])) & hidden,
+        "an indexed claim cannot use hidden family values",
+    )
+    s.indexed = position, sorted(current - {position}), parsed
 
 
 def _carried(s: Statement, followed: set[int]) -> bool:
@@ -6021,6 +6121,16 @@ def in_words(s: Statement) -> list[str]:
         )
         lines.append(f"for each n: {claims(s.each)}")
         lines.append(f"for n large enough: {claims(s.large)}")
+    if s.indexed is not None:
+        position, members, folds = s.indexed
+        length = s.atoms[position].name
+        if members:
+            lines.append(f"{names(members)} are the indexed family values at {length}")
+        for kind, total, term in folds:
+            lines.append(
+                f"{s.atoms[total].name} is the {kind} of {_formula_in_words(s.atoms, term)}"
+                f" over indices from 0 up to {length} (exclusive)"
+            )
     for number, (first, after) in sorted(s.steps.items()):
         lines.append(
             f"{s.atoms[number].name} starts at {_formula_in_words(s.atoms, first)}, and each step"

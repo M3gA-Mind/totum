@@ -1906,7 +1906,23 @@ def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
     first, after = pairs(steps.first), pairs(steps.after)
     new = [table.name(_names[number]) for number in sorted(steps.fresh)]
-    return {"first": first, "after": after, "new": new, "proofs": proofs}
+    data: dict[str, Any] = {"first": first, "after": after, "new": new, "proofs": proofs}
+    if steps.indexed is not None:
+        position, families, folds = steps.indexed
+
+        def atom(variable: Unknown) -> int:
+            return table.name(_names[_runner_number(variable)])
+
+        data["indexed"] = {
+            "position": atom(position),
+            "families": [
+                [atom(current), atom(seed), atom(next_one)] for current, seed, next_one in families
+            ],
+            "folds": [
+                [kind, atom(total), _data(table.formula(term))] for kind, total, term in folds
+            ],
+        }
+    return data
 
 
 def _write_no_closed_orbit(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
