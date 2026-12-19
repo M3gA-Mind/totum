@@ -493,15 +493,6 @@ See the [relativistic quantum and resonance ranges](ranges/quantum.md) for free 
 
 ## Schwarzschild scalar waves
 
-In [`black_hole_fields`](world.md#the-cosmos), mass is positive, radius is strictly greater
-than twice the mass, and degree is nonnegative. The potential and the peak bound are exact
-even for real nonnegative degrees. Wave separation uses one nonzero spherical harmonic of
-whole degree and a twice continuously differentiable radial profile. The regular angular
-chart uses the cosine of colatitude strictly between −1 and 1.
+In [`black_hole_fields`](world.md#the-cosmos), mass is positive, radius is strictly greater than twice the mass, and degree is nonnegative. The potential and peak bound also hold for real degrees. Separation uses one nonzero spherical harmonic of whole degree and a twice continuously differentiable radial profile, in the angular chart with the cosine of colatitude strictly between −1 and 1.
 
-The mode energy is a sum of nonnegative terms and satisfies a checked local flux balance.
-Conservation on the whole exterior requires finite energy, passage of the time derivative
-through the integral, and flux tending to zero at the horizon and at infinity in tortoise
-radius. This rules out exponential growth for a nonzero separated mode with these hypotheses.
-[The exponential-tail integral rule](../adr/0093-check-exponential-tails-of-integrals.md)
-does not check the full-line integral for an arbitrary mode profile.
+The mode energy has a checked local flux balance. Conservation requires finite energy, passage of the time derivative through the integral, and flux tending to zero at both ends of the tortoise line. These conditions exclude exponential growth in energy for a nonzero mode. [The exponential-tail integral rule](../adr/0093-check-exponential-tails-of-integrals.md) does not cover an arbitrary mode profile.
