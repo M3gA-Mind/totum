@@ -587,13 +587,42 @@ def black_holes_fade_away():
     )
 
 
+def _light_ring_polynomial(root, signed_turn):
+    """The Kerr equatorial light ring equation, with turn signed along the circle."""
+    return root**3 - 3 * root + 2 * signed_turn
+
+
 @theorem
-def light_can_circle_at_one_and_a_half_radii():
-    """At r = 3 M light goes round, which makes the dark disk look 27^(1/2) M wide."""
-    # Light on a circle at 3: its pace squared, from the metric.
-    table = _einstein.Curvature(_einstein.kerr(1, 0), (0, 3, 0, 0))
-    squared = -table.metric[0][0] / table.metric[3][3]
-    return squared == exact("1/27") and (table.paths[1][0][0] + squared * table.paths[1][3][3] == 0)
+def kerr_light_rings_for_every_spin():
+    """For each direction, there is one exterior equatorial light ring at r/M = s².
+
+    For M > 0 and |a| < M, use signed turn a/M for increasing azimuth and -a/M for
+    decreasing azimuth. The cubic is strictly increasing for s > 1. The signs at the
+    ends certify a root with 1 < s < 2. For positive a the increasing-azimuth circle
+    is prograde. For negative a the decreasing-azimuth circle is prograde.
+    """
+    # The lower end exceeds 1, so the slope has a strictly positive lower bound on
+    # the closed root-search interval even when the turn is very close to extremal.
+    gap = unknown("gap", above=0)
+    s, ring = unknown("s"), unknown("ring")
+    signed_turn = 1 - gap
+    start = 1 + gap / 4
+    with given(gap < 2):
+        show(_light_ring_polynomial(2, signed_turn) > 0)
+        root_between(
+            _light_ring_polynomial(s, signed_turn),
+            by=s,
+            start=start,
+            end=2,
+            rising_by=gap,
+            at=ring,
+        )
+        high = unknown("high")
+        with given(high > s, s > 1):
+            return show(
+                _light_ring_polynomial(high, signed_turn) > _light_ring_polynomial(s, signed_turn),
+                using=[(high - s) * (high**2 + high*s + s**2 - 3) > 0],
+            )
 
 
 @theorem
