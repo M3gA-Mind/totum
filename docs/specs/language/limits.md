@@ -245,8 +245,9 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## Sequences and genomes
 
-- `show_gene_reaction` retains its input coding sequences in the proof file. Supply public reference
-  sequences. Translation needs a whole coding sequence, and the reaction needs an explicit
+- `show_gene_reaction` retains its input coding sequences in the proof file, and its words print the
+  code, each coding sequence, and each protein in full. Supply public reference sequences. A gene name,
+  organism, or citation with a line break or another character that is not printable is refused. Translation needs a whole coding sequence, and the reaction needs an explicit
   organism and citation for each assignment.
 
 - `read_gene_set` reads a local table with one contiguous DNA coding region and one annotated protein

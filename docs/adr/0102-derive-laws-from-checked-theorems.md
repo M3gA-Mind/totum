@@ -1,4 +1,4 @@
-# ADR 101 — Derive laws from checked theorems
+# ADR 102 — Derive laws from checked theorems
 
 ## Decision
 

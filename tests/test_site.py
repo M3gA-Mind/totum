@@ -408,6 +408,8 @@ def no_product_without_feed():
     )
     assert found["problems"] == []
     assert found["claims"][0]["proved"] == [
+        "species: 'feed', 'product'\n"
+        "reaction 1: 'feed' -> 'product'\n"
         "'product' is not weakly producible from no nutrients "
         "by conservation of a weighted pool of 'feed', 'product'"
     ]
@@ -422,7 +424,12 @@ def test_the_browser_checker_shows_both_bounds_of_a_blocked_flux(
     )
     assert found["problems"] == []
     [claim] = found["claims"]
+    network = (
+        "species: 'A', 'B'\n"
+        "reaction 1: 'A' -> 'B', runs forward\n"
+        "in medium 'Closed', nothing is exchanged\n"
+    )
     assert claim["proved"] == [
-        "in medium 'Closed', the steady-state maximum of (1) * reaction 1 is 0 mol/s",
-        "in medium 'Closed', the steady-state maximum of (-1) * reaction 1 is 0 mol/s",
+        f"{network}in medium 'Closed', the steady-state maximum of (1) * reaction 1 is 0 mol/s",
+        f"{network}in medium 'Closed', the steady-state maximum of (-1) * reaction 1 is 0 mol/s",
     ]

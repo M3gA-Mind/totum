@@ -5,11 +5,13 @@ import copy
 import gzip
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
 from pathlib import Path
 from textwrap import dedent, indent
 from typing import Any
@@ -1534,6 +1536,9 @@ def test_cli_uses_an_opt_in_verdict_cache(
         "proofs.json: ok (1 theorems about every case, cached verdict)" in capsys.readouterr().out
     )
 
+    assert totum(["--no-cache", *args]) == 0
+    assert "proofs.json: ok (1 theorems about every case, checked again)" in capsys.readouterr().out
+
 
 def test_writes_gzip_proofs_when_the_destination_ends_in_gz(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -2438,3 +2443,306 @@ def test_rejects_complex_gamma_equation_with_the_wrong_index(
         proofs=[[POSITIVE, ["complex_gamma_equation", 0, index, reasons]]],
     )
     assert message in why(data)
+
+
+# --- Words that name every premise. ---
+#
+# A rule that writes its own words replays data that the file gives: a network, a genetic code,
+# a graph. Someone who holds only the file trusts a theorem through its words, so the words have
+# to name each premise that was replayed. Otherwise two theorems that say the same can rest on
+# different data, and one file can hold claims that contradict each other.
+
+
+def _written_alone(source: str) -> dict[str, Any]:
+    """The proofs of a whole program, read back as another program would read them."""
+    result = check(dedent(source), "premises.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    assert all(book.add(theorem) for theorem in result.theorems)
+    found: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(found).problems
+    return found
+
+
+def _gene(bases: str | None, table: str = "standard", citation: str = "Synthetic fixture") -> str:
+    present = "{}" if bases is None else f'{{"a": dna("{bases}")}}'
+    return f"""
+    cells, code = use("cells_gene_reactions"), use("genetic_code")
+    make_water = reaction(2 * hydrogen + oxygen >> 2 * water)
+    note = cells.catalyses(
+        protein("MA"), make_water, organism="Test organism", source="{citation}"
+    )
+    data = cells.gene_reaction_data(make_water, (("a",),), {present}, {{"a": note}}, code.{table})
+
+    @theorem
+    def it():
+        return show_gene_reaction(data, enabled={bases is not None})
+    """
+
+
+def _network(reactions: str, claim: str, exchanges: str = "") -> str:
+    return f"""
+    model = network({reactions})
+    bath = medium("bath", [{exchanges}])
+
+    @theorem
+    def it():
+        return {claim}
+    """
+
+
+_A_UP = 'exchange("A", taken_up=quantity("1 mol/s"))'
+_B_OFF = 'exchange("B", given_off=quantity("1 mol/s"))'
+_B_OFF_MORE = 'exchange("B", given_off=quantity("2 mol/s"))'
+_CARBON_UP = 'exchange("carbon", taken_up=quantity("{} mol/s"))'
+_BIOMASS_OFF = 'exchange("biomass", given_off=quantity("1 mol/s"))'
+
+_SAMPLES = {
+    "finite_spectrum": [
+        """
+        m = use('matrices')
+
+        @theorem
+        def it():
+            return m.ground_energy_polynomial(((1, 0), (0, 2))) == (1, -3, 2)
+        """,
+        """
+        m = use('matrices')
+
+        @theorem
+        def it():
+            return m.ground_energy_polynomial(((1, 0), (0, 0)), ((0, 1), (-1, 0))) == (1, -1, -1)
+        """,
+        """
+        d = use('density_and_potential')
+
+        @theorem
+        def it():
+            return d.hohenberg_kohn((1, 2, 1), 2)
+        """,
+    ],
+    "finite_states": [
+        """
+        start, end, off = (False, False), (True, False), (True, True)
+        graph = finite_states([start, end, off], [(start, end)], asynchronous=True)
+
+        @theorem
+        def it():
+            return graph.reaches([start], end)
+        """
+    ],
+    "gene_reaction": [
+        _gene("ATGGCTTAA"),
+        # GCC reads as alanine too, so this other gene spells the same protein.
+        _gene("ATGGCCTAA"),
+        # Animal mitochondria read these three codons as the nucleus does.
+        _gene("ATGGCTTAA", "vertebrate_mitochondrial"),
+        _gene(None),
+    ],
+    "hopf": [
+        """
+        x, y, mu = unknown('x'), unknown('y'), unknown('mu')
+
+        @theorem
+        def it():
+            return hopf_at([-y + mu*x - x**3, x], [x, y], mu, [0, 0, 0],
+                           kind='supercritical', crossing='increasing')
+        """
+    ],
+    "linear_program": [
+        """
+        @theorem
+        def it():
+            return optimum((3, 2), [((1, 1), 4), ((1, 0), 2), ((0, 1), 3)]) == 10
+        """,
+        """
+        @theorem
+        def it():
+            return infeasible([((1, 0), -1)])
+        """,
+    ],
+    "network_production": [
+        # B is made from A whatever B costs, so the claims of these two read the same.
+        _network('[({"A": 1}, {"B": 1})]', 'weakly_producible(model, ["A"], "B")'),
+        _network('[({"A": 1}, {"B": 2})]', 'weakly_producible(model, ["A"], "B")'),
+        # B and C make a conserved pool in both, with other weights.
+        _network('[({"A": 1, "B": 1}, {"C": 1})]', 'not weakly_producible(model, ["A"], "B")'),
+        _network('[({"A": 1, "B": 1}, {"C": 2})]', 'not weakly_producible(model, ["A"], "B")'),
+        # The uptake of A holds reaction 1 to 1 mol/s, whatever B may leave at, and whatever
+        # higher bound the reaction has.
+        _network(
+            '[({"A": 1}, {"B": 1})]',
+            'at_most(model, bath, {0: 1}) == quantity("1 mol/s")',
+            f"{_A_UP}, {_B_OFF}",
+        ),
+        _network(
+            '[({"A": 1}, {"B": 1})]',
+            'at_most(model, bath, {0: 1}) == quantity("1 mol/s")',
+            f"{_A_UP}, {_B_OFF_MORE}",
+        ),
+        _network(
+            '[({"A": 1}, {"B": 1})]',
+            'at_most(model, bath, {0: 1}, flux_bounds={0: (quantity("0 mol/s"), '
+            'quantity("3 mol/s"))}) == quantity("1 mol/s")',
+            f"{_A_UP}, {_B_OFF}",
+        ),
+        # Biomass is only used up, so no feed of carbon makes any.
+        _network(
+            '[({"biomass": 1}, {"carbon": 1})]',
+            'cannot_make(model, bath, "biomass")',
+            f"{_CARBON_UP.format(1)}, {_BIOMASS_OFF}",
+        ),
+        _network(
+            '[({"biomass": 1}, {"carbon": 1})]',
+            'cannot_make(model, bath, "biomass")',
+            f"{_CARBON_UP.format(2)}, {_BIOMASS_OFF}",
+        ),
+        _network(
+            '[({"carbon": 1}, {"biomass": 1}), ({"ATP": 1}, {"ADP": 1})]',
+            'cannot_make(model, bath, "biomass", flux_bounds={1: (quantity("1 mol/s") / 3, None)})',
+            _BIOMASS_OFF,
+        ),
+    ],
+}
+"""Programs whose proofs use each rule that writes its own words. Each rule has at least one."""
+
+_WITNESSES: dict[str, set[tuple[str, ...]]] = {
+    "finite_spectrum": {("finite_spectrum", "parents")},
+    "linear_program": {("linear_program", field) for field in ("primal", "dual", "ray")},
+    "network_production": {
+        ("production", "witness"),
+        *(("production", "program", field) for field in ("primal", "dual", "ray")),
+    },
+}
+"""Data that only shows how a claim holds. Another witness may show the same, in the same words;
+everything else that a rule reads is a premise."""
+
+
+def _premises(rule: str, statement: dict[str, Any]) -> dict[str, Any]:
+    """What a statement takes as given: what its rule reads, without the witnesses."""
+    kept = copy.deepcopy({field: statement[field] for field in certificates._FIELDS[rule]})
+    for path in _WITNESSES.get(rule, ()):
+        inside = kept
+        for key in path[:-1]:
+            inside = inside.get(key, {})
+        inside.pop(path[-1], None)
+    return kept
+
+
+def _changed(value: Any, path: tuple[Any, ...] = ()) -> Iterator[tuple[tuple[Any, ...], Any]]:
+    """Each way of changing one part of a value: a number, a letter, an item that goes or comes."""
+    if isinstance(value, bool):
+        yield path, not value
+    elif isinstance(value, int):
+        yield path, value + 1
+        yield path, value - 1
+    elif value is None:
+        yield path, "0"
+        yield path, "1"
+    elif isinstance(value, str):
+        if re.fullmatch(r"-?[0-9]+(/[0-9]+)?", value):
+            yield path, str(Fraction(value) + 1)
+        for place, letter in enumerate(value):
+            for other in sorted((set(value) | set("ACGTU*M01 ")) - {letter}):
+                yield path, value[:place] + other + value[place + 1 :]
+        yield path, value + "x"
+    elif isinstance(value, list):
+        for place, item in enumerate(value):
+            for inside, changed in _changed(item, (*path, place)):
+                yield inside, [*value[:place], changed, *value[place + 1 :]]
+            yield (*path, place), [*value[:place], *value[place + 1 :]]
+        if value:
+            yield path, [*value, copy.deepcopy(value[-1])]
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            for inside, changed in _changed(item, (*path, key)):
+                yield inside, {**value, key: changed}
+            yield (*path, key), {k: v for k, v in value.items() if k != key}
+            yield (*path, key), {(k + "x" if k == key else k): v for k, v in value.items()}
+
+
+def test_every_rule_that_writes_its_own_words_has_programs_to_change() -> None:
+    assert set(_SAMPLES) == certificates._EXPLICIT_WORDS
+
+
+@pytest.mark.parametrize("rule", sorted(_SAMPLES))
+def test_changing_any_premise_changes_the_words_or_is_refused(rule: str) -> None:
+    """A rule that leaves a premise out of its words fails here, unless it refuses every change."""
+    unchanged = []
+    for source in _SAMPLES[rule]:
+        data = _written_alone(source)
+        said = certificates.check(data).theorems
+        for number, statement in enumerate(data["statements"]):
+            if statement["rule"] != rule:
+                continue
+            fields = {field: statement[field] for field in certificates._FIELDS[rule]}
+            for path, changed in _changed(fields):
+                if any(path[: len(witness)] == witness for witness in _WITNESSES.get(rule, ())):
+                    continue
+                forged = copy.deepcopy(data)
+                others = {key: value for key, value in statement.items() if key not in fields}
+                forged["statements"][number] = {**others, **changed}
+                checked = certificates.check(forged)
+                if not checked.problems and checked.theorems == said:
+                    unchanged.append((path, changed))
+    assert not unchanged, f"{len(unchanged)} changes keep the words, first {unchanged[:3]}"
+
+
+@pytest.mark.parametrize("rule", sorted(_SAMPLES))
+def test_statements_in_the_same_words_rest_on_the_same_premises(rule: str) -> None:
+    """Two proofs whose words agree have to have been given the same data, witnesses aside."""
+    by_words: dict[str, list[dict[str, Any]]] = {}
+    for source in _SAMPLES[rule]:
+        data = _written_alone(source)
+        [(_, said)] = certificates.check(data).theorems
+        [theorem] = data["theorems"]
+        for number, lines in zip(theorem["shows"], said, strict=True):
+            statement = data["statements"][number]
+            assert statement["rule"] == rule
+            by_words.setdefault("\n".join(lines), []).append(_premises(rule, statement))
+    for text, premises in by_words.items():
+        assert all(one == premises[0] for one in premises), text
+
+
+def _gene_reaction_file() -> dict[str, Any]:
+    return _written_alone(_gene("ATGGCTTAA"))
+
+
+def test_a_gene_name_is_quoted_so_it_cannot_change_the_rule() -> None:
+    data = _gene_reaction_file()
+    gene = data["statements"][0]["gene_reaction"]
+    gene["genes"] = {"a) or (b": gene["genes"]["a"]}
+    gene["rule"] = [["a) or (b"]]
+    said = words(certificates.check(data))
+    assert "given: the reaction uses the gene rule ('a) or (b')" in said
+    assert not any("rule (a) or (b)" in line for line in said)
+
+
+@pytest.mark.parametrize(
+    ("change", "what"),
+    [
+        (lambda gene: gene.update(organism="Test\norganism"), "organism"),
+        (lambda gene: gene.update(reaction="O -> O\nexact Boolean rule: none"), "reaction"),
+        (lambda gene: gene["genes"]["a"].__setitem__(2, "Fix)\ngiven: a is absent"), "citation"),
+        (lambda gene: gene["genes"]["a"].__setitem__(2, "Fixture\u202e"), "citation"),
+    ],
+)
+def test_gene_reaction_text_that_could_forge_a_line_is_refused(
+    change: Callable[[dict[str, Any]], None], what: str
+) -> None:
+    data = _gene_reaction_file()
+    change(data["statements"][0]["gene_reaction"])
+    problem = why(data)
+    assert what in problem and "printable" in problem
+
+
+def test_a_species_or_medium_name_that_could_forge_a_line_is_refused() -> None:
+    data = _written_alone(_SAMPLES["network_production"][0])
+    production = data["statements"][0]["production"]
+    production["species"] = ["A", "B\nso: anything"]
+    production["target"] = "B\nso: anything"
+    assert "printable" in why(data)
+
+    data = _written_alone(_SAMPLES["network_production"][4])
+    data["statements"][0]["production"]["medium"] = "bath\nso: anything"
+    assert "printable" in why(data)

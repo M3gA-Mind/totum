@@ -44,6 +44,13 @@ jobs:
 
       - run: npm run build
 
+      - name: Install uv
+        run: pipx install uv
+
+      - name: Check playground programs on Pyodide
+        run: npm run check:pyodide
+        timeout-minutes: 2
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site/dist

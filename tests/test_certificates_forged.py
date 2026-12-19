@@ -259,17 +259,6 @@ _STATEMENT_CASES = [
         "contradicts the reachable states",
     ),
     (
-        "gene_reaction",
-        "code = {a+b+c: 'M' for a in 'ACGT' for b in 'ACGT' for c in 'ACGT'}\n"
-        "code['TAA'] = '*'\n"
-        "data = dict(reaction='example', organism='toy', code=code, starts=['ATG'], "
-        "genes={'toy': ['ATGTAA', 'M', 'test fixture']}, rule=[['toy']])\n"
-        "@theorem\ndef it():\n    return show_gene_reaction(data, enabled=True)\n",
-        ("gene_reaction", "enabled"),
-        False,
-        "the Boolean gene rule gives a different result",
-    ),
-    (
         "linear_program",
         "@theorem\ndef it():\n"
         "    return optimum((3, 2), [((1, 1), 4), ((1, 0), 2), ((0, 1), 3)]) == 10\n",
@@ -292,6 +281,19 @@ _STATEMENT_CASES = [
         ("production", "nutrients"),
         ["A"],
         "zero at nutrients",
+    ),
+    (
+        "gene_reaction",
+        "cells, code = use('cells_gene_reactions'), use('genetic_code')\n"
+        "make_water = reaction(2 * hydrogen + oxygen >> 2 * water)\n"
+        "note = cells.catalyses(protein('MA'), make_water, organism='Test organism', "
+        "source='Synthetic fixture')\n"
+        "data = cells.gene_reaction_data(make_water, (('a',),), {'a': dna('ATGGCTTAA')}, "
+        "{'a': note}, code.standard)\n"
+        "@theorem\ndef it():\n    return show_gene_reaction(data, enabled=True)\n",
+        ("gene_reaction", "enabled"),
+        False,
+        "the Boolean gene rule gives a different result",
     ),
     (
         "there_is",
