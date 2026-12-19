@@ -3236,6 +3236,8 @@ class Statement:
     the statement that it builds on, and has no `throughout` that ends it. What is given is about
     nothing that moves, in each of the three. Without `sure`, they say only that the motion gets
     there, or ends first."""
+    section: tuple[int, Fraction, Fraction, Fraction] | None = None
+    """Axis, level and interval of a checked existential periodic return."""
     point_witness: dict[int, Fraction] = field(default_factory=dict)
     """An exact assignment used by a point witness for `there_is` or `refutes`."""
     witness_terms: dict[int, Polynomial] = field(default_factory=dict)
@@ -3265,6 +3267,7 @@ _GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varie
 _FIELDS = {
     "finite_states": {"graph", "finite_claim"},
     "linear_program": {"linear_program"},
+    "hopf": {"hopf"},
     "numbers": {"proofs", "matrix_rank"},
     "partials": {"proofs", "residuals"},
     "cases": {"on", "proofs"},
@@ -3291,6 +3294,7 @@ _FIELDS = {
     "repeats": {"first", "after", "new", "proofs", "indexed"},
     "joined": {*_MOTION, "limits", "at_once", "links", "proofs"},
     "reaches": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps"},
+    "periodic_orbit": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps", "section"},
     "encloses": {*_MOTION, "time", "steps"},
     "comes_back": {*_MOTION, "back"},
     "tells": {*_MOTION, "endings", "method"},
@@ -3322,6 +3326,7 @@ _PARTS = {
         },
     ),
     "reaches": ("steps", {"time", "grow", "tubes", "turned"}),
+    "periodic_orbit": ("steps", {"time", "grow", "tubes", "turned"}),
     "encloses": ("steps", {"time", "box", "end"}),
     "repeats": ("proofs", {"steps", "into"}),
 }
@@ -3786,6 +3791,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     rules: dict[str, Callable[[Statement, Json, Sequence[Statement]], None]] = {
         "finite_states": _check_finite_statement,
         "linear_program": _check_linear_statement,
+        "hopf": _check_hopf_statement,
         "numbers": _check_numbers,
         "partials": _check_partials,
         "cases": _check_cases,
@@ -3801,6 +3807,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "repeats": _check_repeats,
         "joined": _check_joined,
         "reaches": _check_reaches,
+        "periodic_orbit": _check_periodic_orbit,
         "encloses": _check_encloses,
         "comes_back": _check_comes_back,
         "tells": _check_tells,
@@ -3817,7 +3824,8 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     # "tells", an ending.
     _ask(
         bool(statement.always or statement.goal or statement.endings)
-        or statement.rule in ("encloses", "finite_states", "linear_program"),
+        or statement.rule in ("encloses", "finite_states", "linear_program", "hopf")
+        or statement.section is not None,
         "it says nothing",
     )
 
@@ -5457,6 +5465,7 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         number = link["statement"]
         _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
         other = before[number]
+        _ask(other.section is None, "an existential return cannot be used for every start")
         _ask(
             other.rule in (*_MOTIONS, "encloses", "comes_back", "tells"),
             "it is not about a motion",
@@ -5872,6 +5881,9 @@ def _check_comes_back(s: Statement, data: Json, before: Sequence[Statement]) -> 
     number = data.get("back")
     _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
     other = before[number]
+    if other.rule == "periodic_orbit":
+        _check_periodic_continuation(s, other)
+        return
     waits = other.rule in _MOTIONS and bool(other.goal) and not other.at_once
     _ask(waits, "it builds on nothing that is so at a later moment")
     _ask(not other.limits and not other.events, "it builds on what settles, or jumps")
@@ -6093,7 +6105,9 @@ def _read_tubes(data: Json, one: int, many: int, atoms: int, most: Sequence[int]
     return tubes
 
 
-def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+def _check_reaches(
+    s: Statement, data: Json, before: Sequence[Statement], *, divergence: Polynomial | None = None
+) -> None:
     """Follow every motion that starts in a box, in steps of time.
 
     Each atom, including roots, reciprocals, exponentials, and logs, changes at a rate
@@ -6127,15 +6141,32 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     close = _read_gaps(s, data, changes)
     ready: list[Tube] | None = None
     tubes: list[Tube] = []
+    elapsed = lasting = Fraction(0)
+    integrated = (Fraction(0), Fraction(0))
     _ask(
         isinstance(data["steps"], (list, _StreamSteps)) and bool(data["steps"]),
         "there are no steps",
     )
     for step in data["steps"]:
+        if divergence is not None and ready is not None:
+            integrated = _interval_sum(
+                integrated, _scaled(_tube_bounds(_value(divergence, tubes, most)), lasting)
+            )
+            elapsed += lasting
         tubes = _read_tubes(step["tubes"], one, many, n, most)
         starts = [tube.at(0) for tube in tubes]
         if ready is None:
             _check_start(s, starts, close, most)
+            if s.section is not None:
+                axis, level, lower_bound, upper_bound = s.section
+                center = (lower_bound + upper_bound) / 2
+                for state, point in ((axis, level), (1 - axis, center)):
+                    tube = starts[state]
+                    constant = tube.terms.get((0,) * (many + 1), 0)
+                    _ask(
+                        abs(point * one - constant) <= tube.off,
+                        "the section center is not covered at zero initial coordinates",
+                    )
         elif "turned" in step:
             _turned(s, ready, starts, step["turned"], close, most)
         else:
@@ -6176,13 +6207,142 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         [(high, low), (higher, lower)] = sides
         _ask((low and higher) or (high and lower), "it may not be crossed")
         ready = [tube.when(when, most) for tube in tubes]
+        if divergence is not None:
+            _check_return_fixed_point(
+                s, tubes, when, most, lasting, elapsed, integrated, divergence
+            )
     for kind, of in s.goal:
         if kind != "==":
             least = _value(of, ready, most).least()
             _ask(kind != "!=" and (least > 0 or (kind == ">=" and least == 0)), "it may miss")
     # Each motion stays in its tubes up to that moment, so it does not end before it. Nothing is
     # said of every moment, and what is given is about nothing that moves, so nothing else ends it.
-    s.sure = True
+    s.sure = divergence is None
+
+
+def _check_periodic_orbit(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Reuse reachability replay on the section, then validate a fixed point of its return."""
+    _ask(
+        len(s.atoms) == len(s.rates) == 2
+        and all(
+            a.kind == "unknown" and a.above is None and a.below is None and a.range is None
+            for a in s.atoms
+        )
+        and not (s.fixed or s.given or s.always or s.throughout),
+        "a periodic orbit needs two unbounded states and autonomous polynomial rates",
+    )
+    section = data["section"]
+    _ask(isinstance(section, list) and len(section) == 4, "a section needs four fields")
+    axis, *written = section
+    _ask(type(axis) is int and axis in s.rates, "no such section axis")
+    level, low, high = [_fraction(n, "a section number is not exact") for n in written]
+    _ask(low < high, "the section interval must have positive width")
+    along = 1 - axis
+    face = _add(_atom(axis), _number(level), -1)
+    starts = (
+        ("==", face),
+        (">=", _add(_atom(along), _number(low), -1)),
+        (">=", _add(_number(high), _atom(along), -1)),
+    )
+    _ask(
+        len(s.start) == len(starts) and all(_says(s.start, kind, of) for kind, of in starts),
+        "the start differs from the section interval",
+    )
+    _ask(
+        len(s.goal) == 2
+        and _says(s.goal, "==", face)
+        and (_says(s.goal, ">", s.rates[axis]) or _says(s.goal, ">", _add({}, s.rates[axis], -1))),
+        "a return needs the same section and a crossing direction",
+    )
+    s.section = axis, level, low, high
+    divergence = _add(_derivative(s.rates[axis], axis), _derivative(s.rates[along], along))
+    _check_reaches(s, data, before, divergence=divergence)
+
+
+def _tube_bounds(tube: Tube) -> Interval:
+    return Fraction(tube.least(), tube.one), Fraction(
+        -Tube({}, 0, tube.one).plus(tube, -1).least(), tube.one
+    )
+
+
+def _zero_initial_places(tube: Tube, places: int) -> Tube:
+    terms = {p: n for p, n in tube.terms.items() if not any(p[1 : 1 + places])}
+    # A zero polynomial still needs its coordinate count in Tube.when.
+    return Tube(terms or {(0,) * len(_any(tube)): 0}, tube.off, tube.one)
+
+
+def _interval_sum(a: Interval, b: Interval) -> Interval:
+    return a[0] + b[0], a[1] + b[1]
+
+
+def _check_return_fixed_point(
+    s: Statement,
+    tubes: Sequence[Tube],
+    when: Tube,
+    most: Sequence[int],
+    lasting: Fraction,
+    elapsed: Fraction,
+    integrated: Interval,
+    divergence: Polynomial,
+) -> None:
+    """A transverse crossing defines a smooth map on the interval, with one fixed point inside.
+
+    At either end of the flight the determinant of (field, section tangent) is the normal
+    rate. Flow transports the field to itself and scales determinants by exp(integral div).
+    Projecting the transported tangent back onto the section adds a multiple of the field,
+    preserving that determinant. Their quotient therefore gives the scalar map derivative.
+    """
+    assert s.section is not None
+    axis, level, low, high = s.section
+    along = 1 - axis
+    # The original coordinates remain fixed when the step changes its error coordinates.
+    # They are zero for the center flight, as checked at the initial step.
+    center_tube = _zero_initial_places(tubes[along], most[2])
+    center_when = _zero_initial_places(when, most[2])
+    end = _tube_bounds(center_tube.when(center_when, most))
+    last = _scaled(_tube_bounds(when), lasting)
+    _ask(elapsed + last[0] > 0, "the crossing may be at the start")
+    normal = s.rates[axis]
+    if not _says(s.goal, ">", normal):
+        normal = _add({}, normal, -1)
+    speed = _value(normal, tubes, most)
+    _ask(speed.least() > 0, "the final step is not transverse to the section")
+    incoming = _interval_of(normal, {axis: (level, level), along: (low, high)})
+    _ask(incoming[0] > 0, "the initial section is not transverse in that direction")
+    integrated = _interval_sum(
+        integrated, _times_interval(_tube_bounds(_value(divergence, tubes, most)), last)
+    )
+    multiplier = _exp_point(integrated[0], when.one)[0], _exp_point(integrated[1], when.one)[1]
+    a, b = _tube_bounds(speed)
+    derivative = _times_interval(_times_interval(multiplier, incoming), (1 / b, 1 / a))
+    residual = (derivative[0] - 1, derivative[1] - 1)
+    _ask(sum(residual) != 0, "there is no inverse for the middle residual slope")
+    inverse = Fraction(2) / sum(residual)
+    center, radius = (low + high) / 2, (high - low) / 2
+    offset = _scaled((end[0] - center, end[1] - center), -inverse)
+    slope = _interval_sum((Fraction(1), Fraction(1)), _scaled(residual, -inverse))
+    image = _interval_sum(offset, _times_interval(slope, (-radius, radius)))
+    _ask(-radius < image[0] <= image[1] < radius, "the Krawczyk interval does not fit inside")
+
+
+def _check_periodic_continuation(s: Statement, other: Statement) -> None:
+    """Extend the existential return by repeating its autonomous polynomial flight."""
+    assert other.section is not None
+    _ask(
+        not (s.given or s.start or s.throughout or s.always or s.goal or s.fixed),
+        "a periodic return supplies only the existence of a motion going round",
+    )
+    here = {atom.name: n for n, atom in enumerate(s.atoms)}
+    _ask(len(here) == len(other.atoms) == len(s.atoms), "it is about another motion")
+    to = {n: here[atom.name] for n, atom in enumerate(other.atoms) if atom.name in here}
+    _ask(
+        len(to) == len(here)
+        and all(other.atoms[n] == s.atoms[m] for n, m in to.items())
+        and {to[n]: _moved(rate, to) for n, rate in other.rates.items()} == s.rates,
+        "it is about another motion",
+    )
+    axis, level, low, high = other.section
+    s.section = to[axis], level, low, high
 
 
 @dataclass(frozen=True)
@@ -6991,6 +7151,15 @@ def in_words(s: Statement) -> list[str]:
         f"{s.atoms[atom].name} changes at the rate {_formula_in_words(s.atoms, rate)}"
         for atom, rate in sorted(s.rates.items())
     ]
+    if s.section is not None:
+        axis, level, low, high = s.section
+        along = 1 - axis
+        result = "goes round for ever" if s.rule == "comes_back" else "returns to its exact start"
+        return [
+            *lines,
+            f"a nonconstant motion from {s.atoms[axis].name} = {level} and "
+            f"{low} < {s.atoms[along].name} < {high} {result}",
+        ]
     said = [*s.rates.values(), *s.limits.values(), *([s.weight] if s.weight is not None else [])]
     said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
     said += [of for _, of in [*s.each, *s.large]]
@@ -7929,6 +8098,116 @@ def check_linear_program_certificate(data: object) -> bool:
     except Refused, ValueError, TypeError, KeyError, IndexError, ZeroDivisionError:
         return False
     return True
+
+
+def _check_hopf_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:
+    _ask(
+        not any((s.atoms, s.given, s.start, s.throughout, s.goal, s.always, s.rates, s.fixed)),
+        "a Hopf claim uses its listed family alone",
+    )
+    rates, (x, y, parameter), kind, crossing = _check_hopf_certificate(data["hopf"])
+    atoms = [Atom("unknown", name) for name in ("x", "y", "mu")]
+    s.explicit_words = [
+        f"x' = {_formula_in_words(atoms, rates[0])}",
+        f"y' = {_formula_in_words(atoms, rates[1])}",
+        f"{kind} Hopf bifurcation at (x, y, mu) = ({x}, {y}, {parameter})",
+        f"trace crosses zero in the {crossing} direction as mu increases",
+    ]
+
+
+def _check_hopf_certificate(
+    data: object,
+) -> tuple[list[Polynomial], tuple[Fraction, Fraction, Fraction], str, str]:
+    """Check a planar Hopf point using the implicit equilibrium and rational second/third jets."""
+    words = {"polynomials", "point", "kind", "crossing"}
+    _ask(isinstance(data, dict) and set(data) == words, "a Hopf witness has four fields")
+    assert isinstance(data, dict)
+    raw = data["polynomials"]
+    _ask(isinstance(raw, list) and len(raw) == 2, "a Hopf family has two rates")
+    assert isinstance(raw, list)
+    rates = [_read_box_polynomial(poly, 3) for poly in raw]
+    x, y, mu = _read_rational_list(data["point"], 3, "the Hopf point")
+    point = (x, y, mu)
+    kind, crossing = data["kind"], data["crossing"]
+    _ask(
+        type(kind) is str and kind in ("supercritical", "subcritical"),
+        "kind is supercritical or subcritical",
+    )
+    _ask(
+        type(crossing) is str and crossing in ("increasing", "decreasing"),
+        "crossing is increasing or decreasing",
+    )
+    assert isinstance(kind, str) and isinstance(crossing, str)
+    _ask(not any(_evaluate_vector_field(rates, point)), "the point is not an equilibrium")
+
+    first, second = rates
+    fx, fy, fm = [_derivative(first, i) for i in range(3)]
+    gx, gy, gm = [_derivative(second, i) for i in range(3)]
+    (a, b, p), (c, d, q) = [
+        [_evaluate_box_polynomial(poly, point) for poly in row]
+        for row in ((fx, fy, fm), (gx, gy, gm))
+    ]
+    det = a * d - b * c
+    _ask(det > 0, "the determinant must be positive at a Hopf point")
+    _ask(a + d == 0, "the trace must be zero at a Hopf point")
+
+    # The invertible state Jacobian gives a local equilibrium branch. Its derivative is
+    # -J^{-1} times the parameter derivative of the field.
+    tangent = ((b * q - d * p) / det, (c * p - a * q) / det, Fraction(1))
+    slope = sum(
+        weight * _evaluate_box_polynomial(_add(_derivative(fx, axis), _derivative(gy, axis)), point)
+        for axis, weight in enumerate(tangent)
+    )
+    _ask(slope != 0, "the trace derivative is zero along the equilibrium branch")
+    _ask((slope > 0) == (crossing == "increasing"), "the trace crosses in the wrong direction")
+    lyapunov = _hopf_lyapunov_sign_value(first, second, point, a, c, det)
+    _ask(lyapunov != 0, "the first Lyapunov coefficient is zero")
+    _ask(
+        (lyapunov < 0) == (kind == "supercritical"),
+        "the first Lyapunov coefficient has the wrong sign",
+    )
+    return rates, point, kind, crossing
+
+
+def _hopf_lyapunov_sign_value(
+    first: Polynomial,
+    second: Polynomial,
+    point: tuple[Fraction, Fraction, Fraction],
+    a: Fraction,
+    c: Fraction,
+    det: Fraction,
+) -> Fraction:
+    """Return a positive multiple of the planar first Lyapunov coefficient."""
+
+    # In the basis (e_x, J e_x), the linear part is U' = -det V, V' = U.
+    # c cannot vanish because the trace-zero determinant would then be -a².
+    def directional(poly: Polynomial, u_order: int, v_order: int) -> Fraction:
+        total = Fraction()
+        for y_order in range(v_order + 1):
+            term = poly
+            for _ in range(u_order + v_order - y_order):
+                term = _derivative(term, 0)
+            for _ in range(y_order):
+                term = _derivative(term, 1)
+            scale = comb(v_order, y_order) * a ** (v_order - y_order) * c**y_order
+            total += scale * _evaluate_box_polynomial(term, point)
+        return total
+
+    def f(i: int, j: int) -> Fraction:
+        return directional(first, i, j) - a * g(i, j)
+
+    def g(i: int, j: int) -> Fraction:
+        return directional(second, i, j) / c
+
+    f20, f11, f02 = f(2, 0), f(1, 1), f(0, 2)
+    g20, g11, g02 = g(2, 0), g(1, 1), g(0, 2)
+    # Scaling the second basis coordinate by sqrt(det) gives Kuznetsov's rotation form.
+    # In the planar formula, multiplying by 8 sqrt(det) then cancels every square root.
+    cubic = f(3, 0) + f(1, 2) / det + g(2, 1) + g(0, 3) / det
+    quadratic = (
+        f11 * (f20 + f02 / det) - g11 * (det * g20 + g02) - det * f20 * g20 + f02 * g02 / det
+    )
+    return cubic + quadratic / det
 
 
 def _check_linear_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:

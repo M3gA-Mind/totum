@@ -1615,7 +1615,7 @@ def _say(table: _Table, shown: Shown) -> None:
 
     Two proofs of one statement then number them alike, so the checker prints one text for both.
     """
-    if shown.rule == "reaches":
+    if shown.rule in ("reaches", "periodic_orbit"):
         return  # `atoms_to_follow` does this, in the order in which the motion was followed.
     if shown.rates is not None:
         _motion(table, shown)
@@ -1802,7 +1802,7 @@ def _write_cases(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
 def _motion(table: _Table, shown: Shown) -> tuple[dict[int, Polynomial], dict[str, Any]]:
     """The rates as polynomials in atoms, and as `json` can write them, with what is fixed."""
-    written = table.sum if shown.rule == "reaches" else table.formula
+    written = table.sum if shown.rule in ("reaches", "periodic_orbit") else table.formula
     rates = {
         table.name(_names[number]): written(rate) for number, rate in (shown.rates or {}).items()
     }
@@ -2308,6 +2308,9 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         for step in path.steps
     ]
     size: dict[str, Any] = {"many": path.many, "most": list(path.most), "bits": path.bits}
+    if shown.section is not None:
+        axis, level, low, high = shown.section
+        size["section"] = [table.name(_names[axis]), str(level), str(low), str(high)]
     if path.when:
         size["when"] = written(path.when)
     if path.gaps:
@@ -2521,9 +2524,16 @@ def _write_linear_program(_book: Book, _table: _Table, shown: Shown) -> dict[str
     return {"linear_program": shown.linear_program}
 
 
+def _write_hopf(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write a Hopf bifurcation of a planar polynomial family."""
+    assert shown.hopf is not None
+    return {"hopf": shown.hopf}
+
+
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "finite_states": _write_finite_states,
     "linear_program": _write_linear_program,
+    "hopf": _write_hopf,
     "numbers": _write_numbers,
     "there_is": _write_point,
     "there_is_by": _write_witness_terms,
@@ -2541,6 +2551,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "repeats": _write_repeats,
     "joined": _write_joined,
     "reaches": _write_reaches,
+    "periodic_orbit": _write_reaches,
     "encloses": _write_encloses,
     "comes_back": _write_comes_back,
     "tells": _write_tells,
