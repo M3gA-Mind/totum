@@ -54,8 +54,9 @@ def _force_numerators(places, weights, length):
     center = sum(x * w for x, w in zip(places, weights, strict=True))
     forces = [0] * len(places)
     left = 0
-    for place, group in _groupby(sorted(range(len(places)), key=places.__getitem__),
-                                 key=places.__getitem__):
+    for place, group in _groupby(
+        sorted(range(len(places)), key=places.__getitem__), key=places.__getitem__
+    ):
         coincident = list(group)
         tied = sum(weights[i] for i in coincident)
         force = (2 * left + tied - mass) * length + 2 * (center - mass * place)
@@ -76,9 +77,8 @@ def sheet_energy(places, speeds):
     _places(places)
     _speeds(places, speeds)
     # The periodic pair potential has derivative d - 1/2 in 0 < d < 1.
-    field = sum(((x - y) % 1 - exact("1/2"))**2
-                for i, x in enumerate(places) for y in places[:i])
-    return sum(v*v for v in speeds) / 2 + field / (2 * len(places))
+    field = sum(((x - y) % 1 - exact("1/2")) ** 2 for i, x in enumerate(places) for y in places[:i])
+    return sum(v * v for v in speeds) / 2 + field / (2 * len(places))
 
 
 def _lattice_motion(places, speeds, weights, ticks, steps):
@@ -93,8 +93,10 @@ def _lattice_motion(places, speeds, weights, ticks, steps):
     yield places, speeds
     for _ in range(steps):
         speeds = [v + a for v, a in zip(speeds, pushes, strict=True)]
-        places = [(x + (v + drift_scale // 2) // drift_scale) % _SCALE
-                  for x, v in zip(places, speeds, strict=True)]
+        places = [
+            (x + (v + drift_scale // 2) // drift_scale) % _SCALE
+            for x, v in zip(places, speeds, strict=True)
+        ]
         pushes = _force_numerators(places, weights, _SCALE)
         speeds = [v + a for v, a in zip(speeds, pushes, strict=True)]
         yield places, speeds
@@ -117,11 +119,17 @@ def follow_sheets(places, speeds, ticks, steps):
         raise ChemError("start places and speeds must be multiples of 2^-38")
     mass = len(places)
     return [
-        (tuple(exact(x) / _SCALE for x in xs),
-         tuple(exact(v) / (4 * mass * ticks * _SCALE) for v in vs))
-        for xs, vs in _lattice_motion([round(x * _SCALE) for x in places],
-                                      [round(v * _SCALE) for v in speeds],
-                                      [1] * mass, ticks, steps)
+        (
+            tuple(exact(x) / _SCALE for x in xs),
+            tuple(exact(v) / (4 * mass * ticks * _SCALE) for v in vs),
+        )
+        for xs, vs in _lattice_motion(
+            [round(x * _SCALE) for x in places],
+            [round(v * _SCALE) for v in speeds],
+            [1] * mass,
+            ticks,
+            steps,
+        )
     ]
 
 
@@ -140,23 +148,29 @@ def sheets_conserve_number_momentum_and_energy():
     d, v, w = (unknown(name) for name in ("separation", "first speed", "second speed"))
     half = exact("1/2")
     forward, backward = half - d, half - (1 - d)
-    potential = (d - half)**2 / 2
+    potential = (d - half) ** 2 / 2
     work = change(potential, [(d, v - w)])
-    if not (show(forward + backward == 0)
-            and show(work + v * forward + w * backward == 0)
-            and show(count * potential / count == potential)):
+    if not (
+        show(forward + backward == 0)
+        and show(work + v * forward + w * backward == 0)
+        and show(count * potential / count == potential)
+    ):
         return False
 
     def totals(i):
         push = i.family("first pair force")
         power = i.family("pair kinetic power")
-        return (i.sum(1) == i.position,
-                i.sum(push) + i.sum(-push) == 0,
-                i.sum(power) + i.sum(-power) == 0)
+        return (
+            i.sum(1) == i.position,
+            i.sum(push) + i.sum(-push) == 0,
+            i.sum(power) + i.sum(-power) == 0,
+        )
 
-    return indexed(unknown("prefix length"), totals) and show(
-        (0 - half)**2 == (1 - half)**2
-    ) and show((half + (half - 1)) / 2 == 0)
+    return (
+        indexed(unknown("prefix length"), totals)
+        and show((0 - half) ** 2 == (1 - half) ** 2)
+        and show((half + (half - 1)) / 2 == 0)
+    )
 
 
 @theorem
@@ -172,7 +186,7 @@ def smooth_collisionless_flow_preserves_phase_space():
     one = quantity("1 kg")
     return (
         show(change(v, [(x, 1)]) + change(a, [(v, 1)]) == 0)
-        and show((1 + h*h*g) - h*(h*g) == 1)
+        and show((1 + h * h * g) - h * (h * g) == 1)
         and _waves.vlasov(-stream - force, stream, one * force, one)
     )
 
@@ -192,7 +206,7 @@ def volterra_polynomial(free, kernel):
         raise ChemError("the derivatives must be plain numbers")
     response = []
     for n, source in enumerate(free):
-        response.append(source + sum(kernel[j] * response[n-1-j] for j in range(n)))
+        response.append(source + sum(kernel[j] * response[n - 1 - j] for j in range(n)))
     return tuple(response)
 
 
@@ -209,10 +223,10 @@ def _sample(derivatives, radius, bound, time, slope):
     q = abs(time) / radius
     if slope:
         coefficients = [exact(d) / _factorial(i) for i, d in enumerate(derivatives[1:])]
-        error = bound * q**n * (1 + n * (1 - q)) / (radius * (1 - q)**2)
+        error = bound * q**n * (1 + n * (1 - q)) / (radius * (1 - q) ** 2)
     else:
         coefficients = [exact(d) / _factorial(i) for i, d in enumerate(derivatives)]
-        error = bound * q**(n + 1) / (1 - q)
+        error = bound * q ** (n + 1) / (1 - q)
     return Quantity.bounded(_horner(coefficients, time), pi.dimension, error)
 
 
@@ -315,9 +329,7 @@ def _wave_parameters(first, later):
 def _linear_benchmark():
     # Third and fifth crossings, after the most rapid transients.
     reach = exact("1/2")
-    return _wave_parameters(
-        _crossing(reach, exact("23/4"), 6), _crossing(reach, 10, exact("21/2"))
-    )
+    return _wave_parameters(_crossing(reach, exact("23/4"), 6), _crossing(reach, 10, exact("21/2")))
 
 
 _TABLE_SIZE = 4096
@@ -325,8 +337,9 @@ _TABLE_SIZE = 4096
 
 @_cache
 def _cosines():
-    return tuple(round(_middle(cos(2 * pi * i / _TABLE_SIZE)).value * _SCALE)
-                 for i in range(_TABLE_SIZE))
+    return tuple(
+        round(_middle(cos(2 * pi * i / _TABLE_SIZE)).value * _SCALE) for i in range(_TABLE_SIZE)
+    )
 
 
 def _table_cos(place, table):
@@ -346,7 +359,7 @@ def _sheet_benchmark(cells, ticks, /):
     # beams in space to spread close encounters over the integration.
     for beam in range(-16, 17):
         velocity = exact(beam) / 4
-        weight = round(_middle(exp(-velocity**2 / 2)).value * 2**20)
+        weight = round(_middle(exp(-(velocity**2) / 2)).value * 2**20)
         speed = round(_middle(velocity / (4 * pi)).value * _SCALE)
         stagger = (beam * exact("309/500")) % 1
         for cell in range(cells):
@@ -415,10 +428,9 @@ def the_response_matches_the_published_dispersion_calculation():
     Im(ω) = -0.1533 from linear theory. The comparison allows the finite
     observation window and the published rounding.
     """
-    return (
-        abs(warm_wave_frequency() - exact("1.4156")) < exact("5e-4")
-        and abs(warm_wave_damping() - exact("0.1533")) < exact("1e-3")
-    )
+    return abs(warm_wave_frequency() - exact("1.4156")) < exact("5e-4") and abs(
+        warm_wave_damping() - exact("0.1533")
+    ) < exact("1e-3")
 
 
 @theorem

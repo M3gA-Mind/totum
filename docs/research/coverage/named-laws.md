@@ -96,7 +96,7 @@ The program named holds the law or a theorem that shows it.
 | Umov effect | `rough_surfaces` |
 | Van der Waals equation | `gases` |
 | Von Neumann entropy | `mixed_states` |
-| Vlasov equation | `plasma_waves` |
+| Vlasov equation | `plasma_waves`, `charged_crowds` |
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 

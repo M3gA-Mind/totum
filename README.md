@@ -203,6 +203,15 @@ assert waves.alfven_dispersion(
 
 The example uses exact model inputs. For context and the ranges of the other plasma and radiation laws, see the [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md).
 
+For a warm, collisionless plasma, compare the linear wave response with moving
+sheets of charge. The rate is positive for decay and is given in units of the
+plasma frequency.
+
+```python
+crowds = use("charged_crowds")
+assert crowds.warm_wave_damping() > exact("0.15")
+```
+
 ### Formulas, compared with the real thing
 
 A formula is a shortcut for something that happens step by step. The library checks its shortcuts against a simulation: light bouncing between pushed mirrors must give E = m c^2, molecules colliding in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula answers alone, often thousands of times faster.
