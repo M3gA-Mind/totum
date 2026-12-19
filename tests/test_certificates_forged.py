@@ -259,6 +259,17 @@ _STATEMENT_CASES = [
         "contradicts the reachable states",
     ),
     (
+        "gene_reaction",
+        "code = {a+b+c: 'M' for a in 'ACGT' for b in 'ACGT' for c in 'ACGT'}\n"
+        "code['TAA'] = '*'\n"
+        "data = dict(reaction='example', organism='toy', code=code, starts=['ATG'], "
+        "genes={'toy': ['ATGTAA', 'M', 'test fixture']}, rule=[['toy']])\n"
+        "@theorem\ndef it():\n    return show_gene_reaction(data, enabled=True)\n",
+        ("gene_reaction", "enabled"),
+        False,
+        "the Boolean gene rule gives a different result",
+    ),
+    (
         "linear_program",
         "@theorem\ndef it():\n"
         "    return optimum((3, 2), [((1, 1), 4), ((1, 0), 2), ((0, 1), 3)]) == 10\n",
@@ -548,6 +559,26 @@ _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
         (1,),
         0,
         "only for an atom of the kind pi",
+    ),
+    "complex_gamma_value": (
+        _theorem_source(
+            "y = unknown('y')\ng, h = complex_gamma(1, y)\n",
+            "show(g**2 + h**2 >= 0)",
+        ),
+        (2,),
+        [],
+        "missing complex Gamma conditions",
+    ),
+    "complex_gamma_equation": (
+        _theorem_source(
+            "y = unknown('y')\n"
+            "g, h = complex_gamma(1, y)\n"
+            "a, b = gamma_integral(1, y, 0, 1, abel=True)\n",
+            "show(a**2 + b**2 == exp(pi_angle * y) * (g**2 + h**2))",
+        ),
+        (2,),
+        9,
+        "no such Gamma integral equation",
     ),
     "gamma_positive": (
         _theorem_source(_X, "show(gamma(x) > 0)", "x > 0"),
