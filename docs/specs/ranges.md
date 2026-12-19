@@ -322,6 +322,9 @@ checks that the library tries every law here both inside its range and outside i
 | `order_at_least_peierls_floor` | `peierls_order` | The sheet is cold: u = e^(-2J/kT) is at most 1/5, so kT is at most 1.24 J. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
 | `drude` | `conduction` | The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10. |
+| `relaxation_momentum` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
+| `carrier_current` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
+| `steady_drude_response` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
 | `hall` | `conduction` | An electron turns by less than a tenth of a radian between collisions: e B time / mass. |
 | `wiedemann_franz` | `conduction` | The temperature is within 1 K of 273 K, and k T < E_Fermi / 10. The 30% is the spread of the table that it is tested on, and predicts nothing for metals outside that table. |
 | `quantum_hall` | `conduction` | The filling is a whole number, and the level spacing is over ten times k T. |
