@@ -11,9 +11,10 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`crystal_bands`](crystal_bands.totum.py) | The fcc reciprocal lattice and Brillouin zone, and the bands of silicon and germanium in three dimensions from three fitted form factors (Cohen and Bergstresser), with bounds on each level: indirect gaps, a valley near 0.85 of the way to X, and valley masses held against cyclotron resonance, where the long masses come out light. |
 | [`colliding_molecules`](colliding_molecules.totum.py) | Molecules as hard balls in a box, followed from one collision to the next; energy is kept. |
 | [`convection`](convection.totum.py) | Heat carried by a moving fluid: when a warmed layer churns (27 pi^4 / 4 between free surfaces, a bound between rigid plates), a body cooled by a flow, and the largest heat flux of boiling (Zuber). |
-| [`conduction`](conduction.totum.py) | Electrons pushed by a field and stopped by collisions give conductivity, the Hall coefficient (with the wrong sign for beryllium and zinc), the Lorenz number pi^2/3 (k/e)^2, and Hall steps of h/(n e^2). |
+| [`conduction`](conduction.totum.py) | Electrons pushed by a field and stopped by collisions give certified Drude conductivity, the Hall coefficient (with the wrong sign for beryllium and zinc), the certified Wiedemann–Franz model, and Hall steps of h/(n e^2). |
 | [`crowd_correlations`](crowd_correlations.totum.py) | Why a crowd cannot be followed one particle at a time: how fast an average over s particles changes needs the distribution of s + 1 (the BBGKY hierarchy), shown exactly in made-up crowds of 3 to 5. Dropping the correlations is exact without any and wrong with them. Nothing measured is in it. |
 | [`diffusion`](diffusion.totum.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
+| [`settling`](settling.totum.py) | Counted drift and diffusion with closed walls, Lamm transport, and molar mass from Svedberg's relation. |
 | [`equilibrium_diffusion`](equilibrium_diffusion.totum.py) | Einstein's diffusion relation from zero flux and the equilibrium Boltzmann gradient. |
 | [`elasticity`](elasticity.totum.py) | Symmetric stress, static equilibrium, and isotropic Hooke elasticity. The moduli give bending, buckling, torsion, elastic waves, and the Griffith crack criterion. |
 | [`electron_gas`](electron_gas.totum.py) | Electrons with the same density everywhere: their energy against simulations, and the density and low-temperature electronic heat capacity of sodium. |
@@ -26,6 +27,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`foams`](foams.totum.py) | At least fourteen faces per cell in a dry lattice foam with equal pressures and uniform face counts. |
 | [`gases`](gases.totum.py) | Gas laws as approximations: ideal gas, Boyle, Charles, Dalton, Gay-Lussac's volumes, and van der Waals. |
 | [`heat_flow`](heat_flow.totum.py) | Heat conduction (Fourier), the heat equation, cooling, expansion, Kirchhoff's law, and the onset of convection at a Rayleigh number of 1708. |
+| [`hovering_drops`](hovering_drops.totum.py) | The vapor gap and shrinkage time of a puddle above the Leidenfrost point, compared with measured film thickness and evaporation time. |
 | [`stream_exchange`](stream_exchange.totum.py) | The exact effectiveness of ideal equal-rate counterflow heat exchange. |
 | [`ideal_flow`](ideal_flow.totum.py) | With no friction a body in steady flow feels no drag (d'Alembert) and a lift of density x speed x circulation (Kutta and Joukowski), and whirls keep their strength and move with the fluid (Helmholtz, Kelvin), held against pressure summed over panels and whirls followed in time, and against the drag that wind tunnels measure. |
 | [`lined_up_spins`](lined_up_spins.totum.py) | The Ising model: a chain never orders, a square sheet orders below Onsager's critical point with Yang's magnetization, and mean field gets both wrong. |
@@ -53,9 +55,10 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`surfaces`](surfaces.totum.py) | A surface costs tension times area of energy, which sets the pressure in a drop, the climb in a thin tube, the break-up of a jet, and the vapour over a small drop. |
 | [`thermodynamics`](thermodynamics.totum.py) | Energy, entropy, and direction: the first and second laws, spontaneity, Otto and Diesel efficiencies, and Carnot limits for engines and refrigerators. |
 | [`fundamental_thermodynamics`](fundamental_thermodynamics.totum.py) | Gibbs–Duhem, the phase rule, four Maxwell relations, heat capacities, stability, and Joule–Thomson throttling. |
+| [`transport`](transport.totum.py) | The Boltzmann relaxation model, paths and transport coefficients in dilute gases, entropy decay on discrete velocities, independent collision rates, and thermoelectric response. |
 | [`uneven_flow`](uneven_flow.totum.py) | A small ball in slow, uneven flow feels the drag of the flow averaged over its surface (the speed at its centre plus a^2/6 of its curving) and a torque from half the curl (Faxén), shown from the Stokes flows around a moving and a turning ball, so a free ball in a pipe lags the water at its centre by 2/3 (a/R)^2. |
 | [`virial_coefficients`](virial_coefficients.totum.py) | The second virial coefficient of a classical Lennard-Jones gas, bounded by integrating the pair weight and compared with argon measurements. |
-| [`viscous_flow`](viscous_flow.totum.py) | Flow with friction: the Navier-Stokes equations checked at points, and Stokes drag. |
+| [`viscous_flow`](viscous_flow.totum.py) | Flow with friction: the Navier-Stokes equations checked at points, lubrication in a round gap fed through one wall, and Stokes drag. |
 | [`waves_of_atoms`](waves_of_atoms.totum.py) | Waves along atoms on springs give the speed of sound, a gap between two kinds of atoms, the Debye heat capacity of a solid (T^3 when cold, 3R when warm), and thermal expansion from lopsided bonds. |
 
 ## How to check
