@@ -6169,6 +6169,129 @@ def _after(claim: Claim, one: Event, where: str) -> Claim:
     return later
 
 
+def eventually(
+    goal: object,
+    rates: object,
+    by: object,
+    throughout: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show that something becomes true in the end and stays true.
+
+    `rates` says how the unknowns change. `goal` is a claim that eventually becomes true
+    and then stays true for the rest of the motion. The distance to the goal is how far it is
+    from true: `-f` for a goal `f >= 0` or `f > 0`, and `f` for `f <= 0` or `f < 0`. `by` is a
+    rate that does not change with time. This shows:
+
+    1. `by` is above zero.
+    2. In every state in which `goal` is not yet true, the distance falls at a rate of at least
+       `by`.
+
+    **Why that is enough.** While the goal is not true, the distance is at least zero, and by 2
+    it has fallen by at least `by` times the time gone. So the goal is true at some moment no
+    later than the distance at the start over `by`. Once it is true it stays true: to leave it,
+    the distance would have to rise while above zero, where 2 says it falls. Falling alone would
+    not do: x' = -x falls and never reaches 0. For a goal that is only reached in the limit,
+    such as x <= 0 there, state it as x <= eps with `by` = eps, as near as you like.
+
+    `throughout` holds what is true at every moment until then. It is assumed, and not
+    shown. It can be what `lasts` showed, or a fact of nature. The evidence of the theorem
+    lists it.
+
+    **An unknown without a rate is taken to be fixed** if it is in the goal, if something
+    is given about it, or if it is `above` a number. The evidence names each of those.
+    Any other without a rate may be another number at each moment.
+
+    The motion may end before the goal is met. Or something in `throughout` stops being
+    true first. So with a goal that no motion can meet, this says that one of these two
+    comes. What is given about an unknown that changes is not used, nor what such an
+    unknown is `above`, as both may be true only at the start. `using` holds claims that
+    help, and `example` names one state in which all of `throughout` is true and `goal`
+    is not.
+    """
+    if not isinstance(goal, Claim):
+        raise ChemError(f"the goal is one claim about unknown numbers, such as x <= 0, not {goal}")
+    changing = _rates(rates)
+    nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
+    _choices_hold("eventually", changing, nature)
+    assumed = [f"at every moment until then: '{claim}'" for claim in nature]
+    seen = [goal.of, *(claim.of for claim in nature)]
+    rate = _formula(by)
+    if rate is None:
+        raise ChemError("`by` takes a formula or an exact number")
+    if _mentions(rate, changing):
+        raise ChemError(f"'{rate}' changes with time, and `by` has to be a fixed rate")
+    still = _taken_as_fixed(changing, [goal.of, rate], seen)
+    assumed += _said_of_fixed(still)
+    assume(assumed, sys._getframe(1).f_code)
+    _ask_for_a_start(nature, _as_claims(example, "example"), changing, "all claims of `throughout`")
+    before, was_moving = _now.given[:], _now.moving
+    fixed = [claim for claim in before if not _mentions(claim.of, changing)]
+    _now.given[:] = fixed
+    _now.moving = was_moving | changing.keys()
+    try:
+        waiting = [*nature, goal.opposite()]
+        for _ in waiting:  # One may divide by what another says is not zero.
+            _use_if_defined(waiting)
+        for claim in waiting:
+            if not _is_defined(claim.of):
+                raise ChemError(f"'{claim}' may divide by zero, so say in `throughout` why not")
+        if not _has_a_case(_as_claims(example, "example")):
+            raise ChemError(
+                "no state was found that meets all claims of `throughout` before the goal is met. "
+                "If there is one, name it with example=[x == 2, ...]. If the goal is always true, "
+                "`show` it"
+            )
+        # The gap is the amount by which the goal is not yet met.
+        # For a claim f >= 0, gap = -f (positive when goal not met: f < 0).
+        # For a claim f <= 0, gap = f (positive when goal not met: f > 0).
+        of = goal.of
+        if goal.kind in (">=", ">"):
+            gap = -of
+        elif goal.kind in ("<=", "<"):
+            gap = of
+        else:
+            raise ChemError(
+                f"eventually takes a comparison such as x <= 0 or x >= 0, not '{goal.kind}'"
+            )
+        falls = gap.change(changing) if _is_defined(gap) else None
+        fits = falls is None or falls.dimension == rate.dimension
+        if not fits and not any(_is_plain_zero(one) for one in (falls, rate) if one is not None):
+            raise ChemError(
+                f"`by` has the wrong unit: it is how much '{gap}' falls in each unit of time, so "
+                f"it has the unit of its change, which is '{falls}'"
+            )
+        steady = _proof_with(Claim(rate, ">"), helpers) if _is_defined(rate) else None
+        if not steady:
+            raise ChemError(f"cannot show that '{rate}' is above zero, and `by` has to be")
+        if falls is None or not _is_defined(falls):
+            raise ChemError(f"'{gap}' or its change may have no value before the goal is met")
+        # Falling alone is not enough (x' = -x never reaches 0): the distance to the goal has
+        # to fall at least as fast as the fixed rate `by` until the goal is met.
+        falling = _proof_with(Claim(-falls - rate, ">="), helpers)
+        if not falling:
+            raise ChemError(
+                f"'{gap}' may fall more slowly than '{rate}' before the goal is met: "
+                f"its change is {falls}"
+            )
+    finally:
+        _now.given[:], _now.moving = before, was_moving
+    keep_shown(
+        _about_motion(
+            "eventually",
+            changing,
+            still,
+            fixed,
+            throughout=nature,
+            goal=[goal],
+            proofs=[steady, falling],
+            counts=(gap, rate),
+        )
+    )
+    return True
+
+
 def happens(
     goal: object,
     rates: object,

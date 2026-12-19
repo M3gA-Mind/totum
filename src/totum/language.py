@@ -412,6 +412,7 @@ _PROVING = (
     "settles",
     "reaches",
     "encloses",
+    "eventually",
     "joined",
     "repeats",
     "comes_back",
