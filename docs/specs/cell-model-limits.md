@@ -71,8 +71,12 @@ In EcoCyc 28.5 for *E. coli* K-12 MG1655, 397 of the 3,376 genes with an assigne
 function (about 12%) had computationally predicted functions, while 2,979 had experimental
 evidence. A further 1,165 had unknown molecular function. The predicted count includes
 computational inference and does not give the fraction specifically propagated by homology.
-These counts cover genes and depend on the organism, database and version.
-[EcoCyc database, table 2](https://doi.org/10.1128/ecosalplus.esp-0019-2024).
+A separate 2001 analysis put the fraction of all *E. coli* K-12 genes with a tentative
+assignment by sequence similarity to a known gene in another organism, and without an
+experimental check in *E. coli*, at 29.5%. The two surveys use different definitions and
+annotation snapshots.
+[EcoCyc database, table 2](https://doi.org/10.1128/ecosalplus.esp-0019-2024),
+[Serres et al. 2001](https://doi.org/10.1152/physiolgenomics.00086.2001).
 
 ## Compare a prediction with a baseline
 
