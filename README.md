@@ -408,7 +408,8 @@ dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
 assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
 assert paths.is_caught(exact("5.19")) and not paths.is_caught(exact("5.20"))
 young = stars.new_star(1)
-print(stars.look(stars.older(young, stars.sun_age)).power, "suns")  # 0.9395577095 suns
+for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
+    print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
 
 crust = use("neutron_star_crust").build(quantity("1e18 kg m^-3"))
 assert crust.core_radius < crust.drip_radius < crust.radius

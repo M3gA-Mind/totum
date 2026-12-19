@@ -18,7 +18,6 @@ from totum.units import Quantity, middle
 
 _constants = use("constants")
 _follow = use("simulation").follow
-_solar = use("stars").solar_mass
 
 # TOV units: length in tens of kilometres, mass as Gm/c² in the same units, and
 # energy density and pressure in units of c⁴/(4πG L²).
@@ -214,9 +213,9 @@ def build(central_density, steps=128):
     _, drip_square, drip_inside = _follow(
         outwards, (_CORE, core_square, core_inside), (_CORE - _DRIP) / steps, steps
     )[-1]
-    _, square, inside = _follow(
-        outwards, (_DRIP, drip_square, drip_inside), _DRIP / steps, steps
-    )[-1]
+    _, square, inside = _follow(outwards, (_DRIP, drip_square, drip_inside), _DRIP / steps, steps)[
+        -1
+    ]
 
     core, drip, surface = (middle(sqrt(r)).value for r in (core_square, drip_square, square))
     mass = inside * surface**3
