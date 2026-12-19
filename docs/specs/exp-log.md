@@ -44,7 +44,7 @@ on their own pages:
 
 - [Names that the claim does not have](exp-log/names.md): how the prover makes the names a law needs, and
   why `e^x * e^(-x) = 1` is shown.
-- [The log of a number](exp-log/exact-log.md): `exact_log(2)`, a log with no digits.
+- [The log of a number](exp-log/exact-log.md): `exact_log(2)`, a symbolic log with checked rational bounds.
 - [A power that is not a whole number](exp-log/powers.md): `p ** y` as `exp(y * log(p))`.
 - [Rates, bounds, and integrals](exp-log/rates.md): `change`, `increases`, and `integral` with `exp` and `log`.
 
@@ -100,9 +100,10 @@ larger e" uses two. Where a claim does not have all of them, the prover makes th
 - It makes e to the opposite power only for a sum of logs. `exp(x) * (1 - x) <= 1` for `x < 1` needs
   `exp(-x) >= 1 - x`, and `show` finds it only with `exp(-x)` in the claim. It does not find
   `log(x) >= 1 - 1 / x` either.
-- `show` knows no more of e than the facts above. `exp(x) >= 1 + x + x ** 2 / 2` for `x >= 0` is true, and so
-  is `(exp(x) + exp(y)) / 2 >= exp((x + y) / 2)`. `show` finds neither alone. Each is shown by
-  [the mean value step](exp-log/rates.md#bounds-from-the-rate), where you write the formula whose rate gives it.
+- `show` proves `exp(x) > 1 + x` where `x != 0` is established, and
+  `exp(x) >= 1 + x + x ** 2 / 2` where `x >= 0`. It also proves midpoint convexity
+  `(exp(x) + exp(y)) / 2 >= exp((x + y) / 2)`. The weak first-order bound holds for
+  every real `x`. For explicit mean-value proofs, see [bounds from the rate](exp-log/rates.md#bounds-from-the-rate).
 - The names are few. At most 12 are made for one search, and a goal with more than 6 logs on its two sides,
   counted with their numbers, gets no sides. An order of two powers is found only if a sum of known facts,
   each times a product of names, shows it, and only if a case that meets what is given is found in 400 tries.
@@ -111,7 +112,7 @@ larger e" uses two. Where a claim does not have all of them, the prover makes th
 - It is not a bound on the error of the number. `exp(1)` as a number keeps its [guaranteed bound](language/numbers.md#error-bounds).
   An `exp` of an unknown has no number until the unknown has one.
 - `log` of a number is still for a positive number, and still has digits and a bound. `log(0)` is an
-  error, as before. The log of a number with no digits is [`exact_log`](exp-log/exact-log.md).
+  error, as before. The symbolic log with checked rational bounds is [`exact_log`](exp-log/exact-log.md).
 
 ## How it is checked
 
