@@ -125,11 +125,14 @@ like this.
 ```text
 rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
   assert electron_mass < quantity("1e-30 kg"): rests on measurements [computed, law]
-    source: CODATA 2022
+    source: CODATA recommended values 2022
   theorem 'a_number_above_one_is_below_its_square': rests on assumptions [certified]
     given: '- 1 + x > 0'
     parameter: x (no description)
 ```
+
+For each claim, the report lists the registered sources and any recorded measurement conditions
+used in checking it. Conditions can include the organism, temperature, pH and sample.
 
 The theorem's unknowns are grouped by role and include their declared descriptions. An unknown fixed
 by a linear `given` equality is marked as a candidate for a formula definition.

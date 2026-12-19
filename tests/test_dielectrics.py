@@ -2,7 +2,9 @@
 
 import pytest
 
-from totum import ChemError, agrees, amplitude, exact, measured, pi, quantity, sqrt, use
+from totum import ChemError, agrees, amplitude, exact, measured, pi, quantity, source, sqrt, use
+
+REFERENCE = source("test-dielectric-readings", "Illustrative dielectric readings")
 
 
 def test_a_prism_accepts_a_bounded_index() -> None:
@@ -29,7 +31,7 @@ def test_lorentz_response_is_complex_and_refuses_an_undamped_pole() -> None:
     damping, strength = quantity("1 s^-1"), quantity("29 s^-2")
     response = dielectrics.lorentz_permittivity(omega, resonance, damping, strength)
     assert response == amplitude(6, 2)
-    uncertain = measured("3.0(1) s^-1", "synthetic frequency centered on resonance")
+    uncertain = measured("3.0(1) s^-1", REFERENCE)
     for at_pole in (resonance, uncertain):
         with pytest.raises(ChemError, match="exclude an undamped resonance"):
             dielectrics.lorentz_permittivity(at_pole, resonance, 0 * damping, strength)
@@ -39,11 +41,11 @@ def test_sellmeier_accepts_a_bounded_wavelength_and_refuses_a_pole() -> None:
     dielectrics = use("dielectrics")
     uv = quantity("300 nm")
     bands = ((1, uv),)
-    wavelength = measured("600(1) nm", "synthetic wavelength for bound propagation")
+    wavelength = measured("600(1) nm", REFERENCE)
     index = dielectrics.sellmeier_index(wavelength, bands)
     assert index.error > 0
     assert agrees(index, sqrt(exact("7/3")))
-    for at_pole in (uv, measured("300(1) nm", "synthetic wavelength centered on the pole")):
+    for at_pole in (uv, measured("300(1) nm", REFERENCE)):
         with pytest.raises(ChemError, match="exclude a Sellmeier pole"):
             dielectrics.sellmeier_index(at_pole, bands)
 

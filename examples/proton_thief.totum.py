@@ -18,6 +18,8 @@ from itertools import combinations
 # Molecules solved from nuclei and electrons, and a hartree (the unit of energy
 # of atoms) for each molecule, turned into energy for a mole of them: 6.022e23
 # molecules.
+source("hunter-lias-1998", "Hunter and Lias 1998", year=1998)
+
 orbitals = use("molecular_orbitals")
 per_mole = use("constants").avogadro * orbitals.hartree
 
@@ -55,11 +57,10 @@ takers = {
 
 # Hunter and Lias (1998), in the NIST Chemistry WebBook, https://webbook.nist.gov. It states no
 # error, so 5 kJ/mol is assumed. That is not from the source.
-_source = "Hunter and Lias 1998"
 measured_pull = {
-    "NH3": measured("853.6(50) kJ/mol", _source),
-    "HCN": measured("712.9(50) kJ/mol", _source),
-    "H2O": measured("691(5) kJ/mol", _source),
+    "NH3": measured("853.6(50) kJ/mol", "hunter-lias-1998"),
+    "HCN": measured("712.9(50) kJ/mol", "hunter-lias-1998"),
+    "H2O": measured("691(5) kJ/mol", "hunter-lias-1998"),
 }
 
 

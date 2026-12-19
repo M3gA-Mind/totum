@@ -17,6 +17,8 @@ from fractions import Fraction
 from functools import cache as _cache
 from math import comb as _choose
 
+use("sources")
+
 _constants = use("constants")
 _k, _avogadro = _constants.boltzmann, _constants.avogadro
 _calculus = use("calculus")
@@ -26,10 +28,7 @@ _statistical = use("statistical_mechanics")
 _diffusion = use("diffusion")
 
 # Where the measured numbers below come from.
-_FLORY = "P. J. Flory, Pure Appl. Chem. 26, 309 (1971), table 3, polymethylene at 140 C"
-_HAN = "Han, Jaffe and Yoon, Macromolecules 30, 7425 (1997), small-angle neutron scattering"
-_CLISBY = "N. Clisby, Phys. Rev. Lett. 104, 055702 (2010), Monte Carlo on the cubic lattice"
-_WOOD = "L. A. Wood, J. Res. Natl. Bur. Stand. 77A, 171 (1973), natural rubber and dicumyl peroxide"
+# P. J. Flory, Pure Appl. Chem. 26, 309 (1971), table 3, polymethylene at 140 C
 
 # The ways a walk can step on a line, a square sheet, and a cubic lattice.
 _LINE = ((1,), (-1,))
@@ -554,12 +553,12 @@ def _line_of_joins(units, extent):
 # worked out the first from the thickness of dilute solutions in a solvent that does not swell
 # it (the viscosity of a theta solvent); the second is neutron scattering from a melt of chains
 # with all one length.
-polyethylene_ratio_by_viscosity = measured("6.7(3)", _FLORY)
-polyethylene_ratio_by_scattering = measured("7.8(4)", _HAN)
+polyethylene_ratio_by_viscosity = measured("6.7(3)", "flory-1971")
+polyethylene_ratio_by_scattering = measured("7.8(4)", "han-jaffe-yoon-1997")
 
 # The exponent of self-avoiding walks in three dimensions, which comes from walks of up to 33
 # million steps, and is not from an experiment. Flory's 3/5 is above it.
-three_dimensional_exponent = measured("0.587597(7)", _CLISBY)
+three_dimensional_exponent = measured("0.587597(7)", "clisby-2010")
 
 
 @theorem
@@ -821,8 +820,8 @@ def natural_rubber_is_stiffer_than_its_crosslinks_predict_by_a_few_percent():
 
     The count of strands does not use the modulus, and the modulus does not use the count.
     """
-    rate = measured("5.925(1)e2 Pa K^-1", _WOOD + ", Part II, eq. 1.1, 0.1 MPa = 1 Mdyn cm^-2")
-    volume = measured("1.1074(1) cm^3/g", _WOOD + ", Part II, section 4")
+    rate = measured("5.925(1)e2 Pa K^-1", "wood-1973")
+    volume = measured("1.1074(1) cm^3/g", "wood-1973")
     strands = strand_density(1, quantity("270.38 g/mol"), volume) * _avogadro
     predicted = shear_modulus(strands, quantity("1 K")) / quantity("1 K")
     excess = rate / predicted - 1

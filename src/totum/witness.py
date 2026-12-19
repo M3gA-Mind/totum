@@ -491,7 +491,7 @@ class _Table:
                     step = ["neg", child(a)]
                 case ("^", Unknown() as a, int() as power) if power >= 0:
                     step = ["^", child(a), power]
-                case ("inv", Unknown() as a) if set(a.top) <= {()}:
+                case ("inv", Unknown() as a) if not a.below and set(a.top) <= {()}:
                     step = ["inv", child(a)]
                 case ("inv", Unknown() as a) if (
                     variable_inverses and positive_unknown(a) is not None
@@ -523,7 +523,7 @@ class _Table:
                     step = ["cross", axis, entries(left), entries(right)]
                 case ("det", tuple() as rows):
                     step = ["det", [entries(row) for row in rows]]
-                case None if not one.top or set(one.top) == {()}:
+                case None if not one.below and (not one.top or set(one.top) == {()}):
                     step = ["number", str(one.top.get((), Fraction(0)))]
                 case None if (name := _alone_in(one)) is not None and (
                     _is_unknown(name) or name.pi_symbol or name.whole_turn

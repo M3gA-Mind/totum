@@ -7,7 +7,7 @@ a proven bound on what is left out, so a result can be trusted as far as its err
 Energies and times may have units, with `hbar` from `constants`. With plain numbers hbar is 1.
 """
 
-from totum.units import middle
+from totum.units import _provenance, middle
 
 _constants = use("constants")
 _m = use("matrices")
@@ -70,7 +70,7 @@ def _turning(energy, time, hbar):
 
     The middle is made to equal its own dagger, as the true one does. Both sizes are the largest
     sum along a row: a matrix like these makes no state longer than by that factor. The last answer
-    says whether a measurement is behind any of it.
+    carries the citations and conditions from the quantities used.
     """
     _must_be_matrices(energy)
     _must_be_above_zero(hbar)
@@ -100,8 +100,8 @@ def _turning(energy, time, hbar):
         rows[i].append((j, re * _ROUND, im * _ROUND))
         sizes[i] += abs(re) + abs(im)
         gaps[i] += (a.error + b.error + c.error + d.error) / 2
-    traced = any(x.measured for pair in parts.values() for x in pair)
-    return rows, max(sizes), max(gaps), traced
+    provenance = _provenance(Quantity(exact(0)), *(x for pair in parts.values() for x in pair))
+    return rows, max(sizes), max(gaps), provenance
 
 
 def evolved(state, energy, time, hbar=1):
@@ -119,7 +119,7 @@ def evolved(state, energy, time, hbar=1):
     adds 0.03 to the error, as its bounds are three times the stated uncertainty.
     """
     _must_be_matrices(state, energy)
-    rows, size, gap, traced = _turning(energy, time, hbar)
+    rows, size, gap, energy_provenance = _turning(energy, time, hbar)
     if size > MOST_TURNING:
         raise ChemError(
             f"this state turns by up to {float(size):.4g} radians, and at most {MOST_TURNING} can "
@@ -133,7 +133,9 @@ def evolved(state, energy, time, hbar=1):
     pieces = int(size // 8) + 1
     each = size / pieces
     now = [_parts(x) for (x,) in state.rows]
-    traced = traced or any(x.measured for pair in now for x in pair)
+    provenance = _provenance(
+        Quantity(exact(0)), energy_provenance, *(x for pair in now for x in pair)
+    )
 
     # The error so far: that of the state, and what the error of the energy can
     # add.
@@ -161,8 +163,12 @@ def evolved(state, energy, time, hbar=1):
         # What the series left out, and what rounding added.
         off += 2 * ratio * bound + sum(re.error + im.error for re, im in total)
         now = total
-    unknown = Quantity(exact(0), _NONE, off, measured=traced)
-    after = ([Amplitude(_centre(re) + unknown, _centre(im) + unknown)] for re, im in now)
+
+    # The bound applies to each coordinate. The errors can have different signs.
+    def bounded(part):
+        return _provenance(Quantity(part.value, _NONE, off), provenance)
+
+    after = ([Amplitude(bounded(re), bounded(im))] for re, im in now)
 
     # The energy may link the parts of a system, but does not change which states belong to which.
     return _m.Matrix(after, (_m.cuts_that_fit(state.cuts[0], energy.cuts[0]), ()))

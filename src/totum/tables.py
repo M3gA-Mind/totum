@@ -93,7 +93,7 @@ def read_csv_table(
 
     Numeric cells are exact quantities unless their value carries an uncertainty in brackets,
     as in `9.109(2)`. An empty cell is `None`. A relative path is beside the program that reads it.
-    `source` is the citation for every measured cell, or a mapping from column names to citations.
+    `source` is a registered source or key, or a mapping from column names to those citations.
     """
     file = beside_caller(path, 1)
     lines = read_lines(file)

@@ -27,7 +27,7 @@ baryon_density_parameter = measured("0.02237(15)", _PLANCK)
 last_scattering = measured("1089.92(25)", _PLANCK)
 # Planck 2018 VI calculates this primordial helium fraction from nucleosynthesis.
 primordial_helium_fraction = exact("0.2454")
-background_temperature = measured("2.7255(6) K", "Fixsen, ApJ 707, 916 (2009)")
+background_temperature = measured("2.7255(6) K", "fixsen-2009")
 
 
 _SOURCE = "David Tong, Lectures on Cosmology (2019), §1, The Expanding Universe"

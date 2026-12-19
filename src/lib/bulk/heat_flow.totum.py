@@ -8,6 +8,8 @@ Rayleigh number passes a published value. Heat never moves by itself from cold t
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _calculus = use("calculus")
 _matter = use("matter")
@@ -26,28 +28,42 @@ _wm = "W m^-1 K^-1"
 # (Lange's Handbook, 300 K). Resistivity: Wikipedia, "Electrical resistivities of the elements
 # (data page)", 300 K column. Each is (conductivity, resistivity). The tables give no uncertainty,
 # so each number carries one unit in its last digit.
-_TABLES = "Wikipedia, Thermal conductivities / Electrical resistivities of the elements, 300 K"
 _metals = {
-    "copper": (measured(f"401(1) {_wm}", _TABLES), measured("17.25(1) nohm m", _TABLES)),
-    "aluminium": (measured(f"237(1) {_wm}", _TABLES), measured("27.33(1) nohm m", _TABLES)),
-    "silver": (measured(f"429(1) {_wm}", _TABLES), measured("16.29(1) nohm m", _TABLES)),
-    "gold": (measured(f"318(1) {_wm}", _TABLES), measured("22.71(1) nohm m", _TABLES)),
-    "iron": (measured(f"80.4(1) {_wm}", _TABLES), measured("99.8(1) nohm m", _TABLES)),
+    "copper": (
+        measured(f"401(1) {_wm}", "wikipedia-element-transport"),
+        measured("17.25(1) nohm m", "wikipedia-element-transport"),
+    ),
+    "aluminium": (
+        measured(f"237(1) {_wm}", "wikipedia-element-transport"),
+        measured("27.33(1) nohm m", "wikipedia-element-transport"),
+    ),
+    "silver": (
+        measured(f"429(1) {_wm}", "wikipedia-element-transport"),
+        measured("16.29(1) nohm m", "wikipedia-element-transport"),
+    ),
+    "gold": (
+        measured(f"318(1) {_wm}", "wikipedia-element-transport"),
+        measured("22.71(1) nohm m", "wikipedia-element-transport"),
+    ),
+    "iron": (
+        measured(f"80.4(1) {_wm}", "wikipedia-element-transport"),
+        measured("99.8(1) nohm m", "wikipedia-element-transport"),
+    ),
 }
 
 # Liquid water at 20 C, from Wikipedia, "Water (data page)", table row 20 C: volume 1.0018 dm^3/kg,
 # heat capacity 4.183 kJ/(kg K), expansion 0.209e-3 /K, conductivity 598.4 mW/(m K), viscosity
 # 1001 uPa s. Again one unit in the last digit.
-_WATER = "Wikipedia, Water (data page), 20 C row"
-_volume = measured("1.0018(1)e-3 m^3/kg", _WATER)
-_heat = measured("4183(1) J kg^-1 K^-1", _WATER)
-_expansion = measured("0.209(1)e-3 K^-1", _WATER)
+# Wikipedia, Water (data page), 20 C row
+_volume = measured("1.0018(1)e-3 m^3/kg", "wikipedia-water-data")
+_heat = measured("4183(1) J kg^-1 K^-1", "wikipedia-water-data")
+_expansion = measured("0.209(1)e-3 K^-1", "wikipedia-water-data")
 
 # Divided by the density, which is times the volume per kilogram: how fast
 # motion spreads in water (its kinematic viscosity), and how fast heat spreads
 # in it (its diffusivity).
-_water_viscosity = measured("1001(1)e-6 Pa s", _WATER) * _volume
-_water_spread = measured(f"0.5984(1) {_wm}", _WATER) * _volume / _heat
+_water_viscosity = measured("1001(1)e-6 Pa s", "wikipedia-water-data") * _volume
+_water_spread = measured(f"0.5984(1) {_wm}", "wikipedia-water-data") * _volume / _heat
 
 
 def _above_zero(name, value):
@@ -516,20 +532,20 @@ def copper_diffusivity_is_5_percent_above_a_flash_value_and_water_agrees():
     agrees within the bounds (1.8% high).
     """
     # The density of copper, from the edge of its cube of four atoms.
-    edge = measured("3.61491(1)e-10 m", "Straumanis and Yu 1969, a(25 C) = 3.61491 A")
+    edge = measured("3.61491(1)e-10 m", "straumanis-yu-1969")
     density = _solids.crystal_density(Cu, _solids.face_centred, edge)
-    capacity = measured(
-        "0.385(1) J g^-1 K^-1", "Wikipedia, Heat capacities of the elements, Cu, CRC"
-    )
+    capacity = measured("0.385(1) J g^-1 K^-1", "wikipedia-element-heat-capacities")
     copper = diffusivity(_metals["copper"][0], density, capacity)
-    flash = measured(
-        "111(1) mm^2/s", "Wikipedia, Thermal diffusivity, copper at 25 C (laser flash)"
-    )
+    flash = measured("111(1) mm^2/s", "wikipedia-thermal-diffusivity")
 
     # Water's diffusivity at 25 C: its conductivity, times its volume per
     # kilogram, over its heat capacity at 20 C.
-    water = measured(f"0.6072(1) {_wm}", _WATER) * measured("1.0029(1)e-3 m^3/kg", _WATER) / _heat
-    water_flash = measured("0.143(1) mm^2/s", "Wikipedia, Thermal diffusivity, water at 25 C")
+    water = (
+        measured(f"0.6072(1) {_wm}", "wikipedia-water-data")
+        * measured("1.0029(1)e-3 m^3/kg", "wikipedia-water-data")
+        / _heat
+    )
+    water_flash = measured("0.143(1) mm^2/s", "wikipedia-thermal-diffusivity")
     return (
         not agrees(copper, flash)
         and copper > flash
@@ -621,7 +637,7 @@ def metals_shrink_from_293_k_to_273_k_as_their_coefficients_say():
     # Cooling a metre of each metal by 20 K. Each pair is the measured shrink
     # and the coefficient.
     drop, length = quantity("-20 K"), quantity("1 m")
-    source = "Corruccini and Gniewek 1961, NBS Monograph 29, table 2.1"
+    source = "corruccini-gniewek-1961"
     metals = [("33(1)e-5", "16.7(1)e-6 K^-1"), ("45(1)e-5", "23.0(1)e-6 K^-1")]
     metals.append(("27.8(1)e-5", "14.1(1)e-6 K^-1"))
     return all(
@@ -639,7 +655,7 @@ def aluminium_cooled_to_80_k_is_beyond_a_steady_coefficient():
 
     A coefficient of 23.0e-6 per kelvin would give 490e-5, which is 25% too much.
     """
-    source = "Corruccini and Gniewek 1961, NBS Monograph 29, table 2.1"
+    source = "corruccini-gniewek-1961"
     length, drop, a = quantity("1 m"), quantity("-213 K"), measured("23.0(1)e-6 K^-1", source)
     shrink = -measured("391(1)e-5", source) * length
     return not linear_expansion.applies(shrink, length, a, drop) and abs(

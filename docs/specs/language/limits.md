@@ -101,6 +101,8 @@ proof.
 - `celsius(x)` makes a temperature point from a plain Celsius coordinate. Kelvin `Quantity` values are
   differences, and pH and dB readings are separate bounded log values. See [values](../values.md#numbers)
   and [the number words](vocabulary.md#numbers-units-and-errors).
+- `measured` refuses unregistered citations. A program cannot load two different declarations
+  under one key. See [sources and conditions](numbers.md#sources-and-conditions).
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn, or a 101st plus
   a 103rd. They would be too slow. Use `phase(angle)`, which has a bound on its error. See
   [exact amplitudes](numbers.md#exact-amplitudes).

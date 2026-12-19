@@ -12,6 +12,8 @@ The numbers are from Phys. Rev. Lett. 56, 792 and Phys. Rev. A 34, 815 (1986).
 
 # Library programs: constants of nature, the phase a field gives a wave, and
 # superconductors.
+source("osakabe-1986", "Osakabe and others, Phys. Rev. A 34, 815 (1986)", year=1986)
+
 constants = use("constants")
 geometric_phase = use("geometric_phase")
 superconductivity = use("superconductivity")
@@ -22,7 +24,7 @@ e, h = constants.elementary_charge, constants.planck
 step = superconductivity.flux_quantum
 
 # Where the measured field comes from.
-source = "Osakabe and others, Phys. Rev. A 34, 815 (1986)"
+source = "osakabe-1986"
 
 # The magnet in the ring is 1 um wide and 20 nm thick, and its field was 0.95 T when warm. The paper
 # gives no errors for these. One in the last digit is assumed for the field, and the size is taken

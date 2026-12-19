@@ -25,6 +25,8 @@ fractions.
 Measured numbers say where they come from.
 """
 
+use("sources")
+
 _constants = use("constants")
 _gravity = _constants.standard_gravity
 _R = _constants.gas_constant
@@ -44,33 +46,21 @@ _LAUGHLIN = (
     "A + B / (T - T0), fitted to falling-sphere and beam-bending data (published in part as "
     "Laughlin and Uhlmann, J. Phys. Chem. 76, 2317, 1972)"
 )
-_SEGUR = (
-    "J. B. Segur and H. E. Oberstar, Ind. Eng. Chem. 43, 2117 (1951), table V, glycerol of 99.97% "
-    "by weight, one viscometer; they believe it accurate to at least 1% below 60 C, which is taken "
-    "here as one standard uncertainty, three times wider than the paper says"
-)
+# J. B. Segur and H. E. Oberstar, Ind. Eng. Chem. 43, 2117 (1951), table V, glycerol of 99.97%
+# by weight, one viscometer; they believe it accurate to at least 1% below 60 C, which is
+# taken here as one standard uncertainty, three times wider than the paper says
 _DOREMUS = (
     "N. P. Bansal and R. H. Doremus, Handbook of Glass Properties (Academic Press, 1986), chapter "
     "2, equations 11 and 12 and table 2.8, vitreous silica with under 10 ppm water, after "
     "Hetherington, Jack and Kennedy, Phys. Chem. Glasses 5, 130 (1964)"
-)
-_MAURO = (
-    "J. C. Mauro, C. R. Kurkjian, P. K. Gupta and W. Kob, J. Am. Ceram. Soc. 104 (2021), the "
-    "viscosity data of four undoped silicas by fibre drawing and by torsion, +-5 K in T_g and "
-    "+-5 kJ/mol in the activation energy as they state"
 )
 _STILLINGER = (
     "F. H. Stillinger, J. Phys. Chem. B 102, 2807 (1998), eqs. 3.2, 3.3, 4.1 and 4.2: a fit to "
     "the calorimetry of S. S. Chang and A. B. Bestul, J. Chem. Phys. 56, 503 (1972), whose "
     "residuals he says match the measurement error, 0.01 J/(mol K)"
 )
-_NIST = (
-    "NIST Chemistry WebBook, o-terphenyl, condensed phase thermochemistry (Chang and Bestul, 1972)"
-)
-_ANGELL = (
-    "C. A. Angell, J. Res. Natl. Inst. Stand. Technol. 102, 171 (1997), table 1, a compilation of "
-    "calorimetry and viscosity from many laboratories"
-)
+# C. A. Angell, J. Res. Natl. Inst. Stand. Technol. 102, 171 (1997), table 1, a compilation of
+# calorimetry and viscosity from many laboratories
 _EDIGER = "M. D. Ediger, C. A. Angell and S. R. Nagel, J. Phys. Chem. 100, 13200 (1996)"
 _ZANOTTO = (
     "E. D. Zanotto, Am. J. Phys. 66, 392 (1998), table I and the text; erratum: the stretched "
@@ -80,10 +70,6 @@ _GUPTA = "E. D. Zanotto and P. K. Gupta, Am. J. Phys. 67, 260 (1999)"
 _GULBITEN = (
     "O. Gulbiten, J. C. Mauro, X. Guo and O. N. Boratav, J. Am. Ceram. Soc. 101, 5 (2018), "
     "abstract: a medieval glass of the Westminster Abbey composition"
-)
-_VANNONI = (
-    "M. Vannoni, A. Sordini and G. Molesini, Opt. Express 18, 5114 (2010), flat L, period "
-    "1998-2000 and 2003-2004 (eq. 5, which they say is of the order of magnitude only)"
 )
 
 
@@ -237,29 +223,27 @@ _ZERO_C = quantity("273.15 K")
 
 # Viscosity of glycerol, measured with one viscometer from 0 to 100 C. Only 0 to 30 C is used.
 glycerol_measured = {
-    "0": measured("12.07(12) Pa s", _SEGUR),
-    "10": measured("3.900(39) Pa s", _SEGUR),
-    "20": measured("1.412(14) Pa s", _SEGUR),
-    "30": measured("0.612(6) Pa s", _SEGUR),
+    "0": measured("12.07(12) Pa s", "segur-oberstar-1951"),
+    "10": measured("3.900(39) Pa s", "segur-oberstar-1951"),
+    "20": measured("1.412(14) Pa s", "segur-oberstar-1951"),
+    "30": measured("0.612(6) Pa s", "segur-oberstar-1951"),
 }
 
 # Glass transitions of the four undoped silicas, with the activation energy that each gave
 # (fibre drawing, then torsion).
 silica_samples = {
-    "LA": (measured("1473(5) K", _MAURO), measured("587.4(50) kJ/mol", _MAURO)),
-    "LS": (measured("1479(5) K", _MAURO), measured("588.3(50) kJ/mol", _MAURO)),
-    "Herasil": (measured("1465(5) K", _MAURO), measured("559.0(50) kJ/mol", _MAURO)),
-    "TSL": (measured("1438(5) K", _MAURO), measured("559.8(50) kJ/mol", _MAURO)),
+    "LA": (measured("1473(5) K", "mauro-2021"), measured("587.4(50) kJ/mol", "mauro-2021")),
+    "LS": (measured("1479(5) K", "mauro-2021"), measured("588.3(50) kJ/mol", "mauro-2021")),
+    "Herasil": (measured("1465(5) K", "mauro-2021"), measured("559.0(50) kJ/mol", "mauro-2021")),
+    "TSL": (measured("1438(5) K", "mauro-2021"), measured("559.8(50) kJ/mol", "mauro-2021")),
 }
 silica_torsion = {
-    "LA": (measured("1473(5) K", _MAURO), measured("584.5(50) kJ/mol", _MAURO)),
-    "Herasil": (measured("1500(5) K", _MAURO), measured("614.2(50) kJ/mol", _MAURO)),
+    "LA": (measured("1473(5) K", "mauro-2021"), measured("584.5(50) kJ/mol", "mauro-2021")),
+    "Herasil": (measured("1500(5) K", "mauro-2021"), measured("614.2(50) kJ/mol", "mauro-2021")),
 }
 
 # The annealing point of silica (10^13 poise) from table 2.8, for the driest silica.
-silica_annealing = measured(
-    "1463.15(300) K", _DOREMUS + "; 1190 C, rounded to 10 K, hence +-5 K as 1.7 sigma"
-)
+silica_annealing = measured("1463.15(300) K", "bansal-doremus-1986")
 
 
 @theorem
@@ -407,7 +391,7 @@ def terphenyl_t_g_is_where_calorimetry_puts_it():
     """The viscosity fit gives 239.6 K, and the glass of the calorimeters is 240 to 244 K."""
     return agrees(
         glass_transition(terphenyl_fit),
-        measured("242(2) K", _ANGELL + "; Chang and Bestul 240, Greet and Turnbull 243"),
+        measured("242(2) K", "angell-1997"),
     )
 
 
@@ -523,7 +507,9 @@ terphenyl_heat = excess_heat_capacity_fit(
 def the_terphenyl_fit_gives_the_measured_heat_capacities_of_the_liquid_and_the_crystal():
     """At 298.15 K it gives 94.31 J/(mol K); NIST has 88.205 and 65.667 cal/(mol K), which differ by
     94.30."""
-    nist = measured("88.205(1) cal/mol/K", _NIST) - measured("65.667(1) cal/mol/K", _NIST)
+    nist = measured("88.205(1) cal/mol/K", "nist-webbook") - measured(
+        "65.667(1) cal/mol/K", "nist-webbook"
+    )
     return agrees(excess_heat_capacity(quantity("298.15 K"), terphenyl_heat), nist)
 
 
@@ -532,9 +518,8 @@ def the_entropy_of_fusion_is_the_heat_over_the_melting_point_and_no_gibbs_energy
     """17191 J/mol over 329.35 K is 52.197 J/(mol K); Chang and Bestul give 52.20, and G does not
     change."""
     fusion = terphenyl_heat.fusion_enthalpy / terphenyl_heat.melts
-    given = measured(
-        "52.20(1) J/mol/K", "S. S. Chang and A. B. Bestul, J. Chem. Phys. 56, 503 (1972), abstract"
-    )
+    # S. S. Chang and A. B. Bestul, J. Chem. Phys. 56, 503 (1972), abstract
+    given = measured("52.20(1) J/mol/K", "chang-bestul-1972")
     return agrees(fusion, given) and agrees(
         _thermodynamics.gibbs_change(terphenyl_heat.fusion_enthalpy, terphenyl_heat.melts, fusion),
         quantity("0 J/mol"),
@@ -565,7 +550,7 @@ def terphenyl_runs_out_of_entropy_at_203_kelvin_below_its_glass_transition():
     hundred times its stated residual), T_K would stay below T_g.
     """
     low, high = kauzmann_bracket(terphenyl_heat, "150 K")
-    tg = measured("242(2) K", _ANGELL + "; Chang and Bestul 240, Greet and Turnbull 243")
+    tg = measured("242(2) K", "angell-1997")
     scaled = thing(
         "excess heat capacity",
         a2=exact("101/100") * terphenyl_heat.a2,
@@ -586,17 +571,21 @@ def terphenyl_runs_out_of_entropy_at_203_kelvin_below_its_glass_transition():
 def the_glass_keeps_less_than_the_entropy_the_liquid_had_at_the_glass_transition():
     """The glass has 15 J/(mol K) over the crystal at 0 K (Chang and Bestul), and the liquid had
     20.6 at 240 K."""
+    # S. S. Chang and A. B. Bestul, J. Chem. Phys. 56, 503 (1972), abstract: 'about 15'
     residual = measured(
         "15(1) J/mol/K",
-        "S. S. Chang and A. B. Bestul, J. Chem. Phys. 56, 503 (1972), abstract: 'about 15'",
+        "chang-bestul-1972",
     )
     return residual < excess_entropy(quantity("240 K"), terphenyl_heat)
 
 
 # Kauzmann and glass temperatures of the other glass former, glycerol, and of o-terphenyl, as a
 # table compiled by Angell.
-glycerol_glass, glycerol_kauzmann = measured("190(3) K", _ANGELL), measured("135(5) K", _ANGELL)
-glycerol_vogel = measured("125(5) K", _ANGELL + "; its table lists 121 to 137 K by method")
+glycerol_glass, glycerol_kauzmann = (
+    measured("190(3) K", "angell-1997"),
+    measured("135(5) K", "angell-1997"),
+)
+glycerol_vogel = measured("125(5) K", "angell-1997")
 
 
 @theorem
@@ -665,7 +654,7 @@ def column_squash(density, height, viscosity_, time):
 # The shear modulus of window glass up to its glass transition, 30 GPa (Zanotto, ref 6 there);
 # silica's
 # is 31.3 GPa at 25 C (Bansal and Doremus table 2.9).
-window_modulus = measured("30(1) GPa", _ZANOTTO)
+window_modulus = measured("30(1) GPa", "zanotto-1998")
 
 # How long Zanotto said glass needs to flow at room temperature, in years, from the equilibrium
 # viscosity
@@ -755,9 +744,7 @@ def a_pane_a_metre_tall_shrinks_by_a_billionth_in_800_years_if_glass_is_as_thick
     density, height = quantity("2500 kg/m^3"), quantity("1 m")
     measured_viscosity = quantity("1e24 Pa s")
     gentle = column_squash(density, height, measured_viscosity, cathedral_age)
-    vannoni = measured(
-        "5.7(10)e17 Pa s", _VANNONI + "; one order of magnitude only, +-50% as a stand-in"
-    )
+    vannoni = measured("5.7(10)e17 Pa s", "vannoni-2010")
     worst = column_squash(density, height, vannoni, cathedral_age)
     elastic = density * _gravity * height / window_modulus
     return (
