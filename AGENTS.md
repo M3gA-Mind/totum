@@ -103,6 +103,8 @@ is the least that CI takes, so keep the programs of the library quick.
 
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
 rather than copying them. Pages for laws and theorems are made from their names and docstrings.
+The site build uses Python 3 to read declarations with `site/scripts/law_graph.py`.
+The library tests compare its links with the laws in the checked programs.
 Programs on the site are checked in the browser by Totum itself, on Pyodide. The build writes
 each page as HTML, with its Open Graph tags and the picture that a shared link shows, which
 `site/scripts/card.mjs` draws. The front page shows answers of the checker that

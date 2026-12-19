@@ -44,10 +44,9 @@ def terms(configuration):
     projections = {(0, 0): 1}
     for orbital, electrons in configuration:
         joined = {}
+        subshell = _subshell_projections(orbital, electrons)
         for (left_l, left_spin2), left_ways in projections.items():
-            for (right_l, right_spin2), right_ways in _subshell_projections(
-                orbital, electrons
-            ).items():
+            for (right_l, right_spin2), right_ways in subshell.items():
                 key = left_l + right_l, left_spin2 + right_spin2
                 joined[key] = joined.get(key, 0) + left_ways * right_ways
         projections = joined
@@ -152,6 +151,7 @@ def lande_relation(orbital, spin, total, projection, factor):
 
 def lande_factor(orbital, spin, total):
     """Calculate the weak-field Landé factor for an allowed level with positive J."""
+    _counting.no_truth_values(orbital=orbital, spin=spin, total=total)
     if total <= 0 or total not in _angular.possible_totals(orbital, spin):
         raise ChemError("the Landé factor needs a positive allowed total angular momentum")
     return 1 - _angular.dot(total, spin, orbital) / (total * (total + 1))
@@ -167,4 +167,82 @@ def the_triplet_p_one_level_has_three_halves():
         factor == 3 / 2
         and all(item.applies(*level) and item(*level) for item in laws)
         and all(not item.applies(1, 1, 0, 0, 0) for item in laws)
+    )
+
+
+def hund_ground_term(configuration):
+    """Order allowed LS terms by Hund's rules and return (L, S, J).
+
+    Maximize S, then L at that S. One open subshell selects the least allowed
+    J below half filling and the greatest above. When L vanishes there is
+    only one J, even for several open shells. Other multiple open shells need
+    additional coupling information. These are ordering rules for given
+    configurations, not a calculation of their energies.
+    """
+    shells = tuple(configuration)
+    spin, orbital = max((spin, orbital) for orbital, spin, _ in terms(shells))
+    if orbital == 0:
+        return orbital, spin, spin
+    opened = [(ell, n) for ell, n in shells if 0 < n < 2 * (2 * ell + 1)]
+    if len(opened) != 1:
+        raise ChemError("Hund's third rule needs one open subshell when L is nonzero")
+    ell, n = opened[0]
+    total = abs(orbital - spin) if n <= 2 * ell + 1 else orbital + spin
+    return orbital, spin, total
+
+
+# Martin, Wiese and Kramida, Atomic Spectroscopy, Table 11.3.
+# https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=926987#page=8
+# Symbol, open (orbital number, occupancy) pairs, L, twice S, twice J.
+_ground_levels = (
+    ("H", ((0, 1),), 0, 1, 1),
+    ("He", (), 0, 0, 0),
+    ("Li", ((0, 1),), 0, 1, 1),
+    ("Be", (), 0, 0, 0),
+    ("B", ((1, 1),), 1, 1, 1),
+    ("C", ((1, 2),), 1, 2, 0),
+    ("N", ((1, 3),), 0, 3, 3),
+    ("O", ((1, 4),), 1, 2, 4),
+    ("F", ((1, 5),), 1, 1, 3),
+    ("Ne", (), 0, 0, 0),
+    ("Na", ((0, 1),), 0, 1, 1),
+    ("Mg", (), 0, 0, 0),
+    ("Al", ((1, 1),), 1, 1, 1),
+    ("Si", ((1, 2),), 1, 2, 0),
+    ("P", ((1, 3),), 0, 3, 3),
+    ("S", ((1, 4),), 1, 2, 4),
+    ("Cl", ((1, 5),), 1, 1, 3),
+    ("Ar", (), 0, 0, 0),
+    ("K", ((0, 1),), 0, 1, 1),
+    ("Ca", (), 0, 0, 0),
+    ("Sc", ((2, 1),), 2, 1, 3),
+    ("Ti", ((2, 2),), 3, 2, 4),
+    ("V", ((2, 3),), 3, 3, 3),
+    ("Cr", ((2, 5), (0, 1)), 0, 6, 6),
+    ("Mn", ((2, 5),), 0, 5, 5),
+    ("Fe", ((2, 6),), 2, 4, 8),
+    ("Co", ((2, 7),), 3, 3, 9),
+    ("Ni", ((2, 8),), 3, 2, 8),
+    ("Cu", ((0, 1),), 0, 1, 1),
+    ("Zn", (), 0, 0, 0),
+    ("Ga", ((1, 1),), 1, 1, 1),
+    ("Ge", ((1, 2),), 1, 2, 0),
+    ("As", ((1, 3),), 0, 3, 3),
+    ("Se", ((1, 4),), 1, 2, 4),
+    ("Br", ((1, 5),), 1, 1, 3),
+    ("Kr", (), 0, 0, 0),
+)
+
+
+@theorem
+def hund_ordering_matches_the_first_thirty_six_ground_levels():
+    """Zero of 36 ground level labels differ from the NIST table, from hydrogen to krypton.
+
+    The table supplies both the configurations and the spectroscopic assignments.
+    LS labels involve interpretation of spectra. This checks the ordering rule
+    conditional on the configuration, not an independent measurement of S and L.
+    """
+    return len(_ground_levels) == 36 and all(
+        hund_ground_term(shells) == (orbital, spin2 / 2, total2 / 2)
+        for _, shells, orbital, spin2, total2 in _ground_levels
     )

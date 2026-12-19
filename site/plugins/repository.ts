@@ -1,5 +1,6 @@
 /** Makes the rest of the repository part of the site: its documents, its programs, and its checker. */
 
+import { execFileSync } from "node:child_process"
 import {
   createReadStream,
   existsSync,
@@ -197,6 +198,14 @@ const MODULES: Record<string, () => unknown> = {
     examples: programs("examples"),
   }),
   /** What every program claims and every document discusses. Loaded when needed. */
+  "virtual:law-graph": () =>
+    JSON.parse(
+      execFileSync(
+        "python3",
+        [resolve(repository, "site/scripts/law_graph.py")],
+        { encoding: "utf8" }
+      )
+    ),
   "virtual:claims": () => ({
     programs: Object.fromEntries(
       [...files("src/lib", SUFFIX), ...files("examples", SUFFIX)].map(

@@ -47,15 +47,26 @@ def boltzmann_density_gradient(rho, gradient, force, mobility, thermal, diffusio
 
 def _equilibrium(rho, gradient, force, mobility, thermal, diffusion, flux):
     """Positive density, mobility, and thermal energy, with zero flux
-    and positive density gradient.
+    and nonzero density gradient.
     """
-    return rho > 0, mobility > 0, thermal > 0, flux == 0, gradient > 0
+    return rho > 0, mobility > 0, thermal > 0, flux == 0, gradient != 0
 
 
 @law(
     when=_equilibrium,
     over=_state,
     from_=[smoluchowski_flux, boltzmann_density_gradient],
+    example=_example,
+)
+def equilibrium_flux_balance(rho, gradient, force, mobility, thermal, diffusion, flux):
+    """At zero flux the density gradient times the difference of the coefficients vanishes."""
+    return gradient * (diffusion - mobility * thermal) == 0
+
+
+@law(
+    when=_equilibrium,
+    over=_state,
+    from_=[equilibrium_flux_balance],
     example=_example,
 )
 def einstein_diffusion(rho, gradient, force, mobility, thermal, diffusion, flux):
@@ -70,13 +81,19 @@ def a_balanced_current_obeys_einsteins_relation():
         quantity(text)
         for text in ("1 m^-3", "1 m^-4", "1 N", "1 m s^-1 N^-1", "1 J", "1 m^2/s", "0 m^-2 s^-1")
     )
+    reversed_case = (exact_case[0], -exact_case[1], -exact_case[2], *exact_case[3:])
     invalid_density = (quantity("0 m^-3"), *exact_case[1:])
     uniform_density = (exact_case[0], quantity("0 m^-4"), *exact_case[2:])
     return (
         smoluchowski_flux(*exact_case)
         and boltzmann_density_gradient(*exact_case)
+        and equilibrium_flux_balance(*exact_case)
         and einstein_diffusion(*exact_case)
+        and smoluchowski_flux(*reversed_case)
+        and boltzmann_density_gradient(*reversed_case)
+        and einstein_diffusion(*reversed_case)
         and not smoluchowski_flux.applies(*invalid_density)
         and not boltzmann_density_gradient.applies(*invalid_density)
+        and not equilibrium_flux_balance.applies(*uniform_density)
         and not einstein_diffusion.applies(*uniform_density)
     )

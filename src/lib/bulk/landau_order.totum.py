@@ -113,8 +113,12 @@ def _decimated_bond(bond):
     return bond**2
 
 
+_counting = use("counting")
+
+
 def decimated_bond(bond):
     """Give the bond parameter after summing over alternating spins at zero field."""
+    _counting.no_truth_values(bond=bond)
     if not -1 <= bond <= 1:
         raise ChemError("an Ising bond parameter must lie between -1 and 1")
     return _decimated_bond(bond)

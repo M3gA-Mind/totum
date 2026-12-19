@@ -576,17 +576,19 @@ class Law:
             return self.declaration.evaluate(case)
         return _yes_or_no(self.name, self.test(*case))
 
-    def _apply_to_unknowns(self, case: tuple[object, ...]) -> Claim:
+    def _apply_to_unknowns(self, case: tuple[object, ...]) -> bool | Claim:
         if self.when is not None:
-            inside = self.when(*case)
-            if isinstance(inside, Claim):
-                self._prove_range(inside)
-            elif not _yes_or_no(self.name, inside):
-                raise self._outside_range()
-        claim = self.test(*case)
-        if not isinstance(claim, Claim):
-            raise ChemError(f"law '{self.name}' must return a comparison when applied to unknowns")
-        return claim
+            with Guard() as range_check:
+                inside = self.when(*case)
+                if isinstance(inside, Claim):
+                    self._prove_range(inside)
+                    range_check.passed(True)
+                elif not range_check.passed(_yes_or_no(self.name, inside)):
+                    raise self._outside_range()
+        answer = self.test(*case)
+        if isinstance(answer, Claim):
+            return answer
+        return _yes_or_no(self.name, answer)
 
     def _prove_range(self, condition: Claim) -> None:
         try:

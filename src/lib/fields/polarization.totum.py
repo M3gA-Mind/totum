@@ -90,14 +90,17 @@ def glare_angle_tangent(index_a, index_b):
     return index_b / index_a
 
 
+def _tangential_reflection(incident, outgoing):
+    """The electric reflection amplitude for a pair of tangential admittances."""
+    return (incident - outgoing) / (incident + outgoing)
+
+
 def reflected(index_a, index_b, cosine_in, cosine_out):
     """The shares reflected, for shaking across the plane of the rays and within it (Fresnel)."""
-    across = (index_a * cosine_in - index_b * cosine_out) / (
-        index_a * cosine_in + index_b * cosine_out
-    )
-    within = (index_b * cosine_in - index_a * cosine_out) / (
-        index_b * cosine_in + index_a * cosine_out
-    )
+    across = _tangential_reflection(index_a * cosine_in, index_b * cosine_out)
+    # For the p wave, multiply both admittances n/cos(theta) by the two
+    # cosines before taking the ratio. This also gives the finite grazing limit.
+    within = _tangential_reflection(index_a * cosine_out, index_b * cosine_in)
     return across**2, within**2
 
 
