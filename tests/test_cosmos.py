@@ -957,7 +957,14 @@ def test_sachs_wolfe_sign_and_silk_diffusion_coefficient() -> None:
         cmb.diffusion_per_distance(0, quantity("0 m^-1"))
 
 
-def test_separated_wave_solves_the_wave_equation_for_every_event() -> None:
+def test_separated_wave_solves_the_wave_equation_for_every_event(
+    scalar_field_proofs: dict[str, Any],
+) -> None:
+    proved(
+        scalar_field_proofs,
+        "the_tortoise_derivative_is_the_radial_derivative_times_the_lapse",
+        "separation_gives_the_regge_wheeler_equation_at_every_event",
+    )
     result = check(
         """
 fields, einstein = use("black_hole_fields"), use("einstein_equations")
