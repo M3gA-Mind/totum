@@ -135,7 +135,7 @@ def _string_speed(tension, density):
 
 _INTERFACE_SOURCE = (
     "George, Ketcheson and LeVeque, Shoaling on Steep Continental Slopes, "
-    "https://arxiv.org/abs/1901.04148, equations 1.5–1.6"
+    "https://arxiv.org/abs/1901.04148, equations 1.5 and 1.6"
 )
 _y, _r, _transmitted = (unknown(name) for name in ("admittance_ratio", "reflected", "transmitted"))
 
@@ -592,10 +592,10 @@ def shallow_water(speed, wavelength, depth, gravity):
     This follows from tanh(k h) approaching k h in water_dispersion. A named certificate
     for the limiting approximation awaits #321.
 
-    Approximate: to 2% of the full formula for gravity waves in this range (the approximation is 1.6% high at the
-    edge of a twentieth), and to 1.4% of water with surface tension, at the shortest wave allowed,
-    25 cm. A tsunami in the ocean is such a wave. It is not for ripples shorter than 25 cm, which
-    surface tension speeds up.
+    The approximation is within 2% of the full gravity-wave formula in this range and is
+    1.6% high at the depth cutoff. At 25 cm, the shortest wavelength allowed, it is within
+    1.4% of the model with surface tension for water at that cutoff. A tsunami in the ocean
+    is a long wave. Surface tension speeds up ripples shorter than 25 cm.
     """
     return abs(speed - shallow_water_speed(depth, gravity)) < speed * exact("0.02")
 
@@ -605,10 +605,10 @@ def deep_water(speed, wavelength, depth, gravity):
     """In deep water, waves of 25 cm or more go at sqrt(g wavelength / 2 pi), whatever the depth.
 
     The deep-water limit of water_dispersion uses tanh(k h) approaching one. A named
-    certificate for the limiting approximation awaits #321. Longer waves go faster. Approximate: to 0.3% of the full formula for gravity waves in this
-    range (the approximation is 0.19% high at the edge of half a wavelength deep). Surface tension, which the
-    formula leaves out, adds another 0.23% for water at 25 cm. Below that it grows fast, and
-    shorter ripples go faster again, so the range stops at 25 cm.
+    certificate for the limiting approximation awaits #321. Longer waves go faster. The
+    approximation is within 0.3% of the full gravity-wave formula in this range and is 0.19%
+    high at the depth cutoff. Surface tension adds 0.23% to the full formula for water at
+    25 cm. Its effect grows for shorter waves, so the range stops at 25 cm.
     """
     return abs(speed - sqrt(gravity * wavelength / (2 * pi))) < speed * exact("0.003")
 
