@@ -2,8 +2,8 @@
 
 The power goes as the charge squared and the acceleration squared (Larmor). Fast charges
 radiate far more (Lienard), which is why electron rings lose so much energy. This program has
-the power, the pattern on the sky, antennas, the collapse that a classical atom would suffer,
-the loss in a synchrotron, and the scattering of light by a free electron (Thomson).
+electric and magnetic dipole power, the pattern on the sky, antennas, classical atomic collapse,
+synchrotron loss, and the scattering of light by a free electron (Thomson).
 """
 
 # `middle` is the middle of a quantity's error bound, for a range that must
@@ -502,6 +502,94 @@ def dipole_power(moment, turning):
     # Larmor's power at the peak acceleration of the charge, halved: the mean of
     # cos^2 is a half.
     return moment**2 * turning**4 / (12 * pi * _eps * _c**3)
+
+
+magnetic_dipole_coefficient = _mu / (6 * pi * _c**3)
+"""The vacuum coefficient in the power of a changing magnetic dipole, μ₀/(6πc³)."""
+
+_dipole_acceleration_squared = unknown("dipole_acceleration_squared", "A^2 m^4/s^4")
+_dipole_coefficient = unknown("magnetic_dipole_coefficient", "W s^4 A^-2 m^-4")
+_source_size_ratio = unknown("source_size_over_reduced_wavelength")
+_distance_ratio = unknown("reduced_wavelength_over_distance")
+_source_speed_ratio = unknown("source_speed_over_c")
+
+
+def _magnetic_dipole_range(power, acceleration_squared, coefficient, size, distance, speed):
+    """The squared dipole acceleration is nonnegative and the vacuum coefficient is positive.
+    Source size over reduced wavelength, reduced wavelength over distance, and source speed
+    over c are each in [0, 1/40).
+    """
+    return (
+        acceleration_squared >= 0,
+        coefficient > 0,
+        size >= 0,
+        size < exact("1/40"),
+        distance >= 0,
+        distance < exact("1/40"),
+        speed >= 0,
+        speed < exact("1/40"),
+    )
+
+
+@law(
+    when=_magnetic_dipole_range,
+    over=(
+        _power,
+        _dipole_acceleration_squared,
+        _dipole_coefficient,
+        _source_size_ratio,
+        _distance_ratio,
+        _source_speed_ratio,
+    ),
+    source="Jackson, Classical Electrodynamics, 3rd ed., §9.3",
+    agreement=True,
+)
+def magnetic_dipole_radiation(power, acceleration_squared, coefficient, size, distance, speed):
+    """The leading vacuum magnetic-dipole power is μ₀ |m̈|² / (6πc³) at retarded time.
+
+    Pass the squared norm of the second time derivative of the magnetic moment and
+    `magnetic_dipole_coefficient`. The coefficient is a parameter so a proof can treat
+    the measured permeability as a fixed positive constant. The reduced wavelength is
+    λ/(2π). For multiple frequencies, require the ratios to hold for the relevant radiation.
+    A distance ratio of zero is the far-zone limit. The law gives the magnetic-dipole
+    contribution to the outgoing power. Higher multipoles and near fields are omitted.
+    """
+    return power, coefficient * acceleration_squared
+
+
+@theorem
+def a_small_current_loop_has_the_magnetic_dipole_power():
+    """A sinusoidal circular current loop at ka = 1/100 agrees within one part in 10,000.
+
+    The independent calculation integrates the finite loop's far field from Nikolova,
+    Loop Antennas, Eq. (12.23), which comes from the current around the wire.
+    https://www.ece.mcmaster.ca/faculty/nikolova/antenna_dload/current_lectures/L12_Loop.pdf
+    """
+    radius, peak_current = quantity("1 m"), quantity("1 A")
+    ka = exact("1/100")
+    turning = ka * _c / radius
+    peak_moment = peak_current * pi * radius**2
+    # The sinusoid's second derivative has mean square equal to half its peak square.
+    squared = (peak_moment * turning**2) ** 2 / 2
+    power = magnetic_dipole_coefficient * squared
+
+    # The finite loop radiates η π I₀² (ka)²/4 times the integral of
+    # J₁(ka sin θ)² sin θ. For x in [0, ka], the alternating series puts J₁(x)
+    # between x/2 - x³/16 and that sum plus x⁵/384. Squaring bounds the remainder
+    # after x²/4 - x⁴/16 between zero and x⁶/4.
+    # The integrals of sin³ θ and sin⁵ θ from 0 to π are 4/3 and 16/15.
+    scale = (_mu * _c) * pi * peak_current**2 * ka**4 / 12
+    loop_power = scale * (1 - ka**2 / 5)
+    remainder = scale * ka**4  # sin⁷ θ is no larger than sin³ θ.
+    inputs = (squared, magnetic_dipole_coefficient)
+    return (
+        magnetic_dipole_radiation(power, *inputs, ka, 0, 0)
+        and not magnetic_dipole_radiation(2 * power, *inputs, ka, 0, 0)
+        and abs(power - loop_power) + remainder < power / 10000
+        and not magnetic_dipole_radiation.applies(power, *inputs, 1, 0, 0)
+        and not magnetic_dipole_radiation.applies(power, *inputs, ka, 1, 0)
+        and not magnetic_dipole_radiation.applies(power, *inputs, ka, 0, 1)
+    )
 
 
 def thomson_area_from_radiation(field, wavelength):
