@@ -58,3 +58,6 @@ that are hidden inside a function argument.
 Definitions follow the NIST Digital Library of Mathematical Functions.
 [Arctangent](https://dlmf.nist.gov/4.23.E3), [error function](https://dlmf.nist.gov/7.2.E1),
 [Gamma](https://dlmf.nist.gov/5.2.E1).
+
+The Fresnel integrals use the real-axis normalization in [DLMF §7.2(iii)](https://dlmf.nist.gov/7.2.iii).
+For large arguments the calculation subtracts a bounded tail from the limiting pair (1/2, 1/2).
