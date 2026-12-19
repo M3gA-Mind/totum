@@ -24,14 +24,7 @@ Each approximate theory has a theorem that builds on its deeper theory, where th
 
 Each section is a folder in `src/lib/`. Use a program by its unique name, as in `use("gases")`.
 
-Use `use("constants").speed_of_light` for the SI value, `use("particles").electron.mass`
-for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU nominal solar
-temperature. The nominal Earth used in `orbits` has the IAU radius. For Earth's other radii,
-choose the mean, NASA equatorial or polar, WGS 84 equatorial, or IGRF reference radius in
-`constants` according to the model. `use("expansion")` supplies today's measured background
-temperature and Planck's redshift at last scattering. Published reference values can also
-check a calculation. For example, `hydrogen` compares its calculated Bohr radius with
-`use("constants").bohr_radius_codata`.
+Use `use("constants").speed_of_light` for the SI value, `use("particles").electron.mass` for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU nominal solar temperature. The nominal Earth used in `orbits` has the IAU radius. For Earth's other radii, choose the mean, NASA equatorial or polar, WGS 84 equatorial, or IGRF reference radius in `constants` according to the model. `use("expansion")` supplies today's measured background temperature and Planck's redshift at last scattering. Published reference values can also check a calculation. For example, `hydrogen` compares its calculated Bohr radius with `use("constants").bohr_radius_codata`.
 
 Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolean values are refused.
 
