@@ -1071,3 +1071,77 @@ def test_positive_generator_efficiency_at_tiny_figure_of_merit() -> None:
     heat = use("heat_to_voltage")
     result = heat.generator_efficiency(exact("1e-100"), quantity("600 K"), quantity("300 K"))
     assert result.least > 0
+
+
+def _pole_box(re_low: str, re_high: str, im_low: str, im_high: str) -> tuple[Any, Any]:
+    return (exact(re_low), exact(re_high)), (exact(im_low), exact(im_high))
+
+
+def test_shell_poles_certify_two_s_wave_levels_separately() -> None:
+    poles = use("resonance_poles")
+    shells = [(1, -7), (2, 100)]
+    first = poles.resonance_pole(
+        shells, 0, _pole_box("1.08957362", "1.08957363", "-6.4e-10", "-6.3e-10")
+    )
+    second = poles.resonance_pole(
+        shells, 0, _pole_box("5.04833274", "5.04833275", "-2.58e-8", "-2.57e-8")
+    )
+    assert exact("2.78e-9") < first.width < exact("2.79e-9")
+    assert exact("5.20e-7") < second.width < exact("5.21e-7")
+    assert first.k.re.error < exact("1e-19")
+    assert second.k.im.error < exact("1e-19")
+
+    with pytest.raises(ChemError, match="cannot certify exactly one simple pole"):
+        poles.resonance_pole(shells, 0, _pole_box("0.5", "6", "-1e-4", "-1e-10"))
+
+
+def test_shell_pole_and_area_for_a_d_wave() -> None:
+    poles = use("resonance_poles")
+    shells = ((1, -exact("20.19")),)
+    box = _pole_box("0.020907061", "0.020907063", "-1.28e-8", "-1.27e-8")
+    pole = poles.resonance_pole(shells, 2, box)
+    assert exact("0.00043710523") < pole.center < exact("0.00043710524")
+    assert exact("1.0649e-9") < pole.width < exact("1.0650e-9")
+    assert poles.shell_breit_wigner(shells, 2, box, exact("0.020907062"))
+    assert not poles.shell_breit_wigner.applies(shells, 2, box, exact("0.03"))
+
+    center, width = poles.resonance_energy(shells, 2, box, quantity("1 nm"), quantity("1 kg"))
+    assert center.dimension == width.dimension == quantity("1 J").dimension
+    assert exact("2.43e-6") < width / center < exact("2.44e-6")
+
+
+@pytest.mark.parametrize(
+    ("shells", "orbital", "message"),
+    [
+        ("smooth", 0, "shells must be a nonempty"),
+        (None, 0, "shells must be a nonempty"),
+        ([(1, True)], 0, "shell potential must be an exact rational"),
+        ([(1, "deep")], 0, "shell potential must be an exact rational"),
+        ([(1, quantity("1 m"))], 0, "shell potential must be an exact rational"),
+        ([(quantity("1 J"), 2)], 0, "shell radius must be an exact rational"),
+        ([(0, 1)], 0, "radii must be positive and strictly increasing"),
+        ([(-1, 1)], 0, "radii must be positive and strictly increasing"),
+        ([(1, 1), (1, -1)], 0, "radii must be positive and strictly increasing"),
+        ([(1, 1)], True, "orbital must be a nonnegative integer"),
+        ([(1, 1)], -1, "orbital must be a nonnegative integer"),
+        ([(1, 0)], 0, "wave number box contains no pole"),
+    ],
+)
+def test_shell_pole_refuses_an_invalid_model_or_empty_box(
+    shells: object, orbital: object, message: str
+) -> None:
+    poles = use("resonance_poles")
+    with pytest.raises(ChemError, match=message):
+        poles.resonance_pole(shells, orbital, _pole_box("1", "1.001", "-0.1", "-0.099"))
+
+
+def test_shell_pole_refuses_a_box_touching_the_real_axis_and_wrong_units() -> None:
+    poles = use("resonance_poles")
+    with pytest.raises(ChemError, match="entire wave number box"):
+        poles.resonance_pole([(1, 0)], 0, _pole_box("1", "2", "-0.1", "0"))
+    with pytest.raises(ChemError, match="box end must be an exact rational"):
+        poles.resonance_pole([(1, 0)], 0, ((1, quantity("1 m")), (-1, 0)))
+    with pytest.raises(ChemError, match="the length must be a quantity in m"):
+        poles.resonance_energy([(1, 0)], 0, None, quantity("1 s"), quantity("1 kg"))
+    with pytest.raises(ChemError, match="incident wave number must be positive"):
+        poles.exact_shell_fraction([(1, 0)], 0, 0)
