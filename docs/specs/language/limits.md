@@ -119,6 +119,9 @@ proof.
   irrational value, such as `given(t == exact_log(2))`, has no such witness. See
   [the log of a number](../exp-log/exact-log.md).
 
+- [Fresnel integrals](functions.md) take numeric dimensionless arguments. Each output radius
+  includes the input radius, since neither integrand exceeds one in magnitude.
+
 ## Proofs for every case
 
 The [rank and kernels of a formula matrix](../vectors.md#rank-and-kernels-of-formula-matrices) need
@@ -127,6 +130,9 @@ enough pivots that are provably nonzero and a kernel basis valid throughout the 
 [Symbolic matrix exponentials](../linear-motions.md#use-a-state-in-a-theorem) use a dimensionless
 time formula and require the full rational spectrum of a rational matrix of size one to six.
 A nilpotent matrix uses rate zero by default.
+
+[`two_state_relaxation`](../markov.md#two-state-relaxation) needs nonnegative rates whose sum is
+provably positive. Rates share a unit and are unitless or in inverse time.
 
 These limits are about what the prover can show for numbers that nobody has chosen. The prover also refuses a
 claim that it cannot show, with a case if it finds one.
