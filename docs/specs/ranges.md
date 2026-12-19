@@ -184,10 +184,6 @@ checks that the library tries every law here both inside its range and outside i
 
 | Law | Program | Holds when |
 | --- | --- | --- |
-| `helmholtz_ideal_pressure` | `gases` | Pressure, volume, amount, and temperature are positive. |
-| `ideal_gas` | `gases` | Pressure, volume, amount, and temperature are positive. |
-| `boyle` | `gases` | The pressures and volumes of both states are positive. |
-| `charles` | `gases` | The volumes and absolute temperatures of both states are positive. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
 | `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
@@ -223,6 +219,10 @@ checks that the library tries every law here both inside its range and outside i
 | `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
 | `matches_simulation` | `electron_gas` | The spacing is at most 100 Bohr radii. At about that, electrons settle into a crystal. |
 | `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
+| `helmholtz_ideal_pressure` | `gases` | Pressure, volume, amount, and temperature are positive. |
+| `ideal_gas` | `gases` | Pressure, volume, amount, and temperature are positive. |
+| `boyle` | `gases` | The pressures and volumes of both states are positive. |
+| `charles` | `gases` | The volumes and absolute temperatures of both states are positive. |
 | `faxen_force` | `uneven_flow` | The ball creeps: the Reynolds number of its speed against the fluid is below 0.1. |
 | `faxen_torque` | `uneven_flow` | The ball turns slowly against the fluid: the Reynolds number of its rim is below 0.1. |
 | `euler_streamline_momentum` | `ideal_flow` | The density along the streamline is positive. |
