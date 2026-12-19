@@ -230,6 +230,9 @@ checks that the library tries every law here both inside its range and outside i
 | `hooge` | `flicker_noise` | The frequency is from 10 Hz to 30 kHz, and the sample has carriers (more than none). |
 | `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
 | `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
+| `coulomb_law` | `electrostatics` | Two point charges are at a positive separation. |
+| `wave_speed` | `light` | A vacuum wave has positive wavelength and frequency. |
+| `photoelectric` | `light` | One photon has enough energy to free an electron from a metal with positive work function. |
 | `fermat` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `equal_times` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `stoletov` | `photocurrents` | The current is below the Child and Langmuir limit of a flat gap, so no cloud forms. |
