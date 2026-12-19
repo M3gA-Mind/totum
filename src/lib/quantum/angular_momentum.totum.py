@@ -269,11 +269,13 @@ def tensor_element(j, m, rank, q, final_j, final_m, reduced):
     return reduced * coupling(j, m, rank, q, final_j, final_m)
 
 
-@law(when=_tensor_projections)
+@law(when=_tensor_projections, source="Littlejohn, Quantum Mechanics, The Wigner-Eckart Theorem")
 def wigner_eckart(j, m, rank, q, final_j, final_m, reduced, element):
     """A spherical tensor's matrix elements share one reduced element for each j, rank, final_j.
 
-    Requires an irreducible spherical tensor and states in angular-momentum multiplets.
+    Requires an irreducible spherical tensor and a fixed pair of initial and final
+    multiplets, including any labels besides angular momentum. Each pair can have
+    its own reduced matrix element.
     The general derivation by tensor transformation and uniqueness of the intertwiner
     awaits symbolic representation theory under https://github.com/tinyhumansai/totum/issues/321.
     https://openscienceteam.github.io/Quantum-Mechanics/wigeck/

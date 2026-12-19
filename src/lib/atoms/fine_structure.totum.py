@@ -307,10 +307,12 @@ def _magnetic_block(orbital, m, spin_orbit, field_energy):
 def spin_orbit_zeeman_block(orbital, m, spin_orbit, field_energy, shift):
     """In a mixed block, the determinant of H-shift I vanishes at an energy.
 
+    Physically l is an integer and m is a half-integer. The polynomial
+    extends to real l and m in the stated range.
     H = A L·S + b(L_z + 2S_z), where b = μ_B B is signed. The link comes
     from A(L_+ S_- + L_- S_+)/2. The symbolic projection onto the angular
     momentum basis awaits operator algebra under https://github.com/tinyhumansai/totum/issues/321.
-    https://farside.ph.utexas.edu/teaching/qmech/Quantum/node108.html
+    https://farside.ph.utexas.edu/teaching/qm/Quantum/node72.html
     """
     up, down, link_squared = _magnetic_block(orbital, m, spin_orbit, field_energy)
     return (shift - up) * (shift - down), link_squared
@@ -330,7 +332,11 @@ def spin_orbit_zeeman_block(orbital, m, spin_orbit, field_energy, shift):
     ],
 )
 def paschen_back_relation(orbital, m, spin_orbit, field_energy, shift):
-    """The two shifts satisfy the centered quadratic at any field in the model."""
+    """The two shifts satisfy the centered quadratic at any field in the model.
+
+    This relation has the same real extension as the determinant of the mixed block.
+    Use `paschen_back` to calculate the shifts for physical orbital numbers and projections.
+    """
     centered = shift - field_energy * m + spin_orbit / 4
     return 4 * centered**2, spin_orbit**2 * (orbital + _half) ** 2 + (
         2 * spin_orbit * field_energy * m + field_energy**2
@@ -399,7 +405,8 @@ def projected_electric_dipole(n, field_energy, shift):
     eigenspace awaits https://github.com/tinyhumansai/totum/issues/321.
     https://bohr.physics.berkeley.edu/classes/221/s07/notes/stark.pdf
     """
-    return shift**4, shift**2 * (_n_two_dipole * field_energy) ** 2
+    link = _n_two_dipole * field_energy
+    return shift**2 * (shift - link) * (shift + link), 0 * shift**4
 
 
 @law(
