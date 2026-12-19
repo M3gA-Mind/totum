@@ -162,8 +162,6 @@ Each shortcut differs from the raw physics by at most the share under "Within". 
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
 
-The raw physics is a model too. Hard balls obey Newton, and a wave in a well obeys Schrödinger. Most laws on the [map](world.md) are premises or are checked against another formula.
-
 ## Ranges that are checked
 
 These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range.
