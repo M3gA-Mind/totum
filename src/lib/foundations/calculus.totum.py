@@ -339,7 +339,7 @@ def arccosine(x):
     return 2 * arctangent(sqrt((1 - x) / (1 + x)))
 
 
-@law
+@law(always="The product rule is an exact identity wherever both derivatives exist.")
 def product_rule(f, g, at):
     """The derivative of a product is f' g + f g'."""
     together = slope(lambda x: f(x) * g(x), at)
@@ -350,7 +350,12 @@ def product_rule(f, g, at):
     return agrees(together, apart)
 
 
-@law
+@law(
+    always=(
+        "The fundamental theorem equates the integral of a derivative with the endpoint change "
+        "when that integral exists."
+    )
+)
 def fundamental_theorem(f, start, end):
     """Adding up every small change of a function gives its whole change."""
     total = integral(lambda x: _derived(f, x), start, end)

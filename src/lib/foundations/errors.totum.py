@@ -29,7 +29,12 @@ def together(*spreads):
     return sqrt(sum(spread**2 for spread in spreads))
 
 
-@law
+@law(
+    always=(
+        "For independent errors with finite variances, the variance of their sum is the sum of "
+        "their variances."
+    )
+)
 def independent_errors_add_as_squares(total, *spreads):
     """The square of the whole spread is the sum of the squares, as some errors cancel."""
     return agrees(total, together(*spreads))
@@ -223,7 +228,12 @@ def misfit(readings):
     return sum(((value - mean) / spread) ** 2 for value, spread in readings)
 
 
-@law
+@law(
+    always=(
+        "The three-sigma chi-square cutoff defines this test of consistency for readings with "
+        "stated spreads."
+    )
+)
 def readings_are_consistent(readings):
     """Readings of one thing scatter about as much as their spreads say.
 
