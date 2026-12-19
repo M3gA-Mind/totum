@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from textwrap import dedent, indent
 from typing import Any
@@ -890,6 +891,90 @@ def test_writes_proofs_and_checks_the_file(
     proofs.write_text(json.dumps(data), encoding="utf-8")
     assert main([str(proofs)]) == 1
     assert "error: stays_fast: each claim needs a proof" in capsys.readouterr().err
+
+
+def test_verdict_cache_reuses_only_identical_bytes_and_checker_identity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    proofs = tmp_path / "proofs.json"
+    cache = tmp_path / "cache"
+    proofs.write_text(json.dumps(one("show(x**2 >= 0)")), encoding="utf-8")
+
+    first = certificates.check_file(proofs, cache_dir=cache)
+    assert first.theorems
+    original = certificates._check_stream
+
+    def unexpected_replay(_: Any) -> Checked:
+        pytest.fail("the unchanged certificate should use its stored verdict")
+
+    monkeypatch.setattr(certificates, "_check_stream", unexpected_replay)
+    cached = certificates.check_file(proofs, cache_dir=cache)
+    assert cached.theorems == first.theorems
+    assert cached.reused
+
+    proofs.write_text(proofs.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    replayed: list[bool] = []
+    monkeypatch.setattr(certificates, "_check_stream", original)
+
+    def count_replay(source: Any) -> Checked:
+        replayed.append(True)
+        return original(source)
+
+    monkeypatch.setattr(certificates, "_check_stream", count_replay)
+    assert certificates.check_file(proofs, cache_dir=cache).theorems
+    assert replayed == [True]
+
+    replayed.clear()
+    monkeypatch.setattr(certificates, "_cache_identity", lambda: "changed checker")
+    assert certificates.check_file(proofs, cache_dir=cache).theorems
+    assert replayed == [True]
+
+
+def test_verdict_cache_ignores_a_corrupt_entry_and_writes_concurrently(
+    tmp_path: Path,
+) -> None:
+    proofs = tmp_path / "proofs.json"
+    cache = tmp_path / "cache"
+    proofs.write_text(json.dumps(one("show(x**2 >= 0)")), encoding="utf-8")
+
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        reports = list(
+            workers.map(lambda _: certificates.check_file(proofs, cache_dir=cache), range(4))
+        )
+    assert all(report.theorems == reports[0].theorems for report in reports)
+
+    [entry] = list(cache.glob("*.json"))
+    entry.write_text("not a report", encoding="utf-8")
+    report = certificates.check_file(proofs, cache_dir=cache)
+    assert report.theorems
+
+
+def test_verdict_cache_never_stores_a_refused_certificate(tmp_path: Path) -> None:
+    proofs = tmp_path / "proofs.json"
+    cache = tmp_path / "cache"
+    data = one("show(x**2 >= 0)")
+    data["statements"][0]["proofs"] = []
+    proofs.write_text(json.dumps(data), encoding="utf-8")
+
+    assert certificates.check_file(proofs, cache_dir=cache).problems
+    assert not list(cache.glob("*.json"))
+
+
+def test_cli_uses_an_opt_in_verdict_cache(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "a.totum.py"
+    proofs = tmp_path / "proofs.json"
+    cache = tmp_path / "cache"
+    program.write_text('x = unknown("x")\n@theorem\ndef square():\n return show(x**2 >= 0)\n')
+
+    args = ["--proofs", str(proofs), "--cache-verdicts", str(cache), str(program)]
+    assert totum(args) == 0
+    assert "proofs.json: ok (1 theorems about every case, checked again)" in capsys.readouterr().out
+    assert totum(args) == 0
+    assert (
+        "proofs.json: ok (1 theorems about every case, cached verdict)" in capsys.readouterr().out
+    )
 
 
 def test_writes_gzip_proofs_when_the_destination_ends_in_gz(

@@ -79,6 +79,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
         metavar="FILE",
         help="write down each proof about every case, and check them all again from that file",
     )
+    parser.add_argument(
+        "--cache-verdicts",
+        type=Path,
+        metavar="DIR",
+        help="reuse successful replay verdicts for identical proof bytes in this directory",
+    )
     options = parser.parse_args(arguments)
     if options.llms:
         try:
@@ -88,6 +94,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
             return 1
         sys.stdout.write(text)
         return 0
+    if options.cache_verdicts and not options.proofs:
+        parser.error("--cache-verdicts goes with --proofs")
     if not options.paths:
         parser.error("the following arguments are required: paths")
     with frozen() if options.frozen else nullcontext():
@@ -151,7 +159,7 @@ def _check(options: argparse.Namespace) -> int:
             if options.proofs and not problems:
                 failed = not _written(result, file, book) or failed
     if options.proofs:
-        failed = not _proved_again(book, options.proofs) or failed
+        failed = not _proved_again(book, options.proofs, options.cache_verdicts) or failed
     return int(failed)
 
 
@@ -189,7 +197,7 @@ def _written(result: Result, file: Path, book: Book) -> bool:
     return good
 
 
-def _proved_again(book: Book, file: Path) -> bool:
+def _proved_again(book: Book, file: Path, cache_dir: Path | None = None) -> bool:
     """Write a file of proofs, and check what is in it as anyone who is given it would."""
     if file.suffix == ".gz":
         with (
@@ -203,7 +211,7 @@ def _proved_again(book: Book, file: Path) -> bool:
         with file.open("w", encoding="utf-8") as stream:
             json.dump(book.data(), stream)
             stream.write("\n")
-    checked = certificates.check_file(file)
+    checked = certificates.check_file(file, cache_dir=cache_dir)
     for problem in checked.problems:
         print(f"{file}: error: {problem}", file=sys.stderr)
     if not checked.problems:
@@ -211,7 +219,8 @@ def _proved_again(book: Book, file: Path) -> bool:
         shown = f"{len(checked.theorems)} theorems about every case{resting}"
         if checked.laws:
             shown += f", {len(checked.laws)} law declarations"
-        print(f"{file}: ok ({shown}, checked again)")
+        replay = "cached verdict" if checked.reused else "checked again"
+        print(f"{file}: ok ({shown}, {replay})")
     return not checked.problems
 
 
