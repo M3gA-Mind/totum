@@ -457,6 +457,18 @@ def light_seems_slower_near_a_mass():
 
 
 @theorem
+def the_null_ray_ranges_distinguish_the_horizon_and_the_photon_sphere():
+    """The null equation works at a turn, while the time substitution needs a point off it."""
+    half = exact("1/2")
+    return (
+        schwarzschild_null_ray(half, 1, half, 0, 1)
+        and not schwarzschild_null_ray.applies(1, 1, 0, 0, 1)
+        and shapiro_time_density(0, half, 1, 1)
+        and not shapiro_time_density.applies(0, 1, 1, 1)
+    )
+
+
+@theorem
 def a_flat_ray_has_no_time_excess():
     """Without a mass the ray follows the flat chord, so its time excess is zero."""
     metre = quantity("1 m")
