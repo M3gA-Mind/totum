@@ -1,12 +1,16 @@
 """What the sky programs of the library refuse, and what they used to get wrong."""
 
+import json
 from itertools import pairwise
 from typing import Any
 
 import pytest
 
-from totum import ChemError, exact, exp, measured, quantity, use
+from totum import ChemError, agrees, certificates, exact, exp, measured, quantity, use
+from totum.checker import check
+from totum.library import LIBRARY
 from totum.units import middle
+from totum.witness import Book
 
 SOURCE = "test"
 MEV = quantity("1 MeV")
@@ -487,3 +491,124 @@ def test_a_light_boost_requires_the_lorentz_factor_of_its_speed() -> None:
         light.transverse_doppler,
     ):
         assert not law.applies(*case)
+
+
+BLACK_HOLES = LIBRARY / "cosmos/rotating_black_holes.totum.py"
+NOT_COLD = LIBRARY.parent.parent / "examples/black_holes_are_not_cold.totum.py"
+
+
+@pytest.fixture(scope="module")
+def black_hole_proofs() -> dict[str, Any]:
+    """The proofs of the black hole program, as another program would read them from a file."""
+    result = check(BLACK_HOLES.read_text(encoding="utf-8"), str(BLACK_HOLES))
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        book.add(one)  # The theorems about numbers have no proof to write down.
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def proved(data: dict[str, Any], *names: str) -> None:
+    """Every name is a theorem of the program, whose proof the independent checker accepted."""
+    assert set(names) <= {one["name"] for one in data["theorems"]}
+
+
+def refused(claim: str) -> str:
+    """What the prover says of a claim about the black holes that is false in some case."""
+    program = f"""
+_holes = use("rotating_black_holes")
+
+@theorem
+def wrong():
+    '''A claim that must be refused.'''
+    mass_, turn = unknown("M", above=0), unknown("a")
+    with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1]):
+        return show({claim})
+"""
+    result = check(program, "wrong.totum.py")
+    assert not result.ok
+    return result.problems[0].message
+
+
+def test_first_law_of_black_holes_for_every_mass_and_spin(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    """dM = k dA / 8 pi + W dJ for every mass above zero and every turn below the mass."""
+    proved(black_hole_proofs, "the_first_law_holds_for_every_mass_and_spin")
+    assert "does not hold in every case" in refused(
+        "_holes.edge_gravity(mass_, turn) * 2 * change(mass_ * _holes.horizon(mass_, turn),"
+        " [(mass_, 1)]) == 1"
+    )
+
+
+def test_smarr_formula_for_every_mass_and_spin(black_hole_proofs: dict[str, Any]) -> None:
+    """M = 2 W J + k A / 4 pi, and the first law along a change of scale gives it."""
+    proved(
+        black_hole_proofs,
+        "smarrs_formula_holds_for_every_mass_and_spin",
+        "the_first_law_along_a_change_of_scale_is_smarrs_formula",
+    )
+    assert "does not hold in every case" in refused(
+        "_holes.drag_at_edge(mass_, turn) * mass_ * turn"
+        " + _holes.edge_gravity(mass_, turn) * mass_ * _holes.horizon(mass_, turn) == mass_"
+    )
+
+
+def test_irreducible_mass_recovers_the_29_percent_at_full_turn(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    """M^2 = M_irr^2 + J^2 / (4 M_irr^2), and at a = M the irreducible mass is M / sqrt(2)."""
+    proved(
+        black_hole_proofs,
+        "the_irreducible_mass_is_what_the_edge_leaves",
+        "a_turning_hole_stores_energy",
+    )
+    holes = use("rotating_black_holes")
+    assert agrees(holes.irreducible_mass(exact(1), exact(1)) ** 2, exact("1/2"))
+    assert exact("0.292") < 1 - holes.irreducible_mass(exact(1), exact(1)) < exact("0.293")
+    assert agrees(holes.irreducible_mass(exact(7), exact(0)), 7)
+
+
+def test_the_pull_at_the_edge_is_above_zero_until_full_turn(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    """The third law in its static form: k > 0 for every a below M, and k = 0 at a = M."""
+    proved(black_hole_proofs, "the_pull_at_the_edge_is_above_zero_until_full_turn")
+    assert "does not hold in every case" in refused("_holes.edge_gravity(mass_, turn) > 1")
+
+
+def test_the_area_law_names_its_range() -> None:
+    """The law is refused for holes that do not exist, and says that radiation breaks it."""
+    holes = use("rotating_black_holes")
+    one, naked = [(exact(1), exact(0))], (exact(1), exact(2))
+    assert holes.edges_never_shrink.applies(one, (exact(2), exact(1)))
+    assert not holes.edges_never_shrink.applies(one, naked)
+    assert not holes.edges_never_shrink.applies([(exact(-1), exact(0))], (exact(1), exact(0)))
+    with pytest.raises(ChemError, match="turn of at most its mass"):
+        holes.edges_never_shrink(one, naked)
+    words = " ".join((holes.edges_never_shrink.statement).split())
+    assert "null energy condition" in words
+    assert "Hawking radiation" in words
+
+
+def test_shining_shrinks_the_edge_of_a_turning_hole(black_hole_proofs: dict[str, Any]) -> None:
+    proved(black_hole_proofs, "shining_shrinks_the_edge_of_a_turning_hole")
+
+
+def test_the_argument_of_the_example_is_made_of_library_theorems(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    """An entropy gives a temperature, and a warm hole that only absorbs breaks the second law."""
+    proved(
+        black_hole_proofs,
+        "an_entropy_makes_a_black_hole_warm",
+        "a_warm_hole_that_never_shines_breaks_the_second_law",
+        "a_quarter_of_the_area_makes_the_temperature_the_pull_over_two_pi",
+    )
+    source = NOT_COLD.read_text(encoding="utf-8")
+    assert "_holes.heat_per_entropy" in source
+    assert "_holes.entropy_given_to_the_world" in source
+    result = check(source, str(NOT_COLD))
+    assert result.ok, result.problems
