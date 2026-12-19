@@ -94,6 +94,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, drops and bubbles, and chaos
 - long chains: polymers that swell, stretch, and form step by step, held against every walk
+- thermodynamic response and stability, Joule–Thomson throttling and its dilute-gas inversion limit,
+  ideal Otto and Diesel cycles, and the two-reservoir refrigerator bound
 - what heat and pressure do to a balance and a heat, held against measured Haber constants
 - the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
