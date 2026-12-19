@@ -619,54 +619,14 @@ def essential(
     )[0]
     if maximum <= 0:
         raise ChemError("the intact network needs a positive objective on this medium")
-    # A knockout sets each deleted flux to zero. Dropping a column also drops its bounds, so a
-    # deleted reaction that must run at a positive minimum would wrongly look harmless. It leaves
-    # no steady state, so the gene is essential; say which reaction forces that.
-    forced = sorted(
-        i for i, (lower, _) in (flux_bounds or {}).items() if i not in kept and lower.value > 0
-    )
-    if forced:
-        value = Fraction(0)
-        knockout: dict[str, Any] = {"kind": "flux_forced", "reaction": forced[0]}
-    else:
-        value, knockout = _knockout_maximum(
-            _without(model, gene, kept), medium, kept, flux_bounds, intact["unit"], knockout_witness
-        )
-    if value < 0:
-        raise ChemError("the knockout objective must be nonnegative")
-    _keep_production(
-        {
-            "kind": "essentiality",
-            "gene": gene,
-            "genes": sorted(model.genes),
-            "rules": [
-                [index, sorted(sorted(set(part)) for part in rule if part)]
-                for index, rule in sorted(model.gene_rules)
-            ],
-            "intact": intact,
-            "knockout": knockout,
-        }
-    )
-    return value == 0
-
-
-def _knockout_maximum(
-    deleted: ReactionNetwork,
-    medium: Medium,
-    kept: Mapping[int, int],
-    flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None,
-    unit: str,
-    witness: OptimumCertificate | None,
-) -> tuple[Fraction, dict[str, Any]]:
-    """Maximise the objective after deletion, or show by a Farkas ray that nothing is left."""
+    deleted = _without(model, gene, kept)
     # Pass validated bounds through in the retained ordinary-column order.
     bounds = {kept[i]: pair for i, pair in (flux_bounds or {}).items() if i in kept}
     try:
         value, knockout = _flux_maxima(
-            deleted, medium, dict(deleted.objective), bounds, (1,), witness=witness
+            deleted, medium, dict(deleted.objective), bounds, (1,), witness=knockout_witness
         )[0]
-        knockout["unit"] = unit
-        return value, knockout
+        knockout["unit"] = intact["unit"]
     except _NoFluxMaximum:
         rows, limits, names, knockout = _steady_state_constraints(
             deleted, _internal_matrix(deleted), medium, bounds
@@ -675,9 +635,10 @@ def _knockout_maximum(
         ray = _find_ray(rows, limits, width)
         if ray is None:
             raise
+        value = Fraction(0)
         knockout.update(
             kind="flux_infeasible",
-            unit=unit,
+            unit=intact["unit"],
             program={
                 "kind": "infeasible",
                 "constraints": _written_constraints(rows, limits),
@@ -685,7 +646,19 @@ def _knockout_maximum(
                 "ray": list(map(str, ray.ray)),
             },
         )
-        return Fraction(0), knockout
+    if value < 0:
+        raise ChemError("the knockout objective must be nonnegative")
+    _keep_production(
+        {
+            "kind": "essentiality",
+            "gene": gene,
+            "genes": sorted(model.genes),
+            "rules": [[index, [list(part) for part in rule]] for index, rule in model.gene_rules],
+            "intact": intact,
+            "knockout": knockout,
+        }
+    )
+    return value == 0
 
 
 def _check_internal_reactions(

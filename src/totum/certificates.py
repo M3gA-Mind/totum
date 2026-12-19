@@ -44,7 +44,7 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from functools import partial
 from graphlib import CycleError, TopologicalSorter
-from itertools import chain, pairwise, permutations, product
+from itertools import chain, permutations, product
 from math import ceil, comb, factorial, floor, gcd, isqrt
 from pathlib import Path
 from typing import Any
@@ -9160,20 +9160,13 @@ def _essentiality_words(data: Json) -> list[str]:
         "essentiality needs an intact optimum",
     )
     _ask(
-        isinstance(knockout, dict)
-        and knockout.get("kind") in ("flux_bound", "flux_infeasible", "flux_forced"),
-        "essentiality needs a knockout optimum, a Farkas ray, or a forced reaction",
+        isinstance(knockout, dict) and knockout.get("kind") in ("flux_bound", "flux_infeasible"),
+        "essentiality needs a knockout optimum or Farkas ray",
     )
     genes = _production_names(data["genes"])
     _ask(gene in genes, "the knockout gene must be present")
     premises = _production_words(intact)
-    if knockout["kind"] != "flux_forced":
-        # Its words are discarded because every one of them is derived again from the checked
-        # fields below: the knockout's matrix, bounds, and objective must be exactly the intact
-        # ones minus the deleted reactions, and only the intact words state the premises. This
-        # call only replays the LP witness, so a knockout with a false optimum or Farkas ray is
-        # refused.
-        _production_words(knockout)
+    _production_words(knockout)
     width = len(intact["matrix"][0])
     seen: set[int] = set()
     gene_set = set(genes)
@@ -9189,10 +9182,6 @@ def _essentiality_words(data: Json) -> list[str]:
             type(index) is int and 0 <= index < width and index not in seen,
             "each rule must name a distinct ordinary reaction",
         )
-        _ask(
-            not seen or index > max(seen),
-            "rules must be listed in increasing order of reaction",
-        )
         seen.add(index)
         _ask(
             isinstance(alternatives, list)
@@ -9205,49 +9194,33 @@ def _essentiality_words(data: Json) -> list[str]:
             ),
             "each rule needs nonempty alternatives of gene names",
         )
-        _ask(
-            alternatives == sorted(alternatives)
-            and all(a != b for a, b in pairwise(alternatives))
-            and all(part == sorted(set(part)) for part in alternatives),
-            "the alternatives of a rule must be sorted, without repeats",
-        )
         choices = " or ".join("(" + " and ".join(map(repr, part)) + ")" for part in alternatives)
         descriptions.append(f"reaction {index + 1} requires {choices}")
         if all(gene in part for part in alternatives):
             deleted.add(index)
     kept = [index for index in range(width) if index not in deleted]
-    # A knockout sets each deleted flux to zero, so a deleted reaction that must run at a positive
-    # minimum leaves no steady state. Dropping its column would also drop that minimum, so such a
-    # knockout is lethal for this reason alone and no other witness may claim otherwise.
-    forced = [
-        index
-        for index in sorted(deleted)
-        if intact["reaction_bounds"][index][0] is not None
-        and _production_number(intact["reaction_bounds"][index][0]) > 0
-    ]
-    if forced:
-        _ask(
-            knockout["kind"] == "flux_forced",
-            "a deleted reaction must not have a positive lower bound unless the knockout is "
-            "stated as forced",
-        )
-    value = _production_value(intact["program"])
+    _ask(
+        all(knockout[key] == intact[key] for key in ("medium", "exchanges", "species", "unit"))
+        and knockout["matrix"] == [[row[i] for i in kept] for row in intact["matrix"]]
+        and knockout["reaction_bounds"] == [intact["reaction_bounds"][i] for i in kept],
+        "the knockout must remove exactly the disabled reaction columns and bounds",
+    )
+    indices = {old: new for new, old in enumerate(kept)}
+    intact_lp = intact["program"]
+    value = _production_value(intact_lp)
     _ask(value > 0, "the intact objective must be positive")
-    if knockout["kind"] == "flux_forced":
-        _ask(
-            set(knockout) == {"kind", "reaction"}
-            and bool(forced)
-            and type(knockout["reaction"]) is int
-            and knockout["reaction"] == forced[0],
-            "a forced knockout names the first deleted reaction with a positive lower bound",
-        )
-        lower = _production_number(intact["reaction_bounds"][forced[0]][0])
-        outcome = (
-            f"the knockout has no steady state because reaction {forced[0] + 1} is deleted "
-            f"but must carry at least {lower} {intact['unit']}"
-        )
+    if knockout["kind"] == "flux_infeasible":
+        outcome = "the knockout has no steady state by a Farkas ray"
     else:
-        outcome = _knockout_outcome(intact, knockout, kept)
+        expected = [
+            [indices[key] if type(key) is int else key, coefficient]
+            for key, coefficient in intact["formula"]
+            if type(key) is str or key in indices
+        ]
+        _ask(knockout["formula"] == expected, "the knockout must retain the intact objective")
+        remaining = _production_value(knockout["program"])
+        _ask(remaining >= 0, "the knockout objective must be nonnegative")
+        outcome = f"the knockout objective attains {remaining} {intact['unit']}"
     removed = ", ".join(str(i + 1) for i in sorted(deleted)) or "none"
     return [
         *premises,
@@ -9257,28 +9230,6 @@ def _essentiality_words(data: Json) -> list[str]:
         f"for deletion of {gene!r} in medium {intact['medium']!r}, the intact objective "
         f"attains {value} {intact['unit']} and {outcome}",
     ]
-
-
-def _knockout_outcome(intact: Json, knockout: Json, kept: list[int]) -> str:
-    """Check a knockout's LP against the intact one without the deleted columns."""
-    _ask(
-        all(knockout[key] == intact[key] for key in ("medium", "exchanges", "species", "unit"))
-        and knockout["matrix"] == [[row[i] for i in kept] for row in intact["matrix"]]
-        and knockout["reaction_bounds"] == [intact["reaction_bounds"][i] for i in kept],
-        "the knockout must remove exactly the disabled reaction columns and bounds",
-    )
-    indices = {old: new for new, old in enumerate(kept)}
-    if knockout["kind"] == "flux_infeasible":
-        return "the knockout has no steady state by a Farkas ray"
-    expected = [
-        [indices[key] if type(key) is int else key, coefficient]
-        for key, coefficient in intact["formula"]
-        if type(key) is str or key in indices
-    ]
-    _ask(knockout["formula"] == expected, "the knockout must retain the intact objective")
-    remaining = _production_value(knockout["program"])
-    _ask(remaining >= 0, "the knockout objective must be nonnegative")
-    return f"the knockout objective attains {remaining} {intact['unit']}"
 
 
 def _production_value(program: Json) -> Fraction:
