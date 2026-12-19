@@ -46,7 +46,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   including indexed claims, induction starts, and facts about a motion at certified moments
 - roles and meanings for unknowns in theorem evidence, with literal library declarations in the [agent guide](docs/specs/command.md)
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
-  momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
+  momentum of three bodies from the law of gravity, Carter’s constant from Kerr geodesic rates, and
+  the reason why something lasts for ever
 - [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies
   through a whole period of the figure of eight. Both tubes and exact-start boxes support exponential, logarithmic, and reciprocal rates
 - [one motion from an exact start](docs/specs/flows.md) shown to exist, to be the only one, and to stay in

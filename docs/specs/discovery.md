@@ -99,11 +99,29 @@ From the law of motion alone, with the parts that it finds by itself if no other
 | stars in a galaxy, after Henon and Heiles | the energy, with its cubes | 0.03 s |
 | a planet and a sun, parts named | spin, energy, and both parts of the vector of Laplace | 1 s |
 | three bodies in a plane, with any masses, 21 parts named | both momenta, the spin, and the energy | 43 s |
+| Kerr geodesics with symbolic mass and spin, 5 parts named | Carter’s constant plus the square of axial angular momentum | 0.49 s |
 | a spring with rubbing, `x'' = -x - x'` | that `x^2 + x'^2` never rises | 0.01 s |
 
 For three bodies this is all that there is of this kind: Bruns showed in 1887 that nothing else that is algebraic in
 places and speeds is kept. So what else lasts for three bodies has to come from `rising`, or from claims that last
 only while others do.
+
+For Kerr, [the Carter example](../../examples/carters_constant.totum.py) searches the affine
+geodesic rates in Boyer–Lindquist coordinates with `u = cos(theta)`. Write `S` for the mass shell,
+`E = -p_t` for energy, `L = p_phi` for axial angular momentum and `a` for the spin parameter.
+The five parts are `p_r²`, `(1 - u²) p_u²`, `L² / (1 - u²)`, `a² u² E²` and `a² u² S`.
+With `factors=1`, there are five products. On one run with Python 3.14, the call to `kept`
+alone took 0.49 seconds with symbolic mass, spin, coordinates and momenta. The search assigned
+the radial part coefficient zero and the other four coefficients `1, 1, -1, -1`, up to an
+overall sign. Their sum with those weights is `Q + L²`, where `Q` is
+[Carter’s convention](https://doi.org/10.1103/PhysRev.174.1559). Here `p_theta² = (1 - u²) p_u²`
+and the squared rest mass is `-S`. Totum proves `change(Q, rates) == 0` throughout the
+[subextremal exterior chart](ranges.md).
+
+At fixed coordinates, energy and axial angular momentum, the determinant of the derivatives
+of `(S, Q)` with respect to `(p_r, p_u)` is `4 Δ (1 - u²) p_r p_u / Σ`, where
+`Σ = r² + a² u²`. It is nonzero wherever both momenta are nonzero in the chart, so the
+formula gives a fourth independent invariant there.
 
 ## Limits
 

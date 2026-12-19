@@ -9,7 +9,8 @@ _geodesics = use("geodesics")
 
 # Prints:
 #
-#     Carter's angular invariant is kept on Kerr geodesics.
+#     Q + L^2 = (1 - u^2) p_u^2 + L^2 / (1 - u^2) - u^2 (E^2 + shell)
+#     E = -p_t, L = p_phi, shell = g^ab p_a p_b
 @main
 def find_carters_constant():
     """Find the invariant and print it in terms of the known mass shell."""
