@@ -225,7 +225,7 @@ assert square_is_positive(2) is True
 @theorem
 def it():
     x = unknown("x", above=0)
-    return show(square_is_positive(x))
+    return show(square_is_positive(x + 1))
 """,
         "symbolic_law.totum.py",
     )
@@ -236,19 +236,20 @@ def it():
     assert not certificates.check(book.data()).problems
 
 
-def test_a_symbolic_law_refuses_an_unproved_range() -> None:
+@pytest.mark.parametrize("argument", ['unknown("x")', '-unknown("x", above=0)'])
+def test_a_symbolic_law_refuses_an_unproved_range(argument: str) -> None:
     result = check(
         SYMBOLIC_LAW
-        + """
+        + f"""
 @theorem
 def it():
-    x = unknown("x")
-    return show(square_is_positive(x))
+    return show(square_is_positive({argument}))
 """,
         "symbolic_law.totum.py",
     )
     [problem] = result.problems
     assert "range of law 'square_is_positive' is not proved" in problem.message
+    assert "does not hold in every case" in problem.message
 
 
 def test_whole_numbers_in_a_series_never_turn_into_floats() -> None:
