@@ -946,11 +946,12 @@ def test_a_law_refuses_a_changed_theorem_statement() -> None:
 
 def test_a_law_refuses_a_gamma_atom_at_moved_arguments() -> None:
     data = _theorem_law_certificate()
-    law = data["laws"][-1]
-    for atom in law["atoms"]:
-        if "gamma_integral_re" in atom:
-            args, _, _ = atom["gamma_integral_re"]
-            args[1] = args[3]
+    application = data["laws"][-1]["uses"][0]["proof"][-1]
+    statement = data["statements"][application[1]]
+    [y] = [n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "y"]
+    [nu] = [n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "nu"]
+    into = application[3]
+    into[y] = into[nu]
     assert certificates.check(data).problems == ["it is a complex Gamma atom at other arguments"]
 
 

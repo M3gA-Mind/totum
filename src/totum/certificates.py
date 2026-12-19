@@ -3247,12 +3247,12 @@ class Placed:
                 atom.kind == "whole" and there not in turn_counts
             ):
                 value = run.read(entry)
-                if atom.kind in _COMPLEX_GAMMA:
-                    self._ask_complex_gamma_arguments(atom, value)
                 _ask(
                     _same_atom(run, other, there, value),
                     f"a {_in_words(atom.kind)} may stand only for itself",
                 )
+                if atom.kind in _COMPLEX_GAMMA:
+                    self._ask_complex_gamma_arguments(atom, value)
             elif atom.kind == "whole":
                 value = run.read(entry)
                 _ask(_whole_valued(run.atoms, value), "a whole number is only for a whole number")

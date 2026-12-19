@@ -126,10 +126,11 @@ def gamma_integral(
     positive = _require(a > 0, "the Gamma integral needs Re s > 0 at zero")
     side = 0
     conditions: tuple[Claim, ...]
-    if _is_shown(r == 0):
-        if _is_shown(w > 0):
+    # The contour is recorded with the atom, and its domain is replayed with every use.
+    if (r == 0).proof() is not None:
+        if (w > 0).proof() is not None:
             side = 1
-        elif _is_shown(-w > 0):
+        elif (-w > 0).proof() is not None:
             side = -1
         else:
             raise ChemError("the Gamma integral needs nonzero b with a known imaginary sign")
