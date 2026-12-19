@@ -249,7 +249,7 @@ The Landau model gives a zero-field susceptibility of 1/2 one degree above the c
 
 ```python totum
 assert use("landau_order").landau_curie_weiss(2, 3, 5, 4, 1 / 2)
-assert use("statistical_mechanics").ising_low_temp_correlation(exact("1/2"), quantity("10 meV"), quantity("140 K"))
+assert use("statistical_mechanics").ising_low_temp_correlation(1 / 2, quantity("10 meV"), quantity("140 K"))
 ```
 
 A [return map](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md#a-return-map-on-a-section) certifies a Brusselator orbit at fixed feeds. [`hopf_at`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/hopf.md) certifies small attracting or repelling orbits near a bifurcation.
