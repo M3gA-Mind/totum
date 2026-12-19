@@ -7,7 +7,7 @@ from totum.checker import check
 from totum.witness import Book
 
 
-def test_sum_of_first_n_odd_numbers_is_n_squared() -> None:
+def test_sum_prefix_checks_a_supplied_closed_form() -> None:
     result = check(
         """
 n = unknown("n")
@@ -92,7 +92,7 @@ def weighted_change_splits_into_covariance_and_shift():
     assert not certificates.check(book.data()).problems
 
 
-def test_indexed_odd_numbers_add_to_a_square() -> None:
+def test_sum_of_first_n_odd_numbers_is_n_squared() -> None:
     _check_indexed("""
 n = unknown("n")
 
