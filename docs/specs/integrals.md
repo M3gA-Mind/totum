@@ -270,4 +270,4 @@ The atom and the `integral` step are in [the certificate file](certificates/inte
 The original polynomial rule is [ADR 33](../adr/0033-definite-integrals-and-ftc.md). The conservative
 wave composition is [ADR 35](../adr/0035-wave-aware-ftc-composition.md). e to a power, logs, division, and
 roots are [ADR 60](../adr/0060-integrals-of-e-logs-division-and-roots.md).
-[ADR 88](../adr/0088-check-exponential-tails-of-integrals.md) describes the limit and placement checks.
+[ADR 93](../adr/0093-check-exponential-tails-of-integrals.md) describes the limit and placement checks.
