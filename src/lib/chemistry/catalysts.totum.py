@@ -443,7 +443,7 @@ def _mm_error_envelope():
     with fixed rates, so they too stay finite on that time interval.
     """
     with given(*_mm_parameter_range, example=_mm_example):
-        return joined(
+        joined(
             [
                 _mm_factors_stay_positive,
                 _mm_substrate_stays_near_its_start,
@@ -455,6 +455,17 @@ def _mm_error_envelope():
             throughout=_mm_clock_range,
             always=[_mm_bound <= 1, _mm_gap_tube, _mm_taylor_bounds()[-1]],
             example=_mm_example,
+        )
+
+    sample = [_mm_time == _mm_stop, _mm_grow == 1000, _mm_bound == 1]
+    with given(_mm_gap_tube, _mm_taylor_bounds()[-1], _mm_time == _mm_stop, example=sample):
+        return show(
+            _mm_bound >= 200 / 201,
+            using=[
+                _mm_grow >= 900,
+                (1 / 201 - _mm_loss) * _mm_grow >= 1,
+                (_mm_bound - 200 / 201) * _mm_grow >= 0,
+            ],
         )
 
 
