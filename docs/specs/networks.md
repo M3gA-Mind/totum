@@ -243,3 +243,37 @@ These are exact rational results about the declared model. They give no time cou
 biological growth prediction, or thermodynamic test. The search is intended for small
 networks. See [what a cell model may claim](cell-model-limits.md) and
 [proof replay](certificates.md).
+
+## Flux bounds at steady state
+
+Use `at_most` to check what any steady-state flux can do within a medium. In this
+formal network, a closed boundary forces the first reaction to stop.
+
+```python totum
+model = network([({"feed": 1}, {"product": 1})])
+closed = medium("closed", [])
+
+
+@theorem
+def no_flux_without_feed():
+    return at_most(model, closed, {0: 1}) == quantity("0 mol/s") and blocked(model, 0)
+```
+
+The formula maps zero-based ordinary reaction indices and declared exchange species names
+to exact rational coefficients. Exchanges are signed, positive for secretion and negative
+for uptake. The supplied medium sets the whole boundary, and every omitted exchange is closed.
+The default for `blocked` and `coupled` uses the network's own boundary, which may be closed.
+All three accept the same optional `flux_bounds` as `cannot_make`.
+
+The result of `at_most` is the attained maximum, as an exact quantity in mol/s or mol/kg/s.
+A feasible flux attains it, and adding the constraints with nonnegative dual weights bounds
+the formula for every feasible flux. An infeasible or unbounded problem has no finite maximum.
+`at_most` raises an error in either case. A positive result from `blocked` or `coupled` records
+both signed bounds. `coupled(model, left, right, ratio)` bounds
+`left_flux - ratio * right_flux` and its negative by zero. This equality includes the case
+where both fluxes are zero, so it involves no division. Both predicates return false when
+the two bounds cannot establish zero on a feasible steady-state set.
+
+The [lactate fermentation example](../../src/lib/cells/cells_metabolism.totum.py) bounds ATP
+hydrolysis flux plus twice the signed glucose exchange by zero. It checks a ceiling of
+two ATP per glucose without dividing by glucose uptake or prescribing a cellular objective.

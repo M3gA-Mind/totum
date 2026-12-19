@@ -19,6 +19,7 @@ from totum import (
     N,
     O,
     acetylene,
+    agrees,
     ammonia,
     amplitude,
     benzene,
@@ -31,9 +32,11 @@ from totum import (
     hydrogen,
     law,
     library,
+    measured,
     methane,
     nitrogen,
     oxygen,
+    pi,
     protein,
     quantity,
     reaction,
@@ -134,6 +137,7 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             {
                 "cell_voltage_falls_as_the_reaction_quotient_rises",
                 "cell_voltage_is_zero_exactly_at_equilibrium",
+                "one_electron_current_is_zero_exactly_at_nernst_voltage",
             },
         ),
         (
@@ -143,6 +147,10 @@ def test_every_library_program_is_tested_by_theorems() -> None:
                 "smooth_collisionless_flow_preserves_phase_space",
             },
         ),
+        (
+            "chemistry/electrode_kinetics",
+            {"a_tafel_step_multiplies_the_retained_branch_by_the_chosen_factor"},
+        ),
         ("genetics/dna_melting", {"more_strands_melt_higher"}),
         ("genetics/jukes_cantor", {"transition_probabilities_obey_the_forward_equation"}),
         (
@@ -150,6 +158,13 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             {
                 "gates_stay_between_zero_and_one",
                 "ghk_voltage_follows_the_weighted_concentrations",
+            },
+        ),
+        (
+            "bulk/statistical_mechanics",
+            {
+                "the_cold_contour_sum_is_at_most_one_eighth",
+                "the_minus_marginals_bound_the_mean_product",
             },
         ),
     ],
@@ -164,6 +179,56 @@ def test_library_models_have_replayable_universal_proofs(path: str, names: set[s
     checked = certificates.check(book.data())
     assert not checked.problems
     assert {name for name, _ in checked.theorems} == names
+
+
+@pytest.mark.xdist_group("library")
+def test_an_enzyme_without_a_measured_turnover_gets_no_rate() -> None:
+    enzymes = use("enzymes")
+    with pytest.raises(ChemError, match=r"no measured turnover.*unlisted"):
+        enzymes.turnover("unlisted")
+
+
+@pytest.mark.xdist_group("library")
+def test_every_listed_turnover_is_below_the_diffusion_limit() -> None:
+    enzymes = use("enzymes")
+    result = check_once(LIBRARY / "biochemistry" / "enzymes.totum.py")
+    assert not result.problems
+    [proved] = [
+        theorem
+        for theorem in result.theorems
+        if theorem.name == "every_listed_turnover_is_below_the_diffusion_limit"
+    ]
+    book = Book()
+    assert book.add(proved)
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    [(name, statements)] = checked.theorems
+    assert name == proved.name
+    assert len(statements) == len(enzymes.turnovers) > 0
+    for enzyme, statement in zip(enzymes.turnovers, statements, strict=True):
+        assert any(
+            line.startswith("so:") and f"({enzyme} kcat)" in line and f"({enzyme} Km)" in line
+            for line in statement
+        )
+
+
+@pytest.mark.xdist_group("library")
+def test_every_enzyme_constant_names_its_organism_temperature_and_ph() -> None:
+    enzymes = use("enzymes")
+    assert enzymes.turnovers
+    for name in enzymes.turnovers:
+        turnover = enzymes.turnover(name)
+        michaelis = enzymes.michaelis_constant(name)
+        assert turnover.dimension == quantity("1 s^-1").dimension
+        assert michaelis.dimension == quantity("1 mol/L").dimension
+        assert turnover.contexts == michaelis.contexts
+        for constant in (turnover, michaelis):
+            assert constant.measured
+            assert constant.sources
+            [context] = constant.contexts
+            assert context.sample and "Escherichia coli" in context.sample
+            assert context.temperature is not None and context.temperature > 0
+            assert context.ph is not None
 
 
 def test_adenosine_is_conserved_for_every_flux() -> None:
@@ -490,6 +555,55 @@ def test_use_shares_what_a_program_defines() -> None:
     assert "atoms_are_conserved" in vars(conservation)
     assert not any(name.startswith("_") for name in vars(conservation))
     assert use("conservation") is conservation
+
+
+def test_first_order_transition_weight_resolves_the_resonant_peak() -> None:
+    perturbation = use("perturbation")
+    hbar = quantity("1 J s")
+    time = quantity("2 s")
+    link = quantity("0.01 J")
+    resonance = perturbation.transition_weight(link, quantity("0 J"), time, hbar)
+    assert resonance == exact("0.0004")
+    assert perturbation.transition_weight(link, link, 0 * time, hbar) == 0
+    for duration in (time, 0 * time):
+        with pytest.raises(ChemError, match="link times duration must have the units of hbar"):
+            perturbation.transition_weight(quantity("1 kg"), 0 * link, duration, hbar)
+    detuning = measured("0.00(1) J", "test input")
+    peak = perturbation.transition_weight(link, detuning, time, hbar)
+    assert peak.measured and agrees(peak, resonance)
+    for sign in (-1, 1):
+        detuning = sign * pi * hbar / time
+        assert agrees(
+            perturbation.transition_weight(link, detuning, time, hbar),
+            4 * resonance / pi**2,
+        )
+
+
+@pytest.mark.xdist_group("library")
+def test_driven_atoms_use_angular_scattering_width_and_ordinary_ramsey_width() -> None:
+    atoms = use("driven_atoms")
+    drive = quantity("2 s^-1")
+    decay = quantity("2 s^-1")
+    assert atoms.scattering_rate(drive, quantity("0 Hz"), decay) == decay / 3
+    assert atoms.optical_bloch(exact("1/4"), exact("-1/3"), exact("1/2"), drive, -drive, decay)
+    assert atoms.steady_scattering(drive, quantity("0 Hz"), decay)
+    assert atoms.power_broadening(drive, decay)
+    assert atoms.optical_bloch(exact("1/4"), exact("1/3"), exact("1/2"), drive, -drive, decay)
+    assert atoms.ramsey_width(quantity("2 s")) == quantity("0.25 Hz")
+    assert atoms.ramsey_fringe(exact("1/2"), quantity("-0.125 Hz"), quantity("2 s"))
+    with pytest.raises(ChemError, match=r"power_broadening.*nonzero"):
+        atoms.power_broadening(drive * 0, decay)
+    with pytest.raises(ChemError, match=r"light_shift.*nonzero"):
+        atoms.light_shift(drive, drive * 0)
+    with pytest.raises(ChemError, match=r"ramsey_linewidth.*positive"):
+        atoms.ramsey_linewidth(quantity("0.25 Hz"), quantity("0 s"))
+
+
+@pytest.mark.xdist_group("library")
+def test_the_light_shift_bound_handles_weak_and_uncertain_drives() -> None:
+    atoms = use("driven_atoms")
+    assert atoms.light_shift(exact("1e-30"), exact(2))
+    assert atoms.light_shift(measured("1.00(1)", "test input"), exact(2))
 
 
 def test_chemical_conservation_laws_explain_their_model_domain() -> None:
@@ -829,6 +943,59 @@ def test_phase_transition_laws_have_certified_derivations() -> None:
             derived = by_name[law_name]
             assert derived.standing == "derived"
             assert derived.declaration is not None and derived.declaration.proof is not None
+
+
+def test_nernst_zero_current_certificate_replays_with_the_kinetic_premise() -> None:
+    program = check_once(LIBRARY / "chemistry" / "electrode_kinetics.totum.py")
+    assert program.ok, program.problems
+    [nernst] = [found for found in program.laws if found.name == "nernst_zero_current"]
+    book = Book()
+    book.add_law(nernst)
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert ("butler_volmer", "core") in replayed.laws
+    assert ("nernst_zero_current", "derived") in replayed.laws
+
+    scale = quantity("2 A/m^2")
+    assert nernst(scale, 2, 6, 3)
+    assert not nernst(scale, 2, 6, 4)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        nernst(0 * scale, 2, 6, 3)
+
+
+def test_tafel_ranges_admit_only_the_dominant_current_branch() -> None:
+    model = use("electrode_kinetics")
+    scale = quantity("1 A/m^2")
+    assert model.anodic_tafel(99 * scale, scale, 1, 1, 100)
+    assert not model.anodic_tafel(98 * scale, scale, 1, 1, 100)
+    assert not model.anodic_tafel(101 * scale, scale, 1, 1, 100)
+    assert model.cathodic_tafel(-99 * scale, scale, 1, 100, 1)
+    assert not model.cathodic_tafel(-98 * scale, scale, 1, 100, 1)
+    assert not model.cathodic_tafel(-101 * scale, scale, 1, 100, 1)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        model.anodic_tafel(98 * scale, scale, 1, 1, 99)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        model.cathodic_tafel(-98 * scale, scale, 1, 99, 1)
+
+
+def test_marcus_derivations_replay_from_the_quadratic_surfaces() -> None:
+    program = check_once(LIBRARY / "chemistry" / "electrode_kinetics.totum.py")
+    assert program.ok, program.problems
+    by_name = {found.name: found for found in program.laws}
+    names = {
+        "marcus_inverted",
+        "bell_evans_polanyi",
+        "bronsted",
+        "hammond_endergonic",
+        "hammond_exergonic",
+    }
+    book = Book()
+    for name in sorted(names):
+        book.add_law(by_name[name])
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert ("marcus_surface", "core") in replayed.laws
+    assert {(name, "derived") for name in names} <= set(replayed.laws)
 
 
 @pytest.mark.parametrize("argument", ['unknown("x")', '-unknown("x", above=0)'])
