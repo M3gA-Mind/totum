@@ -34,8 +34,10 @@ Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how
 | `read_smiles(text)`, `read_inchi(text)` | a substance from a database |
 | `dna(text)`, `rna(text)`, `protein(text)`, `read_fasta(path, kind)` | a strand or a protein as its letters, and a [FASTA file](../sequences.md) of them |
 | `read_genotypes(path)`, `read_genotypes(path, build=...)` | a person's [genotypes](../sequences.md#genomes), looked up by rsid: `genome["rs671"].alleles` |
+| `read_csv_table(path, source)` | a table whose numeric columns carry the units in their headings and the source of measured cells |
 | `write_smiles(x)` | a SMILES for a drawn substance |
 | `reaction(x)` | the reaction; an error unless it is balanced |
+| `network([(reactants, products), ...])` | a [formal reaction network](../networks.md), with exact stoichiometry, conservation, and mass-action rates |
 | `balanced(x)` | whether a reaction conserves every element and the charge |
 | `balance(x)` | the reaction with its smallest whole coefficients |
 | `mass(x)` | exact molar mass in g/mol; an error for elements with no standard weight |
@@ -58,8 +60,11 @@ Exact numbers, numbers with a unit, and numbers with a bound on their error. See
 | Name | Result |
 | --- | --- |
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
-| `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |
+| `quantity(text, kind=...)` | an exact number with units; `kind` explicitly names a quantity kind where dimensions are ambiguous |
 | `measured(text, source)` | a measured number, such as `measured("9.1093837139(28)e-31 kg", "CODATA 2022")` |
+| `celsius(value)` | a `TemperaturePoint` in °C; use a K `Quantity` for a temperature difference |
+| `ph(concentration)` | a bounded `LogReading` from a concentration in mol/L |
+| `decibels(power_ratio)` | a bounded `LogReading` from a dimensionless power ratio, using 10 log₁₀ |
 | `agrees(x, y)` | whether two quantities could be equal, given their errors |
 | `agrees(x, y, within=z)` | the same, if their errors together are at most `z` |
 | `with digits(n):` | keeps `n` digits of inexact numbers, from 48 to 3000, instead of 48 |
@@ -127,6 +132,7 @@ Words that state a rule of nature, and a formula that replaces a simulation. See
 | `@law(when=range)` | the same, for a law whose range can be computed |
 | `@law(over=..., source=...)`, `@law(over=..., fitted_on=...)`, `@law(over=..., from_=...)` | declare a [core, empirical, or derived law](laws.md#core-derived-and-empirical-laws) |
 | `@reduction(of=raw, tried=cases, within=share)` | states a formula that replaces a simulation, after comparing the two |
+| `@fit(using=data)` | records the table cells used by an already fitted formula; those cells cannot test it |
 | `thing(name, ...)` | something that exists, with its properties, which nobody can change later: `thing("photon", charge=0, spin=1)` |
 
 ## Amplitudes and chance
@@ -158,4 +164,4 @@ The words that start a program, and that build one program on another.
 | Name | Result |
 | --- | --- |
 | `@main` | marks the function that the program starts from |
-| `use(name)` | checks another program and returns what it defines |
+| `use(name)` | checks another program and returns a namespace of its public names |

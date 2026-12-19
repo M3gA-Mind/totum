@@ -21,7 +21,7 @@ _particles = use("particles")
 _statistical = use("statistical_mechanics")
 
 # The g factors below are CODATA's recommended values of 2022.
-_CODATA = "CODATA 2022"
+_CODATA = use("sources").codata_2022
 _half = exact("1/2")
 
 # The g factors of the electron, the proton, and the neutron: the moment over

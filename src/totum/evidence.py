@@ -7,12 +7,18 @@ yet, or use another claim that has one. Otherwise it follows from the numbers
 written in the program, though nothing here can tell whether those are right.
 """
 
+from __future__ import annotations
+
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from types import CodeType, FunctionType
+from typing import TYPE_CHECKING
 
 from totum.errors import ChemError
+
+if TYPE_CHECKING:
+    from totum.units import Source
 
 
 @dataclass(frozen=True)
@@ -67,6 +73,9 @@ class Evidence:
     paths: list[str] = field(default_factory=list)
     """Each way through a claim that took cases, by the sides it took. They are every case."""
 
+    sources: set[Source] = field(default_factory=set)
+    """The bibliographic sources whose measured values the claim uses."""
+
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
@@ -75,7 +84,10 @@ class Evidence:
         relied += ["sorry"] * bool(self.sorry)
         relied += ["assumptions"] * bool(self.assumed)
         text = f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
-        return "\n    ".join([text, *self.assumed, *(f"path: {path}" for path in self.paths)])
+        sources = [f"source: {one}" for one in sorted(self.sources, key=str)]
+        return "\n    ".join(
+            [text, *sources, *self.assumed, *(f"path: {path}" for path in self.paths)]
+        )
 
 
 def _listed(words: list[str]) -> str:
@@ -136,6 +148,7 @@ def note(
     reduction: bool = False,
     steps: bool = False,
     trig: bool = False,
+    sources: frozenset[Source] = frozenset(),
 ) -> None:
     """Record what a step relied on, if a claim is being checked."""
     # Only the innermost claim is credited: an outer one does not rest on what an inner one tried.
@@ -146,6 +159,8 @@ def note(
         evidence.reduction |= reduction
         evidence.steps |= steps
         evidence.trig |= trig
+        evidence.sources.update(sources)
+        evidence.measured |= bool(sources)
 
 
 @contextmanager
@@ -257,6 +272,7 @@ def rest_on(other: Evidence, assumed: bool = True) -> None:
         reduction=other.reduction,
         steps=other.steps,
         trig=other.trig,
+        sources=frozenset(other.sources),
     )
     if _open:
         _add(other.sorry, _open[-1].evidence.sorry)

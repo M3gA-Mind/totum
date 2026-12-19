@@ -82,6 +82,8 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
             ("README.md", "What Totum is, with a first program."),
             ("docs/learn.md", ""),
             ("docs/specs/language.md", ""),
+            ("docs/specs/tables.md", ""),
+            ("docs/specs/networks.md", ""),
         ],
     ),
     (
@@ -151,6 +153,8 @@ CORE = [
     "docs/specs/language/laws.md",
     "docs/specs/language/limits.md",
     "docs/specs/values.md",
+    "docs/specs/tables.md",
+    "docs/specs/networks.md",
     "docs/specs/command.md",
     "docs/learn.md",
     "docs/prove.md",

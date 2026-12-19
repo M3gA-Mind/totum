@@ -15,6 +15,7 @@ from totum.atoms import *
 from totum.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
 from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
+from totum.fitting import fit
 from totum.flows import encloses, enclosure
 from totum.functions import cos, exp, log, pi, sin, sqrt
 from totum.genotypes import Genotype, Genotypes, read_genotypes
@@ -56,6 +57,7 @@ from totum.library import use
 from totum.mechanisms import Mechanism, arrow, mechanism, site
 from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
 from totum.molecules import *
+from totum.networks import ReactionNetwork, network
 from totum.orbits import arrival, reaches
 from totum.prover import (
     Unknown,
@@ -93,8 +95,22 @@ from totum.roots import root_between
 from totum.sequences import Sequence, dna, protein, read_fasta, rna
 from totum.series import counted_geometric_sum, geometric_sum, power_series_tail
 from totum.smiles import read_smiles, write_smiles
+from totum.tables import Column, Table, read_csv_table
 from totum.turns import Algebraic, turn
-from totum.units import Quantity, agrees, digits, measured, quantity
+from totum.units import (
+    LogReading,
+    Quantity,
+    Source,
+    TemperaturePoint,
+    agrees,
+    celsius,
+    decibels,
+    digits,
+    measured,
+    ph,
+    quantity,
+    source,
+)
 from totum.vectors import (
     Matrix,
     Vector,
@@ -112,9 +128,11 @@ __all__ = [
     "Algebraic",
     "Amplitude",
     "ChemError",
+    "Column",
     "Genotype",
     "Genotypes",
     "Law",
+    "LogReading",
     "Main",
     "Matrix",
     "Mechanism",
@@ -122,12 +140,16 @@ __all__ = [
     "Quantity",
     "Question",
     "Reaction",
+    "ReactionNetwork",
     "Record",
     "Reduction",
     "Rule",
     "Sequence",
+    "Source",
     "Species",
     "Structure",
+    "Table",
+    "TemperaturePoint",
     "Theorem",
     "TheoremError",
     "Thing",
@@ -150,6 +172,7 @@ __all__ = [
     "balanced",
     "bond",
     "by_parts",
+    "celsius",
     "change",
     "charge",
     "clockwise",
@@ -159,6 +182,7 @@ __all__ = [
     "count",
     "counted_geometric_sum",
     "cross",
+    "decibels",
     "describe",
     "det",
     "digits",
@@ -174,6 +198,7 @@ __all__ = [
     "exact",
     "exact_log",
     "exp",
+    "fit",
     "for_each_n",
     "formula",
     "geometric_sum",
@@ -202,8 +227,10 @@ __all__ = [
     "measured",
     "mechanism",
     "molecule",
+    "network",
     "no_closed_orbit",
     "norm_squared",
+    "ph",
     "phase",
     "pi",
     "pi_angle",
@@ -213,6 +240,7 @@ __all__ = [
     "question",
     "reaches",
     "reaction",
+    "read_csv_table",
     "read_fasta",
     "read_genotypes",
     "read_inchi",
@@ -237,6 +265,7 @@ __all__ = [
     "single",
     "site",
     "sorry",
+    "source",
     "sqrt",
     "stated",
     "taylor_bound",

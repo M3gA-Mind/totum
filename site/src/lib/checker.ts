@@ -17,6 +17,7 @@ export type Outcome = {
       | "assumed"
       | "limits"
     )[]
+    sources?: string[]
     /** How many paths it was shown on, if it took cases at an `if`. */
     paths?: number
   }[]

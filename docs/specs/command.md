@@ -100,6 +100,7 @@ example once, held to all three.
 ```text
 rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
   assert electron_mass < quantity("1e-30 kg"): rests on measurements
+    source: CODATA 2022
   theorem 'a_number_above_one_is_below_its_square': rests on assumptions
     given: '- 1 + x > 0'
 ```

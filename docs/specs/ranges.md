@@ -15,7 +15,8 @@ laws that refuse to be used where they do not hold.
 A formula spares us a simulation. Each of these was compared with the raw physics it replaces, in
 which things interact one by one, and differed by at most the share under "Within". The comparison
 runs again whenever the library is checked, and a test keeps each line the same as the one in the
-code.
+code. While a reduction is checked, its raw physics may not call the formula it checks, even
+through another function.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |

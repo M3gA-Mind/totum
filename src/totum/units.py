@@ -10,7 +10,10 @@ error to keep this true. A comparison that the error leaves open raises `ChemErr
 
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
 from fractions import Fraction
+from itertools import count
+from typing import overload
 
 from totum import balls
 from totum.balls import Ball, Point
@@ -19,8 +22,58 @@ from totum.evidence import note
 
 _BASE = ("kg", "m", "s", "A", "K", "mol", "cd")
 Dimension = tuple[int, ...]
+DataIdentity = tuple[str, str, int, str]
 _NONE: Dimension = (0,) * len(_BASE)
 _ZERO = Fraction(0)
+_NOISE_IDS = count()
+Affine = tuple[Fraction, dict[int, Fraction]]
+_PI_NOISE_IDS: dict[int, int] = {}
+_MAX_AFFINE_TERMS = 64
+
+
+@dataclass(frozen=True, order=True)
+class Source:
+    """A named edition of a published source for measured values."""
+
+    key: str
+    title: str
+    edition: str = ""
+    year: int | None = None
+    doi: str = ""
+    url: str = ""
+
+    def __str__(self) -> str:
+        """A short citation for printed claim evidence."""
+        details = [self.edition, str(self.year) if self.year is not None else ""]
+        return " ".join(part for part in (self.title, *details) if part)
+
+
+_SOURCES: dict[str, Source] = {}
+
+
+def source(
+    key: str,
+    title: str,
+    *,
+    edition: str = "",
+    year: int | None = None,
+    doi: str = "",
+    url: str = "",
+) -> Source:
+    """Register a bibliographic source under a stable key used by `measured`."""
+    if not key.strip() or not title.strip():
+        raise ChemError("a source needs a nonempty key and title")
+    if year is not None and (type(year) is not int or year < 1):
+        raise ChemError("a source year is a positive whole number")
+    if doi and url:
+        raise ChemError("give a source DOI or URL, not both")
+    found = Source(key, title, edition, year, doi, url)
+    previous = _SOURCES.get(key)
+    if previous is not None and previous != found:
+        raise ChemError(f"source key '{key}' already names {previous.title} {previous.edition}")
+    _SOURCES[key] = found
+    return found
+
 
 # Each unit as its size in base units, followed by the base units themselves.
 _DEFINITIONS = {
@@ -31,6 +84,8 @@ _DEFINITIONS = {
     "K": ("1", "K"),
     "mol": ("1", "mol"),
     "cd": ("1", "cd"),
+    "rad": ("1", ""),
+    "sr": ("1", ""),
     "Hz": ("1", "s^-1"),
     "N": ("1", "kg m s^-2"),
     "Pa": ("1", "kg m^-1 s^-2"),
@@ -39,6 +94,8 @@ _DEFINITIONS = {
     "C": ("1", "A s"),
     "V": ("1", "kg m^2 s^-3 A^-1"),
     "L": ("1/1000", "m^3"),
+    "M": ("1000", "mol m^-3"),
+    "Å": ("1e-10", "m"),
     "bar": ("100000", "kg m^-1 s^-2"),
     "atm": ("101325", "kg m^-1 s^-2"),
     "cal": ("4.184", "kg m^2 s^-2"),
@@ -47,6 +104,12 @@ _DEFINITIONS = {
     "Wb": ("1", "kg m^2 s^-2 A^-1"),
     "F": ("1", "kg^-1 m^-2 s^4 A^2"),
     "H": ("1", "kg m^2 s^-2 A^-2"),
+    "S": ("1", "kg^-1 m^-2 s^3 A^2"),
+    "lm": ("1", "cd"),
+    "lx": ("1", "cd m^-2"),
+    "Gy": ("1", "m^2 s^-2"),
+    "Sv": ("1", "m^2 s^-2"),
+    "kat": ("1", "mol s^-1"),
     "ohm": ("1", "kg m^2 s^-3 A^-2"),
     "Bq": ("1", "s^-1"),
     "min": ("60", "s"),
@@ -57,6 +120,12 @@ _DEFINITIONS = {
     "ly": ("9460730472580800", "m"),
 }
 _PREFIXES = {
+    "Q": "1e30",
+    "R": "1e27",
+    "Y": "1e24",
+    "Z": "1e21",
+    "E": "1e18",
+    "P": "1e15",
     "T": "1e12",
     "G": "1e9",
     "M": "1e6",
@@ -70,9 +139,13 @@ _PREFIXES = {
     "p": "1e-12",
     "f": "1e-15",
     "a": "1e-18",
+    "z": "1e-21",
+    "y": "1e-24",
+    "r": "1e-27",
+    "q": "1e-30",
 }
 _UNPREFIXED = {"min", "h", "day", "yr", "au", "ly", "atm"}
-_FACTOR = re.compile(r"([A-Za-zµ]+)(?:\^(-?\d+))?", re.ASCII)
+_FACTOR = re.compile(r"([A-Za-zµÅ]+)(?:\^(-?\d+))?", re.ASCII)
 _QUANTITY = re.compile(r"\s*([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*(.*?)\s*", re.ASCII)
 _MEASURED = re.compile(r"\s*([+-]?\d+(?:\.(\d+))?)\((\d+)\)(?:e([+-]?\d+))?\s*(.*?)\s*", re.ASCII)
 
@@ -94,6 +167,36 @@ def _base_dimension(text: str) -> Dimension:
 _UNITS = {
     name: (Fraction(size), _base_dimension(base)) for name, (size, base) in _DEFINITIONS.items()
 }
+_KIND_DIMENSIONS = {
+    "frequency": _base_dimension("s^-1"),
+    "activity": _base_dimension("s^-1"),
+    "energy": _base_dimension("kg m^2 s^-2"),
+    "torque": _base_dimension("kg m^2 s^-2"),
+}
+_UNIT_KINDS = {
+    "Hz": "frequency",
+    "Bq": "activity",
+    "J": "energy",
+    "cal": "energy",
+    "eV": "energy",
+}
+_KIND_UNITS = {"frequency": "Hz", "activity": "Bq", "energy": "J", "torque": "N m"}
+
+
+def _checked_kind(kind: str | None, dimension: Dimension) -> str | None:
+    """Check that a named physical kind has the dimension assigned to it."""
+    if kind is None:
+        return None
+    if not isinstance(kind, str) or kind not in _KIND_DIMENSIONS:
+        raise ChemError(f"unknown quantity kind {kind!r}; use one of {', '.join(_KIND_DIMENSIONS)}")
+    if _KIND_DIMENSIONS[kind] != dimension:
+        raise ChemError(f"quantity kind {kind} does not have units {_unit_name(dimension)}")
+    return kind
+
+
+def _kinds_for(dimension: Dimension) -> tuple[str, ...]:
+    """The named kinds that share a dimension."""
+    return tuple(kind for kind, found in _KIND_DIMENSIONS.items() if found == dimension)
 
 
 _coprime: Callable[[int, int], Fraction] = Fraction._from_coprime_ints  # type: ignore[attr-defined]
@@ -117,6 +220,84 @@ def _fraction(number: int, exponent: int) -> Fraction:
     return _coprime(number >> common, 1 << (-exponent - common))
 
 
+def _next_noise() -> int:
+    """Give each independent bounded cause a distinct symbol."""
+    return next(_NOISE_IDS)
+
+
+def _shared_noise(key: int) -> int:
+    """Reuse one noise symbol for a stable, parameterized bounded constant."""
+    if key not in _PI_NOISE_IDS:
+        _PI_NOISE_IDS[key] = _next_noise()
+    return _PI_NOISE_IDS[key]
+
+
+def _shared_ball_affine(ball: Ball, key: int) -> Affine:
+    """Read a ball using the same bounded cause for the same stable key."""
+    center, radius, exponent = ball
+    return _fraction(center, exponent), {_shared_noise(key): _fraction(radius, exponent)}
+
+
+def _fresh_affine(center: Fraction, radius: Fraction) -> Affine:
+    """Make one independent bounded cause around a center."""
+    return center, {_next_noise(): radius} if radius else {}
+
+
+def _affine_radius(terms: dict[int, Fraction]) -> Fraction:
+    """The worst-case reach of all independent noise symbols."""
+    total: Ball | None = None
+    for coefficient in terms.values():
+        size = abs(coefficient)
+        if not size:
+            continue
+        part = balls.around(size.numerator, size.denominator, 0, 1)
+        total = part if total is None else balls.add(total, part)
+    # Taking the upper end of this outward-rounded positive ball gives a rational bound on the
+    # exact sum without adding large, repeatedly multiplied fractions directly.
+    if total is None:
+        return Fraction(0)
+    return _fraction(total[0] + total[1], total[2])
+
+
+def _affine_result(
+    center: Fraction,
+    terms: dict[int, Fraction],
+    dimension: Dimension,
+    kind: str | None,
+    *inputs: Quantity,
+) -> Quantity:
+    """Build an outward-rounded quantity from a shared-symbol affine enclosure."""
+    clean = {symbol: coefficient for symbol, coefficient in terms.items() if coefficient}
+    if any(
+        max(abs(coefficient.numerator).bit_length(), coefficient.denominator.bit_length())
+        > 2 * balls.precision()
+        for coefficient in clean.values()
+    ):
+        rounding: dict[int, Fraction] = {}
+        for symbol, coefficient in clean.items():
+            approximation = balls.around(coefficient.numerator, coefficient.denominator, 0, 1)
+            clean[symbol] = _fraction(approximation[0], approximation[2])
+            if approximation[1]:
+                rounding[symbol] = _fraction(approximation[1], approximation[2])
+        rounding_radius = _affine_radius(rounding)
+        if rounding_radius:
+            clean[_next_noise()] = rounding_radius
+    result = Quantity(center, dimension, _affine_radius(clean), kind=kind)
+    # Keep centers at the precision that Quantity can represent. Without this rounding step,
+    # repeated bounded products build enormous exact fractions even though each result is rounded
+    # to a finite dyadic ball anyway. The fresh term covers that rounding displacement.
+    rounded_center = result.value
+    displacement = center - rounded_center
+    if displacement:
+        clean[_next_noise()] = displacement
+    # Long nonlinear computations can accumulate many independent causes. Combining them into
+    # one fresh cause preserves their worst-case reach and bounds both storage and arithmetic cost.
+    if len(clean) > _MAX_AFFINE_TERMS:
+        clean = {_next_noise(): _affine_radius(clean)}
+    result._affine = (rounded_center, clean)
+    return _provenance(result, *inputs)
+
+
 _KNOWN = 10_000
 """How many products and inverses of dimensions to remember. Few are ever needed."""
 _PRODUCTS: dict[tuple[Dimension, Dimension], Dimension] = {}
@@ -136,6 +317,15 @@ def _product(a: Dimension, b: Dimension) -> Dimension:
         if len(_PRODUCTS) < _KNOWN:
             _PRODUCTS[a, b] = found
     return found
+
+
+def _product_kind(a: Quantity, b: Quantity) -> str | None:
+    """Keep a named kind only when the other factor is dimensionless."""
+    if not any(a.dimension):
+        return b.kind
+    if not any(b.dimension):
+        return a.kind
+    return None
 
 
 def _inverted(a: Dimension) -> Dimension:
@@ -184,18 +374,35 @@ class Quantity:
     held as a fraction. Any other is held as a ball, which is much faster to work with.
     """
 
-    __slots__ = ("_ball", "_dimension", "_exact", "_measured")
+    __slots__ = (
+        "_affine",
+        "_ball",
+        "_data",
+        "_dimension",
+        "_exact",
+        "_fit_data",
+        "_kind",
+        "_measured",
+        "_sources",
+    )
     _ball: Ball | None
+    _affine: Affine
+    _data: frozenset[DataIdentity]
     _dimension: Dimension
     _exact: Fraction
+    _fit_data: frozenset[DataIdentity]
+    _kind: str | None
     _measured: bool
+    _sources: frozenset[Source]
 
     def __init__(
         self,
         value: Fraction,
         dimension: Dimension = _NONE,
         error: Fraction = _ZERO,
-        measured: bool = False,
+        measured: bool | frozenset[Source] = False,
+        *,
+        kind: str | None = None,
     ) -> None:
         """Make a quantity from its value and the furthest the true value can be from it.
 
@@ -209,9 +416,14 @@ class Quantity:
             # A complex amplitude here would let `.value` hand back a non-real number.
             raise ChemError(f"a quantity is a real number, so it cannot hold {value!r}")
         self._dimension = dimension
-        self._measured = measured
+        self._kind = _checked_kind(kind, dimension)
+        self._data = frozenset()
+        self._fit_data = frozenset()
+        self._measured = bool(measured)
+        self._sources = measured if isinstance(measured, frozenset) else frozenset()
         self._exact, self._ball = value, None
         if error is _ZERO:  # Most quantities are made exact, so they skip the checks below.
+            self._affine = (Fraction(value), {})
             return
         if error < 0:
             raise ChemError(f"an error cannot be negative, but this one is {error}")
@@ -219,20 +431,33 @@ class Quantity:
             self._ball = balls.around(
                 value.numerator, value.denominator, error.numerator, error.denominator
             )
+        self._affine = _fresh_affine(Fraction(value), error)
 
     @classmethod
-    def bounded(cls, value: Fraction, dimension: Dimension, error: Fraction) -> Quantity:
+    def bounded(
+        cls, value: Fraction, dimension: Dimension, error: Fraction, *, kind: str | None = None
+    ) -> Quantity:
         """Build a quantity, rounding it if it is inexact and counting that as error."""
-        return cls(value, dimension, error)
+        return cls(value, dimension, error, kind=kind)
 
     @classmethod
     def from_ball(
-        cls, ball: Ball, dimension: Dimension = _NONE, measured: bool = False
+        cls,
+        ball: Ball,
+        dimension: Dimension = _NONE,
+        measured: bool | frozenset[Source] = False,
+        *,
+        kind: str | None = None,
     ) -> Quantity:
         """Build an inexact quantity from a ball that holds its true value."""
         result = cls.__new__(cls)
         result._dimension, result._exact, result._ball = dimension, _ZERO, ball
-        result._measured = measured
+        result._kind = _checked_kind(kind, dimension)
+        result._affine = _fresh_affine(_fraction(ball[0], ball[2]), _fraction(ball[1], ball[2]))
+        result._data = frozenset()
+        result._fit_data = frozenset()
+        result._measured = bool(measured)
+        result._sources = measured if isinstance(measured, frozenset) else frozenset()
         return result
 
     @property
@@ -241,9 +466,19 @@ class Quantity:
         return self._ball
 
     @property
+    def _affine_form(self) -> Affine:
+        """The center and shared bounded causes for this quantity."""
+        return self._affine
+
+    @property
     def measured(self) -> bool:
         """Whether a measured number went into this quantity."""
         return self._measured
+
+    @property
+    def sources(self) -> frozenset[Source]:
+        """Every registered source that contributed to this quantity."""
+        return self._sources
 
     @property
     def dimension(self) -> Dimension:
@@ -251,17 +486,22 @@ class Quantity:
         return self._dimension
 
     @property
+    def kind(self) -> str | None:
+        """The named physical kind, or `None` for a dimension-only quantity."""
+        return self._kind
+
+    @property
     def value(self) -> Fraction:
         """The middle of the bounds, in SI base units."""
-        if self._measured:
-            note(measured=True)  # A plain fraction cannot remember where it came from.
+        if self._sources:
+            note(sources=self._sources)  # A plain fraction cannot remember where it came from.
         return self._exact if self._ball is None else _fraction(self._ball[0], self._ball[2])
 
     @property
     def error(self) -> Fraction:
         """The furthest the true value can be from `value`, in SI base units."""
-        if self._measured:
-            note(measured=True)
+        if self._sources:
+            note(sources=self._sources)
         return _ZERO if self._ball is None else _fraction(self._ball[1], self._ball[2])
 
     @property
@@ -298,22 +538,72 @@ class Quantity:
         return self**2
 
     def __repr__(self) -> str:
-        return f"Quantity({self.value!r}, {self._dimension!r}, {self.error!r})"
+        base = f"Quantity({self.value!r}, {self._dimension!r}, {self.error!r}"
+        return f"{base})" if self._kind is None else f"{base}, kind={self._kind!r})"
 
-    def to(self, unit: str) -> Fraction:
-        """The exact number of `unit` in this quantity, such as `energy.to("kJ/mol")`."""
-        size = self._matching(parse_unit(unit), f"express in '{unit}'")
+    def as_kind(self, kind: str | None) -> Quantity:
+        """Explicitly interpret this dimension as `kind`, or as dimension-only when `None`."""
+        checked = _checked_kind(kind, self._dimension)
+        result = Quantity.__new__(Quantity)
+        result._ball, result._dimension, result._exact = self._ball, self._dimension, self._exact
+        affine = self._affine_form
+        result._affine = (affine[0], affine[1].copy())
+        result._kind, result._measured, result._sources = checked, self._measured, self._sources
+        result._data, result._fit_data = self._data, self._fit_data
+        return result
+
+    def to(self, unit: str, *, kind: str | None = None) -> Fraction:
+        """The exact number of `unit`, such as `energy.to("kJ/mol")`.
+
+        For a unit expression with an ambiguous kind, give `kind` explicitly. A named kind that
+        differs from this quantity requires calling `as_kind` first.
+        """
+        size = parse_unit(unit)
+        if kind is not None:
+            size = size.as_kind(kind)
+        elif (
+            size.dimension == self._dimension
+            and size.kind is None
+            and self._kind is not None
+            and len(_kinds_for(self._dimension)) > 1
+        ):
+            raise ChemError(
+                f"cannot express {self} in ambiguous unit '{unit}'; "
+                f"give kind='{self._kind}' or another matching kind"
+            )
+        size = self._matching(size, f"express in '{unit}'")
         if self.error:
             raise ChemError(
                 f"{self} is not exact, so it is not one number of '{unit}'; "
                 f'print it with .show("{unit}"), or divide it by quantity("1 {unit}")'
             )
+        if size.error:
+            raise ChemError(
+                f"'{unit}' has an uncertain conversion; "
+                f'print it with .show("{unit}"), or divide by quantity("1 {unit}")'
+            )
         return self.value / size.value
 
-    def show(self, unit: str) -> str:
+    def show(self, unit: str, *, kind: str | None = None) -> str:
         """Print this quantity in `unit`, with its error if it has one."""
-        size = self._matching(parse_unit(unit), f"express in '{unit}'").value
-        return f"{_number(self.value / size, self.error / size)} {unit}".rstrip()
+        size = parse_unit(unit)
+        if kind is not None:
+            size = size.as_kind(kind)
+        elif (
+            size.dimension == self._dimension
+            and size.kind is None
+            and self._kind is not None
+            and len(_kinds_for(self._dimension)) > 1
+        ):
+            raise ChemError(
+                f"cannot express {self} in ambiguous unit '{unit}'; "
+                f"give kind='{self._kind}' or another matching kind"
+            )
+        size = self._matching(size, f"express in '{unit}'")
+        if size.error:
+            scaled = self / size
+            return f"{_number(scaled.value, scaled.error)} {unit}".rstrip()
+        return f"{_number(self.value / size.value, self.error / size.value)} {unit}".rstrip()
 
     def _matching(self, other: object, action: str) -> Quantity:
         """Read `other` as a quantity of the same kind as this one."""
@@ -323,30 +613,33 @@ class Quantity:
         if value._dimension != self._dimension:
             kinds = f"{_unit_name(self.dimension)} and {_unit_name(value.dimension)}"
             raise ChemError(f"cannot {action}: the units are {kinds}")
+        if self._kind is not None and value._kind is not None and value._kind != self._kind:
+            left, right = self._kind, value._kind
+            raise ChemError(
+                f"cannot {action}: the quantity kinds are {left} and {right}; "
+                "use as_kind(...) for an explicit conversion"
+            )
         return value
 
     def __add__(self, other: object) -> Quantity:
         if type(other) is Quantity and (
             other._dimension is self._dimension or other._dimension == self._dimension
         ):
-            return self._plus(other)
+            return self._plus(self._matching(other, "add"))
         if _has_own_sum(other):
             return NotImplemented
         return self._plus(self._matching(other, "add"))
 
     def _plus(self, value: Quantity) -> Quantity:
         """This plus a quantity of the same kind."""
-        a, b = self._ball, value._ball
-        measured = self._measured or value._measured
-        if a is None:
-            if b is None:
-                return _exactly(self._exact + value._exact, self._dimension, measured)
-            a, value = b, self
-        elif b is not None:
-            return _from_ball(balls.add(a, b), self._dimension, measured)
-        exact = value._exact
-        found = balls.add_fraction(a, exact.numerator, exact.denominator)
-        return _from_ball(found, self._dimension, measured)
+        other = value
+        kind = self._kind or value._kind
+        affine_self, affine_value = self._affine_form, value._affine_form
+        center = affine_self[0] + affine_value[0]
+        terms = affine_self[1].copy()
+        for symbol, coefficient in affine_value[1].items():
+            terms[symbol] = terms.get(symbol, Fraction(0)) + coefficient
+        return _affine_result(center, terms, self._dimension, kind, self, other)
 
     def __radd__(self, other: object) -> Quantity:
         # `sum` starts from a plain 0, which adds nothing to any kind of quantity.
@@ -356,15 +649,18 @@ class Quantity:
         if type(other) is Quantity and (
             other._dimension is self._dimension or other._dimension == self._dimension
         ):
-            value = other
+            value = self._matching(other, "subtract")
         elif _has_own_sum(other):
             return NotImplemented
         else:
             value = self._matching(other, "subtract")
         if self._ball is None and value._ball is None:
             # The same number as adding the negative, which is how any other difference is found.
-            measured = self._measured or value._measured
-            return _exactly(self._exact - value._exact, self._dimension, measured)
+            measured = self._sources | value._sources
+            result = _exactly(
+                self._exact - value._exact, self._dimension, measured, self._kind or value._kind
+            )
+            return _provenance(result, self, value)
         return self._plus(-value)
 
     def __rsub__(self, other: object) -> Quantity:
@@ -373,9 +669,16 @@ class Quantity:
     def __neg__(self) -> Quantity:
         ball = self._ball
         if ball is None:
-            return _exactly(-self._exact, self._dimension, self._measured)
-        middle, radius, exponent = ball
-        return _from_ball((-middle, radius, exponent), self._dimension, self._measured)
+            return _provenance(
+                _exactly(-self._exact, self._dimension, self._sources, self._kind), self
+            )
+        return _affine_result(
+            -self._affine_form[0],
+            {symbol: -coefficient for symbol, coefficient in self._affine_form[1].items()},
+            self._dimension,
+            self._kind,
+            self,
+        )
 
     def __abs__(self) -> Quantity:
         negative = (self._exact.numerator if self._ball is None else self._ball[0]) < 0
@@ -391,19 +694,18 @@ class Quantity:
             if found is None:
                 return NotImplemented
             value = found
-        a, b = self._ball, value._ball
+        original = value
         dimension = _product(self._dimension, value._dimension)
-        measured = self._measured or value._measured
-        if a is None:
-            if b is None:
-                return _exactly(self._exact * value._exact, dimension, measured)
-            a, value = b, self
-        elif b is not None:
-            return _from_ball(balls.multiply(a, b), dimension, measured)
-        exact = value._exact
-        if not exact.numerator:
-            return _exactly(_ZERO, dimension, measured)
-        return _from_ball(balls.scale(a, exact.numerator, exact.denominator), dimension, measured)
+        kind = _product_kind(self, value)
+        center_a, terms_a = self._affine_form
+        center_b, terms_b = value._affine_form
+        terms = {symbol: center_b * coefficient for symbol, coefficient in terms_a.items()}
+        for symbol, coefficient in terms_b.items():
+            terms[symbol] = terms.get(symbol, Fraction(0)) + center_a * coefficient
+        remainder = _affine_radius(terms_a) * _affine_radius(terms_b)
+        if remainder:
+            terms[_next_noise()] = remainder
+        return _affine_result(center_a * center_b, terms, dimension, kind, self, original)
 
     __rmul__ = __mul__
 
@@ -433,7 +735,7 @@ class Quantity:
         if self._ball is None and self._exact.denominator == 1:
             found = base._to_whole(int(self._exact))
             # A power that was measured leaves its mark, as a factor that was measured does.
-            return found * Quantity(Fraction(1), measured=True) if self._measured else found
+            return found * Quantity(Fraction(1), measured=self._sources) if self._sources else found
         power = self if self._ball is not None else self._exact
         raise ChemError(
             f"{base} to the power {power} is not exact; use sqrt(x), or exp(y * log(x)) for x ** y"
@@ -442,10 +744,15 @@ class Quantity:
     def _to_whole(self, power: int) -> Quantity:
         if power < 0:
             return self._inverse()._to_whole(-power)
+        if power == 1:
+            return _copy(self)
         dimension = tuple(d * power for d in self._dimension)
+        kind = self._kind if power == 1 else None
         if self._ball is None or not power:
-            return _exactly(self._exact**power, dimension, self._measured)
-        return _from_ball(balls.power(self._ball, power), dimension, self._measured)
+            result = _exactly(self._exact**power, dimension, self._sources, kind)
+        else:
+            result = _from_ball(balls.power(self._ball, power), dimension, self._sources, kind)
+        return _provenance(result, self)
 
     def _inverse(self) -> Quantity:
         dimension = _inverted(self._dimension)
@@ -455,14 +762,15 @@ class Quantity:
             if not exact:
                 raise ChemError("division by zero")
             if type(exact) is not Fraction:
-                return Quantity(1 / exact, dimension, measured=self._measured)
+                result = Quantity(1 / exact, dimension, measured=self._sources)
+                return _provenance(result, self)
             # Turning a fraction over leaves it in lowest terms. Only the sign may need to move.
             top, bottom = exact.numerator, exact.denominator
             inverse = _coprime(bottom, top) if top > 0 else _coprime(-bottom, -top)
-            return _exactly(inverse, dimension, self._measured)
+            return _provenance(_exactly(inverse, dimension, self._sources), self)
         if abs(ball[0]) <= ball[1]:
             raise ChemError(f"division by {self}, which could be zero")
-        return _from_ball(balls.inverse(ball), dimension, self._measured)
+        return _provenance(_from_ball(balls.inverse(ball), dimension, self._sources), self)
 
     def __truediv__(self, other: object) -> Quantity:
         value = other if type(other) is Quantity else _operand(other)
@@ -484,8 +792,10 @@ class Quantity:
 
         Every comparison comes through here, so this is where a claim learns what it rests on.
         """
-        if self._measured or other._measured:
-            note(measured=True)
+        if self._fit_data & other._data or other._fit_data & self._data:
+            raise ChemError("a fit cannot be tested on data it used")
+        if self._sources or other._sources:
+            note(sources=self._sources | other._sources)
         return balls.order(self._end(1), other._end(-1)), balls.order(self._end(-1), other._end(1))
 
     def _undecided(self, other: Quantity) -> ChemError:
@@ -509,7 +819,9 @@ class Quantity:
         if self._ball is not None:
             return hash((self._ball, self._dimension))
         number = self._exact
-        return hash(number) if self._dimension == _NONE else hash((number, self._dimension))
+        if self._dimension == _NONE:
+            return hash(number)
+        return hash((number, self._dimension))
 
     def __lt__(self, other: object) -> bool:
         if isinstance(other, OwnArithmetic):
@@ -541,7 +853,129 @@ class Quantity:
 
     def __str__(self) -> str:
         number = _number(self.value, self.error)
+        if self._kind is not None:
+            return f"{number} {_KIND_UNITS[self._kind]}"
         return number if self.dimension == _NONE else f"{number} {_unit_name(self.dimension)}"
+
+
+@dataclass(frozen=True)
+class TemperaturePoint(OwnArithmetic):
+    """An absolute temperature point, held as kelvins from absolute zero.
+
+    Use `celsius` to make one. A temperature difference remains an ordinary `Quantity` in K.
+    Points may be subtracted or shifted by a temperature difference, but two points cannot be
+    added.
+    """
+
+    _kelvin: Quantity
+
+    @property
+    def kelvin(self) -> Quantity:
+        """The absolute temperature, in K, with its bound and provenance."""
+        return self._kelvin
+
+    def as_quantity(self) -> Quantity | None:
+        """An absolute point is not a quantity that may enter ordinary arithmetic."""
+        return None
+
+    def agrees(self, other: object) -> bool | None:
+        """Only temperature points can be compared for agreement."""
+        return None
+
+    def __add__(self, other: object) -> TemperaturePoint:
+        if isinstance(other, TemperaturePoint):
+            raise ChemError("cannot add two temperature points; add a temperature difference")
+        delta = as_quantity(other)
+        if delta is None or delta.dimension != self._kelvin.dimension:
+            raise ChemError("a temperature point can only be shifted by a difference in K")
+        return TemperaturePoint(self._kelvin + delta)
+
+    __radd__ = __add__
+
+    @overload
+    def __sub__(self, other: TemperaturePoint, /) -> Quantity: ...
+
+    @overload
+    def __sub__(self, other: Quantity | int | Fraction, /) -> TemperaturePoint: ...
+
+    def __sub__(self, other: object) -> TemperaturePoint | Quantity:
+        if isinstance(other, TemperaturePoint):
+            return self._kelvin - other._kelvin
+        delta = as_quantity(other)
+        if delta is None or delta.dimension != self._kelvin.dimension:
+            raise ChemError("a temperature point can only subtract a difference in K")
+        return TemperaturePoint(self._kelvin - delta)
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, TemperaturePoint):
+            return False
+        return self._kelvin == other._kelvin
+
+    def __lt__(self, other: object) -> bool:
+        if not isinstance(other, TemperaturePoint):
+            raise ChemError("temperature points can only be ordered against temperature points")
+        return self._kelvin < other._kelvin
+
+    def __str__(self) -> str:
+        return f"{self._kelvin.show('K')} absolute"
+
+
+@dataclass(frozen=True)
+class LogReading:
+    """A bounded logarithmic reading such as pH or a power ratio in dB.
+
+    The reading is not a dimensionless `Quantity`: logarithmic scales have a reference and
+    cannot be combined as ordinary linear numbers.
+    """
+
+    scale: str
+    level: Quantity
+
+    def __post_init__(self) -> None:
+        if self.scale not in {"pH", "dB"} or any(self.level.dimension):
+            raise ChemError(
+                "a logarithmic reading needs the pH or dB scale and a plain-number level"
+            )
+
+    def __str__(self) -> str:
+        return f"{self.level.show('')} {self.scale}"
+
+
+def celsius(value: object) -> TemperaturePoint:
+    """Make an absolute temperature point from an exact or bounded number of degrees Celsius.
+
+    `value` is the Celsius coordinate as a plain number or a dimensionless `Quantity`. Its
+    bound and measured sources are retained when it is shifted to kelvins. A `Quantity` in K is
+    a temperature difference, not an absolute point.
+    """
+    coordinate = as_quantity(value)
+    if coordinate is None or coordinate.dimension != _NONE:
+        raise ChemError("celsius needs a plain number of degrees, not a quantity with units")
+    kelvin = coordinate * parse_unit("K") + quantity("273.15 K")
+    return TemperaturePoint(kelvin)
+
+
+def _log10(value: Quantity) -> Quantity:
+    """Take a base-ten log with an enclosure from the bounded natural logarithm."""
+    from totum.functions import log
+
+    return log(value) / log(10)
+
+
+def ph(concentration: Quantity) -> LogReading:
+    """Make pH from a positive hydrogen concentration in mol/L with bounded logarithms."""
+    reference = parse_unit("mol/L")
+    if not isinstance(concentration, Quantity) or concentration.dimension != reference.dimension:
+        raise ChemError("pH needs a concentration in mol/L")
+    ratio = concentration / reference
+    return LogReading("pH", -_log10(ratio))
+
+
+def decibels(power_ratio: Quantity) -> LogReading:
+    """Make a power-ratio level in dB; dB = 10 log10(ratio), with a bounded logarithm."""
+    if not isinstance(power_ratio, Quantity) or power_ratio.dimension != _NONE:
+        raise ChemError("dB needs a dimensionless power ratio")
+    return LogReading("dB", 10 * _log10(power_ratio))
 
 
 def _number(value: Fraction, error: Fraction) -> str:
@@ -599,7 +1033,49 @@ def _digits(value: Fraction, digits: int, *, up: bool) -> tuple[str, Fraction]:
     return ("-" if sign < 0 else "") + body, shown
 
 
-def _exactly(value: Fraction, dimension: Dimension, measured: bool) -> Quantity:
+def _provenance(result: Quantity, *inputs: Quantity) -> Quantity:
+    """Keep the measurement mark and source set from each input."""
+    result._measured = any(one._measured for one in inputs)
+    result._sources = frozenset(source for one in inputs for source in one._sources)
+    result._data = frozenset(identity for one in inputs for identity in one._data)
+    result._fit_data = frozenset(identity for one in inputs for identity in one._fit_data)
+    return result
+
+
+def _with_data(value: Quantity, identity: DataIdentity) -> Quantity:
+    """Mark a table cell with the exact data point it came from."""
+    result = _copy(value)
+    result._data |= {identity}
+    return result
+
+
+def _with_fit_data(value: Quantity, identities: frozenset[DataIdentity]) -> Quantity:
+    """Mark a fitted result with the data used to choose its formula."""
+    result = _copy(value)
+    result._fit_data |= identities
+    return result
+
+
+def _copy(value: Quantity) -> Quantity:
+    """Copy a quantity without losing its value or its provenance."""
+    if value._ball is None:
+        result = _exactly(value._exact, value._dimension, value._sources, value._kind)
+    else:
+        result = _from_ball(value._ball, value._dimension, value._sources, value._kind)
+    affine = value._affine_form
+    result._affine = (affine[0], affine[1].copy())
+    result._measured = value._measured
+    result._data = value._data
+    result._fit_data = value._fit_data
+    return result
+
+
+def _exactly(
+    value: Fraction,
+    dimension: Dimension,
+    measured: bool | frozenset[Source],
+    kind: str | None = None,
+) -> Quantity:
     """`Quantity(value, dimension, measured=measured)`, for a value already known to be one.
 
     It must be an `int` or a `Fraction` and not a `bool`, as the sum, difference, product, or
@@ -607,19 +1083,34 @@ def _exactly(value: Fraction, dimension: Dimension, measured: bool) -> Quantity:
     """
     result = Quantity.__new__(Quantity)
     result._dimension = dimension
-    result._measured = measured
+    result._kind = _checked_kind(kind, dimension)
+    result._data = frozenset()
+    result._fit_data = frozenset()
+    result._measured = bool(measured)
+    result._sources = measured if isinstance(measured, frozenset) else frozenset()
     result._exact = value
     result._ball = None
+    result._affine = (Fraction(value), {})
     return result
 
 
-def _from_ball(ball: Ball, dimension: Dimension, measured: bool) -> Quantity:
+def _from_ball(
+    ball: Ball,
+    dimension: Dimension,
+    measured: bool | frozenset[Source],
+    kind: str | None = None,
+) -> Quantity:
     """`Quantity.from_ball(ball, dimension, measured)`, without looking up the class method."""
     result = Quantity.__new__(Quantity)
     result._dimension = dimension
+    result._kind = _checked_kind(kind, dimension)
+    result._data = frozenset()
+    result._fit_data = frozenset()
+    result._measured = bool(measured)
     result._exact = _ZERO
     result._ball = ball
-    result._measured = measured
+    result._affine = _fresh_affine(_fraction(ball[0], ball[2]), _fraction(ball[1], ball[2]))
+    result._sources = measured if isinstance(measured, frozenset) else frozenset()
     return result
 
 
@@ -663,13 +1154,29 @@ def _unit_name(dimension: Dimension) -> str:
     return " ".join(names) or "a plain number"
 
 
+_DALTON_SOURCE = source(
+    "codata-2022-dalton",
+    "CODATA atomic mass constant",
+    year=2022,
+    url="https://physics.nist.gov/cuu/pdf/all.pdf#page=6",
+)
+_MEASURED_UNITS = {"Da": ("1.66053906892(52)e-27 kg", _DALTON_SOURCE)}
+
+
 def _lookup(name: str) -> Quantity:
     if name in _UNITS:
-        return Quantity(*_UNITS[name])
+        return Quantity(*_UNITS[name], kind=_UNIT_KINDS.get(name))
+    if name in _MEASURED_UNITS:
+        return measured(*_MEASURED_UNITS[name])
     prefix, unit = name[0], name[1:]
-    if prefix in _PREFIXES and unit in _UNITS and unit not in _UNPREFIXED:
-        size, dimension = _UNITS[unit]
-        return Quantity(Fraction(_PREFIXES[prefix]) * size, dimension)
+    if prefix in _PREFIXES and unit not in _UNPREFIXED:
+        if unit in _UNITS:
+            size, dimension = _UNITS[unit]
+            return Quantity(
+                Fraction(_PREFIXES[prefix]) * size, dimension, kind=_UNIT_KINDS.get(unit)
+            )
+        if unit in _MEASURED_UNITS:
+            return Fraction(_PREFIXES[prefix]) * measured(*_MEASURED_UNITS[unit])
     raise ChemError(f"unknown unit '{name}'")
 
 
@@ -692,28 +1199,39 @@ def parse_unit(text: str) -> Quantity:
     return result
 
 
-def quantity(text: str) -> Quantity:
+def quantity(text: str, *, kind: str | None = None) -> Quantity:
     """Write an exact number with its unit, such as `quantity("8.314 J/mol/K")`.
 
     The text is a decimal or a fraction, then a unit made of names, `*`, `/`, and `^` powers. The
-    number is exact, with no error. For a number that was measured, use `measured`, which needs
-    its source. It raises `ChemError` if the text cannot be read, and for a unit it does not know.
+    number in those units is exact. A unit with a measured conversion, such as `Da`, brings its
+    source and its uncertainty along. For a measured input use `measured` with its source.
+    `kind` explicitly assigns one of the named quantity kinds when dimensions alone are ambiguous.
+    An unreadable quantity, unknown unit, or kind with the wrong dimension raises `ChemError`.
     """
     match = _QUANTITY.fullmatch(text)
     if match is None:
         raise ChemError(f"cannot read '{text}' as a number with a unit")
-    return Fraction(match[1]) * parse_unit(match[2])
+    result = Fraction(match[1]) * parse_unit(match[2])
+    return result if kind is None else result.as_kind(kind)
 
 
-def measured(text: str, source: str) -> Quantity:
-    """Write a measured number, such as `measured("9.1093837139(28)e-31 kg", "CODATA 2022")`.
+def measured(text: str, source_key: str | Source) -> Quantity:
+    """Write a measured number, such as `measured("9.1093837139(28)e-31 kg", "codata-2022")`.
 
     The digits in brackets are the standard uncertainty in the last digits before them.
     The error allows for three times that, so a result is sound only if the true value is
-    no further off. `source` says where the number comes from, and is required.
+    no further off. `source_key` names a source registered with `source(...)`.
     """
-    if not source.strip():
-        raise ChemError(f"say where '{text}' was measured, as in measured(..., \"CODATA 2022\")")
+    if isinstance(source_key, Source):
+        registered = _SOURCES.get(source_key.key)
+        if registered != source_key:
+            raise ChemError(f"unknown source key {source_key.key!r}; register it with source(...)")
+    elif isinstance(source_key, str):
+        # Existing programs used free text. Keep it as a distinct legacy citation while they
+        # migrate to a registered key, so provenance is never silently discarded.
+        registered = _SOURCES.get(source_key, Source(f"legacy:{source_key}", source_key))
+    else:
+        raise ChemError(f"unknown source key {source_key!r}; register it with source(...)")
     match = _MEASURED.fullmatch(text)
     if match is None:
         raise ChemError(f"cannot read '{text}' as a measured number, such as '1.234(5) kg'")
@@ -721,7 +1239,7 @@ def measured(text: str, source: str) -> Quantity:
     scale = parse_unit(unit) * Fraction(10) ** int(exponent or 0)
     last_digit = Fraction(1, 10 ** len(decimals or ""))
     error = _COVERAGE * int(uncertainty) * last_digit
-    return Quantity(Fraction(number), _NONE, error, measured=True) * scale
+    return Quantity(Fraction(number), _NONE, error, measured=frozenset({registered})) * scale
 
 
 _FEWEST, _MOST = 48, 3000
@@ -765,7 +1283,7 @@ def middle(x: int | Fraction | Quantity) -> Fraction | Quantity:
         value = _fraction(whole, -up)
     if not isinstance(x, Quantity):
         return value
-    return _exactly(value, number._dimension, number._measured)
+    return _exactly(value, number._dimension, number._sources, number.kind)
 
 
 def agrees(a: object, b: object, *, within: object = None) -> bool:

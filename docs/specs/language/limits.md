@@ -49,6 +49,9 @@ A law in the library is a statement of what people have found. Totum checks what
   [shortcuts and ranges](../ranges.md).
 - The raw physics behind a [reduction](laws.md#reductions) is itself a model, such as molecules as hard balls. It
   may cut time or space into steps, and its bounds then do not cover the size of the steps.
+- `@fit` marks an already fitted formula and the table cells used to choose it. Totum does not find the
+  coefficients; it refuses to compare predictions with those same cells, including arithmetic copies.
+  See [fitting a formula](../tables.md#fitting-a-formula).
 - A file of proofs says what follows from a law, and not that nature obeys it. See
   [the second checker](../certificates.md#limits).
 
@@ -66,6 +69,9 @@ proof.
 
 ## Numbers and amplitudes
 
+- `celsius(x)` makes a temperature point from a plain Celsius coordinate. Kelvin `Quantity` values are
+  differences, and pH and dB readings are separate bounded log values. See [values](../values.md#numbers)
+  and [the number words](vocabulary.md#numbers-units-and-errors).
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn, or a 101st plus
   a 103rd. They would be too slow. Use `phase(angle)`, which has a bound on its error. See
   [exact amplitudes](numbers.md#exact-amplitudes).

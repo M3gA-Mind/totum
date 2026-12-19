@@ -1,5 +1,6 @@
 """Formulas that stand in for raw physics, and how they are held against it."""
 
+import sys
 from fractions import Fraction
 from pathlib import Path
 
@@ -145,6 +146,36 @@ def test_a_range_refuses_the_formula_but_not_the_comparison() -> None:
 def test_a_reduction_must_be_stated_in_full(changes: dict[str, object], message: str) -> None:
     with pytest.raises(ChemError, match=message):
         stated(**changes)
+
+
+def test_a_reduction_whose_raw_physics_calls_the_formula_is_refused() -> None:
+    def formula(n: int) -> Fraction:
+        """Add the numbers from a closed formula."""
+        return halves(n)
+
+    alias = formula
+
+    def helper(n: int) -> Fraction:
+        return alias(n)
+
+    def raw(n: int) -> Fraction:
+        """Add the numbers one by one."""
+        return helper(n)
+
+    previous_profiler = sys.getprofile()
+    events = []
+
+    def profiler(frame: object, event: str, argument: object) -> None:
+        events.append(event)
+
+    sys.setprofile(profiler)
+    try:
+        with pytest.raises(ChemError, match=r"raw physics of 'formula'.*calls its own formula"):
+            reduction(of=raw, tried=[(3,)], within=0)(formula)
+        assert sys.getprofile() is profiler
+    finally:
+        sys.setprofile(previous_profiler)
+    assert events
 
 
 def test_both_sides_must_give_a_number_and_the_formula_a_statement() -> None:

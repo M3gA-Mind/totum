@@ -65,7 +65,7 @@ export function Outcome({
       )}
       {claims.length > 0 && (
         <ul className="mt-4 space-y-1.5 text-[0.9375rem] leading-snug">
-          {claims.map(({ kind, name, rests, paths }, i) => (
+          {claims.map(({ kind, name, rests, paths, sources }, i) => (
             <li key={i} className="flex gap-2">
               {rests.includes("sorry") ? (
                 <CircleDashedIcon
@@ -93,6 +93,9 @@ export function Outcome({
                   <span className="opacity-70">
                     , resting on {rests.map((r) => RESTS[r]).join(" and ")}
                   </span>
+                )}
+                {sources && sources.length > 0 && (
+                  <span className="opacity-70">, from {sources.join(", ")}</span>
                 )}
               </span>
             </li>

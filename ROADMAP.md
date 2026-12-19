@@ -9,7 +9,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
-- quantities with checked units, and programs that build on other programs
+- quantities with checked dimensions and named kinds, and programs that build on other programs
 - measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
   to 3000
 - proofs with steps still missing, and a list of what is left to show
@@ -140,10 +140,8 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
 ## Out of scope for now
 
 - proving statements for all reactions at once.
-  One exception is worth noting: structural results about reaction networks — conservation
-  invariants and deficiency — hold for every initial state and every rate constant and come
-  from one finite exact computation, no kernel involved. See
-  [`docs/research/reaction-networks/`](docs/research/reaction-networks/README.md).
+  [Formal reaction networks](docs/specs/networks.md) now give exact stoichiometry,
+  conservation, deficiency, and mass-action rates from a finite list of reactions.
 - saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
   can be described, and a law can say which of its products wins where that was measured
   ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction

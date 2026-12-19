@@ -16,6 +16,7 @@ src/totum/
 ├── language.py     # that vocabulary: molecule, reaction, theorem, mass, ...
 ├── law_derivations.py  # frozen law declarations and proofs from named premises
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
+├── networks.py     # formal species, stoichiometry, and mass-action rates
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
 ├── graphs.py       # molecules as graphs, and when two are the same
 ├── drawings.py     # every standard way to draw one molecule, for mechanisms to look at
@@ -32,6 +33,9 @@ src/totum/
 ├── checker.py      # runs a program and collects its problems
 ├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
+├── fitting.py      # records the data an already fitted formula used
+├── tables.py       # reads tabular measurements, their units, and their sources
+├── given.pyi       # editor types for the names supplied to every program
 ├── evidence.py     # what each claim rests on: measurements, agreement, steps in time, ...
 ├── balls.py        # whole-number arithmetic on those bounds
 ├── amplitudes.py   # complex quantum amplitudes

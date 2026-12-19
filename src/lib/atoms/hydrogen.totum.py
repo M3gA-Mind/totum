@@ -5,6 +5,7 @@ for its direction. Fine structure, which shifts levels by up to about (Z / 137)^
 """
 
 _constants = use("constants")
+_CODATA_2022 = use("sources").codata_2022
 _counting = use("counting")
 _h, _hbar = _constants.planck, _constants.reduced_planck
 _c, _alpha = _constants.speed_of_light, _constants.fine_structure
@@ -100,14 +101,14 @@ def the_rydberg_constant_follows():
     # The Rydberg constant is the Rydberg energy written as an inverse
     # wavelength.
     found = rydberg_energy / (_h * _c)
-    return agrees(found, measured("10973731.568157(12) m^-1", "CODATA 2022"))
+    return agrees(found, measured("10973731.568157(12) m^-1", _CODATA_2022))
 
 
 @theorem
 def the_bohr_radius_follows():
     """The size of the hydrogen atom follows from constants measured in other
     ways."""
-    return agrees(bohr_radius, measured("5.29177210544(82)e-11 m", "CODATA 2022"))
+    return agrees(bohr_radius, measured("5.29177210544(82)e-11 m", _CODATA_2022))
 
 
 @theorem

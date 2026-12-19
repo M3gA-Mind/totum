@@ -37,8 +37,9 @@ fine_structure = measured("7.2973525643(11)e-3", _CODATA)
 vacuum_permittivity = measured("8.8541878188(14)e-12 F/m", _CODATA)
 vacuum_permeability = measured("1.25663706127(20)e-6 N A^-2", _CODATA)
 
-# The dalton is a twelfth of the mass of a carbon-12 atom.
-dalton = measured("1.66053906892(52)e-27 kg", _CODATA)
+# The dalton is a twelfth of the mass of a carbon-12 atom, with the CODATA
+# uncertainty carried by Totum's conversion from daltons to kilograms.
+dalton = quantity("1 Da")
 
 # Coulomb's constant: the force between two
 # charges is this, times their product, over r^2.

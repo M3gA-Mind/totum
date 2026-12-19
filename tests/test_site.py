@@ -14,7 +14,9 @@ import pytest
 
 from totum.evidence import Evidence
 
-MARKS = [field.name for field in fields(Evidence) if field.name not in ("claim", "paths")]
+MARKS = [
+    field.name for field in fields(Evidence) if field.name not in ("claim", "paths", "sources")
+]
 DRIVER = Path(__file__).parent.parent / "site/src/lib/driver.py"
 
 
@@ -44,6 +46,7 @@ def test_reports_what_holds_and_what_was_printed(
             "name": "it_weighs_something",
             "about": "At least a little.",
             "rests": ["measured"],
+            "sources": ["a scale"],
         },
     ]
 

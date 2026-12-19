@@ -6,10 +6,13 @@ raw physics it replaces, and cases to try. Both are worked out, once, when the p
 After that the formula answers alone, however often it is used.
 """
 
+import sys
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from fractions import Fraction
 from time import perf_counter
+from types import CodeType, FrameType
+from typing import Literal
 
 from totum.errors import ChemError
 from totum.evidence import gather, note
@@ -21,6 +24,22 @@ _LOOSEST = Fraction(1, 10)
 """The largest `within` there can be. A formula further off than this replaces nothing."""
 
 Formula = Callable[..., Quantity | Fraction | int]
+
+
+def _formula_codes(formula: Formula) -> frozenset[CodeType]:
+    """The Python callables that make up a formula, including wrapped functions."""
+    codes: set[CodeType] = set()
+    seen: set[int] = set()
+    current: object = formula
+    while id(current) not in seen:
+        seen.add(id(current))
+        code = getattr(current, "__code__", None)
+        if isinstance(code, CodeType):
+            codes.add(code)
+        current = getattr(current, "__wrapped__", None)
+        if current is None:
+            break
+    return frozenset(codes)
 
 
 @dataclass(frozen=True)
@@ -88,7 +107,34 @@ class Reduction:
 
     def _try(self, case: tuple[object, ...]) -> Trial:
         start = perf_counter()
-        raw = self._number(self.raw(*case), "its raw physics")
+        formula_codes = _formula_codes(self.formula)
+        called_formula = False
+        previous_profiler = sys.getprofile()
+
+        def trace(
+            frame: FrameType,
+            event: Literal["call", "return", "c_call", "c_return", "c_exception"],
+            argument: object,
+        ) -> None:
+            nonlocal called_formula
+            if event == "call" and frame.f_code in formula_codes:
+                called_formula = True
+            if previous_profiler is not None:
+                previous_profiler(frame, event, argument)
+
+        sys.setprofile(trace)
+        try:
+            raw_value = self.raw(*case)
+        except Exception as error:
+            if called_formula:
+                message = f"the raw physics of '{self.name}' calls its own formula"
+                raise ChemError(message) from error
+            raise
+        finally:
+            sys.setprofile(previous_profiler)
+        if called_formula:
+            raise ChemError(f"the raw physics of '{self.name}' calls its own formula")
+        raw = self._number(raw_value, "its raw physics")
         middle = perf_counter()
         short = self._number(self.formula(*case), "its formula")
         end = perf_counter()
@@ -117,7 +163,8 @@ def reduction(
 
     `of` is the raw physics. It takes the same case as the formula. Each case in `tried` is worked
     out both ways on the spot, and the two may differ by at most `within`, as a share of the raw
-    answer. If the range of the formula can be computed, give it as `when`, as for a law.
+    answer. The raw physics may not call the formula, directly or through another function. If the
+    range of the formula can be computed, give it as `when`, as for a law.
 
         @reduction(of=add_up_the_pieces, tried=[(3,), (10,)], within=0)
         def sum_up_to(n):

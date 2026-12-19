@@ -3,7 +3,19 @@ from fractions import Fraction
 
 import pytest
 
-from totum import ChemError, Quantity, quantity
+from totum import (
+    ChemError,
+    LogReading,
+    Quantity,
+    Source,
+    TemperaturePoint,
+    celsius,
+    decibels,
+    measured,
+    ph,
+    quantity,
+    source,
+)
 
 
 def test_units_are_exact() -> None:
@@ -14,10 +26,70 @@ def test_units_are_exact() -> None:
     assert quantity("500 nm").to("um") == Fraction(1, 2)
 
 
+def test_hertz_and_becquerel_do_not_add() -> None:
+    with pytest.raises(ChemError, match="frequency and activity"):
+        quantity("1 Hz") + quantity("1 Bq")
+    # A quantity without a named kind retains dimension-only behavior.
+    assert quantity("1 s^-1") + quantity("1 s^-1") == quantity("2 s^-1")
+    assert quantity("1 Hz") == quantity("1 s^-1")
+    assert (quantity("1 Hz") + quantity("1 s^-1")).kind == "frequency"
+    with pytest.raises(ChemError, match="frequency and activity"):
+        quantity("1 Hz").to("Bq")
+    with pytest.raises(ChemError, match="ambiguous unit"):
+        quantity("1 Hz").to("s^-1")
+    assert quantity("1 Hz").as_kind("activity").to("Bq") == 1
+    assert quantity("1 Hz").to("s^-1", kind="frequency") == 1
+    assert (quantity("1 Hz") * 2).kind == "frequency"
+
+
+def test_energy_and_torque_need_an_explicit_kind_conversion() -> None:
+    energy = quantity("1 J")
+    torque = quantity("1 N m", kind="torque")
+    with pytest.raises(ChemError, match="energy and torque"):
+        energy + torque
+    with pytest.raises(ChemError, match="energy and torque"):
+        energy.to("N m", kind="torque")
+    with pytest.raises(ChemError, match="ambiguous unit"):
+        energy.to("N m")
+    assert energy.as_kind("torque") == torque
+    assert energy.to("N m", kind="energy") == 1
+    with pytest.raises(ChemError, match="does not have units"):
+        quantity("1 Hz", kind="torque")
+
+
+def test_measured_value_keeps_registered_source_through_arithmetic() -> None:
+    reference = source("unit-test-reference", "A unit test reference", year=2026)
+    value = measured("1.00(1) m", reference.key)
+    combined = value * 2
+    assert combined.measured
+    assert combined.sources == frozenset({reference})
+
+
+def test_measured_refuses_an_unknown_source_key() -> None:
+    with pytest.raises(ChemError, match="unknown source key"):
+        measured("1.00(1) m", Source("missing-reference", "Missing reference"))
+
+
 def test_prefixes_do_not_clash_with_units() -> None:
     assert quantity("1 mmol").to("mol") == Fraction(1, 1000)
     assert quantity("1 min").to("s") == 60
     assert quantity("1 Pa") == quantity("1 N m^-2")
+    assert quantity("1 Qm").to("m") == 10**30
+    assert quantity("1 qm").to("m") == Fraction(1, 10**30)
+    assert quantity("1 Å").to("m") == Fraction(1, 10**10)
+    assert quantity("1 M") == quantity("1000 mol/m^3")
+
+
+def test_dalton_conversion_propagates_its_measured_uncertainty() -> None:
+    mass = quantity("1 Da")
+    value = Fraction("1.66053906892e-27")
+    error = 3 * Fraction("0.00000000052e-27")
+    assert mass.least <= value - error <= value + error <= mass.most
+    assert mass.measured
+    assert {reference.key for reference in mass.sources} == {"codata-2022-dalton"}
+    assert (1 / quantity("1 kDa")).measured
+    with pytest.raises(ChemError, match="uncertain conversion"):
+        quantity("1 kg").to("Da")
 
 
 def test_derived_units_fit_together() -> None:
@@ -28,12 +100,86 @@ def test_derived_units_fit_together() -> None:
     assert quantity("1 TeV") == quantity("1000 GeV")
 
 
+def test_every_si_derived_unit_reads() -> None:
+    units = {
+        "rad": "",
+        "sr": "",
+        "Hz": "s^-1",
+        "N": "kg m s^-2",
+        "Pa": "kg m^-1 s^-2",
+        "J": "kg m^2 s^-2",
+        "W": "kg m^2 s^-3",
+        "C": "A s",
+        "V": "kg m^2 s^-3 A^-1",
+        "F": "kg^-1 m^-2 s^4 A^2",
+        "ohm": "kg m^2 s^-3 A^-2",
+        "S": "kg^-1 m^-2 s^3 A^2",
+        "Wb": "kg m^2 s^-2 A^-1",
+        "T": "kg s^-2 A^-1",
+        "H": "kg m^2 s^-2 A^-2",
+        "lm": "cd",
+        "lx": "cd m^-2",
+        "Bq": "s^-1",
+        "Gy": "m^2 s^-2",
+        "Sv": "m^2 s^-2",
+        "kat": "mol s^-1",
+    }
+    for unit, dimensions in units.items():
+        assert quantity(f"1 {unit}") == quantity(f"1 {dimensions}")
+
+
 def test_arithmetic_tracks_units() -> None:
     assert quantity("2 kg") * quantity("3 m") / quantity("1 s") ** 2 == quantity("6 N")
-    assert 1 / quantity("2 s") == quantity("0.5 Hz")
+    assert (1 / quantity("2 s")).as_kind("frequency") == quantity("0.5 Hz")
     assert quantity("1 kJ") - quantity("1 J") == quantity("999 J")
     assert abs(-quantity("3 N")) == quantity("3 N")
     assert sum([quantity("1 m"), quantity("2 m")]) == quantity("3 m")
+
+
+def test_adding_two_celsius_temperatures_is_refused() -> None:
+    room, hot = celsius(20), celsius(30)
+    with pytest.raises(ChemError, match="cannot add two temperature points"):
+        room + hot
+    assert isinstance(room, TemperaturePoint)
+    assert room.kelvin.to("K") == Fraction("293.15")
+    assert (hot - room).to("K") == 10
+    assert (room + quantity("5 K")).kelvin.to("K") == Fraction("298.15")
+    # Existing K quantities remain ordinary temperature differences.
+    assert quantity("2 K") + quantity("3 K") == quantity("5 K")
+
+
+def test_celsius_point_keeps_the_bound_and_source_of_its_coordinate() -> None:
+    reference = source("unit-test-celsius-coordinate", "Celsius coordinate")
+    point = celsius(measured("20.0(1)", reference))
+    assert point.kelvin.measured
+    assert point.kelvin.sources == frozenset({reference})
+    assert point.kelvin.error >= Fraction("0.3")
+
+
+def test_ph_from_concentration_uses_a_bounded_log() -> None:
+    reading = ph(quantity("1e-7 M"))
+    assert isinstance(reading, LogReading)
+    assert reading.scale == "pH"
+    assert reading.level.error > 0
+    assert reading.level.least <= 7 <= reading.level.most
+
+
+def test_decibels_from_power_ratio_use_a_bounded_log() -> None:
+    reading = decibels(quantity("100"))
+    assert reading.scale == "dB"
+    assert reading.level.error > 0
+    assert reading.level.least <= 20 <= reading.level.most
+
+
+def test_affine_and_logarithmic_units_reject_wrong_inputs() -> None:
+    with pytest.raises(ChemError, match="plain number of degrees"):
+        celsius(quantity("20 K"))
+    with pytest.raises(ChemError, match="concentration in mol/L"):
+        ph(quantity("1 kg"))
+    with pytest.raises(ChemError, match="dimensionless power ratio"):
+        decibels(quantity("1 W"))
+    with pytest.raises(ChemError, match="above zero"):
+        ph(quantity("0 M"))
 
 
 def test_a_ratio_of_like_quantities_is_a_plain_number() -> None:

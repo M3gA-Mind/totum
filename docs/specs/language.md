@@ -71,7 +71,8 @@ def burn_propane():
 Every program in `examples/` does this, and a test fails if the comment differs from what it really prints.
 
 - `use` checks a program but does not start it, so a program can be run by itself and also be built on by
-  others.
+  others. It returns a namespace of that program's public names. A local program cannot share a name with
+  a library program, so it cannot silently replace one.
 - A program has at most one `@main`. It takes no arguments and is not inside anything else.
 - An `assert` inside it is an error, because `use` would skip it. Write claims outside.
 - It is optional. A program that only defines laws, or only tests claims, does not need one.
@@ -84,8 +85,9 @@ Each page below is a part of this reference. Start with the one that matches wha
   molecules come ready to use.
 - [Vocabulary](language/vocabulary.md): every word of the language in tables by topic, with what each
   returns. Look here when you meet a word.
-- [Numbers](language/numbers.md): quantities with units, numbers with a bound on their error, and exact
-  amplitudes made of turns.
+- [Numbers](language/numbers.md): quantities with units, affine temperature points, logarithmic readings,
+  numbers with a bound on their error, and exact amplitudes made of turns.
+- [Tables](tables.md): read CSV columns as quantities, with their units, bounds, and sources.
 - [Claims](language/claims.md): unit tests with `assert`, and the seven things that a passing claim can rest on.
 - [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction that replaces a simulation,
   a search for new laws, and a world with a clock.

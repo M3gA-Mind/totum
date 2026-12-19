@@ -22,7 +22,25 @@ A quantity keeps its unit through arithmetic. Adding or comparing different kind
 seconds, is an error. `energy.to("kJ/mol")` gives the plain number, and `energy.show("kJ/mol")` prints it.
 
 Units are SI, plus `g`, `L`, `bar`, `atm`, `cal`, `eV`, `min`, `h`, `day`, `yr` (365.25 days),
-`au`, and `ly`, with the usual prefixes from `a` to `T`. The ohm is written `ohm`. Write one unit after each `/`: `J/mol/K`, or `J mol^-1 K^-1`.
+`au`, and `ly`, with SI prefixes from `q` to `Q`. The ohm is written `ohm`, molar
+concentration can use `M`, and an ångström is `Å`. Write one unit after each `/`, as in
+`J/mol/K`, or use powers as in `J mol^-1 K^-1`.
+The radian `rad` and steradian `sr` have the dimensions of a plain number.
+
+Some units have named quantity kinds in addition to dimensions. `Hz` is frequency and `Bq` is activity;
+`J` is energy, while `N m` can be energy or torque. Those named kinds cannot be combined or converted into
+one another by dimensions alone. For example, `quantity("1 Hz") + quantity("1 Bq")` is an error. Use
+`quantity("1 N m", kind="torque")` to create torque, and `q.as_kind("activity")` or `q.as_kind("torque")`
+for an explicit change of interpretation. `.as_kind(...)` does not change a number or rescale it. An
+expression whose unit does not name a kind remains dimension-only; such a quantity keeps its existing
+dimension-based behavior, including combining with a named quantity (the result keeps the named kind). To
+convert a named quantity to an ambiguous unit expression, pass its interpretation as `kind=`, as in
+`quantity("1 J").to("N m", kind="energy")`.
+
+A dalton (`Da`) converts to kilograms with a measured scale. Totum uses
+1.66053906892 × 10⁻²⁷ kg with a bound of three times the quoted standard uncertainty,
+5.2 × 10⁻³⁷ kg. Quantities such as `quantity("1 kDa")` carry this source and bound into
+their arithmetic. [2022 CODATA values](https://physics.nist.gov/cuu/pdf/all.pdf#page=6)
 
 ## Error bounds
 
@@ -45,7 +63,11 @@ bound as needed, and printing shows it, as in `1.414213562 ± 3.8e-10`.
   value is no further off, and measurements of the same thing have disagreed by more.
 - If only rounding leaves a question open, work with more digits, inside
   `with digits(100):`.
-- Bounds assume the worst and never cancel, so `x - x` is not exactly zero if `x` is inexact.
+- Bounds still assume the worst, but a `Quantity` remembers bounded causes that it shares with
+  later calculations. Reusing `x` in `x - x` cancels those causes exactly. Separate quantities
+  are independent even when their centers and errors match. Linear operations preserve shared
+  causes; nonlinear products add a fresh bounded remainder for their cross terms. This is a
+  deterministic bound, not a probability distribution or standard deviation.
 - A quantity prints ten digits, and an error prints two, rounded up, with the digits left out
   added to it. This is done on the exact fraction, not on a float, so `exp(-1000)` prints
   `5.075958898e-435 ± 4.6e-445` and not `0 ± 0`, and `10**400` as a quantity prints `1e+400`.

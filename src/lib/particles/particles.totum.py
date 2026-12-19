@@ -15,7 +15,7 @@ _c = _constants.speed_of_light
 
 # Where the measured numbers below come from: CODATA for the electron, muon,
 # proton, and neutron masses, and the Particle Data Group for the rest.
-_CODATA = "CODATA 2022, https://physics.nist.gov/cuu/Constants"
+_CODATA = use("sources").codata_2022
 _PDG = "Particle Data Group 2025, https://pdg.lbl.gov/2025/mcdata/mass_width_2025.txt"
 
 

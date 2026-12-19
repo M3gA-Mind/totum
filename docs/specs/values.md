@@ -14,6 +14,8 @@ so does a test such as `isinstance(x, Quantity)`.
 | --- | --- | --- |
 | `int`, `Fraction` | a whole number, `1 / 3`, `exact`, `mass`, `count`, `charge` | an exact number |
 | `Quantity` | `quantity`, `measured`, `sqrt`, `exp`, `log`, `sin`, `cos`, `pi` | a number of SI units, with a bound on its error |
+| `TemperaturePoint` | `celsius` | an absolute temperature stored in K; subtracting points gives a K `Quantity` difference |
+| `LogReading` | `ph`, `decibels` | a bounded value on a named logarithmic scale, not a dimensionless quantity |
 | `Algebraic` | `turn` | an exact number made of turns, which may be complex |
 | `Amplitude` | `amplitude`, `phase` | a complex number whose two parts are quantities |
 | `Unknown` | `unknown`, `angle`, `integer`, and arithmetic with them | a formula in numbers that nobody has chosen |
@@ -22,9 +24,12 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Species` | `molecule`, `ion`, `read_smiles`, `read_inchi`, `water` | one substance |
 | `Mixture` | `2 * hydrogen + oxygen` | whole amounts of substances |
 | `Reaction` | `>>`, `reaction`, `balance` | one mixture that turns into another |
+| `ReactionNetwork` | `network` | reactions between formal species, with exact stoichiometry and mass-action rates |
 | `Mechanism` | `mechanism` | a kind of reaction |
 | `Sequence` | `dna`, `rna`, `protein`, `read_fasta` | a strand of DNA or RNA, or a protein, as letters |
 | `Genotypes`, `Genotype` | `read_genotypes` | a person's genotypes from a raw file, and one row of them |
+| `Source` | `source` | the named edition of a publication cited for measured values |
+| `Table`, `Column` | `read_csv_table` | columns with their units, cells as quantities or text, and source citations for measurements |
 | `Theorem`, `Law`, `Reduction`, `Main` | `@theorem`, `@law`, `@reduction`, `@main` | what a marked function becomes |
 | `Thing`, `World`, `Rule` | `thing`, `world`, `@rule` | what exists, when, and how it changes |
 | `Question`, `Verdict`, `Record` | `@question`, `judge`, `record` | the cases of a search, and the fate of a guess |
@@ -69,7 +74,24 @@ Exact numbers are Python's whole numbers and fractions. [A program divides exact
 so `1 / 3` is a `Fraction`. All of Python's arithmetic works on them.
 
 A `Quantity` is a number of SI base units. What it holds is exact, even when the number is not: the bounds
-are fractions.
+are fractions. Some units also name a physical kind. `quantity("1 Hz")` is a frequency and
+`quantity("1 Bq")` is an activity; `quantity("1 J")` is energy. A torque can be made as
+`quantity("1 N m", kind="torque")`. Kinds with the same dimensions cannot be added, subtracted, compared,
+or used as each other's conversion unit. Use `q.as_kind("activity")` or `q.as_kind("torque")` to make that
+interpretation explicit; this changes the kind and not the value. Use `q.as_kind(None)` to explicitly remove
+a kind. A dimension-only quantity keeps its existing behavior and can combine with a named quantity; the
+result keeps the named kind. Only two different named kinds refuse to combine.
+
+`celsius(20)` is an absolute temperature point. It cannot be added to another point; subtracting two points
+gives a temperature difference as an ordinary `Quantity` in K. Add or subtract a K `Quantity` to shift a point.
+Existing K quantities keep their ordinary addition and subtraction, so `quantity("2 K") + quantity("3 K")`
+is a difference of 5 K.
+
+`ph(quantity("1e-7 mol/L"))` makes a `LogReading` with scale `"pH"`; `decibels(quantity("100"))` makes one
+with scale `"dB"`. Read `.level` for the logarithm as a dimensionless `Quantity` with a guaranteed error bound.
+pH uses `-log10(concentration / 1 mol/L)`. dB uses `10 log10(power ratio)`; it is specifically a power ratio,
+not a sound-pressure ratio. Log readings do not have ordinary arithmetic because their reference and scale
+matter.
 
 | Read | Gives |
 | --- | --- |
@@ -77,8 +99,10 @@ are fractions.
 | `q.least`, `q.most` | the lowest and the highest that the true value can be |
 | `q.measured` | whether a number from `measured` went into it |
 | `q.dimension` | the power of each base unit, in the order kg, m, s, A, K, mol, cd |
-| `q.to("kJ/mol")` | the exact number of that unit; an error if `q` is inexact, or the unit is of another kind |
-| `q.show("kJ/mol")` | prints it in that unit, with its error if it has one |
+| `q.kind` | the named quantity kind, or `None` when only dimensions are known |
+| `q.as_kind("activity")`, `q.as_kind(None)` | the same bounded value with an explicit kind, or dimension-only |
+| `q.to("kJ/mol")` | the exact number of that unit, where both the quantity and the conversion are exact and the units and kinds fit; `kind=` names an ambiguous target |
+| `q.show("kJ/mol")` | prints it in that unit, with its error if it has one; `kind=` names an ambiguous target |
 | `q.re`, `q.im`, `q.conjugate`, `q.probability` | itself, zero, itself, and its square, so that it can stand where an amplitude does |
 
 `+`, `-`, `*`, `/`, `**`, `abs`, and the comparisons work on quantities, and with exact numbers. [Error
@@ -130,6 +154,9 @@ assert burn.fire(methane + oxygen) is None
 | `Reaction` | `r.reverse()` | the reaction the other way |
 | `Reaction` | `r.imbalances` | what it fails to conserve, in words; empty if it is balanced |
 | `Reaction` | `r.fire(mixture)` | the mixture after the reaction ran once, or `None` if a reactant is short |
+| `ReactionNetwork` | `.species`, `.reactions`, `.stoichiometry` | the species and reactions in matrix order, and the net changes in each reaction |
+| `ReactionNetwork` | `.conservation`, `.deficiency`, `.weakly_reversible` | exact left-kernel basis, graph deficiency, and whether each reaction belongs to a cycle |
+| `ReactionNetwork` | `.rates(states, constants)` | mass-action rates that motion proofs take |
 
 `>>` makes a reaction whether it is balanced or not. `reaction` refuses one that is not, and `balance` finds
 its coefficients. `mass`, `charge`, and `count` are the words for the first rows, and take a formula or a

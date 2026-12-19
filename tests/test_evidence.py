@@ -17,16 +17,20 @@ from totum import (
     measured,
     quantity,
     sin,
+    source,
     sqrt,
 )
 from totum.checker import check, check_file
 from totum.cli import main
 
 NONE = (0,) * 7
+source("codata-2022", "CODATA recommended values", year=2022)
+source("scale-example", "A scale")
 HEADER = """from totum import *
-G = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", "CODATA 2022")
+source("codata-2022", "CODATA recommended values", year=2022)
+G = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", "codata-2022")
 """
-WEIGHED = measured("2.00(1)", "a scale")
+WEIGHED = measured("2.00(1)", "scale-example")
 
 
 def rests_on(claim: str) -> tuple[bool, bool]:
@@ -91,6 +95,21 @@ def test_nothing_forgets_that_a_number_was_measured(work: Callable[[Quantity], Q
     assert not work(Quantity(Fraction(2), NONE, Fraction(3, 100))).measured
 
 
+def test_evidence_lists_every_source_a_theorem_rests_on() -> None:
+    source("test-evidence-source", "The evidence test reference", year=2026)
+    result = check(
+        "from totum import *\n"
+        "source('test-evidence-source', 'The evidence test reference', year=2026)\n"
+        "reading = measured('1.00(1) m', 'test-evidence-source')\n"
+        "@theorem\n"
+        "def bounded_reading():\n"
+        "    return reading < quantity('2 m')\n"
+    )
+    assert result.ok, result.problems
+    [theorem] = result.theorems
+    assert [one.key for one in theorem.evidence.sources] == ["test-evidence-source"]
+
+
 def test_the_command_counts_and_lists_the_evidence(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -104,6 +123,7 @@ def test_the_command_counts_and_lists_the_evidence(
         f"{program}: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on agreement)\n"
         "  assert 1 + 1 == 2: rests on nothing but its own numbers\n"
         "  theorem 'gravity_is_itself': rests on measurements and agreement\n"
+        "    source: CODATA recommended values 2022\n"
     )
 
 

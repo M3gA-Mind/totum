@@ -21,7 +21,7 @@ _particles = use("particles")
 _rest = _particles.electron.mass * _c**2
 
 # Where the measured numbers come from.
-_CODATA = "CODATA 2022"
+_CODATA = use("sources").codata_2022
 _PDG = "Particle Data Group 2025"
 
 # The strength of the weak force at low energy, G / (hbar c)^3.

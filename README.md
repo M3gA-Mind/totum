@@ -126,11 +126,17 @@ assert drinking_alcohol != anaesthetic
 assert drinking_alcohol == read_smiles("OCC")
 ```
 
+`network([({"A": 1}, {"B": 1})])` gives the exact stoichiometry, conserved pools, and mass-action rates of a [formal reaction network](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md).
+
 ### Numbers with units
 
 Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
 exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
 whole things.
+
+Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps
+those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and
+use `.as_kind(...)` when a change of interpretation is intended.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?

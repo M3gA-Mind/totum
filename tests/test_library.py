@@ -70,6 +70,16 @@ def test_a_program_beside_the_caller_comes_first(tmp_path: Path) -> None:
     assert check_file(program).ok
 
 
+def test_a_local_program_cannot_hide_a_library_program(tmp_path: Path) -> None:
+    (tmp_path / "counting.totum.py").write_text("answer = 42\n")
+    program = tmp_path / "main.totum.py"
+    program.write_text(HEADER + "use('counting')\n")
+
+    [problem] = check_file(program).problems
+    assert "cannot hide the library program 'counting'" in problem.message
+    assert "rename the local program" in problem.message
+
+
 def test_one_run_checks_each_program_once(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

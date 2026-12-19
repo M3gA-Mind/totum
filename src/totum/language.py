@@ -36,6 +36,7 @@ from totum.evidence import (
     stating,
     use_theorem,
 )
+from totum.fitting import fit as fit
 from totum.flows import encloses as encloses
 from totum.flows import enclosure as enclosure
 from totum.genotypes import read_genotypes as read_genotypes
@@ -53,6 +54,7 @@ from totum.methods import goes_by as goes_by
 from totum.methods import goes_on as goes_on
 from totum.methods import says as says
 from totum.methods import tells as tells
+from totum.networks import network as network
 from totum.prover import Claim, Guard, Unknown, Usable, show
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
@@ -66,7 +68,29 @@ from totum.series import counted_geometric_sum as counted_geometric_sum
 from totum.series import geometric_sum as geometric_sum
 from totum.series import power_series_tail as power_series_tail
 from totum.solver import solve
-from totum.units import Quantity, agrees, as_quantity
+from totum.tables import Column as Column
+from totum.tables import Table as Table
+from totum.tables import read_csv_table as read_csv_table
+from totum.units import (
+    LogReading as LogReading,
+)
+from totum.units import (
+    Quantity,
+    agrees,
+    as_quantity,
+)
+from totum.units import (
+    TemperaturePoint as TemperaturePoint,
+)
+from totum.units import (
+    celsius as celsius,
+)
+from totum.units import (
+    decibels as decibels,
+)
+from totum.units import (
+    ph as ph,
+)
 
 Atoms = Structure | Fragment
 """Atoms that are not a substance yet: a formula, or a drawing with bonds."""

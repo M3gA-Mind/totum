@@ -11,7 +11,7 @@ _curved = use("curved_spacetime")
 _orbits = use("orbits")
 
 # Where the measured numbers come from.
-_PLANCK = "Planck 2018 results VI, table 2, with lensing"
+_PLANCK = use("sources").planck_2018_vi
 
 # A parsec: where 1 au looks one arcsecond wide. A megaparsec is a million.
 parsec = 648000 / pi * quantity("1 au")

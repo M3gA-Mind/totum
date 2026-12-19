@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, overload
 from totum import balls
 from totum.balls import Ball, precision
 from totum.errors import ChemError
-from totum.units import OwnArithmetic, Quantity, as_quantity
+from totum.units import OwnArithmetic, Quantity, _shared_ball_affine, as_quantity
 
 if TYPE_CHECKING:
     from totum.prover import Unknown
@@ -66,7 +66,7 @@ def _nearest(top: int, bottom: int) -> int:
 
 def _result(value: int, error: int, bits: int, of: Quantity) -> Quantity:
     """`value` ulps of 2^-bits, within `error` ulps, worked out from the quantity `of`."""
-    return Quantity.from_ball(balls.rounded(value, error, -bits), measured=of.measured)
+    return Quantity.from_ball(balls.rounded(value, error, -bits), measured=of.sources)
 
 
 def _smallness(top: int, bottom: int) -> int:
@@ -146,12 +146,12 @@ def _sine_or_cosine(x: object, name: str) -> Quantity | Unknown:
     angle = _plain(x, name)
     top, bottom = _ratio(angle)
     if not top and angle.ball is None:
-        return Quantity(Fraction(name == "cos"), measured=angle.measured)
+        return Quantity(Fraction(name == "cos"), measured=angle.sources)
     cosine, sine, lost, bits = _wave(top, bottom, precision())
     # Neither function is ever steeper than 1, so an error in the angle does not grow.
     error = lost + _spread(angle, bits)
     if error >= 1 << bits:
-        return Quantity(Fraction(0), error=Fraction(1), measured=angle.measured)
+        return Quantity(Fraction(0), error=Fraction(1), measured=angle.sources)
     return _result(cosine if name == "cos" else sine, error, bits, angle)
 
 
@@ -227,7 +227,7 @@ def exp(x: object) -> Quantity:
     if power.most > _LARGEST_POWER:
         raise ChemError(f"exp({power}) is too large to compute")
     if not top and power.ball is None:
-        return Quantity(Fraction(1), measured=power.measured)
+        return Quantity(Fraction(1), measured=power.sources)
     value, lost, bits = _exp(top, bottom)
     if power.ball is None:
         return _result(value, lost, bits, power)
@@ -261,7 +261,7 @@ def log(x: object) -> Quantity:
     if number.least <= 0:
         raise ChemError(f"cannot take log of {number}: it must be above zero")
     if top == bottom and number.ball is None:
-        return Quantity(Fraction(0), measured=number.measured)
+        return Quantity(Fraction(0), measured=number.sources)
     bits = precision() + _GUARD + (_smallness(top - bottom, bottom) if top != bottom else 0)
     halvings = top.bit_length() - bottom.bit_length()
     # Now scale the fraction by 2^-halvings, to bring it between 2/3 and 4/3.
@@ -309,13 +309,13 @@ def sqrt(x: object) -> Quantity:
     if square.ball is None:
         exact = Fraction(isqrt(top), isqrt(bottom))
         if exact**2 == square.value:
-            return Quantity(exact, dimension, measured=square.measured)
+            return Quantity(exact, dimension, measured=square.sources)
     shift = precision() + _GUARD + max(0, bottom.bit_length() - top.bit_length())
     root = isqrt((top << 2 * shift) // bottom)
     # |sqrt(v + d) - sqrt(v)| = |d| / (sqrt(v + d) + sqrt(v)) <= |d| / sqrt(v). Rounding the
     # root down makes this larger, and the last two ulps cover rounding the root and this.
     reach = _spread(square, 2 * shift) // root
-    return Quantity.from_ball(balls.rounded(root, reach + 2, -shift), dimension, square.measured)
+    return Quantity.from_ball(balls.rounded(root, reach + 2, -shift), dimension, square.sources)
 
 
 class _Pi(Quantity):
@@ -331,6 +331,11 @@ class _Pi(Quantity):
     @_ball.setter
     def _ball(self, ball: Ball | None) -> None:
         """Making a quantity sets this, and pi has no need of it."""
+
+    @property
+    def _affine_form(self) -> tuple[Fraction, dict[int, Fraction]]:
+        """Share pi's bounded cause at a given working precision."""
+        return _shared_ball_affine(self._ball, precision() + _GUARD)
 
     def __reduce__(self) -> str:
         return "pi"  # So that a copy is this same number.

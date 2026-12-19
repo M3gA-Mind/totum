@@ -7,7 +7,7 @@ from fractions import Fraction
 
 import pytest
 
-from totum import ChemError, Quantity
+from totum import ChemError, Quantity, measured, quantity, source
 from totum.balls import PRECISION, Ball, rounded, scale
 
 NONE = (0,) * 7
@@ -112,3 +112,62 @@ def test_a_quantity_shows_how_it_was_made() -> None:
     assert repr(Quantity(Fraction(1, 2), NONE, Fraction(1, 4))) == (
         "Quantity(Fraction(1, 2), (0, 0, 0, 0, 0, 0, 0), Fraction(1, 4))"
     )
+
+
+def test_a_quantity_minus_itself_is_exactly_zero() -> None:
+    reference = source("affine-self-test", "Affine arithmetic self test")
+    value = measured("10.0(1) m", reference)
+
+    result = value - value
+
+    assert result.to("m") == 0
+    assert result.error == 0
+    assert result.measured
+    assert result.sources == frozenset({reference})
+
+
+def test_multiplying_pi_by_an_exact_scalar_keeps_pi_center_and_error() -> None:
+    from totum.functions import pi
+
+    result = 2 * pi
+
+    assert result.value == 2 * pi.value
+    assert result.error == 2 * pi.error
+    assert result.value > 6
+
+
+def test_shared_cause_survives_a_linear_transformation() -> None:
+    reference = source("affine-linear-test", "Affine arithmetic linear test")
+    value = measured("10.0(1) m", reference)
+
+    result = (3 * value + quantity("2 m")) - (2 * value + quantity("2 m"))
+
+    assert result.value == value.value
+    assert result.error == value.error
+    assert result.measured
+    assert result.sources == frozenset({reference})
+
+
+def test_identical_bounds_from_separate_inputs_stay_independent() -> None:
+    reference = source("affine-independent-test", "Affine arithmetic independent test")
+    left = measured("10.0(1) m", reference)
+    right = measured("10.0(1) m", reference)
+
+    result = left - right
+
+    assert result.value == 0
+    assert result.least <= Fraction(-3, 5)
+    assert result.most >= Fraction(3, 5)
+    assert result.measured
+    assert result.sources == frozenset({reference})
+
+
+def test_nonlinear_product_keeps_shared_linear_terms_and_bounds_remainder() -> None:
+    value = Quantity(Fraction(10), NONE, Fraction(1), measured=True)
+
+    result = value * value - 20 * value
+
+    assert result.value == -100
+    assert result.least <= -101 <= -99 <= result.most
+    assert result.error == 1
+    assert result.measured

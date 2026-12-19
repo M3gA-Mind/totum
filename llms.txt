@@ -11,6 +11,8 @@ The whole guide, in one file for a model to read at once: [llms-full.txt](https:
 - [Totum](https://raw.githubusercontent.com/tinyhumansai/totum/main/README.md): What Totum is, with a first program.
 - [Learn Totum](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/learn.md): A fifteen minute tour of Totum, from balancing a reaction to units, the laws of nature, qubits, genes, and running time.
 - [The language](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language.md): The language reference. How a program is written and run, with a map of its parts and every word.
+- [Tables](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/tables.md): Read CSV data as columns with units, bounded measurements, and citations.
+- [Reaction networks](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/networks.md): Formal species, exact stoichiometry, and mass-action rates in a reaction network.
 
 ## Reference
 

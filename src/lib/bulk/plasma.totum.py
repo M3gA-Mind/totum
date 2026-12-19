@@ -24,7 +24,7 @@ _electromagnetism, _statistical = use("electromagnetism"), use("statistical_mech
 
 # Where the measured and quoted numbers below come from.
 _NRL = "NRL Plasma Formulary, as tabulated in UWFDM-1268, https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf"
-_PLANCK = "Planck 2018 results VI, table 2, https://arxiv.org/abs/1807.06209"
+_PLANCK = use("sources").planck_2018_vi
 _BOSCH_HALE = (
     "Bosch-Hale fit of D-T reactivity, coefficients in Table 5 of UWFDM-1268 "
     "(https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf), evaluated by hand at 28 keV"

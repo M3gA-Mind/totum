@@ -20,10 +20,12 @@ _particles = use("particles")
 _qed = use("quantum_electrodynamics")
 
 # Where the measured numbers come from.
-_PLANCK = "Planck 2018 results VI (arXiv:1807.06209), table 2, TT,TE,EE+lowE+lensing"
+_sources = use("sources")
+_PLANCK = _sources.planck_2018_vi
+_PLANCK_TABLE2 = "Planck 2018 results VI (arXiv:1807.06209), table 2, TT,TE,EE+lowE+lensing"
 _FIXSEN = "Fixsen et al., ApJ 473, 576 (1996), arXiv:astro-ph/9605054"
 _PAGE = "Page et al., ApJS 148, 233 (2003), arXiv:astro-ph/0302220"
-_DIPOLE = "Planck 2018 results I (arXiv:1807.06205), table 2"
+_DIPOLE = _sources.planck_2018_i
 
 megaparsec = _expansion.megaparsec
 temperature_today = _expansion.background_temperature
@@ -39,8 +41,10 @@ first_peak_measured = measured("220.1(8)", _PAGE + ", abstract")
 peak_shift = measured("0.265(6)", _PAGE + ", p. 7, from Doran and Lilley")
 
 # How curved space is, and when matter weighed as much as light.
-curvature_measured = measured("0.0007(19)", _PLANCK.replace("table 2, ", "eq. 47b, ") + "+BAO")
-equality_measured = measured("3402(26)", _PLANCK + ", z_eq")
+curvature_measured = measured(
+    "0.0007(19)", _PLANCK_TABLE2.replace("table 2, ", "eq. 47b, ") + "+BAO"
+)
+equality_measured = measured("3402(26)", _PLANCK_TABLE2 + ", z_eq")
 
 # The dipole, the warmth that our own motion adds ahead of us, seen three times.
 dipole_planck = measured("3.36208(99) mK", _DIPOLE)

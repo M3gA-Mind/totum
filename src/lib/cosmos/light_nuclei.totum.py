@@ -38,7 +38,7 @@ _MEV, _SECOND, _CC = quantity("1 MeV"), quantity("1 s"), quantity("1 cm^3")
 # Where the rates come from. They are fits to measured cross sections, for a gas of a given heat.
 _SERPICO = "Serpico et al., JCAP 12 (2004) 010, arXiv:astro-ph/0408076, appendix C"
 _COOKE = "Cooke, Pettini, and Steidel, ApJ 855, 102 (2018)"
-_PLANCK = "Planck 2018 results VI (arXiv:1807.06209), eq. 24"
+_PLANCK = use("sources").planck_2018_vi
 
 # Deuterium for each hydrogen atom, in clouds of gas that stars have hardly touched.
 deuterium_seen = measured("2.527(30)e-5", _COOKE)

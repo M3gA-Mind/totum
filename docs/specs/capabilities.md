@@ -17,6 +17,9 @@ Programs can describe molecules, reactions, sequences, and quantities with units
 measured values with bounds, define laws and their ranges, compare formulas with simulations, and
 build one program on another.
 
+Programs can read typed CSV tables, carry source citations through quantity calculations, define
+formal mass-action networks, and use Celsius points and pH or decibel readings.
+
 The prover can show exact claims about unknown numbers. Its rules cover polynomial and rational
 inequalities, cases, induction, integrals, exponentials and logarithms, waves, Taylor bounds, and
 motions. The independent certificate checker rechecks written proofs using only the Python standard
@@ -24,8 +27,7 @@ library.
 
 ## What remains outside the language
 
-The language has no general table or CSV value, no offset or logarithmic units, and no general
-reaction network value. The prover can show existence and uniqueness of a root between two ends for a function of one
+The prover can show existence and uniqueness of a root between two ends for a function of one
 variable, and can rule out closed orbits in planar motions. It has no general rule for roots in
 several variables, stability, linear
 algebra, probability, finite-state systems, partial differential equations, or geometry. The
@@ -78,12 +80,16 @@ These names are available to every program:
 
 `sucrose`, `sulfur_dioxide`, `sulfur_trioxide`, `sulfuric_acid`, `urea`, `water`.
 
+`celsius`, `decibels`, `fit`, `network`, `ph`, `read_csv_table`, `source`.
+
 ### Types and errors
 
 `Algebraic`, `Amplitude`, `ChemError`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
 `Mechanism`, `Mixture`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
 `Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
 `Verdict`, `World`.
+
+`Column`, `LogReading`, `ReactionNetwork`, `Source`, `Table`, `TemperaturePoint`.
 
 ### Elements
 
