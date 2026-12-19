@@ -4,6 +4,7 @@ A diatomic molecule turns as a rigid rotor and swings along its bond, and each h
 light can join. The levels set where the lines are: rotational lines, the two branches of a
 swing-and-turn band with a gap in the middle, which line is strongest at a temperature, the shift
 of lines when an atom is replaced by an isotope, and where a Morse curve says the bond breaks.
+The levels of the Morse curve come from the action rule in `semiclassical`.
 Selection rules come from `angular_momentum`, and the shift of a proton in a magnet from
 `magnetic_moments`. Bond lengths from `moving_nuclei` are left out: loading it takes 20 seconds, and
 the only length it could be held against, that of CO, was worked out from the same turn constant.
@@ -20,6 +21,7 @@ _constants = use("constants")
 _counting = use("counting")
 _isotopes = use("isotopes")
 _moments = use("magnetic_moments")
+_semiclassical = use("semiclassical")
 _simulation = use("simulation")
 _statistical = use("statistical_mechanics")
 
@@ -629,3 +631,31 @@ def a_wrong_sign_or_a_wrong_share_is_refused():
     return not shift_follows_shielding(-shift, shielded, reference) and (
         not shift_follows_shielding(shift * 10**4, shielded, reference)
     )
+
+
+@theorem
+def the_morse_levels_put_the_hydrogen_chloride_fundamental_low():
+    """The Morse gap is 2885.309 cm^-1, 0.667 cm^-1 (0.023%) below the measured H35Cl gap.
+
+    The Morse inputs come from the 1979 Huber and Herzberg compilation of earlier spectra.
+    Rinsland et al. (1993), J. Mol. Spectrosc. 159, 274-278, Table II, measured P(1)
+    separately by fitting the absorption line shape. Add the ground-state J = 1 to J = 0
+    interval measured by Nolt et al. (1987), in the same table, to remove rotation. Neither
+    line position uses the Morse formula. The inputs already describe the same band through
+    earlier spectra, so this tests the two-constant truncation on separate observations.
+    """
+    source = (
+        "Rinsland et al. (1993), J. Mol. Spectrosc. 159, 274-278, Table II, "
+        "https://diverdi.colostate.edu/C372/experiments/ro-vib%20spectra%20of%201HCl%20and%202HCl/"
+        "references/j_mol_spect_1993_v159_p1274.pdf"
+    )
+    p_one = measured("2865.097721(20) cm^-1", source)
+    ground_rotation = measured(
+        "20.878284(2) cm^-1", f"Nolt et al. (1987), as tabulated by {source}"
+    )
+    step = _h * _c * hcl_swing
+    depth = _h * _c * well_depth(hcl_swing, hcl_anharmonic)
+    lower = _semiclassical.morse_level(0, depth, step)
+    upper = _semiclassical.morse_level(1, depth, step)
+    residual = p_one + ground_rotation - (upper - lower) / (_h * _c)
+    return quantity("0.664 cm^-1") < residual < quantity("0.670 cm^-1")

@@ -21,6 +21,7 @@ _gaussians = use("gaussian_orbitals")
 _hydrogen = use("hydrogen")
 _matrices = use("matrices")
 _perturbation = use("perturbation")
+_semiclassical = use("semiclassical")
 _variation = use("variation")
 _wells = use("wells")
 _hbar = _constants.reduced_planck
@@ -166,6 +167,10 @@ def hellmann_feynman(h, dh, x, index):
     the answer is an error. The state is exact. Where two levels cross, the level has a corner
     and no slope, so it is not asked. Proof: E = <H> and <psi|psi> = 1, so dE/dx = <dH/dx> +
     2 Re <dpsi|H - E|psi> = <dH/dx>, as H|psi> = E|psi>.
+
+    The symbolic two-level proof is below. A named-premise certificate from
+    `schrodinger.stationary` is open under issue #292. It needs symbolic eigenstate families,
+    differentiation of their inner products, and self-adjointness on a common domain.
     """
     average = _state_average(dh(x), _level_state(h(x), index))
     return agrees(_slope_of_level(h, x, index), average, within=exact("1e-5"))
@@ -650,3 +655,15 @@ def adding_up_slopes_in_the_charge_gives_the_tabulated_ionisation_energies():
         results += [agrees(predicted, z**2), abs(ratio - predicted) < predicted / 1000]
         results.append(not abs(ratio - (z**2 + 1) / 2) < predicted / 1000)
     return all(results) and abs(_TABLE[1] - _hydrogen.rydberg_energy) < _TABLE[1] / 1000
+
+
+@theorem
+def the_coulomb_states_have_kinetic_energy_opposite_to_their_total_energy():
+    """Hydrogen's k = -1 gives <T> = -E for the ground state and several excited states."""
+    for nodes, angular in ((0, 0), (1, 0), (0, 1), (1, 1)):
+        energy = hydrogen_level(nodes, angular, 1)
+        potential = -radial_average(nodes, angular, 1, -1)
+        kinetic = energy - potential
+        if not _semiclassical.quantum_virial(-1, kinetic, potential) or kinetic != -energy:
+            return False
+    return not _semiclassical.quantum_virial.applies(-1, exact("-1/2"), -1)
