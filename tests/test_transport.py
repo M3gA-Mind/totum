@@ -3,6 +3,7 @@
 import pytest
 
 from totum import ChemError, agrees, exact, quantity, use
+from totum.library import LIBRARY, check_once
 
 
 def test_boltzmann_relaxes_toward_equilibrium_and_requires_positive_time() -> None:
@@ -49,3 +50,22 @@ def test_relative_entropy_stops_falling_at_the_equilibrium() -> None:
     assert model.entropy_production(population, equilibrium, time) > quantity("0 s^-1")
     assert agrees(model.entropy_production(equilibrium, equilibrium, time), quantity("0 s^-1"))
     assert not model.finite_h_theorem.applies([0, 1], equilibrium, time)
+
+
+@pytest.mark.xdist_group("library")
+def test_conduction_derivations_reach_the_boltzmann_premise() -> None:
+    program = check_once(LIBRARY / "bulk" / "conduction.totum.py")
+    assert not program.problems
+    by_name = {found.name: found for found in program.laws}
+    for name, premises in {
+        "relaxation_momentum": {"boltzmann_relaxation"},
+        "steady_drude_response": {"relaxation_momentum", "carrier_current"},
+        "drude_conductivity": {"steady_drude_response"},
+        "sommerfeld_heat_transport": {"boltzmann_relaxation"},
+        "wiedemann_franz_model": {"drude_conductivity", "sommerfeld_heat_transport"},
+    }.items():
+        derived = by_name[name]
+        assert derived.standing == "derived"
+        declaration = derived.declaration
+        assert declaration is not None and declaration.proof is not None
+        assert {application.law.name for application in declaration.applications} == premises

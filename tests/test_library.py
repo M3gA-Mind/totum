@@ -824,25 +824,6 @@ def test_phase_transition_laws_have_certified_derivations() -> None:
             assert derived.declaration is not None and derived.declaration.proof is not None
 
 
-@pytest.mark.xdist_group("library")
-def test_conduction_derivations_reach_the_boltzmann_premise() -> None:
-    program = check_once(LIBRARY / "bulk" / "conduction.totum.py")
-    assert not program.problems
-    by_name = {found.name: found for found in program.laws}
-    for name, premises in {
-        "relaxation_momentum": {"boltzmann_relaxation"},
-        "steady_drude_response": {"relaxation_momentum", "carrier_current"},
-        "drude_conductivity": {"steady_drude_response"},
-        "sommerfeld_heat_transport": {"boltzmann_relaxation"},
-        "wiedemann_franz_model": {"drude_conductivity", "sommerfeld_heat_transport"},
-    }.items():
-        derived = by_name[name]
-        assert derived.standing == "derived"
-        declaration = derived.declaration
-        assert declaration is not None and declaration.proof is not None
-        assert {application.law.name for application in declaration.applications} == premises
-
-
 @pytest.mark.parametrize("argument", ['unknown("x")', '-unknown("x", above=0)'])
 def test_a_symbolic_law_refuses_an_unproved_range(argument: str) -> None:
     result = check(
