@@ -25,8 +25,7 @@ def tried_by_the_library() -> Iterator[Tried]:
     Each is checked once for all tests, so this listens from the start. It leaves out what
     examples and tests try themselves, since the library must show both sides on its own.
 
-    Some programs are checked even before, while tests are collected. Those results are dropped. So
-    each process has them from its own tests only, whichever tests it runs and in whatever order.
+    A worker starts with a fresh library so that its first checks are observed here.
     """
     answers: Tried = defaultdict(set)
 
