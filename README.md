@@ -25,6 +25,7 @@ burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 
 assert mass(water) == exact("18.015")  # Compare with an exact decimal.
 
+
 # A theorem is a claim with a name, and can take several steps.
 @theorem
 def oxygen_runs_out():
@@ -33,6 +34,7 @@ def oxygen_runs_out():
     after = simulate([burn], 5 * methane + 6 * oxygen, steps=100)
     # Each methane uses two oxygen, so three burn and two are left over.
     return amount(oxygen, after) == 0 and amount(methane, after) == 2
+
 
 # The program starts here, but only if every claim above is true.
 @main
@@ -77,9 +79,7 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.14 or later environment
 ```
 
-It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
-
-Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust.
+It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line. Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust.
 
 ## What you can write
 
@@ -122,9 +122,7 @@ With `model = network([({"A": 1}, {"B": 1})])`, `cannot_make(model, medium("empt
 
 ### Numbers with units
 
-Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things. Very large exact results can hit the [size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results).
-
-Some units name a kind. Hertz is frequency, becquerel is activity, and joule is energy. Kinds stay distinct when dimensions match. Write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` to change the interpretation.
+Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things. Very large exact results can hit the [size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results). Some units name a kind. Hertz is frequency, becquerel is activity, and joule is energy. Kinds stay distinct when dimensions match. Write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` to change the interpretation.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
@@ -154,9 +152,12 @@ assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), 
 assert use("membranes").sphere_minimizes_bending(1, 0, True)  # Round sphere: W / (4 pi) = 1.
 assert use("foams").minimum_faces_in_lattice_foam((14,), True, True)  # One Kelvin cell per period.
 assert use("klein_gordon").schrodinger_limit(42 / 440, 2 / 440)  # Free scalar wave at low momentum.
+
 # A one-electron transfer reaches zero Marcus barrier at ΔG° = −λ.
+electrodes = use("electrode_kinetics")
 reorganization = quantity("50 kJ/mol")
-assert use("electrode_kinetics").marcus_barrier(reorganization, -reorganization) == quantity("0 J/mol")
+assert electrodes.marcus_barrier(reorganization, -reorganization) == quantity("0 J/mol")
+
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
@@ -198,7 +199,6 @@ waves = use("plasma_waves")
 assert waves.alfven_dispersion(
     quantity("3 m/s"), quantity("3 T"), quantity("1 kg/m^3"), quantity("1 N/A^2")
 )
-
 assert use("charged_crowds").warm_wave_damping() > exact("0.15")
 ```
 
