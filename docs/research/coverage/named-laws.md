@@ -62,7 +62,7 @@ The program named holds the law or a theorem that shows it.
 | Hooke's law | `elasticity` and `solids` |
 | Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
-| Hund's rules | `many_electrons` |
+| Hund's rules | `atomic_terms` |
 | Joule's laws | `circuits`, `heat_and_pressure` |
 | Jurin's law | `surfaces` |
 | Kepler's laws | `orbits` |

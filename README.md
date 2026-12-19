@@ -2,10 +2,7 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-Totum checks whether a reaction balances or a satellite stays in orbit. If a claim fails, it points to the line and explains why.
-Python files ending in `.totum.py` can build on over 180 programs, from quarks to the expansion of the universe.
-Euclidean points use exact coordinates, so the squared distance from `(0, 0)` to `(3, 4)` is `25`.
-The `tumour_populations` library checks mathematical claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
+Totum checks whether a reaction balances or a satellite stays in orbit. If a claim fails, it points to the line and explains why. Python files ending in `.totum.py` can build on over 180 programs, from quarks to the expansion of the universe. Euclidean points use exact coordinates, so the squared distance from `(0, 0)` to `(3, 4)` is `25`. The `tumour_populations` library checks mathematical claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
@@ -79,6 +76,8 @@ t = unknown("t")
 assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 ```
 
+For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, exact("3/2"), 2)])` gives `[(0, 1), (2, 1)]` as the (J, count) pairs.
+
 ## Install it
 
 ```sh
@@ -120,6 +119,17 @@ assert drinking_alcohol != anaesthetic
 # SMILES is how chemists write molecules as text. It can be read too.
 assert drinking_alcohol == read_smiles("OCC")
 ```
+
+`network([({"A": 1}, {"B": 1})])` gives the exact stoichiometry, conserved pools, and mass-action rates of a [formal reaction network](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md).
+With `use("cells_gene_reactions")`, the public baker’s yeast ADH1 coding sequence enables ethanol
+oxidation under a [cited enzyme assignment](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cell-model-limits.md#gene-rules-and-their-evidence).
+
+```python totum
+cells = use("cells_gene_reactions")
+assert cells.the_adh1_gene_enables_ethanol_oxidation()
+```
+
+A network can also declare what crosses its boundary. For example, `exchange("feed", taken_up=quantity("2 mmol/s"))` caps uptake at 2 mmol/s. A named [medium](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#a-network-with-a-boundary) groups these bounds.
 
 With `model = network([({"A": 1}, {"B": 1})])`, `cannot_make(model, medium("empty", []), "B")` proves that the empty medium cannot supply B. The [network reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#production-at-steady-state) covers stoichiometry, conserved pools, mass-action rates, and exchange limits such as `exchange("A", taken_up=quantity("2 mmol/s"))`.
 
@@ -356,25 +366,24 @@ Nor do molecules sit still. The library pushes each nucleus a little, asks the e
 
 ### Qubits
 
-The usual gates are kept exactly, so a chance of 1 means never anything else. A ball is in
-one of four boxes. Opening them one by one can take three looks, but a quantum computer needs only one
-([Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py)):
+The usual gates are kept exactly. Finding a ball in four boxes can take three classical looks, but [Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py) needs one:
 
 ```python totum
 q, tricks = use("qubits"), use("quantum_algorithms")
 mix = q.hadamard(0), q.hadamard(1)
-
 # Two qubits name all four boxes at once. Then comes the only look: is the ball in this box?
 state = tricks.asked(q.run(q.start(2), *mix), lambda box: box == (1, 0))
-
 # So far the answer is only a sign, which nobody can see. This turns it into a chance.
 state = tricks.asked(q.run(state, *mix), lambda box: box == (0, 0))
 for box, chance in q.chances(q.run(state, *mix)).items():
     print(box, float(chance))  # (1, 0) 1.0
+
+limits = use("limits")
+assert limits.product_phase_information([1 / 2, 1 / 2]) == 2
+assert limits.pure_phase_information(2, {0: 1 / 2, 2: 1 / 2}) == 4
 ```
 
-This works out what a perfect machine would do, for up to 12 qubits with every outcome in play.
-[Learn](https://tinyhumansai.github.io/totum/learn/) has a program that entangles two.
+Totum simulates perfect circuits of up to 12 qubits. For phase estimation, two balanced independent probes have quantum Fisher information 2, and an equal superposition of both probes in 0 and both in 1 has information 4. [Learn](https://tinyhumansai.github.io/totum/learn/) shows how to entangle two.
 
 ### Laws that a search found
 
@@ -402,7 +411,6 @@ The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is 
 
 ```python totum
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
-
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
 dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
 assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
@@ -415,7 +423,15 @@ for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
     print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
 ```
 
-With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium.
+With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium. The [Friedmann constraint](https://tinyhumansai.github.io/totum/library/expansion/#friedmann_constraint) counts matter, radiation, curvature, and vacuum energy. For radiation alone at half today's size, `use("expansion").friedmann_constraint(1, exact("1/2"), 0, 1, 0, 0)` checks that a⁴(H/H₀)² is one.
+
+The [Schwarzschild metric](https://tinyhumansai.github.io/totum/derivations/) gives the still-clock
+rate and the radii of the photon sphere and marginally stable orbit, in units with G = c = 1.
+```python totum
+curved = use("curved_spacetime")
+assert curved.photon_sphere_radius(2) == 6
+assert curved.last_stable_orbit_radius(2) == 12
+```
 
 ## Famous experiments
 
