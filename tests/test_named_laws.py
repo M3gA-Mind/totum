@@ -38,7 +38,7 @@ def test_a_wave_keeps_its_height_where_nothing_changes() -> None:
     one = quantity("1 m")
     assert waves.step_height(one, depth, depth) == one
     grown = waves.step_height(one, 4 * depth, depth)
-    assert agrees(grown, one * 4 / 3)  # twice as fast before the step: 2 * 2 / (2 + 1)
+    assert grown == one * 4 / 3  # twice as fast before the step: 2 * 2 / (2 + 1)
 
 
 @pytest.mark.parametrize(

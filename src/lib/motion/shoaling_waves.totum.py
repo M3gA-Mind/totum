@@ -248,9 +248,9 @@ def step_height(height, depth1, depth2):
     _refuse_senseless(
         ("height", "start depth", "end depth"), (height, depth1, depth2), ("m", "m", "m")
     )
-    first = _waves.shallow_water_speed(depth1, _g)
-    second = _waves.shallow_water_speed(depth2, _g)
-    _, transmitted, _, _ = _waves.interface_coefficients(first, second)
+    # Both admittances share the incident wave speed. Cancel it before taking a root.
+    relative_speed = sqrt(depth2 / depth1)
+    _, transmitted, _, _ = _waves.interface_coefficients(1, relative_speed)
     return height * transmitted
 
 
