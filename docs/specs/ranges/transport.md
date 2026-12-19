@@ -1,3 +1,7 @@
+---
+description: Ranges of the Boltzmann relaxation model, dilute-gas transport, and electronic transport laws.
+---
+
 # Transport ranges
 
 The [range catalog](../ranges.md) describes how Totum checks these ranges. The gas coefficients
