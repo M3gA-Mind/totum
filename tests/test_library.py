@@ -94,13 +94,6 @@ def test_every_library_program_is_tested_by_theorems() -> None:
     [
         ("bulk/diffusion", {"the_cloud_solves_the_diffusion_equation_everywhere"}),
         (
-            "bulk/statistical_mechanics",
-            {
-                "the_cold_contour_sum_is_at_most_one_eighth",
-                "the_minus_marginals_bound_the_mean_product",
-            },
-        ),
-        (
             "chemistry/kinetics",
             {
                 "zero_order_concentration_is_linear",
@@ -124,6 +117,13 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             {
                 "gates_stay_between_zero_and_one",
                 "ghk_voltage_follows_the_weighted_concentrations",
+            },
+        ),
+        (
+            "bulk/statistical_mechanics",
+            {
+                "the_cold_contour_sum_is_at_most_one_eighth",
+                "the_minus_marginals_bound_the_mean_product",
             },
         ),
     ],
