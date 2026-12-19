@@ -125,7 +125,11 @@ def growth_is_bounded_by_medium_uptake():
 
 
 _biomass_carbon_fraction = measured(
-    "0.4726(219)", "folsom-carlson-2015-carbon", temperature=_temperature, ph=_ph, organism=_organism
+    "0.4726(219)",
+    "folsom-carlson-2015-carbon",
+    temperature=_temperature,
+    ph=_ph,
+    organism=_organism,
 )
 # Sauer et al., Table 2 reports 0.40 to two decimal places, without uncertainty.
 # The bound on the printed value is its rounding interval only.

@@ -6,14 +6,14 @@ description: How far each formula and law in the library can be trusted, and how
 
 The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart. `geodesics.rates` uses a smooth symmetric metric with entries that Totum can differentiate and a determinant shown to be nonzero. Conservation holds while the path stays in that chart. For an equatorial timelike Schwarzschild circle at radius 4 around a unit mass, the rates are constant and there is no Runge–Kutta truncation error. The first eight steps preserve the sampled energy, angular momentum, and mass shell exactly.
 
-The [glycolysis network](../../src/lib/cells/cells_metabolism.totum.py) uses signed fluxes. The base medium allows glucose uptake and pyruvate secretion, each up to 1 mmol/s. ATP, ADP and AMP together, NAD+ and NADH together, and total phosphorus each stay constant for every flux. Carbon stays constant when both exchanges carry zero flux. Otherwise its change is minus six times glucose flux and minus three times pyruvate flux. In the ATP-open medium, ATP secretion of up to 1 mmol/s can lower the adenylate pool by that rate. These identities are exact.
+| Claim or fit | Program | Holds when |
+| --- | --- | --- |
+| Steady growth equals dilution | `cells_growth` | Biomass is positive and its change is zero, with nonnegative dilution in a fixed-volume, well-mixed vessel with cell-free feed and no retention. Washout satisfies the balance even when growth and dilution differ. |
+| Growth times biomass carbon is at most six times the glucose uptake cap | `cells_growth` | Carbon is at steady balance with positive biomass carbon, nonnegative fluxes, and glucose as the sole carbon input. Other carbon outflow can lower biomass yield. |
+| Modified Monod fit | `cells_growth` | Aerobic glucose-limited E. coli K-12 MG1655 at 37 °C and pH 7. The formula accepts residual glucose at or above the adopted minimum of 12 µg/L. No empirical error bound spans that domain. |
+| Pirt fit | `cells_growth` | Aerobic glucose-limited E. coli K-12 MG1655 at 37 °C and pH 7, with growth from 0.10 to 0.40 per hour. This is the chemostat span. |
 
-At steady state, ATP export in the ATP-open medium is zero because the adenylate pool
-has no source. The lactate fermentation model caps glucose uptake at 1 mmol/s and
-lactate and proton secretion at 2 mmol/s each. All other exchanges are closed.
-Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at full uptake.
-The ceiling is exact and applies to the stated glycolysis and fermentation reactions.
-An aerobic whole-cell yield requires respiratory reactions and a separate medium. See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
+See [the cell library](../../src/lib/cells/README.md#growth-in-a-chemostat) for the independent yield comparison and the fit sources. See [glycolysis](ranges/chemistry-and-life.md#glycolysis) for the conserved pools and ATP ceiling. See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
 
 ## Shortcuts that were compared
 
