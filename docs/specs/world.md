@@ -347,7 +347,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `energy_balance` | global mean sunlight, reflected light, and outgoing heat | spherical averaging, albedo, and blackbody emission temperature | global means, with no regional heat transport or storage | `constants` | defined |
-| `greenhouse` | global mean emission and idealized atmospheric layers | one grey layer raises ground T^4 by at most a factor of two; opaque layers in radiative balance | layers are grey, isothermal, and radiative, with no convection or heat transport | `energy_balance` | defined |
+| `greenhouse` | global mean emission and idealized atmospheric layers | one grey layer raises ground T^4 by at most a factor of two; n opaque longwave layers give ground flux (n + 1) times outgoing flux by exact radiative balance | both models use isothermal radiative layers with prescribed sunlight absorption at the surface. The multilayer formula uses fully opaque longwave layers | `energy_balance` | defined |
 
 ## Experiments
 

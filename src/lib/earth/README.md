@@ -7,7 +7,7 @@ observations. It does not describe regional weather, circulation, clouds, or cli
 | Program | What it covers |
 | --- | --- |
 | [`energy_balance`](energy_balance.totum.py) | Solar averaging over a sphere, albedo, blackbody emission, and the observed global mean budget. |
-| [`greenhouse`](greenhouse.totum.py) | The grey one-layer bound and the radiative balance of opaque layers. |
+| [`greenhouse`](greenhouse.totum.py) | The grey one-layer bound and the exact n-layer flux recurrence for identical opaque longwave layers in a global radiative balance. |
 
 ## How to check
 
