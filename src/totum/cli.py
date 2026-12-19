@@ -9,7 +9,7 @@ from pathlib import Path
 from runpy import run_path
 
 from totum import certificates
-from totum.checker import OLD_SUFFIX, SUFFIX, Result, run
+from totum.checker import OLD_SUFFIX, SUFFIX, Problem, Result, run
 from totum.errors import ChemError
 from totum.evidence import Sorry
 from totum.language import Law
@@ -106,6 +106,26 @@ def _check(options: argparse.Namespace) -> int:
             failed = True
         for file in files:
             result = check_once(file)
+            if (
+                not result.problems
+                and result.theorems
+                and not result.assertions
+                and not any(theorem.instance_checked for theorem in result.theorems)
+                and not (options.sorries or options.no_sorry)
+                and all(
+                    theorem.evidence.sorry
+                    and all(gap.claim == theorem.evidence.claim for gap in theorem.evidence.sorry)
+                    for theorem in result.theorems
+                )
+            ):
+                gap = result.theorems[0].evidence.sorry[0]
+                result.problems.append(
+                    Problem(
+                        gap.line,
+                        "this program checks no claim; add a checked instance, a lemma, "
+                        "or an assertion",
+                    )
+                )
             # A program that is refused for its gaps is not started. Its @main can have more.
             refused = result.unproved if options.no_sorry and not result.problems else []
             problems = result.problems or ([] if refused else run(result))
@@ -131,6 +151,22 @@ def _check(options: argparse.Namespace) -> int:
                 if options.evidence:
                     for evidence in result.evidence:
                         print(f"  {evidence}")
+                        if evidence.unknowns:
+                            for role in ("state", "parameter", "constant", "tolerance", "derived"):
+                                members = [one for one in evidence.unknowns if one.role == role]
+                                if members:
+                                    print(
+                                        f"    {role}: "
+                                        + ", ".join(
+                                            f"{one.name} ({one.description or 'no description'})"
+                                            + (
+                                                " [fixed by a given equation; consider deriving it]"
+                                                if one.fixed
+                                                else ""
+                                            )
+                                            for one in members
+                                        )
+                                    )
                 if options.sorries:
                     for line in _missing(result, file):
                         print(f"  {line}")

@@ -31,6 +31,49 @@ A [law](language/laws.md) tests a concrete case. A law expressed as a comparison
 be evaluated on unknown numbers after its range has been established in the proof. A classified
 law names its source, fitted data, or the laws from which it follows.
 
+## Measurements in proofs
+
+`measured_unknown(name, value)` turns a measured `Quantity` into an unknown whose possible values
+are the quantity's closed bounds. Its unit and the fact that the bounds came from a measurement
+remain part of the proof:
+
+```python totum
+gravity = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", "CODATA 2022")
+G = measured_unknown("G", gravity)
+assert G >= quantity("6.67425e-11 m^3 kg^-1 s^-2")
+```
+
+The interval uses the uncertainty rule documented for [`measured`](language/numbers.md). Both
+endpoints are possible values, and evidence for a passing claim says that it rests on measurements.
+
+## Examples for unknowns
+
+An unknown may be declared as a `state`, `parameter`, `constant`, or `tolerance`, with a short
+`description`. The default role is `parameter` for existing programs. `totum --evidence` shows the
+unknowns named by each theorem grouped by role and meaning. A formula that is only a name for an
+expression can use `unknown("name", unit, role="derived", description="...", definition=formula)`;
+the formula itself is used in proofs, so it adds no independent value.
+
+An exact example checks that a theorem's goal is true at one chosen value. It catches a false goal
+before anyone tries to prove it, but it does not show that the goal holds for every value:
+
+```python totum
+x = unknown("x")
+
+
+@theorem(example=[x == 2])
+def x_is_positive():
+    with stated("x is positive"):
+        return show(x > 0)
+```
+
+Write one equality for each unknown, in the same form as `given(..., example=[...])`. Totum checks
+that the values meet what the theorem assumes, then evaluates its stated goals there. An unproved
+theorem about unknowns needs at least one such checked instance. The proof still has to cover every
+value that the theorem claims to cover. For a motion, `encloses` checks a verified tube for its
+exact start and duration, so the example must name that same start. Other motion claims cannot yet
+be checked by an exact example because they have no bounded path to follow.
+
 ## Where a program starts
 
 Mark the function that a program starts from with `@main`:
@@ -93,3 +136,5 @@ Each page below is a part of this reference. Start with the one that matches wha
   explains each limit.
 
 [Values](values.md) says what kind of value each word gives back.
+The reusable `Motion` value and the exact affine equilibrium it can derive are described under
+[laws and worlds](language/laws.md#reusing-a-motion-in-proofs).

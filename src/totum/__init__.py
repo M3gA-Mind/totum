@@ -58,6 +58,7 @@ from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
 from totum.molecules import *
 from totum.orbits import arrival, reaches
 from totum.prover import (
+    Motion,
     Unknown,
     abs_wave_integral,
     angle,
@@ -77,6 +78,8 @@ from totum.prover import (
     lasts,
     least,
     lift_angle,
+    measured_unknown,
+    motion,
     no_closed_orbit,
     pi_angle,
     repeats,
@@ -119,6 +122,7 @@ __all__ = [
     "Matrix",
     "Mechanism",
     "Mixture",
+    "Motion",
     "Quantity",
     "Question",
     "Reaction",
@@ -200,8 +204,10 @@ __all__ = [
     "matrix",
     "mean_value",
     "measured",
+    "measured_unknown",
     "mechanism",
     "molecule",
+    "motion",
     "no_closed_orbit",
     "norm_squared",
     "phase",

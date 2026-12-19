@@ -46,6 +46,13 @@ coulomb = 1 / (4 * pi * vacuum_permittivity)
 
 
 @theorem
+def gravity_is_positive_within_its_measured_bounds():
+    """The CODATA 2022 uncertainty interval for Newton's constant is above zero."""
+    gravity = measured_unknown("G", gravitational)
+    return show(gravity > 0)
+
+
+@theorem
 def gas_constant_value():
     """The gas constant, worked out from the exact
     SI constants, matches its published value.

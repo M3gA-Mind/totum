@@ -23,7 +23,7 @@ from dataclasses import dataclass, field, fields, is_dataclass
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import comb, isqrt, lcm
-from types import CodeType, FrameType
+from types import CodeType, FrameType, FunctionType
 from typing import Any, Protocol, cast
 
 from totum.certificates import _plain_name
@@ -34,8 +34,10 @@ from totum.evidence import (
 from totum.evidence import (
     Evidence,
     Limit,
+    UnknownEvidence,
     assume,
     keep_shown,
+    mark_fixed_unknown,
     note,
     settle,
     stating,
@@ -53,7 +55,7 @@ from totum.polynomials import (
     take_out,
     times,
 )
-from totum.units import Dimension, OwnArithmetic, Quantity, as_quantity, parse_unit
+from totum.units import Dimension, OwnArithmetic, Quantity, _unit_name, as_quantity, parse_unit
 from totum.units import agrees as _agrees
 
 _PLAIN: Dimension = parse_unit("").dimension
@@ -61,6 +63,7 @@ _ATTAINED = 6
 """The most members that a least has, for the search to be given that it is one of them."""
 _COLUMNS = 600
 """The most products that one search looks at. More would take minutes and seldom help."""
+_DERIVED_DECLARATIONS: dict[int, tuple[Unknown, UnknownEvidence]] = {}
 
 
 @dataclass(eq=False)
@@ -92,6 +95,11 @@ class _Name:
     """For e to a power, or a log: the formula that is its power, or that it is the log of."""
     least: tuple[Polynomial, ...] | None = None
     """For the least of some polynomials in unknowns: those polynomials, without repeats."""
+    below: Fraction | None = None
+    between: tuple[Fraction, Fraction] | None = None
+    measured: bool = False
+    role: str = "parameter"
+    description: str = ""
 
     trig: str | None = None
     """For a wave: "sin" or "cos". The name is the exact value at a symbolic angle."""
@@ -1674,6 +1682,17 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
             facts.append(_Fact(over_bound, True, FromName(name, "bound")))
             if name.above > 0:
                 facts.append(_Fact(alone, True, FromName(name, "sign")))
+        if name.below is not None and name.number not in _now.moving:
+            gap = add(constant(name.below), alone, -1)
+            facts.append(_Fact(gap, True, FromName(name, "below bound")))
+        if name.between is not None and name.number not in _now.moving:
+            low, high = name.between
+            facts.append(
+                _Fact(add(alone, constant(low), -1), False, FromName(name, "between lower"))
+            )
+            facts.append(
+                _Fact(add(constant(high), alone, -1), False, FromName(name, "between upper"))
+            )
     # The order of two powers may need the sign of a name, as x > 0 from x > 1.
     laws = _laws_of_e_and_log(names, given_facts, _with_signs(facts) if helped else None)
     return facts + _window_facts(names, facts) + laws
@@ -2911,6 +2930,11 @@ class Claim:
 
     def _proof(self, hints: Sequence[Polynomial], quickly: bool) -> Proof | None:
         if any(
+            name.measured
+            for name in _all_names_in(self.of.top, *(key.base for key in self.of.below))
+        ):
+            note(measured=True)
+        if any(
             name.trig is not None or name.pi_symbol or name.whole_turn
             for name in _all_names_in(self.of.top, *(key.base for key in self.of.below))
         ):
@@ -3498,8 +3522,16 @@ def _cases(
     def drawn(name: _Name) -> Fraction:
         if name.whole:
             return Fraction(chance.randint(-3, 3))
-        low = None if name.number in _now.moving else name.above
+        low = name.above if name.number not in _now.moving else None
+        high = name.below if name.number not in _now.moving else None
+        if name.between is not None and name.number not in _now.moving:
+            low = name.between[0] if low is None else max(low, name.between[0])
+            high = name.between[1] if high is None else min(high, name.between[1])
+        if low is not None and high is not None:
+            return (low + high) / 2
         size = chance.choice(_SIZES)
+        if high is not None:
+            return high - size
         if signs and name.number in signs:
             return size * signs[name.number]
         if low is None:
@@ -3508,7 +3540,7 @@ def _cases(
 
     for _ in range(tries):
         case = {name.number: drawn(name) for name in names}
-        if _is_met(claims, case):
+        if all(_in_bounds(name, case[name.number]) for name in names) and _is_met(claims, case):
             yield case
     between = {name.number: _left_open(name, claims) for name in names}
     settled = _settled(claims, {name.number for name in names})
@@ -3555,7 +3587,13 @@ def _keeps_whole(case: _Case) -> bool:
 
 def _in_bounds(name: _Name, value: Fraction) -> bool:
     """Whether the name may have this value, by what it said of itself when it was made."""
-    return name.above is None or name.number in _now.moving or value > name.above
+    if name.number in _now.moving:
+        return True
+    if name.above is not None and value <= name.above:
+        return False
+    if name.below is not None and value >= name.below:
+        return False
+    return name.between is None or name.between[0] <= value <= name.between[1]
 
 
 def _left_open(name: _Name, claims: Sequence[Claim]) -> list[Fraction]:
@@ -3568,6 +3606,19 @@ def _left_open(name: _Name, claims: Sequence[Claim]) -> list[Fraction]:
     high: tuple[Fraction, bool] | None = None
     if name.above is not None and name.number not in _now.moving:
         low = (name.above, False)
+    if name.below is not None and name.number not in _now.moving:
+        high = (name.below, False)
+    if name.between is not None and name.number not in _now.moving:
+        low = (
+            (name.between[0], True)
+            if low is None
+            else max((low[0], low[1]), (name.between[0], True), key=lambda end: (end[0], end[1]))
+        )
+        high = (
+            (name.between[1], True)
+            if high is None
+            else min((high[0], high[1]), (name.between[1], True), key=lambda end: (end[0], end[1]))
+        )
     for claim in claims:
         top = claim.of.top
         if claim.kind not in (">", ">=") or claim.of.below or set(top) - {alone, ONE}:
@@ -3753,29 +3804,142 @@ def unknown_like(name: str, like: Unknown) -> Unknown:
     return Unknown({((made.number, 1),): Fraction(1)}, {}, like.dimension)
 
 
-def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
+def _unknown_evidence(
+    function: object, fixed: frozenset[str] = frozenset()
+) -> list[UnknownEvidence]:
+    """Read unknowns named in theorem code, without treating other globals as its own."""
+    if not isinstance(function, FunctionType):
+        return []
+    found: dict[int, UnknownEvidence] = {}
+
+    def visit(target: FunctionType, seen: set[CodeType]) -> None:
+        if target.__code__ in seen:
+            return
+        seen.add(target.__code__)
+        scope = target.__globals__.copy()
+        if target.__closure__:
+            scope.update(
+                (name, cell.cell_contents)
+                for name, cell in zip(target.__code__.co_freevars, target.__closure__, strict=True)
+            )
+        for word in target.__code__.co_names:
+            value = scope.get(word)
+            if isinstance(value, FunctionType) and not value.__module__.startswith("totum."):
+                visit(value, seen)
+            if not isinstance(value, Unknown):
+                continue
+            declaration = _DERIVED_DECLARATIONS.get(id(value))
+            if declaration is not None and declaration[0] is value:
+                found[-len(found) - 1] = declaration[1]
+            for name in _all_names_in(value.top, *(key.base for key in value.below)):
+                found[name.number] = UnknownEvidence(
+                    name.text, name.role, name.description, name.text in fixed
+                )
+
+    visit(function, set())
+    return [found[number] for number in sorted(found)]
+
+
+def unknown(
+    name: str,
+    unit: str = "",
+    above: object = None,
+    below: object = None,
+    between: tuple[object, object] | None = None,
+    whole: bool = False,
+    role: str = "parameter",
+    description: str = "",
+    definition: Unknown | None = None,
+) -> Unknown:
     """A number that nobody has chosen, so that what is shown with it holds for every one.
 
-    `above` is a bound that it is always above, such as 0 for a mass:
+    `above` and `below` are strict bounds. `between` is a closed pair of bounds. A plain bound is
+    taken in `unit`, so `unknown("x", "m", below=3)` is below 3 m. `whole=True` makes a unitless,
+    unbounded unknown a whole number:
 
         m = unknown("m", "kg", above=0)
         assert m + 1 / m * quantity("1 kg^2") >= quantity("2 kg")
+
+        x = unknown("x", "m", between=(1, 3))
+        assert x >= quantity("1 m") and x <= quantity("3 m")
     """
+    if type(whole) is not bool:
+        raise ChemError("'whole' has to be True or False")
+    if role not in {"state", "parameter", "constant", "tolerance", "derived"}:
+        raise ChemError("'role' has to be state, parameter, constant, tolerance, or derived")
+    if (role == "derived") != (definition is not None):
+        raise ChemError(
+            "a derived unknown needs definition=formula, and other roles cannot have one"
+        )
+    if not isinstance(description, str):
+        raise ChemError("'description' has to be text")
     size = parse_unit(unit)
-    least = None
-    if above is not None:
-        bound = as_quantity(above)
-        if bound is None or bound.ball is not None:
-            raise ChemError(f"'above' has to be an exact number, not {above!r}")
-        if bound.dimension == _PLAIN:
-            bound = bound * size
-        if bound.dimension != size.dimension:
-            raise ChemError(f"'above' has another unit than {name}, which is in '{unit}'")
-        least = bound.value
+
+    def bound(value: object, word: str) -> Fraction | None:
+        if value is None:
+            return None
+        found = as_quantity(value)
+        if found is None or found.ball is not None:
+            raise ChemError(f"'{word}' has to be an exact number, not {value!r}")
+        if found.dimension == _PLAIN:
+            found = found * size
+        if found.dimension != size.dimension:
+            raise ChemError(f"'{word}' has another unit than {name}, which is in '{unit}'")
+        return found.value
+
+    lower, upper = bound(above, "above"), bound(below, "below")
+    interval = None
+    if between is not None:
+        if not isinstance(between, tuple) or len(between) != 2:
+            raise ChemError("'between' has to be a pair of exact numbers")
+        first, last = bound(between[0], "between"), bound(between[1], "between")
+        assert first is not None and last is not None
+        interval = (first, last)
+    lower_edges = [one for one in (lower, interval[0] if interval else None) if one is not None]
+    upper_edges = [one for one in (upper, interval[1] if interval else None) if one is not None]
+    if lower_edges and upper_edges:
+        low, high = max(lower_edges), min(upper_edges)
+        closed_low = interval is not None and interval[0] == low and lower != low
+        closed_high = interval is not None and interval[1] == high and upper != high
+        if low > high or (low == high and not (closed_low and closed_high)):
+            raise ChemError("the range of an unknown is empty")
+    if whole and (size.dimension != _PLAIN or lower is not None or upper is not None or interval):
+        raise ChemError("a whole unknown has no unit or range")
     _plain_name_or_refuse(name, 'give an unknown a name to print, as in unknown("x", "m")')
+    if definition is not None:
+        if definition.dimension != size.dimension:
+            raise ChemError(f"the definition of {name} has another unit than '{unit}'")
+        _DERIVED_DECLARATIONS[id(definition)] = (
+            definition,
+            UnknownEvidence(name, role, " ".join(description.split())),
+        )
+        return definition
     cases = _now.cases
-    made = cases.name(name, size.dimension, least) if cases else _named(name, size.dimension, least)
+    made = cases.name(name, size.dimension, lower) if cases else _named(name, size.dimension, lower)
+    made.above, made.below, made.between = lower, upper, interval
+    made.whole = whole
+    made.role, made.description = role, " ".join(description.split())
     return Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
+
+
+def measured_unknown(name: str, value: Quantity) -> Unknown:
+    """An unknown that lies in a measured quantity's closed bounds, keeping its unit.
+
+    The measured value's whole ball is given to the proof. Neither endpoint is rounded or
+    treated as strict: both ends of the interval are possible values.
+    """
+    if not isinstance(value, Quantity) or not value.measured:
+        raise ChemError("a measured unknown needs a Quantity made by `measured`")
+    note(measured=True)
+    found = unknown(
+        name,
+        "" if value.dimension == _PLAIN else _unit_name(value.dimension),
+        between=(value.least, value.most),
+        role="constant",
+        description="measured constant",
+    )
+    _names[min(found.top)[0][0]].measured = True
+    return found
 
 
 _MAX_WAVE_TERMS = 10
@@ -4157,6 +4321,17 @@ class given:
                     f"'{claim}' cannot be given, as it may divide by zero; give what rules that "
                     "out in a `with given(...):` block around this one"
                 )
+            if claim.kind == "==":
+                terms = list(claim.of.top.items())
+                variables = [(monomial, coefficient) for monomial, coefficient in terms if monomial]
+                constants = [coefficient for monomial, coefficient in terms if not monomial]
+                if (
+                    len(variables) == 1
+                    and len(constants) <= 1
+                    and len(variables[0][0]) == 1
+                    and variables[0][0][0][1] == 1
+                ):
+                    mark_fixed_unknown(_names[variables[0][0][0][0]].text)
         assume([f"given: '{claim}'" for claim in self._claims], caller)
         before = len(_now.given)
         _now.given.extend(self._claims)
@@ -4257,6 +4432,11 @@ def _has_a_case(example: list[Claim]) -> bool:
         return (
             _a_case(_now.given, 5000) is not None
         )  # Being refused for bad luck is worse than slow.
+    return _case_for_example(example, _now.given) is not None
+
+
+def _case_for_example(example: Sequence[Claim], given: Sequence[Claim]) -> _Case | None:
+    """The exact case named by an example, if it meets what is given."""
     case: _Case = {}
     for claim in example:
         names = _names_in(claim.of.top)
@@ -4277,7 +4457,7 @@ def _has_a_case(example: list[Claim]) -> bool:
             )
         case[names[0].number] = value
     for name in _all_names_in(
-        *(a for c in _now.given for a in (c.of.top, *(key.base for key in c.of.below)))
+        *(a for c in given for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
         if (
             name.square is None
@@ -4291,10 +4471,35 @@ def _has_a_case(example: list[Claim]) -> bool:
             and name.number not in case
         ):
             raise ChemError(f"the example gives no number for {name.text}")
-    above = (None if x in _now.moving else _names[x].above for x in case)
-    if not all(low is None or value > low for low, value in zip(above, case.values(), strict=True)):
-        return False
-    return _is_met(_now.given, case)
+    if not all(_in_bounds(_names[number], value) for number, value in case.items()):
+        return None
+    return case if _is_met(given, case) else None
+
+
+def _instance_counterexample(
+    example: Sequence[Claim], given: Sequence[Claim], goals: Sequence[Claim]
+) -> tuple[bool, str | None]:
+    """Whether an exact example meets these givens, and its counterexample if a goal fails."""
+    case = _case_for_example(example, given)
+    if case is None:
+        return False, None
+    for claim in goals:
+        for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
+            if (
+                name.square is None
+                and name.integral is None
+                and name.opened is None
+                and name.exp is None
+                and name.log is None
+                and name.trig is None
+                and not name.pi_symbol
+                and not name.whole_turn
+                and name.number not in case
+            ):
+                raise ChemError(f"the example gives no number for {name.text}")
+    if not _is_met(goals, case):
+        return True, f"the example {_spoken(case)}"
+    return True, None
 
 
 def show(claim: object, using: Sequence[object] = ()) -> bool:
@@ -4382,8 +4587,101 @@ def _is_plain_zero(value: Unknown) -> bool:
     return not value.top and not value.below and value.dimension == _PLAIN
 
 
+@dataclass(frozen=True)
+class Motion:
+    """A named set of states and their rates of change.
+
+    The rates are formulas in the states and any fixed parameters. The same value can be passed to
+    `lasts`, `happens`, `settles`, and the other words that take rates. For a one-state affine rate,
+    `equilibrium(state)` derives the unique point where that rate is zero.
+    """
+
+    rates: tuple[tuple[Unknown, Unknown], ...]
+
+    @property
+    def states(self) -> tuple[Unknown, ...]:
+        """The unknowns that have rates in this motion."""
+        return tuple(state for state, _ in self.rates)
+
+    def equilibrium(self, state: Unknown) -> Unknown:
+        """Derive the unique equilibrium of a one-state affine rate, if it exists."""
+        return _motion_equilibrium(self, state)
+
+
+def motion(rates: object) -> Motion:
+    """Name a motion once, then use it wherever a rate list is accepted.
+
+    `rates` has the same pairs as `lasts`, such as `motion([(x, k * (total - x) - d * x)])`.
+    The states and rates are checked when the motion is made. Its equilibrium can be derived when
+    a state has one affine rate, as `motion.equilibrium(x)`.
+    """
+    pairs = list(rates) if isinstance(rates, list | tuple) else [rates]
+    changing = _rates(pairs)
+    kept: list[tuple[Unknown, Unknown]] = []
+    for pair in pairs:
+        if isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], Unknown):
+            name = _alone(pair[0])
+            if name is not None:
+                kept.append((pair[0], changing[name.number]))
+    return Motion(tuple(kept))
+
+
+def _motion_equilibrium(moving: Motion, state: Unknown) -> Unknown:
+    """Solve an affine one-state rate for its zero, keeping all parameters exact."""
+    name = _alone(state)
+    if name is None:
+        raise ChemError(f"an equilibrium needs one state unknown, not {state!r}")
+    rate = next((rate for variable, rate in moving.rates if variable == state), None)
+    if rate is None:
+        raise ChemError(f"'{state}' is not a state in this motion")
+    if rate.below:
+        raise ChemError(
+            f"cannot derive an equilibrium from '{rate}', which has a denominator; "
+            "use an affine rate"
+        )
+    constant: dict[Monomial, Fraction] = {}
+    slope: dict[Monomial, Fraction] = {}
+    changing: set[int] = set()
+    for variable, _ in moving.rates:
+        variable_name = _alone(variable)
+        if variable_name is not None:
+            changing.add(variable_name.number)
+    for monomial, coefficient in rate.top.items():
+        powers = dict(monomial)
+        power = powers.pop(name.number, 0)
+        if power not in (0, 1):
+            raise ChemError(f"cannot derive an equilibrium from nonlinear rate '{rate}'")
+        if changing & powers.keys():
+            raise ChemError(
+                f"cannot derive an equilibrium for '{state}' while its rate depends on "
+                "another state"
+            )
+        if power:
+            slope[tuple(sorted(powers.items()))] = coefficient
+        else:
+            constant[monomial] = coefficient
+    if not slope:
+        raise ChemError(f"the rate of '{state}' is constant, so it has no unique equilibrium")
+    slope_unit = tuple(a - b for a, b in zip(rate.dimension, state.dimension, strict=True))
+    intercept = Unknown(constant, {}, rate.dimension)
+    gradient = Unknown(slope, {}, slope_unit)
+    if _mentions(intercept, changing) or _mentions(gradient, changing):
+        raise ChemError(
+            f"cannot derive an equilibrium for '{state}' while a rate coefficient depends "
+            "on a changing state"
+        )
+    try:
+        return -intercept / gradient
+    except ChemError as error:
+        raise ChemError(
+            f"cannot derive an equilibrium because the rate's slope '{gradient}' may be zero"
+        ) from error
+
+
 def _rates(rates: object) -> dict[int, Unknown]:
     found = {}
+    if isinstance(rates, Motion):
+        rates = rates.rates
     pairs = list(rates) if isinstance(rates, list | tuple) else [rates]
     time = None
     for pair in pairs:
@@ -4407,6 +4705,8 @@ def _rates(rates: object) -> dict[int, Unknown]:
                 raise ChemError(f"the rate of {one} is for another unit of time than the others")
             time = unit
         found[name.number] = rate
+    for number in found:
+        _names[number].role = "state"
     return found
 
 
@@ -7548,6 +7848,19 @@ def _check_formulas(
             bound = Unknown(constant(name.above), {}, one.dimension)
             shown[name.number] = _need(
                 Claim(one - bound, ">"), f"{name.text} is above a bound there"
+            )
+        if name.below is not None and (value is not None or name.number in _now.moving):
+            one = _itself(name) if value is None else value
+            bound = Unknown(constant(name.below), {}, one.dimension)
+            shown[name.number] = _need(
+                Claim(bound - one, ">"), f"{name.text} is below a bound there"
+            )
+        if name.between is not None and (value is not None or name.number in _now.moving):
+            one = _itself(name) if value is None else value
+            low = name.between[0]
+            lo = Unknown(constant(low), {}, one.dimension)
+            shown[name.number] = _need(
+                Claim(one - lo, ">="), f"{name.text} is within its range there"
             )
     return shown
 

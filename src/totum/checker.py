@@ -114,6 +114,7 @@ def check(source: str, filename: str = "<totum>") -> Result:
         line = getattr(error, "lineno", None) or 1
         result.problems.append(Problem(line, f"invalid syntax: {error}"))
         return result
+    result.problems.extend(_unreached_goals(tree))
 
     # A float such as 18.015 is not exactly 18.015, so a true theorem would look false.
     for node in ast.walk(tree):
@@ -187,6 +188,44 @@ def check(source: str, filename: str = "<totum>") -> Result:
         if isinstance(value, Reduction) and value.made_in == filename
     ]
     return result
+
+
+def _unreached_goals(tree: ast.Module) -> list[Problem]:
+    """Report goal functions that no theorem calls, directly or through another function."""
+    functions = {node.name: node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+    roots = {
+        node.name
+        for node in functions.values()
+        if any(_is_theorem_decorator(decorator) for decorator in node.decorator_list)
+    }
+    calls = {
+        name: {
+            node.func.id
+            for node in ast.walk(function)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        }
+        for name, function in functions.items()
+    }
+    reached = set(roots)
+    pending = list(roots)
+    while pending:
+        for called in calls[pending.pop()] - reached:
+            if called in functions:
+                reached.add(called)
+                pending.append(called)
+    return [
+        Problem(
+            function.lineno, f"goal '{name}' is never called by a theorem; call it from a theorem"
+        )
+        for name, function in functions.items()
+        if name.endswith("_goal") and name not in reached
+    ]
+
+
+def _is_theorem_decorator(decorator: ast.expr) -> bool:
+    """Whether this decorator is `theorem`, with or without keyword arguments."""
+    target = decorator.func if isinstance(decorator, ast.Call) else decorator
+    return ast.unparse(target) in ("theorem", "totum.theorem")
 
 
 def run(result: Result) -> list[Problem]:

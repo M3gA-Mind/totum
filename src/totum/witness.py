@@ -254,7 +254,10 @@ class _Table:
                 while text in taken:
                     again += 1
                     text = f"{name.text} #{again}"
-                atom = self._new(Atom("unknown", text, name.above), name)
+                atom = self._new(
+                    Atom("unknown", text, above=name.above, below=name.below, range=name.between),
+                    name,
+                )
             self._names[name.number] = atom
         return self._names[name.number]
 
@@ -411,8 +414,14 @@ class _Table:
         found: list[Any] = []
         for atom in self.atoms:
             if atom.kind == "unknown":
-                above = {} if atom.above is None else {"above": str(atom.above)}
-                found.append({"name": atom.name, **above})
+                fields: dict[str, Any] = {"name": atom.name}
+                if atom.above is not None:
+                    fields["above"] = str(atom.above)
+                if atom.below is not None:
+                    fields["below"] = str(atom.below)
+                if atom.range is not None:
+                    fields["between"] = [str(bound) for bound in atom.range]
+                found.append(fields)
             elif atom.kind == "least":
                 found.append({"least": [_data(member) for member in atom.members]})
             elif atom.kind == "integral":
@@ -865,6 +874,10 @@ class _Writer:
                 square = self.add("sum", ">=", _data(of), [["1", [], [_data(_alone(atom))]]])
                 self.signs[atom, "root"] = self.add("exists", atom, square)
             return self.signs[atom, "root"]
+        if why.says == "below bound":
+            return self.add("below", atom)
+        if why.says.startswith("between"):
+            return self.add("between_bound", atom, 0 if why.says.endswith("lower") else 1)
         bound = self.add("above", atom)
         if why.says == "bound":
             return bound

@@ -24,7 +24,7 @@ from totum.chemistry import Mixture, Reaction, Species, Structure, differences
 from totum.discovery import kept as kept
 from totum.discovery import reasons as reasons
 from totum.discovery import rising as rising
-from totum.errors import ChemError
+from totum.errors import ChemError, TheoremError
 from totum.evidence import (
     Evidence,
     begin_stating,
@@ -53,10 +53,13 @@ from totum.methods import goes_by as goes_by
 from totum.methods import goes_on as goes_on
 from totum.methods import says as says
 from totum.methods import tells as tells
-from totum.prover import Claim, Guard, Unknown, Usable, show
+from totum.prover import Claim, Guard, Unknown, Usable, _as_claims, _instance_counterexample, _unknown_evidence
+from totum.prover import Motion as Motion
+from totum.prover import show as show
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
 from totum.prover import least as least
+from totum.prover import motion as motion
 from totum.roots import root_between as root_between
 from totum.sequences import dna as dna
 from totum.sequences import protein as protein
@@ -314,6 +317,8 @@ class Theorem(Usable):
     evidence: Evidence
     shown: tuple[object, ...] = field(default=(), compare=False, repr=False)
     """What `show`, `lasts`, `gronwall`, `happens`, `settles`, `joined` showed in it."""
+    instance_checked: bool = field(default=False, compare=False, repr=False)
+    """That an exact example checked a goal; this does not stand in for a proof."""
 
     def __call__(self) -> bool:
         """Use this theorem as a step of another claim."""
@@ -378,40 +383,103 @@ class stated:  # A word of the language, written in lower case as the others are
         end_stating()
 
 
-def theorem(claim: Callable[[], bool]) -> Theorem:
+@overload
+def theorem(claim: Callable[[], bool], *, example: Iterable[object] = ()) -> Theorem: ...
+
+
+@overload
+def theorem(
+    claim: None = None, *, example: Iterable[object] = ()
+) -> Callable[[Callable[[], bool]], Theorem]: ...
+
+
+def theorem(
+    claim: Callable[[], bool] | None = None, *, example: Iterable[object] = ()
+) -> Theorem | Callable[[Callable[[], bool]], Theorem]:
     """Check a claim, raising `TheoremError` unless it returns `True`.
 
-    Use it as a decorator. The claim is checked by computing it, once, on the spot:
+    Use it as a decorator. A claim about unknowns may name an exact instance to check too. That
+    catches a false goal, but does not show it for every possible value:
 
         @theorem
         def water_is_neutral():
             return charge(H * 2 + O) == 0
+
+        @theorem(example=[x == 2])
+        def two_is_above_one():
+            with stated("x is above 1"):
+                return show(x > 1)
     """
-    name, body = getattr(claim, "__name__", repr(claim)), body_of(claim)
-    if body is None:
-        raise ChemError(
-            f"a theorem is a plain function, so take the other decorator away from '{name}'"
-        )
+    examples = _as_claims(example, "example")
 
-    def wrong(result: object) -> str | None:
-        if not isinstance(result, bool):
-            return f"theorem '{name}' must return True or False, not {result!r}"
-        return None if result else f"theorem '{name}' is false"
+    def check(function: Callable[[], bool]) -> Theorem:
+        name, body = getattr(function, "__name__", repr(function)), body_of(function)
+        if body is None:
+            raise ChemError(
+                f"a theorem is a plain function, so take the other decorator away from '{name}'"
+            )
 
-    with gather(f"theorem '{name}'", body) as evidence:
-        every_path(f"theorem '{name}'", body, evidence, claim, wrong, reached_by(claim))
-        shown = shown_here()
-    if not shown and _speaks_of_unknowns(claim):
-        raise ChemError(
-            f"theorem '{name}' speaks of unknowns, or of a word that proves, but shows nothing: no "
-            "claim about unknowns was shown on any way through it. Show one, as in "
-            "`return show(x != y)`, or say it with numbers"
-        )
-    return Theorem(name, (claim.__doc__ or "").strip(), evidence, shown)
+        def wrong(result: object) -> str | None:
+            if not isinstance(result, bool):
+                return f"theorem '{name}' must return True or False, not {result!r}"
+            return None if result else f"theorem '{name}' is false"
+
+        with gather(f"theorem '{name}'", body) as evidence:
+            every_path(f"theorem '{name}'", body, evidence, function, wrong, reached_by(function))
+            shown = shown_here()
+        evidence.unknowns = _unknown_evidence(function, frozenset(evidence.fixed_unknowns))
+        checked = False
+        if examples:
+            for statement in shown:
+                givens = getattr(statement, "given", ())
+                goals = (*getattr(statement, "always", ()), *getattr(statement, "goal", ()))
+                motion = getattr(statement, "rates", None) is not None
+                if motion:
+                    if getattr(statement, "rule", "") != "encloses" or not getattr(
+                        statement, "path", None
+                    ):
+                        raise ChemError(
+                            f"theorem '{name}' has a motion goal that no exact-instance "
+                            "checker can follow through time"
+                        )
+                    # `encloses` already checked this exact start against a verified tube for
+                    # its stated duration. Require this example to name the same start.
+                    givens = (*givens, *getattr(statement, "start", ()))
+                    goals = ()
+                elif not goals:
+                    continue
+                matches, failure = _instance_counterexample(examples, givens, goals)
+                if not matches:
+                    continue
+                checked = True
+                if failure is not None:
+                    raise TheoremError(f"theorem '{name}' fails at its example: {failure}")
+            if not checked:
+                raise ChemError(
+                    f"theorem example {examples!r} does not meet any path's givens in '{name}'"
+                )
+        if not shown and _speaks_of_unknowns(function):
+            raise ChemError(
+                f"theorem '{name}' speaks of unknowns, or of a word that proves, "
+                "but shows nothing: no "
+                "claim about unknowns was shown on any way through it. Show one, as in "
+                "`return show(x != y)`, or say it with numbers"
+            )
+        if examples and not checked and _speaks_of_unknowns(function):
+            raise ChemError(f"theorem '{name}' gives an example but shows no goal to check there")
+        if evidence.sorry and _speaks_of_unknowns(function) and not checked:
+            raise ChemError(
+                f"unproved theorem '{name}' speaks of unknowns but has no checked instance; "
+                "give one with `@theorem(example=[x == 2, ...])`"
+            )
+        return Theorem(name, (function.__doc__ or "").strip(), evidence, shown, checked)
+
+    return check if claim is None else check(claim)
 
 
 _PROVING = (
     "show",
+    "measured_unknown",
     "lasts",
     "happens",
     "hits",

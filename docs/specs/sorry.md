@@ -4,6 +4,11 @@ description: Leave a piece of a proof open with sorry, so the plan around it can
 
 # Unfinished proofs
 
+A program that contains theorems must check at least one claim. If every theorem rests on an
+unfinished step and the program has no checked assertion, the command refuses the program. Add a
+checked instance, a proved lemma, or an assertion that tests the goal on concrete values. A plan
+with at least one checked assertion may still carry unfinished theorems while work continues.
+
 A hard claim is easier to attack in pieces. `sorry` stands in for a piece that nobody has shown yet, so the plan
 around it can be written, checked, and shared before it is complete. Each open piece says what it has to show, and
 the checker lists them all. The name and the idea come from [Lean](https://lean-lang.org/).

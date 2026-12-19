@@ -18,6 +18,45 @@ def rate(constant, concentrations, orders):
     return constant
 
 
+def mass_action_motion(r, concentrations, forward, reverse):
+    """Make the concentration rates for one reversible reaction by mass action.
+
+    `concentrations` maps each reactant and product to its changing concentration. `forward` and
+    `reverse` are the rate constants for the two directions. The returned motion gives each
+    concentration its stoichiometric change times the forward rate less the reverse rate:
+
+        model = mass_action_motion(split, amounts, there, back)
+        settles(amounts[halves], model, at=last, within=margin, never_above=start * 2)
+
+    Reaction orders are the coefficients, as mass action requires. This describes elementary
+    steps; measured orders for a multi-step mechanism belong in `rate` instead.
+    """
+    participants = set(r.reactants.amounts) | set(r.products.amounts)
+    missing = participants - concentrations.keys()
+    if missing:
+        raise ChemError(
+            "mass_action_motion needs a concentration for every species in the reaction; missing "
+            + ", ".join(sorted(map(str, missing)))
+        )
+    forward_rate = rate(
+        forward,
+        [concentrations[s] for s in r.reactants.amounts],
+        list(r.reactants.amounts.values()),
+    )
+    reverse_rate = rate(
+        reverse,
+        [concentrations[s] for s in r.products.amounts],
+        list(r.products.amounts.values()),
+    )
+    net = forward_rate - reverse_rate
+    pairs = []
+    for species in sorted(participants, key=str):
+        change = r.products.amounts.get(species, 0) - r.reactants.amounts.get(species, 0)
+        if change:
+            pairs.append((concentrations[species], change * net))
+    return motion(pairs)
+
+
 @law
 def rate_law(rate_, constant, concentrations, orders):
     """The rate depends on concentrations through orders that experiments must supply.
@@ -252,3 +291,23 @@ def a_wrong_barrier_is_refused():
 
     # 92 kJ/mol is about half of the 185 kJ/mol that the measurements give.
     return not arrhenius(_iodide[hot], hot, _iodide[cold], cold, quantity("92 kJ/mol"))
+
+
+@theorem
+def mass_action_builds_a_motion_from_stoichiometry():
+    """A reversible reaction gives each concentration its stoichiometric rate."""
+    pair, single = molecule(N * 2 + O * 4), molecule(N + O * 2)
+    pair_amount = unknown("pair amount", "mol/L", above=0)
+    single_amount = unknown("single amount", "mol/L", above=0)
+    there = unknown("there", "s^-1", above=0)
+    back = unknown("back", "L/mol/s", above=0)
+    forward = rate(there, [pair_amount], [1])
+    reverse = rate(back, [single_amount], [2])
+    model = mass_action_motion(
+        reaction(pair >> 2 * single),
+        {pair: pair_amount, single: single_amount},
+        there,
+        back,
+    )
+    net = forward - reverse
+    return model.rates == ((pair_amount, -net), (single_amount, 2 * net))

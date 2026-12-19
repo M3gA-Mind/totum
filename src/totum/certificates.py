@@ -199,6 +199,7 @@ class Atom:
     kind: str
     name: str = ""
     above: Fraction | None = None
+    below: Fraction | None = None
     of: Polynomial = field(default_factory=dict)
     value: Polynomial = field(default_factory=dict)
     by: int | None = None
@@ -216,6 +217,7 @@ class Atom:
     between: bool = False
     """An integral that has its value only by a proof for each point between its ends."""
     members: tuple[Polynomial, ...] = ()
+    range: tuple[Fraction, Fraction] | None = None
 
 
 def _read_atoms(data: Json) -> list[Atom]:
@@ -226,17 +228,60 @@ def _read_atoms(data: Json) -> list[Atom]:
         _ask(isinstance(one, dict), "an atom is not written as its kind")
         # A whole unknown and a floor say why, below, if they have more.
         _ask(
-            len(one) == 1 or set(one) == {"name", "above"} or {"whole", "floor"} & one.keys(),
+            len(one) == 1
+            or set(one) <= {"name", "above", "below", "between"}
+            or {"whole", "floor"} & one.keys(),
             "an atom has a field that is not read",
         )
         if "name" in one:
-            _ask(set(one) <= {"name", "above"}, "an atom has a field that is not read")
-            name, above = one["name"], one.get("above")
+            _ask(
+                set(one) <= {"name", "above", "below", "between"},
+                "an atom has a field that is not read",
+            )
+            name, above, below, between = (
+                one["name"],
+                one.get("above"),
+                one.get("below"),
+                one.get("between"),
+            )
             _ask(_plain_name(name), "the name of an unknown is a plain word")
             _ask(name not in names, "two unknowns have the same name")
             _ask(above is None or isinstance(above, str), "a bound is inexact")
+            _ask(below is None or isinstance(below, str), "a bound is inexact")
+            _ask(
+                between is None
+                or (
+                    isinstance(between, list)
+                    and len(between) == 2
+                    and all(isinstance(n, str) for n in between)
+                ),
+                "a range is inexact",
+            )
             names.add(name)
-            atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
+            interval = None if between is None else (Fraction(between[0]), Fraction(between[1]))
+            _ask(interval is None or interval[0] <= interval[1], "an unknown has an empty range")
+            lower = None if above is None else (Fraction(above), False)
+            upper = None if below is None else (Fraction(below), False)
+            if interval is not None:
+                low, high = interval
+                lower = (low, True) if lower is None or low > lower[0] else lower
+                upper = (high, True) if upper is None or high < upper[0] else upper
+            _ask(
+                lower is None
+                or upper is None
+                or lower[0] < upper[0]
+                or (lower[0] == upper[0] and lower[1] and upper[1]),
+                "an unknown has an empty range",
+            )
+            atoms.append(
+                Atom(
+                    "unknown",
+                    name,
+                    above=None if above is None else Fraction(above),
+                    below=None if below is None else Fraction(below),
+                    range=interval,
+                )
+            )
         elif "integral" in one:
             atoms.append(_read_integral(one["integral"], atoms))
         elif "open_integral" in one:
@@ -1613,6 +1658,33 @@ class Run:
         self.bounds.add(atom)
         self.facts.append((">", _add(_atom(atom), _number(bound), -1)))
 
+    def _below(self, atom: Json) -> None:
+        """An unknown is below its strict upper bound."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such unknown")
+        bound = self.atoms[atom].below
+        _ask(bound is not None, "an unknown has no upper bound")
+        assert bound is not None
+        self.bounds.add(atom)
+        self.facts.append((">", _add(_number(bound), _atom(atom), -1)))
+
+    def _between_bound(self, atom: Json, side: Json) -> None:
+        """One closed end of an unknown's declared range."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such unknown")
+        interval = self.atoms[atom].range
+        _ask(
+            interval is not None and type(side) is int and side in (0, 1),
+            "an unknown has no such range end",
+        )
+        assert interval is not None
+        self.bounds.add(atom)
+        bound = interval[side]
+        gap = (
+            _add(_atom(atom), _number(bound), -1)
+            if side == 0
+            else _add(_number(bound), _atom(atom), -1)
+        )
+        self.facts.append((">=", gap))
+
     def _exists(self, atom: Json, why: Json) -> None:
         """The root of what is not below zero, one over what is not zero, or a log of what is above.
 
@@ -2238,7 +2310,19 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
     return total
 
 
-_STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
+_STEPS = {
+    "given",
+    "moving",
+    "above",
+    "below",
+    "between_bound",
+    "exists",
+    "sum",
+    "absurd",
+    "equal",
+    "nonzero",
+    "factors",
+}
 _STEPS |= {"square", "integral", "least", "lower", "use", "kept", "window"}
 _STEPS |= {"import", "increases", "floor", "whole", "multiple"}
 _STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_mono"}
@@ -2942,7 +3026,10 @@ def _check_open(s: Statement) -> None:
         _ask(not any(motion), "what is said of numbers is not about a motion")
     _ask(bool(s.always or s.endings), "it says nothing")
     s.bounds = {
-        n for n, atom in enumerate(s.atoms) if atom.kind == "unknown" and atom.above is not None
+        n
+        for n, atom in enumerate(s.atoms)
+        if atom.kind == "unknown"
+        and (atom.above is not None or atom.below is not None or atom.range is not None)
     }
     if s.rule == "tells":
         # A proof of a method takes only bounds of the exact numbers of the start (`_check_tells`):

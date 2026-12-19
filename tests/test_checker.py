@@ -82,6 +82,36 @@ def test_reports_every_false_assertion() -> None:
     assert len(result.assertions) == 1
 
 
+def test_a_program_whose_only_theorem_is_sorry_fails_with_what_to_add(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "unfinished.totum.py"
+    program.write_text(HEADER + "@theorem\ndef unfinished():\n    return sorry('a proof')\n")
+    assert main([str(program)]) == 1
+    assert capsys.readouterr().err == (
+        f"{program}:4: error: this program checks no claim; add a checked instance, a lemma, "
+        "or an assertion\n"
+    )
+
+
+def test_a_sorry_plan_with_one_checked_step_still_passes() -> None:
+    result = check(
+        HEADER + "assert mass(water) > 18\n"
+        "@theorem\ndef unfinished():\n    return sorry('a proof')\n"
+    )
+    assert result.ok
+
+
+def test_a_goal_in_an_uncalled_function_is_reported() -> None:
+    result = check(
+        HEADER + "def claim_goal():\n    return mass(water) > 18\n"
+        "@theorem\ndef unfinished():\n    return sorry('a proof')\n"
+    )
+    assert [(problem.line, problem.message) for problem in result.problems] == [
+        (2, "goal 'claim_goal' is never called by a theorem; call it from a theorem")
+    ]
+
+
 def test_an_assertion_must_be_true_or_false() -> None:
     """Python would accept these, because a number or a pair in brackets counts as true."""
     [(_, number), (_, pair)] = problems("assert mass(O)\nassert (H == O, 'message')\n")

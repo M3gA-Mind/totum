@@ -27,7 +27,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`heat_and_pressure`](heat_and_pressure.totum.py) | What temperature and pressure do to a balance and a heat: Kirchhoff's law from NIST-JANAF fits, van 't Hoff and Gibbs-Helmholtz, the Haber constant carried from 298 K to measurements at 1000 K and above, Le Chatelier for pressure, Maxwell's relations, Joule's law for a gas, a Debye solid at 0 K. |
 | [`ion_pairs`](ion_pairs.totum.py) | Ions that pair (Bjerrum's distance and integral, and magnesium sulfate's measured coefficients reached once the pairs are taken out of Davies' law), the critical micelle concentration of sodium alkyl sulfates (Klevens' rule) with the tension of the soap above it, and two water dipoles held against the measured binding of the water dimer, which they miss by a fifth. |
 | [`ionic_crystals`](ionic_crystals.totum.py) | A salt's energy by adding its ions: Madelung's sum, Born-Lande against the measured Born-Haber cycle (NaCl, KCl, NaF, AgCl), with its gap stated for each salt, and the radius-ratio rule with its exceptions. |
-| [`kinetics`](kinetics.totum.py) | How fast reactions go: rate laws and the Arrhenius equation. |
+| [`kinetics`](kinetics.totum.py) | How fast reactions go: rate laws, reversible mass-action motions, and the Arrhenius equation. |
 | [`matter`](matter.totum.py) | Moles, mass, and the number of particles; definite proportions. |
 | [`metal_complexes`](metal_complexes.totum.py) | How point-charge ligands split the d orbitals, and what that says about colour, spin, magnetism, 18-electron counts and hydration energies. |
 | [`molecular_grids`](molecular_grids.totum.py) | Points all over a molecule, so that sums can stand in for integrals that have no formula. |

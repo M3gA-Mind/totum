@@ -61,6 +61,10 @@ proof.
   or rises, and `rising` looks at only some sums. See [finding what lasts](../discovery.md).
 - `simulate` fires the first reaction in the list whose reactants are all present. It has no rates,
   temperatures, or equilibria.
+- `Motion.equilibrium` solves only a one-state affine rate with a slope known not to be zero. It
+  refuses nonlinear rates and rates that depend on another changing state; mass-action motions
+  can still be passed to motion proofs, but their equilibria are not solved here. See
+  [laws and worlds](laws.md#reusing-a-motion-in-proofs).
 - A world knows no events, such as a collision, other than what its rules do at each tick. See
   [worlds](../worlds.md).
 
@@ -91,10 +95,13 @@ claim that it cannot show, with a case if it finds one.
 - `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no index
   range with a symbolic length, and no change of a least, and it cannot be put in for another name. See
   [least and greatest](../finite-sets.md).
-- A theorem that speaks of unknowns has to show something about them on some path, or it is refused. This reads
-  the names in its code, and in the functions of the program that it calls. An unknown reached only through an
-  attribute, as in `state.x is not state.y`, is not seen, and such a theorem passes with nothing shown. See
-  [ADR 67](../../adr/0067-a-theorem-has-to-show-what-it-speaks-of.md).
+- A theorem that speaks of unknowns has to show something about them on some path, or it is refused. An unproved
+  theorem also needs `@theorem(example=[x == 2, ...])`; Totum checks the givens and goals at those exact values.
+  This catches a false goal but does not prove it for every value. `encloses` also checks an exact start against
+  its verified tube. Other motion goals have no bounded path for an example to follow yet. The check reads names
+  in the theorem and in functions it calls. An unknown reached only through an attribute, as in
+  `state.x is not state.y`, is not seen. See [ADR 67](../../adr/0067-a-theorem-has-to-show-what-it-speaks-of.md)
+  and [examples for unknowns](../language.md#examples-for-unknowns).
 - A root or a log that cancels is still asked to have a value, as a division that cancels is. See
   [what cancels still counts](../every-case-trust.md#what-cancels-still-counts).
 

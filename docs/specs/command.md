@@ -67,6 +67,11 @@ A message of Totum's own stands alone. Any other Python error has its name in fr
 | 1 | a program had a problem, a folder had no programs, or an option below refused something |
 | 2 | the command itself was wrong, such as no path or an unknown option |
 
+A program with theorems that all rest on unfinished steps must also contain a checked assertion when
+it is run normally. If it has none, checking fails with a message to add a checked instance, a lemma,
+or an assertion. `--sorries` and `--no-sorry` still report each unfinished step, so they can be used
+to inspect a plan that has no checked claim yet.
+
 A path that is not a program is a problem too: `notes.py:1: error: the name of a program must end in
 '.totum.py'`, or `empty: error: no *.totum.py programs here` for a folder.
 
@@ -81,7 +86,7 @@ Every option goes with any other, and before or after the paths.
 
 | Option | What it adds |
 | --- | --- |
-| `--evidence` | under each program, what each assertion and theorem rests on |
+| `--evidence` | under each program, what each assertion and theorem rests on, and the unknowns named by each theorem |
 | `--laws` | each law's standing, with its source or the law applications it uses |
 | `--reductions` | how far each formula was from the raw physics, and how much time it saves |
 | `--records` | each record of a search, with the claims that no case broke |
@@ -102,7 +107,11 @@ rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on as
   assert electron_mass < quantity("1e-30 kg"): rests on measurements
   theorem 'a_number_above_one_is_below_its_square': rests on assumptions
     given: '- 1 + x > 0'
+    parameter: x (no description)
 ```
+
+The theorem's unknowns are grouped by role and include their declared descriptions. An unknown fixed
+by a linear `given` equality is marked as a candidate for a formula definition.
 
 `--laws` prints the derivation graph as a list of laws with their dependencies. Core laws
 name their sources and empirical laws name their fitted data. A law written with the

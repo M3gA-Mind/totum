@@ -177,3 +177,24 @@ clock, and rules for how fast the things change.
 
 `world()` makes one, `w.add` and `w.let` give it things and rules, and `@rule` writes a rule. The words, the
 rules, and how good a world is are in [worlds](../worlds.md).
+
+## Reusing a motion in proofs
+
+For claims about unknown states, `motion` names rate pairs once. The same immutable value can be
+passed to `lasts`, `happens`, `settles`, `reaches`, and the other words that take rates:
+
+```python totum
+amount = unknown("amount", "mol/L", above=0)
+total = unknown("total", "mol/L", above=0)
+forward = unknown("forward", "s^-1", above=0)
+reverse = unknown("reverse", "s^-1", above=0)
+mixing = motion([(amount, forward * (total - amount) - reverse * amount)])
+equilibrium = mixing.equilibrium(amount)
+```
+
+`equilibrium` is calculated from the rate as `forward * total / (forward + reverse)`. This exact
+solve works for one state whose rate is affine in that state and whose slope is known not to be
+zero. It refuses nonlinear rates, rates depending on another changing state, and slopes that may
+be zero. Other rates can still be reused by motion proofs; no equilibrium is guessed for them.
+For a reversible elementary reaction, `use("kinetics").mass_action_motion(...)` builds rates from
+the reaction's stoichiometric coefficients and the two directional rate constants.

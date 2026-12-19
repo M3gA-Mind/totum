@@ -14,9 +14,20 @@ README = (DOCS.parent / "README.md").read_text(encoding="utf-8")
 # The tour, and its second part on proofs, which the first one leads to.
 LEARN = "\n".join((DOCS / name).read_text(encoding="utf-8") for name in ("learn.md", "prove.md"))
 # The title of each section, whether its program is marked as failing, and the program.
-PROGRAMS = re.findall(
-    r"^## ([^\n]+)\n(?:(?!^## ).)*?^```python totum( fails)?\n(.*?)^```", LEARN, re.M | re.S
-)
+_LEARN_SECTIONS = list(re.finditer(r"^## ([^\n]+)$", LEARN, re.M))
+PROGRAMS = [
+    (section.group(1), fails, source)
+    for index, section in enumerate(_LEARN_SECTIONS)
+    for fails, source in re.findall(
+        r"^```python totum( fails)?\n(.*?)^```",
+        LEARN[
+            section.end() : _LEARN_SECTIONS[index + 1].start()
+            if index + 1 < len(_LEARN_SECTIONS)
+            else None
+        ],
+        re.M | re.S,
+    )
+]
 
 
 README_PROGRAMS = re.findall(r"^```python totum\n(.*?)^```", README, re.M | re.S)
@@ -341,6 +352,8 @@ def test_the_command_page_shows_what_each_option_refuses_and_adds(
 
     assert main(["--proofs", "proofs.json", "rests.totum.py"]) == 0
     assert capsys.readouterr().out.splitlines()[-1] in reference
+    assert main(["plan.totum.py"]) == 1
+    assert "this program checks no claim" in capsys.readouterr().err
     assert main(["--no-sorry", "plan.totum.py"]) == 1
     assert "is not finished, still to show" in capsys.readouterr().err
     assert main(["--frozen", "search.totum.py"]) == 1

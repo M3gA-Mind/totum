@@ -67,8 +67,56 @@ def the_oxygen_runs_out():
 
 One of these is wrong, as ethanol is heavier than water. Turn its `<` around.
 
+An open theorem about unknowns needs one exact example. The example checks the givens and the goal
+at those values, but it is not a proof for every value:
+
+```python totum
+x = unknown("x")
+
+
+@theorem(example=[x == 2])
+def x_is_positive():
+    with stated("x is positive"):
+        return show(x > 0)
+```
+
 Numbers are exact. `18.015` would be rounded by the computer, so write `exact("18.015")`, and
 `1 / 10 + 2 / 10 == 3 / 10` is simply true.
+
+Give an unknown a role and a short description to make its place in a claim clear. `--evidence`
+shows the unknowns named by each theorem, grouped by role. A formula that only names an expression
+can be declared with `role="derived"` and `definition=formula`; the proof uses the formula directly.
+
+## Reuse a motion and derive its equilibrium
+
+With an inline rate and a separately named equilibrium coordinate, this simple one-state model has
+five unknowns. Put the rate in a `motion` once, then derive the equilibrium coordinate from where
+its rate is zero. There are four unknowns after the change: `limit` is a formula, not a fifth value
+that needs a separate equation.
+
+```python totum
+# Before: amount, total, forward, reverse, and a separately declared limit (5 unknowns).
+# rates = [(amount, forward * (total - amount) - reverse * amount)]
+# limit = unknown("limit", "mol/L")
+
+# After: four unknowns, with the limit derived from the motion.
+amount = unknown("amount", "mol/L", above=0)
+total = unknown("total", "mol/L", above=0)
+forward = unknown("forward", "s^-1", above=0)
+reverse = unknown("reverse", "s^-1", above=0)
+mixing = motion([(amount, forward * (total - amount) - reverse * amount)])
+limit = mixing.equilibrium(amount)
+
+
+@theorem
+def the_derived_equilibrium_stops_the_rate():
+    """At the derived equilibrium, the amount no longer changes."""
+    return forward * (total - limit) - reverse * limit == 0
+```
+
+`equilibrium` exactly solves an affine rate in one changing state, provided its slope cannot be
+zero. It refuses a nonlinear rate, or one that depends on another changing state. The same motion
+can be passed to `lasts`, `settles`, `happens`, or `reaches` in place of the inline rate pairs.
 
 ## Draw a molecule
 

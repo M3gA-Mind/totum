@@ -36,6 +36,16 @@ class Limit:
     """What the formula is, so that two can be compared."""
 
 
+@dataclass(frozen=True)
+class UnknownEvidence:
+    """A declared unknown that a theorem's source refers to."""
+
+    name: str
+    role: str
+    description: str
+    fixed: bool = False
+
+
 @dataclass
 class Evidence:
     """What the checks behind one claim relied on."""
@@ -66,6 +76,12 @@ class Evidence:
 
     paths: list[str] = field(default_factory=list)
     """Each way through a claim that took cases, by the sides it took. They are every case."""
+
+    unknowns: list[UnknownEvidence] = field(default_factory=list)
+    """Unknowns named by this theorem, with the role and meaning given at declaration."""
+
+    fixed_unknowns: set[str] = field(default_factory=set)
+    """Names fixed by a given linear equality, and therefore candidates for a definition."""
 
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
@@ -146,6 +162,12 @@ def note(
         evidence.reduction |= reduction
         evidence.steps |= steps
         evidence.trig |= trig
+
+
+def mark_fixed_unknown(name: str) -> None:
+    """Remember that a given equation fixes one unknown in the current claim."""
+    if _open:
+        _open[-1].evidence.fixed_unknowns.add(name)
 
 
 @contextmanager

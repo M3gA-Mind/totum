@@ -17,6 +17,26 @@ assert m * n / (m + n) < m
 assert (m + n) / 2 >= sqrt(m * n)
 ```
 
+An unknown can also carry its range from its declaration. `above` and `below` are strict bounds;
+`between` includes both ends. `whole=True` makes a unitless unknown a whole number:
+
+```python totum
+x = unknown("x", "m", between=(1, 3))
+k = unknown("k", whole=True)
+assert x >= quantity("1 m") and x <= quantity("3 m")
+```
+
+Give an unknown a role and a short meaning when declaring it. `state` is a value that changes in a
+motion, `parameter` is chosen freely for a claim, `constant` names a fixed value, and `tolerance`
+names an allowed error. `--evidence` lists unknowns that the theorem names, grouped by role:
+
+```python totum
+distance = unknown("distance", "m", role="parameter", description="distance between two bodies")
+```
+
+Use `role="derived", definition=formula` when a name is only a formula of other unknowns. It
+returns that formula, so a proof substitutes it directly and does not assume an independent value.
+
 Unknowns go into the laws of the library like any other quantity, with their units.
 [`every_case.totum.py`](../../examples/every_case.totum.py) uses the gravity of the library to show that three
 bodies keep their energy, whatever they weigh and wherever they are.
@@ -25,7 +45,8 @@ bodies keep their energy, whatever they weigh and wherever they are.
 
 | Write | Meaning |
 | --- | --- |
-| `unknown("m", "kg", above=0)` | a number with a name to print and a unit, above a bound if there is one |
+| `unknown(name, unit, above=, below=, between=, whole=, role=, description=)` | an unknown with a name, role, meaning, and unit; strict bounds, a closed range, or a whole-number kind can be declared up front |
+| `measured_unknown(name, value)` | an unknown within a measured quantity's closed bounds; proofs that use it rest on the measurement |
 | `with given(x > y, y > 0):` | what is assumed inside the block |
 | `show(claim, using=[...])` | shows a claim, with formulas whose squares may help, or claims to show first |
 | `if x > 0:` in a theorem | [takes cases](cases.md): the theorem has to hold where it is so, and where it is not |
