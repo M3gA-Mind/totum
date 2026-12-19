@@ -604,7 +604,8 @@ def rg58_matches_its_pulse_delay_and_echo():
     10-inch RG-58/U specimen measured shorted for L and open for C. Jensign's
     [RG-58A/U pulse test](https://www.jensign.com/Discovery/cablespeed/index.html)
     uses a different assembly of the same cable family. A 464-inch round trip took
-    59.6 ns, about 0.25 ns less than predicted. The nominal 50-ohm load is 0.39 ohms
+    59.6 ns, about 0.26 ns below the central prediction and consistent with the
+    reading bounds. The nominal 50-ohm load is 0.39 ohms
     above the predicted impedance. It leaves no resolved echo at the 100.6 ns cursor.
     The predicted voltage echo is 0.39 percent of the incident pulse, below about
     2 percent readable on the trace (one tenth of a 200 mV division for a 1 V pulse).
@@ -620,13 +621,12 @@ def rg58_matches_its_pulse_delay_and_echo():
     impedance = sqrt(inductance / capacitance)
     path = measured("11.7860(2) m", pulse_source)
     delay = measured("59.60(2) ns", pulse_source)
-    delay_residual = path / speed - delay
     load = quantity("50 ohm")
     reflected = (load - impedance) / (load + impedance)
     return (
         propagation_speed(speed, inductance, capacitance)
         and characteristic_impedance(impedance, inductance, capacitance)
-        and quantity("-0.7 ns") < delay_residual < quantity("1.2 ns")
+        and agrees(path / speed, delay)
         and abs(reflected) < exact("0.02")
     )
 
