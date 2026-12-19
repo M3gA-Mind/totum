@@ -454,4 +454,6 @@ def a_supports_the_objective():
     [proof] = claim["proved"]
     assert "reaction 1 requires ('a')" in proof
     assert "deleting 'a' removes ordinary reactions: 1" in proof
-    assert "the intact objective attains 1 mol/s and the knockout objective attains 0 mol/s" in proof
+    assert (
+        "the intact objective attains 1 mol/s and the knockout objective attains 0 mol/s" in proof
+    )
