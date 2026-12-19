@@ -241,8 +241,10 @@ def test_the_readme_shows_what_the_checker_says(
         assert f"```text\n{(printed.out + printed.err).rstrip()}\n```" in README
 
 
-@pytest.mark.parametrize(("page", "programs"), [("values", 4), ("command", 2)])
-def test_the_programs_that_specify_values_and_the_command_pass(page: str, programs: int) -> None:
+@pytest.mark.parametrize(("page", "programs"), [("values", 4), ("command", 2), ("networks", 1)])
+def test_the_programs_that_specify_values_networks_and_the_command_pass(
+    page: str, programs: int
+) -> None:
     text = (DOCS / f"specs/{page}.md").read_text(encoding="utf-8")
     sources = re.findall(r"^```python totum\n(.*?)^```", text, re.M | re.S)
     assert len(sources) == programs

@@ -37,7 +37,9 @@ Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how
 | `read_csv_table(path, source)` | a table whose numeric columns carry the units in their headings and the source of measured cells |
 | `write_smiles(x)` | a SMILES for a drawn substance |
 | `reaction(x)` | the reaction; an error unless it is balanced |
-| `network([(reactants, products), ...])` | a [formal reaction network](../networks.md), with exact stoichiometry, conservation, and mass-action rates |
+| `network(reactions, composition=..., medium=...)` | a [reaction network](../networks.md) with exact stoichiometry and conservation, with optional atom balance and a boundary |
+| `exchange(species, taken_up=..., given_off=...)` | one [boundary column](../networks.md#a-network-with-a-boundary) with unit-bearing limits |
+| `medium(name, exchanges)` | a named set of [exchange bounds](../networks.md#a-network-with-a-boundary) |
 | `balanced(x)` | whether a reaction conserves every element and the charge |
 | `balance(x)` | the reaction with its smallest whole coefficients |
 | `mass(x)` | exact molar mass in g/mol; an error for elements with no standard weight |

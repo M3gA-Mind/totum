@@ -39,6 +39,7 @@ from totum import Dy as Dy
 from totum import Er as Er
 from totum import Es as Es
 from totum import Eu as Eu
+from totum import Exchange as Exchange
 from totum import F as F
 from totum import FarkasCertificate as FarkasCertificate
 from totum import Fe as Fe
@@ -78,6 +79,7 @@ from totum import Mc as Mc
 from totum import Md as Md
 from totum import MeasurementContext as MeasurementContext
 from totum import Mechanism as Mechanism
+from totum import Medium as Medium
 from totum import Mg as Mg
 from totum import Mixture as Mixture
 from totum import Mn as Mn
@@ -241,6 +243,7 @@ from totum import event as event
 from totum import eventually as eventually
 from totum import exact as exact
 from totum import exact_log as exact_log
+from totum import exchange as exchange
 from totum import exp as exp
 from totum import expectation as expectation
 from totum import expm as expm
@@ -294,6 +297,7 @@ from totum import mean_value as mean_value
 from totum import measured as measured
 from totum import measured_unknown as measured_unknown
 from totum import mechanism as mechanism
+from totum import medium as medium
 from totum import methane as methane
 from totum import methanol as methanol
 from totum import molecule as molecule
