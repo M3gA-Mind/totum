@@ -30,6 +30,7 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Medium` | `medium` | a named group of exchange bounds |
 | `Mechanism` | `mechanism` | a kind of reaction |
 | `Sequence` | `dna`, `rna`, `protein`, `read_fasta` | a strand of DNA or RNA, or a protein, as letters |
+| `Gene` | `read_gene_set` | one coding region and its annotated protein on a stated reference build |
 | `Genotypes`, `Genotype` | `read_genotypes` | a person's genotypes from a raw file, and one row of them |
 | `Source` | `source` | the named edition of a publication cited for measured values |
 | `MeasurementContext` | `measured` | exact temperature and pH readings, and an optional sample label attached to a measurement |
@@ -191,6 +192,8 @@ assert burn.fire(methane + oxygen) is None
 | `ReactionNetwork` | `.certificate` | a JSON-safe record whose matrix, full conservation basis, deficiency, and reversibility are independently replayed by `totum.certificates.check_network_certificate` |
 | `ReactionNetwork` | `.rates(states, constants)` | mass-action rates that motion proofs take |
 
+Use [network conservation checks](networks.md#check-what-a-network-conserves) for
+positive conserved weights, chemical balance, and closed ATP flux.
 The [production predicates](networks.md#production-at-steady-state) take a `ReactionNetwork`.
 They return Booleans and keep their checked witnesses in proofs.
 
@@ -207,9 +210,13 @@ A `Mechanism` is called with molecules, and gives every way that it happens to t
 | --- | --- | --- |
 | `Sequence` | `s.kind`, `s.letters`, `len(s)`, `s[i]`, `s[i:j]`, `s + t` | `"DNA"`, `"RNA"`, or `"protein"`; the letters; how many; one letter or a stretch, as a sequence; the two joined |
 | `Sequence` | `s.complement()`, `s.reverse_complement()`, `s.transcribed()` | the bases that pair with each; those read the other way; the RNA a strand of DNA is copied into |
+| `dict[str, Gene]` | `genes["demo"]` | the gene named `demo` in an [annotated gene set](sequences.md#annotated-gene-sets) |
+| `Gene` | `g.name`, `g.build`, `g.contig`, `g.start`, `g.end`, `g.strand` | the gene name, reference build, reference sequence name, 1-based inclusive coordinates, and strand |
+| `Gene` | `g.sequence`, `g.protein` | the DNA in coding order and the protein given by the file, both `Sequence` values |
 | `Genotypes` | `g.source`, `g.build`, `len(g)`, `"rs671" in g`, `g.called("rs671")` | the company, the reference genome, the rows, whether it has a row, and whether that row has a genotype |
 | `Genotypes` | `g["rs671"]` | a `Genotype`: `.rsid`, `.chromosome`, `.position`, `.build`, `.alleles` |
 
+Printing a `Gene` shows its annotation fields other than the DNA and protein sequences.
 Printing a `Genotypes` or a `Genotype` never shows a genotype. [Sequences and genomes](sequences.md)
 is their page, with what each refuses.
 
