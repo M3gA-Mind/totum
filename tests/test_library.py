@@ -59,6 +59,21 @@ def test_every_library_program_is_tested_by_theorems() -> None:
         assert check_once(path).theorems, path.name
 
 
+def test_one_layer_greenhouse_at_most_doubles_t4() -> None:
+    result = check_file(LIBRARY / "earth" / "greenhouse.totum.py")
+    assert not result.problems
+    [proved] = [
+        theorem
+        for theorem in result.theorems
+        if theorem.name == "one_layer_greenhouse_at_most_doubles_t4"
+    ]
+    book = Book()
+    assert book.add(proved), "the one-layer bound must have a proof for every case"
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert [name for name, _ in checked.theorems] == [proved.name]
+
+
 def _library_replay_partitions(profile_path: Path, count: int) -> list[list[str]]:
     """Balance replay roots by the measured cost of each root's complete `use` closure."""
     profile: dict[str, Any] = json.loads(profile_path.read_text(encoding="utf-8"))

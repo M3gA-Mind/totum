@@ -88,7 +88,7 @@ def opaque_layers_greenhouse_law(ground_flux, emission_flux, layers):
 
 
 def _one_layer_allowed(emission_temperature_fourth_power, absorptivity):
-    """Emission is nonnegative and grey absorptivity is from 0 to 1."""
+    """Emission T^4 is nonnegative and grey absorptivity is from 0 to 1."""
     return emission_temperature_fourth_power >= 0 * emission_temperature_fourth_power and (
         0 <= absorptivity <= 1
     )
@@ -119,12 +119,20 @@ def _refuses_impossible_absorptivity(emission_temperature_fourth_power, absorpti
 
 @theorem
 def one_layer_greenhouse_at_most_doubles_t4():
-    """The one-layer bound holds at the transparent, half-absorbing, and opaque limits.
+    """Ground T^4 lies between E and 2E for every emission T^4 E >= 0 and absorptivity in [0, 1].
 
-    The algebra proves the bound for every nonnegative emission temperature fourth power and
-    every absorptivity from 0 to 1: its denominator is between one half and one. These exact
-    checks exercise the endpoints and the midpoint.
+    The denominator 1 - absorptivity / 2 lies between
+    one half and one, so it is positive throughout the range.
     """
+    emission = unknown("emission", "K^4")
+    absorptivity = unknown("absorptivity")
+    with given(emission >= 0, absorptivity >= 0, absorptivity <= 1):
+        return show(one_layer_greenhouse_bound(emission, absorptivity))
+
+
+@theorem
+def one_layer_greenhouse_checks_exact_values_and_range():
+    """Check the one-layer law from transparent to opaque and refuse absorptivity above one."""
     return (
         one_layer_greenhouse_bound(quantity("0 K^4"), 0)
         and one_layer_greenhouse_bound(quantity("254 K^4"), 0)
@@ -132,7 +140,6 @@ def one_layer_greenhouse_at_most_doubles_t4():
         and one_layer_greenhouse_bound(quantity("254 K^4"), 1)
         and one_layer_ground_temperature_fourth_power(quantity("254 K^4"), 1) == quantity("508 K^4")
         and _refuses_impossible_absorptivity(quantity("254 K^4"), exact("3/2"))
-        and opaque_layers_ground_emission_flux(quantity("238 W/m^2"), 4) == quantity("1190 W/m^2")
     )
 
 
@@ -176,7 +183,8 @@ def opaque_layer_law_checks_integer_counts_and_flux_range():
     """The opaque-stack law accepts nonnegative integral counts and refuses other counts."""
     outgoing = quantity("238 W/m^2")
     return (
-        all(
+        opaque_layers_ground_emission_flux(outgoing, 4) == quantity("1190 W/m^2")
+        and all(
             opaque_layers_greenhouse_law.applies(
                 opaque_layers_ground_emission_flux(outgoing, count), outgoing, count
             )
