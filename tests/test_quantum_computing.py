@@ -497,3 +497,53 @@ def test_the_cutoff_can_omit_every_history(mending: Any) -> None:
     )
     with pytest.raises(ChemError, match="more than 200,000 retained fault histories"):
         noisy.independent_failures(noisy.surface_5, 2, HALF, HALF, HALF)
+
+
+def test_crossing_for_a_different_code_and_noise_model(mending: Any) -> None:
+    thresholds = use("code_thresholds")
+    # Curves p and 4p^2(1-p), crossing at the rational interior root 1/2 only.
+    # Instead use 3p(1-p), whose crossing with the constant 1/2 is interior.
+    code = mending.five_qubits
+
+    def family(distance: int) -> Any:
+        return {5: code, 7: mending.steane}[distance]
+
+    def noise(member: Any, distance: int) -> tuple[Any, ...]:
+        assert member is family(distance)
+        # 1/4 and 2p(1-p). The other root lies outside the requested range.
+        return (exact("1/4"),) if distance == 5 else (0, 2, 0)
+
+    low, high = thresholds.crossing(family, noise, 5)
+    assert 2 * low * (1 - low) < exact("1/4") < 2 * high * (1 - high)
+    assert high - low <= exact("1/1000000")
+    with pytest.raises(ChemError, match="no crossing"):
+        thresholds.crossing(family, noise, 5, low=exact("1/4"))
+
+
+def test_crossing_refuses_more_than_one_tie_that_changes_sign(mending: Any) -> None:
+    thresholds = use("code_thresholds")
+
+    def family(_: int) -> Any:
+        return mending.three_copies
+
+    def noise(_: Any, distance: int) -> tuple[Any, ...]:
+        # Difference is (p - 1/8)(p - 1/4).
+        a, b = exact("1/8"), exact("1/4")
+        constant = exact("1/2") + a * b
+        return (exact("1/2"),) if distance == 3 else (constant, 2 * constant - a - b, constant + 1 - a - b)
+
+    with pytest.raises(ChemError, match="more than one crossing"):
+        thresholds.crossing(family, noise, 3)
+
+
+@pytest.mark.parametrize("value", ["0.1", None, True, quantity("1 m"), exact("3/4")])
+def test_crossing_refuses_non_chances(value: Any) -> None:
+    thresholds = use("code_thresholds")
+    with pytest.raises(ChemError, match="exact unitless chances from 0 to 1/2"):
+        thresholds.crossing(thresholds.repetition_code, thresholds.repetition_counts, 3, high=value)
+
+
+def test_crossing_refuses_an_even_distance() -> None:
+    thresholds = use("code_thresholds")
+    with pytest.raises(ChemError, match="odd whole number"):
+        thresholds.crossing(thresholds.repetition_code, thresholds.repetition_counts, 4)
