@@ -148,8 +148,7 @@ time = water_in_mug * heat_needed * quantity("80 K") / kettle
 assert quantity("41 s") < time < quantity("42 s")
 ```
 
-Measured numbers carry their error with them. If the error is too large to decide a claim, the
-checker says so and does not guess.
+Measured numbers carry their uncertainty. The checker reports when the bounds leave a claim undecided.
 
 ## The laws of nature
 
@@ -163,11 +162,9 @@ assert catalysts.hill_occupancy(1, 1 / 2, 1 / 2)
 assert catalysts.saturation(1, 1, 2, 1) == 1  # Half speed at the Michaelis constant.
 # A square lattice returns after four quarter turns.
 assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), (0, 1)), 4)
-
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
-
 # Is it a liquid or a gas in an ordinary room?
 phases = use("phases")
 assert phases.state(water) == phases.liquid
