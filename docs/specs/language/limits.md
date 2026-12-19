@@ -92,6 +92,9 @@ proof.
 
 ## Proofs for every case
 
+The [rank and kernels of a formula matrix](../vectors.md#rank-and-kernels-of-formula-matrices) need
+enough pivots that are provably nonzero and a kernel basis valid throughout the current givens.
+
 These limits are about what the prover can show for numbers that nobody has chosen. The prover also refuses a
 claim that it cannot show, with a case if it finds one.
 
@@ -116,8 +119,9 @@ claim that it cannot show, with a case if it finds one.
 - A theorem that speaks of unknowns has to show something about them on some path, or it is refused. An unproved
   theorem also needs `@theorem(example=[x == 2, ...])`; Totum checks the givens and goals at those exact values.
   This catches a false goal but does not prove it for every value. `encloses` also checks an exact start against
-  its verified tube, and `reaches` checks a verified path from its starting box. Other motion goals have no
-  bounded path for an example to follow yet. The check reads names
+  its verified tube, and `reaches` checks a verified path from its starting box. With `example_time`,
+  `happens` checks the endpoint goal and `settles` checks its bound and direction over a finite run.
+  These runs use the polynomial enclosure checker. The check reads names
   in the theorem and in functions it calls. An unknown reached only through an attribute, as in
   `state.x is not state.y`, is not seen. See [ADR 67](../../adr/0067-a-theorem-has-to-show-what-it-speaks-of.md)
   and [examples for unknowns](../language.md#examples-for-unknowns).
