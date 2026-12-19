@@ -86,7 +86,7 @@ stands for that formula in the proof.
 With `example_time=2`, the checker follows the motion for two time units and checks the endpoint goal.
 
 ```python totum
-x = unknown("x")
+x = unknown("x", role="state", description="position of the moving point")
 
 
 @theorem(example=[x == 0], example_time=2)
@@ -95,8 +95,7 @@ def passes_one():
 ```
 
 A `settles` example checks the bound and direction of change. See [motion examples](specs/language.md#examples-of-motion).
-Give unknowns a `role` and `description` to explain them in `--evidence`.
-
+Give unknowns a `role` and `description` for `--evidence`. For a library example, find `aggregate_moments_give_exact_normal_equations` in `totum --llms`.
 ## Reuse a motion and derive its equilibrium
 
 This model has five unknowns with an inline rate and a separate equilibrium coordinate. Put the rate
@@ -494,6 +493,7 @@ Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the d
 ## Where next
 
 - [Prove things](prove.md) covers claim search, open proof steps and proofs for every number.
+- [Join theorems](specs/every-case/joining.md) to use the result of one proof in another.
 - Read the [language](specs/language.md), [values](specs/values.md) and [command](specs/command.md) references.
 - Try editing the [double slit experiment](../examples/experiments/double_slit.totum.py).
 - Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.

@@ -8,6 +8,7 @@ in atoms. `_Table` turns one into the other. `_Writer` goes through a proof from
 each fact before whatever uses it.
 """
 
+import json
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -35,6 +36,7 @@ from totum.certificates import (
 )
 from totum.errors import ChemError
 from totum.intervals import Increase
+from totum.joins import _method_initial_claims
 from totum.methods import Asked, Method, Place, Went, WentBy
 from totum.prover import (
     _PLAIN,
@@ -74,6 +76,8 @@ from totum.prover import (
     _names_in,
     _not_zero,
     _now,
+    _number_conclusions,
+    _number_premises,
     _one_put_in,
     _ordered_ends,
     _Part,
@@ -142,7 +146,7 @@ class _Table:
         return self._places[name.number]
 
     def _made(self, name: _Name) -> _Place:
-        if _is_unknown(name):
+        if name.box_root is not None or _is_unknown(name):
             return (0, name.number)
         if name.trig is not None:
             assert name.wave_angle is not None
@@ -200,8 +204,27 @@ class _Table:
         self.made_of.append(made_of)
         return len(self.atoms) - 1
 
+    def _unique_name(self, text: str) -> str:
+        taken = {atom.name for atom in self.atoms}
+        label, index = text, 1
+        while label in taken:
+            index += 1
+            label = f"{text} #{index}"
+        return label
+
     def name(self, name: _Name) -> int:
         """The atom for a name: an unknown, a root, one over something, or an integral."""
+        if name.box_root is not None:
+            if name.number not in self._names:
+                first = name.box_root.numbers[0]
+                if first != name.number:
+                    self.name(_names[first])
+                index = name.box_root.numbers.index(name.number)
+                label = self._unique_name(name.text)
+                self._names[name.number] = self._new(
+                    Atom("box_root", label, coordinate=index), name
+                )
+            return self._names[name.number]
         if name.integral is not None:
             return self.integral(name)
         if name.opened is not None:
@@ -233,11 +256,7 @@ class _Table:
         if name.whole:
             key = ("whole", name.number)
             if key not in self._names:
-                taken = {one.name for one in self.atoms}
-                text, again = name.text, 1
-                while text in taken:
-                    again += 1
-                    text = f"{name.text} #{again}"
+                text = self._unique_name(name.text)
                 atom = self._new(Atom("whole", name=text), name)
                 self._names[key] = atom
             return self._names[key]
@@ -253,11 +272,7 @@ class _Table:
                 atom = self._new(Atom("root", of=self.polynomial(name.square)), name)
             else:
                 # The first free name: the display name itself, or one with a number no other has.
-                taken = {one.name for one in self.atoms}
-                text, again = name.text, 1
-                while text in taken:
-                    again += 1
-                    text = f"{name.text} #{again}"
+                text = self._unique_name(name.text)
                 atom = self._new(
                     Atom("unknown", text, above=name.above, below=name.below, range=name.between),
                     name,
@@ -529,6 +544,16 @@ class _Table:
                 if atom.range is not None:
                     fields["between"] = [str(bound) for bound in atom.range]
                 found.append(fields)
+            elif atom.kind == "box_root":
+                name = self.made_of[len(found)]
+                root = name.box_root
+                assert root is not None
+                source = (
+                    self._names[root.numbers[0]]
+                    if atom.coordinate
+                    else json.loads(root.certificate)
+                )
+                found.append({"box_root": [atom.name, source, atom.coordinate]})
             elif atom.kind == "least":
                 found.append({"least": [_data(member) for member in atom.members]})
             elif atom.kind == "integral":
@@ -624,7 +649,7 @@ class _Writer:
     def make_exist(self, atom: int, given: Sequence[Claim]) -> bool:
         """Show that one atom has a value, if that can be done."""
         one = self.table.atoms[atom]
-        if one.kind in ("unknown", "open") or atom in self.exist:
+        if one.kind in ("unknown", "open", "box_root") or atom in self.exist:
             return True
         if one.kind == "integral" and one.opaque:
             self.let_exist(set(_window_parts(one)), given)
@@ -956,6 +981,15 @@ class _Writer:
         atom = self.table.name(why.name)
         formula = self.table.polynomial(fact.of)
         self.let_exist(_atoms_in(formula), given)
+        if why.says in ("box lower", "box upper"):
+            return self.add("box_bound", atom, why.says == "box upper")
+        if why.says in ("box equation", "box equation turned"):
+            root = why.name.box_root
+            assert root is not None
+            coordinates = [self.table.name(_names[n]) for n in root.numbers]
+            same = self.add("box_equation", coordinates, why.index)
+            sign = "1" if why.says == "box equation" else "-1"
+            return self.add("sum", ">=", _data(formula), [[sign, [same], []]])
         if why.says in ("integral", "integral turned"):
             same = self.integral_step(atom, given)
             number = "1" if why.says == "integral" else "-1"
@@ -1202,7 +1236,8 @@ class _Writer:
         table = self.book.tables[number]
         needs = [self.proof(one) for one in use.needs]
         needed = [
-            table.formula(claim.of) for claim in (*use.shown.given, use.shown.always[use.which])
+            table.formula(claim.of)
+            for claim in (*_number_premises(use.shown), _number_conclusions(use.shown)[use.which])
         ]
         into = self.into(table, needed, use.by, given)
         return self.add("use", number, use.which, into, needs, self.bounds(table, use.bounds))
@@ -1994,7 +2029,8 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         # All these proofs have the same given, up to what was shown on the way.
         proofs = [*link.given, *link.throughout, *link.rates.values(), *link.bounds.values()]
         given = max((proof.given for proof in proofs), key=len, default=link.known)
-        claims = (*other.given, *other.throughout, *other.start, *other.always, *other.goal)
+        lasting = _method_initial_claims(other) if other.rule == "tells" else other.always
+        claims = (*other.given, *other.throughout, *other.start, *lasting, *other.goal)
         followed = [_names[n] for n in (*(other.rates or {}), *sorted(other.fixed))]
         needed = [
             *(there.formula(claim.of) for claim in claims),

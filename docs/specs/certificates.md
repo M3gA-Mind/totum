@@ -31,6 +31,13 @@ projection certificate, it checks the supplied per-state outward-rate bounds, in
 duration, and exact flux-bound formula; it does not establish that those rates bound a countable
 process. See [finite Markov chains](markov.md) for the certificate fields and limits.
 
+A `box_root` atom is written as `{"box_root": [name, system, coordinate]}`. Coordinate zero
+includes the full Krawczyk witness. Each later coordinate names the earlier coordinate-zero atom
+by index. The checker verifies the witness before reading facts about the coordinates.
+`["box_bound", atom, upper]` adds the strict upper bound when `upper` is true and the strict lower
+bound otherwise. `["box_equation", atoms, index]` adds the zero equality of equation `index` after
+checking that `atoms` lists all coordinates from that system in order.
+
 `check_partial_derivative_certificate(data)` checks a standalone formal derivative of a rational
 polynomial. Its record has `kind: "polynomial_partial_derivative"`, ordered distinct `variables`,
 an integer `axis`, and `source` and `derivative` polynomials. Each polynomial is a list of
@@ -296,6 +303,14 @@ authors.
   refused: [roots](roots.md).
 - For `settles`, we changed 1,948,047 files with limits in them. It took 36,250. We tried 30,323 of those against
   motions whose limits are known, in 528,108 runs, and none was false.
+
+## Premises from other theorems
+
+A `use` step for `for_each_n` checks `given`, `each`, and `large` at the chosen values.
+For `repeats`, it reads the conclusion checked by the base proof after substituting the
+initial formulas. Motion `show` writes a `joined` statement. Replay checks which facts are
+available from each link, including the enclosure endpoint, the return goal of `comes_back`,
+and the claims that every ending of `tells` gives from an exact rational start.
 
 ## What it refuses to print
 

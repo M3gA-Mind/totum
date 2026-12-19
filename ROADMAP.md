@@ -29,8 +29,13 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   together, and proofs that [take cases](docs/specs/cases.md) at an `if`. The search for a proof [uses signs, what
   is given as equal or as not zero, and squares of sums](docs/specs/every-case.md#what-the-search-finds). Each
   proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover
+- [certified roots](docs/specs/roots.md) of fixed polynomial systems, with exact symbolic coordinates
+  that later proofs can use
 - [convergence to a named equilibrium](docs/specs/every-case/in-the-end.md#approach-a-named-equilibrium)
   for bounded polynomial motions, including logistic growth and a finite-derivative case of LaSalle's principle
+- [theorems reused as premises](docs/specs/every-case/joining.md#what-each-proof-contributes),
+  including indexed claims, induction starts, and facts about a motion at certified moments
+- roles and meanings for unknowns in theorem evidence, with literal library declarations in the [agent guide](docs/specs/command.md)
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
   momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
 - [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies

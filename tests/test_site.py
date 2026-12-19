@@ -303,3 +303,70 @@ def test_the_full_guide_has_the_core_documents_and_the_library_laws() -> None:
     ):
         assert needle in full
     assert not full.startswith("---")
+
+
+def test_the_agent_guide_indexes_unknowns_beside_the_theorem_that_declares_or_uses_them(
+    tmp_path: Path,
+) -> None:
+    root = Path(__file__).parent.parent
+    made = run_path(str(root / "site/scripts/llms.py"))
+    layer = tmp_path / "src/lib/example"
+    layer.mkdir(parents=True)
+    (layer / "README.md").write_text("# Example\n\nAn example layer.\n", encoding="utf-8")
+    (layer / "roles.totum.py").write_text(
+        """
+raise RuntimeError("The guide must only read the source.")
+
+shared = unknown("x", description="the shared input")
+
+@theorem
+def with_roles():
+    doubled = unknown(
+        "twice x",
+        role="derived",
+        description="twice   the shared input",
+        definition=2 * shared,
+    )
+    gravity = measured_unknown("G", gravitational)
+    margin = unknown("margin", role="tolerance", description="the allowed error")
+    return show(doubled + margin > gravity)
+
+@theorem
+def shadows_the_shared_unknown():
+    shared = 2
+    return shared > 1
+
+@theorem
+def declarations_that_require_execution():
+    def helper():
+        return unknown("nested", description="belongs to the helper")
+    dynamic = unknown("dynamic", description=make_description())
+    return True
+
+@theorem
+def shadows_the_constructor():
+    def unknown(name, description):
+        return description
+    return bool(unknown("fake", description="not an unknown"))
+
+if condition:
+    shared = 1
+
+@theorem
+def uses_a_reassigned_name():
+    return shared == 1
+""",
+        encoding="utf-8",
+    )
+    library = made["library"]
+    library.__globals__["ROOT"] = tmp_path
+
+    assert library().split("### roles\n", 1)[1].strip().splitlines() == [
+        "- theorem `with_roles`",
+        "  - parameter `x`: the shared input",
+        "  - derived `twice x`: twice the shared input",
+        "  - constant `G`: measured constant",
+        "  - tolerance `margin`: the allowed error",
+        "- theorems: shadows_the_shared_unknown, declarations_that_require_execution, "
+        "shadows_the_constructor, uses_a_reassigned_name",
+    ]

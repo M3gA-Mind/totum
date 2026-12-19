@@ -180,7 +180,9 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Exact geometry](geometry.md): squared distances, cosines, and checked rotation orders of 2D and 3D lattices.
 - [Matrix exponentials and linear motions](linear-motions.md): exact state formulas for theorems and Taylor bounds at rational times.
 - [Tables](tables.md): read CSV columns as quantities, with their units, bounds, and sources.
-- [Claims](language/claims.md): unit tests with `assert`, and the seven things that a passing claim can rest on.
+- [Claims](language/claims.md): unit tests with `assert`, and the things that a passing claim can rest on.
+  [Joining theorems](every-case/joining.md#what-each-proof-contributes) explains what `show` and
+  `joined` can use from earlier proofs.
 - [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction that replaces a simulation,
   a search for new laws, and a world with a clock.
 - [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that

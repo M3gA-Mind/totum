@@ -386,6 +386,14 @@ def _whole_valued(atoms: Sequence[Atom], a: Polynomial) -> bool:
 
 
 @dataclass(frozen=True)
+class _CheckedBox:
+    """The equations and bounds of a system whose Krawczyk witness passed."""
+
+    equations: tuple[Polynomial, ...]
+    bounds: tuple[Interval, ...]
+
+
+@dataclass(frozen=True)
 class Atom:
     """An unknown, a whole unknown, a floor, a root, one over, e to a power, a log, an integral, or
     a least.
@@ -432,6 +440,8 @@ class Atom:
     """An integral that has its value only by a proof for each point between its ends."""
     members: tuple[Polynomial, ...] = ()
     range: tuple[Fraction, Fraction] | None = None
+    box_root: _CheckedBox | None = None
+    coordinate: int = 0
 
 
 def _read_atoms(data: Json) -> list[Atom]:
@@ -496,6 +506,11 @@ def _read_atoms(data: Json) -> list[Atom]:
                     range=interval,
                 )
             )
+        elif "box_root" in one:
+            root = _read_box_root(one["box_root"], atoms)
+            _ask(root.name not in names, "two atoms have the same name")
+            names.add(root.name)
+            atoms.append(root)
         elif "integral" in one:
             atoms.append(_read_integral(one["integral"], atoms))
         elif "open_integral" in one:
@@ -535,6 +550,24 @@ def _read_atoms(data: Json) -> list[Atom]:
             else:
                 atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
     return atoms
+
+
+def _read_box_root(data: Json, atoms: Sequence[Atom]) -> Atom:
+    """Read a root coordinate and check its system, or refer to an earlier checked system."""
+    _ask(isinstance(data, list) and len(data) == 3, "a box root has a name, system and coordinate")
+    name, source, coordinate = data
+    _ask(_plain_name(name), "a box root has a plain name")
+    if type(source) is int:
+        _ask(0 <= source < len(atoms), "the box root system must come first")
+        root = atoms[source].box_root
+        _ask(root is not None and atoms[source].coordinate == 0, "expected the first coordinate")
+        assert root is not None
+        _ask(type(coordinate) is int and coordinate > 0, "expected a later box coordinate")
+    else:
+        root = _check_krawczyk_certificate(source)
+        _ask(type(coordinate) is int and coordinate == 0, "expected the first box coordinate")
+    _ask(coordinate < len(root.bounds), "no such box coordinate")
+    return Atom("box_root", name, box_root=root, coordinate=coordinate)
 
 
 def _read_ends(data: Json, atoms: Sequence[Atom]) -> dict[int, Polynomial]:
@@ -1606,7 +1639,7 @@ def _ask_held_still(
             _change(atoms, _atom(atom), rates, set())
 
 
-_VALUED = ("unknown", "pi", "whole", "whole_turn", "open")
+_VALUED = ("unknown", "pi", "whole", "whole_turn", "open", "box_root")
 """The kinds of atom that have a value with nothing known: an open integral is any number."""
 
 
@@ -1920,6 +1953,41 @@ class Run:
     def _moving(self) -> None:
         """A motion obeys its rates, so all that is in them has a value at every moment."""
         self._let_exist(self.moves)
+
+    def _box_bound(self, atom: Json, upper: Json) -> None:
+        """A coordinate lies strictly between its certified box ends."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such box coordinate")
+        one = self.atoms[atom]
+        root = one.box_root
+        _ask(root is not None and type(upper) is bool, "expected a box coordinate and a side")
+        assert root is not None
+        low, high = root.bounds[one.coordinate]
+        gap = _add(_number(high), _atom(atom), -1) if upper else _add(_atom(atom), _number(low), -1)
+        self.facts.append((">", gap))
+
+    def _box_equation(self, coordinates: Json, index: Json) -> None:
+        """An equation of the certified system vanishes at its ordered coordinates."""
+        _ask(isinstance(coordinates, list) and bool(coordinates), "expected box coordinates")
+        _ask(
+            all(type(n) is int and 0 <= n < len(self.atoms) for n in coordinates),
+            "there is no such box coordinate",
+        )
+        root = self.atoms[coordinates[0]].box_root
+        _ask(root is not None, "expected a certified box system")
+        assert root is not None
+        _ask(
+            len(coordinates) == len(root.bounds)
+            and all(
+                self.atoms[atom].box_root is root and self.atoms[atom].coordinate == column
+                for column, atom in enumerate(coordinates)
+            ),
+            "expected all coordinates from the same box in order",
+        )
+        _ask(type(index) is int and 0 <= index < len(root.equations), "no such box equation")
+        equation = _put_atoms(
+            root.equations[index], {i: _atom(n) for i, n in enumerate(coordinates)}
+        )
+        self.facts.append(("==", equation))
 
     def _above(self, atom: Json) -> None:
         """An unknown is above its bound."""
@@ -2467,18 +2535,22 @@ class Run:
         self.increased.append((by, low, high, poly))
 
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
-        """What another statement about numbers says, for other formulas."""
+        """What another statement shows about numbers, a row member, or an initial state."""
         _ask(type(number) is int and 0 <= number < len(self.statements), "no such statement yet")
         other = self.statements[number]
         _ask(
-            other.rule in _UNIVERSAL_NUMBERS,
-            "only a claim about every number can be used at one moment",
+            other.rule in (*_UNIVERSAL_NUMBERS, "each_n", "repeats"),
+            "only a claim about every number or a checked row or start can be used at one moment",
         )
-        _ask(type(which) is int and 0 <= which < len(other.always), "it says no such thing")
+        claims = other.initial if other.rule == "repeats" else other.always
+        _ask(type(which) is int and 0 <= which < len(claims), "it says no such thing")
         placed = Placed(self, other, into)
-        placed.ask_for(other.given, given)
+        needed = (
+            [*other.given, *other.each, *other.large] if other.rule == "each_n" else other.given
+        )
+        placed.ask_for(needed, given)
         placed.ask_for_bounds(bounds)
-        kind, shown = other.always[which]
+        kind, shown = claims[which]
         self.facts.append((kind, placed.put(shown)))
 
     def _kept(
@@ -2615,10 +2687,11 @@ _STEPS = {
 _STEPS |= {"square", "integral", "least", "lower", "use", "kept", "window"}
 _STEPS |= {"import", "increases", "floor", "whole", "multiple"}
 _STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_mono"}
-_STEPS |= {"exp_bound", "log_bound"}
+_STEPS |= {"exp_bound", "log_bound", "box_bound", "box_equation"}
 
-_FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
+_FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos", "box_root"))
 _KIND_WORDS = {
+    "box_root": "certified root coordinate",
     "pi": "angle pi",
     "whole": "whole number",
     "whole_turn": "whole turn",
@@ -2684,6 +2757,10 @@ def _atom_key(atoms: Sequence[Atom], atom: int, known: dict[int, Key] | None = N
                 )
             )
         found = (one.kind, *parts)
+    elif one.box_root is not None:
+        root = one.box_root
+        equations = tuple(tuple(sorted(poly.items())) for poly in root.equations)
+        found = (one.kind, root.bounds, equations, one.coordinate)
     elif one.kind == "least":
         found = (one.kind, tuple(_formula_key(atoms, m, known) for m in one.members))
     else:
@@ -2982,6 +3059,8 @@ class Statement:
     """For "joined": that `goal` is true at the first moment, and not only at some later one."""
     steps: dict[int, tuple[Polynomial, Polynomial]] = field(default_factory=dict)
     """For "repeats": what each unknown starts at, and what a step makes it."""
+    initial: list[Claim] = field(default_factory=list)
+    """For "repeats": the claims proved at the initial state."""
     fresh: set[int] = field(default_factory=set)
     """For "repeats": the unknowns that are other numbers at each step."""
     events: list[tuple[dict[int, Polynomial], list[Claim]]] = field(default_factory=list)
@@ -4126,6 +4205,8 @@ def _check_each_n(s: Statement, data: Json, before: Sequence[Statement]) -> None
     changes with n.
 
     Nothing here relies on how `grows` is made large: only that it is, for as large as you like.
+    The same proofs give an implication at one set of values: `given`, `each`, and `large`
+    together imply `always`. A "use" step can apply that implication directly.
     """
     motion = (s.rates, s.fixed, s.start, s.throughout, s.goal)
     _ask(not any(motion), "what is said of numbers is not about a motion")
@@ -4843,7 +4924,11 @@ def _check_no_closed_orbit(s: Statement, data: Json, before: Sequence[Statement]
 
 
 def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> None:
-    """Each claim is so for what each unknown starts at, and is kept by one step of them all."""
+    """Each claim is so for what each unknown starts at, and is kept by one step of them all.
+
+    A "use" step reuses the checked initial claim. It has only the premises of the initial
+    proof, so it does not treat what is assumed at each step as a fact about ordinary numbers.
+    """
     n = len(s.atoms)
     first = {atom: _polynomial(of, n) for atom, of in data["first"]}
     after = {atom: _polynomial(of, n) for atom, of in data["after"]}
@@ -4868,7 +4953,10 @@ def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         for atom in _unknowns(s.atoms, goal):
             _ask(placed.by[atom] == values.get(atom, _atom(atom)), "a step is another one")
         # All of them need a value, and not only those that this claim is about.
-        _shows(run, kind, placed.put(goal), {a for one in values.values() for a in _atoms_in(one)})
+        result = placed.put(goal)
+        _shows(run, kind, result, {a for one in values.values() for a in _atoms_in(one)})
+        if begins:
+            s.initial.append((kind, result))
     _ask(not s.bounds & after.keys(), "a bound is used of what changes")
 
 
@@ -4909,6 +4997,27 @@ def _carried(s: Statement, followed: set[int]) -> bool:
     return carried >= s.rates.keys()
 
 
+def _common_starting_claims(s: Statement) -> list[Claim]:
+    """What every ending of a method says from the start, without its chosen numbers."""
+    common: list[Claim] = []
+    names = s.fixed | s.rates.keys()
+    for number, ending in enumerate(s.endings):
+        here = [
+            (kind, of)
+            for part in ending.says
+            if not part.goal
+            for kind, of in part.always
+            if _unknowns(s.atoms, of) <= names
+        ]
+        if number == 0:
+            for claim in here:
+                if claim not in common:
+                    common.append(claim)
+        else:
+            common = [claim for claim in common if claim in here]
+    return common
+
+
 def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Statements about this motion, one after another. See `joined`.
 
@@ -4922,6 +5031,9 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
 
     What is taken for true of a limit does not count until a statement has shown that there is one.
     `settled` holds those that are there, each for the formula that settles at it.
+
+    A method only answers for rational starts. With constant rational parameters and its start
+    shown, a claim that holds from the start in every ending is true from the current moment on.
     """
     whole = [*s.given, *s.throughout]
     ever: list[Claim] = []
@@ -4945,9 +5057,20 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         number = link["statement"]
         _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
         other = before[number]
-        _ask(other.rule in _MOTIONS or other.rule == "encloses", "it is not about a motion")
+        _ask(
+            other.rule in (*_MOTIONS, "encloses", "comes_back", "tells"),
+            "it is not about a motion",
+        )
         run = at(link["fits"], False)
         placed = Placed(run, other, link["into"])
+        always = other.always
+        if other.rule == "tells":
+            always = _common_starting_claims(other)
+            _ask(bool(always), "the endings share no claim from the start")
+            _ask(
+                all(set(placed.put(_atom(atom))) <= {()} for atom in other.fixed),
+                "the method needs exact rational constants",
+            )
         changes = dict(link["changes"])
         following: set[int] = set()  # What this link follows as it is: see `_carried`.
         for atom in {*other.rates, *other.fixed}:
@@ -4967,7 +5090,7 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         placed.ask_for_bounds(link["bounds"])
         placed.ask_for(other.start, link["start"], at(link["begins"], True))
         says: dict[str, list[Claim]] = {}
-        for word, claims in (("goal", other.goal), ("always", other.always)):
+        for word, claims in (("goal", other.goal), ("always", always)):
             says[word] = [(kind, _polynomial(of, len(s.atoms))) for kind, of in link[word]]
             _ask(len(says[word]) == len(claims), "it says something else")
             for (kind, here), (known, of) in zip(says[word], claims, strict=True):
@@ -6297,6 +6420,8 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
             )
             word = "open_integral" if one.kind == "open" else "integral"
             word += f"({inside} d{by} from {start} to {end}{_path_in_words(atoms, one)})"
+        elif one.kind == "box_root":
+            word = _shown_name(one.name)
         elif one.kind == "least":
             word = "least(" + ", ".join(_formula_in_words(atoms, m) for m in one.members) + ")"
         elif one.kind == "pi":
@@ -7180,8 +7305,15 @@ def check_krawczyk_certificate(data: object) -> bool:
     return True
 
 
-def _check_krawczyk_certificate(data: object) -> None:
-    """Read polynomials and recompute the Krawczyk operator using exact interval arithmetic."""
+def _check_krawczyk_certificate(data: object) -> _CheckedBox:
+    """Check a strict Krawczyk inclusion by exact interval arithmetic.
+
+    The image encloses the preconditioned Newton map. Each centered offset is symmetric, so
+    the image radius in a row is the sum of the absolute bounds on the derivative entries
+    times the corresponding box radii. Strict inclusion makes this sum smaller than that
+    row's box radius. The map is therefore a contraction in the weighted maximum norm and
+    has one fixed point inside the box. Nonsingularity makes it a zero of the system.
+    """
     words = {"polynomials", "box", "preconditioner"}
     _ask(isinstance(data, dict) and set(data) == words, "a Krawczyk witness has three fields")
     assert isinstance(data, dict)
@@ -7252,6 +7384,7 @@ def _check_krawczyk_certificate(data: object) -> None:
         all(box[i][0] < image[i][0] and image[i][1] < box[i][1] for i in range(size)),
         "the Krawczyk image lies strictly inside the box",
     )
+    return _CheckedBox(tuple(polynomials), tuple(box))
 
 
 def _read_box_polynomial(data: object, size: int) -> Polynomial:

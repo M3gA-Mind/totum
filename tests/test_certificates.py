@@ -203,7 +203,39 @@ def test_a_point_witness_cannot_be_used_as_a_universal_fact() -> None:
         }
     )
     data["theorems"].append({"name": "all_numbers_are_positive", "file": "", "shows": [1]})
-    assert "only a claim about every number can be used" in why(data)
+    assert "only a claim about every number or a checked row or start" in why(data)
+
+
+def test_an_induction_import_uses_the_start_instead_of_an_arbitrary_state() -> None:
+    data = one("repeats([(x, x + 1)], [(x, 0)], keeps=[x >= 0])")
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "atoms": [{"name": "x"}],
+            "always": [[">=", []]],
+            "proofs": [[["use", 0, 0, [X], [], []]]],
+        }
+    )
+    data["theorems"].append({"name": "the_initial_state", "file": "", "shows": [1]})
+    assert not certificates.check(data).problems
+    data["statements"][1]["always"] = [[">=", X]]
+    assert "a proof shows something else" in why(data)
+
+
+def test_a_row_import_requires_both_the_row_and_size_facts() -> None:
+    data = one("for_each_n(x, y >= 1, each=[y >= x], large=[x >= 1])")
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "atoms": [],
+            "always": [[">=", []]],
+            "proofs": [[["sum", ">=", [], []], ["use", 0, 0, [ONE, ONE], [0, 0], []]]],
+        }
+    )
+    data["theorems"].append({"name": "one_row_member", "file": "", "shows": [1]})
+    assert not certificates.check(data).problems
+    data["statements"][1]["proofs"][0][-1][4] = [0]
+    assert "each claim that is needed has to be shown" in why(data)
 
 
 def test_a_false_point_cannot_refute_an_existential_claim() -> None:

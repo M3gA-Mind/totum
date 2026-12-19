@@ -175,8 +175,11 @@ A theorem about every case whose proof cannot be written down is an error. Theor
 numbers have no proof to write, and are not counted.
 
 `--llms` prints one text file, which a wheel carries (made when it was built) and a checkout makes from its own pages: how to write and check a program, the
-language reference, the command, the tour, a list of the decisions, and an index of the library with its
-laws. An agent that was given the package and no network can read it with `totum --llms`. The same text is
+language reference, the command, the tour, a list of decisions, and a library index of laws and
+theorems. The index shows literal roles and descriptions from direct declarations in the theorem
+body and simple module assignments it references. Use `--evidence` for declarations made by
+helpers, computed metadata, and roles inferred while checking a theorem.
+An agent that was given the package and no network can read it with `totum --llms`. The same text is
 [`llms-full.txt`](https://tinyhumansai.github.io/totum/llms-full.txt) on the site, next to a short
 [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt) of links. Both are made from these pages by
 `site/scripts/llms.py`. Only `llms.txt` is checked in, and a test keeps it current; the full text lists every

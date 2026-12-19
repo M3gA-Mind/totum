@@ -137,6 +137,16 @@ _COLUMNS = 600
 """The most products that one search looks at. More would take minutes and seldom help."""
 
 
+@dataclass(frozen=True)
+class _BoxRoot:
+    """The checked system shared by the names of its coordinates."""
+
+    certificate: str
+    numbers: tuple[int, ...]
+    equations: tuple[Polynomial, ...]
+    bounds: tuple[tuple[Fraction, Fraction], ...]
+
+
 @dataclass(eq=False)
 class _Name:
     """A number in a formula: one that nobody has chosen, or the root of a polynomial."""
@@ -171,6 +181,7 @@ class _Name:
     measured: bool = False
     sources: frozenset[Source] = frozenset()
     contexts: frozenset[MeasurementContext] = frozenset()
+    box_root: _BoxRoot | None = None
     role: str = "parameter"
     description: str = ""
 
@@ -1055,6 +1066,7 @@ def _is_unknown(name: _Name) -> bool:
         and name.trig is None
         and not name.pi_symbol
         and not name.whole_turn
+        and name.box_root is None
     )
 
 
@@ -1508,6 +1520,7 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
     if helped:
         names = [*names, *_names_that_help(names, about[0], [fact.of for fact in facts])]
     circled: set[frozenset[int]] = set()
+    systems: set[int] = set()
     for name in names:
         alone: Polynomial = {((name.number, 1),): Fraction(1)}
         if name.trig is not None and name.partner is not None:
@@ -1561,6 +1574,28 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
             gap = add(alone, name.integral.value, -1)
             facts.append(_Fact(gap, False, FromName(name, "integral")))
             facts.append(_Fact(add({}, gap, -1), False, FromName(name, "integral turned")))
+        elif name.box_root is not None:
+            root = name.box_root
+            low, high = root.bounds[root.numbers.index(name.number)]
+            facts.extend(
+                (
+                    _Fact(add(alone, constant(low), -1), True, FromName(name, "box lower")),
+                    _Fact(add(constant(high), alone, -1), True, FromName(name, "box upper")),
+                )
+            )
+            if root.numbers[0] not in systems:
+                systems.add(root.numbers[0])
+                for index, equation in enumerate(root.equations):
+                    facts.extend(
+                        (
+                            _Fact(equation, False, FromName(name, "box equation", index)),
+                            _Fact(
+                                add({}, equation, -1),
+                                False,
+                                FromName(name, "box equation turned", index),
+                            ),
+                        )
+                    )
         elif name.least is not None:
             # The least is not above any member, and it is one of them: the product is zero.
             attained = len(name.least) <= _ATTAINED
@@ -3397,11 +3432,15 @@ def _cases(
             inside = _all_names_in(angle.top, *(key.base for key in angle.below))
             if any(one.pi_symbol or one.whole_turn for one in inside):
                 return
+    involved = _all_names_in(
+        *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below))), *about
+    )
+    if any(name.box_root is not None for name in involved):
+        # Sampling rational coordinates does not produce a case of the certified system.
+        return
     names = [
         name
-        for name in _all_names_in(
-            *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below))), *about
-        )
+        for name in involved
         if name.square is None
         and name.least is None
         and name.integral is None
@@ -4446,6 +4485,10 @@ def show(
     using: Sequence[object] = (),
     *,
     sos: Sequence[tuple[Fraction | int, Unknown]] | Literal[True] | None = None,
+    rates: object = None,
+    start: Sequence[object] = (),
+    throughout: Sequence[object] = (),
+    example: Sequence[object] = (),
 ) -> bool:
     """Show a claim for every case, with help for the search or an exact SOS decomposition.
 
@@ -4459,10 +4502,25 @@ def show(
 
     With the optional solver installed, `sos=True` searches for those squares.
 
-    `using` may also hold theorems that used `show`. If the theorem's givens follow from those
-    here, its conclusions count as given too. `theorem.where([(x, 2 * y)])` uses it with other
-    formulas for its unknowns.
+    Earlier theorems can supply claims once their premises are proved. `for_each_n` needs its
+    `given`, `each`, and `large` at the chosen values. `repeats` supplies claims at the initial
+    state. `using` may also hold theorems that used `show`: if the theorem's givens follow from
+    those here, its conclusions count as given too. `theorem.where([(x, 2 * y)])` puts other
+    formulas in for the unknowns of a theorem.
+
+    With `rates`, `using` gives the theorems of a motion in order. The claim is about the
+    last moment reached, as in `joined(..., once=[claim])`.
     """
+    if rates is not None:
+        from totum.joins import _joined
+
+        if sos is not None or stating():
+            raise ChemError("motion `show` takes neither `sos` nor `stated`")
+        return _joined(
+            sys._getframe(1).f_code, using, rates, (), [claim], start, throughout, (), example
+        )
+    if start or throughout or example:
+        raise ChemError("give `rates` to use motion premises in `show`")
     if isinstance(claim, bool):
         if sos is not None:
             raise ChemError("`sos` needs a comparison of unknowns, such as x**2 >= 0")
@@ -5060,6 +5118,7 @@ def _is_ordinary_name(name: _Name) -> bool:
         and not name.pi_symbol
         and not name.whole
         and not name.whole_turn
+        and name.box_root is None
     )
 
 
@@ -8142,34 +8201,11 @@ def _used(what: Usable | Placed, caller: CodeType) -> list[Claim]:
             f"theorem '{placed.of.name}' keeps nothing to build on; "
             "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
-    numbers = [one for one in about if one.rule in ABOUT_NUMBERS]
-    if not numbers and any(one.rule == "each_n" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' is shown for each n, and says nothing of one number, so "
-            "it cannot be used here. Use `for_each_n` in a theorem of your own"
-        )
-    if not numbers and all(one.rule == "repeats" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' holds after any number of steps, and not for every "
-            "number. Use it in `repeats` with the same steps, as in repeats(..., using=[it])"
-        )
-    if not numbers and all(one.rule == "encloses" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' encloses one motion from one start, and nothing builds "
-            "on it yet: it can only be read as it is"
-        )
-    if not numbers and all(one.rule == "comes_back" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' says that a motion goes round, and nothing builds on it "
-            "yet: it can only be read as it is"
-        )
-    if not numbers and all(one.rule == "tells" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' says that a method tells how a motion ends, and nothing "
-            "builds on it yet: it can only be read as it is"
-        )
+    numbers = [one for one in about if one.rule in NUMBER_PREMISES]
     if not numbers:
-        raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
+        raise ChemError(
+            f"theorem '{placed.of.name}' is about a motion; give `rates` to `show` or use `joined`"
+        )
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
 
 
@@ -8210,17 +8246,31 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
     _refuse_wave_placement(placed.by, angles, "where")
 
 
+NUMBER_PREMISES = (*ABOUT_NUMBERS, "each_n", "repeats")
+
+
+def _number_premises(shown: Shown) -> tuple[Claim, ...]:
+    """The hypotheses of a statement used as a scalar implication."""
+    if shown.rule == "each_n":
+        return (*shown.given, *shown.each, *shown.large)
+    return shown.given
+
+
+def _number_conclusions(shown: Shown) -> tuple[Claim, ...]:
+    """The claims of a scalar implication or the checked initial claims of an induction."""
+    return shown.initial if shown.rule == "repeats" else shown.always
+
+
 def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
     """What a statement about numbers says here. All that it was given has to be shown here."""
     _check_placement(placed, shown)
-    names = _unknowns_in(claim.of for claim in (*shown.given, *shown.always))
+    premises, conclusions = _number_premises(shown), _number_conclusions(shown)
+    names = _unknowns_in(claim.of for claim in (*premises, *conclusions))
     bounds = _check_formulas(placed, names)
-    needs = tuple(
-        _need(_put_into(claim, placed.by), "it was given", helpers) for claim in shown.given
-    )
+    needs = tuple(_need(_put_into(claim, placed.by), "it was given", helpers) for claim in premises)
     return [
         _put_into(claim, placed.by).once_shown(Use(shown, which, placed.by, needs, bounds))
-        for which, claim in enumerate(shown.always)
+        for which, claim in enumerate(conclusions)
     ]
 
 
@@ -8424,8 +8474,9 @@ def _repeats(
                 )
         _keep_earlier(earlier, first, after, "start")
         proofs: list[Proof] = []
-        for claim in kept:
-            proof = Claim(_replaced(claim.of, first), claim.kind).proof()
+        initial = tuple(Claim(_replaced(claim.of, first), claim.kind) for claim in kept)
+        for claim, at_start in zip(kept, initial, strict=True):
+            proof = at_start.proof()
             if not proof:
                 raise ChemError(f"'{claim}' is not so at the start, or that cannot be shown")
             proofs.append(proof)
@@ -8471,6 +8522,7 @@ def _repeats(
             throughout=tuple(true),
             proofs=tuple(proofs),
             steps=in_steps,
+            initial=initial,
         )
     )
     return True
@@ -8571,7 +8623,13 @@ def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
         name, value = _alone(pair[0]), _formula(pair[1])
         if name is None or value is None:
             raise ChemError(f"`{word}` takes only a single unknown for each formula, not {pair[0]}")
-        if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
+        if (
+            name.trig is not None
+            or name.pi_symbol
+            or name.whole
+            or name.whole_turn
+            or name.box_root is not None
+        ):
             raise ChemError(f"`{word}` cannot put a formula in for {name.text}: it is not free")
         if name.number in found:
             raise ChemError(f"{name.text} has two {word}")
@@ -8657,6 +8715,8 @@ def _total_integral(one: _Integral) -> bool:
 
 def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
     if name.number in by:
+        if name.box_root is not None:
+            raise ChemError(f"cannot put a formula in for {name.text}: it is a certified root")
         one = by[name.number]
         return Unknown(
             one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere, one.needs
