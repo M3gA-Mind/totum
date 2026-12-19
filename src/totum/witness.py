@@ -1571,7 +1571,34 @@ def _proofs(shown: Shown) -> list[Proof]:
 
 def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     whole = _one_of(shown.given)
-    return {"proofs": [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]}
+    proofs = _proofs(shown)
+    rank = shown.matrix_rank
+    if rank is None:
+        return {"proofs": [_Writer(book, table, whole).end(proof) for proof in proofs]}
+
+    needed: set[int] = set()
+
+    def matrix(rows: tuple[tuple[Unknown, ...], ...]) -> list[list[Any]]:
+        written = []
+        for row in rows:
+            formulas = [table.formula(entry) for entry in row]
+            needed.update(atom for formula in formulas for atom in _atoms_in(formula))
+            written.append([_data(formula) for formula in formulas])
+        return written
+
+    record = {
+        "matrix": matrix(rank.matrix),
+        "pivots": list(rank.pivots),
+        "left_inverse": matrix(rank.left_inverse),
+        "null_vectors": matrix(rank.null_vectors),
+    }
+    return {
+        "matrix_rank": record,
+        "proofs": [
+            _Writer(book, table, whole).end(proof, needed if i == 0 else None)
+            for i, proof in enumerate(proofs)
+        ],
+    }
 
 
 def _write_witness_terms(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:

@@ -65,7 +65,7 @@ def the_oxygen_runs_out():
     return amount(oxygen, after) == 0 and amount(methane, after) == 2
 ```
 
-One of these is wrong, as ethanol is heavier than water. Turn its `<` around.
+Ethanol is heavier than water. Turn the `<` around.
 
 An open theorem about unknowns needs an exact example. It checks the givens and goal at those values.
 A witness can instead prove that a suitable value exists for every input:
@@ -86,17 +86,28 @@ def every_number_has_a_larger_one():
     return there_is(y > x, witness=[(y, x + 1)])
 ```
 
-Write `exact("18.015")` to keep the decimal exact. Whole-number division is exact too.
+Write `exact("18.015")` for a decimal. Whole-number division is exact, so `1 / 10 + 2 / 10 == 3 / 10`.
 An example for `encloses` or `reaches` must meet the verified path's starting conditions.
-`--evidence` lists unknowns by role. An unknown declared with `role="derived"` and `definition=formula`
-stands for that formula in the proof.
+With `example_time=2`, the checker follows the motion for two time units and checks the endpoint goal.
+
+```python totum
+x = unknown("x")
+
+
+@theorem(example=[x == 0], example_time=2)
+def passes_one():
+    return happens(x > 1, [(x, 1)], counts_down=1 - x, by=1)
+```
+
+A `settles` example checks the bound and direction of change. See [motion examples](specs/language.md#examples-of-motion).
+Give unknowns a `role` and `description` to explain them in `--evidence`. An unknown declared with
+`role="derived"` and `definition=formula` stands for that formula in the proof.
 
 ## Reuse a motion and derive its equilibrium
 
-With an inline rate and a separately named equilibrium coordinate, this simple one-state model has
-five unknowns. Put the rate in a `motion` once, then derive the equilibrium coordinate from where
-its rate is zero. There are four unknowns after the change: `limit` is a formula, not a fifth value
-that needs a separate equation.
+This model has five unknowns with an inline rate and a separate equilibrium coordinate. Put the rate
+in a `motion`, then derive the equilibrium coordinate from where the rate is zero. This leaves four
+unknowns because `limit` is a formula.
 
 ```python totum
 # Before: amount, total, forward, reverse, and a separately declared limit (5 unknowns).

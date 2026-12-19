@@ -61,3 +61,5 @@ A page that grows past about 250 lines becomes a short parent page with parts in
 - [`methods.md`](methods.md): how one method is shown to say how a motion ends, for every exact start, and to always stop.
 - [`certificates.md`](certificates.md): how a proof is written down and checked by a program that shares no code
   with the prover.
+- [Causal structure](../adr/0087-causal-structure.md) sets the scope of claims along light
+  rays and in spherical symmetry.
