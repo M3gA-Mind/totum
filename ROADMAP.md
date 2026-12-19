@@ -9,6 +9,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - reactions checked for balance, and a solver that finds coefficients
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
+- opt-in reuse of [program verdicts](docs/specs/command.md) across runs
 - [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
 - [finite-chain Hohenberg–Kohn proofs](src/lib/quantum/density_and_potential.totum.py) and exact Rayleigh–Ritz certificates for finite Hermitian matrices
@@ -17,6 +18,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
 - finite canonical and grand-canonical ensembles, ideal-gas entropy, the Sommerfeld heat-capacity term,
   and a bounded Lennard-Jones second virial coefficient
+- [overdamped thermal motion and finite Markov work protocols](docs/specs/ranges/fluctuations.md),
+  with checked Johnson–Nyquist and Onsager derivations and exact Jarzynski and Crooks relations
 - Boltzmann transport in relaxation time, dilute hard-sphere gas transport compared with argon,
   and certified steady Drude and Wiedemann–Franz model relations
 - [Seebeck path integrals](src/lib/bulk/heat_to_voltage.totum.py) with certified closed-path cancellation, NIST thermocouple references, Mott thermopower and Ioffe efficiency

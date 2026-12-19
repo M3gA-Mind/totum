@@ -56,30 +56,24 @@ def check_once(path: Path) -> Result:
     return result
 
 
-def forget() -> None:
+def forget(*, retain_library: bool = True) -> None:
     """Drop every result that may be out of date, so that programs which changed are checked again.
 
     The programs of the library use only each other. So while not one file of it has changed, been
     added, or been removed, checking them again would only repeat the same work.
+    Pass `retain_library=False` to start a fresh check even in the same Python process.
     """
     global _library_files
     files = {path.resolve(): path.read_bytes() for path in LIBRARY.rglob(f"*{SUFFIX}")}
-    kept = _checked if files == _library_files else {}
+    kept = _checked if retain_library and files == _library_files else {}
     _library_files = files
     stay = {path: result for path, result in kept.items() if path in files}
     _checked.clear()
     _checked.update(stay)
 
 
-def use(name: str) -> SimpleNamespace:
-    """Check another program and return what it defines.
-
-    `use("gases")` looks for `gases.totum.py` beside the program that calls it, and then
-    in the library. A local program cannot have the same name as a library program. The returned
-    namespace contains the public names defined by the checked program. A program with any problem
-    cannot be used.
-    """
-    caller = sys._getframe(1).f_globals.get("__file__")
+def _resolve_use(name: str, caller: str | None) -> Path:
+    """Resolve a use identically for live checks and verdict keys."""
     folders = [Path(caller).resolve().parent] if caller else []
     # A program beside it with the old suffix is found, and refused with the name to give it.
     candidates = [folder / f"{name}{end}" for folder in folders for end in (SUFFIX, OLD_SUFFIX)]
@@ -95,6 +89,19 @@ def use(name: str) -> SimpleNamespace:
     path = local or library
     if path is None:
         raise ChemError(f"cannot find '{name}{SUFFIX}' beside this program or in the library")
+    return path
+
+
+def use(name: str) -> SimpleNamespace:
+    """Check another program and return what it defines.
+
+    `use("gases")` looks for `gases.totum.py` beside the program that calls it, and then
+    in the library. A local program cannot have the same name as a library program. The returned
+    namespace contains the public names defined by the checked program. A program with any problem
+    cannot be used.
+    """
+    caller = sys._getframe(1).f_globals.get("__file__")
+    path = _resolve_use(name, caller)
     if _loading:
         _check_dependencies[_loading[-1]].add(path)
     result = check_once(path)

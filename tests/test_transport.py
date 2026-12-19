@@ -52,7 +52,7 @@ def test_relative_entropy_stops_falling_at_the_equilibrium() -> None:
     assert not model.finite_h_theorem.applies([0, 1], equilibrium, time)
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("bulk/conduction")
 def test_conduction_derivations_reach_the_boltzmann_premise() -> None:
     program = check_once(LIBRARY / "bulk" / "conduction.totum.py")
     assert not program.problems

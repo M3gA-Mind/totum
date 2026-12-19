@@ -6,6 +6,7 @@ Units are chosen so that c = 1 and the electric constant is 1, which leaves plai
 """
 
 _calculus = use("calculus")
+_counting = use("counting")
 _electromagnetism = use("electromagnetism")
 
 # The parts of an event are numbered: 0 is time, and 1, 2, 3 are x, y, z.
@@ -328,7 +329,10 @@ def the_strongest_lasers_still_obey_these_equations():
 
 
 def _monochromatic(angular_frequency, electric, magnetic, d_electric, d_magnetic, eps, rho, j):
-    """A single positive angular frequency in a homogeneous, isotropic, nonmagnetic medium."""
+    """One positive angular frequency in a homogeneous, isotropic, nonmagnetic medium.
+    Frequency, relative permittivity, and free charge density are numeric.
+    """
+    _counting.no_truth_values(angular_frequency=angular_frequency, eps=eps, rho=rho)
     return angular_frequency > 0
 
 
