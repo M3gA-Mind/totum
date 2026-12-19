@@ -217,19 +217,21 @@ reaction_sources = {
 }
 
 
+_fluxes = [unknown(f"flux_{i + 1}") for i in range(len(reaction_ids))]
+_boundary_fluxes = {entry.species: _fluxes[i] for i, entry in core_network.exchange_columns}
+_carbon = {name: count(C, species) for name, species in _composition.items()}
+
+
 def _pool_changes(weights):
     """Calculate pool change and the part of that change due to exchange."""
-    fluxes = [unknown(f"flux_{i + 1}") for i in range(len(reaction_ids))]
     change = sum(
         weights[name] * coefficient * flux
         for name, row in zip(core_network.species, core_network.stoichiometry, strict=True)
         if weights.get(name, 0)
-        for coefficient, flux in zip(row, fluxes, strict=True)
+        for coefficient, flux in zip(row, _fluxes, strict=True)
         if coefficient
     )
-    exchange_change = -sum(
-        weights.get(entry.species, 0) * fluxes[i] for i, entry in core_network.exchange_columns
-    )
+    exchange_change = -sum(weights.get(name, 0) * flux for name, flux in _boundary_fluxes.items())
     return change, exchange_change
 
 
@@ -251,9 +253,7 @@ def nicotinamide_cofactors_are_conserved():
 @theorem
 def carbon_moves_only_through_exchanges():
     """For every flux, carbon changes by the carbon atoms taken up minus those secreted."""
-    change, exchange_change = _pool_changes(
-        {name: count(C, species) for name, species in _composition.items()}
-    )
+    change, exchange_change = _pool_changes(_carbon)
     return show(change == exchange_change)
 
 
@@ -271,7 +271,54 @@ def lactate_yield_is_at_most_two_per_glucose():
     """Every steady-state flux in the anaerobic glucose medium yields at most two D-lactate
     per glucose taken up, including zero lactate when glucose uptake is zero.
     """
-    return at_most(core_network, glucose_medium, {"lac__D_e": 1, "glc__D_e": 2}) == 0 * _unit
+    carbon_change, _ = _pool_changes(_carbon)
+    # Any other carbon-bearing boundary can only carry carbon out of this medium.
+    no_other_carbon_uptake = [
+        _boundary_fluxes[entry.species] >= 0
+        for _, entry in core_network.exchange_columns
+        if _carbon[entry.species] and entry.species != "glc__D_e"
+    ]
+    if any(
+        entry.taken_up != 0 * _unit
+        for _, entry in core_network.exchange_columns
+        if _carbon[entry.species] and entry.species != "glc__D_e"
+    ):
+        raise ChemError("the D-lactate yield requires glucose to be the only carbon input")
+    with given(carbon_change == 0, *no_other_carbon_uptake):
+        return show(_boundary_fluxes["lac__D_e"] <= -2 * _boundary_fluxes["glc__D_e"])
+
+
+@theorem
+def the_lactate_ceiling_is_attainable_in_the_model():
+    """A steady flux with glucose uptake at 1 mmol/s secretes D-lactate at 2 mmol/s.
+
+    Glucose enters via GLCpts, two pyruvates are reduced to D-lactate, and ATPM
+    consumes the ATP made. The medium also receives the protons from fermentation.
+    """
+    steps = {
+        "GLCpts": 1,
+        "PGI": 1,
+        "PFK": 1,
+        "FBA": 1,
+        "TPI": 1,
+        "GAPD": 2,
+        "PGK": 2,
+        "PGM": 2,
+        "ENO": 2,
+        "PYK": 1,
+        "LDH_D_reverse": 2,
+        "D_LACt2_reverse": 2,
+        "ATPM": 2,
+        "EX_glc__D_e": -1,
+        "EX_lac__D_e": 2,
+        "EX_h_e": 2,
+    }
+    fluxes = [steps.get(name, 0) for name in reaction_ids]
+    return (
+        all(rate == 0 for rate in matrix(*core_network.stoichiometry) @ vector(fluxes))
+        and all(entry.allows(fluxes[i] * _unit) for i, entry in core_network.exchange_columns)
+        and all(fluxes[i] >= 0 for i in range(len(_internal)))
+    )
 
 
 @theorem
