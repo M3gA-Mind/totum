@@ -41,22 +41,25 @@ The current scale includes the cathodic exponential factor. The bias is measured
 standard potential. At a positive temperature the unique zero of current gives the same
 one-electron Nernst voltage as `electrochemistry.cell_voltage`.
 
-| Law | Holds when |
-| --- | --- |
-| `butler_volmer`, `nernst_zero_current` | The current scale, surface activities and exponential bias are positive. |
-| `current_at_balance` | The positive activities balance at the given bias, with a positive scale. |
-| `anodic_tafel` | The positive cathodic branch is at most one hundredth of the anodic branch. |
-| `cathodic_tafel` | The positive anodic branch is at most one hundredth of the cathodic branch. |
-| `limiting_tafel_slope` | Absolute temperature is positive and the directional transfer coefficient is between zero and one. The opposing branch tends to zero relative to the retained one. |
-| `marcus_surface`, `marcus_crossing`, `marcus_activation` | The reorganization free energy is positive. Both surfaces are weakly coupled and have equal curvature. |
-| `marcus_inverted` | At positive λ, both normalized driving energies are below −1 and strictly ordered. |
-| `bell_evans_polanyi` | The absolute driving energy is at most one fifth of the positive reorganization energy. |
-| `bronsted` | The acidity change expressed in energy units is at most one fifth of positive λ. Temperature and the rate prefactor are fixed. |
-| `hammond_endergonic` | The endergonic driving energy is positive and no larger than the positive λ. |
-| `hammond_exergonic` | The exergonic driving energy is negative and no smaller than minus the positive λ. |
+| Law | Program | Holds when |
+| --- | --- | --- |
+| `butler_volmer` | `electrode_kinetics` | The current scale, surface activities and exponential bias are positive. |
+| `nernst_zero_current` | `electrode_kinetics` | The current scale, surface activities and exponential bias are positive. |
+| `current_at_balance` | `electrode_kinetics` | The positive activities balance at the given bias, with a positive scale. |
+| `anodic_tafel` | `electrode_kinetics` | The positive cathodic branch is at most one hundredth of the anodic branch. |
+| `cathodic_tafel` | `electrode_kinetics` | The positive anodic branch is at most one hundredth of the cathodic branch. |
+| `limiting_tafel_slope` | `electrode_kinetics` | Temperature is positive and the directional transfer coefficient is between zero and one. |
+| `marcus_surface` | `electrode_kinetics` | The reorganization free energy is positive. |
+| `marcus_crossing` | `electrode_kinetics` | The reorganization free energy is positive. |
+| `marcus_activation` | `electrode_kinetics` | The reorganization free energy is positive. |
+| `marcus_inverted` | `electrode_kinetics` | At positive λ, both normalized driving energies are below -1 and strictly ordered. |
+| `bell_evans_polanyi` | `electrode_kinetics` | The absolute driving energy is at most one fifth of the positive reorganization energy. |
+| `bronsted` | `electrode_kinetics` | The acidity change expressed in energy units is at most one fifth of positive λ. |
+| `hammond_endergonic` | `electrode_kinetics` | The endergonic driving energy is positive and no larger than the positive λ. |
+| `hammond_exergonic` | `electrode_kinetics` | The exergonic driving energy is negative and no smaller than minus the positive λ. |
 
 The Tafel current bounds are relative to the retained branch. The limiting slope is
 RT ln(10)/(F times the directional transfer coefficient). The two linear Marcus limits
-keep the exact quadratic correction. The Bell–Evans–Polanyi line underestimates the
+keep the exact quadratic correction. The Marcus surfaces have equal curvature and weak coupling. The Brønsted relation uses fixed temperature and rate prefactor. The Bell–Evans–Polanyi line underestimates the
 barrier by at most λ/100. In the Brønsted line, RT ln(10) times the error in log10(k/k0)
 has the same bound. These are model bounds with universal certificates.
