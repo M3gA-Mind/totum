@@ -480,6 +480,21 @@ See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) 
 
 See [field symmetry ranges](ranges/field-symmetries.md) for the free-field and light-hadron laws.
 
+### Finite-size code crossings
+
+`code_thresholds.crossing` uses an odd distance from 3 and increasing exact unitless chances
+from 0 to 1/2. Supply one polynomial per size, for at most 64 locations. The open search range
+must contain exactly one sign-changing tie. Endpoint ties and tangencies are excluded. The
+certified interval has width at most 1/1000000. The bundled `final_only_counts` uses a Code, a
+positive whole number of rounds, and basis Z or X, with at most 64 fault locations and 16,384
+final syndrome/parity classes.
+
+`faulty_mending.scaled_fail` uses an odd distance from 3, an exact unitless chance strictly
+between zero and the threshold, and an exact prefactor. A crossing
+interval uses its lower endpoint. `distance_for` also needs an exact target strictly between
+zero and one and searches through distance 100001. The reported distance is for the formula,
+whose loss is checked against the exact curves in `code_thresholds`.
+
 ## Schwarzschild scalar waves
 
 In [`black_hole_fields`](world.md#the-cosmos), mass is positive, radius is strictly greater than twice the mass, and degree is nonnegative. The potential and peak bound also hold for real degrees. Separation uses one nonzero spherical harmonic of whole degree and a twice continuously differentiable radial profile, in the angular chart with the cosine of colatitude strictly between −1 and 1. The mode energy has a checked local flux balance. Conservation requires finite energy, passage of the time derivative through the integral, and flux tending to zero at both ends of the tortoise line. These conditions exclude exponential growth in energy for a nonzero mode. [The exponential-tail integral rule](../adr/0093-check-exponential-tails-of-integrals.md) does not cover an arbitrary mode profile.
