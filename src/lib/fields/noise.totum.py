@@ -166,6 +166,12 @@ def at_very_high_frequencies_the_rule_stops():
 
     return (
         covers(low)
+        and _fluctuations.classical_voltage_fluctuation.applies(
+            quantity("1 V^2"), quantity("1 ohm"), _room, _kilohertz, low
+        )
+        and not _fluctuations.classical_voltage_fluctuation.applies(
+            quantity("1 V^2"), quantity("1 ohm"), _room, _kilohertz, high
+        )
         and held(low) > exact("0.99")
         and not covers(high)
         and (held(high) < exact("0.5"))

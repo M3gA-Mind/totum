@@ -330,6 +330,8 @@ def reciprocal_responses_use_the_same_integral():
             quantity("2 J^-1 s^-1"), quantity("-2 s^-1"), 0, thermal
         )
         and green_kubo(response, 3, thermal)
+        and reversible_correlations(response, response, 3, 3, thermal, 1, 1)
+        and not reversible_correlations.applies(response, response, 3, 3, thermal, 1, -1)
         and onsager_reciprocity(response, response, 3, 3, thermal, 1, 1)
         and not green_kubo.applies(response, 3, 0)
         and not onsager_reciprocity.applies(response, response, 3, 3, thermal, 1, -1)
