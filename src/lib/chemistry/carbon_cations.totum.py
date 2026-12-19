@@ -20,8 +20,6 @@ the basicity of alkenes.
 Nothing here says what a flask will do or how much it yields.
 """
 
-from random import Random as _Random
-
 from totum.units import middle
 
 # Avogadro's number, which turns an energy per ion in eV into one per mole.
@@ -574,37 +572,56 @@ def things_that_make_no_sense_are_refused():
 
 
 def _land_on_a_face(reach):
-    """Release 5000 nucleophiles on a box round a flat cation and see which face they reach.
+    """Count the expected face reached by a random walk, to a bounded remainder.
 
     The carbon sits at the middle of a cubic lattice, with its groups on the four sites beside it
-    in the plane. A nucleophile steps at random, and stays where it is when a step would take it
-    into the carbon, a group, or out of a box `reach` sites each way. It ends
-    on the site above or below the carbon. The share that end below is returned. Four groups
-    stand for three, so this says how access works, not how a real cation is built.
+    in the plane. Each of six steps has probability 1/6; a step into the carbon, a group, or out of
+    a box `reach` sites each way leaves the nucleophile where it is. The finite distribution is
+    propagated exactly until the unabsorbed share is below 1e-8. That remainder bounds the answer:
+    it could all end on either face. Unlike the former 5000-walker sample, this computes the
+    expectation of the walk from its transition rule, without using the half-share formula. Four
+    groups stand for three, so this says how access works, not how a real cation is built.
     """
-    # A fixed seed, so that every run gives the same share.
-    draw, walkers, below = _Random(11), 5000, 0
+    if not isinstance(reach, int) or isinstance(reach, bool) or reach < 1:
+        raise ChemError("the box reach must be a whole number from 1 up")
 
     # The carbon and its four groups, in the plane
     # z = 0; and the six steps to a neighbour.
     blocked = {(0, 0, 0), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)}
-    moves = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
-    for _ in range(walkers):
-        # Start on the surface of the box, at
-        # a site drawn evenly from all of it.
-        while True:
-            x, y, z = (draw.randrange(-reach, reach + 1) for _ in range(3))
-            if max(abs(x), abs(y), abs(z)) == reach:
-                break
+    moves = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+    starts = [
+        (x, y, z)
+        for x in range(-reach, reach + 1)
+        for y in range(-reach, reach + 1)
+        for z in range(-reach, reach + 1)
+        if max(abs(x), abs(y), abs(z)) == reach
+    ]
+    # Store counts with one common denominator, so exact propagation does not
+    # repeatedly reduce thousands of large fractions.
+    top, bottom = (0, 0, 1), (0, 0, -1)
+    live = {start: 1 for start in starts if start not in (top, bottom)}
+    below, denominator = sum(start == bottom for start in starts), len(starts)
+    remaining = sum(live.values())
 
-        # Walk until right above or right below the carbon.
-        while abs(z) != 1 or x or y:
-            dx, dy, dz = moves[draw.randrange(6)]
-            now = (x + dx, y + dy, z + dz)
-            if max(abs(now[0]), abs(now[1]), abs(now[2])) <= reach and now not in blocked:
-                x, y, z = now
-        below += z == -1
-    return exact(below) / walkers
+    while remaining * 10**8 >= denominator:
+        next_live = {}
+        next_below = below * 6
+        for (x, y, z), count in live.items():
+            for dx, dy, dz in moves:
+                now = (x + dx, y + dy, z + dz)
+                if max(abs(now[0]), abs(now[1]), abs(now[2])) > reach or now in blocked:
+                    now = (x, y, z)
+                if now == bottom:
+                    next_below += count
+                elif now != top:
+                    next_live[now] = next_live.get(now, 0) + count
+        live = next_live
+        below, remaining = next_below, sum(live.values())
+        denominator *= 6
+
+    # Until the remaining walks finish, their whole share may land on either face.
+    unresolved = exact(remaining) / denominator
+    return Quantity.bounded(exact(below) / denominator + unresolved / 2, (0,) * 7, unresolved / 2)
 
 
 def _open_on_both_faces(reach):
@@ -612,13 +629,15 @@ def _open_on_both_faces(reach):
     return isinstance(reach, int) and not isinstance(reach, bool) and 2 <= reach <= 3
 
 
-@reduction(of=_land_on_a_face, tried=[2, 3], within=exact("0.04"), when=_open_on_both_faces)
+# The unresolved mass is below 1e-8. Its half-width relative to a share near 1/2 is below
+# 1.00000002e-8, so 1.1e-8 leaves a 10% margin for the relative comparison in `Reduction.gap`.
+@reduction(of=_land_on_a_face, tried=[2, 3], within=exact("1.1e-8"), when=_open_on_both_faces)
 def inverted_share(reach):
     """A flat cation open on both faces is taken from each side as often: the share is a half.
 
-    The raw run is a random walk in a box that is the same above and below, so it must give a half,
-    within its noise. Comparing the two checks the program and not nature. What nature does is in
-    the next theorem, and it is not quite a half.
+    The exact finite-state walk is followed until less than 1e-8 of its paths remain. The result
+    carries that whole unresolved share as an error bound. Comparing the two checks the program and
+    not nature. What nature does is in the next theorem, and it is not quite a half.
     """
     return exact(1) / 2
 

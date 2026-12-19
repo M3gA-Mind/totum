@@ -171,7 +171,8 @@ def _check(options: argparse.Namespace) -> int:
                         labels = trust.get(id(evidence))
                         if labels is None:
                             labels = _trust_labels(None, evidence, result, file)
-                        print(f"  {evidence} [{', '.join(labels)}{modules}]")
+                        summary, line, details = str(evidence).partition("\n")
+                        print(f"  {summary} [{', '.join(labels)}{modules}]{line}{details}")
                 if options.sorries:
                     for line in _missing(result, file):
                         print(f"  {line}")
