@@ -6,6 +6,7 @@ import pytest
 
 from totum import ChemError, Source, exact, measured, quantity, source, use
 from totum.checker import check, check_file, run
+from totum.library import LIBRARY
 
 
 def test_sources_exports_separate_editions_with_retrievable_details() -> None:
@@ -158,3 +159,54 @@ def atp_hydrolysis_lowers_gibbs_energy():
     assert context.temperature == exact("298.15")
     assert context.ph == exact("7.5")
     assert context.organism is None
+
+
+@pytest.mark.parametrize(
+    ("path", "theorem", "expected_sources"),
+    [
+        (
+            "bulk/magnetic_materials",
+            "oxygen_gas_is_two_unpaired_spins",
+            {"wikipedia-magnetic-susceptibility"},
+        ),
+        (
+            "bulk/magnetic_materials",
+            "manganese_and_gadolinium_salts_count_their_spins",
+            {"crc-magnetic-susceptibility"},
+        ),
+        (
+            "bulk/opposite_spins",
+            "manganese_oxide_and_fluoride_have_a_larger_theta_than_their_neel_point",
+            {"crc-magnetic-susceptibility"},
+        ),
+        (
+            "bulk/semiconductors",
+            "three_crystals_have_the_carriers_of_their_gaps_to_within_a_fifth_of_what_is_printed",
+            {"ioffe-silicon", "ioffe-germanium", "ioffe-gaas", "uri-ele-533", "wikipedia-doping"},
+        ),
+        (
+            "bulk/waves_of_atoms",
+            "cold_diamond_holds_heat_as_the_cube_of_temperature",
+            {"corruccini-gniewek-1960"},
+        ),
+        (
+            "chemistry/solutions",
+            "oxygen_in_water_follows_henry_and_dalton",
+            {"openstax-chemistry-2e", "machta-hughes-1970", "usgs-twri-9-a6"},
+        ),
+        (
+            "chemistry/solutions",
+            "ions_in_dilute_salts_follow_the_limiting_law",
+            {"crc-handbook-93"},
+        ),
+    ],
+)
+def test_library_theorems_keep_the_original_table_citations(
+    path: str, theorem: str, expected_sources: set[str]
+) -> None:
+    result = check_file(LIBRARY / f"{path}.totum.py")
+    assert result.ok, result.problems
+    [claim] = [claim for claim in result.theorems if claim.name == theorem]
+    keys = {reference.key for reference in claim.evidence.sources}
+    assert expected_sources <= keys
+    assert "corruccini-gniewek-1961" not in keys

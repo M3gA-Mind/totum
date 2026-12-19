@@ -794,7 +794,7 @@ def oxygen_in_water_follows_henry_and_dalton():
     uncertainty for its constant or the table for its 9.1, so each is one unit in its last digit.
     """
     # Henry's constant: 1.38 mmol/L of oxygen for each 101.3 kPa of it.
-    constant = measured("1.38(1)e-3 mol/L", "corruccini-gniewek-1961") / quantity("101.3 kPa")
+    constant = measured("1.38(1)e-3 mol/L", "openstax-chemistry-2e") / quantity("101.3 kPa")
 
     # Dalton: oxygen's pressure is its share of the dry air, which is one
     # atmosphere less the water vapour.
@@ -967,16 +967,17 @@ def ions_in_dilute_salts_follow_the_limiting_law():
     # NaCl at 0.001 and 0.005 mol/kg, then at 0.01 and 0.1; Na2SO4 at
     # 0.001 mol/kg; and CaCl2 at 0.002 mol/kg.
     rows = {"0.001": "965(1)e-3", "0.005": "928(1)e-3"}
-    edge = measured("903(1)e-3", "corruccini-gniewek-1961")
-    tenth = measured("779(1)e-3", "corruccini-gniewek-1961")
-    sulfate = measured("886(1)e-3", "corruccini-gniewek-1961")
-    calcium = measured("851(1)e-3", "corruccini-gniewek-1961")
+    source_key = "crc-handbook-93"
+    edge = measured("903(1)e-3", source_key)
+    tenth = measured("779(1)e-3", source_key)
+    sulfate = measured("886(1)e-3", source_key)
+    calcium = measured("851(1)e-3", source_key)
 
     # The ionic strength of 0.001 mol/kg of Na2SO4.
     strength = quantity("0.003 mol/kg")
     return (
         all(
-            debye_hueckel(measured(gamma, "corruccini-gniewek-1961"), quantity(f"{m} mol/kg"), 1, 1)
+            debye_hueckel(measured(gamma, source_key), quantity(f"{m} mol/kg"), 1, 1)
             for m, gamma in rows.items()
         )
         and not debye_hueckel.applies(edge, quantity("0.01 mol/kg"), 1, 1)

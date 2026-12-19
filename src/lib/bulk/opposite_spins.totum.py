@@ -37,7 +37,7 @@ _electron_mass = use("particles").electron.mass
 _half = exact("1/2")
 _CGS = 4 * pi  # a cgs molar susceptibility, times this, is the SI one
 
-_CRC = "CRC Handbook, Magnetic Susceptibility of the Elements and Inorganic Compounds"
+_CRC = "crc-magnetic-susceptibility"
 
 # What a law leaves out, as a bound on its answer. For the Curie-Weiss law: the filled shells add a
 # diamagnetic part of about 1% (as in `magnetic_materials`).
@@ -76,9 +76,9 @@ def _reads(value, text):
     return agrees(value, printed, within=value.error + printed.error)
 
 
-def _table(text, source):
+def _table(text, source_key):
     """A measured molar susceptibility from a table in cgs, in SI."""
-    return measured(text + " cm^3/mol", "corruccini-gniewek-1961") * _CGS
+    return measured(text + " cm^3/mol", source_key) * _CGS
 
 
 # ---------------------------------------------------------------------------------------------

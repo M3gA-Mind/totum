@@ -217,9 +217,31 @@ source("colless-dunn-1996", "Colless and Dunn 1996, ApJ 458, 435", year=1996)
 
 source("cooke-pettini-steidel-2018", "Cooke, Pettini, and Steidel, ApJ 855, 102", year=2018)
 
-source("corruccini-gniewek-1961", "Corruccini and Gniewek, NBS Monograph 29", year=1961)
+source(
+    "corruccini-gniewek-1960",
+    "Specific Heats and Enthalpies of Technical Solids at Low Temperatures",
+    edition="NBS Monograph 21",
+    year=1960,
+    doi="10.6028/NBS.MONO.21",
+)
+
+source(
+    "corruccini-gniewek-1961",
+    "Thermal Expansion of Technical Solids at Low Temperatures",
+    edition="NBS Monograph 29",
+    year=1961,
+    url="https://nvlpubs.nist.gov/nistpubs/Legacy/MONO/nbsmonograph29.pdf",
+)
 
 source("crc-handbook", "CRC Handbook of Chemistry and Physics")
+
+source("crc-handbook-93", "CRC Handbook of Chemistry and Physics", edition="93rd")
+
+source(
+    "crc-magnetic-susceptibility",
+    "CRC Handbook, Magnetic Susceptibility of the Elements and Inorganic Compounds",
+    url="https://www.fizika.si/magnetism/MagSusceptibilities.pdf",
+)
 
 source("danielewicz-lee-2014", "Danielewicz and Lee, Nucl. Phys. A 922, 1", year=2014)
 
@@ -460,14 +482,16 @@ source(
 
 source(
     "ioffe-germanium",
-    "Ioffe Institute NSM archive, Ge, band structure, E_g(T) = 0.742 - 4.8e-4 T^2/(T+235) eV",
+    "Ioffe Institute NSM Archive, Ge band structure",
+    url="https://www.ioffe.ru/SVA/NSM/Semicond/Ge/bandstr.html",
 )
 
 source("ioffe-nsm", "Ioffe Institute NSM Archive", url="https://www.ioffe.ru/SVA/NSM/Semicond/")
 
 source(
     "ioffe-silicon",
-    "Ioffe Institute NSM archive, Si, band structure, E_g(T) = 1.17 - 4.73e-4 T^2/(T+636) eV",
+    "Ioffe Institute NSM Archive, Si band structure",
+    url="https://www.ioffe.ru/SVA/NSM/Semicond/Si/bandstr.html",
 )
 
 source(
@@ -890,6 +914,12 @@ source(
 
 source("unesco-technical-paper-44", "UNESCO technical paper 44, 1983")
 
+source(
+    "uri-ele-533",
+    "University of Rhode Island ELE 533, Properties of Ge, Si, and GaAs at 300 K",
+    url="https://www.ele.uri.edu/Courses/ele533/05/midterm/Physicaldata.html",
+)
+
 source("usgs-twri-9-a6", "USGS TWRI 9-A6")
 
 source(
@@ -934,6 +964,12 @@ source("wikipedia-element-elasticity", "Wikipedia, Elastic properties of the ele
 
 source("wikipedia-element-heat-capacities", "Wikipedia, Heat capacities of the elements, Cu, CRC")
 
+source(
+    "wikipedia-doping",
+    "Wikipedia, Doping (semiconductor)",
+    url="https://en.wikipedia.org/wiki/Doping_(semiconductor)",
+)
+
 source("wikipedia-element-infoboxes", "Wikipedia, element infoboxes")
 
 source(
@@ -964,7 +1000,11 @@ source("wikipedia-silver-chloride", "Wikipedia, Silver chloride")
 
 source("wikipedia-magnesium-oxide", "Wikipedia, Magnesium oxide")
 
-source("wikipedia-magnetic-susceptibility", "Wikipedia, Magnetic susceptibility", year=1961)
+source(
+    "wikipedia-magnetic-susceptibility",
+    "Wikipedia, Magnetic susceptibility",
+    url="https://en.wikipedia.org/wiki/Magnetic_susceptibility",
+)
 
 source("wikipedia-potassium-chloride", "Wikipedia, Potassium chloride")
 
@@ -994,7 +1034,7 @@ source("wikipedia-viscosity", "Wikipedia, Viscosity", url="https://en.wikipedia.
 
 source(
     "wikipedia-water-data",
-    "Wikipedia, Water (data page",
+    "Wikipedia, Water (data page)",
     url="https://en.wikipedia.org/wiki/Water_(data_page)",
 )
 

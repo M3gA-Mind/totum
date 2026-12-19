@@ -673,17 +673,15 @@ def lopsided_stretch(mass_, stiffness, cubic, release):
 _room = quantity("300 K")
 
 # Debye temperatures: Wikipedia, "Debye model", table of Debye temperatures (from Kittel)
-_NBS = "Corruccini and Gniewek, NBS Monograph 21 (1960), table 4"
-
 # A Debye temperature is a fitted parameter and has no error of its own, so these are exact.
 _diamond, _cu_debye, _al_debye = (quantity(f"{t} K") for t in (2230, 343, 428))
 
-# Tables of specific heat give no errors, so each is taken to be good to a unit of its last digit.
+# NBS Monograph 21, table 4 gives specific heats without errors. Allow a unit in the last digit.
 
 
-def _table(text, unit, element, source=_NBS):
+def _table(text, unit, element):
     """A specific heat in J/(g K) from a table, made molar."""
-    return measured(f"{text}(1) {unit}", "corruccini-gniewek-1961") * _matter.molar_mass(element)
+    return measured(f"{text}(1) {unit}", "corruccini-gniewek-1960") * _matter.molar_mass(element)
 
 
 # The unit of a specific heat: joules for each gram and each kelvin.

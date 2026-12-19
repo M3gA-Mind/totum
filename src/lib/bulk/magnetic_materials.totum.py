@@ -26,12 +26,11 @@ _statistical = use("statistical_mechanics")
 _hydrogen = use("hydrogen")
 _electron_mass = use("particles").electron.mass
 
-# A spin of 1/2, the smallest there is, and where the measured numbers below
-# come from.
+# A spin of 1/2, the smallest there is.
 _half = exact("1/2")
-_CRC = "CRC Handbook, Magnetic Susceptibility of the Elements and Inorganic Compounds"
-_CRC_URL = "https://www.fizika.si/magnetism/MagSusceptibilities.pdf"
-_WIKI = "Wikipedia, Magnetic susceptibility, table of examples (gases: R. E. Glick, 1961)"
+_CRC = "crc-magnetic-susceptibility"
+# Wikipedia attributes the gas entries in its examples table to R. E. Glick (1961).
+_WIKI = "wikipedia-magnetic-susceptibility"
 _CGS = 4 * pi  # a cgs molar susceptibility, times this, is the SI one
 
 # What a law leaves out, as a bound of 1% on its answer: the filled shells under the spins add a
@@ -276,9 +275,9 @@ _one_tesla = quantity("1 T")
 _bohr2 = _hydrogen.bohr_radius**2
 
 
-def _table(text, source):
+def _table(text, source_key):
     """A measured molar susceptibility from a table in cgs, in SI."""
-    return measured(text + " cm^3/mol", "corruccini-gniewek-1961") * _CGS
+    return measured(text + " cm^3/mol", source_key) * _CGS
 
 
 @theorem
@@ -427,9 +426,7 @@ def helium_is_diamagnetic_as_langevin_says():
     # susceptibility.
     # Puchalski et al., arXiv 2308.04907, Table 1
     sizes = measured("2.3869659900379(1)", "puchalski-2308-04907") * _bohr2
-    chi = measured(
-        "-2.38(1)e-11 m^3/mol", "wikipedia-magnetic-susceptibility"
-    )  # printed as -2.38e-11
+    chi = measured("-2.38(1)e-11 m^3/mol", _WIKI)  # printed as -2.38e-11
     return (
         # The true size fits, and twice or a third of it does not. An atom with
         # angular momentum is out of range.
@@ -472,8 +469,8 @@ def water_pushes_a_field_out_and_oxygen_pulls_it_in():
     The value for oxygen, 3.73e-7, is for the gas at its pressure in air, 0.209 atm: pure oxygen
     at 1 atm is about five times as much.
     """
-    water = measured("-9.035(1)e-6", "wikipedia-magnetic-susceptibility")
-    oxygen = measured("3.73(1)e-7", "wikipedia-magnetic-susceptibility")
+    water = measured("-9.035(1)e-6", _WIKI)
+    oxygen = measured("3.73(1)e-7", _WIKI)
 
     # A field H of 1e5 A/m, and the B it makes in water, in oxygen, and in empty
     # space.
