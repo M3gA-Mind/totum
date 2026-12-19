@@ -5229,11 +5229,29 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
     "encloses", so `joined` does not take it.
     """
     _ask(not (s.given or s.throughout or s.limits or s.each or s.large or s.varies), "not for this")
-    _ask(all(a.kind == "unknown" and a.above is None for a in s.atoms), "only plain unknowns")
+    _ask(all(a.kind == "unknown" for a in s.atoms), "only plain unknowns")
     moving = sorted(s.rates)
+    _ask(
+        all(
+            s.atoms[atom].above is None
+            and s.atoms[atom].below is None
+            and s.atoms[atom].range is None
+            for atom in moving
+        ),
+        "a moving unknown has no bound of its own",
+    )
     _ask(bool(moving), "nothing moves")
     _ask(set(range(len(s.atoms))) == s.fixed | s.rates.keys(), "an unknown has no rate or start")
     value = _starts(s)
+    for atom in s.fixed:
+        one = s.atoms[atom]
+        start = value[atom]
+        _ask(one.above is None or start > one.above, "a fixed start is not above its bound")
+        _ask(one.below is None or start < one.below, "a fixed start is not below its bound")
+        _ask(
+            one.range is None or one.range[0] <= start <= one.range[1],
+            "a fixed start is outside its range",
+        )
     for polynomial in [*s.rates.values(), *(of for _, of in [*s.goal, *s.always])]:
         _ask(all(p <= _MOST_POWER for m in polynomial for _, p in m), "a power is too high")
     _ask(all(kind in (">", ">=") for kind, _ in [*s.goal, *s.always]), "a claim is not a bound")

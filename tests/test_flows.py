@@ -107,6 +107,26 @@ def test_an_unknown_without_a_rate_begins_at_a_number_and_stays() -> None:
     assert "a never changes" in certificates.check(written(result)).theorems[0][1][0]
 
 
+def test_a_bounded_fixed_parameter_is_checked_at_its_exact_start() -> None:
+    """A fixed margin may have a bound, provided its exact starting value meets it."""
+    result = ran(
+        "encloses([(x, 0)], start=[x == 1, margin == exact('1/2')], time=1, goal=[x > margin])",
+        'margin = unknown("margin", above=0)',
+    )
+    assert result.ok, result.problems
+    data = written(result)
+    assert accepted(data)
+
+    forged = copy.deepcopy(data)
+    one = statement(forged)
+    margin = next(i for i, atom in enumerate(one["atoms"]) if atom.get("name") == "margin")
+    start = next(
+        entry for entry in one["start"] if any(powers == [[margin, 1]] for _, powers in entry[1])
+    )
+    start[1] = [["1", [[margin, 1]]]]
+    assert "fixed start is not above its bound" in why(forged)
+
+
 def test_a_claim_may_be_about_a_formula() -> None:
     """The energy x^2 + v^2 of the spring is 1, and the boxes show it between 0.2 and 2."""
     claim = (

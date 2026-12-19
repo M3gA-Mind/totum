@@ -92,6 +92,43 @@ def test_records_an_outside_module_reexported_by_an_allowed_package(
     assert result.outside_imports == {"outside"}
 
 
+def test_strict_flag_refuses_numpy_through_cached_library_dependencies(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
+    (tmp_path / "helper.totum.py").write_text("import numpy\n", encoding="utf-8")
+    (tmp_path / "bridge.totum.py").write_text('_helper = use("helper")\n', encoding="utf-8")
+    path = tmp_path / "checked.totum.py"
+    path.write_text(
+        dedent(
+            """
+            _bridge = use("bridge")
+            x = unknown("x")
+
+            @theorem
+            def a_positive_number_stays_positive_after_adding_one():
+                with given(x > 0):
+                    return show(x + 1 > 0)
+            """
+        ),
+        encoding="utf-8",
+    )
+
+    # The helper and bridge can come from the in-process cache on the second check.
+    for _ in range(2):
+        result = check_file(path)
+        assert result.ok
+        assert result.imports == {"numpy"}
+        assert result.outside_imports == {"numpy"}
+        [theorem] = result.theorems
+        assert _certified(theorem, result, path)
+
+    assert main(["--certified", str(path)]) == 1
+    message = capsys.readouterr().err
+    assert "is not certified" in message
+    assert "numpy" in message
+
+
 def test_certified_replay_rejects_a_proof_mixed_with_python_logic(tmp_path: Path) -> None:
     source = (
         "x = unknown('x')\n"
