@@ -24,13 +24,13 @@ _b = unknown("local drift", "m/s")
 _a = unknown("local variance rate", "m^2/s")
 
 
-def _constant_transport(drift, variance_rate, force, mobility, diffusion):
-    """Positive constant mobility and nonnegative constant diffusion."""
-    return mobility > 0, diffusion >= 0
+def _constant_diffusion(variance_rate, diffusion):
+    """Nonnegative constant diffusion."""
+    return diffusion >= 0
 
 
-@law(when=_constant_transport, over=(_b, _a, _f, _mu, _d), source=_AROVAS)
-def langevin_variance(drift, variance_rate, force, mobility, diffusion):
+@law(when=_constant_diffusion, over=(_a, _d), source=_AROVAS)
+def langevin_variance(variance_rate, diffusion):
     """The overdamped Itô displacement has local variance 2 D dt.
 
     The model uses standard Wiener increments, independent of the past.
@@ -38,8 +38,13 @@ def langevin_variance(drift, variance_rate, force, mobility, diffusion):
     return variance_rate == 2 * diffusion
 
 
-@law(when=_constant_transport, over=(_b, _a, _f, _mu, _d), source=_AROVAS)
-def langevin_drift(drift, variance_rate, force, mobility, diffusion):
+def _constant_mobility(drift, force, mobility):
+    """Positive constant mobility."""
+    return mobility > 0
+
+
+@law(when=_constant_mobility, over=(_b, _f, _mu), source=_AROVAS)
+def langevin_drift(drift, force, mobility):
     """The overdamped Itô displacement has local mean mobility times force times dt."""
     return drift == mobility * force
 
@@ -156,6 +161,33 @@ def kramers_escape(rate_scale, mobility, thermal, barrier, well_curvature, saddl
     )
 
 
+_response = unknown("response kernel", "J^-1 s^-1")
+_correlation_rate = unknown("correlation time derivative", "s^-1")
+_lag = unknown("time lag", "s")
+_energy = unknown("thermal energy", "J")
+
+
+def _positive_lag(response, correlation_rate, lag, thermal):
+    """Positive time lag and thermal energy in classical equilibrium linear response."""
+    return lag > 0, thermal > 0
+
+
+@law(
+    when=_positive_lag,
+    over=(_response, _correlation_rate, _lag, _energy),
+    source=_KUBO,
+)
+def fluctuation_dissipation(response, correlation_rate, lag, thermal):
+    """For a perturbing energy -h B, the response of A obeys kT R_AB(t) = -d C_AB(t)/dt.
+
+    Supply the derivative of the connected equilibrium correlation
+    C_AB(t) = mean(A(t) B(0)) - mean(A) mean(B), with dimensionless observables.
+    The microscopic derivation needs stationarity and correlation functions
+    for stochastic dynamics beyond #283.
+    """
+    return thermal * response == -correlation_rate
+
+
 _coefficient = unknown("normalized linear transport coefficient", "J^-1")
 _correlation = unknown("integrated equilibrium current correlation")
 _temperature_energy = unknown("positive thermal energy", "J")
@@ -227,7 +259,6 @@ def overdamped_transport_has_the_expected_drift_variance_and_ranges():
     force = quantity("3 N")
     mobility = quantity("2 m s^-1 N^-1")
     diffusion = quantity("5 m^2/s")
-    local = (quantity("6 m/s"), quantity("10 m^2/s"), force, mobility, diffusion)
     pde = (
         quantity("4 m^-3 s^-1"),
         quantity("1 m^-3"),
@@ -239,9 +270,10 @@ def overdamped_transport_has_the_expected_drift_variance_and_ranges():
         diffusion,
     )
     return (
-        langevin_drift(*local)
-        and langevin_variance(*local)
-        and not langevin_variance.applies(*local[:-1], -diffusion)
+        langevin_drift(quantity("6 m/s"), force, mobility)
+        and not langevin_drift.applies(quantity("6 m/s"), force, -mobility)
+        and langevin_variance(quantity("10 m^2/s"), diffusion)
+        and not langevin_variance.applies(quantity("10 m^2/s"), -diffusion)
         and fokker_planck(*pde)
         and not fokker_planck.applies(pde[0], -pde[1], *pde[2:])
     )
@@ -261,7 +293,13 @@ def reciprocal_responses_use_the_same_integral():
     """Reciprocity holds in the normalized response model at positive temperature."""
     response, thermal = quantity("3 J^-1"), quantity("1 J")
     return (
-        green_kubo(response, 3, thermal)
+        fluctuation_dissipation(
+            quantity("2 J^-1 s^-1"), quantity("-2 s^-1"), quantity("1 s"), thermal
+        )
+        and not fluctuation_dissipation.applies(
+            quantity("2 J^-1 s^-1"), quantity("-2 s^-1"), 0, thermal
+        )
+        and green_kubo(response, 3, thermal)
         and onsager_reciprocity(response, response, 3, 3, thermal)
         and not green_kubo.applies(response, 3, 0)
         and not onsager_reciprocity.applies(response, response, 3, 3, 0)
