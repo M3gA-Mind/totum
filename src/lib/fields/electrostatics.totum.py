@@ -6,6 +6,8 @@ _counting = use("counting")
 # Coulomb's constant, k = 1 / (4 pi eps), sets the strength of the force
 # between charges.
 _k, _eps = _constants.coulomb, _constants.vacuum_permittivity
+# Rational model value for the exact force and potential used in symbolic proofs.
+_k_exact = quantity("8.9875517923e9 N m^2 C^-2")
 _electromagnetism = use("electromagnetism")
 _mechanics = use("mechanics")
 _particles = use("particles")
@@ -18,8 +20,7 @@ def force(charge_a, charge_b, distance):
 
 def force_exact(charge_a, charge_b, distance):
     """Coulomb force between two point charges, using exact rational k."""
-    k_exact = quantity("8.9875517923e9 N m^2 C^-2")
-    return k_exact * charge_a * charge_b / distance**2
+    return _k_exact * charge_a * charge_b / distance**2
 
 
 def _separated(_force, _charge_a, _charge_b, distance):
@@ -71,8 +72,7 @@ def potential_energy(charge_a, charge_b, distance):
 
 def potential_energy_exact(charge_a, charge_b, distance):
     """Coulomb potential energy between two point charges, using exact rational k."""
-    k_exact = quantity("8.9875517923e9 N m^2 C^-2")
-    return k_exact * charge_a * charge_b / distance
+    return _k_exact * charge_a * charge_b / distance
 
 
 def closest_approach(charge_a, charge_b, energy):

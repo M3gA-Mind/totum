@@ -38,11 +38,9 @@ PLANNED_LAYERS = [
     for section in PLANNED_TEXT.split("\n### ")[1:]
 ]
 PLANNED = table_rows(PLANNED_TEXT)
-SHORTCUTS, LAW_RANGES = CHECKED.split("## Ranges that are checked")
-REDUCTIONS = table_rows(SHORTCUTS)
-RANGES = table_rows(LAW_RANGES) + table_rows(
-    (DOCS / "specs/ranges/chemical.md").read_text(encoding="utf-8")
-)
+REDUCTIONS, RANGES = (table_rows(part) for part in CHECKED.split("## Ranges that are checked"))
+RANGES += table_rows((DOCS / "specs/ranges/phase-transitions.md").read_text(encoding="utf-8"))
+RANGES += table_rows((DOCS / "specs/ranges/chemical.md").read_text(encoding="utf-8"))
 STATUS = {row[0].strip("`"): row[-1] for row in THEORIES}
 
 

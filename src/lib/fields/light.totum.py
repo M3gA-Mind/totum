@@ -63,6 +63,10 @@ def photoelectric(electron_energy, wavelength, hold):
     return agrees(electron_energy, freed_electron_energy(wavelength, hold))
 
 
+_metre = quantity("1 m")
+_metre_wave_frequency = _constants.speed_of_light / _metre
+
+
 @theorem
 def a_metre_wave():
     """A wave of light 1 m long passes 299,792,458 times a second.
@@ -70,15 +74,15 @@ def a_metre_wave():
     That is the speed of light in metres per second. It is exact, because it
     defines the metre.
     """
-    return wave_speed(quantity("1 m"), quantity("299792458 Hz"))
+    return wave_speed(_metre, _metre_wave_frequency)
 
 
 @theorem
 def the_vacuum_wave_law_takes_positive_wavelengths_and_frequencies():
     """A vacuum wave needs both a positive wavelength and positive frequency."""
-    return wave_speed.applies(quantity("1 m"), quantity("299792458 Hz")) and not (
-        wave_speed.applies(quantity("0 m"), quantity("299792458 Hz"))
-        or wave_speed.applies(quantity("1 m"), quantity("0 Hz"))
+    return wave_speed.applies(_metre, _metre_wave_frequency) and not (
+        wave_speed.applies(0 * _metre, _metre_wave_frequency)
+        or wave_speed.applies(_metre, 0 * _metre_wave_frequency)
     )
 
 
