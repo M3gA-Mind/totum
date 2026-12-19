@@ -22,11 +22,19 @@ the measured major product. The peroxide experiment reverses the preference and 
 law. The rule predicts product identity only. It gives no yield, product ratio or stereochemistry.
 
 Styrene is outside the checked range. The open 2-phenylethyl cation has no local gas-phase
-energy minimum (Kuck, Mass Spectrom. Rev. 9, 583–630 (1990), §V, ion 56).
+energy minimum (Kuck, Mass Spectrom. Rev. 9, 583–630 (1990), p. 606, ion 56).
 [Read the review](https://noah.nrw/ubbihs/download/pdf/5105943#page=24).
 2-Methyl-2-butene, methylenecyclohexane and 1-methylcyclohexene also lack a complete set of
 sourced cation energies here. The 2-pentene hydrogen count ties, and neither cation has a
 sourced energy here.
+
+Olah and Hockswender (J. Org. Chem. 39, 3478–3481 (1974), Table I) measured the HBr addition
+products by gas chromatography and NMR. The purified controls had no detectable anti-Markovnikov
+product. With phosphorus tribromide, the reported Markovnikov to anti-Markovnikov shares were
+80:20 for styrene, 60:40 for 2-methyl-2-butene and 82:18 for 1-methylcyclohexene.
+The authors used the rule to label the orientations and attributed the anti-Markovnikov
+component to radical addition. These runs are outside the ionic range.
+[Read Table I](https://www.electronicsandbooks.com/edt/manual/Magazine/J/Journal%20of%20Organic%20Chemistry%20US/1974%20v.39/24%20%283463-3618%29/3478-3481.pdf#page=2).
 """
 
 from totum.units import middle
@@ -405,7 +413,7 @@ def ionic_hbr_addition_to_one_butene_gives_the_observed_major_bromide():
     Lucas, Dillon and Young, JACS 52, 1949–1953 (1930), p. 1952, found at most 3% 1-bromobutane
     in the bromide product, using refractive index and density against reference samples.
     The product assignment is independent of the rule.
-    [Read the paper](https://doi.org/10.1021/ja01368a028).
+    [Read the paper](https://electronicsandbooks.com/edt/manual/Magazine/J/Journal%20of%20the%20American%20Chemical%20Society%20US/1930%20%20%28vol%20052%29/05%20%20%281733-2158%29/1949-1953.pdf#page=4).
     Kharasch and Hinckley, JACS 56, 1212–1214 (1934), Table I, runs 3 and 7, report a
     2-bromobutane to 1-bromobutane split of 100:0 with antioxidant and 0:100 with peroxide.
     These are reported product shares. The authors interpreted the change of orientation
@@ -457,7 +465,8 @@ def trifluoropropene_adds_bromide_against_the_hydrogen_rule():
     The CF3 group pulls electrons from the carbon next to it, so the cation there is the worse one.
     Reported: HBr with 3,3,3-trifluoropropene and AlBr3 at 100 C gave CF3CH2CH2Br in 35 percent
     yield (Henne and Kaye 1950; known to this program only from a patent that describes it, since
-    the paper itself was not opened). Ultraviolet light also gives it, but that is a radical
+    the paper itself was not opened). [Read the patent](https://patents.justia.com/patent/5962754).
+    Ultraviolet light also gives it, but that is a radical
     road. The claim is one product against the rule, not that the cation is the cause. No energy
     of either cation is listed here, so only the outcome is held against the rule, and the law
     keeps out of it.

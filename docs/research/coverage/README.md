@@ -17,7 +17,8 @@
    Magnets that remember are covered for one grain and one wall, but not for real coercive fields.
    See [Magnetism](#magnetism).
 3. **Of 101 named laws of physics and chemistry on an outside list, 84 are covered, 4 in part, and
-   13 not at all.** See [Named laws](named-laws.md).
+   13 not at all.** Markovnikov’s rule remains in part, with an ionic HBr product comparison
+   for 1-butene. See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)

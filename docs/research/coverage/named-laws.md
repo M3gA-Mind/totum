@@ -109,7 +109,7 @@ The program named holds the law or a theorem that shows it.
 | --- | --- |
 | Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
 | Huygens-Fresnel principle | flat openings far away only |
-| Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
+| Markovnikov's rule | propene, isobutene and the butenes by sourced cation energies, with a measured ionic HBr split for 1-butene. Styrene is outside the energy comparison because the [open 2-phenylethyl cation has no local gas-phase minimum](https://noah.nrw/ubbihs/download/pdf/5105943#page=24). 2-Methyl-2-butene, methylenecyclohexane, 1-methylcyclohexene and 2-pentene lack complete sourced energy sets. Peroxide and CF3 cases are outside the law's range. |
 | Maupertuis's principle | in the form of Euler and Lagrange |
 
 ## Missing
