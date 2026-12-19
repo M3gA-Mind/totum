@@ -192,6 +192,28 @@ _STATEMENT_CASES = [
         "the box and point must cover each moving coordinate exactly once",
     ),
     (
+        "periodic_orbit",
+        "x, y = unknown('x'), unknown('y')\n"
+        "radial = 1 - x**2 - y**2\n"
+        "rates = [(x, -y + x * radial), (y, x + y * radial)]\n"
+        "@theorem\ndef it():\n"
+        "    return periodic_orbit(rates, section=y, level=0, "
+        "interval=(-1001/1000, -999/1000), direction='decreasing', within=7, digits=6)\n",
+        "when",
+        [[], 0],
+        "it may not be crossed",
+    ),
+    (
+        "hopf",
+        "x, y, mu = unknown('x'), unknown('y'), unknown('mu')\n"
+        "@theorem\ndef it():\n"
+        "    return hopf_at([-y + mu*x - x**3, x], [x, y], mu, [0, 0, 0], "
+        "kind='supercritical', crossing='increasing')\n",
+        ("hopf", "crossing"),
+        "decreasing",
+        "trace crosses in the wrong direction",
+    ),
+    (
         "comes_back",
         "x, t = unknown('x'), unknown('t')\nmotion = [(x, 0), (t, 1)]\n"
         "@theorem\ndef stays():\n"
@@ -243,6 +265,14 @@ _STATEMENT_CASES = [
         ("linear_program", "primal", 0),
         "3",
         "primal",
+    ),
+    (
+        "network_production",
+        "model = network([({'A': 1}, {'B': 1})])\n"
+        "@theorem\ndef it():\n    return cannot_make(model, medium('empty', []), 'B')\n",
+        ("production", "nutrients"),
+        ["A"],
+        "zero at nutrients",
     ),
     (
         "there_is",
