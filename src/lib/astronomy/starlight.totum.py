@@ -53,7 +53,12 @@ def apparent_magnitude(power, distance):
     return magnitudes_apart(near, _stars.brightness_at(power, distance))
 
 
-@law
+def _distance_ratio_is_positive(nearer, further, times_as_far):
+    """The ratio of the distances is above zero."""
+    return times_as_far > 0
+
+
+@law(when=_distance_ratio_is_positive)
 def five_magnitudes_for_each_tenfold_distance(nearer, further, times_as_far):
     """Light spreads over a sphere, so ten times as far means 100 times less of it.
 
@@ -225,6 +230,14 @@ def the_sun_is_a_star_of_magnitude_4_74():
         abs(absolute_magnitude(power) - exact("4.74")) < exact("0.001")
         and abs(seen - exact("-26.832")) < exact("0.001")
         and five_magnitudes_for_each_tenfold_distance(seen, absolute_magnitude(power), ratio)
+    )
+
+
+@theorem
+def a_ratio_of_distances_must_be_positive():
+    """A distance cannot be a negative or zero multiple of another, so the law refuses it."""
+    return five_magnitudes_for_each_tenfold_distance.applies(0, 5, 10) and not any(
+        five_magnitudes_for_each_tenfold_distance.applies(0, 5, ratio) for ratio in (0, -10)
     )
 
 

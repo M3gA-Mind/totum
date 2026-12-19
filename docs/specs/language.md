@@ -15,6 +15,10 @@ Use `fresnel(x)` for the two bounded Fresnel integrals at a numeric, dimensionle
 when the antiderivative has a checked exponential tail. The [Euler integral rule](integrals.md#power-law-integrals-with-an-oscillating-tail)
 also checks ordinary convergence and Abel limits for oscillating power laws, using [complex Gamma](language/functions.md#complex-gamma).
 
+A [derived law](language/laws.md#core-derived-and-empirical-laws) names checked theorems
+and symbolic laws in `from_=`. The [limits for laws](language/limits.md#laws-and-models)
+describe the proof obligations and supported formulas.
+
 ## Programs
 
 A program is a Python file named `*.totum.py`. It is given every word of Totum, every element, and every
@@ -256,7 +260,8 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Indexed sums and products](series.md#indexed-families-sums-and-products): prove a comparison
   for every finite prefix of a family.
 - [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that
-  explains each limit.
+  explains each limit. It also states the `use` rule that a local program
+  cannot hide a library program, and the limits of [linear programs](linear-programs.md) and the `statistics` program.
 
 - [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
 - [Finite Markov processes](markov.md) describes exact finite transition matrices, two-state relaxation, and checked escape bounds.

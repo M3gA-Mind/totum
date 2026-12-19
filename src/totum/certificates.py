@@ -44,7 +44,7 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from functools import partial
 from graphlib import CycleError, TopologicalSorter
-from itertools import permutations, product
+from itertools import chain, permutations, product
 from math import ceil, comb, factorial, floor, gcd, isqrt
 from pathlib import Path
 from typing import Any
@@ -291,6 +291,21 @@ def _theorem_name(name: object) -> bool:
         and name.isprintable()
         and unicodedata.normalize("NFKC", name) == name
     )
+
+
+def _quoted(text: object, what: str) -> str:
+    """Free text from the file, such as a name or a citation, as it goes into the words.
+
+    It is written as Python writes a string, in quotes, so a name such as `a) or (b` cannot seem
+    to be part of the sentence around it. Text with a line break, a control character, or a mark
+    that is not seen, such as one that turns text right to left, is refused, as it could make the
+    words seem to say something else.
+    """
+    _ask(
+        type(text) is str and bool(text.strip()) and text.isprintable(),
+        f"give the {what} as printable text, with no line break or control character",
+    )
+    return repr(text)
 
 
 # --- Polynomials. ---
@@ -3207,7 +3222,7 @@ class Placed:
     arguments, with the formulas put in, is the argument of the atom that stands for it.
     """
 
-    def __init__(self, run: Run, other: Statement, into: Json) -> None:
+    def __init__(self, run: Run, other: Statement, into: Json, *, law: bool = False) -> None:
         """Check that each formula may stand for its atom."""
         self.run, self.other = run, other
         _ask(len(into) == len(other.atoms), "each atom needs an entry")
@@ -3226,7 +3241,24 @@ class Placed:
                 "an integral or a least is not put in for another value yet",
             )
             _ask(atom.kind != "floor", "a floor is not put in for another value yet")
-            if atom.kind in (*_FIXED_ATOMS, *_COMPLEX_GAMMA) and not (
+            if law and atom.kind in (*_COMPLEX_GAMMA, "sin", "cos"):
+                value = run.read(entry)
+                if atom.kind in _COMPLEX_GAMMA:
+                    self._ask_complex_gamma_arguments(atom, value)
+                else:
+                    angle = self.put(atom.of)
+                    lone = _lone_atom(value)
+                    direct = (
+                        lone is not None
+                        and run.atoms[lone].kind == atom.kind
+                        and run.same(run.atoms[lone].of, angle)
+                    )
+                    _ask(
+                        direct
+                        or run.same(value, _wave_by_laws(run.atoms, atom.kind, angle, budget=10)),
+                        "it is a wave at another angle",
+                    )
+            elif atom.kind in (*_FIXED_ATOMS, *_COMPLEX_GAMMA) and not (
                 atom.kind == "whole" and there not in turn_counts
             ):
                 value = run.read(entry)
@@ -3250,13 +3282,20 @@ class Placed:
                 # else: not 2 times it, nor its square, nor a plain unknown, nor the other kind.
                 value = run.read(entry)
                 lone = _lone_atom(value)
+                argument = self.put(atom.of)
+                if law and (
+                    (atom.kind == "exp" and not argument and value == _number(1))
+                    or (atom.kind == "log" and argument == _number(1) and not value)
+                ):
+                    self.by.append(value)
+                    continue
                 _ask(
                     lone is not None and run.atoms[lone].kind == atom.kind,
                     f"{_PUT_FOR[atom.kind]} may stand only for {_PUT_FOR[atom.kind]}, by itself",
                 )
                 assert lone is not None
                 _ask(
-                    run.same(run.atoms[lone].of, self.put(atom.of)),
+                    run.same(run.atoms[lone].of, argument),
                     "it is e to another power" if atom.kind == "exp" else "it is another log",
                 )
             elif atom.kind in _ANALYTIC:
@@ -3287,11 +3326,11 @@ class Placed:
                     one = _times(value, self.put(atom.of))
                     _ask(run.same(one, _number(1)), "it is one over something else")
             self.by.append(value)
-        for angle in _wave_angle_atoms(other.atoms):
-            angle_value = self.by[angle]
+        for angle_atom in () if law else _wave_angle_atoms(other.atoms):
+            angle_value = self.by[angle_atom]
             if angle_value is not None:
                 _ask(
-                    _same_atom(run, other, angle, angle_value),
+                    _same_atom(run, other, angle_atom, angle_value),
                     "an angle of a wave may stand only for itself",
                 )
 
@@ -3303,6 +3342,7 @@ class Placed:
         claim about Gamma at `y` where `y` is 1.
         """
         lone = _lone_atom(value)
+        _ask(lone is not None, "it is another complex Gamma atom")
         assert lone is not None
         here = self.run.atoms[lone]
         _ask(
@@ -3556,6 +3596,20 @@ _FIELDS = {
     "refutes": {"witness", "of"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
+_EXPLICIT_WORDS = frozenset(
+    (
+        "finite_spectrum",
+        "finite_states",
+        "gene_reaction",
+        "linear_program",
+        "hopf",
+        "network_production",
+    )
+)
+"""The rules that write their own words from data that the file gives, such as a network or a
+genetic code. Their words name every premise that the rule replays: what the rule reads, beside
+the witnesses that only show how a claim holds. Two such statements in the same words rest on
+the same data, and a file cannot hold two that seem to contradict each other."""
 _OPEN = {"numbers": frozenset({"proofs", "matrix_rank"}), "tells": frozenset({"method"})}
 """The rules whose statements can be open (`stated`), with the fields of their proofs, which an
 open one is without."""
@@ -4165,20 +4219,16 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     if statement.rule not in ("there_is", "refutes") and (statement.given or statement.witness):
         _check_witness(statement.atoms, statement.given, statement.witness)
     rules[statement.rule](statement, data, before)
+    _ask(
+        bool(statement.explicit_words) == (statement.rule in _EXPLICIT_WORDS),
+        "only the rules that name every premise write their own words, and each of them does",
+    )
     # The least that a statement says: a claim, or, for "encloses", that the motion goes on, or, for
-    # "tells", an ending.
+    # a rule that writes its own words, those words.
     _ask(
         bool(statement.always or statement.goal or statement.endings)
-        or statement.rule
-        in (
-            "encloses",
-            "finite_states",
-            "gene_reaction",
-            "linear_program",
-            "finite_spectrum",
-            "hopf",
-            "network_production",
-        )
+        or statement.rule == "encloses"
+        or bool(statement.explicit_words)
         or statement.section is not None,
         "it says nothing",
     )
@@ -4573,6 +4623,8 @@ def _matrix_rank_goals(
 
 @dataclass(frozen=True)
 class _LawFormula:
+    name: str
+    atoms: list[Atom]
     parameters: tuple[int, ...]
     range: list[Claim]
     claim: Claim | None
@@ -4590,12 +4642,22 @@ def _law_proof(atoms: list[Atom], steps: Json, allowed: Sequence[Claim], goal: C
     _shows(run, *goal)
 
 
+def _law_run(atoms: list[Atom], steps: Json, allowed: Sequence[Claim]) -> Run:
+    _ask(isinstance(steps, list), "law placement steps must be a list")
+    run = Run(atoms, []).go(steps)
+    _allow(run, allowed)
+    return run
+
+
 def _law_applications(
-    uses: Json, atoms: Sequence[Atom], earlier: Sequence[_LawFormula]
-) -> tuple[list[Claim], list[Claim]]:
+    uses: Json, atoms: list[Atom], earlier: Sequence[_LawFormula], valid: Sequence[Claim]
+) -> tuple[list[Claim], list[Claim], list[str]]:
     ranges: list[Claim] = []
     claims: list[Claim] = []
-    for number, binding in uses:
+    words: list[str] = []
+    for entry in uses:
+        _ask(isinstance(entry, list) and len(entry) in (2, 4), "a law application needs bindings")
+        number, binding = entry[:2]
         _ask(
             type(number) is int and 0 <= number < len(earlier), "a law may use only an earlier law"
         )
@@ -4608,16 +4670,81 @@ def _law_applications(
             atom: _polynomial(of, len(atoms))
             for atom, of in zip(law.parameters, binding, strict=True)
         }
-        ranges.extend((kind, _put_atoms(of, by)) for kind, of in law.range)
         _ask(law.claim is not None, "a law without a symbolic declaration cannot be a premise")
         assert law.claim is not None
+        if len(entry) == 4:
+            into, steps = entry[2:]
+            run = _law_run(atoms, steps, valid)
+            template = Statement("numbers", law.atoms, [], [], [], [], [], {}, set())
+            placed = Placed(run, template, into, law=True)
+            _ask(
+                all(placed.by[n] == run.read(raw) for n, raw in zip(by, binding, strict=True)),
+                "a law placement changes its stated binding",
+            )
+            put = placed.put
+        else:
+            _ask(
+                all(atom.kind == "unknown" for atom in law.atoms)
+                and all(atoms[n].kind == "unknown" for f in by.values() for n in _atoms_in(f)),
+                "an analytic law application needs a checked placement",
+            )
+            put = partial(_put_atoms, by=by)
+        ranges.extend((kind, put(of)) for kind, of in law.range)
         kind, of = law.claim
-        claims.append((kind, _put_atoms(of, by)))
-    return ranges, claims
+        claims.append((kind, put(of)))
+        arguments = ", ".join(_formula_in_words(atoms, value) for value in by.values())
+        words.append(f"from law {law.name}({arguments})")
+    return ranges, claims, words
 
 
-def _check_laws(data: Json) -> list[tuple[str, str]]:
-    """Check that each earlier law applies, then that their propositions give the conclusion."""
+def _law_theorem(
+    entry: Json,
+    atoms: list[Atom],
+    valid: Sequence[Claim],
+    theorems: Json,
+    statements: list[Statement],
+    rests: Sequence[frozenset[int]],
+) -> tuple[Claim, list[str]]:
+    _only(entry, ("theorem", "claim", "proof"), "a theorem premise has a field that is not read")
+    index = entry["theorem"]
+    _ask(type(index) is int and 0 <= index < len(theorems), "a law premise must name a theorem")
+    theorem = theorems[index]
+    steps = entry["proof"]
+    _ask(
+        isinstance(steps, list)
+        and bool(steps)
+        and isinstance(steps[-1], list)
+        and len(steps[-1]) == 6
+        and steps[-1][0] == "use",
+        "a theorem premise needs a checked application",
+    )
+    number = steps[-1][1]
+    _ask(
+        type(number) is int and number in theorem["shows"],
+        "a law premise must use its named theorem",
+    )
+    _ask(not any(rests[n] for n in theorem["shows"]), "a law premise theorem must be proved")
+    cited = _Cited(statements)
+    run = Run(atoms, cited).go(steps)
+    _ask(cited.read == {number}, "a law theorem application may use only its named statement")
+    _allow(run, valid)
+    claim = _law_claim(entry["claim"], atoms)
+    _shows(run, *claim)
+    kind, of = claim
+    return claim, [
+        f"from theorem {theorem['name']}: " + "; ".join(in_words(statements[number])),
+        f"as {_formula_in_words(atoms, of)} {kind} 0",
+    ]
+
+
+def _check_laws(
+    data: Json,
+    theorems: Json,
+    statements: list[Statement],
+    rests: Sequence[frozenset[int]],
+    words: list[tuple[str, list[str]]],
+) -> list[tuple[str, str]]:
+    """Check each premise application, then the implication from those premises."""
     _ask(isinstance(data, list), "laws are not a list")
     earlier: list[_LawFormula] = []
     checked: list[tuple[str, str]] = []
@@ -4637,6 +4764,7 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
                 "range",
                 "claim",
                 "uses",
+                "domains",
                 "ranges",
                 "proof",
             ),
@@ -4648,14 +4776,32 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
         _ask(standing in ("core", "empirical", "derived"), "unknown law standing")
         atoms = _read_atoms(one["atoms"])
         _ask(
-            all(atom.kind == "unknown" and atom.above is None for atom in atoms),
-            "law atoms must be unbounded unknowns",
+            all(
+                atom.kind
+                in (
+                    "unknown",
+                    "pi",
+                    "sin",
+                    "cos",
+                    "exp",
+                    "log",
+                    "root",
+                    "inverse",
+                    *_ANALYTIC,
+                    *_COMPLEX_GAMMA,
+                )
+                and atom.above is None
+                and atom.below is None
+                and atom.range is None
+                for atom in atoms
+            ),
+            "law atoms must be unbounded unknowns or supported analytic atoms",
         )
         parameters = one["parameters"]
         _ask(
             isinstance(parameters, list)
             and all(type(n) is int for n in parameters)
-            and sorted(parameters) == list(range(len(atoms))),
+            and sorted(parameters) == [n for n, atom in enumerate(atoms) if atom.kind == "unknown"],
             "law parameters must list each unknown exactly once",
         )
         valid = [_law_claim(condition, atoms) for condition in one["range"]]
@@ -4675,11 +4821,11 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
             _ask(not atoms and not valid, "a concrete declaration has no symbolic formulas")
         else:
             _ask(
-                all(_atoms_in(of) <= public for _, of in [claim, *valid[:caller]]),
+                all(_unknowns(atoms, of) <= public for _, of in [claim, *valid[:caller]]),
                 "a caller claim or range cannot depend on proof context",
             )
             _ask(
-                all(_atoms_in(of).isdisjoint(public) for _, of in valid[caller:]),
+                all(_unknowns(atoms, of).isdisjoint(public) for _, of in valid[caller:]),
                 "a proof context cannot constrain a public argument",
             )
         uses, range_proofs, proof = one["uses"], one["ranges"], one["proof"]
@@ -4687,17 +4833,58 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
             all(isinstance(part, list) for part in (uses, range_proofs, proof)),
             "law proof fields must be lists",
         )
+        if claim is not None and (
+            any(atom.kind != "unknown" for atom in atoms) or "domains" in one
+        ):
+            domains = one.get("domains")
+            _ask(
+                isinstance(domains, list) and len(domains) == len(valid) + 1,
+                "a law with analytic atoms needs domain proofs",
+            )
+            for steps, (_, of), allowed in zip(
+                domains, [*valid, claim], [*(() for _ in valid), valid], strict=True
+            ):
+                _ask(
+                    _atoms_in(of) <= _law_run(atoms, steps, allowed).exist,
+                    "a law formula may have no value",
+                )
+        else:
+            _ask("domains" not in one, "a concrete law has no domains")
         if standing == "derived":
             _ask(
                 claim is not None and bool(uses) and source == "",
                 "a derived law needs a claim and premises",
             )
             assert claim is not None
-            ranges, premises = _law_applications(uses, atoms, earlier)
+            ranges, premises, spoken = _law_applications(
+                [entry for entry in uses if not isinstance(entry, dict)], atoms, earlier, valid
+            )
+            for entry in uses:
+                if isinstance(entry, dict):
+                    premise, describes = _law_theorem(
+                        entry, atoms, valid, theorems, statements, rests
+                    )
+                    premises.append(premise)
+                    spoken.extend(describes)
             _ask(len(range_proofs) == len(ranges), "each dependency range needs its own proof")
             for steps, needed in zip(range_proofs, ranges, strict=True):
                 _law_proof(atoms, steps, valid, needed)
             _law_proof(atoms, proof, [*valid, *premises], claim)
+            words.append(
+                (
+                    name,
+                    [
+                        *(f"given {_formula_in_words(atoms, of)} {kind} 0" for kind, of in valid),
+                        *spoken,
+                        *(
+                            f"uses {_formula_in_words(atoms, _atom(n))}"
+                            for n, atom in enumerate(atoms)
+                            if atom.kind != "unknown"
+                        ),
+                        f"shows {_formula_in_words(atoms, claim[1])} {claim[0]} 0",
+                    ],
+                )
+            )
         else:
             _ask(
                 bool(source.strip())
@@ -4708,8 +4895,10 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
                 and caller == len(valid),
                 "a core or empirical law needs a source and no proof",
             )
-        earlier.append(_LawFormula(tuple(parameters), valid, claim))
+        earlier.append(_LawFormula(name, atoms, tuple(parameters), valid, claim))
         checked.append((name, standing))
+    tables = chain((statement.atoms for statement in statements), (law.atoms for law in earlier))
+    _ask(not _pi_twice(tables), "an unknown is named pi, and so is the angle")
     return checked
 
 
@@ -8079,30 +8268,34 @@ def _check_state_graph(data: Json) -> tuple[set[_FiniteState], set[frozenset[_Fi
     return reachable, set(attractors)
 
 
+_CODONS = tuple(a + b + c for a in "TCAG" for b in "TCAG" for c in "TCAG")
+"""The 64 codons in the order of the NCBI tables of genetic codes: TTT, TTC, TTA, ..., GGG."""
+
+
 def _check_gene_reaction(data: object) -> tuple[list[str], list[str]]:
-    """Replay translation and a Boolean rule using the cited assignments as premises."""
+    """Replay translation and a Boolean rule using the cited assignments as premises.
+
+    The words name every premise: the code, letter by letter, its start codons, each coding
+    sequence and protein, the organism, the reaction, and each citation."""
     fields = {"reaction", "organism", "code", "starts", "genes", "rule", "enabled"}
     _ask(isinstance(data, dict) and set(data) == fields, "write all gene reaction fields")
     assert isinstance(data, dict)
-    reaction, organism = data["reaction"], data["organism"]
-    _ask(
-        all(isinstance(text, str) and text.strip() for text in (reaction, organism)),
-        "name the reaction and its organism",
-    )
+    reaction = _quoted(data["reaction"], "reaction")
+    organism = _quoted(data["organism"], "organism")
     amino = set("ACDEFGHIKLMNPQRSTVWY")
-    codons = {a + b + c for a in "ACGT" for b in "ACGT" for c in "ACGT"}
     code, starts = data["code"], data["starts"]
     _ask(
         isinstance(code, dict)
-        and set(code) == codons
+        and set(code) == set(_CODONS)
         and all(isinstance(letter, str) and letter in amino | {"*"} for letter in code.values()),
         "give one amino acid or stop for each DNA codon",
     )
     _ask(
         isinstance(starts, list)
         and bool(starts)
-        and all(isinstance(c, str) and c in codons and code[c] != "*" for c in starts),
-        "give the start codons of the code",
+        and len(set(starts)) == len(starts)
+        and all(isinstance(c, str) and c in code and code[c] != "*" for c in starts),
+        "give the start codons of the code, each once",
     )
     genes, rule, enabled = data["genes"], data["rule"], data["enabled"]
     _ask(isinstance(genes, dict), "give the named genes and their cited proteins")
@@ -8120,16 +8313,23 @@ def _check_gene_reaction(data: object) -> tuple[list[str], list[str]]:
     _ask(
         set(genes) == {gene for part in rule for gene in part}, "give exactly the genes in the rule"
     )
+    letters = "".join(code[codon] for codon in _CODONS)
     cited, present = [], set()
-    steps = ["given: the supplied genetic code and start codons"]
+    steps = [
+        f"given: the genetic code {letters}, one letter per codon from TTT to GGG in NCBI order "
+        f"(bases T, C, A, G), with start codons {', '.join(sorted(starts))}"
+    ]
     for gene, entry in genes.items():
+        name = _quoted(gene, "gene name")
         _ask(isinstance(entry, list) and len(entry) == 3, "give RNA or DNA, protein and citation")
         bases, chain, citation = entry
         _ask(isinstance(chain, str) and bool(chain) and set(chain) <= amino, "give a protein")
-        _ask(isinstance(citation, str) and bool(citation.strip()), "cite each protein's function")
-        cited.append(f"cited: {organism}, {gene} protein catalyses {reaction} ({citation})")
+        source = _quoted(citation, "citation of each protein's function")
+        cited.append(
+            f"cited: {organism}, the {name} protein {chain} catalyses {reaction} ({source})"
+        )
         if bases is None:
-            steps.append(f"given: {gene} is absent")
+            steps.append(f"given: {name} is absent")
             continue
         _ask(
             isinstance(bases, str)
@@ -8146,12 +8346,14 @@ def _check_gene_reaction(data: object) -> tuple[list[str], list[str]]:
         )
         _ask("M" + "".join(translated[1:-1]) == chain, "translation differs from the cited protein")
         present.add(gene)
-        steps.append(f"exact translation: {gene} spells its cited protein")
+        steps.append(
+            f"exact translation: the {name} coding sequence {bases} spells its cited protein"
+        )
     _ask(
         type(enabled) is bool and enabled == any(present.issuperset(part) for part in rule),
         "the Boolean gene rule gives a different result",
     )
-    formula = " or ".join("(" + " and ".join(part) + ")" for part in rule)
+    formula = " or ".join("(" + " and ".join(map(repr, part)) + ")" for part in rule)
     steps.append(f"given: the reaction uses the gene rule {formula}")
     status = "enabled" if enabled else "disabled"
     steps.append(f"exact Boolean rule: {formula} makes {reaction} {status} in the model")
@@ -8225,9 +8427,9 @@ def _check_finite_statement(s: Statement, data: Json, _before: Sequence[Statemen
 # --- Files. ---
 
 
-def _pi_twice(statements: Sequence[Statement]) -> bool:
+def _pi_twice(tables: Iterable[Sequence[Atom]]) -> bool:
     """Whether an unknown is named pi in a file that has the angle pi. The two print the same."""
-    atoms = [atom for statement in statements for atom in statement.atoms]
+    atoms = list(chain.from_iterable(tables))
     named = any(atom.kind in ("unknown", "whole") and atom.name == "pi" for atom in atoms)
     return named and any(atom.kind == "pi" for atom in atoms)
 
@@ -8250,6 +8452,8 @@ class Checked:
     It is not among `theorems`."""
     rests: list[bool] = field(default_factory=list)
     laws: list[tuple[str, str]] = field(default_factory=list)
+    law_words: list[tuple[str, list[str]]] = field(default_factory=list)
+    """Each derived law and the checked words of its premises and conclusion."""
     """For each theorem of the file, in its order, whether it rests on an open statement: so the
     file's theorems that are in `theorems`, and those in `resting`, are known one by one."""
     reused: bool = False
@@ -8292,8 +8496,6 @@ def check(data: Json) -> Checked:
             "the file has a field that is not read",
         )
         _ask(data["format"] == FORMAT, "this is written in another format")
-        if "laws" in data:
-            checked.laws = _check_laws(data["laws"])
         statements: list[Statement] = []
         # A name is printed, also in what is wrong, so it is read before anything is printed.
         for one in data["theorems"]:
@@ -8337,7 +8539,10 @@ def check(data: Json) -> Checked:
                 statement = Statement("refused", [], [], [], [], [], [], {}, set())
             statements.append(statement)
             rests.append(rest)
-        _ask(not _pi_twice(statements), "an unknown is named pi, and so is the angle")
+        _ask(
+            not _pi_twice(statement.atoms for statement in statements),
+            "an unknown is named pi, and so is the angle",
+        )
         for one in data["theorems"]:
             known = all(type(n) is int and 0 <= n < len(statements) for n in one["shows"])
             _ask(known and bool(one["shows"]), f"{one['name']} shows nothing")
@@ -8353,6 +8558,10 @@ def check(data: Json) -> Checked:
                     checked.resting.append((one["name"], shown, opened))
                 else:
                     checked.theorems.append((one["name"], shown))
+        if "laws" in data and not problems:
+            checked.laws = _check_laws(
+                data["laws"], data["theorems"], statements, rests, checked.law_words
+            )
     except Exception as error:
         why = error if isinstance(error, Refused) else f"the file cannot be read: {error!r}"
         problems.append(str(why))
@@ -8931,7 +9140,30 @@ def _production_names(data: Json) -> list[str]:
         and data == sorted(set(data)),
         "production species names must be distinct and in order",
     )
+    for name in data:
+        _quoted(name, "name of a species")
     return list(data)
+
+
+def _network_words(
+    names: list[str], matrix: list[list[int]], limits: list[str] | None = None
+) -> list[str]:
+    """The species, and each reaction as its column of the matrix: what it uses up -> what it
+    makes. For a bounded claim, `limits` says how fast each reaction may run."""
+
+    def side(column: Sequence[int], sign: int) -> str:
+        parts = [
+            ("" if abs(n) == 1 else f"{abs(n)} ") + repr(name)
+            for name, n in zip(names, column, strict=True)
+            if n * sign > 0
+        ]
+        return " + ".join(parts) or "nothing"
+
+    words = [f"species: {', '.join(map(repr, names))}"]
+    for i, column in enumerate(zip(*matrix, strict=True)):
+        limit = "" if limits is None else f", {limits[i]}"
+        words.append(f"reaction {i + 1}: {side(column, -1)} -> {side(column, 1)}{limit}")
+    return words
 
 
 def _production_words(data: Json) -> list[str]:
@@ -9005,8 +9237,9 @@ def _weak_production_words(
         )
         pool = ", ".join(repr(name) for name, value in zip(names, values, strict=True) if value)
         return [
+            *_network_words(names, matrix),
             f"{target!r} is not weakly producible from {supplies} by conservation of "
-            f"a weighted pool of {pool}"
+            f"a weighted pool of {pool}",
         ]
     _ask(len(values) == width + len(nutrients), "give a flux per reaction and nutrient")
     intake = dict(zip(nutrients, values[width:], strict=True))
@@ -9014,7 +9247,10 @@ def _weak_production_words(
     for name, row in zip(names, matrix, strict=True):
         net = sum(x * v for x, v in zip(row, values[:width], strict=True)) + intake.get(name, 0)
         _ask(net >= int(name == target), "the weak flux fails the net production requirements")
-    return [f"{target!r} is weakly producible from {supplies} by a reversible flux witness"]
+    return [
+        *_network_words(names, matrix),
+        f"{target!r} is weakly producible from {supplies} by a reversible flux witness",
+    ]
 
 
 def _bounded_production_words(
@@ -9022,6 +9258,7 @@ def _bounded_production_words(
 ) -> list[str]:
     medium, unit = data["medium"], data["unit"]
     _ask(type(medium) is str and bool(medium.strip()), "give the medium a name")
+    _quoted(medium, "name of the medium")
     _ask(unit in ("mol/s", "mol/kg/s"), "give the flux unit")
     exchanges = data["exchanges"]
     _ask(
@@ -9064,6 +9301,7 @@ def _bounded_production_words(
         "give two bound entries per reaction",
     )
     required: dict[int, str] = {}
+    runs: list[str] = []
     for i, (lower, upper) in enumerate(limits):
         lo = Fraction(0) if lower is None else _production_number(lower)
         hi = None if upper is None else _production_number(upper)
@@ -9071,6 +9309,9 @@ def _bounded_production_words(
             lo >= 0 and (hi is None or hi >= lo),
             "ordinary flux bounds must be ordered and nonnegative",
         )
+        bounds = [f"at least {lo} {unit}"] if lower is not None else []
+        bounds += [f"at most {hi} {unit}"] if hi is not None else []
+        runs.append(" ".join(["runs forward", *bounds[:1], *(f"and {b}" for b in bounds[1:])]))
         if lower is not None:
             if lo > 0:
                 required[len(expected)] = f"reaction {i + 1} requires at least {lo} {unit}"
@@ -9079,16 +9320,27 @@ def _bounded_production_words(
         if hi is not None:
             expected.append((unit_row(i), hi))
             provenance.append(["upper", i])
+    exchanged: list[str] = []
     for i, name in enumerate(boundary):
         index = reactions + 2 * i
         if name in outside:
             uptake, secretion = outside[name]
             expected.append((unit_row(index), secretion))
             provenance.append(["secretion", name])
+            given_off = f"at most {secretion} {unit}"
         else:
             uptake = Fraction(0)
+            given_off = "without limit"
         expected.append((unit_row(index + 1), uptake))
         provenance.append(["uptake", name])
+        exchanged.append(
+            f"in medium {medium!r}, {name!r} is taken up at most {uptake} {unit} "
+            f"and given off {given_off}"
+        )
+    premises = [
+        *_network_words(names, matrix, runs),
+        *(exchanged or [f"in medium {medium!r}, nothing is exchanged"]),
+    ]
     _ask(
         isinstance(data["rows"], list)
         and all(
@@ -9100,15 +9352,19 @@ def _bounded_production_words(
         "LP rows or their reaction provenance differ from the stated network constraints",
     )
     if target is None:
-        return _flux_bound_words(data["formula"], reactions, boundary, costs, value, medium, unit)
+        return [
+            *premises,
+            *_flux_bound_words(data["formula"], reactions, boundary, costs, value, medium, unit),
+        ]
     if value is None:
         used = [
             reason for i, reason in required.items() if _production_number(program["ray"][i]) > 0
         ]
         _ask(bool(used), "a Farkas proof must use a positive reaction lower bound")
         return [
+            *premises,
             f"for {target!r} in medium {medium!r}, a Farkas ray rules out steady state "
-            f"under the declared constraints ({'; '.join(used)})"
+            f"under the declared constraints ({'; '.join(used)})",
         ]
     output = reactions + 2 * boundary.index(target)
     _ask(
@@ -9118,8 +9374,9 @@ def _bounded_production_words(
     )
     _ask(value <= 0, "the production optimum allows positive export")
     return [
+        *premises,
         f"a primal and dual witness bounds steady-state production of {target!r} "
-        f"in medium {medium!r} above by {value} {unit}"
+        f"in medium {medium!r} above by {value} {unit}",
     ]
 
 
@@ -9794,6 +10051,7 @@ def _cached_report(path: Path) -> Checked | None:
             "resting",
             "rests",
             "laws",
+            "law_words",
         }:
             return None
         if data["format"] != 1:
@@ -9801,12 +10059,12 @@ def _cached_report(path: Path) -> Checked | None:
         theorems = data["theorems"]
         resting = data["resting"]
         rests = data["rests"]
-        laws = data["laws"]
+        laws, law_words = data["laws"], data["law_words"]
         if not isinstance(theorems, list) or not isinstance(resting, list):
             return None
         if not isinstance(rests, list) or not all(type(one) is bool for one in rests):
             return None
-        if not isinstance(laws, list):
+        if not isinstance(laws, list) or not isinstance(law_words, list):
             return None
         report = Checked(
             theorems=[(name, [list(lines) for lines in shown]) for name, shown in theorems],
@@ -9816,6 +10074,7 @@ def _cached_report(path: Path) -> Checked | None:
             ],
             rests=rests,
             laws=[tuple(law) for law in laws],
+            law_words=[(name, list(lines)) for name, lines in law_words],
             reused=True,
         )
         if any(
@@ -9824,6 +10083,11 @@ def _cached_report(path: Path) -> Checked | None:
         ):
             return None
         if any(type(name) is not str for name, _ in report.laws):
+            return None
+        if any(
+            type(name) is not str or not all(type(line) is str for line in lines)
+            for name, lines in report.law_words
+        ):
             return None
         return report
     except OSError, ValueError, TypeError, KeyError, IndexError:
@@ -9839,6 +10103,7 @@ def _write_cached_report(path: Path, report: Checked) -> None:
         "resting": report.resting,
         "rests": report.rests,
         "laws": report.laws,
+        "law_words": report.law_words,
     }
     temporary: str | None = None
     try:
@@ -9906,6 +10171,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 for stating, why, lines in opened:
                     print(f"  open, in {stating or 'no theorem'}: {why}")
                     print("\n".join(f"    {line}" for line in lines))
+            for law, lines in checked.law_words:
+                print(f"\nlaw {law}")
+                print("\n".join(f"  {line}" for line in lines))
         failed |= bool(checked.problems)
     return int(failed)
 

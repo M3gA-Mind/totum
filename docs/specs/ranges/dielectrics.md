@@ -22,7 +22,7 @@ These laws compute their own ranges. See the [other checked library ranges](../r
 | `debye_imaginary` | `dielectrics` | Nonnegative angular frequency times relaxation time and nonnegative dielectric strength. |
 | `kramers_kronig` | `dielectrics` | A damped bound Lorentz oscillator at a nonnegative angular frequency. |
 | `kramers_kronig_loss` | `dielectrics` | A damped bound Lorentz oscillator at a positive angular frequency. |
-| `matter_maxwell` | `maxwell` | A single positive angular frequency in a homogeneous, isotropic, nonmagnetic medium. |
+| `matter_maxwell` | `maxwell` | One positive angular frequency in a homogeneous, isotropic, nonmagnetic medium. Frequency, relative permittivity, and free charge density are numeric. |
 | `prism_minimum_deviation` | `optics` | The relative index is at least one, the apex is between zero and pi, and the symmetric ray must pass below grazing incidence. The deviation must give an external angle below grazing and at least zero. |
 | `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
 | `coulomb_law` | `electrostatics` | Two point charges are at a positive separation. |
@@ -31,6 +31,17 @@ These laws compute their own ranges. See the [other checked library ranges](../r
 | `fresnel_reflection` | `polarization` | Both wave admittances are positive. |
 | `fresnel_transmission` | `polarization` | Both wave admittances are positive. |
 | `fresnel_preserves_power` | `polarization` | Both wave admittances are positive. |
+| `brewster_tangent` | `polarization` | Both indices and the candidate tangent are positive. |
+| `reactive_reflection_balance` | `interfaces` | The outgoing admittance is purely imaginary and nonzero. |
+| `total_internal_reflection` | `interfaces` | The indices are positive, incidence is below grazing, and n_in sin(i) exceeds n_out. |
+| `evanescent_depth` | `interfaces` | The vacuum wavelength is positive and incidence is above critical and below grazing. |
+| `evanescent_field` | `interfaces` | Dimensionless field amplitudes, nonnegative depth, and valid evanescent-wave inputs. |
+| `film_reflection` | `interfaces` | The three wave admittances are positive and the round-trip cosine is in [-1, 1]. |
+| `fabry_perot_transmission` | `interfaces` | Equal lossless mirrors have 0 ≤ R < 1 and the round-trip cosine is in [-1, 1]. |
+| `quarter_wave_reflection` | `interfaces` | The three indices are positive for a lossless quarter-wave layer at normal incidence. |
+| `conducting_skin_depth` | `interfaces` | Positive permeability, conductivity and angular frequency in a conducting half-space. |
+| `eddy_current_profile` | `interfaces` | Current density phasors, nonnegative depth, and positive skin depth. |
+| `grounded_plane_potential` | `interfaces` | The source and observation points are above the grounded plane and distinct. |
 | `fermat` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `equal_times` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `biot_savart` | `currents` | The piece is shorter than a tenth of the distance from it to the place. |

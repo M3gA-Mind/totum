@@ -10,15 +10,22 @@ The checker works out the rates of change itself.
 
 ## Derivations of laws
 
-The checker substitutes the stated argument polynomials into each earlier law's range
-and proposition. It checks each resulting range condition from the derived law's own
-range alone. It checks the derived proposition from that range and the instantiated
-premise propositions. It checks the exact goals of the proofs and rejects assumptions
-outside these lists.
+The checker substitutes each premise law's argument formulas into its range and
+proposition. It replays each analytic atom's placement, checking its arguments
+recursively. For a complex Gamma integral it also checks the contour side and Abel flag.
+A law with analytic atoms supplies domain proofs for its range comparisons and for its
+proposition on that range.
 
-This establishes implications between the recorded formulas. The premises about nature
-come from the sources listed in their declarations. Other statement rules do not acquire
-facts merely because a law entry declares them.
+A theorem premise names a theorem and a particular statement in its checked proof.
+The reader rejects open theorems and replays the statement's application with the
+same rule used to apply a theorem in another theorem. The derived law's own range
+must show the theorem's hypotheses and each premise law's range. The final proposition
+follows from that range and the instantiated premise propositions. The checker refuses
+assumptions outside these lists.
+
+The reader prints the derived comparison, the premises it replayed, and the analytic
+atoms with their arguments. The premises about nature come from the sources listed in
+core and empirical declarations.
 
 ## Given facts
 
@@ -36,7 +43,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `refutes` | one exact point that meets every given and makes its numerical claim false |
 | `numbers` | each claim, from what is given |
 | `partials` | each claim as for `numbers`, with the derivative sources, axes, domains, and residual operations independently checked |
-| `gene_reaction` | the checker redoes translation and evaluates the Boolean alternatives. The code, public coding sequences, and cited protein-to-reaction assignments are premises. |
+| `gene_reaction` | the checker redoes translation and evaluates the Boolean alternatives. The code, public coding sequences, and cited protein-to-reaction assignments are premises, and the words print each of them in full. Names, the organism, the reaction, and citations are quoted, and text that is not printable is refused. |
 | `finite_states` | reachability, invariance, or the attractors of an explicit Boolean graph. The checker walks its edges and verifies its strongly connected components. See [finite state graphs](../finite-states.md). |
 | `linear_program` | the maximum in a rational linear program or proof that it has no feasible point. The checker verifies the primal and dual inequalities and their common value, or a Farkas ray. See [linear programs](../linear-programs.md). |
 | `finite_spectrum` | the least root of the characteristic polynomial of an exact Hermitian matrix is its ground energy, or the ground density of spinless fermions on a partly filled open chain fixes the site potential up to a constant. The checker evaluates the determinant at distinct points, or checks that the fillings are complete and linked by hops. |

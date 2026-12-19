@@ -7,7 +7,9 @@ looks at all the readings together: where they changed, in space and in time.
 
 This program does that for the simplest code with checks, `three_copies` and its longer kin: `d`
 qubits in a line, the Z checks between neighbours, which mend flips. It sums over every fault, as
-exact fractions, and says how often the stored bit is lost. Three models are summed:
+exact fractions, and says how often the stored bit is lost. For bit and phase faults with wrong
+check readings on general stabilizer codes, see `fault_tolerant_surface_code`. Three models
+are summed:
 
 - `phenomenological_fail`: each qubit flips with chance `p` in each round, and each reading of a
   check is wrong with chance `q`. The decoder is the best there is: for what was read, it takes

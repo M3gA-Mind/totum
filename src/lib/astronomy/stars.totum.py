@@ -23,7 +23,12 @@ def brightness(radius, temperature):
     return 4 * pi * radius**2 * _constants.stefan_boltzmann * temperature**4
 
 
-@law
+def _a_star_has_size_and_heat(power, radius, temperature):
+    """The radius and the temperature are above zero."""
+    return radius > quantity("0 m") and temperature > quantity("0 K")
+
+
+@law(when=_a_star_has_size_and_heat)
 def star_is_a_blackbody(power, radius, temperature):
     """A star shines about as a black surface of its size and temperature would.
 
@@ -89,13 +94,19 @@ def white_dwarf_limit(nucleons_per_electron=2):
     return _interiors.ball(3).mass * sqrt(3 * pi) / 2 * planck_mass**3 / per_electron**2
 
 
-@law
-def white_dwarfs_stay_below_the_limit(mass_):
+def _cold_electrons_hold_it_up(mass_, nucleons_per_electron=2):
+    """The mass is above zero, and each electron comes with 2 daltons, to a part in 1000."""
+    return mass_ > quantity("0 kg") and abs(nucleons_per_electron - 2) <= exact("0.002")
+
+
+@law(when=_cold_electrons_hold_it_up)
+def white_dwarfs_stay_below_the_limit(mass_, nucleons_per_electron=2):
     """A white dwarf of helium, carbon, or oxygen is lighter than about 1.46 suns.
 
     Above that it collapses or explodes. Fast spin can shift the limit a little.
+    `nucleons_per_electron` is as in `white_dwarf_limit`: 2 for these three, to a part in 1000.
     """
-    return mass_ < white_dwarf_limit()
+    return mass_ < white_dwarf_limit(nucleons_per_electron)
 
 
 @theorem
@@ -164,6 +175,18 @@ def white_dwarfs_end_at_about_1_46_suns():
     return abs(limit - exact("1.456")) < exact("0.001") and white_dwarfs_stay_below_the_limit(
         exact("1.018") * solar_mass
     )
+
+
+@theorem
+def the_laws_of_a_star_refuse_what_is_no_star():
+    """No size, no heat, and no mass are refused, and so is a dwarf of iron, which has 2.15."""
+    hot = star_is_a_blackbody.applies(sun.brightness, sun.radius, sun.temperature)
+    zero = quantity("0 K")
+    cold = star_is_a_blackbody.applies(sun.brightness, sun.radius, zero)
+    heavy = white_dwarfs_stay_below_the_limit.applies(solar_mass)
+    empty = white_dwarfs_stay_below_the_limit.applies(0 * solar_mass)
+    iron = white_dwarfs_stay_below_the_limit.applies(solar_mass, exact("2.15"))
+    return hot and heavy and not (cold or empty or iron)
 
 
 @theorem

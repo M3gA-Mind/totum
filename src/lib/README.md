@@ -42,6 +42,11 @@ calls it, and then anywhere under `src/lib/`. So the name is the file name witho
 `.totum.py`, and you never write the folder: `use("gases")` finds `bulk/gases.totum.py`.
 
 Because the folder is not part of the name, every file name in the library is unique.
+A local program must not share a name with a library program. `use` refuses the call with an error
+that says to rename the local program, so a file beside you can never silently replace a library
+program. A library program that uses a sibling in its own folder is not a collision: both are the
+same file.
+
 `use` checks the program it finds, and fails with a list of its problems if there are any.
 
 ## How to check

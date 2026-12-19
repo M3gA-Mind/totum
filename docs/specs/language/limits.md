@@ -53,10 +53,12 @@ operate on numbers and quantities.
 
 A law in the library is a statement of what people have found. Totum checks what follows from it.
 
-- Only [symbolic declarations](laws.md#core-derived-and-empirical-laws) with polynomial
-  comparisons can serve as proof premises. A citation alone records provenance. A derivation
-  can share model variables across its premises, but cannot hide a condition on a caller's
-  arguments in its proof context.
+- A [derived law](laws.md#core-derived-and-empirical-laws) can use symbolic law declarations
+  and checked numerical comparisons from a theorem. The law's range must establish the
+  theorem's hypotheses. Unfinished theorems are refused. The theorem and law share the same
+  unknown objects. Analytic expressions must use declared unknowns and have a value in the
+  range. Bounded agreement laws still use polynomials. Only extra model variables can be
+  constrained by the proof context.
 - Totum takes core laws as given. Testing a case against a law does not show that nature obeys it, and several laws are
   approximations, as their docstrings say. Each law has its range in [laws](laws.md#laws-and-the-library) and in
   [shortcuts and ranges](../ranges.md).
@@ -243,8 +245,9 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## Sequences and genomes
 
-- `show_gene_reaction` retains its input coding sequences in the proof file. Supply public reference
-  sequences. Translation needs a whole coding sequence, and the reaction needs an explicit
+- `show_gene_reaction` retains its input coding sequences in the proof file, and its words print the
+  code, each coding sequence, and each protein in full. Supply public reference sequences. A gene name,
+  organism, or citation with a line break or another character that is not printable is refused. Translation needs a whole coding sequence, and the reaction needs an explicit
   organism and citation for each assignment.
 
 - `read_gene_set` reads a local table with one contiguous DNA coding region and one annotated protein
@@ -267,6 +270,18 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   functions that checking does not call. `--certified` independently rechecks a theorem that
   directly returns a supported proof word. The return can be inside `with given(...)` and use the
   original Totum words. Other Python control flow remains in the execution of the program.
+
+- `use("name")` looks beside the calling program and then in the library. A local program with the same
+  name as a library program is refused, not preferred: `use` raises a `ChemError` that says to rename the
+  local one. Every library file name is unique, so the name alone says which program is meant. A library program
+  that uses its own sibling is not a collision. See [how `use` finds a program](../../../src/lib/README.md#how-use-finds-a-program).
+- [Linear programs](../linear-programs.md) take constraints `A x <= b` with `x >= 0` and rational numbers.
+  An unbounded optimum and a feasible system have no certificate of the other kind, and the search raises
+  `ValueError`. The exact simplex suits small programs: sparse systems of 72 by 95 took 0.03 s, 150 by 200
+  took 3 s, and 300 by 400 took 255 s.
+- The [`statistics`](../../../src/lib/statistics/statistics.totum.py) program refuses floats. Its fits, updates and tests
+  describe the stated model and exact data only, with no measurement error, selection, or model chosen after
+  seeing the data. Poisson tails carry the error bound of `exp`, and a line fit needs two different x values.
 
 ## Existential claims
 

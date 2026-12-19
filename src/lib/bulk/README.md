@@ -13,6 +13,8 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`convection`](convection.totum.py) | Heat carried by a moving fluid: when a warmed layer churns (27 pi^4 / 4 between free surfaces, a bound between rigid plates), a body cooled by a flow, and the largest heat flux of boiling (Zuber). |
 | [`conduction`](conduction.totum.py) | Electrons pushed by a field and stopped by collisions give certified Drude conductivity, the Hall coefficient (with the wrong sign for beryllium and zinc), the certified Wiedemann–Franz model, and Hall steps of h/(n e^2). |
 | [`crowd_correlations`](crowd_correlations.totum.py) | Why a crowd cannot be followed one particle at a time: how fast an average over s particles changes needs the distribution of s + 1 (the BBGKY hierarchy), shown exactly in made-up crowds of 3 to 5. Dropping the correlations is exact without any and wrong with them. Nothing measured is in it. |
+| [`fluctuations`](fluctuations.totum.py) | Overdamped Langevin and Fokker–Planck motion, stationary Boltzmann density, equilibrium response, and the high-barrier Kramers term. |
+| [`markov_fluctuations`](markov_fluctuations.totum.py) | Exact Jarzynski and Crooks relations for a finite sequence of detailed-balanced Markov steps. |
 | [`diffusion`](diffusion.totum.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
 | [`settling`](settling.totum.py) | Counted drift and diffusion with closed walls, Lamm transport, and molar mass from Svedberg's relation. |
 | [`equilibrium_diffusion`](equilibrium_diffusion.totum.py) | Einstein's diffusion relation from zero flux and the equilibrium Boltzmann gradient. |
@@ -59,7 +61,9 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`transport`](transport.totum.py) | The Boltzmann relaxation model, paths and transport coefficients in dilute gases, entropy decay on discrete velocities, independent collision rates, and thermoelectric response. |
 | [`uneven_flow`](uneven_flow.totum.py) | A small ball in slow, uneven flow feels the drag of the flow averaged over its surface (the speed at its centre plus a^2/6 of its curving) and a torque from half the curl (Faxén), shown from the Stokes flows around a moving and a turning ball, so a free ball in a pipe lags the water at its centre by 2/3 (a/R)^2. |
 | [`virial_coefficients`](virial_coefficients.totum.py) | The second virial coefficient of a classical Lennard-Jones gas, bounded by integrating the pair weight and compared with argon measurements. |
-| [`viscous_flow`](viscous_flow.totum.py) | Flow with friction: the Navier-Stokes equations checked at points, lubrication in a round gap fed through one wall, and Stokes drag. |
+| [`boundary_layers`](boundary_layers.totum.py) | Prandtl's thin-layer equations and the Blasius wall shear enclosed between 0.3315 and 0.3325. |
+| [`turbulent_flow`](turbulent_flow.totum.py) | Kolmogorov's four-fifths law, inertial spectra, and vortex shedding from a cylinder. |
+| [`viscous_flow`](viscous_flow.totum.py) | Navier–Stokes, lubrication in a round gap, Stokes and Oseen drag, and dimensionless flow ratios. |
 | [`waves_of_atoms`](waves_of_atoms.totum.py) | Waves along atoms on springs give the speed of sound, a gap between two kinds of atoms, the Debye heat capacity of a solid (T^3 when cold, 3R when warm), and thermal expansion from lopsided bonds. |
 
 ## How to check

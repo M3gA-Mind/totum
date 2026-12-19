@@ -55,11 +55,11 @@ def interval_is_the_same_in_every_frame(separation, speed):
 ```
 
 The reason is a domain annotation, not a proof. It must be nonempty text, and a law cannot have both
-`when` and `always`. A bare `@law` remains accepted while existing library laws are migrated. Prefer a
+`when` and `always`. A bare `@law` is refused in the library: a test (`test_a_bare_law_is_refused`) fails for a law with neither. Layers still being migrated, and the few laws that wait for a redesign, are listed in that test. Prefer a
 computed range when one can be stated.
 
 `use("gases")` looks for `gases.totum.py` beside your program first, then in every folder of
-the library. Names that start with `_` stay private. The
+the library. A program of yours cannot share a name with a library program: `use` refuses it and asks you to rename yours. Names that start with `_` stay private. The
 [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
 lists every program in the library, what it claims, and where it holds.
 
@@ -119,17 +119,25 @@ that satisfies the range and the premises.
 
 Use `source=` for a core premise or `fitted_on=` for the data behind an empirical law.
 Use `from_=` for a derived law. A dependency can be a law with the same positional
-arguments or a pair of the law and its argument formulas. The proof covers both the range
-of each dependency and the conclusion.
+arguments, a pair of the law and its argument formulas, or a checked theorem. A theorem uses
+the same unknown objects as the declaration. Export them with the theorem when importing
+it through `use`. Totum uses the theorem's applicable checked comparisons and proves their
+hypotheses from the law's own range. The proof also covers the range of each premise law
+and the conclusion.
 
 A concrete law can also give `source=` or `fitted_on=` without `over=`. This
 records its standing and citation while preserving its concrete test. A law can be
 used as a named premise after it has a symbolic declaration.
 
-Symbolic declarations currently take exact polynomial comparisons, with the units
-checked as the formulas are made. Totum freezes those comparisons so that concrete
-calls use the same formulas that were proved. Concrete arguments must be exact unless the declaration
-uses `agreement=True`. An agreement law returns the two expressions being compared.
+Symbolic declarations take exact formulas, including supported analytic atoms such as
+exponentials, logarithms, waves, Gamma and its Abel-limit integral. The formula and its
+arguments must have a value throughout the declared range. Totum checks units as the
+formulas are made and freezes the comparisons for calls. A law whose only premises are
+checked theorems and whose entire range is public can use its proof for concrete inputs
+inside that range. This lets a law answer even when a symbolic Gamma atom has no numerical
+evaluator. Concrete arguments
+must be exact unless the declaration uses `agreement=True`. An agreement law returns
+two polynomial expressions being compared.
 The derivation proves their equality in the model. A concrete call evaluates the same
 two expressions on its quantities and uses `agrees` to compare their error bounds.
 
@@ -142,9 +150,15 @@ on a public argument belongs in `when=`, where a call can check it.
 
 ### Laws with no narrower range
 
+- `normal_displacement_jump` (`interfaces`): The jump law holds for all normal displacement fields and free surface charges.
+- `normal_magnetic_jump` (`interfaces`): The jump law holds for all normal magnetic flux densities.
+- `tangential_electric_jump` (`polarization`): Across fixed interfaces with a finite rate of change of magnetic flux density.
+- `tangential_magnetic_jump` (`polarization`): Across fixed interfaces with finite displacement current density.
+
 - `ideal_mhd_induction` (`plasma_waves`): The three arguments are components for ideal, perfectly conducting MHD.
 
 These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
+Laws in the other layers of the library give theirs on a page for each layer: [biochemistry](reasons/biochemistry.md), [genetics](reasons/genetics.md), and [information](reasons/information.md).
 
 - `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
 - `independent_errors_add_as_squares` (`errors`): For independent errors with finite variances, the variance of their sum is the sum of their variances.
