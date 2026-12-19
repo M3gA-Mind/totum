@@ -72,6 +72,8 @@ assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 
 For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, exact("3/2"), 2)])` gives `[(0, 1), (2, 1)]` as the (J, count) pairs.
 
+For electronic mass stopping power in liquid water at 10 MeV, call `use("stopping").proton_mass_stopping_power(quantity("10 MeV"))`.
+
 ## Install it
 
 ```sh
@@ -79,7 +81,9 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.14 or later environment
 ```
 
-It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line. Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust.
+It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
+
+Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust.
 
 ## What you can write
 
@@ -122,9 +126,7 @@ With `model = network([({"A": 1}, {"B": 1})])`, `cannot_make(model, medium("empt
 
 ### Numbers with units
 
-Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things. Very large exact results can hit the [size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results).
-
-Some units name a kind. Hertz is frequency, becquerel is activity, and joule is energy. Kinds stay distinct when dimensions match. Write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` to change the interpretation.
+Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things. Very large exact results can hit the [size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results). Some units name a kind. Hertz is frequency, becquerel is activity, and joule is energy. Kinds stay distinct when dimensions match. Write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` to change the interpretation.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
@@ -141,7 +143,7 @@ Measured numbers carry their error with them. If the error is too large to decid
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/). [Guided waves](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/guided_waves.totum.py) covers transmission lines, rectangular guides and cavities, and Gaussian beams. The Michaelis–Menten [reduction](https://tinyhumansai.github.io/totum/reference/laws/#reductions) carries a proved 0.5% error bound against exact mass action in its range.
+They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/). [Guided waves](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/guided_waves.totum.py) covers transmission lines, rectangular guides and cavities, and Gaussian beams. The Michaelis–Menten [reduction](https://tinyhumansai.github.io/totum/reference/laws/#reductions) carries a proved 0.5% error bound against exact mass action in its range. In [wave theory](https://github.com/tinyhumansai/totum/blob/main/src/lib/motion/waves.totum.py), `use("waves").linear_dispersion(quantity("6 Hz"), quantity("2 m^-1"), quantity("3 m/s"))` checks the dispersion of a traveling wave.
 
 ```python totum
 gases = use("gases")
@@ -197,16 +199,17 @@ For a bounded glass index, use `use("optics").fused_silica_index(quantity("550 n
 
 ### Waves in a conducting plasma
 
-A small shear wave travels along a uniform magnetic field. Totum derives its speed from the ideal plasma momentum and induction equations.
+A small shear wave travels along a uniform magnetic field. Totum derives its speed from ideal plasma momentum and induction. For a warm, collisionless plasma, Totum compares the decay of a density ripple with moving sheets of charge. A positive rate means decay, in units of the plasma frequency.
 
 ```python totum
 waves = use("plasma_waves")
 assert waves.alfven_dispersion(
     quantity("3 m/s"), quantity("3 T"), quantity("1 kg/m^3"), quantity("1 N/A^2")
 )
+assert use("charged_crowds").warm_wave_damping() > exact("0.15")
 ```
 
-The example uses exact model inputs. For context and the ranges of the other plasma and radiation laws, see the [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md).
+See the [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) for the plasma and radiation laws and their ranges.
 
 ### Formulas, compared with the real thing
 

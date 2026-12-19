@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, certificates, exact, pi, quantity, use
+from totum import ChemError, agrees, certificates, exact, exp, pi, quantity, use
 from totum.library import LIBRARY, check_once
 from totum.witness import Book
 
@@ -80,7 +80,46 @@ def test_a_matte_ball_half_lit_looks_a_third_as_bright_as_a_full_one() -> None:
     assert ground.albedo(0, 0, 1) == 1  # grains that absorb nothing send all light back
 
 
+def test_coincident_sheets_share_a_push_and_keep_momentum_through_wrap() -> None:
+    crowds = use("charged_crowds")
+    places = (exact("3/4"), exact("3/4"), 0)
+    speeds = (1, 0, -1)
+    assert crowds.sheet_pushes(places) == [exact("-1/12"), exact("-1/12"), exact("1/6")]
+    # Pair potentials are proportional to (d - 1/2)², with separations 0, 1/4 and 1/4.
+    assert crowds.sheet_energy(places, speeds) == 1 + exact("1/16")
+    states = crowds.follow_sheets(places, speeds, 4, 6)
+    assert states[0] == (places, speeds)
+    assert states[2][0][0] < places[0]
+    assert all(len(xs) == 3 and all(0 <= x < 1 for x in xs) and sum(vs) == 0 for xs, vs in states)
+
+
+def test_volterra_prefix_for_a_constant_kernel_bounds_the_exponential() -> None:
+    crowds = use("charged_crowds")
+    # u(t) = 1 + integral_0^t u(s) ds has u(t) = exp(t) and |u(z)| <= exp(2) < 8
+    # on the complex disk of radius 2.
+    free, kernel = (1, *(0 for _ in range(12))), (1, *(0 for _ in range(11)))
+    assert crowds.volterra_polynomial(free, kernel) == (1,) * 13
+    samples = crowds.volterra_steps(free, kernel, 2, 8, exact("1/8"), 3)
+    assert samples[0] == 1
+    for i, sample in enumerate(samples[1:], 1):
+        truth = exp(exact(i) / 8)
+        assert sample.least <= truth.least <= truth.most <= sample.most
+        assert sample.error < exact("1e-8")
+
+
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
+    ("charged_crowds", lambda p: p.langmuir_response("wave", 1, 1), "wave number must be"),
+    ("charged_crowds", lambda p: p.langmuir_response(None, 1, 1), "wave number must be"),
+    ("charged_crowds", lambda p: p.langmuir_response(True, 1, 1), "wave number must be"),
+    ("charged_crowds", lambda p: p.langmuir_response(quantity("1 m"), 1, 1), "wave number must be"),
+    ("charged_crowds", lambda p: p.langmuir_response(0, 1, 1), "wave number must be"),
+    ("charged_crowds", lambda p: p.langmuir_response(-1, 1, 1), "wave number must be"),
+    ("charged_crowds", lambda p: p.langmuir_response(1, 1, 1), "wave number must be at most 1/2"),
+    (
+        "charged_crowds",
+        lambda p: p.volterra_steps([1], [], 1, 1, 1, 1),
+        "inside the analytic radius",
+    ),
     ("guided_motion", lambda p: p.atwood_acceleration(-1, 2, G), "first mass must be a quantity"),
     ("guided_motion", lambda p: p.wedge_accelerations(0, 3, 1, 0, 10), "mass must be above zero"),
     ("shoaling_waves", lambda p: p.step_height(quantity("1 m"), 4, 1), "must be a quantity in m"),
