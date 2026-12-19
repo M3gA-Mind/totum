@@ -313,6 +313,11 @@ maximum. The knockout needs an attained nonnegative maximum or a Farkas ray show
 infeasibility. The result is true when the knockout maximum is zero or the knockout is
 infeasible. A positive knockout maximum gives false. The checker replays the LP witnesses
 and checks the reaction columns, objective, and bounds that remain after applying the rules.
+A knockout sets each deleted flux to zero, so a deleted reaction with a positive lower bound
+in `flux_bounds` leaves no steady state. `essential` then proves the gene essential with
+`flux_forced`, which names the first such reaction, and the checker refuses any other knockout
+witness for it. The written rules are canonical: entries in increasing order of reaction, and each
+rule's alternatives and genes sorted without repeats.
 An optional `flux_bounds` map uses the intact ordinary reaction indices. If you already
 have optimum witnesses, pass them as `intact_witness` and `knockout_witness`.
 
