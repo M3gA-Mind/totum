@@ -422,6 +422,20 @@ With the force between neutrons taken from experiments on nuclei, the heaviest n
 
 The [Carter constant example](https://github.com/tinyhumansai/totum/blob/main/examples/carters_constant.totum.py) finds the extra invariant of Kerr geodesics with `kept`. Run `uv run totum examples/carters_constant.totum.py`. The library proves it is conserved throughout the subextremal exterior away from the polar axis. [Radial light](https://tinyhumansai.github.io/totum/library/causal_structure/) obeys Raychaudhuri's equation across the Schwarzschild horizon. With zero twist and nonnegative null curvature, converging rays focus within affine length `2 / abs(theta0)` if the motion continues. For example, `use("causal_structure").inverse_expansion_rate(exact("-1/2"), 0, 0)` gives `1/2` for a converging radial ray in vacuum.
 
+Inside the Schwarzschild horizon both future radial light families converge. For a sphere
+with `r = M = 1`, the two expansions in the ingoing chart are `-1` and `-2` at unit
+normalizations.
+
+```python totum
+causal = use("causal_structure")
+assert causal.radial_null_expansions(1, -1, 1, 1) == (-1, -2)
+```
+
+The same sign test finds trapped spheres between the horizons of a subextremal charged
+black hole. The finite focusing bound is the spherical step in Penrose's argument.
+It also yields the [horizon area comparison](https://tinyhumansai.github.io/totum/specs/ranges/gravity/#horizon-area)
+under the null energy condition and the stated assumptions about horizon generators.
+
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments) repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree. In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.totum.py), electrons are fired one at a time at a wall with two slits. This is the heart of it:

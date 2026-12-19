@@ -114,7 +114,15 @@ def test_every_sphere_inside_the_horizon_is_trapped(causal_proofs: dict[str, Any
 
 
 def test_penrose_focusing_from_a_trapped_sphere(causal_proofs: dict[str, Any]) -> None:
-    proved(causal_proofs, "trapped_sphere_outgoing_rays_focus")
+    theorems = {one["name"]: one["shows"] for one in causal_proofs["theorems"]}
+    [focus_index] = theorems["trapped_sphere_outgoing_rays_focus"]
+    [first_hit_index] = theorems["inverse_expansion_hits_zero"]
+    statements = causal_proofs["statements"]
+    joined = statements[focus_index]
+    assert joined["rule"] == "joined"
+    [link] = joined["links"]
+    assert link["statement"] == first_hit_index
+    assert len(link["start"]) == 2
     [steps] = [
         shown
         for name, shown in certificates.check(causal_proofs).theorems
