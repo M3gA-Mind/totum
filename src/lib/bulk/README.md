@@ -13,6 +13,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`conduction`](conduction.totum.py) | Electrons pushed by a field and stopped by collisions give conductivity, the Hall coefficient (with the wrong sign for beryllium and zinc), the Lorenz number pi^2/3 (k/e)^2, and Hall steps of h/(n e^2). |
 | [`crowd_correlations`](crowd_correlations.totum.py) | Why a crowd cannot be followed one particle at a time: how fast an average over s particles changes needs the distribution of s + 1 (the BBGKY hierarchy), shown exactly in made-up crowds of 3 to 5. Dropping the correlations is exact without any and wrong with them. Nothing measured is in it. |
 | [`diffusion`](diffusion.totum.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
+| [`reaction_diffusion`](reaction_diffusion.totum.py) | Diffusion-driven instability of two reacting species near a stable equilibrium. |
 | [`equilibrium_diffusion`](equilibrium_diffusion.totum.py) | Einstein's diffusion relation from zero flux and the equilibrium Boltzmann gradient. |
 | [`electron_gas`](electron_gas.totum.py) | Electrons with the same density everywhere: their energy, against simulations, and why sodium is as dense as it is. |
 | [`flowing_fluid`](flowing_fluid.totum.py) | A flat sheet of fluid followed cell by cell from Navier and Stokes alone: whirls that fade, flow between plates, and a box under a sliding lid. An estimate, as the cells have a size. |
