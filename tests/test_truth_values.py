@@ -215,3 +215,30 @@ def test_superconductor_type_refuses_a_boolean_ratio(truth: bool) -> None:
     model = use("superconductivity")
     with pytest.raises(ChemError, match=f"`kappa_squared` must be a number, not {truth}"):
         model.gl_superconductor_type(truth, "II")
+
+
+@pytest.mark.parametrize("truth", [False, True])
+def test_greenhouse_refuses_boolean_absorptivity(truth: bool) -> None:
+    model = use("greenhouse")
+    emission = quantity("1 K") ** 4
+    for formula in (
+        model.one_layer_ground_temperature_fourth_power,
+        model.one_layer_greenhouse_bound,
+    ):
+        with pytest.raises(ChemError, match=f"`absorptivity` must be a number, not {truth}"):
+            formula(emission, truth)
+
+
+@pytest.mark.parametrize("truth", [False, True])
+@pytest.mark.parametrize("parameter", ["angular_frequency", "eps", "rho"])
+def test_matter_maxwell_refuses_boolean_scalars(parameter: str, truth: bool) -> None:
+    model = use("maxwell")
+    scalars = {"angular_frequency": 1, "eps": 1, "rho": 0}
+    scalars[parameter] = truth
+    zero = (0, 0, 0)
+    slopes = (zero,) * 3
+    with pytest.raises(ChemError, match=f"`{parameter}` must be a number, not {truth}"):
+        model.matter_maxwell(
+            scalars["angular_frequency"], zero, zero, slopes, slopes,
+            scalars["eps"], scalars["rho"], zero,
+        )
