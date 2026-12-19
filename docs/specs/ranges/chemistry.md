@@ -17,7 +17,7 @@ These laws cover how reactions settle and how fast they go, and the shapes, bond
 | `surely_bound` | `covalent_bonds` | The number of atoms is a whole number, not below zero. |
 | `electrolysis` | `electrochemistry` | Each particle takes a whole number of electrons, from 1, and the mass and the charge are not below zero. |
 | `mixing_never_hurts` | `electron_correlation` | The molecule has as many electrons with spin up as with spin down. |
-| `gives_the_bond` | `electron_correlation` | The molecule has the richer orbitals and only atoms of hydrogen, carbon, nitrogen, and oxygen. |
+| `gives_the_bond` | `electron_correlation` | The molecule has the richer orbitals, which exist only for hydrogen, carbon, nitrogen, and oxygen. |
 | `mass_action` | `equilibrium` | Each reactant is above zero, each product not below zero, and the constant and the standard are above zero. |
 | `moves_forward` | `equilibrium` | Each reactant is above zero, each product not below zero, and the constant and the standard are above zero. |
 | `radius_ratio_rule` | `ionic_crystals` | The salt is one of those listed in `structures`. |

@@ -608,10 +608,10 @@ def mixing_never_hurts(mixture, molecule_):
 
 
 def _richer_orbitals_for_light_atoms(found, measured_, molecule_):
-    """The molecule has the richer orbitals and only atoms of hydrogen, carbon, nitrogen, and
+    """The molecule has the richer orbitals, which exist only for hydrogen, carbon, nitrogen, and
     oxygen.
     """
-    return molecule_.rich and all(atom in (H, C, N, O) for atom, _ in molecule_.atoms)
+    return molecule_.rich
 
 
 @law(when=_richer_orbitals_for_light_atoms)
@@ -782,14 +782,11 @@ def a_search_that_makes_no_sense_is_refused():
 
 
 @theorem
-def the_bond_is_judged_only_for_rich_orbitals_and_light_atoms():
-    """Plain orbitals, and a molecule with an atom of fluorine, are refused."""
-    fluorine = _orbitals.Molecule([(H, (0, 0, 0)), (F, (2, 0, 0))])
+def the_bond_is_judged_only_for_rich_orbitals():
+    """Plain orbitals are refused: only the richer ones were compared with measurements."""
     bond = _molecules.bond_energy(N, N, 3)
-    return (
-        gives_the_bond.applies(bond, bond, rich_nitrogen)
-        and not gives_the_bond.applies(bond, bond, _nitrogen)
-        and not gives_the_bond.applies(bond, bond, fluorine)
+    return gives_the_bond.applies(bond, bond, rich_nitrogen) and not gives_the_bond.applies(
+        bond, bond, _nitrogen
     )
 
 
