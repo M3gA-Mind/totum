@@ -427,8 +427,8 @@ assert mutations.protein_change(gene, 9, "A", code.standard) == ("nonsense", "p.
 
 The library has real genes too. Change base 20 of `code.haemoglobin_beta_gene`, from RefSeq, to T,
 and you get `p.Glu7Val`, the change behind sickle cell. [Sequences and genomes](specs/sequences.md)
-has RNA, proteins, and FASTA files, and how a raw genome file from 23andMe or AncestryDNA is read
-on your own computer. [The chemistry of life](../src/lib/biochemistry) has the molecules of
+shows how `read_gene_set("genes.tsv", dna)["demo"]` reads a gene from an annotated table and how
+to read a raw genome file on your own computer. [The chemistry of life](../src/lib/biochemistry) has the molecules of
 metabolism and the steps of glycolysis. [Follow a gene to a reaction](specs/cell-model-limits.md#gene-rules-and-their-evidence).
 
 ## Let time run
@@ -464,18 +464,20 @@ def watch_it_fall():
         print(time, start.at(quantity(time)).ball.place[0].show("m"))
 ```
 
-The first theorem rests on steps in time: the world moved tick by tick, which is close to the truth
-but has no bound on its error. The second does not, because the world remembers where it started.
+The first theorem uses time steps with no error bound. The second uses the recorded start.
 
 ## Respect the limits of a law
 
-Most laws hold only within a range. Newton's rule for the energy of motion fails for fast things,
-and the checker does not let you use it there:
+An allele at frequency 1/4 in a shared gamete pool gives a mixed pair with frequency 3/8.
+
+```python totum
+assert use("populations").hardy_weinberg_heterozygote_frequency(3 / 8, 1 / 4)
+```
+
+A law checks its range before it checks the claim. Allele frequencies must be between zero and one. Newton's rule for the energy of motion has a range too.
 
 ```python totum fails
 mechanics = use("mechanics")
-
-# Newton's energy of motion, half m v^2, at a third of the speed of light.
 mass_of_ball = quantity("1 kg")
 speed = quantity("100000 km/s")
 energy = mass_of_ball * speed**2 / 2
@@ -491,9 +493,7 @@ Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the d
 
 ## Where next
 
-- [Prove things](prove.md) shows how to prove a claim for every number, search for claims, and leave steps open.
-- [Join theorems](specs/every-case/joining.md) to use the result of one proof in another.
+- [Prove claims](prove.md) for every case or [join theorems](specs/every-case/joining.md) to reuse a proof.
 - Read the [language reference](specs/language.md), [values](specs/values.md), and [command reference](specs/command.md).
-- Open an experiment, such as the
-  [double slit](../examples/experiments/double_slit.totum.py), and change it.
+- Change an experiment such as the [double slit](../examples/experiments/double_slit.totum.py).
 - Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.

@@ -53,7 +53,6 @@ programs each proposal will need. Library tests do not require planned programs 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `enzymes` | named enzymes, their reactions, and measured constants | rate equations and their stated limits | the measured organism, temperature, and pH and the range of the equation | `kinetics`, `bioenergetics` | planned |
-| `life_epidemics` | hosts, infections, recovery, and immunity | epidemic motion and thresholds | stated pathogen and population assumptions | `populations` | planned |
 | `life_physiology` | measurable flows and chemical processes in organisms | physiological balances and response laws | named species and measured conditions | `kinetics` | planned |
 | `life_neurons` | neurons and measured electrical signals | membrane potentials and firing dynamics | stated cell model and measured parameters | `life_physiology` | planned |
 
@@ -110,12 +109,14 @@ See the longstanding [library gaps](../world-gaps.md) and the [December audit](.
 
 ## Planned cell programs
 
-These proposals cover model claims under stated conditions.
+These proposals cover model claims under stated conditions. The
+[Cells layer](../world.md#cells) already has a program for conserved pools. A larger
+organism model with feasibility and yield bounds is tracked in
+[issue 338](https://github.com/tinyhumansai/totum/issues/338).
 [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `cells_metabolism` | a core reaction network, its medium, and permitted fluxes | feasibility, conserved pools, and bounds that follow from the constraints | the stated reactions, exchanges, and bounds at steady state | `pathways`, `conservation` | planned |
 | `cells_growth` | growth and substrate use under specified conditions | consequences of stated growth equations, with fitted parameters identified | the named model and its stated range and conditions | `populations` | planned |
 | `cells_populations` | hypothetical populations sharing a medium | bounds and long-term behaviour under stated population equations | stated division, loss, and medium assumptions | `populations`, `cells_growth` | planned |
 
