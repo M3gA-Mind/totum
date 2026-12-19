@@ -2333,3 +2333,27 @@ def test_takes_reused_gamma_atom_whose_argument_stayed(
 ) -> None:
     data = reusing_gamma(atom, reasons, squared=squared, put_for_y=Y)
     assert not certificates.check(data).problems
+
+
+def test_rejects_reused_gamma_integral_whose_abel_mode_changed() -> None:
+    half = [["1/2", []]]
+    positive_half = ["sum", ">", half, [["1/2", [], []]]]
+    abel = {"gamma_integral_re": [[half, Y, [], ONE], 1, True]}
+    ordinary = {"gamma_integral_re": [[half, Y, [], ONE], 1, False]}
+    data = reusing_gamma(abel, [0, 1, 0])
+    # Here the same arguments are an ordinary integral, which is proved to have its value.
+    data["statements"][1]["atoms"][1] = ordinary
+    data["statements"][1]["proofs"] = [
+        [
+            POSITIVE,
+            ZERO,
+            positive_half,
+            ["complex_gamma_value", 1, [2, 1, 0, 2]],
+            ["use", 0, 0, [ONE, [["1", [[1, 1]]]]], [], []],
+        ]
+    ]
+    data["statements"][0]["atoms"][1] = abel
+    data["statements"][0]["proofs"] = [
+        [POSITIVE, ZERO, positive_half, ["complex_gamma_value", 1, [2, 1, 0]]]
+    ]
+    assert "a Gamma integral may stand only for itself" in why(data)
