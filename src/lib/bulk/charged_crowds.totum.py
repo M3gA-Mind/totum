@@ -75,13 +75,26 @@ def sheet_pushes(places):
     return [a / (2 * len(places)) for a in _force_numerators(places, [1] * len(places), 1)]
 
 
+def _energy(places, speeds, weights, length, speed_unit):
+    """Sum the pair field energy using the first two moments of the sheets on the left."""
+    mass = sum(weights)
+    left, first_moment, second_moment, field = 0, 0, 0, 0
+    for x, weight in sorted(zip(places, weights, strict=True)):
+        # Four times the pair potential numerator is (2(x-y)-L)^2.
+        shifted = 2 * x - length
+        field += weight * (left * shifted**2 - 4 * shifted * first_moment + 4 * second_moment)
+        left += weight
+        first_moment += weight * x
+        second_moment += weight * x**2
+    kinetic = sum(w * v**2 for w, v in zip(weights, speeds, strict=True))
+    return kinetic / (2 * speed_unit**2) + field / (8 * mass * length**2)
+
+
 def sheet_energy(places, speeds):
     """Give kinetic and electrostatic energy, with a constant choice of potential zero."""
     _places(places)
     _speeds(places, speeds)
-    # The periodic pair potential has derivative d - 1/2 in 0 < d < 1.
-    field = sum(((x - y) % 1 - exact("1/2")) ** 2 for i, x in enumerate(places) for y in places[:i])
-    return sum(v * v for v in speeds) / 2 + field / (2 * len(places))
+    return _energy(places, speeds, [1] * len(places), 1, 1)
 
 
 def _lattice_motion(places, speeds, weights, ticks, steps):
@@ -373,16 +386,30 @@ def _sheet_benchmark(cells, ticks, /):
             places.append((place - round(_middle(sine / (200 * pi)).value)) % _SCALE)
             speeds.append(speed)
             weights.append(weight)
-    previous, zeros = None, []
-    for i, (positions, _) in enumerate(_lattice_motion(places, speeds, weights, ticks, 11 * ticks)):
+    zeros = []
+    speed_unit = 4 * sum(weights) * ticks * _SCALE
+    trajectory = _lattice_motion(places, speeds, weights, ticks, 11 * ticks)
+    positions, velocities = next(trajectory)
+    initial_energy = _energy(positions, velocities, weights, _SCALE, speed_unit)
+    initial_momentum = sum(w * v for w, v in zip(weights, velocities, strict=True))
+    previous = sum(w * _table_cos(x, table) for w, x in zip(weights, positions, strict=True))
+    for i, (positions, velocities) in enumerate(trajectory, 1):
         mode = sum(w * _table_cos(x, table) for w, x in zip(weights, positions, strict=True))
-        if previous is not None and previous * mode < 0:
+        if previous * mode < 0:
             delta = mode - previous
             zeros.append(((i - 1 - exact(previous) / delta) / ticks, abs(delta) * ticks))
         previous = mode
     if len(zeros) < 5:
         raise ChemError("the sheet ripple did not give five zero crossings before time 11")
-    return _wave_parameters(zeros[2], zeros[4])
+    final_energy = _energy(positions, velocities, weights, _SCALE, speed_unit)
+    final_momentum = sum(w * v for w, v in zip(weights, velocities, strict=True))
+    frequency, damping = _wave_parameters(zeros[2], zeros[4])
+    return (
+        frequency,
+        damping,
+        abs(final_energy / initial_energy - 1),
+        final_momentum == initial_momentum,
+    )
 
 
 _CELLS = 128
@@ -390,12 +417,16 @@ _TICKS = 64
 
 
 def _sheet_frequency():
-    """Read the period from independently advanced sheets with k λ_D = 1/2, a 1% ripple, 128 sheets per beam and time step 1/64."""
+    """Read the period from independently advanced sheets with k λ_D = 1/2, a 1% ripple,
+    128 sheets per beam and time step 1/64.
+    """
     return _sheet_benchmark(_CELLS, _TICKS)[0]
 
 
 def _sheet_damping():
-    """Read the slope decay from independently advanced sheets with k λ_D = 1/2, a 1% ripple, 128 sheets per beam and time step 1/64."""
+    """Read the slope decay from independently advanced sheets with k λ_D = 1/2, a 1% ripple,
+    128 sheets per beam and time step 1/64.
+    """
     return _sheet_benchmark(_CELLS, _TICKS)[1]
 
 
@@ -448,3 +479,14 @@ def long_waves_approach_bohm_gross():
         and not _waves.bohm_gross.applies(turning, 1, exact("1/2"))
         and not _waves.landau_damping.applies(-warm_wave_damping(), 1, exact("1/2"))
     )
+
+
+@theorem
+def the_sheet_benchmark_retains_momentum_and_checks_energy_drift():
+    """The warm sheet run keeps momentum exactly and drifts under 1% in net energy.
+
+    This checks the finite run with step 1/64 and does not bound other steps
+    or launches, nor the energy at intermediate times.
+    """
+    _, _, net_drift, kept_momentum = _sheet_benchmark(_CELLS, _TICKS)
+    return kept_momentum and net_drift < exact("0.01")

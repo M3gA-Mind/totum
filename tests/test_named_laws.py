@@ -83,6 +83,8 @@ def test_coincident_sheets_share_a_push_and_keep_momentum_through_wrap() -> None
     places = (exact("3/4"), exact("3/4"), 0)
     speeds = (1, 0, -1)
     assert crowds.sheet_pushes(places) == [exact("-1/12"), exact("-1/12"), exact("1/6")]
+    # Pair potentials are proportional to (d - 1/2)², with separations 0, 1/4 and 1/4.
+    assert crowds.sheet_energy(places, speeds) == 1 + exact("1/16")
     states = crowds.follow_sheets(places, speeds, 4, 6)
     assert states[0] == (places, speeds)
     assert states[2][0][0] < places[0]

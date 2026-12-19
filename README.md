@@ -207,7 +207,7 @@ For a warm, collisionless plasma, compare the linear wave response with moving
 sheets of charge. The rate is positive for decay and is given in units of the
 plasma frequency.
 
-```python
+```python totum
 crowds = use("charged_crowds")
 assert crowds.warm_wave_damping() > exact("0.15")
 ```
