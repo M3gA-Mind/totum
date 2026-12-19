@@ -952,3 +952,10 @@ def test_a_law_refuses_a_gamma_atom_at_moved_arguments() -> None:
             args, _, _ = atom["gamma_integral_re"]
             args[1] = args[3]
     assert certificates.check(data).problems == ["it is a complex Gamma atom at other arguments"]
+
+
+def test_a_law_refuses_a_theorem_with_a_different_checked_conclusion() -> None:
+    data = _theorem_law_certificate()
+    # Keep the theorem's proof intact and forge the conclusion claimed for its application.
+    data["laws"][-1]["uses"][0]["claim"][0] = "=="
+    assert certificates.check(data).problems == ["a proof shows something else"]

@@ -65,3 +65,47 @@ def test_graph_matches_the_checked_library() -> None:
                 "uses": list(dict.fromkeys(uses)),
             }
     assert _index(LIBRARY) == expected
+
+
+def test_theorem_import_and_analytic_law_bindings_replay(tmp_path: Path) -> None:
+    from totum import certificates
+    from totum.witness import Book
+
+    (tmp_path / "premise.totum.py").write_text(
+        """
+t = unknown("t")
+
+@theorem
+def exponential_is_positive():
+    return show(exp(t) > 0)
+""",
+        encoding="utf-8",
+    )
+    program = tmp_path / "derived.totum.py"
+    program.write_text(
+        """
+premise = use("premise")
+t = premise.t
+z = unknown("z")
+
+@law(over=(t,), from_=[premise.exponential_is_positive])
+def positive(t):
+    "The exponential is positive."
+    return exp(t) > 0
+
+@law(over=(z,), from_=[(positive, (sin(z),))])
+def positive_at_a_wave(z):
+    "The exponential of a sine is positive."
+    return exp(sin(z)) > 0
+""",
+        encoding="utf-8",
+    )
+    result = check_once(program)
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    words = dict(replayed.law_words)
+    assert any("from theorem exponential_is_positive" in line for line in words["positive"])
+    assert any("exp(sin(z))" in line for line in words["positive_at_a_wave"])
