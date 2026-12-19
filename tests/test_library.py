@@ -170,6 +170,13 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             },
         ),
         (
+            "bulk/charged_crowds",
+            {
+                "sheets_conserve_number_momentum_and_energy",
+                "smooth_collisionless_flow_preserves_phase_space",
+            },
+        ),
+        (
             "chemistry/electrode_kinetics",
             {"a_tafel_step_multiplies_the_retained_branch_by_the_chosen_factor"},
         ),

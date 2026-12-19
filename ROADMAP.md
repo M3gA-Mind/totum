@@ -147,6 +147,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   that scatter
 - retarded fields of point charges, electric multipoles, radiation pressure, and Cherenkov
   cones, with Vlasov and ideal MHD plasma laws and certified shear Alfvén dispersion
+- warm plasma waves from a bounded Volterra response held against periodic charge sheets
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions and titration curves (with ion pairs, mixtures of acids, and soaps), dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
