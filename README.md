@@ -131,12 +131,11 @@ assert cells.the_adh1_gene_enables_ethanol_oxidation()
 
 For local input, `read_gene_set("genes.tsv", dna)["demo"]` reads the coding DNA, position, and annotated protein for a named gene from a [table with a reference build](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sequences.md#annotated-gene-sets). A network can also declare what crosses its boundary. For example, `exchange("feed", taken_up=quantity("2 mmol/s"))` caps uptake at 2 mmol/s. A named [medium](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#a-network-with-a-boundary) groups these bounds.
 
-With `model = network([({"A": 1}, {"B": 1})])`, `cannot_make(model, medium("empty", []), "B")` proves that the empty medium cannot supply B. The [network reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#production-at-steady-state) covers stoichiometry, conserved pools, mass-action rates, and exchange limits such as `exchange("A", taken_up=quantity("2 mmol/s"))`.
+With `model = network([({"A": 1}, {"B": 1})])`, `cannot_make(model, medium("empty", []), "B")` proves that the empty medium cannot supply B. The [network reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#production-at-steady-state) covers stoichiometry, conserved pools, mass-action rates, and exchange limits such as `exchange("A", taken_up=quantity("2 mmol/s"))`. For example, `consistent(network([({"A": 2}, {"B": 1})]))` gives weights 1 and 2. Totum also checks chemical balance and certifies [whether a closed network can sustain ATP hydrolysis](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#check-what-a-network-conserves).
 
 ### Numbers with units
 
-Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things.
-Very large exact results can hit the [size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results).
+Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things. Very large exact results can hit the [size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results).
 
 Some units name a kind. Hertz is frequency, becquerel is activity, and joule is energy. Kinds stay distinct when dimensions match.
 Write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` to change the interpretation.
@@ -157,7 +156,7 @@ Measured numbers carry their error with them. If the error is too large to decid
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/). [Guided waves](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/guided_waves.totum.py) covers transmission lines, rectangular guides and cavities, and Gaussian beams.
 
 ```python totum
 gases = use("gases")
@@ -167,6 +166,7 @@ assert catalysts.hill_occupancy(1, 1 / 2, 1 / 2)
 assert catalysts.saturation(1, 1, 2, 1) == 1  # Half speed at the Michaelis constant.
 # A square lattice returns after four quarter turns.
 assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), (0, 1)), 4)
+assert use("klein_gordon").schrodinger_limit(42 / 440, 2 / 440)  # Free scalar wave at low momentum.
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
@@ -174,22 +174,45 @@ assert quantity("22.7 L") < volume < quantity("22.8 L")
 phases = use("phases")
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
+assert use("guided_waves").characteristic_impedance(
+    quantity("2 ohm"), quantity("4 H/m"), quantity("1 F/m")
+)
 # Isotropic elasticity gives the tensile stress under a small uniform dilation.
 assert use("elasticity").bulk_modulus(quantity("90 MPa"), quantity("90 GPa"), exact("1/1000"))
 # A refrigerator can remove at most one joule per joule of work at these temperatures.
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
+# At Mach 2, ideal air heats by a factor of 9/5 when brought to rest.
+assert use("compressible_flow").stagnation_temperature_ratio(exact("7/5"), 2, exact("9/5"))
 # A free rigid body spinning about its middle principal axis is unstable.
 rigid = use("rigid_bodies")
 inertia, spin = quantity("1 kg m^2"), quantity("1 s^-1")
 growth_squared = rigid.intermediate_axis_growth_squared(2 * inertia, 3 * inertia, 4 * inertia, spin)
 assert growth_squared == spin**2 / 8
+# Opening ATP secretion lets the ATP, ADP, and AMP pool shrink.
+pools = use("cells_metabolism")
+assert pools.atp_open_network.medium.allows("atp", quantity("1 mmol/s"))
 ```
 
 The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. Two zero-energy states have a partition sum of two, as `use("canonical_ensemble").partition([quantity("0 J")] * 2, quantity("300 K"))` finds.
 
 For a bounded glass index, use `use("optics").fused_silica_index(quantity("550 nm"))`. See the [refraction example](https://github.com/tinyhumansai/totum/tree/main/src/lib/fields#bounded-refraction).
 The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns. It also proves that Kerr is empty and that Kerr–Newman solves Einstein and Maxwell at every event in the subextremal exterior chart. Use `use("einstein_equations").kerr_newman(2, 1, -1)` for the metric of a black hole with mass 2, spin parameter 1, and charge −1.
-For a Morse well 8 J deep with a 4 J harmonic step, `use("semiclassical").morse_level(3, quantity("8 J"), quantity("4 J"))` gives 7.875 J above the bottom.
+The [glycolysis network](https://github.com/tinyhumansai/totum/blob/main/src/lib/cells/cells_metabolism.totum.py) certifies conserved pools for every flux when only glucose and pyruvate cross the boundary. For a Morse well 8 J deep with a 4 J harmonic step, `use("semiclassical").morse_level(3, quantity("8 J"), quantity("4 J"))` gives 7.875 J above the bottom.
+
+### Waves in a conducting plasma
+
+A small shear wave travels along a uniform magnetic field. Totum derives its
+speed from the ideal plasma momentum and induction equations.
+
+```python totum
+waves = use("plasma_waves")
+assert waves.alfven_dispersion(
+    quantity("3 m/s"), quantity("3 T"), quantity("1 kg/m^3"), quantity("1 N/A^2")
+)
+```
+
+The example uses exact model inputs. For context and the ranges of the other
+plasma and radiation laws, see the [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md).
 
 ### Formulas, compared with the real thing
 
@@ -283,7 +306,7 @@ Other rules tie bodies together with springs, drag them through the air, or [ste
 
 [Sand sinks through whirling water](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py) in a cell-by-cell Navier–Stokes model with checked drag.
 The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program=logistic_growth) uses
-`settles_at` to prove convergence from a positive starting interval to carrying capacity.
+`settles_at` to prove convergence from a positive starting interval to carrying capacity. The [life-model library](https://github.com/tinyhumansai/totum/tree/main/src/lib/life) also certifies SIR thresholds and conservation, Lotka–Volterra conservation, and Hardy–Weinberg frequencies. For a shared gamete pool where one allele has frequency 1/4, `use("populations").hardy_weinberg_heterozygote_frequency(3 / 8, 1 / 4)` checks the mixed-pair frequency.
 
 ### Finite state graphs
 

@@ -58,6 +58,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   a ball thrown up from a planet, and for two bodies that pull on each other
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
+- [conserved pools in a glycolysis network](src/lib/cells/cells_metabolism.totum.py),
+  proved for every reaction flux with explicit accounting for exchanges
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
@@ -81,6 +83,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   swings of bonds, to a few percent when electrons dodge each other, the angles between them, and
   how molecules such as water swing as a whole, and molecules of any shape, with the symmetry of each swing
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
+- the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
+  transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
@@ -98,6 +102,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [finite Boolean transition graphs](docs/specs/finite-states.md), with independently checked
   proofs of reachability, non-reachability, invariants, and attractors
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
+- Euler mass, momentum, and energy balances for ideal flow, with finite Bernoulli and normal-shock
+  relations certified, and choked mass flow compared with a measured nozzle
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
   the edge of a black hole, with a picture of one
@@ -106,6 +112,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the
   mass below which fusion fails, helium burning in a giant's core, what their light tells, and how far
   away things are, up to exploding stars half way across the universe
+- guided waves in uniform transmission lines, rectangular waveguides and cavities, and paraxial Gaussian beams
 - Friedmann expansion with curvature and radiation, causal horizons, quadratic slow-roll
   inflation, the ordinary Sachs-Wolfe shift, Silk diffusion, and a BAO ruler checked against DESI
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
@@ -126,6 +133,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
+- retarded fields of point charges, electric multipoles, radiation pressure, and Cherenkov
+  cones, with Vlasov and ideal MHD plasma laws and certified shear Alfvén dispersion
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions and titration curves (with ion pairs, mixtures of acids, and soaps), dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
@@ -152,6 +161,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and Gaussian diffusion, as well as Michaelis–Menten saturation, DNA melting concentration
   monotonicity, the Jukes–Cantor forward equation, Hodgkin–Huxley gate bounds, and Nernst and
   Goldman–Hodgkin–Katz voltage monotonicity
+
+- [exact life models](src/lib/life/README.md) with universal proofs for the SIR threshold and
+  conserved quantity, logistic approach to capacity, Lotka–Volterra conservation, and
+  Hardy–Weinberg frequencies after one generation
 
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses
@@ -198,6 +211,8 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
   conservation, deficiency, and mass-action rates from a finite list of reactions.
   [Open networks](docs/specs/networks.md#a-network-with-a-boundary) check internal atom and
   charge balance and record exact, unit-bearing exchange bounds.
+  [Conservation checks](docs/specs/networks.md#check-what-a-network-conserves) certify positive
+  internal conservation weights and whether closed exchanges prevent sustained ATP hydrolysis.
 - saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
   can be described, and a law can say which of its products wins where that was measured
   ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction

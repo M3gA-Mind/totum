@@ -196,6 +196,10 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 - [Exchange flux limits](../networks.md#a-network-with-a-boundary) are exact amounts per time,
   optionally per mass. They constrain individual boundary columns. They give neither reaction
   rates nor the fluxes that can occur together at steady state.
+- [Network conservation checks](../networks.md#check-what-a-network-conserves) use exact
+  rational arithmetic. Chemical balance requires formulas and charges. The ATP check
+  covers one named ATP hydrolysis pool per call, with all exchanges closed and
+  nonnegative flux in each declared direction.
 
 - [Steady-state production proofs](../networks.md#production-at-steady-state) speak about the
   given matrix and limits. Ordinary reactions in `cannot_make` run forward. Use

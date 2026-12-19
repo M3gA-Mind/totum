@@ -73,9 +73,12 @@ from totum.methods import says as says
 from totum.methods import tells as tells
 from totum.networks import Exchange
 from totum.networks import cannot_make as cannot_make
+from totum.networks import check_balance as check_balance
+from totum.networks import consistent as consistent
 from totum.networks import exchange as exchange
 from totum.networks import medium as medium
 from totum.networks import network as network
+from totum.networks import no_atp_cycle as no_atp_cycle
 from totum.networks import weakly_producible as weakly_producible
 from totum.prover import (
     Claim,

@@ -142,6 +142,8 @@ on a public argument belongs in `when=`, where a call can check it.
 
 ### Laws with no narrower range
 
+- `ideal_mhd_induction` (`plasma_waves`): The three arguments are components for ideal, perfectly conducting MHD.
+
 These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
 
 - `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
@@ -169,6 +171,10 @@ These laws declare why their claim holds throughout the model they describe. The
 - `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
 - `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
 - `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.
+- `dirac_component` (`dirac`): The free equation holds at all momenta and both signs of energy.
+- `dirac_step_continuity` (`dirac`): A finite step keeps each component of a Dirac spinor continuous.
+- `dirac_step_current` (`dirac`): This is the current equation for real spinor coefficients in one helicity block.
+- `klein_gordon_equation` (`klein_gordon`): The free scalar equation is local; it applies at every point without a speed cutoff.
 - `momentum_balance` (`elasticity`): Local momentum balance in a Newtonian continuum.
 - `static_equilibrium` (`elasticity`): A body at rest has zero net force density in each direction.
 - `_bending_resultant` (`elasticity`): Axial stress is linear in distance from the neutral line in this resultant.

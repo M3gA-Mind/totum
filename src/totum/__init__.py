@@ -99,7 +99,15 @@ from totum.markov import (
 from totum.mechanisms import Mechanism, arrow, mechanism, site
 from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
 from totum.molecules import *
-from totum.networks import Exchange, Medium, ReactionNetwork, network
+from totum.networks import (
+    Exchange,
+    Medium,
+    ReactionNetwork,
+    check_balance,
+    consistent,
+    network,
+    no_atp_cycle,
+)
 from totum.orbits import arrival, reaches
 from totum.periodic import periodic_orbit
 from totum.prover import (
@@ -264,6 +272,7 @@ __all__ = [
     "change",
     "char_poly",
     "charge",
+    "check_balance",
     "check_crystallographic_certificate",
     "check_exponential_certificate",
     "check_instability_certificate",
@@ -279,6 +288,7 @@ __all__ = [
     "clockwise",
     "comes_back",
     "conserved",
+    "consistent",
     "continuous_markov_chain",
     "cos",
     "cosh",
@@ -353,6 +363,7 @@ __all__ = [
     "molecule",
     "motion",
     "network",
+    "no_atp_cycle",
     "no_closed_orbit",
     "norm_squared",
     "null_space",
