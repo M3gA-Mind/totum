@@ -17,8 +17,9 @@ Programs can describe molecules, reactions, sequences, and quantities with units
 measured values with bounds, define laws and their ranges, compare formulas with simulations, and
 build one program on another.
 
-Programs can read typed CSV tables, carry source citations through quantity calculations, define
-formal mass-action networks, and use Celsius points and pH or decibel readings.
+Programs can read typed CSV tables, carry registered citations and measurement conditions through
+quantity calculations, and list them in claim evidence. Programs can define formal mass-action
+networks and use Celsius points and pH or decibel readings.
 
 The prover can show exact claims about unknown numbers. Its rules cover polynomial and rational
 inequalities, cases, induction, integrals, exponentials and logarithms, waves, Taylor bounds, and

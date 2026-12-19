@@ -469,7 +469,8 @@ Both slits open, 3000 electrons
 ## What a checked claim means
 
 Claims are checked by exact computation, or with guaranteed bounds on the error of measured numbers,
-roots, and waves. Hidden rounding never decides one.
+roots, and waves. A reading such as `measured("9.1093837139(28)e-31 kg", "nist-codata-2022")`
+keeps its citation through arithmetic. Run `totum --evidence` with a program to see which sources each theorem uses.
 
 There are limits. A theorem is a fact about the molecules and mixtures that it names. It can hold for
 [every mass, distance, or speed at once](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [by cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or for
@@ -479,12 +480,6 @@ reaction. Totum takes core laws as given. It checks the proofs of derived laws a
 [early decision](https://github.com/tinyhumansai/totum/blob/main/docs/adr/0002-embed-the-language-in-python.md)
 explains why, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) has what is missing. A program can also [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess), and
 [leave a step of a proof open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
-
-## Use it with an agent
-
-The whole language fits on one page, published as plain text at
-[`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). Give that to your agent. The checker
-prints `file:line: error: message`, exits with code 1, and reports every false claim in one run.
 
 ## Work on Totum
 
@@ -496,10 +491,8 @@ uv run totum examples                      # every program in a folder
 uv run totum examples/combustion.totum.py   # one program
 ```
 
-The [language reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md)
-lists everything a program can say, [values](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md)
-what each word gives back, and [the command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md)
-every option. [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) has complete programs.
+The [language reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md) covers what a program can say. [The command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) lists every option, and
+[`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) has complete programs.
 [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md) explains how to send a change.
 
 ## License

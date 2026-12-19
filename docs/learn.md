@@ -224,13 +224,13 @@ def boil_water_for_tea():
 
 ## Use what was measured
 
-Measurements are never exact. `measured` keeps the error, and each later step carries it along.
+`measured` takes a registered source key. Arithmetic carries the citation and the bound on error.
 Where the errors leave a question open, the checker refuses to guess:
 
 ```python totum
 # The speed of light is exact, by definition. The electron mass is measured.
 speed_of_light = quantity("299792458 m/s")
-electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
+electron_mass = measured("9.1093837139(28)e-31 kg", "nist-codata-2022")
 
 # Einstein's E = m c^2: the energy that the mass of an electron stands for.
 energy = electron_mass * speed_of_light**2

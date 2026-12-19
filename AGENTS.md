@@ -172,6 +172,9 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   for nothing. A new rule for proofs comes with its part there. Never make that file laxer so that a proof passes.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a
   message that says what to change.
+- **Register measurement sources.** Use a key from `src/lib/foundations/sources.totum.py`
+  for library measurements. Record reported organism, exact temperature, and exact pH on
+  biochemical measurements with `measured`.
 - **Laws belong in `src/lib/`,** not in `src/totum/`. Each has a docstring that says what it claims
   and, if it is an approximation, when it holds. Each program proves a theorem or two
   against known values, and says where measured numbers come from.
