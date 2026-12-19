@@ -176,8 +176,9 @@ def standing_wave_ratio(ratio, reflected):
     (1 + |reflection|)/(1 - |reflection|), for real |reflection| < 1 and ratio >= 1.
 
     The maximum envelope adds the magnitudes of the two waves and the minimum subtracts
-    them. The derivation from the line, including the two extrema, waits on #292 for
-    symbolic traveling waves and a proof over their full spatial period.
+    them. A theorem checks the envelope bounds for every relative phase. The named derivation
+    remains open because the polynomial law declarations of #349 cannot use trigonometric
+    expressions or the derivative certificates introduced in #292.
     """
     return agrees(ratio * (1 - abs(reflected)), 1 + abs(reflected))
 
@@ -224,7 +225,8 @@ def quarter_wave_transformer(input_impedance, impedance, load, length, frequency
 
     The round trip adds a half turn, so the input reflection is the negative of the load
     reflection. The impedance calculation is certified from the two reflection laws.
-    The spatial propagation of the phase from the telegrapher's equations waits on #292.
+    Separate checks establish the harmonic line residuals and the exact half-turn sign.
+    The phase step remains outside the polynomial law declaration from #349.
     """
     return input_impedance * load, impedance**2
 
@@ -288,8 +290,8 @@ def rectangular_cutoff(frequency, width, height, m, n, mode):
     Frequency and sides a, b are positive. The two mode indices are nonnegative
     integers. TE needs at least one nonzero index and TM needs both nonzero.
     Waves of that mode propagate only above cutoff (MIT 6.013, §9.3.2).
-    The derivation waits on #292 for the Maxwell field residuals and on a discrete
-    boundary spectrum proof for the Dirichlet (TM) or Neumann (TE) transverse modes.
+    The derivation remains open for the discrete Dirichlet (TM) or Neumann (TE) transverse
+    spectrum. Boundary-value proofs are outside the derivative certificates introduced in #292.
     """
     return agrees(frequency**2, _mode_frequency_squared((width, height), (m, n)))
 
@@ -312,10 +314,19 @@ def cavity_mode(frequency, width, height, depth, m, n, p):
 
     The three side lengths and frequency are positive. At least two of the
     nonnegative integer indices must be positive for a nonzero field (MIT 6.013, §9.4.1).
-    The derivation waits on #292 for the Maxwell field residuals and on a discrete
-    boundary spectrum proof for the conducting faces.
+    The derivation remains open for the discrete spectrum imposed by all six faces.
+    Boundary-value proofs are outside the derivative certificates introduced in #292.
     """
     return agrees(frequency**2, _mode_frequency_squared((width, height, depth), (m, n, p)))
+
+
+def _gaussian_envelope_parts(radius_squared, along):
+    """The real and imaginary parts of exp(-radius_squared/q) / q for q = 1 + i along."""
+    denominator = 1 + along**2
+    decay = exp(-radius_squared / denominator) / denominator
+    phase_angle = radius_squared * along / denominator
+    cosine, sine = cos(phase_angle), sin(phase_angle)
+    return decay * (cosine + along * sine), decay * (sine - along * cosine)
 
 
 def _positive_beam(width, rayleigh, gouy, envelope, waist, wavelength, z, x, y):
@@ -332,7 +343,7 @@ def _positive_beam(width, rayleigh, gouy, envelope, waist, wavelength, z, x, y):
 
 @law(when=_positive_beam)
 def gaussian_beam(width, rayleigh, gouy, envelope, waist, wavelength, z, x, y):
-    """The unit-amplitude Gaussian at its waist solves the scalar paraxial equation.
+    """A Gaussian with unit on-axis amplitude at its waist solves the scalar paraxial equation.
 
     Waist and wavelength and the proposed width and Rayleigh range are positive.
     At any real x, y, z, z_R = pi w_0² / wavelength, width = w_0 sqrt(1 + (z/z_R)²),
@@ -343,25 +354,22 @@ def gaussian_beam(width, rayleigh, gouy, envelope, waist, wavelength, z, x, y):
     For x, y in waist units and s = z/z_R, set q = 1 + i s and rho² = x² + y².
     The envelope u = exp(-rho²/q)/q has 4i u_s/u = 4/q - 4 rho²/q² and
     (u_xx + u_yy)/u = -4/q + 4 rho²/q². The two cancel exactly.
-    The machine derivation waits on #292 for symbolic PDE residuals with complex envelopes.
+    A theorem certifies both real residuals using the derivative certificates from #292.
+    Linking that proof to the law declaration remains open because #349 only accepts polynomials.
     """
     expected_range = pi * waist**2 / wavelength
     along = z / expected_range
     expected_width = waist * sqrt(1 + along**2)
     expected_gouy = atan(along)
-    radius_squared = x**2 + y**2
-    attenuation = radius_squared / expected_width**2
-    expected_envelope = phase(attenuation * along - expected_gouy) * (
-        exp(-attenuation) * waist / expected_width
-    )
+    expected_real, expected_imaginary = _gaussian_envelope_parts((x**2 + y**2) / waist**2, along)
     return all(
         agrees(value, expected)
         for value, expected in (
             (width, expected_width),
             (rayleigh, expected_range),
             (gouy, expected_gouy),
-            (envelope.re, expected_envelope.re),
-            (envelope.im, expected_envelope.im),
+            (envelope.re, expected_real),
+            (envelope.im, expected_imaginary),
         )
     )
 
@@ -392,7 +400,8 @@ def short_line_lc(length, frequency, inductance, capacitance):
     has cos(theta) on the diagonal and i sin(theta) off it. The series-L, then shunt-C matrix
     has diagonal 1 - theta² and 1 and off-diagonal i theta. Both diagonal errors are at most
     theta², and both off-diagonal errors at most theta³/6 (Taylor remainders).
-    The derivation waits on #292 for the harmonic line solution and on symbolic Taylor bounds.
+    A theorem certifies the harmonic line residuals using #292. The named derivation
+    remains open for the Taylor remainder bounds, which #349 cannot express.
     """
     theta_squared = _electrical_length(length, frequency, inductance, capacitance) ** 2
     # On this range the Taylor terms alternate and decrease. Bound
@@ -402,6 +411,59 @@ def short_line_lc(length, frequency, inductance, capacitance):
     sine_low, sine_high = 1 / 6 - theta_squared / 120, 1 / 6
     # The second diagonal uses the complement of the cosine remainder.
     return cosine_low >= 0 and cosine_high <= 1 and sine_low >= 0 and sine_high <= 1 / 6
+
+
+@theorem
+def lossless_line_harmonics_obey_both_telegrapher_equations():
+    """Check both residuals for counterpropagating waves with arbitrary amplitudes and phases.
+
+    Scale distance and time by the wavenumber and angular frequency and current by the
+    characteristic impedance. The speed and impedance laws give V_x = -I_t and I_x = -V_t.
+    """
+    x, t = unknown("x"), unknown("t")
+    forward, backward = unknown("A"), unknown("B")
+    forward_phase, backward_phase = unknown("phase_forward"), unknown("phase_backward")
+    incoming = forward * cos(t - x + forward_phase)
+    outgoing = backward * cos(t + x + backward_phase)
+    voltage, current = incoming + outgoing, incoming - outgoing
+    return show(partial(voltage, x) == -partial(current, t)) and show(
+        partial(current, x) == -partial(voltage, t)
+    )
+
+
+@theorem
+def the_standing_wave_has_two_extremes():
+    """The squared envelope is bounded by the out-of-phase and in-phase values.
+
+    Absorb the sign of the reflection into its phase. These bounds are attained at
+    relative phases of a half turn and zero.
+    """
+    relative_phase, magnitude = unknown("relative_phase"), unknown("reflection_magnitude")
+    with given(magnitude >= 0, magnitude < 1):
+        squared = (1 + magnitude * cos(relative_phase)) ** 2 + (
+            magnitude * sin(relative_phase)
+        ) ** 2
+        return (
+            show(squared >= (1 - magnitude) ** 2)
+            and show(squared <= (1 + magnitude) ** 2)
+            and turn(0) == 1
+            and turn(1 / 2) == -1
+        )
+
+
+@theorem
+def the_gaussian_envelope_solves_the_paraxial_equation():
+    """Check 4 i u_s + u_xx + u_yy = 0 for all real x, y, s in waist and Rayleigh units."""
+    x, y, s = unknown("x"), unknown("y"), unknown("s")
+    real, imaginary = _gaussian_envelope_parts(x**2 + y**2, s)
+
+    def transverse(field):
+        """The Laplacian in the two directions perpendicular to the beam."""
+        return partial(partial(field, x), x) + partial(partial(field, y), y)
+
+    return show(transverse(real) == 4 * partial(imaginary, s)) and show(
+        transverse(imaginary) == -4 * partial(real, s)
+    )
 
 
 @theorem
@@ -450,6 +512,8 @@ def a_load_reflects_and_a_quarter_wave_changes_its_impedance():
         and standing_wave_ratio.applies(2, reflected)
         and standing_wave_ratio(2, reflected)
         and not standing_wave_ratio.applies(2, 1)
+        # The backward phase changes by +1/4 turn and the forward phase by -1/4.
+        and turn(1 / 4) / turn(-1 / 4) == -1
         and quarter_wave_transformer.applies(*transformer)
         and quarter_wave_transformer(*transformer)
         and not quarter_wave_transformer.applies(*transformer[:-1], 2 * speed)

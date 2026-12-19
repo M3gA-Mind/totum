@@ -250,9 +250,10 @@ def test_guided_wave_laws_check_ranges_and_replay_line_derivations(
         for line in capsys.readouterr().out.splitlines()
     )
 
+    proof_data = json.loads(proofs.read_text(encoding="utf-8"))
     derived = {
         item["name"]
-        for item in json.loads(proofs.read_text(encoding="utf-8"))["laws"]
+        for item in proof_data["laws"]
         if item["standing"] == "derived" and item["proof"]
     }
     assert {
@@ -261,6 +262,12 @@ def test_guided_wave_laws_check_ranges_and_replay_line_derivations(
         "reflection_coefficient",
         "quarter_wave_transformer",
     } <= derived
+    rechecked = {item["name"] for item in proof_data["theorems"]}
+    assert {
+        "lossless_line_harmonics_obey_both_telegrapher_equations",
+        "the_standing_wave_has_two_extremes",
+        "the_gaussian_envelope_solves_the_paraxial_equation",
+    } <= rechecked
 
     waves = use("guided_waves")
     inductance, capacitance = quantity("4 H/m"), quantity("1 F/m")
