@@ -442,7 +442,7 @@ See the [gravity ranges](ranges/gravity.md) for Schwarzschild and the null focus
 | `lowest_pka_leaves` | `carbon_acids` | All were measured in one solvent, and one has a pKa at least two units below every other. |
 | `hammett` | `carbon_acids` | A meta group, or para with sigma from -0.25 to 0.3, in water, with an anchor above 0.3. |
 | `more_carbons_steady_the_cation` | `carbon_cations` | Both are plain alkyl cations (no double bond beside the charge); `more` has more carbons. |
-| `markovnikov` | `carbon_cations` | The case is ionic HX addition without peroxides or other radical initiation, to a drawn hydrocarbon alkene with a sourced gas-phase energy for every candidate cation. The hydrocarbon restriction excludes CF3. Pass `"peroxide"` as the third argument for a peroxide case. The default `"ionic"` assumes ionic conditions. |
+| `markovnikov` | `carbon_cations` | The case is ionic HX addition without peroxides or other radical initiation, to a drawn hydrocarbon alkene with a sourced gas-phase energy for every candidate cation. |
 | `the_roads_run_in_opposite_orders` | `carbon_cations` | Both alkyl groups have a rate on both roads, and `more` has more carbons by the carbon. |
 | `a_hydride_shift_goes_to_the_steadier_cation` | `carbon_cations` | A measured energy is listed for both cations. |
 | `huckel_and_mobius` | `closing_rings` | The ring has 3 or more atoms, and an even number of electrons, no more than the atoms. |
