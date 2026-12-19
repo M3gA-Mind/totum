@@ -124,8 +124,8 @@ def mode_mixing(y, nu):
     of squares of the real and imaginary parts of the Abel-limit Gamma integral, with
     b = i nu for alpha and b = -i nu for beta. Any common normalization preserves the relation.
     The model uses the near-horizon vacuum of a free bosonic field at late times, before
-    exterior scattering and with negligible back-reaction. For uniform acceleration in the vacuum, use proper
-    acceleration for kappa.
+    exterior scattering and with negligible back-reaction. For uniform acceleration in the
+    vacuum, use proper acceleration for kappa.
     """
     alpha2, beta2 = _fourier_squares(y, nu)
     return beta2 == mixing_weight(y, 1, pi_angle) * alpha2
