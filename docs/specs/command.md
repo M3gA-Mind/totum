@@ -229,3 +229,28 @@ error, and never a float. [Error bounds](language/numbers.md#error-bounds) says 
 - Problems in a program stop it from being started, so its `@main` prints nothing then.
 - `--frozen` guards the files of records only. A program can still write any other file.
 - The command has no option for one theorem or one line. It checks whole programs.
+
+## Let your editor know the names
+
+Totum gives every program its names automatically. Editors and type checkers cannot see implicit names,
+so add this import at the top when you want their help:
+
+```py
+from totum.given import *
+```
+
+`totum.given` has a type stub for every name Totum gives to a program. Ruff can then report misspelled names
+while allowing the intended star import:
+
+```toml
+[tool.ruff.lint.per-file-ignores]
+"*.totum.py" = ["D1", "F403", "F405"]
+```
+
+For mypy, include Totum programs and make the source package available:
+
+```toml
+[tool.mypy]
+files = ["src/totum", "tests", "src/lib/**/*.totum.py", "examples/**/*.totum.py"]
+mypy_path = "src"
+```
