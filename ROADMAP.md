@@ -15,6 +15,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
+- free scalar and Dirac phase currents, the Goldstone count for a broken radial quartic at every
+  field dimension, finite free-mode energy signs, and light-hadron isospin
 - finite canonical and grand-canonical ensembles, ideal-gas entropy, the Sommerfeld heat-capacity term,
   and a bounded Lennard-Jones second virial coefficient
 - Boltzmann transport in relaxation time, dilute hard-sphere gas transport compared with argon,
