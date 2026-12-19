@@ -25,7 +25,7 @@ Euclidean points use exact coordinates too: the squared distance from `(0, 0)` t
 - [Use it with an agent](https://tinyhumansai.github.io/totum/agents/): give a coding agent
   [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt), or the whole guide in one file,
   [`llms-full.txt`](https://tinyhumansai.github.io/totum/llms-full.txt). After `pip install totum`,
-  `totum --llms` prints that guide.
+  `totum --llms` prints the guide, including what annotated library unknowns mean.
 - [Ask and share in the forum](https://github.com/tinyhumansai/totum/discussions), or
   [talk to us on Discord](https://discord.tinyhumans.ai/)
 

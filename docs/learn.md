@@ -81,7 +81,7 @@ Write `exact("18.015")` for a decimal. Whole-number division is exact, so `1 / 1
 With `example_time=2`, the checker follows the motion for two time units and checks the endpoint goal.
 
 ```python totum
-x = unknown("x")
+x = unknown("x", role="state", description="position of the moving point")
 
 
 @theorem(example=[x == 0], example_time=2)
@@ -90,8 +90,7 @@ def passes_one():
 ```
 
 A `settles` example checks the bound and direction of change. See [motion examples](specs/language.md#examples-of-motion).
-Give unknowns a `role` and `description` to explain them in `--evidence`.
-
+Give unknowns a `role` and `description` for `--evidence`. For a library example, find `aggregate_moments_give_exact_normal_equations` in `totum --llms`.
 ## Reuse a motion and derive its equilibrium
 
 This model has five unknowns with an inline rate and a separate equilibrium coordinate. Put the rate

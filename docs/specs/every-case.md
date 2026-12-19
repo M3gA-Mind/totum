@@ -30,7 +30,9 @@ Give an unknown a role and a short meaning when declaring it. `state` is a value
 motion, `parameter` is chosen freely for a claim, `constant` names a fixed value, and `tolerance`
 names an allowed error. `--evidence` groups unknowns by role and includes their descriptions.
 A motion claim treats the values it gives rates to as states. For a theorem about numbers, the report
-flags local unknowns absent from all its assumptions and conclusions.
+flags local unknowns absent from all its assumptions and conclusions. The library index in
+`totum --llms` also shows literal declarations beside their theorems. Use `--evidence` to see
+descriptions computed by helpers and roles inferred from the rates in a motion.
 
 ```python totum
 distance = unknown("distance", "m", role="parameter", description="distance between two bodies")
@@ -47,7 +49,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 
 | Write | Meaning |
 | --- | --- |
-| `unknown(name, unit, above=, below=, between=, whole=, role=, description=)` | an unknown with a name, role, meaning, and unit; strict bounds, a closed range, or a whole-number kind can be declared up front |
+| `unknown(name, unit, above=, below=, between=, whole=, role=, description=, definition=)` | an unknown with a name, role, meaning, and unit. It can have bounds or be whole. A derived name stands for its definition |
 | `measured_unknown(name, value)` | an unknown within a measured quantity's closed bounds; proofs that use it rest on the measurement |
 | `with given(x > y, y > 0):` | what is assumed inside the block |
 | `show(claim, using=[...])`, `show(claim, sos=[(weight, polynomial), ...])` | shows a claim, with formulas whose squares may help or claims to show first, or checks a supplied exact sum-of-squares decomposition |

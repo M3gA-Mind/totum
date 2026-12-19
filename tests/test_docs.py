@@ -375,6 +375,10 @@ def test_the_command_prints_the_guide_for_agents_and_checks_nothing(
     assert printed.startswith("# Totum, in full")
     assert "totum --llms" in printed
     assert "### acids" in printed
+    assert (
+        "- theorem `aggregate_moments_give_exact_normal_equations`\n"
+        "  - parameter `count`: number of observations"
+    ) in printed
 
 
 def test_the_guide_for_agents_says_what_to_do_when_the_package_has_no_copy_and_no_pages(

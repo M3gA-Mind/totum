@@ -20,7 +20,9 @@ import json
 import re
 import sys
 import tomllib
+from collections.abc import Iterator
 from pathlib import Path
+from symtable import symtable
 
 ROOT = Path(__file__).parent.parent.parent
 SHORT = ROOT / "llms.txt"
@@ -233,6 +235,103 @@ def _marked(node: ast.FunctionDef, word: str) -> bool:
     return False
 
 
+def _literal_text(node: ast.AST | None) -> str | None:
+    return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
+
+def _unknown_description(node: ast.AST, constructors: set[str]) -> tuple[str, str, str] | None:
+    """Read one direct call's name, role and meaning from literals."""
+    if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+        return None
+    if node.func.id not in constructors:
+        return None
+    keywords = {one.arg: one.value for one in node.keywords}
+    if None in keywords or any(isinstance(arg, ast.Starred) for arg in node.args):
+        return None
+    name = _literal_text(node.args[0] if node.args else keywords.get("name"))
+    if not name:
+        return None
+    if node.func.id == "measured_unknown":
+        return name, "constant", "measured constant"
+    role_arg = node.args[6] if len(node.args) > 6 else keywords.get("role")
+    role = "parameter" if role_arg is None else _literal_text(role_arg)
+    description = _literal_text(node.args[7] if len(node.args) > 7 else keywords.get("description"))
+    meaning = " ".join((description or "").split())
+    if role in {"state", "parameter", "constant", "tolerance", "derived"} and meaning:
+        return name, role, meaning
+    return None
+
+
+def _in_scope(node: ast.AST) -> Iterator[ast.AST]:
+    """Walk a scope without entering nested function or class bodies."""
+    yield node
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+        return
+    for child in ast.iter_child_nodes(node):
+        yield from _in_scope(child)
+
+
+def _binding_changes(statement: ast.stmt) -> Iterator[str]:
+    """Names this module statement can replace or remove."""
+    for node in _in_scope(statement):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            yield node.id
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            yield from (alias.asname or alias.name.partition(".")[0] for alias in node.names)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            yield node.name
+
+
+def _theorems(source: str, tree: ast.Module, filename: str) -> Iterator[str]:
+    """The names of the theorems and descriptions available directly from their source."""
+    module = symtable(source, filename, "exec")
+    constructors = {"unknown", "measured_unknown"} - {
+        symbol.get_name() for symbol in module.get_symbols() if symbol.is_assigned()
+    }
+    functions = {(scope.get_name(), scope.get_lineno()): scope for scope in module.get_children()}
+    module_unknowns: dict[str, tuple[str, str, str]] = {}
+    plain = []
+    for node in tree.body:
+        if not isinstance(node, ast.AnnAssign) or node.value is not None:
+            for binding in _binding_changes(node):
+                module_unknowns.pop(binding, None)
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+            entry = _unknown_description(node.value, constructors)
+            if entry is not None:
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                for target in targets:
+                    if isinstance(target, ast.Name):
+                        module_unknowns[target.id] = entry
+        if not isinstance(node, ast.FunctionDef) or not _marked(node, "theorem"):
+            continue
+        scope = functions[node.name, node.lineno]
+        used = {
+            symbol.get_name()
+            for symbol in scope.get_symbols()
+            if symbol.is_global() and symbol.is_referenced()
+        }
+        available = (constructors & used) - {
+            symbol.get_name() for symbol in scope.get_symbols() if symbol.is_assigned()
+        }
+        declared = [
+            entry
+            for statement in node.body
+            for part in _in_scope(statement)
+            if (entry := _unknown_description(part, available)) is not None
+        ]
+        unknowns = dict.fromkeys(
+            [entry for binding, entry in module_unknowns.items() if binding in used] + declared
+        )
+        if unknowns:
+            yield f"- theorem `{node.name}`"
+            for name, role, description in unknowns:
+                yield f"  - {role} `{name}`: {description}"
+        else:
+            plain.append(node.name)
+    if plain:
+        yield f"- theorems: {', '.join(plain)}"
+
+
 def _layers() -> dict[str, str]:
     """Each library layer, with its introduction from that layer's README."""
     layers: dict[str, str] = {}
@@ -260,14 +359,15 @@ def library() -> str:
         "",
         "Each program is in `src/lib/<layer>/<name>.totum.py`. Bring one in by name alone, as in "
         '`use("gases")`. Each law has the first sentence of its docstring. Theorems are listed '
-        "by name, to keep this file short; read the program for what each shows.",
+        "by name, with declared roles and meanings where the source gives them directly.",
         "",
     ]
     for layer, covers in layers.items():
         programs = sorted((ROOT / "src/lib" / layer).glob("*.totum.py"))
         lines += [f"## {layer}", "", covers, ""]
         for program in programs:
-            tree = ast.parse(program.read_text(encoding="utf-8"))
+            source = program.read_text(encoding="utf-8")
+            tree = ast.parse(source, filename=str(program))
             lines += [
                 f"### {program.name.removesuffix('.totum.py')}",
                 "",
@@ -278,9 +378,7 @@ def library() -> str:
             for node in (node for node in functions if _marked(node, "law")):
                 said = _sentence(ast.get_docstring(node))
                 lines.append(f"- law `{node.name}`{': ' + said if said else ''}")
-            proved = [node.name for node in functions if _marked(node, "theorem")]
-            if proved:
-                lines.append(f"- theorems: {', '.join(proved)}")
+            lines.extend(_theorems(source, tree, str(program)))
             if lines[-1] != "":
                 lines.append("")
     return "\n".join(lines)
