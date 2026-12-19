@@ -30,6 +30,8 @@ This is a picture and not a derivation. What it fits, and what it does not:
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _hbar, _c = _constants.reduced_planck, _constants.speed_of_light
 _binding, _isotopes = use("binding"), use("isotopes")
@@ -42,11 +44,11 @@ _proton, _neutron = _particles.proton, _particles.neutron
 # the table was read in the paper, and so were the CODATA 2022 pages for the masses below. The pion
 # masses, in `particles`, are those of the Particle Data Group (the 2026 listing, read online, has
 # the charged pion at 139.57039(17) MeV, one unit finer in the error than the 2025 file used there).
-_NP = "Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]"
-_triplet_length = measured("5.405(6) fm", _NP)
-_singlet_length = measured("-23.728(13) fm", _NP)
-_triplet_range = measured("1.738(7) fm", _NP)
-_singlet_range = measured("2.56(10) fm", _NP)
+# Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]
+_triplet_length = measured("5.405(6) fm", "babenko-petrov-0704-1024")
+_singlet_length = measured("-23.728(13) fm", "babenko-petrov-0704-1024")
+_triplet_range = measured("1.738(7) fm", "babenko-petrov-0704-1024")
+_singlet_range = measured("2.56(10) fm", "babenko-petrov-0704-1024")
 
 # The proton, neutron, and deuteron masses, as energies. The deuteron's binding energy is the mass
 # that its parts lack. The proton's CODATA value is shared by `particles` and `scattering`.

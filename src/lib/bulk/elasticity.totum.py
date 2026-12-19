@@ -1,6 +1,8 @@
 """Small-strain elasticity of isotropic solids in three Cartesian directions."""
 
+use("sources")
 _tensors = use("tensors")
+_constants = use("constants")
 _source = "Landau and Lifshitz, Theory of Elasticity, 3rd ed., sections 2 to 4"
 _limit = exact("1/1000")
 _zero_stress = quantity("0 Pa")
@@ -863,13 +865,9 @@ def steel_column_buckles_below_the_ideal_load():
     dimensions, Euler is 3.7% and 2.6% high relative to the two readings. Totum uses
     a 0.6 lbf bound to cover rounding to whole pounds-force. Instrument error is unreported.
     """
-    report = source(
-        "dally-statics-buckling",
-        "Dally et al., Mechanics I: Statics, Appendix D-2, Table LR3",
-        url="https://huginn.eng.umd.edu/ebooks/staticsF2016/resources/_pdfs_/StaticsF16S17__.pdf",
-    )
+    report = "dally-statics-buckling"
     inch = quantity("25.4 mm")
-    pound_force = quantity("0.45359237 kg") * quantity("9.80665 m/s^2")
+    pound_force = quantity("0.45359237 kg") * _constants.standard_gravity
     young = 30_000_000 * pound_force / inch**2
     second_moment = inch * (inch / 8) ** 3 / 12
     predicted = _buckling_load(young, second_moment, 22 * inch)
@@ -896,12 +894,7 @@ def comparing_granite_wave_speeds_with_static_moduli():
     reported means are 11.5% and 5.3% high, respectively. Totum propagates bounds of
     three reported specimen standard deviations, which give overlapping intervals.
     """
-    report = source(
-        "eberhardt-granite",
-        "Eberhardt et al., Identifying crack initiation and propagation thresholds in brittle rock",
-        year=1998,
-        doi="10.1139/cgj-35-2-222",
-    )
+    report = "eberhardt-granite"
     young = measured("66.1(25) GPa", report)
     poisson = measured("0.24(3)", report)
     density = measured("2620(10) kg/m^3", report)

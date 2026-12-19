@@ -1,6 +1,6 @@
 import pytest
 
-from totum import ChemError, agrees, exact, measured, pi, quantity, sqrt, use
+from totum import ChemError, agrees, exact, measured, pi, quantity, source, sqrt, use
 
 
 def test_stress_tensor_keeps_exact_symmetric_shear_and_hydrostatic_stress() -> None:
@@ -62,7 +62,10 @@ def test_youngs_modulus_and_poisson_ratio_determine_bulk_and_shear_moduli() -> N
 
 def test_legacy_hooke_accepts_bounded_stress_and_keeps_the_strict_strain_limit() -> None:
     solids = use("solids")
-    stress, stiffness = measured("-100(1) MPa", "test input"), quantity("200 GPa")
+    stress, stiffness = (
+        measured("-100(1) MPa", source("test-elasticity-stress", "Illustrative stress")),
+        quantity("200 GPa"),
+    )
     assert solids.hooke(stress, stiffness, exact("-0.0005"))
     assert not solids.hooke.applies(stress, stiffness, exact("-0.001"))
     assert use("elasticity").hooke.standing == "derived"

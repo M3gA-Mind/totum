@@ -7,6 +7,8 @@ needle of a compass: the torque is the magnetic moment crossed with the field. F
 its field is that of the small magnet of `maxwell`. Places and directions are (x, y, z).
 """
 
+use("sources")
+
 # The constants of nature, and the fields of a wire, a coil, and a small magnet,
 # from other programs. mu0, the magnetic constant, sets how much field one
 # ampere makes.
@@ -447,12 +449,9 @@ def a_loop_turns_as_the_sum_of_pushes_on_its_pieces():
 
 # A real pair of coils, on its maker's page: 320 turns each, 136 mm across,
 # 4.2 mT per ampere.
-_THREE_B = (
-    "3B Scientific Helmholtz coils D 1000644, https://3bscientific.com/cm/helmholtz-coils-d-"
-    '1000644-u191051-3b-scientific-teltron,p_661_9634.html: "320 each", "136 mm approx.", '
-    '"k = 4.2 mT / A approx" (B = k I); the spacing is not given, only a Helmholtz setup'
-)
-_per_ampere = measured("4.2(1)e-3 T/A", _THREE_B)  # the page gives two digits: one unit of the last
+_per_ampere = measured(
+    "4.2(1)e-3 T/A", "3b-helmholtz-d1000644"
+)  # the page gives two digits: one unit of the last
 
 
 @theorem
@@ -566,16 +565,8 @@ def far_from_a_loop_it_is_the_small_magnet_of_maxwell():
 # Earth's field is nearly that of a dipole, a small magnet. IGRF, the
 # international reference field, gives its three coefficients, and the radius
 # that it is worked out at.
-_IGRF = (
-    "IGRF-13, https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf13coeffs.txt: g 1 0 = -29404.8, "
-    "g 1 1 = -1450.9, h 1 1 = 4652.5 nT at 2020.0"
-)
 
 # NOAA's rough range of the strength of the field over Earth's surface.
-_NOAA = (
-    "NOAA NCEI, https://www.ngdc.noaa.gov/geomag/faqgeom.shtml: \"Earth's magnetic field "
-    'intensity is roughly between 25,000 - 65,000 nT"'
-)
 # The three coefficients are fitted to measurements, and the file gives no error. The twelve
 # candidate models for 2020 differ by 5 to 15 nT, as the root mean square over the whole field
 # (Alken et al. 2021, https://doi.org/10.1186/s40623-020-01281-4, Table 4). One coefficient can
@@ -583,15 +574,18 @@ _NOAA = (
 # last digit printed, so it is 5.0 nT, and a bound is three times that. It is the spread between
 # candidate models, and not an error that the makers of IGRF-13 state.
 # Of the dipole they give the field at its equator, B0 = sqrt(g10^2 + g11^2 + h11^2).
-_g10 = measured("29404.8(50) nT", _IGRF)
-_g11 = measured("1450.9(50) nT", _IGRF)
-_h11 = measured("4652.5(50) nT", _IGRF)
+_g10 = measured("29404.8(50) nT", "igrf-13")
+_g11 = measured("1450.9(50) nT", "igrf-13")
+_h11 = measured("4652.5(50) nT", "igrf-13")
 _dipole_term = sqrt(_g10**2 + _g11**2 + _h11**2)
 
 # The reference radius of IGRF, the radius of the Earth in its model.
 _earth_radius = _constants.earth_igrf_reference_radius
 # The page gives no uncertainty: one unit of the last digit, which is 1000 nT.
-_weakest, _strongest = measured("25000(1000)e-9 T", _NOAA), measured("65000(1000)e-9 T", _NOAA)
+_weakest, _strongest = (
+    measured("25000(1000)e-9 T", "noaa-geomagnetic-faq"),
+    measured("65000(1000)e-9 T", "noaa-geomagnetic-faq"),
+)
 
 
 def _earth_as_a_loop(size):

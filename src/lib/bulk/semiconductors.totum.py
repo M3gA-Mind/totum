@@ -18,6 +18,8 @@ three-dimensional bands, and glasses are not covered.
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _k, _e, _eps0 = (
     _constants.boltzmann,
@@ -28,11 +30,6 @@ _bands, _circuits = use("bands"), use("circuits")
 _electron = use("particles").electron
 
 _eV, _room = quantity("1 eV"), quantity("300 K")
-_IOFFE = "Ioffe Institute NSM Archive, https://www.ioffe.ru/SVA/NSM/Semicond/"
-_URI = "University of Rhode Island ELE 533, Properties of Ge, Si, and GaAs at 300 K, https://www.ele.uri.edu/Courses/ele533/05/midterm/Physicaldata.html"
-_WIKI_DOPING = "Wikipedia, Doping (semiconductor), citing Green (1990), https://en.wikipedia.org/wiki/Doping_(semiconductor)"
-_WIKI_MOSFET = "Wikipedia, MOSFET, https://en.wikipedia.org/wiki/MOSFET"
-_WIKI_HIGHK = "Wikipedia, High-k dielectric, https://en.wikipedia.org/wiki/High-%CE%BA_dielectric"
 
 _PLAIN = pi.dimension  # the dimension of a number with no unit
 
@@ -72,7 +69,6 @@ def _above_zero(*values):
 #   GaAs: gap 1.519 - 5.405e-4 T^2 / (T + 204); the Gamma valley, 0.063, only; holes 0.53; 12.9
 # For Ge the archive's own Nc (1.98e15 T^(3/2)) is 4 valleys of (1.59 * 0.0815^2)^(1/3) = 0.22
 # each, which is `valley_mass(4, ...)` = 0.553 together: the two agree to 1%.
-_SOURCE = {"Si": "Si/bandstr.html", "Ge": "Ge/bandstr.html", "GaAs": "GaAs/bandstr.html"}
 _CRYSTALS = {
     "Si": (
         exact("1.17"),
@@ -152,10 +148,10 @@ def intrinsic_carriers(crystal, temperature):
     return _bands.intrinsic_density(temperature, energy_gap(crystal, temperature), nc, nv)
 
 
-def _published(text, source):
+def _published(text, source_key):
     """A table value, with an uncertainty of one in its last printed digit. That uncertainty is my
     reading of the rounding of the table, and no source gives one."""
-    return measured(text, source)
+    return measured(text, source_key)
 
 
 # The intrinsic carriers at 300 K that three sources print, per crystal. The Ioffe archive prints
@@ -164,17 +160,17 @@ def _published(text, source):
 # 1.08e10, is a measurement. The table of Rhode Island gives no source for its numbers.
 _PRINTED = {
     "Si": (
-        _published("1.0(1)e10 cm^-3", _IOFFE + _SOURCE["Si"]),
-        _published("1.08(1)e10 cm^-3", _WIKI_DOPING),
-        _published("1.5(1)e10 cm^-3", _URI),
+        _published("1.0(1)e10 cm^-3", "ioffe-silicon"),
+        _published("1.08(1)e10 cm^-3", "wikipedia-doping"),
+        _published("1.5(1)e10 cm^-3", "uri-ele-533"),
     ),
     "Ge": (
-        _published("2.0(1)e13 cm^-3", _IOFFE + _SOURCE["Ge"]),
-        _published("2.4(1)e13 cm^-3", _URI),
+        _published("2.0(1)e13 cm^-3", "ioffe-germanium"),
+        _published("2.4(1)e13 cm^-3", "uri-ele-533"),
     ),
     "GaAs": (
-        _published("2.1(1)e6 cm^-3", _IOFFE + _SOURCE["GaAs"]),
-        _published("1.8(1)e6 cm^-3", _URI),
+        _published("2.1(1)e6 cm^-3", "ioffe-gaas"),
+        _published("1.8(1)e6 cm^-3", "uri-ele-533"),
     ),
 }
 
@@ -805,7 +801,7 @@ def the_einstein_relation_gives_the_diffusion_coefficients_of_the_archive_but_fo
     agree = {}
     for name, (mobility, coefficient) in pairs.items():
         mu = quantity(f"{mobility} cm^2 V^-1 s^-1")
-        found = measured(f"{coefficient}(1) cm^2/s", _IOFFE)
+        found = measured(f"{coefficient}(1) cm^2/s", "ioffe-nsm")
         agree[name] = abs(einstein_diffusion(mu, _room).value - found.value) <= found.error
     return (
         all(v for name, v in agree.items() if name != "GaAs e")

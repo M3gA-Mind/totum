@@ -67,7 +67,8 @@ cross product. Each operand is a list of three earlier results, and the axis is 
 `["det", rows]` gives the determinant, with one to six square rows of earlier results.
 `["exp", i, atom]` names an exponential of result `i`, or gives 1 with a zero argument and
 `atom` set to `null`. `["normalized", P]` supplies a polynomial at the boundary of construction
-replay. It carries no operations that led to P.
+replay. It carries no operations that led to P. A rational formula with a constant numerator
+and a symbolic denominator is still a rational formula, even if no construction was recorded.
 The last result must equal the polynomial of the named claim. The operation list describes
 arithmetic inside the file and carries no source code or fingerprint of its program.
 

@@ -5,6 +5,8 @@ electron away and leaves with less energy. Above twice the energy of an electron
 turn into an electron and a positron.
 """
 
+use("sources")
+
 _attenuation = use("attenuation")
 _calculus = use("calculus")
 _constants = use("constants")
@@ -108,7 +110,7 @@ _right_angle = pi / 2
 @theorem
 def light_gains_2_4_picometres_at_a_right_angle():
     """In 1923 this settled that light comes in lumps that carry momentum."""
-    published = measured("2.42631023538(76)e-12 m", "CODATA 2022")
+    published = measured("2.42631023538(76)e-12 m", "nist-codata-2022")
     molybdenum = quantity("71.1 pm")  # The X-rays that Compton used.
     return agrees(compton_wavelength, published) and compton(
         molybdenum, molybdenum + published, _right_angle

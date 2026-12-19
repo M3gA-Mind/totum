@@ -7,10 +7,10 @@ from fractions import Fraction
 
 import pytest
 
-from totum import ChemError, Quantity, agrees, exp, measured, pi, quantity, sqrt
+from totum import ChemError, Quantity, agrees, exp, measured, pi, quantity, source, sqrt
 
 NONE = (0,) * 7
-ELECTRON = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
+ELECTRON = measured("9.1093837139(28)e-31 kg", "nist-codata-2022")
 
 
 def test_a_measured_number_allows_three_standard_uncertainties() -> None:
@@ -18,14 +18,15 @@ def test_a_measured_number_allows_three_standard_uncertainties() -> None:
     assert ELECTRON.most >= Fraction("9.1093837223e-31")
     assert ELECTRON.error < Fraction("0.0000000085e-31")
     # The bracket may hold more digits than follow the decimal point.
-    assert abs(measured("80.3692(133)", "PDG").error - Fraction("0.0399")) < Fraction(1, 10**9)
+    ref = source("test-error-bounds-notation", "Uncertainty notation test data")
+    assert abs(measured("80.3692(133)", ref).error - Fraction("0.0399")) < Fraction(1, 10**9)
 
 
 def test_a_measured_number_needs_a_source_and_an_uncertainty() -> None:
     with pytest.raises(ChemError, match="say where '1\\(1\\) kg' was measured"):
         measured("1(1) kg", " ")
     with pytest.raises(ChemError, match="as a measured number, such as"):
-        measured("1.5 kg", "a guess")
+        measured("1.5 kg", source("test-error-bounds-a-guess", "A guess"))
 
 
 @pytest.mark.parametrize("operation", [operator.add, operator.sub, operator.mul, operator.truediv])
@@ -122,7 +123,7 @@ def _printed_bound(text: str) -> tuple[Fraction, Fraction]:
 
 def test_a_printed_error_covers_the_true_value_far_below_float_range() -> None:
     # `float` underflows to 0 here, which printed "0 ± 0": a claim of exactness.
-    tiny = measured("1(1)e-400", "a test")
+    tiny = measured("1(1)e-400", source("test-error-bounds-a-test", "A test"))
     assert str(tiny) == "1e-400 ± 3.1e-400"
     assert str(exp(-1000)) != "0 ± 0"
     value, error = _printed_bound(str(exp(-1000)))

@@ -53,6 +53,8 @@ from itertools import permutations as _permutations
 from itertools import product as _product
 from math import isqrt as _isqrt
 
+use("sources")
+
 _columns = use("columns")
 _constants = use("constants")
 _counting = use("counting")
@@ -445,13 +447,12 @@ hydrogen_ = _solved(_hydrogen)
 # From how each gas takes up and bends light, by Meath and others: as listed by Vydrov and Van
 # Voorhis, Phys. Rev. A 81, 062708 (2010), tables 2 and 3. They give no errors, so 1% is taken as
 # the standard uncertainty, and the bound is three times that.
-_SOURCE = "Meath and others, in Vydrov and Van Voorhis, Phys. Rev. A 81, 062708 (2010)"
 _MEASURED = [
-    (hydrogen_, measured("12.09(12)", _SOURCE)),
-    (_functionals.nitrogen, measured("73.43(73)", _SOURCE)),
-    (_functionals.oxygen, measured("61.57(62)", _SOURCE)),
-    (_functionals.water_, measured("45.29(45)", _SOURCE)),
-    (methane_, measured("129.6(13)", _SOURCE)),
+    (hydrogen_, measured("12.09(12)", "vydrov-van-voorhis-2010")),
+    (_functionals.nitrogen, measured("73.43(73)", "vydrov-van-voorhis-2010")),
+    (_functionals.oxygen, measured("61.57(62)", "vydrov-van-voorhis-2010")),
+    (_functionals.water_, measured("45.29(45)", "vydrov-van-voorhis-2010")),
+    (methane_, measured("129.6(13)", "vydrov-van-voorhis-2010")),
 ]
 
 

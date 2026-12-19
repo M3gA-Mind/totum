@@ -5,6 +5,8 @@ its mirror image does not happen in nature. At low energy it is a contact betwee
 particles with one strength, the Fermi constant. `electroweak` says what lies behind it.
 """
 
+use("sources")
+
 _beta = use("beta_spectrum")
 _constants = use("constants")
 _alpha = _constants.fine_structure
@@ -12,7 +14,6 @@ _c, _hbar = _constants.speed_of_light, _constants.reduced_planck
 _dirac = use("dirac")
 _m = use("matrices")
 _particles = use("particles")
-_PDG = "Particle Data Group 2025"
 _half = exact("1/2")
 
 # The strength of the weak force at low energy,
@@ -21,14 +22,14 @@ fermi_constant = _beta.fermi_constant
 
 # How quarks mix: three angles, as sines, and one angle that tells matter from antimatter.
 _S12, _S13, _S23 = (
-    measured("0.22501(68)", _PDG),
-    measured("0.003732(90)", _PDG),
-    measured("0.04183(79)", _PDG),
+    measured("0.22501(68)", "pdg-2025"),
+    measured("0.003732(90)", "pdg-2025"),
+    measured("0.04183(79)", "pdg-2025"),
 )
 
 # The phase, in radians: without it, matter
 # and antimatter would behave the same.
-_PHASE = measured("1.147(26)", _PDG)
+_PHASE = measured("1.147(26)", "pdg-2025")
 
 
 def mixing_matrix(s12, s13, s23, delta):
@@ -160,8 +161,8 @@ def the_tau_obeys_the_same_strength():
     # The share of tau leptons that turn into each
     # lighter lepton, from the Particle Data Group.
     shares = (
-        (_particles.electron, measured("0.1785(4)", _PDG)),
-        (_particles.muon, measured("0.1737(4)", _PDG)),
+        (_particles.electron, measured("0.1785(4)", "pdg-2025")),
+        (_particles.muon, measured("0.1737(4)", "pdg-2025")),
     )
     return all(lepton_lifetime(tau.lifetime, tau, child, share) for child, share in shares)
 
@@ -171,7 +172,7 @@ def a_pion_almost_never_makes_an_electron():
     """One in 8100, though an electron leaves far more energy to spare."""
     # The measured share of pion decays that
     # give an electron rather than a muon.
-    seen = measured("1.2327(23)e-4", _PDG)
+    seen = measured("1.2327(23)e-4", "pdg-2025")
     return abs(pion_ratio() / seen - 1) < exact("0.01")
 
 

@@ -110,8 +110,10 @@ function Stated({ claim, file }: { claim: Claim; file: string }) {
       )}
       {reduction && (
         <p className="mt-2 leading-relaxed">
-          It replaces this simulation: {reduction.raw} The two differ by at most{" "}
-          {Number(reduction.within) * 100}% in the cases tried.
+          {reduction.raw}{" "}
+          {claim.declaresErrorProof
+            ? `The formula has a proved error bound of ${Number(reduction.within) * 100}% against the exact model in its range.`
+            : `The error is at most ${Number(reduction.within) * 100}% in the cases tried.`}
         </p>
       )}
       {range && range !== "Always." && (

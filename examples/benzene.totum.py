@@ -19,6 +19,8 @@ nuclei, which is not computed here.
 # The laws this builds on: coupled clusters solve the electrons, molecular
 # orbitals place the nuclei, and identical particles count the ways to arrange
 # electrons.
+source("atct-1-122", "Active Thermochemical Tables", edition="1.122", url="https://atct.anl.gov/")
+
 clusters, orbitals = use("coupled_clusters"), use("molecular_orbitals")
 correlation, identical = use("electron_correlation"), use("identical_particles")
 
@@ -96,10 +98,10 @@ energies = {name: found.energy + at_once[name] for name, found in solved.items()
 # The energy to make each from graphite and hydrogen. The source gives errors for 95% of cases, so
 # half of that is the standard uncertainty.
 measured_ = {
-    "benzene": measured("100.62(13) kJ/mol", "ATcT 1.122"),
-    "methane": measured("-66.550(29) kJ/mol", "ATcT 1.122"),
-    "ethane": measured("-68.29(7) kJ/mol", "ATcT 1.122"),
-    "ethylene": measured("60.96(7) kJ/mol", "ATcT 1.122"),
+    "benzene": measured("100.62(13) kJ/mol", "atct-1-122"),
+    "methane": measured("-66.550(29) kJ/mol", "atct-1-122"),
+    "ethane": measured("-68.29(7) kJ/mol", "atct-1-122"),
+    "ethylene": measured("60.96(7) kJ/mol", "atct-1-122"),
 }
 
 

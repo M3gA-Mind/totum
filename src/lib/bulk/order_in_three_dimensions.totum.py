@@ -45,33 +45,30 @@ paper below says so for xenon).
 
 from dataclasses import dataclass
 
+use("sources")
+
 _counting = use("counting")
 _ising = use("lined_up_spins")
 _J = quantity("10 meV")  # any coupling: K_c at the sheet's critical point does not depend on it
 
 # Where the quoted numbers come from. Each was read in this session.
-_FXL = (
-    "Ferrenberg, Xu and Landau, Phys. Rev. E 97, 043301 (2018), arXiv:1806.03558, "
-    "abstract and eq. 46, 47"
-)
-_DENG = "Deng and Blote, 2003, as listed in table X of arXiv:1806.03558"
-_BOOTSTRAP = "Kos, Poland, Simmons-Duffin and Vichi, JHEP 08 (2016) 036, arXiv:1603.04436, abstract"
-_SERIES = "Butera and Comi, arXiv:hep-lat/0006009, series for chi, in v = tanh(J/kT)"
-_FLUIDS = (
-    "Hocken and Moldover, Phys. Rev. Lett. 37, 29 (1976), table I (Wilcox-Estler equation of "
-    "state fitted to optical data at |T - Tc| / T of 1.5e-4 to 1.3e-3 reduced distance R)"
-)
+# Ferrenberg, Xu and Landau, Phys. Rev. E 97, 043301 (2018), arXiv:1806.03558, abstract and
+# eq. 46, 47
+# Deng and Blote, 2003, as listed in table X of arXiv:1806.03558
+# Kos, Poland, Simmons-Duffin and Vichi, JHEP 08 (2016) 036, arXiv:1603.04436, abstract
+# Hocken and Moldover, Phys. Rev. Lett. 37, 29 (1976), table I (Wilcox-Estler equation of
+# state fitted to optical data at |T - Tc| / T of 1.5e-4 to 1.3e-3 reduced distance R)
 
 # Monte Carlo on the simple cubic lattice, in v and K = J/kT.
-_K_C = measured("0.221654626(5)", _FXL)
-_K_C_DENG = measured("0.22165455(3)", _DENG)
-_BETA_MC = measured("0.32630(22)", _FXL)
-_GAMMA_MC = measured("1.23708(33)", _FXL)
-_NU_MC = measured("0.629912(86)", _FXL)
+_K_C = measured("0.221654626(5)", "ferrenberg-xu-landau-2018")
+_K_C_DENG = measured("0.22165455(3)", "deng-blote-2003")
+_BETA_MC = measured("0.32630(22)", "ferrenberg-xu-landau-2018")
+_GAMMA_MC = measured("1.23708(33)", "ferrenberg-xu-landau-2018")
+_NU_MC = measured("0.629912(86)", "ferrenberg-xu-landau-2018")
 
 # The conformal bootstrap for the 3d Ising class: dimensions of the spin and of the energy.
-_DELTA_SIGMA = measured("0.5181489(10)", _BOOTSTRAP)
-_DELTA_EPSILON = measured("1.412625(10)", _BOOTSTRAP)
+_DELTA_SIGMA = measured("0.5181489(10)", "kos-2016")
+_DELTA_EPSILON = measured("1.412625(10)", "kos-2016")
 
 # The susceptibility series through v^21, as published for the simple cubic lattice.
 _PUBLISHED = [
@@ -536,21 +533,21 @@ SHEET = Exponents(
 # no error, only a fit parameter: it shows that fixing beta at 0.340 for xenon leaves visible
 # systematic deviations (chi^2 1.33 against 0.84). So the bound here, 0.009, is chosen so that
 # 0.340 lies outside it, and it is an assumption, not a measurement of the error.
-_XENON = measured("0.329(3)", _FLUIDS)
-_SF6 = measured("0.321(3)", _FLUIDS)
-_CO2 = measured("0.321(3)", _FLUIDS)
+_XENON = measured("0.329(3)", "hocken-moldover-1976")
+_SF6 = measured("0.321(3)", "hocken-moldover-1976")
+_CO2 = measured("0.321(3)", "hocken-moldover-1976")
 
 # Their critical temperatures, to 0.01 K, taken from the same table in degrees Celsius.
-_T_XENON = measured("289.71(1) K", _FLUIDS)
-_T_SF6 = measured("318.70(1) K", _FLUIDS)
-_T_CO2 = measured("304.14(1) K", _FLUIDS)
+_T_XENON = measured("289.71(1) K", "hocken-moldover-1976")
+_T_SF6 = measured("318.70(1) K", "hocken-moldover-1976")
+_T_CO2 = measured("304.14(1) K", "hocken-moldover-1976")
 
 # The susceptibility exponent of the body-centred cubic lattice, which has 8 neighbours, not 6, and
 # a
 # critical coupling that is 29% smaller. Butera and Comi, same paper, from its series.
-_K_C_BCC = measured("0.1573725(6)", _SERIES)
-_GAMMA_BCC = measured("1.2375(6)", _SERIES)
-_GAMMA_SC = measured("1.2378(10)", _SERIES)
+_K_C_BCC = measured("0.1573725(6)", "butera-comi-0006009")
+_GAMMA_BCC = measured("1.2375(6)", "butera-comi-0006009")
+_GAMMA_SC = measured("1.2378(10)", "butera-comi-0006009")
 
 
 # ---------------------------------------------------------------------------------------------
