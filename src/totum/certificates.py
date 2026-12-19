@@ -386,6 +386,14 @@ def _whole_valued(atoms: Sequence[Atom], a: Polynomial) -> bool:
 
 
 @dataclass(frozen=True)
+class _CheckedBox:
+    """The equations and bounds of a system whose Krawczyk witness passed."""
+
+    equations: tuple[Polynomial, ...]
+    bounds: tuple[Interval, ...]
+
+
+@dataclass(frozen=True)
 class Atom:
     """An unknown, a whole unknown, a floor, a root, one over, e to a power, a log, an integral, or
     a least.
@@ -432,6 +440,8 @@ class Atom:
     """An integral that has its value only by a proof for each point between its ends."""
     members: tuple[Polynomial, ...] = ()
     range: tuple[Fraction, Fraction] | None = None
+    box_root: _CheckedBox | None = None
+    coordinate: int = 0
 
 
 def _read_atoms(data: Json) -> list[Atom]:
@@ -496,6 +506,8 @@ def _read_atoms(data: Json) -> list[Atom]:
                     range=interval,
                 )
             )
+        elif "box_root" in one:
+            atoms.append(_read_box_root(one["box_root"], atoms))
         elif "integral" in one:
             atoms.append(_read_integral(one["integral"], atoms))
         elif "open_integral" in one:
@@ -535,6 +547,24 @@ def _read_atoms(data: Json) -> list[Atom]:
             else:
                 atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
     return atoms
+
+
+def _read_box_root(data: Json, atoms: Sequence[Atom]) -> Atom:
+    """Read a root coordinate and check its system, or refer to an earlier checked system."""
+    _ask(isinstance(data, list) and len(data) == 3, "a box root has a name, system and coordinate")
+    name, source, coordinate = data
+    _ask(_plain_name(name), "a box root has a plain name")
+    if type(source) is int:
+        _ask(0 <= source < len(atoms), "the box root system must come first")
+        root = atoms[source].box_root
+        _ask(root is not None and atoms[source].coordinate == 0, "expected the first coordinate")
+        assert root is not None
+        _ask(type(coordinate) is int and coordinate > 0, "expected a later box coordinate")
+    else:
+        root = _check_krawczyk_certificate(source)
+        _ask(type(coordinate) is int and coordinate == 0, "expected the first box coordinate")
+    _ask(coordinate < len(root.bounds), "no such box coordinate")
+    return Atom("box_root", name, box_root=root, coordinate=coordinate)
 
 
 def _read_ends(data: Json, atoms: Sequence[Atom]) -> dict[int, Polynomial]:
@@ -1570,7 +1600,7 @@ def _ask_held_still(
             _change(atoms, _atom(atom), rates, set())
 
 
-_VALUED = ("unknown", "pi", "whole", "whole_turn", "open")
+_VALUED = ("unknown", "pi", "whole", "whole_turn", "open", "box_root")
 """The kinds of atom that have a value with nothing known: an open integral is any number."""
 
 
@@ -1884,6 +1914,41 @@ class Run:
     def _moving(self) -> None:
         """A motion obeys its rates, so all that is in them has a value at every moment."""
         self._let_exist(self.moves)
+
+    def _box_bound(self, atom: Json, upper: Json) -> None:
+        """A coordinate lies strictly between its certified box ends."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such box coordinate")
+        one = self.atoms[atom]
+        root = one.box_root
+        _ask(root is not None and type(upper) is bool, "expected a box coordinate and a side")
+        assert root is not None
+        low, high = root.bounds[one.coordinate]
+        gap = _add(_number(high), _atom(atom), -1) if upper else _add(_atom(atom), _number(low), -1)
+        self.facts.append((">", gap))
+
+    def _box_equation(self, coordinates: Json, index: Json) -> None:
+        """An equation of the certified system vanishes at its ordered coordinates."""
+        _ask(isinstance(coordinates, list) and bool(coordinates), "expected box coordinates")
+        _ask(
+            all(type(n) is int and 0 <= n < len(self.atoms) for n in coordinates),
+            "there is no such box coordinate",
+        )
+        root = self.atoms[coordinates[0]].box_root
+        _ask(root is not None, "expected a certified box system")
+        assert root is not None
+        _ask(
+            len(coordinates) == len(root.bounds)
+            and all(
+                self.atoms[atom].box_root is root and self.atoms[atom].coordinate == column
+                for column, atom in enumerate(coordinates)
+            ),
+            "expected all coordinates from the same box in order",
+        )
+        _ask(type(index) is int and 0 <= index < len(root.equations), "no such box equation")
+        equation = _put_atoms(
+            root.equations[index], {i: _atom(n) for i, n in enumerate(coordinates)}
+        )
+        self.facts.append(("==", equation))
 
     def _above(self, atom: Json) -> None:
         """An unknown is above its bound."""
@@ -2579,10 +2644,11 @@ _STEPS = {
 _STEPS |= {"square", "integral", "least", "lower", "use", "kept", "window"}
 _STEPS |= {"import", "increases", "floor", "whole", "multiple"}
 _STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_mono"}
-_STEPS |= {"exp_bound", "log_bound"}
+_STEPS |= {"exp_bound", "log_bound", "box_bound", "box_equation"}
 
-_FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
+_FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos", "box_root"))
 _KIND_WORDS = {
+    "box_root": "certified root coordinate",
     "pi": "angle pi",
     "whole": "whole number",
     "whole_turn": "whole turn",
@@ -2648,6 +2714,10 @@ def _atom_key(atoms: Sequence[Atom], atom: int, known: dict[int, Key] | None = N
                 )
             )
         found = (one.kind, *parts)
+    elif one.box_root is not None:
+        root = one.box_root
+        equations = tuple(tuple(sorted(poly.items())) for poly in root.equations)
+        found = (one.kind, root.bounds, equations, one.coordinate)
     elif one.kind == "least":
         found = (one.kind, tuple(_formula_key(atoms, m, known) for m in one.members))
     else:
@@ -5805,6 +5875,8 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
             end = _formula_in_words(atoms, one.at_to.get(one.by, {}))
             word = "open_integral" if one.kind == "open" else "integral"
             word += f"({inside} d{by} from {start} to {end}{_path_in_words(atoms, one)})"
+        elif one.kind == "box_root":
+            word = _shown_name(one.name)
         elif one.kind == "least":
             word = "least(" + ", ".join(_formula_in_words(atoms, m) for m in one.members) + ")"
         elif one.kind == "pi":
@@ -6642,7 +6714,7 @@ def check_krawczyk_certificate(data: object) -> bool:
     return True
 
 
-def _check_krawczyk_certificate(data: object) -> None:
+def _check_krawczyk_certificate(data: object) -> _CheckedBox:
     """Read polynomials and recompute the Krawczyk operator using exact interval arithmetic."""
     words = {"polynomials", "box", "preconditioner"}
     _ask(isinstance(data, dict) and set(data) == words, "a Krawczyk witness has three fields")
@@ -6714,6 +6786,7 @@ def _check_krawczyk_certificate(data: object) -> None:
         all(box[i][0] < image[i][0] and image[i][1] < box[i][1] for i in range(size)),
         "the Krawczyk image lies strictly inside the box",
     )
+    return _CheckedBox(tuple(polynomials), tuple(box))
 
 
 def _read_box_polynomial(data: object, size: int) -> Polynomial:

@@ -8,6 +8,7 @@ in atoms. `_Table` turns one into the other. `_Writer` goes through a proof from
 each fact before whatever uses it.
 """
 
+import json
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -140,7 +141,7 @@ class _Table:
         return self._places[name.number]
 
     def _made(self, name: _Name) -> _Place:
-        if _is_unknown(name):
+        if name.box_root is not None or _is_unknown(name):
             return (0, name.number)
         if name.trig is not None:
             assert name.wave_angle is not None
@@ -200,6 +201,15 @@ class _Table:
 
     def name(self, name: _Name) -> int:
         """The atom for a name: an unknown, a root, one over something, or an integral."""
+        if name.box_root is not None:
+            if name.number not in self._names:
+                first = name.box_root.numbers[0]
+                anchor = None if first == name.number else self.name(_names[first])
+                index = name.box_root.numbers.index(name.number)
+                self._names[name.number] = self._new(
+                    Atom("box_root", name.text, by=anchor, coordinate=index), name
+                )
+            return self._names[name.number]
         if name.integral is not None:
             return self.integral(name)
         if name.opened is not None:
@@ -526,6 +536,12 @@ class _Table:
                 if atom.range is not None:
                     fields["between"] = [str(bound) for bound in atom.range]
                 found.append(fields)
+            elif atom.kind == "box_root":
+                name = self.made_of[len(found)]
+                root = name.box_root
+                assert root is not None
+                source = json.loads(root.certificate) if atom.by is None else atom.by
+                found.append({"box_root": [atom.name, source, atom.coordinate]})
             elif atom.kind == "least":
                 found.append({"least": [_data(member) for member in atom.members]})
             elif atom.kind == "integral":
@@ -617,7 +633,7 @@ class _Writer:
     def make_exist(self, atom: int, given: Sequence[Claim]) -> bool:
         """Show that one atom has a value, if that can be done."""
         one = self.table.atoms[atom]
-        if one.kind in ("unknown", "open") or atom in self.exist:
+        if one.kind in ("unknown", "open", "box_root") or atom in self.exist:
             return True
         if one.kind == "integral" and one.opaque:
             self.let_exist(set(_window_parts(one)), given)
@@ -949,6 +965,15 @@ class _Writer:
         atom = self.table.name(why.name)
         formula = self.table.polynomial(fact.of)
         self.let_exist(_atoms_in(formula), given)
+        if why.says in ("box lower", "box upper"):
+            return self.add("box_bound", atom, why.says == "box upper")
+        if why.says in ("box equation", "box equation turned"):
+            root = why.name.box_root
+            assert root is not None
+            coordinates = [self.table.name(_names[n]) for n in root.numbers]
+            same = self.add("box_equation", coordinates, why.index)
+            sign = "1" if why.says == "box equation" else "-1"
+            return self.add("sum", ">=", _data(formula), [[sign, [same], []]])
         if why.says in ("integral", "integral turned"):
             same = self.integral_step(atom, given)
             number = "1" if why.says == "integral" else "-1"

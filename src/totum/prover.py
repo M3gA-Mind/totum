@@ -125,6 +125,16 @@ _COLUMNS = 600
 """The most products that one search looks at. More would take minutes and seldom help."""
 
 
+@dataclass(frozen=True)
+class _BoxRoot:
+    """The checked system shared by the names of its coordinates."""
+
+    certificate: str
+    numbers: tuple[int, ...]
+    equations: tuple[Polynomial, ...]
+    bounds: tuple[tuple[Fraction, Fraction], ...]
+
+
 @dataclass(eq=False)
 class _Name:
     """A number in a formula: one that nobody has chosen, or the root of a polynomial."""
@@ -157,6 +167,7 @@ class _Name:
     below: Fraction | None = None
     between: tuple[Fraction, Fraction] | None = None
     measured: bool = False
+    box_root: _BoxRoot | None = None
     role: str = "parameter"
     description: str = ""
 
@@ -1041,6 +1052,7 @@ def _is_unknown(name: _Name) -> bool:
         and name.trig is None
         and not name.pi_symbol
         and not name.whole_turn
+        and name.box_root is None
     )
 
 
@@ -1487,6 +1499,7 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
     if helped:
         names = [*names, *_names_that_help(names, about[0], [fact.of for fact in facts])]
     circled: set[frozenset[int]] = set()
+    systems: set[int] = set()
     for name in names:
         alone: Polynomial = {((name.number, 1),): Fraction(1)}
         if name.trig is not None and name.partner is not None:
@@ -1540,6 +1553,28 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
             gap = add(alone, name.integral.value, -1)
             facts.append(_Fact(gap, False, FromName(name, "integral")))
             facts.append(_Fact(add({}, gap, -1), False, FromName(name, "integral turned")))
+        elif name.box_root is not None:
+            root = name.box_root
+            low, high = root.bounds[root.numbers.index(name.number)]
+            facts.extend(
+                (
+                    _Fact(add(alone, constant(low), -1), True, FromName(name, "box lower")),
+                    _Fact(add(constant(high), alone, -1), True, FromName(name, "box upper")),
+                )
+            )
+            if root.numbers[0] not in systems:
+                systems.add(root.numbers[0])
+                for index, equation in enumerate(root.equations):
+                    facts.extend(
+                        (
+                            _Fact(equation, False, FromName(name, "box equation", index)),
+                            _Fact(
+                                add({}, equation, -1),
+                                False,
+                                FromName(name, "box equation turned", index),
+                            ),
+                        )
+                    )
         elif name.least is not None:
             # The least is not above any member, and it is one of them: the product is zero.
             attained = len(name.least) <= _ATTAINED
@@ -3382,11 +3417,15 @@ def _cases(
             inside = _all_names_in(angle.top, *(key.base for key in angle.below))
             if any(one.pi_symbol or one.whole_turn for one in inside):
                 return
+    involved = _all_names_in(
+        *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below))), *about
+    )
+    if any(name.box_root is not None for name in involved):
+        # Sampling rational coordinates does not produce a case of the certified system.
+        return
     names = [
         name
-        for name in _all_names_in(
-            *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below))), *about
-        )
+        for name in involved
         if name.square is None
         and name.least is None
         and name.integral is None
@@ -4954,6 +4993,7 @@ def _is_ordinary_name(name: _Name) -> bool:
         and not name.pi_symbol
         and not name.whole
         and not name.whole_turn
+        and name.box_root is None
     )
 
 
@@ -8183,7 +8223,13 @@ def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
         name, value = _alone(pair[0]), _formula(pair[1])
         if name is None or value is None:
             raise ChemError(f"`{word}` takes only a single unknown for each formula, not {pair[0]}")
-        if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
+        if (
+            name.trig is not None
+            or name.pi_symbol
+            or name.whole
+            or name.whole_turn
+            or name.box_root is not None
+        ):
             raise ChemError(f"`{word}` cannot put a formula in for {name.text}: it is not free")
         if name.number in found:
             raise ChemError(f"{name.text} has two {word}")
@@ -8262,6 +8308,8 @@ def _put_in(a: Polynomial, by: Mapping[int, Unknown], with_e: bool = False) -> U
 
 def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
     if name.number in by:
+        if name.box_root is not None:
+            raise ChemError(f"cannot put a formula in for {name.text}: it is a certified root")
         one = by[name.number]
         return Unknown(
             one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere, one.needs
