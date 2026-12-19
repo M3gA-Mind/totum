@@ -327,3 +327,34 @@ def test_exact_tails_meet_the_claims_at_each_step() -> None:
             z, p, g, term = point * z, size * p, shrink * g, ratio * term
         checked += 1
     assert checked > 50
+
+
+# --- `counted_geometric_sum`. ---
+
+COUNTED = "counted_geometric_sum(r, first)"
+
+
+def test_a_counted_sum_is_below_the_first_term_over_one_less_the_ratio_squared() -> None:
+    assert run(GEOMETRIC, COUNTED).ok
+
+
+def test_a_counted_sum_is_refused_without_a_ratio_below_one() -> None:
+    assert "has to be given" in refused("r >= 0, first >= 0", COUNTED)
+
+
+def test_a_counted_sum_is_refused_without_a_ratio_and_a_first_term_above_zero() -> None:
+    assert not run("r < 1, first >= 0", COUNTED).ok
+    assert not run("r >= 0, r < 1", COUNTED).ok
+
+
+def test_a_counted_sum_is_written_down_and_checked_again() -> None:
+    assert not certificates.check(written(GEOMETRIC, COUNTED)).problems
+
+
+def test_the_bound_of_a_counted_sum_holds_for_exact_rows() -> None:
+    """A check by running: the sum of (k + 1) r^k stays below 1 / (1 - r)^2 for many terms."""
+    rng = random.Random(5)
+    for _ in range(50):
+        ratio = Fraction(rng.randrange(0, 99), 100)
+        total = sum(Fraction(k + 1) * ratio**k for k in range(60))
+        assert (1 - ratio) ** 2 * total <= 1
