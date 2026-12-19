@@ -91,8 +91,12 @@ proof.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn, or a 101st plus
   a 103rd. They would be too slow. Use `phase(angle)`, which has a bound on its error. See
   [exact amplitudes](numbers.md#exact-amplitudes).
-- `exact_log(2)` has no digits, so it is not compared with a decimal, and bounds on it are shown by hand. A time
-  cannot be given as equal to it. See [the log of a number](../exp-log/exact-log.md).
+- The numerical error function needs its whole input interval in `[-1, 1]`. Gamma
+  takes a positive exact number or a formula proved positive. Tangent needs a
+  nonzero cosine. See [the real function domains](functions.md).
+- `exact_log(2)` has checked rational bounds. An equality that would give a rational witness an
+  irrational value, such as `given(t == exact_log(2))`, has no such witness. See
+  [the log of a number](../exp-log/exact-log.md).
 
 ## Proofs for every case
 
@@ -127,9 +131,16 @@ claim that it cannot show, with a case if it finds one.
   is looked at through names, lists, dicts, sets, objects, classes, functions, iterators, and generators, but not
   into objects of Totum, objects written in C, or an error that the program catches. A cache of `functools`
   forgets instead. See [ADR 69](../../adr/0069-choices-stay-in-their-claim.md).
-- `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no index
-  range with a symbolic length, and no change of a least, and it cannot be put in for another name. See
-  [least and greatest](../finite-sets.md).
+- `partial(f, x)` needs a single real unknown for its axis and a smooth formula. Denominators
+  must be nonzero, and square root and logarithm arguments must be positive. In a `show`
+  comparison, add, subtract, multiply, or take nonnegative whole powers of derivatives. You
+  can divide by a formula free of derivatives. There are no validated
+  PDE enclosures or initial and boundary value proofs. See [partial derivatives](../language.md#partial-derivatives).
+- `least` and `greatest` take written-out polynomials in unknowns. There is no set type.
+  See [least and greatest](../finite-sets.md) for the limits on changes and substitutions.
+- [Indexed sums and products](../series.md#indexed-families-sums-and-products) use one symbolic
+  length and polynomial terms. The ranges start at zero and can include the next index. Arbitrary
+  intervals, nested folds and symbolic extrema are outside this rule.
 - A theorem that speaks of unknowns has to show something about them on some path, or it is refused. An unproved
   theorem also needs `@theorem(example=[x == 2, ...])`; Totum checks the givens and goals at those exact values.
   This catches a false goal but does not prove it for every value. `encloses` also checks an exact start against

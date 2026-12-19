@@ -46,6 +46,15 @@ checker recomputes the derivative of `source` with respect to `variables[axis]` 
 rational coefficients. These are formal dimensionless variables. The record is not part of
 theorem proofs and does not establish units, domain assumptions, or a PDE residual.
 
+For a theorem that shows a comparison using `partial`, the proof has rule `partials`.
+Each such comparison has a residual in `residuals`, a list of operations with references to
+earlier results in the list. Formula entries use normalized exact formulas and retain their
+domain atoms. A `partial` operation gives its source result, the real unknown
+selected as the axis, its expanded derivative, and its domain and root proof references.
+The checker differentiates the source independently, checks the domain and the expanded result,
+and checks that the final residual matches the comparison shown by the algebraic proof. The
+printed theorem retains the derivatives, even if the expanded residual is zero.
+
 `rank_certificate(matrix)` writes a rational matrix, its proposed rank, row and column indices of a
 square minor, and `columns - rank` null vectors. `check_rank_certificate(data)` checks that the
 minor is nonzero, each vector is in the null space, and the listed free coordinates of the vectors
@@ -176,6 +185,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | Statement rule | Forged-certificate test | Exact simulation |
 | --- | --- | --- |
 | `numbers` | Remove its proof | — |
+| `partials` | Change the derivative axis or remove its source domain | — |
 | `cases` | Change the split to leave out equality | — |
 | `each_n` | Remove the claim for large n or change either polynomial construction | — |
 | `eventually` | Replace its distance and rate with zero | — |
@@ -184,6 +194,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | `returns` | Change the rate or equality proof, or [give a fixed coefficient a rate](../../tests/test_returns.py#L119) | Affine rate, and quadratic rate for the moving-coefficient counterexample |
 | `hits` | Reverse the rate | Constant rate |
 | `settles` | Reverse the rate | Reciprocal of an affine path |
+| Indexed `repeats` | Change a recorded fold term while leaving its update alone, or identify two distinct family values | — |
 | `repeats` | Change the update from adding one to subtracting one | — |
 | `joined` | Remove its links | — |
 | `reaches` | Reverse the rate | Constant and affine rates |
@@ -379,6 +390,11 @@ The relevant construction and translation sites are:
 - [`cross`](../../src/totum/vectors.py#L310) and [`det`](../../src/totum/vectors.py#L355) retain vector
   operands before the certificate is made. The series and Gronwall translations have separate limits
   described below and in their own pages.
+
+An indexed `repeats` can record its position, family triples (current, first, next), and
+fold triples (operation, accumulator, term). The reader checks the state set, the counter that starts
+at zero and increments by one, and distinct unrestricted family values. It derives each fold's
+empty value and update from its recorded term. Then it checks the ordinary start and step proofs.
 
 Other translations remain explicit assumptions at the API boundary. The `repeats` certificate for
 [`power_series_tail`](series.md#power_series_tailpoint-size-shrink-majorant-coefficient-power1-power_size1)

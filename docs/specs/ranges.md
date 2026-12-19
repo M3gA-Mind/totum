@@ -6,8 +6,8 @@ description: How far each formula and law in the library can be trusted, and how
 
 ## Shortcuts that were compared
 
-The listed share is the largest allowed difference from the underlying model. Each comparison
-runs when the library is checked. The underlying model cannot call the formula under test.
+The listed share is the largest allowed difference from the underlying model. Each comparison runs when the library is checked. The underlying model cannot call the formula under test.
+For the Gaussian and Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The [world map](world.md) also gives the assumptions of the Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport proofs. The Michaelis–Menten reduction has a separate range for agreement with mass action.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -463,7 +463,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `umov` | `rough_surfaces` | The albedos are within a quarter, and all four numbers are above 0 and at most 1. |
 | `slope_albedo` | `rough_surfaces` | The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to. |
 | `global_mean_energy_balance` | `energy_balance` | Global radiative balance has nonnegative fluxes and an albedo from 0 to 1. |
-| `one_layer_greenhouse_bound` | `greenhouse` | Emission is nonnegative and grey absorptivity is from 0 to 1. |
+| `one_layer_greenhouse_bound` | `greenhouse` | Emission T^4 is nonnegative and grey absorptivity is from 0 to 1. |
 | `opaque_layers_greenhouse_law` | `greenhouse` | Outgoing and ground fluxes are nonnegative, and layer count is a whole number from 0 up. |
 | `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
