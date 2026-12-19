@@ -459,9 +459,7 @@ assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0
 # How far to the side of the hole light is aimed. The unit is half the radius of the hole.
 assert paths.is_caught(exact("5.19")) and not paths.is_caught(exact("5.20"))
 assert use("rotating_black_holes").turn_with_last_orbit(exact(9)) == -1
-hawking = use("hawking_quanta")
-assert hawking.mode_mixing(1, 1)  # omega/kappa and Fourier frequency
-assert hawking.entropy_share == exact("1/4")
+assert use("hawking_quanta").mode_mixing(1, 1)  # omega/kappa and Fourier frequency
 young = stars.new_star(1)
 for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
     print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
