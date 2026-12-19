@@ -4,6 +4,7 @@ Angles are measured from the line at right angles to the surface. An index says 
 times slower light moves in a material than in a vacuum.
 """
 
+use("sources")
 _constants = use("constants")
 _counting = use("counting")
 _c = _constants.speed_of_light
@@ -284,7 +285,7 @@ def silica_dispersion_is_seen_in_independent_fabry_perot_measurements():
     0.00093 and 0.00074 at 543.516 nm and 632.991 nm, respectively (central values).
     Source: https://doi.org/10.1364/AO.55.006285
     """
-    source_ = "Lee et al., Applied Optics 55, 6285-6291 (2016), Table 1"
+    source_ = "lee-2016"
     green, red = map(quantity, ("543.516 nm", "632.991 nm"))
     measured_green = measured("1.46112(2)", source_)
     measured_red = measured("1.45775(2)", source_)

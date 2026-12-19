@@ -151,8 +151,11 @@ def question(*, holds: Iterable[str], fails: Iterable[str]) -> Callable[[Cases],
                 f"question '{name}' judges the guesses of a search, so nothing in it can be left "
                 f"to prove: {evidence.sorry[0].why}"
             )
-        numbers = [number for row in table.values() for number in row.values()]
-        evidence.measured |= any(number.measured for number in numbers)
+        for row in table.values():
+            for number in row.values():
+                evidence.measured |= number.measured
+                evidence.sources.update(number.sources)
+                evidence.contexts.update(number.contexts)
         code = getattr(cases, "__code__", None)
         made_in = code.co_filename if code else None
         known = tuple(map(read_claim, right))

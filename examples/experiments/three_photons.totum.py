@@ -13,6 +13,8 @@ Theirs were not perfect, so the case has to be made with fractions after all.
 from itertools import product
 
 # The laws this experiment rests on, each a program in the library.
+source("pan-2000", "Pan and others, Nature 403, 515 (2000)", year=2000)
+
 entanglement = use("entanglement")
 errors = use("errors")
 m = use("matrices")
@@ -26,7 +28,7 @@ expected = {"xyy": -1, "yxy": -1, "yyx": -1, "xxx": 1}
 # The share of all triples that came out as quantum mechanics says, and that did not, for the first
 # three questions together. The caption of figure 3 gives both with these errors. Two shares that
 # add up to one should have the same error, and the paper does not say why these differ.
-source = "Pan and others, Nature 403, 515 (2000)"
+source = "pan-2000"
 right, wrong = measured("0.85(4)", source), measured("0.15(2)", source)
 
 # The share of triples that answered xxx as quantum mechanics says, from the

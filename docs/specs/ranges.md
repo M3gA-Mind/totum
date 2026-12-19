@@ -15,9 +15,7 @@ Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at 
 The ceiling is exact and applies to the stated glycolysis and fermentation reactions.
 An aerobic whole-cell yield requires respiratory reactions and a separate medium.
 
-See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams.
-
-See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light.
+See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light.
 
 ## Shortcuts that were compared
 
@@ -181,7 +179,7 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
 given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
 Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
-ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library.
+ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library. `reaction_heats.heat` accepts balanced reactions of the eleven gases listed in the [world map](world.md#chemistry) at absolute zero. Its bound covers rounding and the measured swings only.
 
 ## Ranges that are checked
 
@@ -206,6 +204,7 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `heisenberg_limit` | `limits` | A positive integer probe count and exact probabilities on weights from zero to that count. |
 | `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
+| `cold_star_has_two_crust_layers` | `neutron_star_crust` | The exact central mass density is from 6e17 to 1.2e18 kg per cubic metre. |
 | `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
 | `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
 | `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |

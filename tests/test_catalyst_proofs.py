@@ -1,9 +1,13 @@
 import json
 from pathlib import Path
 
-from totum import certificates
+import pytest
+
+from totum import certificates, exact
 from totum.library import LIBRARY, check_once
 from totum.witness import Book
+
+pytestmark = pytest.mark.xdist_group("catalysts")
 
 
 def test_michaelis_menten_monotonicity_and_saturation_have_replayable_proofs(
@@ -26,3 +30,19 @@ def test_michaelis_menten_monotonicity_and_saturation_have_replayable_proofs(
     checked = certificates.check_file(proof)
     assert not checked.problems, checked.problems
     assert {name for name, _ in checked.theorems} == names
+
+
+def test_catalyst_theorem_reports_the_organism_of_its_measurement() -> None:
+    result = check_once(LIBRARY / "chemistry" / "catalysts.totum.py")
+    assert result.ok, result.problems
+    [claim] = [
+        claim
+        for claim in result.theorems
+        if claim.name == "carbonic_anhydrase_is_perfect_and_the_average_enzyme_is_not"
+    ]
+    assert {reference.key for reference in claim.evidence.sources} >= {
+        "carbonic-anhydrase-pmc4353399"
+    }
+    [human_reading] = [context for context in claim.evidence.contexts if context.organism]
+    assert human_reading.organism == "Homo sapiens"
+    assert human_reading.temperature == exact("298.15")

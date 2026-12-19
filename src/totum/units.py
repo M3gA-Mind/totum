@@ -52,11 +52,12 @@ class Source:
 
 @dataclass(frozen=True)
 class MeasurementContext:
-    """Exact conditions and optional sample label recorded with one measurement."""
+    """Exact conditions, sample label, and organism recorded with one measurement."""
 
     temperature: Fraction | None = None
     ph: Fraction | None = None
     sample: str | None = None
+    organism: str | None = None
 
     def __str__(self) -> str:
         """Print only the context fields that were supplied."""
@@ -67,6 +68,8 @@ class MeasurementContext:
             fields.append(f"pH {self.ph}")
         if self.sample is not None:
             fields.append(f"sample {self.sample}")
+        if self.organism is not None:
+            fields.append(f"organism {self.organism}")
         return ", ".join(fields)
 
 
@@ -598,7 +601,7 @@ class Quantity:
 
     @property
     def contexts(self) -> frozenset[MeasurementContext]:
-        """Exact conditions and sample labels recorded with contributing measurements."""
+        """Exact conditions, sample labels, and organisms from contributing measurements."""
         return self._contexts
 
     @property
@@ -1487,27 +1490,26 @@ def measured(
     temperature: Quantity | None = None,
     ph: int | Fraction | None = None,
     sample: str | None = None,
+    organism: str | None = None,
 ) -> Quantity:
-    """Write a measured number, such as `measured("9.1093837139(28)e-31 kg", "codata-2022")`.
+    """Write a measured number, such as `measured("9.1093837139(28)e-31 kg", "nist-codata-2022")`.
 
     The digits in brackets are the standard uncertainty in the last digits before them.
     The error allows for three times that, so a result is sound only if the true value is
-    no further off. `source_key` names a source registered with `source(...)`. Optional exact
-    `temperature` in K, exact `ph`, and `sample` label are descriptive metadata; they do not
-    change the value or its uncertainty.
+    no further off. `source_key` is a registered key or its registered Source. Optional exact
+    `temperature` in K, exact `ph`, `sample` label, and `organism` name describe the measurement
+    without changing the value or its uncertainty.
     """
     if isinstance(source_key, Source):
-        registered = _registered_source(source_key.key)
+        registered = source(source_key.key)
         if registered != source_key:
-            raise ChemError(f"unknown source key {source_key.key!r}; register it with source(...)")
+            raise ChemError(f"source key {source_key.key!r} names another registered source")
     elif isinstance(source_key, str):
         if not source_key.strip():
             raise ChemError(
-                f"say where '{text}' was measured, as in measured(..., \"CODATA 2022\")"
+                f"say where '{text}' was measured, as in measured(..., 'nist-codata-2022')"
             )
-        # Existing programs used free text. Keep it as a distinct legacy citation while they
-        # migrate to a registered key, so provenance is never silently discarded.
-        registered = _registered_source(source_key) or Source(f"legacy:{source_key}", source_key)
+        registered = source(source_key)
     else:
         raise ChemError(f"unknown source key {source_key!r}; register it with source(...)")
     match = _MEASURED.fullmatch(text)
@@ -1536,10 +1538,13 @@ def measured(
         ph_value = None
     if sample is not None and (not isinstance(sample, str) or not sample.strip()):
         raise ChemError("measurement sample label must be nonempty text")
-    context = MeasurementContext(temperature_value, ph_value, sample)
+    if organism is not None and (not isinstance(organism, str) or not organism.strip()):
+        raise ChemError("measurement organism must be nonempty text")
     result = Quantity(Fraction(number), _NONE, error, measured=frozenset({registered})) * scale
-    if temperature is not None or ph is not None or sample is not None:
-        result._contexts = frozenset({context})
+    if any(field is not None for field in (temperature_value, ph_value, sample, organism)):
+        result._contexts = frozenset(
+            {MeasurementContext(temperature_value, ph_value, sample, organism)}
+        )
     return result
 
 
@@ -1584,7 +1589,7 @@ def middle(x: int | Fraction | Quantity) -> Fraction | Quantity:
         value = _fraction(whole, -up)
     if not isinstance(x, Quantity):
         return value
-    return _exactly(value, number._dimension, number._sources, number.kind)
+    return _provenance(_exactly(value, number._dimension, False, number.kind), number)
 
 
 def agrees(a: object, b: object, *, within: object = None) -> bool:

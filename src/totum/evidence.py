@@ -99,7 +99,7 @@ class Evidence:
     """The bibliographic sources whose measured values the claim uses."""
 
     contexts: set[MeasurementContext] = field(default_factory=set)
-    """Exact conditions and sample labels recorded with measured values used by the claim."""
+    """Exact conditions, sample labels, and organisms from measurements used by the claim."""
 
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement

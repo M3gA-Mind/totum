@@ -24,11 +24,9 @@ from totum.checker import check, check_file
 from totum.cli import main
 
 NONE = (0,) * 7
-source("codata-2022", "CODATA recommended values", year=2022)
 source("scale-example", "A scale")
 HEADER = """from totum import *
-source("codata-2022", "CODATA recommended values", year=2022)
-G = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", "codata-2022")
+G = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", "nist-codata-2022")
 """
 WEIGHED = measured("2.00(1)", "scale-example")
 
@@ -95,25 +93,39 @@ def test_nothing_forgets_that_a_number_was_measured(work: Callable[[Quantity], Q
     assert not work(Quantity(Fraction(2), NONE, Fraction(3, 100))).measured
 
 
-def test_evidence_lists_every_source_a_theorem_rests_on() -> None:
-    source("test-evidence-source", "The evidence test reference", year=2026)
-    result = check(
+def test_evidence_lists_every_source_a_theorem_rests_on(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "combined.totum.py"
+    program.write_text(
         "from totum import *\n"
         "source('test-evidence-source', 'The evidence test reference', year=2026)\n"
+        "source('test-evidence-second', 'A second test reference')\n"
         "reading = measured('1.00(1) m', 'test-evidence-source')\n"
+        "other = measured('1.00(1) m', 'test-evidence-second')\n"
         "@theorem\n"
         "def bounded_reading():\n"
-        "    return reading < quantity('2 m')\n"
+        "    return reading + other < quantity('3 m')\n"
     )
+    result = check_file(program)
     assert result.ok, result.problems
     [theorem] = result.theorems
-    assert [one.key for one in theorem.evidence.sources] == ["test-evidence-source"]
+    assert {one.key for one in theorem.evidence.sources} == {
+        "test-evidence-source",
+        "test-evidence-second",
+    }
+    assert main(["--evidence", str(program)]) == 0
+    assert capsys.readouterr().out.splitlines()[-2:] == [
+        "    source: A second test reference",
+        "    source: The evidence test reference 2026",
+    ]
 
 
 def test_evidence_lists_measurement_context_used_by_a_theorem() -> None:
     result = check(
         "from totum import *\n"
-        "reading = measured('1.00(1) m', 'a calibration', "
+        "source('test-evidence-calibration', 'A calibration')\n"
+        "reading = measured('1.00(1) m', 'test-evidence-calibration', "
         "temperature=quantity('293 K'), ph=7, sample='gauge A')\n"
         "@theorem\ndef bounded_reading():\n"
         "    return reading < quantity('2 m')\n"
@@ -137,8 +149,8 @@ def test_the_command_counts_and_lists_the_evidence(
     assert main(["--evidence", str(program)]) == 0
     assert capsys.readouterr().out == (
         f"{program}: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on agreement)\n"
-        "  assert 1 + 1 == 2: rests on nothing but its own numbers\n"
-        "  theorem 'gravity_is_itself': rests on measurements and agreement\n"
+        "  assert 1 + 1 == 2: rests on nothing but its own numbers [computed]\n"
+        "  theorem 'gravity_is_itself': rests on measurements and agreement [computed, law]\n"
         "    source: CODATA recommended values 2022\n"
     )
 

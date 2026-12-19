@@ -62,9 +62,9 @@ def test_sound_needs_a_heat_ratio_above_one_and_a_real_gas() -> None:
 def test_sound_in_dry_air_is_not_called_agreement_with_a_measurement() -> None:
     """The formula is 0.135 m/s below 331.45(1) m/s: 13 times the error, so `agrees` is False."""
     waves = use("waves")
-    air = measured("28.96546(17) g/mol", "ISO TR 29922:2017")
+    air = measured("28.96546(17) g/mol", "iso-tr-29922-2017")
     formula = waves.sound_speed(exact("7/5"), air, quantity("273.15 K"))
-    reading = measured("331.45(1) m/s", "Smith and Harlow 1963")
+    reading = measured("331.45(1) m/s", "smith-harlow-1963")
     assert not agrees(formula, reading)
     assert abs(formula - reading) < quantity("0.2 m/s")
 

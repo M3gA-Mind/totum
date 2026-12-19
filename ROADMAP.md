@@ -26,6 +26,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   function, Gamma, tangent, and hyperbolic functions have bounded numeric values and symbolic derivatives.
 - [indexed sums and products](docs/specs/series.md#indexed-families-sums-and-products) with
   certificates for identities at every finite prefix length
+- registered measurement sources and reported conditions that travel through arithmetic and appear in claim evidence
 - [existential claims with exact polynomial witnesses and point refutations](docs/specs/language/claims.md#existential-claims-and-refutations)
 - proofs with steps still missing, and a list of what is left to show
 - proofs for every case, with unknown numbers, such as that three bodies keep their energy, that a ball is
@@ -109,7 +110,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   relations certified, and choked mass flow compared with a measured nozzle
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
-  the edge of a black hole, with a picture of one
+  the edge of a black hole, with a picture of one. SLy4 gives a cold neutron star's inner and
+  outer crust, their thicknesses, and the mass of the crust
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
 - how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the
@@ -149,7 +151,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
-- heats of a few reactions worked out from electrons, 4 to 14 kJ/mol off in five of them
+- gas reaction heats at 0 K for eleven molecules, including acetylene, ethylene, formaldehyde,
+  and hydrogen cyanide, with ten comparisons to measured heats
 - molecular shapes and bond energies; states of matter; rates and equilibria
 - the chemistry of life: the molecules of glycolysis drawn as the ions they are in a cell, its ten steps
   adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
@@ -185,7 +188,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   measured
 - the rest of astronomy and the cosmos: the flash of helium itself and the later shells of giants, why
   0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), the temperature and polarization power spectra of
-  the oldest light, and the crust of a neutron star
+  the oldest light, and how core composition changes the heaviest neutron-star mass
 - the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other

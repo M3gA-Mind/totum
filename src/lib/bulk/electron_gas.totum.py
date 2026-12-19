@@ -16,6 +16,8 @@ The formulas take numbers, series from `calculus`, and columns from `columns`. `
 uses them for molecules, as if each small piece of a cloud were a piece of this gas.
 """
 
+use("sources")
+
 _calculus = use("calculus")
 _columns = use("columns")
 _constants = use("constants")
@@ -177,7 +179,6 @@ def matches_simulation(spacing, simulated, up=1, down=1):
 
 # Ceperley and Alder, Phys. Rev. Lett. 45, 566 (1980), table I (read from the report LBL-10813):
 # the energy in rydbergs at each spacing, for spins in pairs and for equal spins.
-_source = "Ceperley and Alder, Phys. Rev. Lett. 45, 566 (1980)"
 _simulated = {
     1: ("1.174(1)", None),
     2: ("0.0041(4)", "0.2517(6)"),
@@ -193,7 +194,7 @@ _simulated = {
 def simulated_electrons_have_this_energy():
     """At seven densities with paired spins, and at six with equal ones."""
     return all(
-        matches_simulation(exact(spacing), measured(found, _source) * rydberg, *parts)
+        matches_simulation(exact(spacing), measured(found, "ceperley-alder-1980") * rydberg, *parts)
         for spacing, row in _simulated.items()
         for found, parts in zip(row, ((1, 1), (2, 0)), strict=True)
         if found
@@ -203,7 +204,7 @@ def simulated_electrons_have_this_energy():
 @theorem
 def thin_gases_freeze_and_are_refused():
     """Beyond a spacing of 100, electrons sit still in a crystal (Wigner)."""
-    case = measured("-0.008007(3)", _source) * rydberg
+    case = measured("-0.008007(3)", "ceperley-alder-1980") * rydberg
     return not matches_simulation.applies(exact(200), case) and (
         matches_simulation.applies(exact(1), case)
     )
@@ -300,7 +301,7 @@ def sodium_is_as_dense_as_the_gas_likes():
     )
 
     # At 5 K: Barrett, Acta Crystallogr. 9, 671 (1956).
-    edge = measured("4.225(1)e-10 m", "Barrett (1956)")
+    edge = measured("4.225(1)e-10 m", "barrett-1956")
 
     # The edge of the cube that repeats in the sodium crystal. Each cube holds
     # two atoms, and so two outer electrons.
@@ -392,10 +393,10 @@ def the_free_electron_heat_capacity_falls_short_of_sodium():
     (Barrett, Acta Cryst. 9, 671-677, 1956).
     https://doi.org/10.1103/PhysRev.118.958
     """
-    edge = measured("4.225(1)e-10 m", "Barrett (1956), body-centred sodium at 5 K")
+    edge = measured("4.225(1)e-10 m", "barrett-1956")
     density = _solids.body_centred / edge**3
     fermi = _identical.fermi_energy(density, _particles.electron.mass)
     prediction = sommerfeld_heat(quantity("1 mol"), fermi, quantity("1 K")) / quantity("1 K")
     # The compilation lists a central value without an uncertainty.
-    observation = measured("1.38(0)e-3 J/K^2", "Kittel and Kroemer (1980), table 7.2, calorimetry")
+    observation = measured("1.38(0)e-3 J/K^2", "kittel-kroemer-1980")
     return exact("0.20") < 1 - prediction / observation < exact("0.22")

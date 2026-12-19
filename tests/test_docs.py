@@ -275,7 +275,7 @@ assert charge(water) == 1, "water has no charge"
 heavy = mass(watr)
 assert mass(methane) > mass(water)
 """
-RESTS = """electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
+RESTS = """electron_mass = measured("9.1093837139(28)e-31 kg", "nist-codata-2022")
 x = unknown("x")
 
 assert electron_mass < quantity("1e-30 kg")
