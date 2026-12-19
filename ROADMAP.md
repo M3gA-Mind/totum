@@ -52,6 +52,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   can check a `happens` goal at the endpoint or check a `settles` bound and direction over the run
 - [a motion that goes round for ever](docs/specs/rounds.md), shown from one turn: a stiff spring that is back
   exactly where it began, as it keeps its energy
+- [periodic orbits from a planar return map](docs/specs/rounds.md#a-return-map-on-a-section) and
+  [nondegenerate Hopf bifurcations](docs/specs/hopf.md), checked for the Brusselator
 - [one method for every start](docs/specs/methods.md) that says how a motion ends, always stops, and is never wrong: for
   a ball thrown up from a planet, and for two bodies that pull on each other
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
