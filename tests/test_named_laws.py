@@ -105,14 +105,14 @@ def test_volterra_prefix_for_a_constant_kernel_bounds_the_exponential() -> None:
         assert sample.error < exact("1e-8")
 
 
-def test_formula_counts_weight_exact_values_and_enclose_measured_increments() -> None:
+def test_formula_counts_weight_exact_values_and_enclose_bounded_increments() -> None:
     heat = use("heat_of_compounds")
     alumina = molecule(Al * 2 + O * 3)
     unit = quantity("1 cm^3/mol")
     values = {"Al": 4 * unit / 3, "O": -unit / 2}
     assert heat.additive_property(alumina, values) == 7 * unit / 6
 
-    values["Al"] = Quantity.bounded(exact("4/3"), unit.dimension, exact("1/100")) * unit.value
+    values["Al"] = Quantity.bounded(exact("4/3") * unit.value, unit.dimension, unit.value / 100)
     bounded = heat.additive_property(alumina, values)
     assert bounded.least <= exact("7/6") * unit.value - exact("1/50") * unit.value
     assert bounded.most >= exact("7/6") * unit.value + exact("1/50") * unit.value
