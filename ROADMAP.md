@@ -80,6 +80,8 @@
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions and titration curves (with ion pairs, mixtures of acids, and soaps), dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
+- lift and no drag in a fluid without friction, water through sand, iron rings with gaps that carry a
+  magnetic flux, and rough ground that scatters light and polarizes it
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
@@ -103,7 +105,7 @@
 - more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
   measured
 - the rest of astronomy and the cosmos: the flash of helium itself and the later shells of giants, why
-  0.35 suns is where stars stop boiling all through, dust between the stars, inflation and the heights of
+  0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), inflation and the heights of
   the peaks in the oldest light, and the crust of a neutron star
 - the library's rates, equilibria, and decay proved for every case: the language has exponentials and
   logarithms of an unknown now, and these programs do not use them yet

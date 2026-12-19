@@ -408,6 +408,8 @@ class Quantity:
     __rmul__ = __mul__
 
     def __pow__(self, power: object) -> Quantity:
+        if isinstance(power, bool):
+            raise ChemError(f"a power is a whole number or a quantity, not {power}")
         if isinstance(power, int):
             return self._to_whole(power)
         exponent = None if isinstance(power, OwnArithmetic) else as_quantity(power)

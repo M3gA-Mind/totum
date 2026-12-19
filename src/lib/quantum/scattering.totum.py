@@ -4,7 +4,8 @@ A slow particle meets a force and leaves as a spherical wave, shifted in phase b
 orbital turns by its own phase shift. Here they are found for a hard ball and a square well by
 stepping the radial equation outward, and then written as formulas. The same shifts give the area
 4 pi a^2 at low energy, the optical theorem, the Born approximation, and Rutherford's area from a
-screened charge.
+screened charge, and Mott's area for two identical charges, whose two waves are added by
+`identical_particles.exchange_area`.
 
 A phase shift is given as its tangent. The raw steps are exact arithmetic cut into steps, so
 their bounds do not cover the size of the steps.
@@ -15,6 +16,7 @@ from totum.units import middle
 _constants = use("constants")
 _hbar = _constants.reduced_planck
 _particles = use("particles")
+_identical = use("identical_particles")
 _matter_waves = use("matter_waves")
 _electrostatics = use("electrostatics")
 _schrodinger, _calculus = use("schrodinger"), use("calculus")
@@ -419,7 +421,7 @@ def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
 def rutherford_area(coupling, energy, angle):
     """Rutherford's area per solid angle: (C / (4 E))^2 / sin^4(angle / 2).
 
-    This is for two particles that differ. For two identical ones, see `rutherford`.
+    This is for two particles that differ. For two identical ones, see `mott_area`.
     """
     _in("J m", coupling=coupling)
     _in("J", energy=energy)
@@ -432,9 +434,10 @@ def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening, identi
     """The two particles differ, the screen is wide (q L above 20), and Born holds: C / (hbar v) is
     below 1/10.
 
-    Two identical particles follow Mott's formula instead, which has a second term for the partner
-    that recoils, and a third from the exchange of the two. At 60 degrees, with C / (hbar v) of
-    0.07, it gives 22% less than Rutherford for spin 1/2, and at 120 degrees 7 times as much.
+    Two identical particles follow Mott's formula instead (see `mott`), which has a second term for
+    the partner that recoils, and a third from the exchange of the two. At 60 degrees, with
+    C / (hbar v) of 0.07, it gives 22% less than Rutherford for spin 1/2, and at 120 degrees 7 times
+    as much.
     """
     if identical is not False:
         return False
@@ -453,10 +456,145 @@ def rutherford(area, coupling, energy, reduced_mass, angle, screening, identical
     """A screened charge, seen from well inside its screen, scatters as Rutherford says (to 1%).
 
     The screen costs a factor (1 + 1 / (q L)^2)^-2, which is 0.5% at the edge q L = 20. The two
-    particles must differ, so `identical` must be False: the case of two identical ones is not
-    covered, and is refused.
+    particles must differ, so `identical` must be False: two identical ones are refused here, and
+    are covered by `mott`.
     """
     return abs(area / rutherford_area(coupling, energy, angle) - 1) < exact("1/100")
+
+
+def _sommerfeld(coupling, energy, reduced_mass):
+    """C / (hbar v): how strong the charge is against the speed, with v the relative speed."""
+    return coupling * sqrt(reduced_mass / (2 * energy)) / _hbar
+
+
+def coulomb_amplitude(coupling, energy, reduced_mass, angle):
+    """The wave that two point charges send out at `angle`, up to a phase they all share.
+
+    It is -(eta / (2 k sin^2(angle / 2))) e^(-i eta ln sin^2(angle / 2)), with k the wavenumber
+    and eta = C / (hbar v). The exact answer has one more factor, Gamma(1 + i eta) / Gamma(1 - i
+    eta), whose size is 1 and which does not depend on the angle. It is dropped, because the area
+    of every pair of waves is the same without it. So this is not the whole wave, and its phase is
+    not to be read. Its square is `rutherford_area`.
+    """
+    _in("J m", coupling=coupling)
+    _in("J", energy=energy)
+    _in("kg", reduced_mass=reduced_mass)
+    _need(coupling=coupling, energy=energy, reduced_mass=reduced_mass)
+    _a_direction(angle)
+    k = sqrt(2 * reduced_mass * energy) / _hbar
+    eta = _sommerfeld(coupling, energy, reduced_mass)
+    sine_squared = sin(angle / 2) ** 2
+    return amplitude(-eta / (2 * k * sine_squared)) * phase(-eta * log(sine_squared))
+
+
+def pair_area(coupling, energy, reduced_mass, angle, symmetric):
+    """Area per solid angle of two identical charges, in spin states that a swap changes or not.
+
+    The wave out at `angle` and the one out at pi - angle are the same event, since the particles
+    are the same. Their waves add, or subtract: |f(angle) + f(pi - angle)|^2 when the spin
+    states are symmetric, and |f(angle) - f(pi - angle)|^2 when they change sign. `symmetric` is
+    True or False.
+    """
+    if symmetric is not True and symmetric is not False:
+        raise ChemError(f"`symmetric` must be True or False: it is {symmetric!r}")
+    here = coulomb_amplitude(coupling, energy, reduced_mass, angle)
+    partner = coulomb_amplitude(coupling, energy, reduced_mass, pi - angle)
+    return (here + partner if symmetric else here - partner).probability
+
+
+def mott_area(coupling, energy, reduced_mass, angle, spin):
+    """Mott's area per solid angle for two identical charges that are not polarised, of spin `spin`.
+
+    The spin states are all equally likely. The symmetric ones (`symmetric_share`) scatter
+    as |f + f'|^2 and the rest as |f - f'|^2, with f' the wave at pi - angle. This sums them from
+    the waves of `coulomb_amplitude`. Compare `mott_area_in_closed_form`.
+    """
+    here = coulomb_amplitude(coupling, energy, reduced_mass, angle)
+    partner = coulomb_amplitude(coupling, energy, reduced_mass, pi - angle)
+    return _identical.exchange_area(here, partner, spin)
+
+
+def mott_area_in_closed_form(coupling, energy, reduced_mass, angle, spin):
+    """Mott's formula, written out: (C / 4E)^2 times
+
+    1 / sin^4 + 1 / cos^4 + (-1)^(2 s) / (2 s + 1) * 2 cos(eta ln tan^2) / (sin^2 cos^2),
+
+    with sin and cos of angle / 2 and tan^2 of it. The first term is Rutherford's, and the second is
+    the same for the partner that comes out the other way. The third comes from the swap, and
+    has the sign of the particles: plus for bosons, minus for fermions.
+    """
+    _in("J m", coupling=coupling)
+    _in("J", energy=energy)
+    _in("kg", reduced_mass=reduced_mass)
+    _need(coupling=coupling, energy=energy, reduced_mass=reduced_mass)
+    _a_direction(angle)
+    spin = _identical.checked_spin(spin)
+    eta = _sommerfeld(coupling, energy, reduced_mass)
+    sine_squared, cosine_squared = sin(angle / 2) ** 2, cos(angle / 2) ** 2
+    sign = 1 if spin.denominator == 1 else -1
+    swap = sign * 2 * cos(eta * log(sine_squared / cosine_squared)) / (2 * spin + 1)
+    return (coupling / (4 * energy)) ** 2 * (
+        1 / sine_squared**2 + 1 / cosine_squared**2 + swap / (sine_squared * cosine_squared)
+    )
+
+
+def screened_pair_area(coupling, energy, reduced_mass, angle, screening, spin):
+    """The same area from Born's wave of a screened charge, which has no phase to carry.
+
+    The wave is -(2 m C / hbar^2) / (q^2 + 1 / L^2), as in `screened_charge_area`, with the swap
+    done on it in the same way as in `mott_area`. This is a second way to the area: it does not
+    use the waves of `coulomb_amplitude`.
+    """
+    _in("J m", coupling=coupling)
+    _in("J", energy=energy)
+    _in("kg", reduced_mass=reduced_mass)
+    _in("m", screening=screening)
+    _need(energy=energy, reduced_mass=reduced_mass, screening=screening)
+    _a_direction(angle)
+    _identical.checked_spin(spin)
+    k = sqrt(2 * reduced_mass * energy) / _hbar
+
+    def wave(turn):
+        q = 2 * k * sin(turn / 2)
+        return -(2 * reduced_mass * coupling / _hbar**2) / (q**2 + 1 / screening**2)
+
+    return _identical.exchange_area(wave(angle), wave(pi - angle), spin)
+
+
+def _identical_far_and_weak(area, coupling, energy, reduced_mass, angle, screening, spin):
+    """The spin is 0, 1/2, 1, ...; the speed is under a fifth of light; both screens are wide
+    (q L above 20, for the angle and for pi - angle); and Born holds: C / (hbar v) is below 1/10.
+
+    The speed is v = sqrt(2 E / m) for the relative energy E and reduced mass m.
+    """
+    if not _identical.is_spin(spin):
+        return False
+    if not _above_zero(coupling, energy, reduced_mass, screening):
+        return False
+    if not 0 < middle(angle) < middle(pi):
+        return False
+    k = sqrt(2 * reduced_mass * energy) / _hbar
+    nearest = min(middle(sin(angle / 2)), middle(cos(angle / 2)))
+    slow = 2 * energy / reduced_mass < (_constants.speed_of_light / 5) ** 2
+    return (
+        slow
+        and 2 * k * nearest * screening > 20
+        and _sommerfeld(coupling, energy, reduced_mass) < _tenth
+    )
+
+
+@law(when=_identical_far_and_weak)
+def mott(area, coupling, energy, reduced_mass, angle, screening, spin):
+    """Two identical screened charges, well inside the screen, scatter as Mott says (to 2%).
+
+    `area` is `screened_pair_area`, and the claim is that it is `mott_area`. That is Born's wave
+    with a swap against the exact wave of two point charges, with a swap too. They agree where
+    Born holds.
+    The spin must be 0, 1/2, 1, ... and the angle is between 0 and pi, both not included.
+    It does not cover a beam or target that is polarised, forces that depend on spin, and
+    speeds near that of light.
+    """
+    return abs(area / mott_area(coupling, energy, reduced_mass, angle, spin) - 1) < exact("1/50")
 
 
 def deuteron_binding(triplet_length, triplet_range, reduced_mass):
@@ -821,3 +959,125 @@ def a_size_that_is_not_above_zero_is_outside_every_range():
         and not rutherford.applies(0, coupling, -energy, mass, angle, _nm, False)
         and not rutherford.applies(0, coupling, energy, mass, 0 * angle, _nm, False)
     )
+
+
+def _two_protons():
+    """Two protons at 2.3 MeV of relative energy: C / (hbar v) is 0.073, and v is a tenth of c."""
+    charge = _proton.charge * _constants.elementary_charge
+    coupling = _electrostatics.potential_energy(charge, charge, _nm) * _nm
+    return coupling, quantity("2.3 MeV"), _proton.mass / 2
+
+
+@theorem
+def two_identical_protons_scatter_as_mott_says_and_not_as_rutherford():
+    """Two protons at 2.3 MeV: 22% under Rutherford at 60 degrees, and 7.0 times it at 120.
+
+    At 90 degrees the swap term takes away exactly what the partner adds, so for spin 1/2 the area
+    is Rutherford's, and for spin 0 it is 4 times that. The waves of `coulomb_amplitude` and the
+    formula of `mott_area_in_closed_form` give the same number each time.
+    """
+    coupling, energy, mass = _two_protons()
+    half = exact("1/2")
+
+    def ratio(angle, spin):
+        """Mott's area over Rutherford's, from the waves, and from the formula, with their sizes."""
+        raw = mott_area(coupling, energy, mass, angle, spin)
+        formula = mott_area_in_closed_form(coupling, energy, mass, angle, spin)
+        return raw / rutherford_area(coupling, energy, angle), agrees(raw, formula)
+
+    sixty, agreed_at_sixty = ratio(pi / 3, half)
+    ninety, agreed_at_ninety = ratio(pi / 2, half)
+    wide, agreed_at_wide = ratio(2 * pi / 3, half)
+    bosons, agreed_for_bosons = ratio(pi / 2, 0)
+    return (
+        abs(sixty - exact("0.7789")) < exact("0.0005")
+        and abs(ninety - 1) < exact("1e-6")
+        and abs(wide - exact("7.010")) < exact("0.005")
+        and abs(bosons - 4) < exact("1e-6")
+        and agreed_at_sixty
+        and agreed_at_ninety
+        and agreed_at_wide
+        and agreed_for_bosons
+    )
+
+
+@theorem
+def two_fermions_in_one_spin_state_do_not_scatter_to_a_right_angle():
+    """At 90 degrees the wave out and the wave of the partner are the same, and a sign cancels them.
+
+    For states of spin that change sign under a swap, the area there is exactly 0. It holds at
+    any strength, here C / (hbar v) of 1.1 for two protons at 10 keV, which no Born step reaches.
+    The states that do not change sign get 4 times Rutherford's area.
+    """
+    coupling, _, mass = _two_protons()
+    energy = quantity("10 keV")
+    odd = pair_area(coupling, energy, mass, pi / 2, False)
+    even = pair_area(coupling, energy, mass, pi / 2, True)
+    return (
+        _sommerfeld(coupling, energy, mass) > 1
+        and agrees(odd, 0 * odd)
+        and abs(even / rutherford_area(coupling, energy, pi / 2) - 4) < exact("1e-6")
+    )
+
+
+@theorem
+def born_with_a_swap_follows_mott_where_born_holds_and_not_where_it_does_not():
+    """Two protons at 2.3 MeV, behind a screen 100 wavelengths wide, for spin 1/2 and spin 0.
+
+    The area from Born's wave with the swap is within 2% of Mott's at 30, 60, 90 and 150 degrees.
+    It is refused when C / (hbar v) is 1.1, when the screen is only a wavelength wide, for a
+    spin of 1/3, and for a speed over a fifth of light. At 10 keV, where Born fails, its area is 22%
+    under Mott's at 60 degrees for spin 1/2, and 33% over for spin 0, since the swap term has no
+    phase.
+    """
+    coupling, energy, mass = _two_protons()
+    k = sqrt(2 * mass * energy) / _hbar
+    wide, half = 100 / k, exact("1/2")
+
+    def case(angle, spin, screen=wide, strength=coupling, at=energy):
+        """The arguments of `mott`, with the area of Born's wave with the swap."""
+        # A spin that does not exist has no area to give, and only the range is asked about it.
+        area = screened_pair_area(
+            strength, at, mass, angle, screen, spin if _identical.is_spin(spin) else 0
+        )
+        return area, strength, at, mass, angle, screen, spin
+
+    ours = [
+        case(angle, spin) for angle in (pi / 6, pi / 3, pi / 2, 5 * pi / 6) for spin in (half, 0)
+    ]
+    slow = quantity("10 keV")
+    # The screen is 100 wavelengths of the slow wave here too.
+    slow_screen = 100 * _hbar / sqrt(2 * mass * slow)
+    low_fermions = case(pi / 3, half, screen=slow_screen, at=slow)
+    low_bosons = case(pi / 3, 0, screen=slow_screen, at=slow)
+    return (
+        all(mott(*each) for each in ours)
+        and abs(low_fermions[0] / mott_area(*low_fermions[1:5], half) - exact("0.775"))
+        < exact("0.005")
+        and abs(low_bosons[0] / mott_area(*low_bosons[1:5], 0) - exact("1.331")) < exact("0.005")
+        and not mott.applies(*case(pi / 3, half, at=slow))
+        and not mott.applies(*case(pi / 3, half, screen=1 / k))
+        and not mott.applies(*case(pi / 3, exact("1/3")))
+        and not mott.applies(*case(pi / 3, half, at=quantity("100 MeV")))
+        and not mott.applies(*case(pi, half))
+    )
+
+
+@theorem
+def identical_particles_are_asked_for_a_spin_and_a_direction_that_exist():
+    """A spin of -1/2 or 1/3, an angle of 0, or a strength of 0 or less is refused."""
+    coupling, energy, mass = _two_protons()
+    half = exact("1/2")
+    refused = []
+    for call in (
+        lambda: mott_area(coupling, energy, mass, pi / 3, exact("1/3")),
+        lambda: mott_area(coupling, energy, mass, pi / 3, -half),
+        lambda: mott_area(coupling, energy, mass, 0 * pi, half),
+        lambda: mott_area(coupling, -energy, mass, pi / 3, half),
+        lambda: pair_area(coupling, energy, mass, pi / 3, 1),
+    ):
+        try:
+            call()
+        except ChemError:
+            refused.append(True)
+    return len(refused) == 5
