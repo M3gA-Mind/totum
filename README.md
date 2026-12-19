@@ -402,6 +402,7 @@ The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is 
 
 ```python totum
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
+
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
 dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
 assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
