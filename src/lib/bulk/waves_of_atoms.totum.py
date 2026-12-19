@@ -9,6 +9,8 @@ springs; sums over their waves and a bond that is not symmetric are held against
 
 from totum.units import middle
 
+use("sources")
+
 # The gas constant R, Boltzmann's constant k, the reduced Planck constant
 # (Planck's over 2 pi), and Avogadro's number, 6.022e23 atoms in a mole.
 _constants = use("constants")
@@ -671,17 +673,15 @@ def lopsided_stretch(mass_, stiffness, cubic, release):
 _room = quantity("300 K")
 
 # Debye temperatures: Wikipedia, "Debye model", table of Debye temperatures (from Kittel)
-_NBS = "Corruccini and Gniewek, NBS Monograph 21 (1960), table 4"
-
 # A Debye temperature is a fitted parameter and has no error of its own, so these are exact.
 _diamond, _cu_debye, _al_debye = (quantity(f"{t} K") for t in (2230, 343, 428))
 
-# Tables of specific heat give no errors, so each is taken to be good to a unit of its last digit.
+# NBS Monograph 21, table 4 gives specific heats without errors. Allow a unit in the last digit.
 
 
-def _table(text, unit, element, source=_NBS):
+def _table(text, unit, element):
     """A specific heat in J/(g K) from a table, made molar."""
-    return measured(f"{text}(1) {unit}", source) * _matter.molar_mass(element)
+    return measured(f"{text}(1) {unit}", "corruccini-gniewek-1960") * _matter.molar_mass(element)
 
 
 # The unit of a specific heat: joules for each gram and each kelvin.
@@ -796,8 +796,8 @@ def sound_speeds_give_the_debye_temperature_of_copper():
     what its spreads mean, and they are taken as standard uncertainties. The Debye temperature
     343 K is from heat capacity, so the two share no data. Sound gives 345 K.
     """
-    along = measured("4664(32) m/s", "Wikipedia, Speed of sound, copper")
-    across = measured("2356(6) m/s", "Wikipedia, Speed of sound, copper")
+    along = measured("4664(32) m/s", "wikipedia-speed-of-sound")
+    across = measured("2356(6) m/s", "wikipedia-speed-of-sound")
     found = _debye_from_sound(along, across, quantity("8924 kg m^-3"), Cu)
 
     # Sound and heat must agree within the errors, and sound must give 343 K
@@ -812,8 +812,8 @@ def sound_speeds_give_aluminium_a_debye_temperature_5_percent_low():
     Wikipedia, "Speed of sound". It is a 99% alloy, which may be why sound gives 408 K and
     heat capacity 428 K. The gap is 4.7%, and a bound of 3% would fail.
     """
-    along = measured("6313(32) m/s", "Wikipedia, Speed of sound, aluminium 1100")
-    across = measured("3115(3) m/s", "Wikipedia, Speed of sound, aluminium 1100")
+    along = measured("6313(32) m/s", "wikipedia-speed-of-sound")
+    across = measured("3115(3) m/s", "wikipedia-speed-of-sound")
     found = _debye_from_sound(along, across, quantity("2693 kg m^-3"), Al)
 
     # How far sound is from the 428 K that heat capacity gives, as a share of
@@ -925,14 +925,14 @@ def a_symmetric_bond_does_not_expand_and_a_lopsided_one_does():
     # Copper and aluminium, with the heat that Debye's curve gives at room
     # temperature.
     cu = gruneisen_parameter(
-        measured("17(1)e-6 K^-1", "Wikipedia, Thermal expansion"),
-        measured("140(1) GPa", "Wikipedia, Elastic properties of the elements"),
+        measured("17(1)e-6 K^-1", "wikipedia-thermal-expansion"),
+        measured("140(1) GPa", "wikipedia-element-elasticity"),
         _matter.molar_mass(Cu) / quantity("8924 kg m^-3"),
         debye_heat_capacity(_room, _cu_debye),
     )
     al = gruneisen_parameter(
-        measured("23.1(1)e-6 K^-1", "Wikipedia, Thermal expansion"),
-        measured("76(1) GPa", "Wikipedia, Elastic properties of the elements"),
+        measured("23.1(1)e-6 K^-1", "wikipedia-thermal-expansion"),
+        measured("76(1) GPa", "wikipedia-element-elasticity"),
         _matter.molar_mass(Al) / quantity("2693 kg m^-3"),
         debye_heat_capacity(_room, _al_debye),
     )

@@ -12,6 +12,8 @@ is not shown to be a perfect enzyme: the numbers behind that claim do not settle
 
 from math import lcm as _lcm
 
+use("sources")
+
 # The gas constant and Avogadro's number; Arrhenius,
 # Stokes and Einstein, and steps in time.
 _R = use("constants").gas_constant
@@ -518,7 +520,7 @@ def brusselator_rates(a, b, x, y):
 
 # Water at 25 C, "about 0.89 mPa s" (https://en.wikipedia.org/wiki/Viscosity, the section on
 # temperature); no error is given, so one unit in the last digit is taken.
-_water = measured("0.89(1) mPa s", "Wikipedia: Viscosity, water at 25 C")
+_water = measured("0.89(1) mPa s", "wikipedia-viscosity")
 
 # 25 C, in kelvin.
 _room = quantity("298.15 K")
@@ -594,9 +596,20 @@ def kinetically_perfect(specificity):
 # kcat/Km of 6.6 x 10^6 M-1 s-1 is marked "Calculated as the ratio" of the two, so it is not a
 # measurement of its own and is not used. The errors are large (the bound is three standard
 # errors, so Km is 1.1 +- 0.6 mM).
-_source_tim = "Yeast TIM, pH 7.5, 25 C, Table 3 of PMC2890037, standard errors"
-_tim_turns_over = measured("7.3(4)e3 s^-1", _source_tim)
-_tim_michaelis = measured("1.1(2)e-3 mol/L", _source_tim)
+_tim_turns_over = measured(
+    "7.3(4)e3 s^-1",
+    "go-2010",
+    organism="Saccharomyces cerevisiae",
+    temperature=_room,
+    ph=exact("7.5"),
+)
+_tim_michaelis = measured(
+    "1.1(2)e-3 mol/L",
+    "go-2010",
+    organism="Saccharomyces cerevisiae",
+    temperature=_room,
+    ph=exact("7.5"),
+)
 
 # kcat/Km: how fast the enzyme acts when its
 # substrate is scarce, per mole of each.
@@ -609,8 +622,12 @@ _tim_specificity = _tim_turns_over / _tim_michaelis
 # Measured: human carbonic anhydrase II, kcat/Km of CO2 hydration at 25 C, by exchange of 18O
 # without buffer. "HCA II 120 +- 4" in M-1 us-1 (Table 2 of PMC4353399, "apparent values of pKa
 # and maximal rate constants"); the pH is not stated in the table.
-_source_ca = "Human carbonic anhydrase II, CO2, 25 C, Table 2 of PMC4353399"
-_ca_specificity = measured("1.20(4)e8 L/mol/s", _source_ca)
+_ca_specificity = measured(
+    "1.20(4)e8 L/mol/s",
+    "carbonic-anhydrase-pmc4353399",
+    organism="Homo sapiens",
+    temperature=_room,
+)
 
 # Published: the average enzyme has kcat/Km of about 10^5 s-1 M-1 (Bar-Even et al., Biochemistry
 # 2011, 50, 4402, as quoted at https://en.wikipedia.org/wiki/Enzyme_kinetics; a median over
