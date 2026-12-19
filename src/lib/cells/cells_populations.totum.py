@@ -92,9 +92,20 @@ def the_balanced_medium_gives_the_scalar_equation():
 
 @theorem
 def zero_biomass_stays_zero():
-    """At zero biomass and substrate equal to feed, both rates vanish."""
-    biomass, substrate = _medium_rates(0, _feed, _feed, _uptake, _death, _dilution)
-    return show(biomass == 0) and show(substrate == 0)
+    """An initially unseeded vessel on the conserved total remains at zero biomass."""
+    factor = unknown("integrating factor", role="state")
+    net_growth = _uptake * _substrate - _death - _dilution
+    # The factor starts positive and cancels the net growth of biomass in the product.
+    product = factor * _biomass
+    difference = _feed - _biomass - _substrate
+    return lasts(
+        [*_rates, (factor, -net_growth * factor)],
+        always=[factor > 0],
+        never_falls=[product >= 0, product <= 0, -(difference**2) >= 0],
+        using=[difference**2 >= 0, 2 * _dilution * difference**2 >= 0],
+        so=[_biomass == 0, _substrate == _feed],
+        example=[factor == 1, _biomass == 0, _substrate == 1, _feed == 1],
+    )
 
 
 @theorem
@@ -118,8 +129,16 @@ def a_population_on_a_bounded_medium_stays_bounded():
                 _reduced,
                 always=[_biomass > 0, _biomass - _capacity > 0],
                 never_falls=[_biomass <= _feed],
+                so=[_biomass <= _feed],
             )
-            and show(_populations.logistic_rate(_capacity, _capacity, _uptake) == 0)
+            and lasts(
+                _reduced,
+                always=[_biomass > 0],
+                never_falls=[-((_biomass - _capacity) ** 2) >= 0],
+                using=[(_biomass - _capacity) ** 2 >= 0],
+                so=[_biomass <= _feed],
+                example=[_capacity == 1, _biomass == 1, _feed == 2],
+            )
         )
 
 
