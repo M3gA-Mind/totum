@@ -4,7 +4,6 @@ The [range catalog](../ranges.md) explains how the checker uses these ranges.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
-| `sustained_swing` | `catalysts` | A is from 1/2 to 2, and B is from 10% to 20% above 1 plus A squared, as was compared. |
 | `encodes` | `genetic_code` | The gene is whole codons, begins with a start codon, and ends with its only stop. |
 | `melts_within` | `dna_melting` | The salt is 1 M NaCl, for which the parameters were measured. |
 | `carries` | `variants` | The file is on a reference genome on the list, and reads two of the listed bases there. |
