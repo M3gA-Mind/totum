@@ -161,8 +161,12 @@ def evolved(state, energy, time, hbar=1):
         # What the series left out, and what rounding added.
         off += 2 * ratio * bound + sum(re.error + im.error for re, im in total)
         now = total
-    unknown = Quantity(exact(0), _NONE, off, measured=traced)
-    after = ([Amplitude(_centre(re) + unknown, _centre(im) + unknown)] for re, im in now)
+    # The norm bound limits every component but does not correlate their errors.
+    # Give each component its own uncertainty so opposite errors cannot cancel in a comparison.
+    after = (
+        [Amplitude(*(Quantity(part.value, _NONE, off, measured=traced) for part in pair))]
+        for pair in now
+    )
 
     # The energy may link the parts of a system, but does not change which states belong to which.
     return _m.Matrix(after, (_m.cuts_that_fit(state.cuts[0], energy.cuts[0]), ()))

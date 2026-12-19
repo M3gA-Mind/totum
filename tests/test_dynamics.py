@@ -5,7 +5,20 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, amplitude, cos, exact, measured, phase, quantity, sin, turn, use
+from totum import (
+    ChemError,
+    agrees,
+    amplitude,
+    cos,
+    exact,
+    measured,
+    phase,
+    pi,
+    quantity,
+    sin,
+    turn,
+    use,
+)
 
 HALF = exact("1/2")
 
@@ -30,6 +43,12 @@ def test_the_true_state_lies_within_the_stated_error(m: Any, evolution: Any, tim
     for found, right in ((x.re, cos(exact(time))), (y.im, -sin(exact(time)))):
         assert 0 < found.error < exact("1e-20")
         assert abs(found - right).least <= 0
+
+
+def test_an_evolution_error_cannot_cancel_between_components(m: Any, evolution: Any) -> None:
+    start = m.column(m.root(HALF), m.root(HALF))
+    after = evolution.evolved(start, m.pauli_z, pi / 2)
+    assert agrees(m.average(m.pauli_x, after), -1)
 
 
 def test_a_measured_energy_leaves_its_mark(m: Any, evolution: Any) -> None:
