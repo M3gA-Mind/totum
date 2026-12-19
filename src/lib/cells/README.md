@@ -46,8 +46,10 @@ Pirt's specific uptake is `q = µ / Y + m`. Esquerré et al. report a maintenanc
 of 0.35 mmol glucose per gram dry biomass per hour and a fitted yield parameter of 76.2 g dry
 biomass per mole of glucose for the same laboratory strain and nominal temperature and pH.
 The program restricts the fit to the 0.10–0.40 per hour chemostat span. Pirt's original coefficients
-were specific to their culture conditions. The two CSVs record inputs used to choose the published
-curves. Totum refuses comparisons against those inputs in a theorem. Parameter precision and fit
+were specific to their culture conditions. The Pirt CSV records the printed growth rates and the glucose-uptake markers digitized to
+one decimal place from Figure 1. The Monod CSV records the batch maximum and the chemostat
+dilution used in calibration. The paper does not tabulate the residual glucose replicates.
+Totum refuses comparisons against the recorded inputs and responses in a theorem. Parameter precision and fit
 provenance give no bound on prediction error. [Pirt 1965](https://doi.org/10.1098/rspb.1965.0069),
 [Esquerré et al. 2014, Fig. 1](https://doi.org/10.1093/nar/gkt1150).
 

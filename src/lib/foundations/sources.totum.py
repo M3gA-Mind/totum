@@ -1264,7 +1264,8 @@ source(
 )
 source(
     "folsom-carlson-2015-carbon",
-    "Folsom and Carlson, Physiological, biomass elemental composition and proteomic analyses of E. coli",
+    "Folsom and Carlson, Physiological, biomass elemental composition and proteomic analyses "
+    "of E. coli",
     url="https://doi.org/10.1099/mic.0.000118",
     year=2015,
 )

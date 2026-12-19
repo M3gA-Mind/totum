@@ -42,13 +42,16 @@ from totum import (
     reaction,
     read_smiles,
     source,
-    theorem,
     use,
     water,
+)
+from totum import (
+    theorem as check_theorem,
 )
 from totum.checker import _allows_import, check, check_file
 from totum.cli import main
 from totum.library import LIBRARY, check_once
+from totum.tables import read_csv_table
 from totum.witness import Book
 
 HEADER = "from totum import *\n"
@@ -244,18 +247,20 @@ def test_a_chemostat_at_steady_state_grows_at_the_dilution_rate() -> None:
 
 def test_a_fitted_constant_cannot_be_tested_against_the_data_it_was_fitted_to() -> None:
     growth = use("cells_growth")
+    cells = LIBRARY / "cells"
+    monod = read_csv_table(cells / "growth_monod.csv", "franchini-2015-growth").rows[0]
+    pirt = read_csv_table(cells / "growth_pirt.csv", "esquerre-2014-growth").rows[0]
     with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
 
-        @theorem
-        def compares_to_training_growth() -> bool:
-            return growth.monod_growth(quantity("0.54 mg/L")) == growth.monod_training_growth
+        @check_theorem
+        def compares_to_calibration_dilution() -> bool:
+            return growth.monod_growth(quantity("0.54 mg/L")) == monod["chemostat dilution"]
 
     with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
 
-        @theorem
+        @check_theorem
         def compares_to_training_uptake() -> bool:
-            uptake = growth.pirt_uptake(growth.pirt_training_growth)
-            return uptake * growth.pirt_yield == growth.pirt_training_growth
+            return growth.pirt_uptake(pirt["growth"]) == pirt["uptake"]
 
 
 def test_growth_fits_use_their_stated_ranges() -> None:

@@ -4,13 +4,15 @@ The chemostat is well mixed and has fixed volume, no biomass in the feed, and no
 retention. Growth is net of any internal losses. At positive biomass the steady-state
 balance fixes net growth to dilution. At washout the balance is zero for any growth rate.
 
-Monod (1949, Fig. 4, https://doi.org/10.1146/annurev.mi.03.100149.002103) fitted a saturation curve to E. coli on glucose at 37 °C, with
+Monod fitted a saturation curve to E. coli on glucose at 37 °C
+(1949, Fig. 4, https://doi.org/10.1146/annurev.mi.03.100149.002103), with
 1.35 divisions per hour and a half-saturation concentration of 22 µmol/L. The figure
 does not identify a strain or pH. This program uses the later Franchini et al. calibration
 for E. coli K-12 MG1655, including their minimum substrate offset. Divisions per hour in
 the historical figure and the specific growth rate in the later fit use different scales.
 
-Pirt (1965, https://doi.org/10.1098/rspb.1965.0069) separated the uptake used in growth from a constant maintenance demand.
+Pirt (1965, https://doi.org/10.1098/rspb.1965.0069) separated the uptake used in growth
+from a constant maintenance demand.
 His coefficients depend on the material and conditions. This program uses Esquerré
 et al.'s later fit for the same laboratory strain, with glucose as the limiting substrate.
 Both evaluations carry provenance from fit inputs. Their parameter uncertainties are
@@ -51,7 +53,6 @@ def washout_does_not_fix_the_growth_rate():
 
 
 _monod_data = read_csv_table("growth_monod.csv", "franchini-2015-growth")
-monod_training_growth = _monod_data["maximum growth"].cells[0]
 _monod_maximum = measured(
     "0.63(1) h^-1", "franchini-2015-growth", temperature=_temperature, ph=_ph, organism=_organism
 )
@@ -76,11 +77,10 @@ def monod_growth(glucose):
 
 
 _pirt_data = read_csv_table("growth_pirt.csv", "esquerre-2014-growth")
-pirt_training_growth = _pirt_data["growth"].cells[0]
 _pirt_maintenance = measured(
     "0.35(0) mmol/g/h", "esquerre-2014-growth", temperature=_temperature, ph=_ph, organism=_organism
 )
-pirt_yield = measured(
+_pirt_yield = measured(
     "76.2(0) g/mol", "esquerre-2014-growth", temperature=_temperature, ph=_ph, organism=_organism
 )
 
@@ -95,7 +95,7 @@ def pirt_uptake(growth):
     """
     if not quantity("0.10 h^-1") <= growth <= quantity("0.40 h^-1"):
         raise ChemError("Pirt fit needs growth from 0.10 to 0.40 h^-1")
-    return growth / pirt_yield + _pirt_maintenance
+    return growth / _pirt_yield + _pirt_maintenance
 
 
 _glucose_carbons = count(C, glucose)
@@ -121,7 +121,19 @@ def growth_is_bounded_by_medium_uptake():
         biomass_out + waste == _glucose_carbons * uptake,
         example=[biomass_carbon == 3, growth == 1, uptake == 1, cap == 1, waste == 3],
     ):
-        return show(biomass_out <= _glucose_carbons * cap)
+        return show(biomass_out <= _glucose_carbons * uptake) and show(
+            biomass_out <= _glucose_carbons * cap
+        )
+
+
+@theorem
+def another_carbon_source_can_exceed_the_glucose_ceiling():
+    """With zero glucose uptake, another carbon source can balance positive biomass production."""
+    glucose_uptake = 0
+    other_carbon_in = 1
+    biomass_out = 1
+    glucose_carbon = _glucose_carbons * glucose_uptake
+    return glucose_carbon + other_carbon_in == biomass_out and biomass_out > glucose_carbon
 
 
 _biomass_carbon_fraction = measured(
