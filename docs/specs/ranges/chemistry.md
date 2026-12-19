@@ -22,7 +22,7 @@ These laws cover how reactions settle and how fast they go, and the shapes, bond
 | `moves_forward` | `equilibrium` | Each reactant is above zero, each product not below zero, and the constant and the standard are above zero. |
 | `radius_ratio_rule` | `ionic_crystals` | The salt is one of those listed in `structures`. |
 | `rate_law` | `kinetics` | The constant is above zero, each concentration is not below zero, and each has an order. |
-| `arrhenius` | `kinetics` | The temperatures and the rate constants are above zero, and the rate at the temperature is within 100,000 times of the known one, above or below. |
+| `arrhenius` | `kinetics` | The temperatures and the rate constants are above zero, and the rate at the temperature is within 120,000 times of the known one, above or below. |
 | `definite_proportions` | `matter` | The compound has the element, and the two masses are above zero. |
 | `is_bound` | `molecular_orbitals` | There is at least one part. |
 | `band_has_no_middle_line` | `molecular_spectra` | Both turn constants are above zero. |

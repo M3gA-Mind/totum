@@ -4,6 +4,7 @@ description: Why each law of the chemistry layer of the library has no narrower 
 # Laws with no narrower range: chemistry
 
 These laws declare with `@law(always=...)` why their claim holds throughout the model they describe. The reason is explanatory, not a proof. See [Laws with no narrower range](../laws.md#laws-with-no-narrower-range).
+
 - `arrhenius_from_eyring` (`barriers`): It is an identity of the algebra: the temperature in front of the exponential of Eyring's rate adds one RT to the enthalpy, at any temperature and for any molecularity.
 - `catalyst_keeps_the_balance` (`catalysts`): A catalyst on both sides in equal amounts adds the same atoms and charge to each side, so it cannot change whether the reaction balances.
 - `clouds_push_themselves_the_most` (`gaussian_orbitals`): The push between two clouds of charge is an inner product of the clouds, so Schwarz's inequality holds for every pair of functions.
