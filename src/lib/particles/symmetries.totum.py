@@ -62,11 +62,6 @@ def free_dirac_lagrangian(mass_, imag_kinetic, scalar_bilinear, density):
     return density == -imag_kinetic - mass_ * scalar_bilinear
 
 
-def _scalar_phase_range(mass_, real, imag, dx, dy, phase_gradient, kinetic, density, varied):
-    """A free complex scalar with nonnegative mass and a real local phase jet."""
-    return mass_ >= 0
-
-
 # Work in an orthonormal spacetime frame, with one phase-gradient component at a
 # time. The other gradient contributions are unchanged and included in kinetic.
 def _scalar_phase_kinetic(real, imag, dx, dy, phase_gradient, kinetic, sign):
@@ -271,7 +266,7 @@ def canonical_mode_order(exchange_sign, occupation, ordered_pair):
 
 
 _pair0, _pair1 = unknown("vacuum ordered pair"), unknown("occupied ordered pair")
-_energy0, _energy1 = unknown("vacuum energy"), unknown("occupied energy")
+_energy0 = unknown("vacuum energy")
 
 
 def _free_mode_range(frequency, field_sign, exchange_sign, gap):
@@ -282,16 +277,15 @@ def _free_mode_range(frequency, field_sign, exchange_sign, gap):
 @law(
     when=_free_mode_range,
     over=(_frequency, _field, _exchange, _gap),
-    context=(_pair0, _pair1, _energy0, _energy1),
-    assuming=lambda frequency, field_sign, exchange_sign, gap, pair0, pair1, energy0, energy1: (),
+    context=(_pair0, _pair1, _energy0),
     from_=[
         (canonical_mode_order, (_exchange, 0, _pair0)),
         (canonical_mode_order, (_exchange, 1, _pair1)),
         (antiparticle_mode_energy, (_frequency, _field, _pair0, _energy0)),
-        (antiparticle_mode_energy, (_frequency, _field, _pair1, _energy1)),
+        (antiparticle_mode_energy, (_frequency, _field, _pair1, _energy0 + _gap)),
     ],
     example=[_frequency == 1, _field == 1, _exchange == 1, _gap == 1,
-             _pair0 == 1, _pair1 == 2, _energy0 == 1, _energy1 == 2],
+             _pair0 == 1, _pair1 == 2, _energy0 == 1],
 )
 def positive_free_mode_energy(frequency, field_sign, exchange_sign, gap):
     """In a strictly positive-frequency free mode with scalar or Dirac sign and
