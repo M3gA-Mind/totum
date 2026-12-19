@@ -81,6 +81,7 @@ from totum.prover import (
 from totum.prover import Motion as Motion
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
+from totum.prover import integral_substitution as integral_substitution
 from totum.prover import least as least
 from totum.prover import motion as motion
 from totum.prover import show as show

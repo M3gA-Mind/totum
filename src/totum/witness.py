@@ -29,6 +29,7 @@ from totum.certificates import (
     _made_of,
     _power,
     _times,
+    _total_integral,
     _vanishes,
     _window_parts,
 )
@@ -301,7 +302,8 @@ class _Table:
         if with_e or any(name.trig is not None for name in _names_in(one.antiderivative)):
             wide = Unknown(one.antiderivative, {}, _PLAIN)
             for ends in (one.at_from, one.at_to):
-                self.polynomial(_replaced(wide, ends, with_e).top)
+                if ends:
+                    self.polynomial(_replaced(wide, ends, with_e).top)
         for at_end in one.at_ends:
             # Each log, root, and division at an end, also where they cancel in the value.
             self.polynomial(at_end)
@@ -535,7 +537,11 @@ class _Table:
                     "antiderivative": _data(atom.antiderivative),
                     "rates": [[n, _data(of)] for n, of in sorted(atom.rates.items())],
                     "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
-                    "at_to": [[n, _data(of)] for n, of in sorted(atom.at_to.items())],
+                    "at_to": (
+                        [[n, _data(of)] for n, of in sorted(atom.at_to.items())]
+                        if atom.at_to
+                        else None
+                    ),
                 }
                 if atom.against is not None:
                     written["against"] = atom.against
@@ -1237,13 +1243,17 @@ class _Writer:
         given: Sequence[Claim],
     ) -> list[Any]:
         """For each atom there, what stands for it here."""
-        wanted, waiting = set(), [atom for one in needed for atom in _atoms_in(one)]
-        wanted |= {n for n, atom in enumerate(table.atoms) if atom.above is not None}
+        wanted: set[int] = set()
+        waiting = [atom for one in needed for atom in _atoms_in(one)]
+        waiting.extend(n for n, atom in enumerate(table.atoms) if atom.above is not None)
         while waiting:
             atom = waiting.pop()
-            if atom not in wanted or table.atoms[atom].of:
-                wanted.add(atom)
-                waiting += _atoms_in(table.atoms[atom].of)
+            if atom in wanted:
+                continue
+            wanted.add(atom)
+            one = table.atoms[atom]
+            parts = one.value if one.kind == "integral" and _total_integral(one) else one.of
+            waiting.extend(_atoms_in(parts))
         found: list[Any] = []
         for atom, made_of in enumerate(table.made_of):
             if atom not in wanted:

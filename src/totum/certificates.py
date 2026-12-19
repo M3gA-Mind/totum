@@ -598,6 +598,34 @@ def _is_wave_integral_end(atoms: Sequence[Atom], end: Polynomial, by: int) -> bo
     )
 
 
+def _tail_limit(atoms: Sequence[Atom], formula: Polynomial, by: int) -> Polynomial:
+    """Verify the limit at positive infinity using an inverse-linear bound per term.
+
+    For t >= 1 and degree d, the polynomial and wave factors grow at most as C*t**d.
+    For a negative net slope -c, exp(c*t) >= (c*t)**(d+1)/(d+1)!.
+    """
+    limit: Polynomial = {}
+    for term, coefficient in formula.items():
+        if by not in _unknowns(atoms, {term: coefficient}):
+            limit[term] = coefficient
+            continue
+        slope = Fraction(0)
+        for atom, power in term:
+            one = atoms[atom]
+            if one.kind != "exp":
+                continue
+            for monomial, factor in one.of.items():
+                if monomial == ((by, 1),):
+                    slope += power * factor
+                else:
+                    _ask(
+                        by not in _unknowns(atoms, {monomial: factor}),
+                        "an integral to infinity has no decaying exponential tail",
+                    )
+        _ask(slope < 0, "an integral to infinity has no decaying exponential tail")
+    return limit
+
+
 def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     """Read a definite integral, and check that it is one by the fundamental theorem.
 
@@ -614,7 +642,9 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     """
     n = len(atoms)
     _ask(isinstance(data, dict), "an integral is not written as a list of its parts")
+    infinite = data["at_to"] is None
     if data.get("against") is not None:
+        _ask(not infinite, "integration by parts needs finite ends")
         _ask("wave" not in data, "an integral by parts is not of the size of a wave")
         return _read_closing_integral(data, atoms)
     of = _polynomial(data["of"], n)
@@ -629,15 +659,16 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         _ask(atom not in rates, "an unknown has two rates")
         rates[atom] = _polynomial(rate, n)
     at_from = _read_ends(data["at_from"], atoms)
-    at_to = _read_ends(data["at_to"], atoms)
+    at_to = {} if infinite else _read_ends(data["at_to"], atoms)
     _ask(
         rates.get(by, {}) == _number(1),
         "an integral is over a parameter that changes at the rate 1",
     )
     changing = {atom for atom, rate in rates.items() if rate}
     _ask(set(at_from) == {by}, "an integral has only the parameter's value at the start")
-    _ask(set(at_to) == {by}, "an integral has only the parameter's value at the end")
+    _ask(infinite or set(at_to) == {by}, "an integral has only the parameter's value at the end")
     if "wave" in data:
+        _ask(not infinite, "an absolute wave integral needs finite ends")
         return _read_abs_integral(data, atoms, of, antiderivative, by, rates, at_from, at_to)
     wave_aware = any(atoms[atom].kind in ("sin", "cos") for atom in _atoms_in(antiderivative))
     exp_wave = wave_aware and any(atoms[atom].kind == "exp" for atom in _atoms_in(antiderivative))
@@ -676,6 +707,7 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
             )
         made_of = _made_of(atoms, of, antiderivative)
         if any(atoms[atom].kind in ("log", "inverse", "root") for atom in made_of):
+            _ask(not infinite, "an integral to infinity needs an entire exponential antiderivative")
             return _read_integral_between(atoms, of, antiderivative, by, rates, at_from, at_to)
         _ask(
             all(atoms[atom].kind in ("unknown", "exp") for atom in made_of),
@@ -704,7 +736,11 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         _vanishes(atoms, _add(change, of, -1)),
         "the antiderivative does not change at the integrand",
     )
-    if wave_aware and not with_e:
+    if infinite:
+        _ask(with_e, "an integral to infinity needs an entire exponential antiderivative")
+        at_end = _tail_limit(atoms, antiderivative, by)
+        at_start = _at(atoms, antiderivative, by, at_from[by])
+    elif wave_aware and not with_e:
         at_end = _put_wave_end(atoms, antiderivative, by, at_to[by])
         at_start = _put_wave_end(atoms, antiderivative, by, at_from[by])
     elif wave_aware:
@@ -2720,6 +2756,11 @@ def _wave_angle_atoms(atoms: Sequence[Atom]) -> set[int]:
     return found
 
 
+def _total_integral(atom: Atom) -> bool:
+    """Whether the endpoint value needs no hypotheses about the integration domain."""
+    return not atom.between and not atom.opaque and atom.against is None
+
+
 class Placed:
     """Another statement, with formulas in for its unknowns.
 
@@ -2734,7 +2775,8 @@ class Placed:
     log of what is put in, and for nothing else: not for 2 times it, nor its square, nor a plain
     unknown, nor the other kind. The entry is read with `Run.read`, so it has a value here: a log
     has one by `exists`, by being taken for true with a value, or by being in the rates of a
-    motion. An integral, a least, and a floor are still refused.
+    motion. A total integral stands for its checked value after substitution. A domain-dependent
+    integral, an open integral, a least, and a floor are refused.
 
     A sine, a cosine, pi, a whole number, and a whole turn are not free: each may stand only for
     the same one, and never for a formula that merely has the same kind. Nor may an angle that a
@@ -2756,7 +2798,8 @@ class Placed:
                 self.by.append(None)
                 continue
             _ask(
-                atom.kind not in ("integral", "open", "least"),
+                atom.kind not in ("open", "least")
+                and (atom.kind != "integral" or _total_integral(atom)),
                 "an integral or a least is not put in for another value yet",
             )
             _ask(atom.kind != "floor", "a floor is not put in for another value yet")
@@ -2771,6 +2814,12 @@ class Placed:
             elif atom.kind == "whole":
                 value = run.read(entry)
                 _ask(_whole_valued(run.atoms, value), "a whole number is only for a whole number")
+            elif atom.kind == "integral":
+                value = run.read(entry)
+                _ask(
+                    run.same(value, self.put(atom.value)),
+                    "an integral must stand for its checked endpoint value",
+                )
             elif atom.kind in ("exp", "log"):
                 # It stands for e to a power, or a log, of what it is of here, and for nothing
                 # else: not 2 times it, nor its square, nor a plain unknown, nor the other kind.
@@ -3556,6 +3605,18 @@ def _check_witness(
 
     for atom in sorted(reachable - values.keys()):
         one = atoms[atom]
+        if one.kind == "integral" and _total_integral(one):
+            values[atom] = evaluate(one.value)
+            continue
+        if one.kind in ("pi", "whole_turn"):
+            # A unit circle lies between the inscribed hexagon and circumscribed square.
+            # Their perimeters give 3 < pi < 4.
+            values[atom] = (
+                (Fraction(3), Fraction(4))
+                if one.kind == "pi"
+                else _times_interval((Fraction(6), Fraction(8)), evaluate(one.of))
+            )
+            continue
         if one.kind == "least":
             members = [evaluate(member) for member in one.members]
             values[atom] = (min(low for low, _ in members), min(high for _, high in members))
@@ -5997,7 +6058,11 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
             assert one.by is not None
             by = _formula_in_words(atoms, _atom(one.by))
             start = _formula_in_words(atoms, one.at_from.get(one.by, {}))
-            end = _formula_in_words(atoms, one.at_to.get(one.by, {}))
+            end = (
+                _formula_in_words(atoms, one.at_to.get(one.by, {}))
+                if one.at_to or one.kind == "open"
+                else "positive infinity"
+            )
             word = "open_integral" if one.kind == "open" else "integral"
             word += f"({inside} d{by} from {start} to {end}{_path_in_words(atoms, one)})"
         elif one.kind == "least":

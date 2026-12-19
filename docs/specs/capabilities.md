@@ -57,7 +57,7 @@ These names are available to every program:
 
 `formula`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
-`hits`, `increases`, `integer`, `integral`, `ion`, `joined`, `kept`, `lasts`.
+`hits`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`.
 
 `law`, `least`, `lift_angle`, `log`, `main`, `mass`, `matrix`, `mean_value`.
 

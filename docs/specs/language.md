@@ -9,6 +9,9 @@ other pages, listed at the end, cover chemistry, numbers, claims, laws, and the 
 The [vocabulary](language/vocabulary.md) includes numeric `atan`, bounded-domain `erf` and `gamma`, and real
 `tan`, `sinh`, `cosh`, and `tanh` formulas made from the checked sine, cosine, and exponential operations.
 
+[Integrals](integrals.md) can change variables by a polynomial map, or extend to positive infinity
+when the antiderivative has a checked exponential tail.
+
 ## Programs
 
 A program is a Python file named `*.totum.py`. It is given every word of Totum, every element, and every

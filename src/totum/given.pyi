@@ -271,6 +271,7 @@ from totum import increases as increases
 from totum import infeasible as infeasible
 from totum import integer as integer
 from totum import integral as integral
+from totum import integral_substitution as integral_substitution
 from totum import inverse as inverse
 from totum import iodine as iodine
 from totum import ion as ion
