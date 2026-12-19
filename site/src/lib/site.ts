@@ -69,6 +69,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
       page("Least and greatest", "/specs/finite-sets/"),
       page("Vectors and matrices", "/specs/vectors/"),
       page("The angle of a point", "/specs/angle-lift/"),
+      page("Paths that cannot close", "/specs/closed-orbits/"),
       page("Finding what lasts", "/discovery/"),
       page("Following motions", "/orbits/"),
       page("One motion in boxes", "/specs/flows/"),

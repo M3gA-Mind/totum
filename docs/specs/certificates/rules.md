@@ -152,6 +152,24 @@ The `method` is in no words. `starts` has what each number that it keeps in mind
 Each in `some` is a list of three: the unknown, the formula for it, and the one less the other as the proofs have it. The
 checker asks that the last two fit.
 
+## No closed orbit
+
+`no_closed_orbit` has a rule of its own, as Green's theorem is not a step of `lasts`. The statement has the rates
+of two unknowns with no bound, a `weight`, claims for the region in `throughout`, and one claim in `always`. The
+checker asks:
+
+- each claim of `throughout` is `>` or `>=`, and linear in the two places, with only unknowns besides, so that the
+  region is convex;
+- nothing in `given` is about the two places;
+- the weight and the rates have only atoms of an unknown, a root, one over something, `e` to a power, a log, or a
+  wave, which are smooth where they have a value;
+- the divergence is worked out by the checker from the weight and the rates, as the slope of `B p` in `x` plus the
+  slope of `B q` in `y`, and the claim is that or its opposite, above 0;
+- the one proof shows that claim from `given` and `throughout`, with every atom of the weight, the rates, and the
+  divergence having a value.
+
+It is printed as `so, no path closes in the region, as their divergence, or minus it, is: ... > 0`.
+
 ## Words with no rule of their own
 
 - `geometric_sum` and `power_series_tail` write a `repeats`, with the steps and the claims named, and the checker
