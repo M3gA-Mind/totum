@@ -165,6 +165,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - electrode kinetics, with a proof of zero-current Nernst from Butler–Volmer and of barrier trends from Marcus surfaces
 - lift and no drag in a fluid without friction, water through sand, iron rings with gaps that carry a
   magnetic flux, and rough ground that scatters light and polarizes it
+- the Weinberg–Witten helicity bounds for massless particles, with certificates for covariant currents and stress tensors
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES

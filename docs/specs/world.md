@@ -66,6 +66,7 @@ Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolea
 | `weak_force` | left-handed particles, and how quarks mix | lifetimes of the muon and tau; the rare decay of the pion; a broken mirror; matter against antimatter | energies far below the mass of the W | `electroweak`, `sources` | defined |
 | `electroweak` | the W, Z, photon, and the Higgs field | masses from the Higgs field; widths of the W and Z; charges that cancel | tree level, with the largest corrections | `sources` | defined |
 | `neutrino_oscillation` | three kinds of neutrino and three masses | change on the way, in empty space and in the Sun | they move at nearly the speed of light, as every neutrino seen so far did | `weak_force`, `sources` | defined |
+| `massless_limits` | massless helicity states and elastic matrix elements | Weinberg–Witten bounds from exact rotation phases | finite helicity, covariant conserved current or stress tensor, and the spacelike forward normalization | - | defined |
 
 ## Quantum
 
@@ -466,17 +467,9 @@ The library cannot define these, and does not guess:
   rule, which predicts the chances without explaining them.
 - **More matter than antimatter:** how the early universe came to be lopsided.
 - **Neutrino masses:** their values. Only the differences between their squares are measured.
-- **Genotype to phenotype:** which trait, or which disease, a given genome produces. Over half of
-  the variants in ClinVar are of uncertain clinical significance, even where an effect on a
-  molecule is measured, and the methods that estimate a causal effect
-  from genetics rest on assumptions that no data can test.
-- **The glass transition:** whether a liquid that is cooled slowly enough would meet a true phase transition
-  into an ideal glass at about the Kauzmann temperature, or whether it only freezes in and nothing happens
-  below. The viscosity of many liquids fits a law that is infinite at a temperature T0, but the data stop 30
-  K or more above it, so it is not known that the viscosity ever diverges. Kauzmann's argument says the entropy
-  of the liquid would meet the crystal's, and nobody can wait long enough to see what stops it.
-- **Enzyme rates:** the turnover number of most enzymes. Even in *E. coli*, the best-studied
-  organism, about nine in ten pairs of an enzyme and its reaction have never been measured.
+- **Genotype to phenotype:** which trait, or which disease, a given genome produces. Over half of the variants in ClinVar are of uncertain clinical significance, even where an effect on a molecule is measured, and the methods that estimate a causal effect from genetics rest on assumptions that no data can test.
+- **The glass transition:** whether a liquid that is cooled slowly enough would meet a true phase transition into an ideal glass at about the Kauzmann temperature, or whether it only freezes in and nothing happens below. The viscosity of many liquids fits a law that is infinite at a temperature T0, but the data stop 30 K or more above it, so it is not known that the viscosity ever diverges. Kauzmann's argument says the entropy of the liquid would meet the crystal's, and nobody can wait long enough to see what stops it.
+- **Enzyme rates:** the turnover number of most enzymes. Even in *E. coli*, the best-studied organism, about nine in ten pairs of an enzyme and its reaction have never been measured.
 
 ## What cannot be computed
 
