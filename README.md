@@ -227,13 +227,25 @@ checks an exponential rate. Division and log work where their domains can be est
 [`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows from one turn that a stiff spring goes round forever. And
 [`tells`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/methods.md) shows that one method says, for
 every exact start, whether a ball thrown up from a planet comes back, and that it always stops.
-
 ### Landau phase transitions
 
 The Landau model gives a zero-field susceptibility of 1/2 one degree above the critical temperature when the slope is 2.
 
 ```python totum
 assert use("landau_order").landau_curie_weiss(2, 3, 5, 4, 1 / 2)
+```
+
+A [return map](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md#a-return-map-on-a-section) certifies a Brusselator orbit at fixed feeds. [`hopf_at`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/hopf.md) certifies small attracting or repelling orbits near a bifurcation.
+
+```python totum
+x, y, mu = unknown("x"), unknown("y"), unknown("mu")
+
+
+@theorem
+def a_supercritical_hopf():
+    r_squared = x**2 + y**2
+    rates = [-y + x * (mu - r_squared), x + y * (mu - r_squared)]
+    return hopf_at(rates, [x, y], mu, [0, 0, 0], kind="supercritical", crossing="increasing")
 ```
 
 ### Let time run
@@ -391,7 +403,6 @@ The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is 
 
 ```python totum
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
-
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
 dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
 assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
@@ -404,13 +415,7 @@ for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
     print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
 ```
 
-With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium.
-
-The [Friedmann equations](https://tinyhumansai.github.io/totum/library/expansion/) count matter, radiation, curvature, and vacuum energy. In a radiation-only universe, the normalized squared rate a⁴(H/H₀)² is one even at half today's size.
-
-```python totum
-assert use("expansion").friedmann_constraint(1, exact("1/2"), 0, 1, 0, 0)
-```
+With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium. The [Friedmann constraint](https://tinyhumansai.github.io/totum/library/expansion/#friedmann_constraint) counts matter, radiation, curvature, and vacuum energy. For radiation alone at half today's size, `use("expansion").friedmann_constraint(1, exact("1/2"), 0, 1, 0, 0)` checks that a⁴(H/H₀)² is one.
 
 ## Famous experiments
 

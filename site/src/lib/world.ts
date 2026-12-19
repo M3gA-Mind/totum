@@ -1,8 +1,6 @@
 /** The map of the world in `docs/specs/`, read from its tables. */
 
 import checked from "../../../docs/specs/ranges.md?raw"
-import phaseTransitions from "../../../docs/specs/ranges/phase-transitions.md?raw"
-import shortcuts from "../../../docs/specs/reductions.md?raw"
 import source from "../../../docs/specs/world.md?raw"
 
 export type Theory = {
@@ -32,11 +30,7 @@ function rows(section: string): string[][] {
 }
 
 const sections = source.split(/^## /m).slice(1)
-const all = [
-  ...sections,
-  ...checked.split(/^## /m).slice(1),
-  ...shortcuts.split(/^## /m).slice(1),
-]
+const all = [...sections, ...checked.split(/^## /m).slice(1)]
 const titled = (title: string) => {
   const section = all.find((s) => s.startsWith(`${title}\n`))
   if (!section) throw new Error(`docs/specs has no section '${title}'`)
@@ -75,11 +69,17 @@ export function above(name: string): string[] {
     .map((theory) => theory.name)
 }
 
+const rangePages = import.meta.glob<string>("../../../docs/specs/ranges/*.md", {
+  eager: true,
+  import: "default",
+  query: "?raw",
+})
+
 /** Where each law that computes its own range can be used. */
 export const ranges = new Map(
-  [...rows(titled("Ranges that are checked")), ...rows(phaseTransitions)].map(
-    ([law, , holds]) => [plain(law), plain(holds)]
-  )
+  [titled("Ranges that are checked"), ...Object.values(rangePages)]
+    .flatMap(rows)
+    .map(([law, , holds]) => [plain(law), plain(holds)])
 )
 
 /** What each reduction stands in for. */
