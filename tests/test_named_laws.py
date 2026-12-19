@@ -117,7 +117,7 @@ def test_displaced_ladders_can_have_missing_levels_and_unequal_scales() -> None:
     unit = quantity("1 cm^-1")
     before = {"a": unit, "b": 2 * unit, "missing": 3 * unit}
     after = {"a": 4 * unit, "b": 3 * unit, "extra": unit}
-    missing, extra, reversed_pairs, unresolved, residuals = atoms.compare_ladders(before, after, 2)
+    missing, extra, reversed_pairs, unresolved, residuals = atoms.compare_ladders(before, after, 4)
     assert missing == {"missing"}
     assert extra == {"extra"}
     assert reversed_pairs == [("a", "b")]
