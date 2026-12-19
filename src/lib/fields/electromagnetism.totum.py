@@ -50,7 +50,7 @@ def _elapsed(voltage_around, flux_change, span):
 
 
 @law(
-    always="Faraday's law holds for every loop and every rate of change of the flux linked with it.",
+    always="Faraday's law holds for every loop and every rate of change of its linked flux.",
     over=(_voltage, _rate),
     context=(_span,),
     assuming=_elapsed,
@@ -64,7 +64,7 @@ def faraday_law(voltage_around, flux_change):
 
 
 @law(
-    always="The law holds for every loop, counting all the current through it and all the electric flux.",
+    always="The law holds for every loop, counting all its current and all its electric flux.",
     source="OpenStax, University Physics Volume 2, §16.1",
 )
 def ampere_maxwell_law(magnetic_around, current, electric_flux_change):
@@ -89,7 +89,7 @@ def plane_wave(strength, wavelength):
 
 
 def _a_cosine_wave(wave):
-    """The wave gives its wave number, its turning, and the peaks of its electric and magnetic fields."""
+    """The wave gives its wave number, its turning, and the peaks of its two fields."""
     return all(
         name in wave.properties for name in ("wave_number", "turning", "electric", "magnetic")
     )
@@ -254,7 +254,7 @@ def light_is_a_wave_in_these_fields():
 
 @theorem
 def only_a_wave_with_wave_number_and_turning_can_be_checked():
-    """A steady field has no wave number or turning, so the law refuses it and does not call it wrong."""
+    """A steady field has no wave number or turning, so the law refuses it, and is not false."""
     steady = thing("steady field", electric=_wave.electric, magnetic=_wave.magnetic)
     return wave_obeys_maxwell.applies(_wave) and not wave_obeys_maxwell.applies(steady)
 

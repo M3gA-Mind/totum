@@ -175,7 +175,9 @@ def exitance_over_straight_on(rings):
 
 
 def _a_matte_patch(exitance, radiance):
-    """The exitance and the radiance are numbers or quantities with the same unit, and the radiance is not below zero."""
+    """The exitance and the radiance are numbers or quantities with the same unit, and the
+    radiance is not below zero.
+    """
     if any(
         isinstance(x, bool) or not isinstance(x, int | _F | _QUANTITY) for x in (exitance, radiance)
     ):
@@ -471,7 +473,7 @@ def everything_out_of_the_hole_is_pi_times_what_goes_straight_out():
 
 @theorem
 def a_matte_patch_has_a_radiance_and_a_matte_ball_has_albedos():
-    """A radiance below zero, a mixed unit, and a text for an albedo are refused, not found wrong."""
+    """A radiance below zero, a mixed unit, and a text for an albedo are refused, not false."""
     watts = quantity("1 W m^-2")
     return (
         lambert_total.applies(pi * watts, watts)

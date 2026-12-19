@@ -20,7 +20,9 @@ def _wide(opening, wavelength, *_case):
 
 
 def _angles_from_the_normal(*angles):
-    """Each angle is from 0 to a right angle, measured from the line at right angles to the surface."""
+    """Each angle is from 0 to a right angle, measured from the line at right angles to the
+    surface.
+    """
     return all(0 <= angle <= pi / 2 for angle in angles)
 
 
@@ -66,7 +68,9 @@ def image_distance(focal, object_distance):
 
 
 def _slits_and_light(order, wavelength, spacing, angle):
-    """The wavelength and the spacing are above zero, and the angle is within a right angle of straight ahead."""
+    """The wavelength and the spacing are above zero, and the angle is within a right angle of
+    straight ahead.
+    """
     return wavelength > 0 * wavelength and spacing > 0 * spacing and -pi / 2 <= angle <= pi / 2
 
 

@@ -347,7 +347,9 @@ def lienard_power(charge_, velocity, acceleration):
 
 
 def _slower_than_light(power, charge_, velocity, acceleration):
-    """The velocity is below the speed of light, and it and the acceleration have three components."""
+    """The velocity is below the speed of light, and it and the acceleration have three
+    components.
+    """
     _three("velocity", velocity)
     _three("acceleration", acceleration)
     return _dot(velocity, velocity) < _c**2
