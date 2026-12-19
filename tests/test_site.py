@@ -410,3 +410,18 @@ def no_product_without_feed():
         "'product' is not weakly producible from no nutrients "
         "by conservation of a weighted pool of 'feed', 'product'"
     ]
+
+
+def test_the_browser_checker_shows_both_bounds_of_a_blocked_flux(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    found = check_program(
+        'model = network([({"A": 1}, {"B": 1})])\n'
+        '@theorem\ndef no_flow():\n    return blocked(model, 0)\n'
+    )
+    assert found["problems"] == []
+    [claim] = found["claims"]
+    assert claim["proved"] == [
+        "in medium 'Closed', the steady-state maximum of (1) * reaction 1 is 0 mol/s",
+        "in medium 'Closed', the steady-state maximum of (-1) * reaction 1 is 0 mol/s",
+    ]
