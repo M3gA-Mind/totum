@@ -98,7 +98,8 @@ def passes_one():
 ```
 
 A `settles` example checks the bound and direction of change. See [motion examples](specs/language.md#examples-of-motion).
-Give unknowns a `role` and `description` for `--evidence`. For a library example, find `aggregate_moments_give_exact_normal_equations` in `totum --llms`. A formula can also use [the exact log of a number](specs/exp-log/exact-log.md) and compare it with a fraction.
+For a library example, find `aggregate_moments_give_exact_normal_equations` in `totum --llms`. A formula can also compare [an exact log](specs/exp-log/exact-log.md) with a fraction.
+[A periodic orbit](specs/rounds.md#a-return-map-on-a-section) is a motion that returns exactly to its start. The Brusselator proof shows one return and uses it to prove the motion repeats.
 
 ## Reuse a motion and derive its equilibrium
 

@@ -35,7 +35,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   each has a value), [polynomial changes of variable and exponential tails to positive infinity](docs/specs/integrals.md), e to a power and the log of an unknown (the log only where it is above zero), a half-life with the exact log of 2 and checked rational bounds on that log, a power that is not a whole number, long proofs whose steps are checked to fit
   together, and proofs that [take cases](docs/specs/cases.md) at an `if`. The search for a proof [uses signs, what
   is given as equal or as not zero, and squares of sums](docs/specs/every-case.md#what-the-search-finds). Each
-  proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover
+  proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover, including [recorded arithmetic and angle expansions](docs/specs/certificates.md#arithmetic-construction-records)
 - [certified roots](docs/specs/roots.md) of fixed polynomial systems, with exact symbolic coordinates
   that later proofs can use
 - [convergence to a named equilibrium](docs/specs/every-case/in-the-end.md#approach-a-named-equilibrium)
@@ -52,6 +52,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   can check a `happens` goal at the endpoint or check a `settles` bound and direction over the run
 - [a motion that goes round for ever](docs/specs/rounds.md), shown from one turn: a stiff spring that is back
   exactly where it began, as it keeps its energy
+- [periodic orbits from a planar return map](docs/specs/rounds.md#a-return-map-on-a-section) and
+  [nondegenerate Hopf bifurcations](docs/specs/hopf.md), checked for the Brusselator
 - [one method for every start](docs/specs/methods.md) that says how a motion ends, always stops, and is never wrong: for
   a ball thrown up from a planet, and for two bodies that pull on each other
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
@@ -60,9 +62,12 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
+- Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
+- atomic term counts in LS and jj coupling, the one-electron magnetic crossover, linear Stark
+  splitting of hydrogen n = 2, and measured comparisons for Kα and sodium Rydberg spectra
 - molecules up to naphthalene from the density of their electrons (density functional theory), and
   the gas of electrons behind it; orbitals alone up to anthracene, with the small pushes left out
   and counted in the bound
@@ -78,6 +83,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it
+- quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
+  and the spread of observables along an open spin chain. Universal entropy and locality certificates
+  still need matrix entropy and operator norm rules.
 - quantum states that change in time, with a proven error: leaks, lost phases, and phases from loops
 - many particles of one kind, rings of spins, light counted photon by photon, sums over every path,
   and the real things that can be qubits, from the spin, charge, mass, and g of a particle to the
@@ -98,6 +106,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   away things are, up to exploding stars half way across the universe
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
+- [frequency-dependent permittivity](docs/specs/world.md#fields), bounded glass indices, and prism deviation
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, drops and bubbles, and chaos
 - phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
@@ -138,6 +147,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and Gaussian diffusion, as well as Michaelis–Menten saturation, DNA melting concentration
   monotonicity, the Jukes–Cantor forward equation, Hodgkin–Huxley gate bounds, and Nernst and
   Goldman–Hodgkin–Katz voltage monotonicity
+
+- [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
+  conservation, exact production ceilings, and infeasibility witnesses
 
 ## Next
 
@@ -180,7 +192,7 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
   [Formal reaction networks](docs/specs/networks.md) now give exact stoichiometry,
   conservation, deficiency, and mass-action rates from a finite list of reactions.
   [Open networks](docs/specs/networks.md#a-network-with-a-boundary) check internal atom and
-  charge balance and record exact, unit-bearing exchange bounds. Steady-state flux claims come next.
+  charge balance and record exact, unit-bearing exchange bounds.
 - saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
   can be described, and a law can say which of its products wins where that was measured
   ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction

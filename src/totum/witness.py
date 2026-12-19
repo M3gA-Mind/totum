@@ -1,7 +1,7 @@
 """Writing down the proofs that the prover found, for `certificates.py` to check.
 
-Nothing here is trusted. If it writes something wrong, the checker refuses it. It can only lose a
-proof, and then says so.
+The independent checker verifies the proof and replays recorded constructions. This writer
+still supplies the statement and its connection to the program that ran.
 
 The prover has formulas of one polynomial over a product of others, and the checker has polynomials
 in atoms. `_Table` turns one into the other. `_Writer` goes through a proof from its end, and writes
@@ -93,6 +93,7 @@ from totum.prover import (
 from totum.prover import (
     _alone as _alone_in,
 )
+from totum.prover_core import _exact_wave, _term_unknown, _wave_atoms, _wave_base
 
 Polynomial = dict[tuple[tuple[int, int], ...], Fraction]
 Step = list[Any]
@@ -444,7 +445,7 @@ class _Table:
     ) -> list[list[Any]]:
         """Write the arithmetic operations retained from the construction of a polynomial."""
         nodes: list[list[Any]] = []
-        known: dict[int, int] = {}
+        known: dict[int, tuple[Unknown, int]] = {}
         covers: dict[int, set[int]] = {}
 
         def partial_atom(one: Unknown, kind: str) -> _Name | None:
@@ -464,7 +465,7 @@ class _Table:
 
         def visit(one: Unknown) -> int:
             if id(one) in known:
-                return known[id(one)]
+                return known[id(one)][1]
             if one.below and not variable_inverses:
                 raise NotWritten("this construction has no positive bound for a divisor")
             step: list[Any]
@@ -501,15 +502,32 @@ class _Table:
                     step = [op, child(a), atom]
                     if atom is not None:
                         included.add(atom.number)
+                    elif op == "sqrt":
+                        step.append(str(one.top.get((), Fraction(0))))
                 case ("exp", Unknown() as a):
                     step = ["exp", child(a), _alone_in(one)]
+                case ("wave", str() as kind, Unknown() as angle, tuple() as terms, bool() as apart):
+                    argument = child(angle)
+                    parts: list[list[Any]] = []
+                    for key, share in terms:
+                        if _exact_wave(kind, key, share) is not None:
+                            parts.append([child(_term_unknown(key, share))])
+                        else:
+                            base, multiple = _wave_base(share, apart, key == ("const",))
+                            sine, cosine = _wave_atoms(key, base)
+                            sine_name, cosine_name = _alone_in(sine), _alone_in(cosine)
+                            assert sine_name is not None and cosine_name is not None
+                            parts.append([multiple, sine_name, cosine_name])
+                    step = ["wave", kind, argument, parts]
                 case ("cross", axis, tuple() as left, tuple() as right):
                     step = ["cross", axis, entries(left), entries(right)]
                 case ("det", tuple() as rows):
                     step = ["det", [entries(row) for row in rows]]
                 case None if not one.top or set(one.top) == {()}:
                     step = ["number", str(one.top.get((), Fraction(0)))]
-                case None if (name := _alone_in(one)) is not None and _is_unknown(name):
+                case None if (name := _alone_in(one)) is not None and (
+                    _is_unknown(name) or name.pi_symbol or name.whole_turn
+                ):
                     step = ["atom", name]
                 case _:
                     raise NotWritten("this formula has no recorded polynomial construction")
@@ -519,12 +537,10 @@ class _Table:
                 )
             index = len(nodes)
             nodes.append(step)
-            known[id(one)] = index
+            known[id(one)] = (one, index)
             covers[id(one)] = included
             return index
 
-        if formula.shape is None and formula._construction is None:
-            return []
         try:
             visit(formula)
         except NotWritten:
@@ -533,10 +549,18 @@ class _Table:
         references.extend(
             (step, 2) for step in nodes if step[0] in ("exp", "sqrt", "log") and step[2] is not None
         )
-        if not new_atoms and any(
-            step[index].number not in self._names for step, index in references
-        ):
-            return []
+        references.extend(
+            (part, index)
+            for step in nodes
+            if step[0] == "wave"
+            for part in step[3]
+            if len(part) == 3
+            for index in (1, 2)
+        )
+        if not new_atoms:
+            known_names = {name.number for name in self.made_of if isinstance(name, _Name)}
+            if any(step[index].number not in known_names for step, index in references):
+                return []
         for step, index in references:
             step[index] = self.name(step[index])
         return nodes
@@ -1558,20 +1582,20 @@ class Book:
                 if word != "always" or statement["rule"] != "partials"
             ):
                 raise NotWritten("partial derivatives must be shown in a claim about numbers")
-            construction = [
-                [word, index, steps]
-                for word in words
-                for index, claim in enumerate(getattr(shown, word))
-                if (
-                    steps := table.construction(
+            statement["construction"] = [
+                [
+                    word,
+                    index,
+                    table.construction(
                         claim.of,
                         new_atoms=shown.rule in ("numbers", "cases"),
                         variable_inverses=shown.rule == "numbers",
                     )
-                )
+                    or [["normalized", _data(table.formula(claim.of))]],
+                ]
+                for word in words
+                for index, claim in enumerate(getattr(shown, word))
             ]
-            if construction:
-                statement["construction"] = construction
             if shown.witness_case is not None:
                 statement["witness"] = [
                     [table.name(_names[n]), str(value)]
@@ -1615,7 +1639,7 @@ def _say(table: _Table, shown: Shown) -> None:
 
     Two proofs of one statement then number them alike, so the checker prints one text for both.
     """
-    if shown.rule == "reaches":
+    if shown.rule in ("reaches", "periodic_orbit"):
         return  # `atoms_to_follow` does this, in the order in which the motion was followed.
     if shown.rates is not None:
         _motion(table, shown)
@@ -1802,7 +1826,7 @@ def _write_cases(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
 def _motion(table: _Table, shown: Shown) -> tuple[dict[int, Polynomial], dict[str, Any]]:
     """The rates as polynomials in atoms, and as `json` can write them, with what is fixed."""
-    written = table.sum if shown.rule == "reaches" else table.formula
+    written = table.sum if shown.rule in ("reaches", "periodic_orbit") else table.formula
     rates = {
         table.name(_names[number]): written(rate) for number, rate in (shown.rates or {}).items()
     }
@@ -2308,6 +2332,9 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         for step in path.steps
     ]
     size: dict[str, Any] = {"many": path.many, "most": list(path.most), "bits": path.bits}
+    if shown.section is not None:
+        axis, level, low, high = shown.section
+        size["section"] = [table.name(_names[axis]), str(level), str(low), str(high)]
     if path.when:
         size["when"] = written(path.when)
     if path.gaps:
@@ -2521,16 +2548,29 @@ def _write_gene_reaction(_book: Book, _table: _Table, shown: Shown) -> dict[str,
     return {"gene_reaction": shown.gene_reaction}
 
 
+def _write_production(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
+    assert shown.production is not None
+    return {"production": shown.production}
+
+
 def _write_linear_program(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
     """Write the LP and its rational witness."""
     assert shown.linear_program is not None
     return {"linear_program": shown.linear_program}
 
 
+def _write_hopf(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write a Hopf bifurcation of a planar polynomial family."""
+    assert shown.hopf is not None
+    return {"hopf": shown.hopf}
+
+
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "finite_states": _write_finite_states,
     "gene_reaction": _write_gene_reaction,
     "linear_program": _write_linear_program,
+    "hopf": _write_hopf,
+    "network_production": _write_production,
     "numbers": _write_numbers,
     "there_is": _write_point,
     "there_is_by": _write_witness_terms,
@@ -2548,6 +2588,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "repeats": _write_repeats,
     "joined": _write_joined,
     "reaches": _write_reaches,
+    "periodic_orbit": _write_reaches,
     "encloses": _write_encloses,
     "comes_back": _write_comes_back,
     "tells": _write_tells,

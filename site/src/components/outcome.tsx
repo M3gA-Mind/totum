@@ -81,6 +81,7 @@ export function Outcome({
                 contexts,
                 witnesses,
                 proof_steps,
+                proved,
               },
               i,
             ) => (
@@ -119,6 +120,11 @@ export function Outcome({
                     ))}
                   </ul>
                 )}
+                {proved?.map((statement) => (
+                  <p key={statement} className="mt-2 whitespace-pre-line text-sm">
+                    {statement}
+                  </p>
+                ))}
                 {witnesses && (
                   <div className="mt-2 text-sm">
                     <p className="font-semibold">Witnesses</p>
