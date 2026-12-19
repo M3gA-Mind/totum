@@ -695,7 +695,8 @@ def test_first_order_transition_weight_resolves_the_resonant_peak() -> None:
     for duration in (time, 0 * time):
         with pytest.raises(ChemError, match="link times duration must have the units of hbar"):
             perturbation.transition_weight(quantity("1 kg"), 0 * link, duration, hbar)
-    detuning = measured("0.00(1) J", "test input")
+    test_input = source("test-input", "Synthetic measurement for library tests")
+    detuning = measured("0.00(1) J", test_input)
     peak = perturbation.transition_weight(link, detuning, time, hbar)
     assert peak.measured and agrees(peak, resonance)
     for sign in (-1, 1):
@@ -730,7 +731,8 @@ def test_driven_atoms_use_angular_scattering_width_and_ordinary_ramsey_width() -
 def test_the_light_shift_bound_handles_weak_and_uncertain_drives() -> None:
     atoms = use("driven_atoms")
     assert atoms.light_shift(exact("1e-30"), exact(2))
-    assert atoms.light_shift(measured("1.00(1)", "test input"), exact(2))
+    test_input = source("test-input", "Synthetic measurement for library tests")
+    assert atoms.light_shift(measured("1.00(1)", test_input), exact(2))
 
 
 def test_chemical_conservation_laws_explain_their_model_domain() -> None:
