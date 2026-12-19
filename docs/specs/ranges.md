@@ -4,7 +4,7 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
-The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk).
+The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart.
 
 ## Shortcuts that were compared
 
@@ -172,7 +172,7 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also the ranges for [phase transitions](ranges/phase-transitions.md) [rates in chemistry](ranges/chemical-rates.md), and [quantum and atomic laws](ranges/quantum.md).
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), and [quantum and atomic ranges](ranges/quantum.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -181,6 +181,13 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
+| `holevo_bound` | `limits` | A nonempty ensemble of exact qubit density matrices and a complete qubit measurement. |
+| `strong_subadditivity` | `limits` | An exact density matrix of three qubits in A, B, C order. |
+| `_pure_unitary_fisher_information` | `limits` | The generator variance is nonnegative. |
+| `_normalized_phase_information_bound` | `limits` | The squared bias is nonnegative and at most the second moment about one half. That second moment is at most one quarter. |
+| `standard_quantum_limit` | `limits` | A nonempty list of exact probabilities for the 1 state of independent pure qubits. |
+| `heisenberg_limit` | `limits` | A positive integer probe count and exact probabilities on weights from zero to that count. |
+| `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |
 | `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
 | `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
 | `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
@@ -200,13 +207,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `levels_at_zero_take_three_links` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `levels_at_zero_cost_double_bonds` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
-| `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
-| `landau_stationarity` | `landau_order` | The quartic coefficient is positive. |
-| `critical_isotherm` | `landau_order` | The quartic coefficient is positive and the quadratic coefficient vanishes. |
-| `ordered_zero_field` | `landau_order` | Positive quartic coefficient, zero field, and nonzero order. |
-| `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
-| `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
-| `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
 | `heat_at_fixed_volume_or_pressure` | `thermodynamics` | The heat capacity is positive. |
 | `ideal_gas_adiabatic_temperature` | `thermodynamics` | Temperatures and both volume factors are positive. |
 | `otto_efficiency` | `thermodynamics` | The adiabatic compression temperature factor is greater than one. |
@@ -275,17 +275,8 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `johnson_nyquist` | `noise` | The highest frequency is so low that h f is below a fiftieth of k T. |
 | `hooge` | `flicker_noise` | The frequency is from 10 Hz to 30 kHz, and the sample has carriers (more than none). |
 | `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
-| `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
-| `coulomb_law` | `electrostatics` | Two point charges are at a positive separation. |
 | `wave_speed` | `light` | A vacuum wave has positive wavelength and frequency. |
 | `photoelectric` | `light` | One photon has enough energy to free an electron from a metal with positive work function. |
-| `tangential_electric_is_continuous` | `polarization` | Both wave admittances are positive. |
-| `tangential_magnetic_is_continuous` | `polarization` | Both wave admittances are positive. |
-| `fresnel_reflection` | `polarization` | Both wave admittances are positive. |
-| `fresnel_transmission` | `polarization` | Both wave admittances are positive. |
-| `fresnel_preserves_power` | `polarization` | Both wave admittances are positive. |
-| `fermat` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
-| `equal_times` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `stoletov` | `photocurrents` | The current is below the Child and Langmuir limit of a flat gap, so no cloud forms. |
 | `mean_field_closure` | `crowd_correlations` | Every other particle is distributed as a product with the particles in `who`, so each distribution of `who` with one more is the product of the two. |
 | `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
@@ -352,11 +343,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `kelvin` | `surfaces` | The smallest radius of the surface is at least 9 nm, and the rest are above zero. |
 | `film_pull` | `surfaces` | The tension and the length are above zero. |
 | `rayleigh_plateau` | `surfaces` | The radius and the wavelength are above zero. |
-| `biot_savart` | `currents` | The piece is shorter than a tenth of the distance from it to the place. |
-| `cyclotron_law` | `charges_in_fields` | The speed is above zero and below a tenth of light's, and mass and field are above zero. |
-| `drift_law` | `charges_in_fields` | The electric field is across the magnetic one, and E / B is below a tenth of light's. |
-| `velocity_filter` | `charges_in_fields` | The speed is below a tenth of the speed of light, and the magnetic field is not zero. |
-| `magnetic_mirror` | `charges_in_fields` | The circle is under a twentieth of the bottle, and the pitch sine is 3/5 up to below 1. |
 | `induction` | `magnetism` | The number of turns and the elapsed time are positive. |
 | `long_coil` | `coils` | The coil is at least ten times as long as it is wide. |
 | `curie_law` | `magnetic_materials` | The magnetic energy g mu_B S B is below a tenth of k T. |
@@ -461,10 +447,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `helmholtz_tube` | `ideal_flow` | Friction has spread the vorticity by under a tenth of the radius of the tube: 400 nu t < r^2. |
 | `darcy` | `seeping_flow` | The Reynolds number of the grains is below 1, which is where flow between them is smooth. |
 | `kozeny_carman` | `seeping_flow` | The pores are open: the share of the volume that is empty is above 0 and below 1. |
-| `hopkinson` | `magnetic_circuits` | The flux density is below three quarters of the density where the material saturates. |
-| `gapped_ring_floor` | `magnetic_circuits` | The gap is at most one sixteenth of the root of the area, and the iron is above one. |
-| `gapped_ring` | `magnetic_circuits` | The gap is between one seventieth and one sixteenth of the square root of the area, the window is at least four gaps high, and the iron is above one. |
-| `electromagnet_pull` | `magnetic_circuits` | The gap is at most one fiftieth of the square root of the area, so the field is even. |
 | `lambert_cosine` | `rough_surfaces` | The angle is less than a quarter turn from the normal, so the patch can be seen at all. |
 | `umov` | `rough_surfaces` | The albedos are within a quarter, and all four numbers are above 0 and at most 1. |
 | `slope_albedo` | `rough_surfaces` | The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to. |
