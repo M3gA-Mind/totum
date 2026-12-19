@@ -276,3 +276,157 @@ def equilibrium_exponent_in_molar_units():
             _exponent(s, D, omega, inner, outer)
             == mass * (1 - v * rho) * omega**2 * (outer**2 - inner**2) / (2 * _R * T)
         )
+
+
+# Divide lengths by the cell width and time by width squared over D. The sector's
+# common azimuth and axial factors cancel in the area-to-volume ratios.
+_FRONT_CELLS, _SLOPE_CELLS = 320, 40
+_PARTICLES = 1 << 60
+
+
+def _sector(first, count, sigma, dt, steps):
+    faces = [first + i for i in range(count + 1)]
+    volumes = [(b**2 - a**2) / 2 for a, b in zip(faces[:-1], faces[1:], strict=True)]
+    total_volume = sum(volumes)
+    amounts = [int(_PARTICLES * volume / total_volume) for volume in volumes]
+    interior = faces[1:-1]
+    after = drift_diffusion(
+        volumes, interior, [1] * (count - 1), [sigma * r for r in interior], 1, dt, amounts, steps
+    )
+    return [amount / volume for amount, volume in zip(after, volumes, strict=True)]
+
+
+def _distance_by_cells(s, D, omega, meniscus, bottom, time):
+    """Walk whole particles by drift and Brownian jumps in 320 closed radial cells."""
+    width = (bottom - meniscus) / _FRONT_CELLS
+    sigma = (_drift(s, omega) * width**2 / D).value
+    duration = (time * D / width**2).value
+    steps = -(-4 * duration // 1)
+    density = _sector((meniscus / width).value, _FRONT_CELLS, sigma, duration / steps, steps)
+    # Read the interior plateau from the bottom, past the pile-up, and interpolate its half-height.
+    for i in range(_FRONT_CELLS - 1, 0, -1):
+        if density[i - 1] >= density[i] * (1 - exact("1e-6")):
+            plateau = density[i]
+            break
+    else:
+        raise ChemError("the cells have no interior plateau")
+    for i in range(1, _FRONT_CELLS):
+        if density[i - 1] < plateau / 2 <= density[i]:
+            share = (plateau / 2 - density[i - 1]) / (density[i] - density[i - 1])
+            return width * (i - exact("1/2") + share)
+    raise ChemError("the cells have no resolved half-height boundary")
+
+
+def _exact_quantities(values, units):
+    return all(
+        _has_unit(x, unit) and not x.error and not x.measured
+        for x, unit in zip(values, units, strict=True)
+    )
+
+
+def _front_is_clear(s, D, omega, meniscus, bottom, time):
+    """Exact positive inputs, with the meniscus inside the bottom. A slice is narrower than D / (s omega^2 bottom). The front travels over 40 D / (s omega^2 meniscus) and leaves room for five diffusion spreads and the bottom pile-up."""
+    if not _exact_quantities(
+        (s, D, omega, meniscus, bottom, time), ("s", "m^2/s", "s^-1", "m", "m", "s")
+    ):
+        return False
+    if not (
+        s.value > 0
+        and D.value > 0
+        and omega.value > 0
+        and time.value > 0
+        and bottom.value > meniscus.value > 0
+    ):
+        return False
+    sigma = _drift(s, omega)
+    front = _front(meniscus, sigma, time)
+    spread = sqrt(_diffusion.mean_square(D, time))
+    room = bottom - 5 * spread - 6 * D / (sigma * bottom) - front
+    travel = front - meniscus - 40 * D / (sigma * meniscus)
+    return (
+        sigma * bottom * (bottom - meniscus) < _FRONT_CELLS * D
+        and room.value > room.error
+        and travel.value > travel.error
+    )
+
+
+def _case(*values):
+    return tuple(quantity(value) for value in values)
+
+
+_BOUNDARIES = [
+    _case("3 ps", "2e-10 m^2/s", "5000 s^-1", "6 cm", "7 cm", "900 s"),
+    _case("3 ps", "2e-10 m^2/s", "5000 s^-1", "6 cm", "7 cm", "394.12 s"),
+    _case("1 ps", "1.5e-10 m^2/s", "8000 s^-1", "6 cm", "7 cm", "1500 s"),
+]
+
+
+@reduction(of=_distance_by_cells, tried=_BOUNDARIES, within=exact("0.005"), when=_front_is_clear)
+def distance_sunk(s, D, omega, meniscus, bottom, time):
+    """The sharp boundary moves the meniscus times (exp(s omega^2 t) - 1).
+
+    For dilute particles with constant s and D in a sector cell, this uses the characteristic
+    with diffusion neglected. The computed range screens for a resolved, isolated boundary.
+    The 0.5% comparisons are against counted Brownian jumps with drift. There is no measured
+    boundary in these trials.
+    """
+    return _front(meniscus, _drift(s, omega), time) - meniscus
+
+
+def _ratio_by_cells(s, D, omega, inner, outer):
+    """Walk whole particles in 40 closed radial cells and compare the final end densities."""
+    width = (outer - inner) / (_SLOPE_CELLS - 1)
+    sigma = (_drift(s, omega) * width**2 / D).value
+    first = (inner / width).value - exact("1/2")
+    density = _sector(first, _SLOPE_CELLS, sigma, exact("1/4"), 8 * _SLOPE_CELLS**2)
+    return density[-1] / density[0]
+
+
+def _slope_is_mild(s, D, omega, inner, outer):
+    """Exact inputs with positive diffusivity, nonnegative spin, and outward ordered radii. All slices lie outside the axis and the density changes by less than a factor of exp(3)."""
+    if not _exact_quantities((s, D, omega, inner, outer), ("s", "m^2/s", "s^-1", "m", "m")):
+        return False
+    return (
+        D.value > 0
+        and omega.value >= 0
+        and outer > inner > (outer - inner) / (2 * (_SLOPE_CELLS - 1))
+        and abs(_exponent(s, D, omega, inner, outer)) < 3
+    )
+
+
+_SLOPES = [
+    _case("0.4 ps", "1e-10 m^2/s", "1050 s^-1", "6 cm", "7 cm"),
+    _case("-0.4 ps", "1e-10 m^2/s", "1050 s^-1", "6 cm", "7 cm"),
+    _case("0.4 ps", "1e-10 m^2/s", "550 s^-1", "0.2 cm", "7 cm"),
+]
+
+
+@reduction(of=_ratio_by_cells, tried=_SLOPES, within=exact("0.01"), when=_slope_is_mild)
+def slope_at_rest(s, D, omega, inner, outer):
+    """The steady outer-to-inner density ratio is exp(s omega^2 (outer^2 - inner^2) / (2 D)).
+
+    The exponent follows from zero flux in a dilute sector cell with constant transport
+    coefficients. The comparison uses the end-cell centres and a finite Brownian walk.
+    """
+    return exp(_exponent(s, D, omega, inner, outer))
+
+
+@theorem
+def closed_walls_limit_the_front_and_slope_comparisons():
+    """A steep pile-up and a front reaching the bottom are outside the computed ranges."""
+    return not distance_sunk.applies(
+        *_case("3 ps", "2e-10 m^2/s", "5000 s^-1", "6 cm", "7 cm", "2000 s")
+    ) and not slope_at_rest.applies(*_case("0.4 ps", "1e-10 m^2/s", "1200 s^-1", "6 cm", "7 cm"))
+
+
+@theorem
+def lamm_accepts_the_equilibrium_profile_away_from_the_axis():
+    """The zero-current profile also solves the full local equation."""
+    s, D, omega, radius, time = _case("4.4e-13 s", "6.78e-11 m^2/s", "314 s^-1", "6 cm", "0 s")
+
+    def density(r, t):
+        return _calculus.exponential(_drift(s, omega) * r**2 / (2 * D))
+
+    return lamm_equation(density, s, D, omega, radius, time) and not lamm_equation.applies(
+        density, s, D, omega, quantity("0 cm"), time
+    )
