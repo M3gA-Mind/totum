@@ -448,6 +448,13 @@ source(
 )
 
 source(
+    "goldsmith-mason-1962",
+    "Goldsmith and Mason, The flow of suspensions through tubes I, J. Colloid Sci. 17, 448-476",
+    year=1962,
+    url="https://www.scribd.com/document/741490563/1962-Goldsmith-Mason-The-flow-of-suspensions-through-tubes-I-single-spheres-rods-discs",
+)
+
+source(
     "google-quantum-ai-2024",
     "Google Quantum AI, arXiv:2408.13687",
     year=2024,

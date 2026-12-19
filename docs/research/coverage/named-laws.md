@@ -110,10 +110,11 @@ The program named holds the law or a theorem that shows it.
 
 ### Measurement checks
 
-- In `uneven_flow`, the observed drag is for a bead in still water. A measurement that resolves the
-  ambient-flow curvature term at creeping speeds is still open. The available Poiseuille drag
-  experiment used particle Reynolds numbers of 80 to 250.
-  [Eichhorn and Small (1964)](https://doi.org/10.1017/S0022112064001380)
+- In `uneven_flow`, three measured lags in slow pipe flow exceed the wall-free curvature
+  prediction by 2.56, 2.68, and 7.75 percentage points. The authors timed the moving sphere.
+  The wall and possible settling affect the lag, so a direct force measurement that isolates
+  the curvature term is still open.
+  [Goldsmith and Mason (1962), Table II](https://www.scribd.com/document/741490563/1962-Goldsmith-Mason-The-flow-of-suspensions-through-tubes-I-single-spheres-rods-discs)
 - In `shoaling_waves`, a free long wave in the Delft flume reached 25.9 mm where Green's depth
   scaling gives 19.5 mm. The two gauges imply an exponent near −0.50 versus −0.25. At the
   shallowest wet gauge the wave was 74% lower than the scaling predicts. The plotted wave
