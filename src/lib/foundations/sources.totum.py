@@ -1437,3 +1437,30 @@ source(
     year=2021,
     url="https://arxiv.org/abs/2107.00438",
 )
+
+source(
+    "barrett-meyer-1964",
+    "Barrett and Meyer, X-Ray Diffraction Study of Solid Argon",
+    year=1964,
+    url="https://pubs.aip.org/aip/jcp/article-abstract/41/4/1078/208500",
+)
+
+source(
+    "may-berg-moldover-2007",
+    "May, Berg and Moldover, viscosity ratios for argon, krypton, xenon and helium",
+    year=2007,
+    url="https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=830996",
+)
+
+source(
+    "nieto-de-castro-roder-1981",
+    "Nieto de Castro and Roder, Absolute Determination of the Thermal Conductivity of Argon",
+    year=1981,
+    url="https://nvlpubs.nist.gov/nistpubs/jres/086/jresv86n3p293_A1b.pdf",
+)
+
+source(
+    "nist-argon-atomic-weight",
+    "NIST Atomic Weights and Isotopic Compositions for Argon",
+    url="https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Ar",
+)
