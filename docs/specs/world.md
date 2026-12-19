@@ -386,3 +386,49 @@ test keeps it that way.
 The [gaps in the library](world-gaps.md) describe what science knows and the library covers
 only in part. The [coverage audit](../research/coverage/README.md) proposes an order for
 filling those gaps.
+
+## What nobody knows
+
+The library cannot define these, and does not guess:
+
+- **Dark matter:** what makes up most of the mass in galaxies.
+- **Dark energy:** why the expansion of the universe is speeding up.
+- **Quantum gravity:** how gravity works where quantum effects matter, as inside black holes
+  and at the very start of the universe.
+- **Measurement:** why a quantum measurement has one outcome. The library uses the Born
+  rule, which predicts the chances without explaining them.
+- **More matter than antimatter:** how the early universe came to be lopsided.
+- **Neutrino masses:** their values. Only the differences between their squares are measured.
+- **Genotype to phenotype:** which trait, or which disease, a given genome produces. Over half of
+  the variants in ClinVar are of uncertain clinical significance, even where an effect on a
+  molecule is measured, and the methods that estimate a causal effect
+  from genetics rest on assumptions that no data can test.
+- **The glass transition:** whether a liquid that is cooled slowly enough would meet a true phase transition
+  into an ideal glass at about the Kauzmann temperature, or whether it only freezes in and nothing happens
+  below. The viscosity of many liquids fits a law that is infinite at a temperature T0, but the data stop 30
+  K or more above it, so it is not known that the viscosity ever diverges. Kauzmann's argument says the entropy
+  of the liquid would meet the crystal's, and nobody can wait long enough to see what stops it.
+- **Enzyme rates:** the turnover number of most enzymes. Even in *E. coli*, the best-studied
+  organism, about nine in ten pairs of an enzyme and its reaction have never been measured.
+
+## What cannot be computed
+
+Known laws do not make everything computable. Describing many quantum particles exactly takes
+effort that grows exponentially with their number, so a glass of water cannot be simulated
+from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only
+circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
+states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem
+about qubits is checked for the number of them that it names, and its docstring says why a finite
+check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time. Each
+experiment uses the level of theory that suits it.
+
+A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the
+processes somebody wrote down, with constants borrowed from other organisms, and none has a range
+that can be computed. They help to find where biology is misunderstood, not to predict.
+
+## Outside this map
+
+Whole-cell physiology, organisms, ecology, geology, weather, and engineering need maps of their
+own. The cells layer here covers only hypothetical populations with stated equations. Of a
+person's genome, only the variants with a measured effect on a molecule are in scope
+([ADR 51](../adr/0051-describe-the-chemistry-of-life.md)).
