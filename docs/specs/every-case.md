@@ -30,7 +30,9 @@ Give an unknown a role and a short meaning when declaring it. `state` is a value
 motion, `parameter` is chosen freely for a claim, `constant` names a fixed value, and `tolerance`
 names an allowed error. `--evidence` groups unknowns by role and includes their descriptions.
 A motion claim treats the values it gives rates to as states. For a theorem about numbers, the report
-flags local unknowns absent from all its assumptions and conclusions.
+flags local unknowns absent from all its assumptions and conclusions. The library index in
+`totum --llms` also shows literal declarations beside their theorems. Use `--evidence` to see
+descriptions computed by helpers and roles inferred from the rates in a motion.
 
 ```python totum
 distance = unknown("distance", "m", role="parameter", description="distance between two bodies")
@@ -47,10 +49,10 @@ bodies keep their energy, whatever they weigh and wherever they are.
 
 | Write | Meaning |
 | --- | --- |
-| `unknown(name, unit, above=, below=, between=, whole=, role=, description=)` | an unknown with a name, role, meaning, and unit; strict bounds, a closed range, or a whole-number kind can be declared up front |
+| `unknown(name, unit, above=, below=, between=, whole=, role=, description=, definition=)` | an unknown with a name, role, meaning, and unit. It can have bounds or be whole. A derived name stands for its definition |
 | `measured_unknown(name, value)` | an unknown within a measured quantity's closed bounds; proofs that use it rest on the measurement |
 | `with given(x > y, y > 0):` | what is assumed inside the block |
-| `show(claim, using=[...])`, `show(claim, sos=[(weight, polynomial), ...])` | shows a claim, with formulas whose squares may help or claims to show first, or checks a supplied exact sum-of-squares decomposition |
+| `show(claim, using=[...])`, `show(claim, sos=[(weight, polynomial), ...])`, `show(claim, sos=True)` | shows a claim with hints, checks supplied weighted squares, or asks the optional solver to find weighted squares for exact checking |
 | `if x > 0:` in a theorem | [takes cases](cases.md): the theorem has to hold where it is so, and where it is not |
 | `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
 | `lasts(rates, always=[...], never_falls=[...])` | [what is true at the start is true at every later time](every-case/lasts.md) |
@@ -62,6 +64,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `eventually(goal, rates, by=..., throughout=[...])` | [`happens` with the distance to the goal as what counts down](every-case/in-the-end.md#when-the-goal-itself-counts-down-eventually), which falls at a fixed rate `by` above zero while the goal is not met |
 | `hits(level, rates, rising_by=..., clock=..., deadline=...)` | [a first hit](first-hits.md): what starts below zero comes to zero, and by when |
 | `settles(formula, rates, at=w, within=e, never_below=...)` | [what never rises and has a floor](every-case/in-the-end.md#what-it-settles-at) comes as near as you like to one number `w` |
+| `show(claim, using=[a, b], rates=..., start=[...])` | [a comparison at the last moment](every-case/joining.md#what-each-proof-contributes) of a chain of motion proofs |
 | `settles_at(formula, rates, at=[...], within=e, lyapunov=V, box=[...], always=[...])` | [a bounded polynomial motion approaches a named equilibrium](every-case/in-the-end.md#approach-a-named-equilibrium) |
 | `joined([a, b], rates, start=[...], always=[...])` | [theorems about one motion, put together](every-case/joining.md), with each join checked |
 | `comes_back(theorem, rates, clock=t)` | [a motion that is back where it began](rounds.md) goes round for ever |
@@ -139,7 +142,7 @@ take. What it finds this way is not everything that is true.
   three squares `x**2`, `x * y`, and `y**2`. Each weight must be a positive rational number, each term a
   polynomial in plain unknowns, and every square must have the claim's unit. The terms must add up exactly.
   This lets a program use a decomposition found elsewhere without trusting how it was found; `--proofs`
-  checks the resulting standard proof again. Totum does not find these decompositions for you.
+  checks the resulting standard proof again. [The optional search](#finding-a-sum-of-squares) can supply the squares.
 - Bigger term by term. When a claim `x <= y` is refused, the search reads how the two sides were written
   and tries what Lean's `gcongr` does. A sum is larger if its parts are. A product is larger if its factors are
   and none is below zero, and so are powers and roots. A quotient is larger if its top is larger and its bottom is
@@ -159,6 +162,41 @@ take. What it finds this way is not everything that is true.
 
 [ADR 26](../adr/0026-search-further-for-proofs.md) and [ADR 32](../adr/0032-multiply-the-given-facts.md) say why, and
 [a benchmark](../research/proof-search/README.md) has the times.
+
+### Finding a sum of squares
+
+Install `totum[sos]` to ask a numerical solver to find squares for a polynomial claim. Save this as
+`quartic.totum.py`:
+
+```python
+x, y = unknown("x"), unknown("y")
+
+
+@theorem
+def quartic_is_nonnegative():
+    return show(x**4 + 2 * x**3 * y + 3 * x**2 * y**2 + 2 * x * y**3 + y**4 >= 0, sos=True)
+```
+
+```sh
+totum --certified --proofs quartic.json quartic.totum.py
+```
+
+```text
+quartic.totum.py: ok (1 theorems)
+quartic.json: ok (1 theorems about every case, checked again)
+```
+
+The solver searches for a matrix whose quadratic form in monomials gives the polynomial.
+Totum turns the matrix into a candidate with rational coefficients and checks that the weighted
+squares add up exactly. The theorem is certified on replay. The proof file can be checked on a
+machine with only the standard library.
+
+The search is for nonnegative polynomials in plain unknowns. It uses monomials of at most half
+the degree of the claim, or exactly half for a homogeneous polynomial, and considers at most 48
+monomials before filtering by units. It may fail when the matrix has a zero eigenvalue or when
+the rounded matrix cannot be made exact and nonnegative. Failure to find squares gives no verdict
+about the claim's truth. Use `sos=[...]` when you already have exact squares. This search uses
+no multipliers from `given`; the ordinary search still handles products of premises.
 
 ## The parts
 

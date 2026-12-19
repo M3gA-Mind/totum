@@ -2,23 +2,17 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-Write down a claim about the world and Totum checks it. A reaction can balance, a satellite can stay
-in orbit, and a change to one gene letter can change the protein. If a claim is false, the checker
-names the line and explains what went wrong.
+Totum checks claims such as whether a reaction balances or whether a satellite stays in orbit. It names the line and explains what went wrong when a claim fails. Programs are
+Python files with the extension `.totum.py`. They can build on over 180 programs for the laws of nature, from quarks to the expansion of the universe.
 
-Over 180 library programs describe the world from quarks to the cosmos. They can check mathematical
-tumour models under [stated assumptions](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
-Totum programs are Python files ending in `.totum.py`. Coordinates are exact: the squared distance
-from `(0, 0)` to `(3, 4)` is `25`.
+Euclidean points have exact coordinates. The squared distance from `(0, 0)` to `(3, 4)` is `25`.
+The `tumour_populations` library checks mathematical claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
 - [Read the documentation](https://tinyhumansai.github.io/totum/)
-- [Use it with an agent](https://tinyhumansai.github.io/totum/agents/): give a coding agent
-  [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt), or the whole guide in one file,
-  [`llms-full.txt`](https://tinyhumansai.github.io/totum/llms-full.txt). After `pip install totum`,
-  `totum --llms` prints that guide.
-- [Ask and share in the forum](https://github.com/tinyhumansai/totum/discussions) or [on Discord](https://discord.tinyhumans.ai/)
+- [Use it with an agent](https://tinyhumansai.github.io/totum/agents/) with [llms.txt](https://tinyhumansai.github.io/totum/llms.txt) or the [full guide](https://tinyhumansai.github.io/totum/llms-full.txt), also available through `totum --llms`, which includes what annotated library unknowns mean
+- [Ask in the forum](https://github.com/tinyhumansai/totum/discussions) or [on Discord](https://discord.tinyhumans.ai/)
 
 ## A first program
 
@@ -68,9 +62,8 @@ CH4 + 2 O2 -> CO2 + 2 H2O
 burn.totum.py: ok (1 assertions, 1 theorems)
 ```
 
-Now forget the two numbers in the reaction, and write
-`burn = reaction(methane + oxygen >> carbon_dioxide + water)`. The checker counts the atoms and
-tells you which ones do not add up:
+Now forget the two numbers in the reaction, and write `burn = reaction(methane + oxygen >> carbon_dioxide + water)`. The checker counts the atoms and tells you which ones do
+not add up:
 
 ```text
 burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
@@ -131,13 +124,11 @@ assert drinking_alcohol == read_smiles("OCC")
 
 ### Numbers with units
 
-Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
-exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
-whole things.
+Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is exact: `1 / 10` is one tenth, and not the nearest number a computer can store.
+Use `//` to count whole things.
 
-Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps
-those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and
-use `.as_kind(...)` when a change of interpretation is intended.
+Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps those separate even where their dimensions match; write
+`quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` when a change of interpretation is intended.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
@@ -156,14 +147,18 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-[`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) holds the library.
-`use` brings in a program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
+describes the world in the language itself. There is a folder each for particles, quantum
+mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
+fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
 gases = use("gases")
 phases = use("phases")
 # The two-state binding equations give half occupancy at unit activity.
 assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
+# A square lattice returns after four quarter turns.
+assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), (0, 1)), 4)
 
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
@@ -177,21 +172,16 @@ assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
+Most laws only hold within a range. Where the range can be computed, using a law outside it is an error. The
+[map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists every program, where its laws stop holding, which theory takes over there, and what is still
 missing.
 
-Some programs go down to the equations. One checks a field against Maxwell's equations. Another
-works out the curvature of spacetime around a black hole, and finds that Einstein's equation holds
-exactly.
+Some programs check Maxwell's equations or work out the exact curvature of spacetime around a black hole.
 
 ### Formulas, compared with the real thing
 
-A formula is a shortcut for something that happens step by step. The library checks its shortcuts
-against a simulation: light bouncing between pushed mirrors must give E = m c^2, molecules colliding
-in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula
-answers alone, often thousands of times faster.
+A formula is a shortcut for something that happens step by step. The library checks its shortcuts against a simulation: light bouncing between pushed mirrors must give E = m
+c^2, molecules colliding in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula answers alone, often thousands of times faster.
 
 ```python totum
 orbits = use("orbits")
@@ -265,11 +255,27 @@ Other rules tie bodies together with springs, drag them through the air, or
 The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program=logistic_growth) uses
 `settles_at` to prove convergence from a positive starting interval to carrying capacity.
 
+### Finite state graphs
+
+List the states and allowed steps of a switch. Totum checks that `on` is reachable from `off`
+and is the only attractor, a group of states that can reach each other and have no way out.
+
+```python totum
+off, on = (False,), (True,)
+switch = finite_states([off, on], [(off, on), (on, on)], asynchronous=True)
+
+
+@theorem
+def on_is_an_attractor():
+    return switch.reaches([off], on) and switch.has_attractors([[on]])
+```
+
+Graphs may have up to 4,096 states with one to 64 Boolean values each. Save this as `switch.totum.py` and run `totum --proofs switch.json switch.totum.py` to write and independently check the proof. See [finite state graphs](https://github.com/tinyhumansai/totum/blob/main/docs/specs/finite-states.md).
+
 ### Molecules from nothing but nuclei and electrons
 
-The library can solve atoms and small molecules from quantum mechanics. You give it the nuclei, how
-far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks
-to a magnet:
+The library can solve atoms and small molecules from quantum mechanics. You give it the nuclei, how far apart they are, and how many electrons are unpaired. Here it finds out
+why liquid oxygen sticks to a magnet:
 
 ```python totum
 orbitals = use("molecular_orbitals")
@@ -299,14 +305,11 @@ apart = 2 * orbitals.alone(N, unpaired=3)
 assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
-Benzene has 24 million billion ways to arrange its electrons, but `coupled_clusters` only needs each
-separate event. [`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py)
-finds how much stronger benzene is than its bonds, and
-[`carbon_monoxide_and_steam`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py)
-works out a heat of reaction where bond energies fail (five such heats were 4 to 14 kJ/mol off).
-[`bond_strengths`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py)
-compares three density functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the
-library refuses them for bonds that are pulled apart.
+Benzene has 24 million billion ways to arrange its electrons, but `coupled_clusters` only needs each separate event.
+[`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py) finds how much stronger benzene is than its bonds, and
+[`carbon_monoxide_and_steam`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py) works out a heat of reaction where bond energies
+fail (five such heats were 4 to 14 kJ/mol off). [`bond_strengths`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py) compares three density
+functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the library refuses them for bonds that are pulled apart.
 
 Two molecules that share no bond still pull on each other, because their electrons sway together. For two
 hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger equation alone puts C
@@ -468,16 +471,16 @@ Both slits open, 3000 electrons
 
 ## What a checked claim means
 
-Totum checks claims by exact computation or with guaranteed error bounds. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices).
+Totum checks claims by exact computation or with guaranteed error bounds. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [split into cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices).
+Another: `(r,) = root_in([x**3 - 2], [x], [(1, 2)]).coordinates` with `x = unknown("x")` lets a theorem prove `show(r**3 == 2)`. See [certified roots](https://github.com/tinyhumansai/totum/blob/main/docs/specs/roots.md).
 Use `linear_motion([[-2]], [1]).at(t, rates=[-2])` with an unknown `t` to put an [exact state formula](https://github.com/tinyhumansai/totum/blob/main/docs/specs/linear-motions.md) in a theorem. Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint.
-Totum takes core laws as given and checks derived laws against their premises. It checks whether reactions balance. For open proofs, see [how to leave a step open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
-The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md) describe what a proof covers, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) lists what is missing.
+For example, `show(x > 3 / 2, using=[bounded], rates=rates, start=[x == 1])` proves a comparison at the endpoint certified by `bounded`. [Joining theorems](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case/joining.md#what-each-proof-contributes) has the full program.
+In a theorem, `return there_is(y > x, witness=[(y, x + 1)])` exhibits a larger number for any `x`; a numerical claim can also be [refuted with an exact point](https://tinyhumansai.github.io/totum/specs/language/claims/#existential-claims-and-refutations).
+Totum checks reaction balance and derived laws. Programs can [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess). See [how to leave a proof step open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md). Install `totum[sos]` to [find an exact sum of squares](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#finding-a-sum-of-squares) with `show(x**4 + y**4 - x**2 * y**2 >= 0, sos=True)`. The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md) describe what a proof covers, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) lists what is missing.
 
 ## Use it with an agent
 
-The whole language fits on one page, published as plain text at
-[`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). Give that to your agent. The checker
-prints `file:line: error: message`, exits with code 1, and reports every false claim in one run.
+Give your agent [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). The checker reports every false claim as `file:line: error: message` and exits with code 1.
 
 ## Work on Totum
 
@@ -489,12 +492,7 @@ uv run totum examples                      # every program in a folder
 uv run totum examples/combustion.totum.py   # one program
 ```
 
-The [language reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md)
-lists everything a program can say, [values](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md)
-what each word gives back, and [the command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md)
-every option. [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) has complete programs.
-[CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md) explains how to send a change.
-
-## License
+See the [language](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md), [value](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md), and [command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) references.
+Find full programs in [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) and contribution steps in [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md).
 
 GPL-3.0-only. See [LICENSE](https://github.com/tinyhumansai/totum/blob/main/LICENSE).

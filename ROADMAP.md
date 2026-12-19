@@ -4,10 +4,12 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 ## Works today
 
+- [editor types for the names given to programs](docs/specs/command.md#let-your-editor-know-the-names)
 - molecules, ions, and reactions built from variables; exact molar masses; atom and charge counts
 - reactions checked for balance, and a solver that finds coefficients
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
+- [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
@@ -15,6 +17,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - quantities with checked dimensions and named kinds, and programs that build on other programs
 - measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
   to 3000
+- [existential claims with exact polynomial witnesses and point refutations](docs/specs/language/claims.md#existential-claims-and-refutations)
 - proofs with steps still missing, and a list of what is left to show
 - proofs for every case, with unknown numbers, such as that three bodies keep their energy, that a ball is
   never above where it was dropped, through every flight and every bounce, that no reactant of a reaction
@@ -25,8 +28,13 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   together, and proofs that [take cases](docs/specs/cases.md) at an `if`. The search for a proof [uses signs, what
   is given as equal or as not zero, and squares of sums](docs/specs/every-case.md#what-the-search-finds). Each
   proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover
+- [certified roots](docs/specs/roots.md) of fixed polynomial systems, with exact symbolic coordinates
+  that later proofs can use
 - [convergence to a named equilibrium](docs/specs/every-case/in-the-end.md#approach-a-named-equilibrium)
   for bounded polynomial motions, including logistic growth and a finite-derivative case of LaSalle's principle
+- [theorems reused as premises](docs/specs/every-case/joining.md#what-each-proof-contributes),
+  including indexed claims, induction starts, and facts about a motion at certified moments
+- roles and meanings for unknowns in theorem evidence, with literal library declarations in the [agent guide](docs/specs/command.md)
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
   momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
 - [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies
@@ -68,6 +76,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - teleportation, keys that show who listened, searching and factoring with qubits, and codes that
   mend them, also where gates and readings fail, for a line of up to 7 qubits against bit flips
 - worlds that move through time, forwards and back, by rules that add up
+- [finite Boolean transition graphs](docs/specs/finite-states.md), with independently checked
+  proofs of reachability, non-reachability, invariants, and attractors
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
@@ -88,6 +98,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
   light that they set free, with the spectrum that COBE saw; and how galaxies turn
+- the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
