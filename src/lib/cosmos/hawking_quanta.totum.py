@@ -19,7 +19,8 @@ The first law equates dM minus the work of changing angular momentum to both
 kappa dA / (8 pi) and T dS. Thus dS = dA / 4 for any change of mass and turn in the
 subextremal Kerr family, where M > 0 and |a| < M. The entropy is A / 4 in Planck units
 with the additive constant set to zero.
-In the symbolic proofs pi is an arbitrary number above 3, which includes pi.
+The Fourier proof uses the exact angle pi. The thermal and entropy proofs also work
+with any circle constant above 3.
 """
 
 _constants = use("constants")
@@ -177,7 +178,7 @@ def mode_mixing_gives_the_bose_einstein_number_for_every_frequency():
     the thermal number, at the temperature of the horizon.
     """
     omega, kappa = unknown("omega", above=0), unknown("kappa", above=0)
-    return _planck_at_the_horizon(omega, kappa, unknown("pi", above=3))
+    return _planck_at_the_horizon(omega, kappa, unknown("circle", above=3))
 
 
 @theorem
@@ -185,7 +186,7 @@ def an_accelerated_observer_sees_the_same_spectrum_at_a_over_two_pi():
     """The same law with the pull kappa replaced by the acceleration a (Unruh, 1976)."""
     # The frequency, the acceleration, and pi.
     omega, acceleration = unknown("omega", above=0), unknown("a", above=0)
-    return _planck_at_the_horizon(omega, acceleration, unknown("pi", above=3))
+    return _planck_at_the_horizon(omega, acceleration, unknown("circle", above=3))
 
 
 @theorem
@@ -198,7 +199,7 @@ def the_entropy_must_be_a_quarter_of_the_area():
     """
     # The mass and the turn of the hole, the entropy of each unit of its area, and pi.
     mass_, turn, share = unknown("M", above=0), unknown("a"), unknown("eta", above=0)
-    circle = unknown("pi", above=3)
+    circle = unknown("circle", above=3)
     case = [mass_ == 5, turn == 3, share == exact("1/4"), circle == 4]
     with given(turn**2 < mass_**2, example=case):
         pull = _holes.edge_gravity(mass_, turn)
@@ -231,7 +232,7 @@ def the_area_entropy_accounts_for_heat_along_every_kerr_change():
     """
     mass_, turn = unknown("M", above=0), unknown("a")
     mass_rate, turn_rate = unknown("dM"), unknown("da")
-    circle = unknown("pi", above=3)
+    circle = unknown("circle", above=3)
     with given(
         turn**2 < mass_**2,
         example=[mass_ == 2, turn == 1, mass_rate == 1, turn_rate == 1, circle == 4],
