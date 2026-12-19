@@ -100,8 +100,7 @@ Give unknowns a `role` and `description` for `--evidence`. For a library example
 ## Reuse a motion and derive its equilibrium
 
 This model has five unknowns with an inline rate and a separate equilibrium coordinate. Put the rate
-in a `motion`, then derive the equilibrium coordinate from where the rate is zero. This leaves four
-unknowns because `limit` is a formula.
+in a `motion`, then derive the equilibrium coordinate from where the rate is zero. This leaves four unknowns because `limit` is a formula.
 
 ```python totum
 # Before: amount, total, forward, reverse, and a separately declared limit (5 unknowns).
@@ -166,8 +165,7 @@ Leave out a hydrogen and the checker notices that an atom is missing a bond.
 ## Let a molecule react
 
 Chemists draw reactions with curly arrows, which show where electrons go. A `site` is an atom that takes
-part, an `arrow` moves a pair of electrons, and a `mechanism` is the two together. Here a base takes a
-hydrogen, bromine leaves, and a double bond forms between two carbons:
+part, an `arrow` moves a pair of electrons, and a `mechanism` is the two together. Here a base takes a hydrogen, bromine leaves, and a double bond forms between two carbons:
 
 ```python totum
 # The atoms that take part: a base, the hydrogen it takes, two carbons,
@@ -206,8 +204,7 @@ double bond, and not which one forms more. That depends on energy, which the lib
 
 ## Use units
 
-A quantity is a number with a unit. Units follow along in every step, and adding joules to kelvin
-is an error:
+A quantity is a number with a unit. Units follow along in every step, and adding joules to kelvin is an error:
 
 ```python totum
 # A mug of tea, the heat to warm 1 g of water by 1 degree, and a kettle.
@@ -285,8 +282,7 @@ def measure_again_and_again():
         print(times, errors.spread_of_mean(scatter, ruler, times).show("mm"))
 ```
 
-Interference and noise move results too. `decoherence` says how stripes fade as something learns the
-path, and `noise` how much a reading trembles from heat and from counting.
+Interference and noise move results too. `decoherence` says how stripes fade as something learns the path, and `noise` how much a reading trembles from heat and from counting.
 
 ## Build on the laws of nature
 
@@ -313,13 +309,11 @@ def look_at_a_hydrogen_lamp():
     print(red.show("nm"))
 ```
 
-The [map of the library](specs/world.md) shows every part and what it rests on. To check the order of
-a rotation of a square or cubic lattice, see [exact geometry](specs/geometry.md#rotations-of-periodic-lattices).
+The [map of the library](specs/world.md) gives the assumptions for model proofs such as [Michaelis–Menten saturation](specs/world.md#chemistry). For lattice rotations, see [exact geometry](specs/geometry.md#rotations-of-periodic-lattices).
 
 ## Make a black hole
 
-Squeeze anything enough, and light can no longer leave it. How small would the Sun have to be, and
-what stops it from getting there?
+Squeeze anything enough, and light can no longer leave it. How small would the Sun have to be, and what stops it from getting there?
 
 ```python totum
 curved = use("curved_spacetime")

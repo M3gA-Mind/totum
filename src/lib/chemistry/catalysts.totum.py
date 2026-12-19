@@ -90,7 +90,11 @@ def top_speed(enzyme, turns_over):
 
 
 def saturation(substrate, enzyme, turns_over, michaelis):
-    """The rate of making product: it grows with the substrate, then levels off at the top."""
+    """The Michaelis-Menten rate for nonnegative substrate, enzyme, and turnover, and Km > 0.
+
+    The rate tends to the top speed as substrate increases. It rises strictly when the enzyme
+    concentration and turnover are both positive, and is zero when either is zero.
+    """
     return top_speed(enzyme, turns_over) * substrate / (michaelis + substrate)
 
 
@@ -739,6 +743,65 @@ def michaelis_and_menten_agree_with_every_step_when_substrate_is_plentiful():
         and not turnover_rate.applies(*equal)
         and abs(turnover_rate.gap(*equal)) > exact("0.3")
     )
+
+
+_substrate = unknown("substrate", "mol/L", description="substrate concentration")
+_more_substrate = unknown("more substrate", "mol/L", description="higher substrate concentration")
+_enzyme_amount = unknown("enzyme", "mol/L", description="total enzyme concentration")
+_turnover = unknown("turnover", "s^-1", description="turnover rate per bound enzyme")
+_michaelis = unknown("Km", "mol/L", description="Michaelis constant")
+_rate_gap = unknown("rate gap", "mol/L/s", role="tolerance", description="allowed absolute gap")
+_mm_parameters = (
+    _enzyme_amount >= 0 * _enzyme_amount,
+    _turnover >= 0 * _turnover,
+    _michaelis > 0 * _michaelis,
+)
+_mm_example = [
+    _substrate == quantity("1 mmol/L"),
+    _enzyme_amount == quantity("1 umol/L"),
+    _turnover == quantity("100 s^-1"),
+    _michaelis == quantity("1 mmol/L"),
+]
+
+
+@theorem(example=_mm_example)
+def michaelis_menten_rate_stays_between_zero_and_top_speed():
+    """The model starts at zero, reaches half speed at Km, and never exceeds its top speed."""
+    with given(*_mm_parameters, _substrate >= 0 * _substrate):
+        top = top_speed(_enzyme_amount, _turnover)
+        rate = saturation(_substrate, _enzyme_amount, _turnover, _michaelis)
+        return (
+            show(saturation(0 * _substrate, _enzyme_amount, _turnover, _michaelis) == 0 * top)
+            and show(saturation(_michaelis, _enzyme_amount, _turnover, _michaelis) == top / 2)
+            and show(rate >= 0 * top)
+            and show(rate <= top)
+        )
+
+
+@theorem(example=[*_mm_example, _more_substrate == quantity("2 mmol/L")])
+def michaelis_menten_rate_rises_with_substrate():
+    """The rate is nondecreasing, and rises strictly with positive enzyme and turnover."""
+    with given(*_mm_parameters, _substrate >= 0 * _substrate, _more_substrate >= _substrate):
+        low = saturation(_substrate, _enzyme_amount, _turnover, _michaelis)
+        high = saturation(_more_substrate, _enzyme_amount, _turnover, _michaelis)
+        nondecreasing = show(high >= low)
+        with given(
+            _enzyme_amount > 0 * _enzyme_amount,
+            _turnover > 0 * _turnover,
+            _more_substrate > _substrate,
+        ):
+            return nondecreasing and show(high > low)
+
+
+@theorem(example=[*_mm_example, _rate_gap == quantity("100 umol/L/s")])
+def michaelis_menten_rate_approaches_top_speed():
+    """For any positive gap, the error is smaller once substrate is at least Vmax Km / gap."""
+    with given(*_mm_parameters, _substrate >= 0 * _substrate, _rate_gap > 0 * _rate_gap):
+        top = top_speed(_enzyme_amount, _turnover)
+        threshold = top * _michaelis / _rate_gap
+        with given(_substrate >= threshold):
+            rate = saturation(_substrate, _enzyme_amount, _turnover, _michaelis)
+            return show(top - rate < _rate_gap)
 
 
 @theorem
