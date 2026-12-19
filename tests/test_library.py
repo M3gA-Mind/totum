@@ -224,6 +224,38 @@ def test_every_enzyme_constant_names_its_organism_temperature_and_ph() -> None:
             assert context.ph is not None
 
 
+def test_a_chemostat_at_steady_state_grows_at_the_dilution_rate() -> None:
+    names = {
+        "a_chemostat_at_steady_state_grows_at_the_dilution_rate",
+        "growth_is_bounded_by_medium_uptake",
+    }
+    result = check_file(LIBRARY / "cells" / "cells_growth.totum.py")
+    assert not result.problems
+    assert not result.unproved
+    book = Book()
+    for claim in result.theorems:
+        if claim.name in names:
+            assert book.add(claim), claim.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
+
+
+def test_a_fitted_constant_cannot_be_tested_against_the_data_it_was_fitted_to() -> None:
+    growth = use("cells_growth")
+    with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
+
+        @theorem
+        def compares_to_training_growth() -> bool:
+            return growth.monod_growth(growth.monod_training_glucose) == growth.monod_training_growth
+
+    with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
+
+        @theorem
+        def compares_to_training_uptake() -> bool:
+            return growth.pirt_uptake(growth.pirt_training_growth) == growth.pirt_training_uptake
+
+
 def test_adenosine_is_conserved_for_every_flux() -> None:
     result = check_file(LIBRARY / "cells" / "cells_metabolism.totum.py")
     assert not result.problems
