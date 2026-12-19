@@ -179,6 +179,9 @@ def lattice_directions_give_universal_rational_intercepts():
     show(dot(vector(index, u[0], v[0]), vector(coordinate, 0, 0)) == index * coordinate)
     with given(index != 0):
         show(index * (offset / index) == offset)
+    other_index = unknown("other index")
+    with given(index != 0, other_index != 0, offset != 0):
+        show((offset / index) / (offset / other_index) == other_index / index)
     with given(index == 0, offset != 0):
         show(index * coordinate - offset == -offset)
     return hauy((2, -3, 0), 1) and not hauy.applies((0, 0, 0), 1)

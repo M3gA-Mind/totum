@@ -16,6 +16,9 @@ The [range catalog](../ranges.md) explains how the checker uses these ranges.
 | `lotka_volterra_predator_rate` | `populations` | Nonnegative populations and four positive inverse-time coefficients. |
 | `hardy_weinberg_homozygote_frequency` | `populations` | The frequency of the allele in the shared gamete pool is between zero and one inclusive. |
 | `hardy_weinberg_heterozygote_frequency` | `populations` | The frequency of the allele in the shared gamete pool is between zero and one inclusive. |
+| `hauy` | `crystal_shapes` | A nonzero integer triple and an exact nonzero rational plane level. |
+| `mitscherlich` | `crystal_shapes` | Two different listed salts with the same anion and cation radii within 15% of the smaller. |
+| `vegard` | `crystal_shapes` | An interior mole fraction and positive cubic edges of one form, with end-member mismatch below 10% of the smaller edge. |
 
 ## Crystal shapes
 

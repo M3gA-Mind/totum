@@ -180,18 +180,12 @@ The raw physics is a model too, and starts from the laws of a deeper program. Ha
 ## Ranges that are checked
 
 These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md). In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule applies to a balanced reaction with cited assignments for every gene in one organism. See [crystal-shape ranges](ranges/chemistry-and-life.md#crystal-shapes) for Haüy, Mitscherlich, and Vegard. Rubidium chloride and caesium chloride are the one exception among 13 like-salt pairs. The Vegard comparison uses an acceptance band of 0.5% about the weighted mean for cubic end members with less than 10% edge mismatch. See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits. See the [linear and nonlinear wave ranges](ranges/waves.md) for the wave equation, interfaces, and traveling profiles.
-
-See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits.
-
 | Law | Program | Holds when |
 | --- | --- | --- |
 | `leidenfrost_gap` | `hovering_drops` | Give a positive gap in m and a puddle in the range of film_gap. The steam temperature is within 0.01 K of the mean of the plate temperature and the boiling point. |
 | `leidenfrost_lifetime` | `hovering_drops` | Give a positive time in s and two radii in the range of film_gap, with the last smaller. The steam temperature is within 0.01 K of the mean of the plate temperature and boiling point. |
 | `leidenfrost_effect` | `hovering_drops` | Give a Boolean, a positive plate temperature in K, and a positive Leidenfrost point. The plate temperature lies entirely outside the uncertainty band of that point. |
 | `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
-| `hauy` | `crystal_shapes` | A nonzero integer triple and an exact nonzero rational plane level. |
-| `mitscherlich` | `crystal_shapes` | Two different listed salts with the same anion and cation radii within 15% of the smaller. |
-| `vegard` | `crystal_shapes` | An interior mole fraction and positive cubic edges of one form, with end-member mismatch below 10% of the smaller edge. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
 | `charge_needs_helicity_up_to_half` | `massless_limits` | An exactly massless positive-energy finite-helicity state with a Lorentz-covariant conserved current whose spacelike forward normalization gives the charge. |
