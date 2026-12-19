@@ -1066,8 +1066,8 @@ source(
 
 source(
     "world-geodetic-system-1984",
-    "WGS 84 flattening, 1/298.257223563 = 0.0033528, Wikipedia, World Geodetic System",
-    year=1984,
+    "World Geodetic System 1984",
+    url="https://earth-info.nga.mil/?action=wgs84&dir=wgs84",
 )
 
 source("zachwieja-1501-01141", "Zachwieja et al. 2012", url="https://arxiv.org/abs/1501.01141")
