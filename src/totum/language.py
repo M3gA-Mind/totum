@@ -54,13 +54,21 @@ from totum.methods import goes_by as goes_by
 from totum.methods import goes_on as goes_on
 from totum.methods import says as says
 from totum.methods import tells as tells
-from totum.prover import Claim, Guard, Unknown, Usable, _as_claims, _instance_counterexample, _unknown_evidence
+from totum.prover import (
+    Claim,
+    Guard,
+    Unknown,
+    Usable,
+    _as_claims,
+    _instance_counterexample,
+    _unknown_evidence,
+)
 from totum.prover import Motion as Motion
-from totum.prover import show as show
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
 from totum.prover import least as least
 from totum.prover import motion as motion
+from totum.prover import show as show
 from totum.roots import root_between as root_between
 from totum.sequences import dna as dna
 from totum.sequences import protein as protein
@@ -439,15 +447,16 @@ def theorem(
                 goals = (*getattr(statement, "always", ()), *getattr(statement, "goal", ()))
                 motion = getattr(statement, "rates", None) is not None
                 if motion:
-                    if getattr(statement, "rule", "") != "encloses" or not getattr(
+                    if getattr(statement, "rule", "") not in {"encloses", "reaches"} or not getattr(
                         statement, "path", None
                     ):
                         raise ChemError(
                             f"theorem '{name}' has a motion goal that no exact-instance "
                             "checker can follow through time"
                         )
-                    # `encloses` already checked this exact start against a verified tube for
-                    # its stated duration. Require this example to name the same start.
+                    # These rules already checked a bounded path and its goal independently.
+                    # Require the example to meet the exact start (`encloses`) or the starting
+                    # box (`reaches`) of that verified path.
                     givens = (*givens, *getattr(statement, "start", ()))
                     goals = ()
                 elif not goals:

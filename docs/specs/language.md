@@ -71,8 +71,9 @@ Write one equality for each unknown, in the same form as `given(..., example=[..
 that the values meet what the theorem assumes, then evaluates its stated goals there. An unproved
 theorem about unknowns needs at least one such checked instance. The proof still has to cover every
 value that the theorem claims to cover. For a motion, `encloses` checks a verified tube for its
-exact start and duration, so the example must name that same start. Other motion claims cannot yet
-be checked by an exact example because they have no bounded path to follow.
+exact start and duration, so the example must name that same start. `reaches` checks a verified
+bounded path from its starting box, so the example must meet that box. Other motion claims cannot
+yet be checked by an exact example because they have no bounded path to follow.
 
 ## Where a program starts
 

@@ -4,7 +4,18 @@ from pathlib import Path
 
 import pytest
 
-from totum import ChemError, TheoremError, encloses, given, show, stated, theorem, unknown
+from totum import (
+    ChemError,
+    TheoremError,
+    encloses,
+    exact,
+    given,
+    reaches,
+    show,
+    stated,
+    theorem,
+    unknown,
+)
 from totum.checker import check
 from totum.cli import main
 
@@ -77,6 +88,26 @@ def test_an_exact_example_can_reuse_a_verified_motion_tube() -> None:
         return encloses([(x, 0)], start=[x == 1], time=1, always=[x >= 0])
 
     assert stays_above_zero.shown
+
+
+def test_an_exact_example_can_reuse_a_verified_reaching_path() -> None:
+    x = unknown("x")
+
+    @theorem(example=[x == exact("1/2")])
+    def reaches_one() -> bool:
+        return reaches([(x, 1)], start=[x >= 0, x <= 1], goal=[x >= 1], within=2)
+
+    assert reaches_one.shown
+
+
+def test_a_reaching_path_example_must_meet_its_starting_box() -> None:
+    x = unknown("x")
+
+    with pytest.raises(ChemError, match=r"theorem example .* does not meet"):
+
+        @theorem(example=[x == 2])
+        def reaches_one() -> bool:
+            return reaches([(x, 1)], start=[x >= 0, x <= 1], goal=[x >= 1], within=2)
 
 
 def test_an_unproved_theorem_with_an_example_checks_a_program(

@@ -83,6 +83,10 @@ def x_is_positive():
 Numbers are exact. `18.015` would be rounded by the computer, so write `exact("18.015")`, and
 `1 / 10 + 2 / 10 == 3 / 10` is simply true.
 
+For a bounded motion, `encloses` checks a tube from one exact start, and `reaches` checks a path
+from its starting box. An exact example for either must meet that start; the verified path checks
+its goal within the stated interval.
+
 Give an unknown a role and a short description to make its place in a claim clear. `--evidence`
 shows the unknowns named by each theorem, grouped by role. A formula that only names an expression
 can be declared with `role="derived"` and `definition=formula`; the proof uses the formula directly.

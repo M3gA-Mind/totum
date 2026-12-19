@@ -83,7 +83,7 @@ The plainest claims, and the words that begin a proof for every case. See [claim
 | Name | Result |
 | --- | --- |
 | `assert x == y` | checks one line, without a name |
-| `@theorem`, `@theorem(example=[x == 2, ...])` | checks that a function returns `True`; an example checks its stated goals at exact values but is not a proof for every value |
+| `@theorem`, `@theorem(example=[x == 2, ...])` | checks that a function returns `True`; an example checks its stated goals at exact values or against a verified bounded motion path, but is not a proof for every value |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](../sorry.md) |
 | `with stated(why):` | `show` and `tells` inside it [state a piece](../sorry.md#stating-a-piece) for every case and show nothing; what is shown from it rests on it, also in the [certificate](../certificates.md#open-statements) |
 | `unknown(name, unit, above=, below=, between=, whole=, role=, description=, definition=)` | an unknown with a role and meaning, and optional strict bounds, a closed interval, or whole-number kind; `definition` makes a derived name return its formula directly |
