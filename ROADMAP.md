@@ -131,6 +131,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
+- retarded fields of point charges, electric multipoles, radiation pressure, and Cherenkov
+  cones, with Vlasov and ideal MHD plasma laws and certified shear Alfvén dispersion
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions and titration curves (with ion pairs, mixtures of acids, and soaps), dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
@@ -157,6 +159,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and Gaussian diffusion, as well as Michaelis–Menten saturation, DNA melting concentration
   monotonicity, the Jukes–Cantor forward equation, Hodgkin–Huxley gate bounds, and Nernst and
   Goldman–Hodgkin–Katz voltage monotonicity
+
+- [exact life models](src/lib/life/README.md) with universal proofs for the SIR threshold and
+  conserved quantity, logistic approach to capacity, Lotka–Volterra conservation, and
+  Hardy–Weinberg frequencies after one generation
 
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses

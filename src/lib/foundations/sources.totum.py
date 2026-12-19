@@ -1221,3 +1221,16 @@ source(
     year=1996,
     doi="10.1088/0031-8949/1996/T65/007",
 )
+
+source(
+    "daimon-masumura-2007",
+    "Daimon and Masumura, Applied Optics 46, 3811",
+    year=2007,
+    doi="10.1364/AO.46.003811",
+)
+
+source(
+    "malek-super-k",
+    "Malek, Super-Kamiokande thesis",
+    url="https://www-sk.icrr.u-tokyo.ac.jp/sk/_pdf/articles/malek-thesis.pdf",
+)
