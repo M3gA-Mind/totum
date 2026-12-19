@@ -928,7 +928,9 @@ def test_the_lightest_and_the_heaviest_star_can_be_asked_for_by_their_own_mass()
 
 def test_a_neutron_star_has_distinct_inner_and_outer_crusts() -> None:
     crust = use("neutron_star_crust")
-    light, heavy = (crust.build(quantity(density)) for density in ("7e17 kg m^-3", "1.1e18 kg m^-3"))
+    light, heavy = (
+        crust.build(quantity(density)) for density in ("7e17 kg m^-3", "1.1e18 kg m^-3")
+    )
     for star in (light, heavy):
         assert star.core_radius < star.drip_radius < star.radius
         assert quantity("0 kg") < star.crust_mass < star.mass / 30
