@@ -28,6 +28,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   together, and proofs that [take cases](docs/specs/cases.md) at an `if`. The search for a proof [uses signs, what
   is given as equal or as not zero, and squares of sums](docs/specs/every-case.md#what-the-search-finds). Each
   proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover
+- [certified roots](docs/specs/roots.md) of fixed polynomial systems, with exact symbolic coordinates
+  that later proofs can use
 - [convergence to a named equilibrium](docs/specs/every-case/in-the-end.md#approach-a-named-equilibrium)
   for bounded polynomial motions, including logistic growth and a finite-derivative case of LaSalle's principle
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the

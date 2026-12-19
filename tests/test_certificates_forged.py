@@ -333,6 +333,12 @@ def it():
         return show(inner <= outer)
 """
 
+_BOX_ROOT = """\
+x, y = unknown("x"), unknown("y")
+box = root_in([x * y - 2, x - 1], [y, x], [(19/10, 21/10), (9/10, 11/10)])
+r, s = box.coordinates
+"""
+
 # Source, path to the operand (empty removes the step), forged value, and replay error.
 _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
     "given": (
@@ -470,6 +476,18 @@ _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
         (1,),
         0,
         "only for an atom of the kind log",
+    ),
+    "box_bound": (
+        _BOX_ROOT + "@theorem\ndef it():\n    return show(s < 11/10)\n",
+        (2,),
+        "upper",
+        "expected a box coordinate and a side",
+    ),
+    "box_equation": (
+        _BOX_ROOT + "@theorem\ndef it():\n    return show(r * s == 2)\n",
+        (2,),
+        5,
+        "no such box equation",
     ),
 }
 
