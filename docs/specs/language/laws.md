@@ -195,10 +195,12 @@ mixing = source + sink
 equilibrium = mixing.equilibrium(amount)
 ```
 
-`equilibrium` is calculated from the rate as `forward * total / (forward + reverse)`. This exact
-solve works for one state whose rate is affine in that state and whose slope is known not to be
-zero. It refuses nonlinear rates, rates depending on another changing state, and slopes that may
-be zero. Other rates can still be reused by motion proofs; no equilibrium is guessed for them.
+`equilibrium` is calculated from the rate as `forward * total / (forward + reverse)`. For multiple
+states, it solves the whole affine rate matrix with exact Cramer's rule, up to six states. The matrix
+must be provably nonsingular: parameter ranges can establish that, and a determinant that may be
+zero is refused. Every rate is then substituted back and checked to be exactly zero before a
+coordinate is returned. Nonlinear rates are refused. This derives a stationary point only; it does
+not show that a motion approaches it or is stable.
 For a reversible elementary reaction, `use("kinetics").mass_action_motion(...)` builds rates from
 the reaction's stoichiometric coefficients and the two directional rate constants. Its result is
 a `Motion`, so it can be combined with another reaction's motion in the same way.

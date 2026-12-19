@@ -137,5 +137,5 @@ Each page below is a part of this reference. Start with the one that matches wha
   explains each limit.
 
 [Values](values.md) says what kind of value each word gives back.
-The reusable `Motion` value and the exact affine equilibrium it can derive are described under
+The reusable `Motion` value and the exact affine equilibria it can derive are described under
 [laws and worlds](language/laws.md#reusing-a-motion-in-proofs).
