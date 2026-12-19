@@ -816,3 +816,14 @@ def test_ioffe_efficiency_at_a_rational_matched_load() -> None:
     hot, cold = quantity("600 K"), quantity("300 K")
     assert heat.ioffe_efficiency(3, hot, cold, exact("1/5"))
     assert not heat.ioffe_efficiency(3, hot, cold, exact("1/4"))
+
+
+def test_tabulated_coefficient_integrates_the_linear_interpolant() -> None:
+    heat = use("heat_to_voltage")
+    a, b, c = (quantity(f"{t} K") for t in (300, 310, 330))
+    unit = quantity("1 uV/K")
+    ref = heat.tabulated_coefficient([(a, unit), (b, 3 * unit), (c, 7 * unit)], 0 * unit)
+    # From 305 to 320 K, the areas are 5 K times 2.5 uV/K and 10 K times 4 uV/K.
+    assert heat.temperature_integral(
+        [(ref, quantity("305 K"), quantity("320 K"))]
+    ) == quantity("52.5 uV")
