@@ -543,6 +543,34 @@ def test_a_light_boost_requires_the_lorentz_factor_of_its_speed() -> None:
         assert not law.applies(*case)
 
 
+def test_shapiro_delay_has_a_named_metric_proof() -> None:
+    law = use("curved_spacetime").shapiro_time_density
+    assert law.standing == "derived"
+    book = Book()
+    book.add_law(law)
+    assert not certificates.check(book.data()).problems
+
+
+def test_shapiro_delay_at_fixed_endpoints() -> None:
+    gravity = use("curved_spacetime")
+    c = use("constants").speed_of_light
+    metre = quantity("1 m")
+    assert agrees(
+        gravity.shapiro_delay(0 * metre * c**2, metre, 2 * metre, 3 * metre), quantity("0 s")
+    )
+    delay = gravity.shapiro_delay(metre * c**2 / 4, metre, 2 * metre, 3 * metre)
+    assert agrees(delay, gravity.shapiro_delay(metre * c**2 / 4, metre, 3 * metre, 2 * metre))
+    assert quantity("13.66 ns") < delay < quantity("13.67 ns")
+
+
+def test_shapiro_delay_refuses_a_turn_on_the_photon_sphere() -> None:
+    gravity = use("curved_spacetime")
+    c = use("constants").speed_of_light
+    metre = quantity("1 m")
+    with pytest.raises(ChemError, match="photon sphere"):
+        gravity.shapiro_delay(metre * c**2 / 3, metre, 2 * metre, 3 * metre)
+
+
 EVENT = """
 einstein = use("einstein_equations")
 

@@ -5,7 +5,7 @@ description: Where the checked laws of effusion, reaction kinetics, barriers and
 # Ranges of rates in chemistry
 
 The [range catalog](../ranges.md) describes how Totum checks these ranges. The rules here cover
-effusion, reaction kinetics, energy barriers, and how enzymes and catalysts change rates.
+effusion, reaction and electrode kinetics, energy barriers, and how enzymes and catalysts change rates.
 
 The Brusselator model gives a periodic orbit at A = 1 and B = 11/5, and a local Hopf
 bifurcation at A = 1 and B = 2. The finite-run `swing` function reports simulated extrema.
@@ -33,3 +33,30 @@ See [the return-map proof](../rounds.md#a-return-map-on-a-section).
 | `eyring` | `barriers` | The barrier is over ten times the thermal energy, so few molecules are at the top. |
 | `diffusion_limit` | `barriers` | At least one of the two is uncharged, so nothing pulls them together or pushes them apart. |
 | `no_faster_than_meeting` | `catalysts` | At least one of the two is uncharged, so nothing pulls them together or pushes them apart. |
+
+## Electrode kinetics
+
+The current model uses one elementary electron transfer at fixed positive surface activities.
+The current scale includes the cathodic exponential factor. The bias is measured from the
+standard potential. At a positive temperature the unique zero of current gives the same
+one-electron Nernst voltage as `electrochemistry.cell_voltage`.
+
+| Law | Holds when |
+| --- | --- |
+| `butler_volmer`, `nernst_zero_current` | The current scale, surface activities and exponential bias are positive. |
+| `current_at_balance` | The positive activities balance at the given bias, with a positive scale. |
+| `anodic_tafel` | The positive cathodic branch is at most one hundredth of the anodic branch. |
+| `cathodic_tafel` | The positive anodic branch is at most one hundredth of the cathodic branch. |
+| `limiting_tafel_slope` | Absolute temperature is positive and the directional transfer coefficient is between zero and one. The opposing branch tends to zero relative to the retained one. |
+| `marcus_surface`, `marcus_crossing`, `marcus_activation` | The reorganization free energy is positive. Both surfaces are weakly coupled and have equal curvature. |
+| `marcus_inverted` | At positive λ, both normalized driving energies are below −1 and strictly ordered. |
+| `bell_evans_polanyi` | The absolute driving energy is at most one fifth of the positive reorganization energy. |
+| `bronsted` | The acidity change expressed in energy units is at most one fifth of positive λ. Temperature and the rate prefactor are fixed. |
+| `hammond_endergonic` | The endergonic driving energy is positive and no larger than the positive λ. |
+| `hammond_exergonic` | The exergonic driving energy is negative and no smaller than minus the positive λ. |
+
+The Tafel current bounds are relative to the retained branch. The limiting slope is
+RT ln(10)/(F times the directional transfer coefficient). The two linear Marcus limits
+keep the exact quadratic correction. The Bell–Evans–Polanyi line underestimates the
+barrier by at most λ/100. In the Brønsted line, RT ln(10) times the error in log10(k/k0)
+has the same bound. These are model bounds with universal certificates.

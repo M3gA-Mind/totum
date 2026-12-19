@@ -137,7 +137,12 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             {
                 "cell_voltage_falls_as_the_reaction_quotient_rises",
                 "cell_voltage_is_zero_exactly_at_equilibrium",
+                "one_electron_current_is_zero_exactly_at_nernst_voltage",
             },
+        ),
+        (
+            "chemistry/electrode_kinetics",
+            {"a_tafel_step_multiplies_the_retained_branch_by_the_chosen_factor"},
         ),
         ("genetics/dna_melting", {"more_strands_melt_higher"}),
         ("genetics/jukes_cantor", {"transition_probabilities_obey_the_forward_equation"}),
@@ -167,6 +172,56 @@ def test_library_models_have_replayable_universal_proofs(path: str, names: set[s
     checked = certificates.check(book.data())
     assert not checked.problems
     assert {name for name, _ in checked.theorems} == names
+
+
+@pytest.mark.xdist_group("library")
+def test_an_enzyme_without_a_measured_turnover_gets_no_rate() -> None:
+    enzymes = use("enzymes")
+    with pytest.raises(ChemError, match=r"no measured turnover.*unlisted"):
+        enzymes.turnover("unlisted")
+
+
+@pytest.mark.xdist_group("library")
+def test_every_listed_turnover_is_below_the_diffusion_limit() -> None:
+    enzymes = use("enzymes")
+    result = check_once(LIBRARY / "biochemistry" / "enzymes.totum.py")
+    assert not result.problems
+    [proved] = [
+        theorem
+        for theorem in result.theorems
+        if theorem.name == "every_listed_turnover_is_below_the_diffusion_limit"
+    ]
+    book = Book()
+    assert book.add(proved)
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    [(name, statements)] = checked.theorems
+    assert name == proved.name
+    assert len(statements) == len(enzymes.turnovers) > 0
+    for enzyme, statement in zip(enzymes.turnovers, statements, strict=True):
+        assert any(
+            line.startswith("so:") and f"({enzyme} kcat)" in line and f"({enzyme} Km)" in line
+            for line in statement
+        )
+
+
+@pytest.mark.xdist_group("library")
+def test_every_enzyme_constant_names_its_organism_temperature_and_ph() -> None:
+    enzymes = use("enzymes")
+    assert enzymes.turnovers
+    for name in enzymes.turnovers:
+        turnover = enzymes.turnover(name)
+        michaelis = enzymes.michaelis_constant(name)
+        assert turnover.dimension == quantity("1 s^-1").dimension
+        assert michaelis.dimension == quantity("1 mol/L").dimension
+        assert turnover.contexts == michaelis.contexts
+        for constant in (turnover, michaelis):
+            assert constant.measured
+            assert constant.sources
+            [context] = constant.contexts
+            assert context.sample and "Escherichia coli" in context.sample
+            assert context.temperature is not None and context.temperature > 0
+            assert context.ph is not None
 
 
 def test_adenosine_is_conserved_for_every_flux() -> None:
@@ -881,6 +936,59 @@ def test_phase_transition_laws_have_certified_derivations() -> None:
             derived = by_name[law_name]
             assert derived.standing == "derived"
             assert derived.declaration is not None and derived.declaration.proof is not None
+
+
+def test_nernst_zero_current_certificate_replays_with_the_kinetic_premise() -> None:
+    program = check_once(LIBRARY / "chemistry" / "electrode_kinetics.totum.py")
+    assert program.ok, program.problems
+    [nernst] = [found for found in program.laws if found.name == "nernst_zero_current"]
+    book = Book()
+    book.add_law(nernst)
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert ("butler_volmer", "core") in replayed.laws
+    assert ("nernst_zero_current", "derived") in replayed.laws
+
+    scale = quantity("2 A/m^2")
+    assert nernst(scale, 2, 6, 3)
+    assert not nernst(scale, 2, 6, 4)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        nernst(0 * scale, 2, 6, 3)
+
+
+def test_tafel_ranges_admit_only_the_dominant_current_branch() -> None:
+    model = use("electrode_kinetics")
+    scale = quantity("1 A/m^2")
+    assert model.anodic_tafel(99 * scale, scale, 1, 1, 100)
+    assert not model.anodic_tafel(98 * scale, scale, 1, 1, 100)
+    assert not model.anodic_tafel(101 * scale, scale, 1, 1, 100)
+    assert model.cathodic_tafel(-99 * scale, scale, 1, 100, 1)
+    assert not model.cathodic_tafel(-98 * scale, scale, 1, 100, 1)
+    assert not model.cathodic_tafel(-101 * scale, scale, 1, 100, 1)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        model.anodic_tafel(98 * scale, scale, 1, 1, 99)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        model.cathodic_tafel(-98 * scale, scale, 1, 99, 1)
+
+
+def test_marcus_derivations_replay_from_the_quadratic_surfaces() -> None:
+    program = check_once(LIBRARY / "chemistry" / "electrode_kinetics.totum.py")
+    assert program.ok, program.problems
+    by_name = {found.name: found for found in program.laws}
+    names = {
+        "marcus_inverted",
+        "bell_evans_polanyi",
+        "bronsted",
+        "hammond_endergonic",
+        "hammond_exergonic",
+    }
+    book = Book()
+    for name in sorted(names):
+        book.add_law(by_name[name])
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert ("marcus_surface", "core") in replayed.laws
+    assert {(name, "derived") for name in names} <= set(replayed.laws)
 
 
 @pytest.mark.parametrize("argument", ['unknown("x")', '-unknown("x", above=0)'])
