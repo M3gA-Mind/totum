@@ -11,6 +11,7 @@ The [glycolysis network](../../src/lib/cells/cells_metabolism.totum.py) uses sig
 See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams.
 
 See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
+
 ## Shortcuts that were compared
 
 Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function.
