@@ -1,5 +1,6 @@
 """How the behaviour of many particles follows from counting, in thermal equilibrium."""
 
+from fractions import Fraction as _Fraction
 from math import comb as _count
 from math import factorial as _factorial
 
@@ -34,10 +35,18 @@ def indistinguishable_partition(single_particle_partition, particles):
     The Gibbs factor counts permutations as the same configuration. The sum applies in
     the dilute classical limit where quantum exchange corrections are negligible.
     """
+    _counting.no_truth_values(single_particle_partition=single_particle_partition)
     if type(particles) is not int or particles < 0:
         raise ChemError("give a nonnegative whole particle count")
-    if not single_particle_partition > 0:
-        raise ChemError("give a positive single-particle partition sum")
+    if (
+        not isinstance(single_particle_partition, (int, _Fraction, Quantity))
+        or (
+            isinstance(single_particle_partition, Quantity)
+            and single_particle_partition.dimension != pi.dimension
+        )
+        or not single_particle_partition > 0
+    ):
+        raise ChemError("give a positive dimensionless single-particle partition sum")
     return exact(1) * single_particle_partition**particles / _factorial(particles)
 
 

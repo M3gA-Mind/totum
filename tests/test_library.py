@@ -920,6 +920,10 @@ def test_classical_partition_divides_out_particle_labels() -> None:
     assert statistical.indistinguishable_partition(3, 4) == exact("81/24")
     with pytest.raises(ChemError, match="nonnegative whole particle count"):
         statistical.indistinguishable_partition(3, True)
+    with pytest.raises(ChemError, match=r"single_particle_partition.*must be a number"):
+        statistical.indistinguishable_partition(True, 4)
+    with pytest.raises(ChemError, match="positive dimensionless single-particle partition sum"):
+        statistical.indistinguishable_partition(quantity("3 J"), 4)
 
 
 def test_sommerfeld_law_refuses_temperatures_outside_the_degenerate_range() -> None:
