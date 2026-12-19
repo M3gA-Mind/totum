@@ -99,7 +99,7 @@ From the law of motion alone, with the parts that it finds by itself if no other
 | stars in a galaxy, after Henon and Heiles | the energy, with its cubes | 0.03 s |
 | a planet and a sun, parts named | spin, energy, and both parts of the vector of Laplace | 1 s |
 | three bodies in a plane, with any masses, 21 parts named | both momenta, the spin, and the energy | 43 s |
-| Kerr geodesics with symbolic mass and spin, 5 parts named | Carter’s constant plus the square of axial angular momentum | 0.49 s |
+| Kerr geodesics with symbolic mass and spin, 5 parts named | Carter’s constant plus the square of axial angular momentum | 0.61 s |
 | a spring with rubbing, `x'' = -x - x'` | that `x^2 + x'^2` never rises | 0.01 s |
 
 For three bodies this is all that there is of this kind: Bruns showed in 1887 that nothing else that is algebraic in
@@ -111,7 +111,7 @@ geodesic rates in Boyer–Lindquist coordinates with `u = cos(theta)`. Write `S`
 `E = -p_t` for energy, `L = p_phi` for axial angular momentum and `a` for the spin parameter.
 The five parts are `p_r²`, `(1 - u²) p_u²`, `L² / (1 - u²)`, `a² u² E²` and `a² u² S`.
 With `factors=1`, there are five products. On one run with Python 3.14, the call to `kept`
-alone took 0.49 seconds with symbolic mass, spin, coordinates and momenta. The search assigned
+alone took 0.61 seconds with symbolic mass, spin, coordinates and momenta. The search assigned
 the radial part coefficient zero and the other four coefficients `1, 1, -1, -1`, up to an
 overall sign. Their sum with those weights is `Q + L²`, where `Q` is
 [Carter’s convention](https://doi.org/10.1103/PhysRev.174.1559), also given in
