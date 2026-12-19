@@ -17,7 +17,7 @@
    Magnets that remember are covered for one grain and one wall, but not for real coercive fields.
    See [Magnetism](#magnetism).
 3. **Of 101 named laws of physics and chemistry on an outside list, 87 are covered, 4 in part, and
-   10 not at all.** See [Named laws](named-laws.md).
+   10 not at all.** See [Named laws](named-laws.md) and the [Sérsic profile holdout](sersic.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)
@@ -129,7 +129,7 @@ The detailed gaps and likely core laws are in the [world map backlog](../../spec
 | Solids | Part | `solids`, `bands`, `semiconductors`, `waves_of_atoms`, `crystal_bands`, `electron_gas`, `conduction`, `superconductivity`, `elasticity`, `bent_metals` | bands from a calculated potential, other crystals, tight binding, the fractional Hall effect, weak inversion and bipolar transistors, and elastic boundary-value proofs |
 | Soft matter | Part | `polymers`, `glasses` | liquid crystals, gels, foams, aged glasses, metallic and polymer glasses |
 | Plasma | Part | `plasma`, `plasma_waves`, `charged_crowds`, `starlight`, `star_fusion` | measured warm-wave damping, nonlinear conducting-fluid motion and the balance of forces in a fusion machine |
-| Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `small_stars`, `giants`, `starlight`, `compact_stars`, `neutron_stars`, `neutron_star_crust`, `accretion`, `galaxies`, `distances`, `expansion` | the flash itself and the later shells of giants, how stars make elements past helium, how changes in core composition affect the heaviest neutron stars, the shape of the dark matter around a galaxy |
+| Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `small_stars`, `giants`, `starlight`, `compact_stars`, `neutron_stars`, `neutron_star_crust`, `accretion`, `galaxies`, `galaxy_shapes`, `distances`, `expansion` | the flash itself and the later shells of giants, how stars make elements past helium, how changes in core composition affect the heaviest neutron stars, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `light_nuclei`, `first_atoms`, `oldest_light`, `expansion` with curvature and radiation, `inflation` with quadratic slow roll, and `cmb_perturbations` with the horizon test, ordinary Sachs-Wolfe, Silk diffusion and the DESI BAO ruler | the temperature and polarization power spectra, and the integrated Sachs-Wolfe effect |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 

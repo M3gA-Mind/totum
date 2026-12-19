@@ -93,6 +93,7 @@ The program named holds the law or a theorem that shows it.
 | Raoult's law | `solutions` |
 | Saha equation | `statistical_mechanics`, `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
+| Sérsic's law | `galaxy_shapes` |
 | Snell's law | `optics` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
 | Stokes' law | `viscous_flow` |
@@ -126,7 +127,6 @@ The program named holds the law or a theorem that shows it.
 - Seebeck effect
 - Sokolov-Ternov effect
 - Sommerfeld-Kossel law
-- Sérsic's law
 
 ## Matter in fields
 

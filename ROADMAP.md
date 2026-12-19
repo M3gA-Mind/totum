@@ -151,7 +151,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - what heat and pressure do to a balance and a heat, held against measured Haber constants
 - the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
-  light that they set free, with the spectrum that COBE saw; and how galaxies turn
+  light that they set free, with the spectrum that COBE saw; how galaxies turn; and where
+  Sérsic profiles follow and miss measured galaxy light
 - Hawking and Unruh temperatures from bosonic horizon mode mixing, and the quarter in the
   black-hole entropy from the Kerr first law
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
