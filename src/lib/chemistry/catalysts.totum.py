@@ -356,9 +356,13 @@ def _mm_substrate_stays_near_its_start():
             _mm_motion(*_mm_parameters),
             always=[1 - depletion > 0, 1 - share * bound > 0],
             never_falls=[
+                # The first derivative is binding alone times the sink factor.
                 sink * bound >= 0,
+                # Depletion less the bound substrate is product, which only rises.
                 depletion - small * bound >= 0,
+                # The complex cannot overshoot the equilibrium for the initial substrate.
                 grow * (1 - bound) >= 0,
+                # Product rises at most as fast as it would with that complex.
                 drain * time - depletion + small * bound >= 0,
             ],
             throughout=[*_mm_clock_range, *_mm_positive_factors],
@@ -479,11 +483,9 @@ def _mm_scales(substrate, enzyme, binds, unbinds, turns_over):
 
 def _mm_model(substrate, enzyme, binds, unbinds, turns_over):
     """The exact instantaneous production rate at five quarters of the waiting time."""
-    rates = _mm_motion(*_mm_scales(substrate, enzyme, binds, unbinds, turns_over))
-    rate_scale = (
-        turns_over * enzyme * (binds * substrate) / (binds * substrate + unbinds + turns_over)
-    )
-    return rates, _mm_start, (_mm_time, _mm_stop), rate_scale * _mm_bound
+    scales = _mm_scales(substrate, enzyme, binds, unbinds, turns_over)
+    rate_scale = turns_over * enzyme * scales[-1]
+    return _mm_motion(*scales), _mm_start, (_mm_time, _mm_stop), rate_scale * _mm_bound
 
 
 def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
