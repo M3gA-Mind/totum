@@ -19,6 +19,7 @@ import sys
 import threading
 from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from copy import copy
 from dataclasses import dataclass, field, fields, is_dataclass
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
@@ -36,6 +37,7 @@ from totum.evidence import (
     Limit,
     UnknownEvidence,
     assume,
+    keep_declaration,
     keep_shown,
     mark_fixed_unknown,
     note,
@@ -63,7 +65,6 @@ _ATTAINED = 6
 """The most members that a least has, for the search to be given that it is one of them."""
 _COLUMNS = 600
 """The most products that one search looks at. More would take minutes and seldom help."""
-_DERIVED_DECLARATIONS: dict[int, tuple[Unknown, UnknownEvidence]] = {}
 
 
 @dataclass(eq=False)
@@ -328,6 +329,7 @@ class Unknown(OwnArithmetic):
     """
 
     __slots__ = (
+        "_declaration",
         "below",
         "dimension",
         "everywhere",
@@ -364,6 +366,7 @@ class Unknown(OwnArithmetic):
         elsewhere. What it is divided by is kept in `below` for the same reason.
         """
         self.top, self.below, self.dimension = top, below, dimension
+        self._declaration: UnknownEvidence | None = None
         self.needs = needs
         if _has_waves(top):
             # A sine squared is one less a cosine squared. Do it here, so that every formula,
@@ -3805,39 +3808,68 @@ def unknown_like(name: str, like: Unknown) -> Unknown:
 
 
 def _unknown_evidence(
-    function: object, fixed: frozenset[str] = frozenset()
+    function: object,
+    statements: Sequence[object],
+    declarations: Sequence[object],
+    fixed: frozenset[str] = frozenset(),
 ) -> list[UnknownEvidence]:
     """Read unknowns named in theorem code, without treating other globals as its own."""
     if not isinstance(function, FunctionType):
         return []
     found: dict[int, UnknownEvidence] = {}
+    derived: dict[int, UnknownEvidence] = {}
+    shown = [statement for statement in statements if isinstance(statement, Shown)]
+    moving = {
+        number for statement in shown if statement.rates is not None for number in statement.rates
+    }
+    facts = [claim for statement in shown for claim in (*statement.given, *statement.always)]
+    used = {name.number for claim in facts for name in _all_names_in(*_parts_of(claim.of))}
+    number_proofs = bool(shown) and all(
+        statement.rule in ("numbers", "cases") for statement in shown
+    )
 
-    def visit(target: FunctionType, seen: set[CodeType]) -> None:
-        if target.__code__ in seen:
+    def remember(name: _Name, unused: bool = False) -> None:
+        role = "state" if name.number in moving else name.role
+        found[name.number] = UnknownEvidence(
+            name.text, role, name.description, name.text in fixed, unused
+        )
+
+    def visit(target: FunctionType, seen: set[FunctionType]) -> None:
+        if target in seen:
             return
-        seen.add(target.__code__)
+        seen.add(target)
         scope = target.__globals__.copy()
         if target.__closure__:
             scope.update(
                 (name, cell.cell_contents)
                 for name, cell in zip(target.__code__.co_freevars, target.__closure__, strict=True)
             )
-        for word in target.__code__.co_names:
+        for word in (*target.__code__.co_names, *target.__code__.co_freevars):
             value = scope.get(word)
-            if isinstance(value, FunctionType) and not value.__module__.startswith("totum."):
+            if isinstance(value, FunctionType) and not (value.__module__ or "").startswith(
+                "totum."
+            ):
                 visit(value, seen)
             if not isinstance(value, Unknown):
                 continue
-            declaration = _DERIVED_DECLARATIONS.get(id(value))
-            if declaration is not None and declaration[0] is value:
-                found[-len(found) - 1] = declaration[1]
+            if value._declaration is not None:
+                derived[id(value)] = value._declaration
             for name in _all_names_in(value.top, *(key.base for key in value.below)):
-                found[name.number] = UnknownEvidence(
-                    name.text, name.role, name.description, name.text in fixed
-                )
+                if _is_unknown(name):
+                    remember(name)
 
     visit(function, set())
-    return [found[number] for number in sorted(found)]
+    for number in moving:
+        remember(_names[number])
+    for value in declarations:
+        if isinstance(value, Unknown):
+            if value._declaration is not None:
+                derived[id(value)] = value._declaration
+            else:
+                name = _alone(value)
+                if name is not None:
+                    remember(name, number_proofs and name.number not in used)
+    return [*derived.values(), *(found[number] for number in sorted(found))]
 
 
 def unknown(
@@ -3909,17 +3941,18 @@ def unknown(
     if definition is not None:
         if definition.dimension != size.dimension:
             raise ChemError(f"the definition of {name} has another unit than '{unit}'")
-        _DERIVED_DECLARATIONS[id(definition)] = (
-            definition,
-            UnknownEvidence(name, role, " ".join(description.split())),
-        )
-        return definition
+        derived = copy(definition)
+        derived._declaration = UnknownEvidence(name, role, " ".join(description.split()))
+        keep_declaration(derived)
+        return derived
     cases = _now.cases
     made = cases.name(name, size.dimension, lower) if cases else _named(name, size.dimension, lower)
     made.above, made.below, made.between = lower, upper, interval
     made.whole = whole
     made.role, made.description = role, " ".join(description.split())
-    return Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
+    declared = Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
+    keep_declaration(declared)
+    return declared
 
 
 def measured_unknown(name: str, value: Quantity) -> Unknown:
@@ -4705,8 +4738,6 @@ def _rates(rates: object) -> dict[int, Unknown]:
                 raise ChemError(f"the rate of {one} is for another unit of time than the others")
             time = unit
         found[name.number] = rate
-    for number in found:
-        _names[number].role = "state"
     return found
 
 

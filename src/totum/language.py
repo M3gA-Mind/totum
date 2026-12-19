@@ -29,6 +29,7 @@ from totum.evidence import (
     Evidence,
     begin_stating,
     body_of,
+    declarations_here,
     end_stating,
     gather,
     leave_out,
@@ -427,7 +428,10 @@ def theorem(
         with gather(f"theorem '{name}'", body) as evidence:
             every_path(f"theorem '{name}'", body, evidence, function, wrong, reached_by(function))
             shown = shown_here()
-        evidence.unknowns = _unknown_evidence(function, frozenset(evidence.fixed_unknowns))
+            declarations = declarations_here()
+        evidence.unknowns = _unknown_evidence(
+            function, shown, declarations, frozenset(evidence.fixed_unknowns)
+        )
         checked = False
         if examples:
             for statement in shown:

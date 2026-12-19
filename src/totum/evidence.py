@@ -38,12 +38,13 @@ class Limit:
 
 @dataclass(frozen=True)
 class UnknownEvidence:
-    """A declared unknown that a theorem's source refers to."""
+    """An unknown that a theorem declares or refers to."""
 
     name: str
     role: str
     description: str
     fixed: bool = False
+    unused: bool = False
 
 
 @dataclass
@@ -108,6 +109,7 @@ class _Claim:
     """What proofs for every case showed here, each in full, for other claims to build on."""
     stated: str = ""
     """Inside `stated`: what is still to be shown. What is said here then is stated, not shown."""
+    declarations: list[object] = field(default_factory=list)
 
 
 _open: list[_Claim] = []
@@ -243,6 +245,17 @@ def end_stating() -> None:
 def shown_here() -> tuple[object, ...]:
     """All that proofs showed so far in the claim being checked."""
     return tuple(_open[-1].shown) if _open else ()
+
+
+def keep_declaration(value: object) -> None:
+    """Record an unknown declared while a theorem runs."""
+    if _open:
+        _open[-1].declarations.append(value)
+
+
+def declarations_here() -> tuple[object, ...]:
+    """The unknowns that the active theorem declared while running."""
+    return tuple(_open[-1].declarations) if _open else ()
 
 
 def forget_shown(after: int) -> None:

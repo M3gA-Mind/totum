@@ -28,7 +28,9 @@ assert x >= quantity("1 m") and x <= quantity("3 m")
 
 Give an unknown a role and a short meaning when declaring it. `state` is a value that changes in a
 motion, `parameter` is chosen freely for a claim, `constant` names a fixed value, and `tolerance`
-names an allowed error. `--evidence` lists unknowns that the theorem names, grouped by role:
+names an allowed error. `--evidence` groups unknowns by role and includes their descriptions.
+A motion claim treats the values it gives rates to as states. For a theorem about numbers, the report
+flags local unknowns absent from all its assumptions and conclusions.
 
 ```python totum
 distance = unknown("distance", "m", role="parameter", description="distance between two bodies")

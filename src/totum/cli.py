@@ -164,6 +164,7 @@ def _check(options: argparse.Namespace) -> int:
                                                 if one.fixed
                                                 else ""
                                             )
+                                            + (" [unused in the claim]" if one.unused else "")
                                             for one in members
                                         )
                                     )
