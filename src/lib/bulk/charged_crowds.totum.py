@@ -393,7 +393,8 @@ def _sheet_benchmark(cells, ticks, /):
     initial_energy = _energy(positions, velocities, weights, _SCALE, speed_unit)
     initial_momentum = sum(w * v for w, v in zip(weights, velocities, strict=True))
     previous = sum(w * _table_cos(x, table) for w, x in zip(weights, positions, strict=True))
-    for i, (positions, velocities) in enumerate(trajectory, 1):
+    for i, state in enumerate(trajectory, 1):
+        positions, velocities = state
         mode = sum(w * _table_cos(x, table) for w, x in zip(weights, positions, strict=True))
         if previous * mode < 0:
             delta = mode - previous
