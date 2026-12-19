@@ -358,25 +358,24 @@ Nor do molecules sit still. The library pushes each nucleus a little, asks the e
 
 ### Qubits
 
-The usual gates are kept exactly, so a chance of 1 means never anything else. A ball is in
-one of four boxes. Opening them one by one can take three looks, but a quantum computer needs only one
-([Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py)):
+The usual gates are kept exactly. Finding a ball in four boxes can take three classical looks, but [Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py) needs one:
 
 ```python totum
 q, tricks = use("qubits"), use("quantum_algorithms")
 mix = q.hadamard(0), q.hadamard(1)
-
 # Two qubits name all four boxes at once. Then comes the only look: is the ball in this box?
 state = tricks.asked(q.run(q.start(2), *mix), lambda box: box == (1, 0))
-
 # So far the answer is only a sign, which nobody can see. This turns it into a chance.
 state = tricks.asked(q.run(state, *mix), lambda box: box == (0, 0))
 for box, chance in q.chances(q.run(state, *mix)).items():
     print(box, float(chance))  # (1, 0) 1.0
+
+limits = use("limits")
+assert limits.product_phase_information([1 / 2, 1 / 2]) == 2
+assert limits.pure_phase_information(2, {0: 1 / 2, 2: 1 / 2}) == 4
 ```
 
-This works out what a perfect machine would do, for up to 12 qubits with every outcome in play.
-[Learn](https://tinyhumansai.github.io/totum/learn/) has a program that entangles two.
+Totum simulates perfect circuits of up to 12 qubits. For phase estimation, two balanced independent probes have quantum Fisher information 2, and an equal superposition of both probes in 0 and both in 1 has information 4. [Learn](https://tinyhumansai.github.io/totum/learn/) shows how to entangle two.
 
 ### Laws that a search found
 

@@ -182,6 +182,13 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
 | `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
+| `holevo_bound` | `limits` | A nonempty ensemble of exact qubit density matrices and a complete qubit measurement. |
+| `strong_subadditivity` | `limits` | An exact density matrix of three qubits in A, B, C order. |
+| `_pure_unitary_fisher_information` | `limits` | The generator variance is nonnegative. |
+| `_normalized_phase_information_bound` | `limits` | The squared bias is nonnegative and at most the second moment about one half. That second moment is at most one quarter. |
+| `standard_quantum_limit` | `limits` | A nonempty list of exact probabilities for the 1 state of independent pure qubits. |
+| `heisenberg_limit` | `limits` | A positive integer probe count and exact probabilities on weights from zero to that count. |
+| `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
 | `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
 | `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
@@ -209,13 +216,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `levels_at_zero_take_three_links` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `levels_at_zero_cost_double_bonds` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
-| `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
-| `landau_stationarity` | `landau_order` | The quartic coefficient is positive. |
-| `critical_isotherm` | `landau_order` | The quartic coefficient is positive and the quadratic coefficient vanishes. |
-| `ordered_zero_field` | `landau_order` | Positive quartic coefficient, zero field, and nonzero order. |
-| `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
-| `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
-| `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
 | `heat_at_fixed_volume_or_pressure` | `thermodynamics` | The heat capacity is positive. |
 | `ideal_gas_adiabatic_temperature` | `thermodynamics` | Temperatures and both volume factors are positive. |
 | `otto_efficiency` | `thermodynamics` | The adiabatic compression temperature factor is greater than one. |
