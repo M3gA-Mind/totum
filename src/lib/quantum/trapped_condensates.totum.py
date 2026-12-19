@@ -175,8 +175,8 @@ def thomas_fermi_normalization_and_energy():
     trap = exact("1/5") - exact("1/7")
     interaction = (exact("1/3") - 2 * exact("1/5") + exact("1/7")) / 2
     scale = 4 * circle * rx * ry * rz * peak
-    density = unknown("trial density", "m^-3", at_least=0)
-    potential = unknown("V", "J", at_least=0)
+    density = unknown("trial density", "m^-3")
+    potential = unknown("V", "J")
     return (
         all(show(mass * (radius * rate)**2 / 2 == mu)
             for rate, radius in zip(rates, radii, strict=True))
@@ -188,4 +188,106 @@ def thomas_fermi_normalization_and_energy():
             + (mu - potential)**2 / (2 * coupling)
             == coupling * (density - (mu - potential) / coupling)**2 / 2
         )
+    )
+
+
+def _radial_grid_energy(strength, divisions):
+    """Enclose the minimum of the finite-difference radial energy per atom in hbar omega.
+
+    Write u = sqrt(4 pi) r psi, with r in oscillator lengths and the integral of u^2
+    equal to one. The radial equation is -u''/2 + r^2 u/2 + strength u^3/r^2 = mu u.
+    Store samples of sqrt(dr) u, so the grid norm is a sum of squares. Both endpoints
+    vanish on [0, 10]. Normalized imaginary-time steps start with a tent. Integer
+    rounding affects only the trial vector. The check below uses its exact energy.
+    """
+    scale = 10**18
+    wall = 10 * divisions
+    indices = range(1, wall)
+    kinetic = exact(divisions**2) / 2
+    diagonal = [2 * kinetic + exact(j**2) / (2 * divisions**2) for j in indices]
+    nonlinear = [strength * divisions**3 / j**2 for j in indices]
+    wave = [min(j, wall - j) for j in indices]
+    step = scale // (4 * divisions**2 + 100)
+    hop = int(scale * kinetic)
+    linear_grid = [int(scale * value) for value in diagonal]
+    nonlinear_grid = [int(scale * value) for value in nonlinear]
+    for _ in range(20 * (4 * divisions**2 + 100)):
+        norm = _isqrt(sum(value**2 for value in wave))
+        wave = [value * scale // norm for value in wave]
+        padded = [0, *wave, 0]
+        wave = [
+            value + step * (
+                hop * (padded[j - 1] + padded[j + 1])
+                - (linear + push * value**2 // scale**2) * value
+            ) // scale**2
+            for j, (value, linear, push) in enumerate(
+                zip(wave, linear_grid, nonlinear_grid, strict=True), 1
+            )
+        ]
+
+    norm_squared = sum(value**2 for value in wave)
+    weights = [exact(value**2) / norm_squared for value in wave]
+    field = [push * weight for push, weight in zip(nonlinear, weights, strict=True)]
+    push_energy = sum(push * weight for push, weight in zip(field, weights, strict=True)) / 2
+    effective = [v + push for v, push in zip(diagonal, field, strict=True)]
+    upper = sum(v * weight for v, weight in zip(diagonal, weights, strict=True)) + push_energy
+    upper -= 2 * kinetic * exact(sum(a * b for a, b in zip(wave, wave[1:], strict=False))) / norm_squared
+
+    # The tangent to the convex quartic term bounds the energy below by the lowest
+    # eigenvalue of the effective tridiagonal matrix minus push_energy. Check that
+    # matrix above the proposed lower energy by LDL pivots. Round pivots down: a
+    # smaller positive divisor makes the next pivot smaller as well.
+    width = exact("1/1000")
+    shift = upper - width + push_energy
+    pivot = (effective[0] - shift) * scale // 1
+    for value in effective[1:]:
+        if pivot <= 0:
+            raise ChemError("the radial trial has not enclosed the grid ground energy")
+        pivot = ((value - shift) * scale - (kinetic * scale)**2 / pivot) // 1
+    if pivot <= 0:
+        raise ChemError("the radial trial has not enclosed the grid ground energy")
+    return Quantity.bounded(upper - width / 2, pi.dimension, width / 2)
+
+
+def _raw_radial_energy(strength):
+    """Minimize the radial Gross–Pitaevskii energy on an oscillator-length grid."""
+    return _radial_grid_energy(strength, 8)
+
+
+def _isotropic_shortcut_range(strength):
+    """An isotropic trap with N a / a_ho from 50 to 100."""
+    return (type(strength) is int or type(strength) is type(exact(1))) and 50 <= strength <= 100
+
+
+@reduction(
+    of=_raw_radial_energy,
+    when=_isotropic_shortcut_range,
+    tried=[(50,), (75,), (100,)],
+    within=exact("0.07"),
+)
+def isotropic_thomas_fermi_energy(strength):
+    """Return the Thomas–Fermi energy per atom in hbar omega for an isotropic trap.
+
+    Use only for a cold, dilute, repulsive contact gas. The trials compare
+    (3/14)(15 N a / a_ho)^(2/5) with the minimum of the raw radial grid
+    functional. The grid minimum is enclosed to 0.001 hbar omega. The 7% trial
+    bound does not cover the error of spatial stepping or the wall at 10 a_ho.
+    """
+    return _energy(1, _fifth_root((15 * strength)**2) / 2)
+
+
+@theorem
+def repulsion_must_dominate_the_trap_spacing():
+    """The raw weakly repulsive cloud approaches the oscillator's 3/2 hbar omega per atom."""
+    weak = exact("1/100")
+    mass, length, rate = quantity("1.44e-25 kg"), quantity("5 nm"), quantity("220 s^-1")
+    rates = (rate,) * 3
+    raw = _raw_radial_energy(weak)
+    return (
+        thomas_fermi_condensate(240_000, mass, length, rates)
+        and not thomas_fermi_condensate.applies(1, mass, length, rates)
+        and isotropic_thomas_fermi_energy.applies(50)
+        and not isotropic_thomas_fermi_energy.applies(weak)
+        and isotropic_thomas_fermi_energy.gap(weak) > exact("1/2")
+        and abs(raw - exact("3/2")) < exact("1/100")
     )
