@@ -204,17 +204,23 @@ def moves_as_schrodinger_says(state, derivative, energy, hbar=1):
 
 
 def _dyson_schedule(segments, hbar):
-    """Give a nonempty list or tuple of square matrices of the same size with durations.
-    The durations are nonnegative and hbar is positive.
+    """Give a nonempty list or tuple of pairs of a Hermitian energy matrix and duration,
+    in chronological order. The matrices have the same size, the durations are nonnegative,
+    and hbar is positive.
     """
     if not isinstance(segments, list | tuple) or not segments or not hbar > 0 * hbar:
+        return False
+    if not all(isinstance(segment, list | tuple) and len(segment) == 2 for segment in segments):
         return False
     first, _ = segments[0]
     return (
         isinstance(first, _m.Matrix)
         and first.shape[0] == first.shape[1]
         and all(
-            isinstance(energy, _m.Matrix) and energy.shape == first.shape and time >= 0 * time
+            isinstance(energy, _m.Matrix)
+            and energy.shape == first.shape
+            and _m.observable(energy)
+            and time >= 0 * time
             for energy, time in segments
         )
     )
@@ -255,9 +261,9 @@ def dyson_second_order(segments, hbar=1):
 
 
 def _dyson_comparison(segments, hbar):
-    """Give a nonempty list or tuple of square matrices of the same size with durations.
-    The durations are nonnegative and hbar is positive. The centre of each segment turns
-    by at most 400 radians.
+    """Give a nonempty list or tuple of pairs of a Hermitian energy matrix and duration,
+    in chronological order. The matrices have the same size, the durations are nonnegative,
+    and hbar is positive. The centre of each segment turns by at most 400 radians.
     """
     return _dyson_schedule(segments, hbar) and all(
         _turning(energy, time, hbar)[1] <= MOST_TURNING for energy, time in segments

@@ -261,6 +261,15 @@ def test_dyson_orders_later_hamiltonians_on_the_left(m: Any, evolution: Any) -> 
         evolution.dyson_second_order(((x, -time),))
 
 
+def test_dyson_refuses_segments_without_a_hermitian_energy_and_duration(
+    m: Any, evolution: Any
+) -> None:
+    for bad in (((m.pauli_x,),), ((m.Matrix([[0, 1], [0, 0]]), 1),)):
+        assert not evolution.dyson_remainder.applies(bad, 1)
+        with pytest.raises(ChemError, match="Hermitian energy matrix and duration"):
+            evolution.dyson_second_order(bad)
+
+
 def test_driven_spatial_schrodinger_uses_the_potential_at_each_time() -> None:
     schrodinger, calculus = use("schrodinger"), use("calculus")
 
