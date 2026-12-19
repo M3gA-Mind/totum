@@ -6,6 +6,9 @@ programs you trust.
 
 import ast
 import builtins
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import cache, cached_property
 from pathlib import Path
@@ -99,6 +102,27 @@ class Result:
         return not self.problems
 
 
+_IMPORT_SCOPE: ContextVar[Result | None] = ContextVar("import_scope", default=None)
+
+
+@contextmanager
+def _import_scope(result: Result) -> Iterator[None]:
+    """Collect imports made during this program's execution, including in another program."""
+    token = _IMPORT_SCOPE.set(result)
+    try:
+        yield
+    finally:
+        _IMPORT_SCOPE.reset(token)
+
+
+def _take_imports(imports: set[str], outside: set[str]) -> None:
+    """Record imports in the active program even when a used program's function makes them."""
+    result = _IMPORT_SCOPE.get()
+    if result is not None:
+        result.imports.update(imports)
+        result.outside_imports.update(outside)
+
+
 def check_file(path: Path) -> Result:
     """Check the program in a file."""
     if path.name.endswith(OLD_SUFFIX):
@@ -182,15 +206,14 @@ def check(source: str, filename: str = "<totum>") -> Result:
                 for word in fromlist or ()
                 if isinstance(value := vars(module).get(word), ModuleType)
             )
-        exact_math = (
-            qualified == "math" and fromlist and all(word in _EXACT_MATH for word in fromlist)
-        )
+        untrusted = {
+            module_name
+            for module_name in modules
+            if not _allows_import(module_name, fromlist if module_name == qualified else ())
+        }
         imported.update(modules)
-        outside.update(
-            name
-            for name in modules
-            if name.split(".", 1)[0] not in _ALLOWED_IMPORTS and not (name == "math" and exact_math)
-        )
+        outside.update(untrusted)
+        _take_imports(modules, untrusted)
         return module
 
     safe_builtins["__import__"] = record_import
@@ -199,6 +222,7 @@ def check(source: str, filename: str = "<totum>") -> Result:
     with (
         Keeping(PRECISION),
         _source_scope(result._sources),
+        _import_scope(result),
         opened() as records,
         left_out() as result.left_out,
         set_aside() as result.choices,
@@ -309,6 +333,13 @@ _ALLOWED_IMPORTS = frozenset(
 _EXACT_MATH = frozenset({"comb", "factorial", "gcd", "isqrt", "lcm", "perm"})
 
 
+def _allows_import(module: str, names: tuple[str, ...] = ()) -> bool:
+    """Whether an import is inside the trust boundary, including exact integer math helpers."""
+    return module.split(".", 1)[0] in _ALLOWED_IMPORTS or (
+        module == "math" and bool(names) and all(name in _EXACT_MATH for name in names)
+    )
+
+
 def run(result: Result) -> list[Problem]:
     """Start a checked program from its `@main`, if it has one, and return what went wrong.
 
@@ -317,7 +348,12 @@ def run(result: Result) -> list[Problem]:
     """
     if result.main is None or not result.ok:
         return []
-    with _source_scope(result._sources.copy()), opened() as records, left_out() as gaps:
+    with (
+        _source_scope(result._sources.copy()),
+        _import_scope(result),
+        opened() as records,
+        left_out() as gaps,
+    ):
         try:
             result.main.start()
         except Exception as error:

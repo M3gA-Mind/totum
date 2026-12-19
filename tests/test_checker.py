@@ -66,6 +66,33 @@ def test_evidence_says_a_theorem_rests_on_an_outside_module(
     assert "[computed, outside; outside modules: random]" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("late_use", [False, True])
+def test_evidence_includes_an_import_made_by_a_used_helper(
+    late_use: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
+    (tmp_path / "outside.totum.py").write_text("import numpy\n", encoding="utf-8")
+    load = "use('outside')" if late_use else "__import__('numpy')"
+    (tmp_path / "helper.totum.py").write_text(
+        f"def positive():\n    {load}\n    return 1\n", encoding="utf-8"
+    )
+    path = tmp_path / "caller.totum.py"
+    path.write_text(
+        "helper = use('helper')\n@theorem\ndef positive():\n    return helper.positive() > 0\n",
+        encoding="utf-8",
+    )
+    result = check_file(path)
+
+    assert result.ok
+    assert result.imports == {"numpy"}
+    assert result.evidence[0].outside_modules == {"numpy"}
+    assert main(["--certified", str(path)]) == 1
+    assert "theorem 'positive' is not certified and imports numpy" in capsys.readouterr().err
+
+
 def test_records_direct_imports_of_integer_math_without_an_outside_label() -> None:
     result = check("from math import comb as choose\nassert choose(4, 2) == 6")
     assert result.ok

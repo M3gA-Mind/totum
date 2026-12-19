@@ -88,7 +88,7 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 | --- | --- |
 | `--evidence` | under each program, what each assertion and theorem rests on, and the unknowns named by each theorem |
 | `--laws` | each law's standing, with its source or the law applications it uses |
-| `--certified` | an error for a theorem that does not have certified evidence |
+| `--certified` | exits with 1 for a theorem without certified evidence or with outside imports |
 | `--reductions` | how far each formula was from the raw physics, and how much time it saves |
 | `--records` | each record of a search, with the claims that no case broke |
 | `--frozen` | an error if a search would change the file of its record |
@@ -107,7 +107,12 @@ writes the proof file on every command; only replay of identical proof bytes may
 directory trusted: a stored passing verdict stands in for running the independent checker again.
 
 `--evidence` lists every claim, its trust label, and the qualified names of outside modules the
-program imports while checking, including imports made by programs it loads with `use`:
+program imports while checking. This includes calls to `__import__` and imports made by a helper
+from a program loaded with `use`. Every claim in a program receives the same outside-import list.
+The [language limits](language/limits.md#the-checker-and-python) list the allowed imports.
+
+The report for a program with an assertion about a measured value and a replayable proof looks
+like this.
 
 ```text
 rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)

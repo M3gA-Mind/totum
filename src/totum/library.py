@@ -5,7 +5,7 @@ from pathlib import Path
 from time import perf_counter
 from types import SimpleNamespace
 
-from totum.checker import OLD_SUFFIX, SUFFIX, Result, check_file
+from totum.checker import OLD_SUFFIX, SUFFIX, Result, _take_imports, check_file
 from totum.errors import ChemError
 from totum.prover import reached, take_choices
 from totum.units import _import_sources
@@ -110,5 +110,6 @@ def use(name: str) -> SimpleNamespace:
     outside = namespace.get("__totum_outside_imports__")
     if isinstance(outside, set):
         outside.update(result.outside_imports)
+    _take_imports(result.imports, result.outside_imports)
     reached(result.public, name)
     return result.public
