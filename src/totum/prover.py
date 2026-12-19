@@ -2189,6 +2189,9 @@ def _found(
         parts = _searched(goal, strict, hints, helped, sorted(goal), quick=True)
     if parts is not None:
         return Sum(goal, strict, parts)
+    alone = _one_fact(goal, strict, known)
+    if alone is not None:
+        return alone
     # Suppose that it is not so. If what is known then adds up to 0 > 0, it is.
     against = _Fact(add({}, goal, -1), not strict)
     start = sorted(set(goal).union(*(fact.of for fact in known)))
@@ -2205,6 +2208,23 @@ def _found(
         if parts is not None:
             return Sum(goal, strict, parts, against)
     return _found_by_products(goal, strict, hints, known, against)
+
+
+def _one_fact(goal: Polynomial, strict: bool, known: list[_Fact]) -> Sum | None:
+    """The goal, if it is a known fact times a number above zero.
+
+    A search over the terms of a long goal may give up before it tries the fact alone. It is tried
+    after the quick searches, so that what they find is found as before.
+    """
+    first = min(goal)
+    for fact in known:
+        if set(fact.of) != set(goal) or (strict and not fact.strict):
+            continue
+        share = goal[first] / fact.of[first]
+        part: _Part = (share, (fact,), ())
+        if share > 0 and _adds_up(goal, strict, [part], known):
+            return Sum(goal, strict, [part])
+    return None
 
 
 _HARMONICS = 16
