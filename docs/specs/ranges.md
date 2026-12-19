@@ -172,7 +172,10 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), and [atomic structure](ranges/atomic-structure.md).
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), and [chemistry and life ranges](ranges/chemistry-and-life.md).
+
+In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule
+applies to a balanced reaction with cited assignments for every gene in one organism.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -423,10 +426,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `disproportionates` | `oxidation` | The first half-reaction makes the species, and the second uses it up. |
 | `formula_mass_ratio` | `matter` | The two atom counts and the reference mass scale are positive. |
 | `multiple_proportions` | `matter` | Both elements occur in both formulas and the reference mass scale is positive. |
-| `encodes` | `genetic_code` | The gene is whole codons, begins with a start codon, and ends with its only stop. |
-| `melts_within` | `dna_melting` | The salt is 1 M NaCl, for which the parameters were measured. |
-| `carries` | `variants` | The file is on a reference genome on the list, and reads two of the listed bases there. |
-| `born_lande` | `ionic_crystals` | Both elements are listed and differ in electronegativity by more than 1.7, and the Born exponent is from 5 to 12. |
 | `spin_follows_the_gap` | `metal_complexes` | The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way, and its gap is not within 10% of the pairing energy, which is no test. |
 | `spin_only` | `metal_complexes` | The ion is octahedral and its t_2g set is empty, half full, or full. |
 | `eighteen_electrons` | `metal_complexes` | Every ligand is a pi acid, carbon monoxide, cyclopentadienyl, or cyanide, around a d-block metal: the rule is a tendency, and V(CO)6, ferrocenium and flat [Ni(CN)4]2- break it. |
@@ -465,7 +464,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `global_mean_energy_balance` | `energy_balance` | Global radiative balance has nonnegative fluxes and an albedo from 0 to 1. |
 | `one_layer_greenhouse_bound` | `greenhouse` | Emission T^4 is nonnegative and grey absorptivity is from 0 to 1. |
 | `opaque_layers_greenhouse_law` | `greenhouse` | Outgoing and ground fluxes are nonnegative, and layer count is a whole number from 0 up. |
-| `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
