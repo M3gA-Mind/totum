@@ -131,7 +131,7 @@ def test_a_leaning_shock_in_monatomic_gas_has_an_exact_jump() -> None:
 @pytest.mark.parametrize("bad", ["1", None, True, quantity("1 m")])
 def test_a_leaning_shock_refuses_non_numeric_or_unitful_slopes(bad: object) -> None:
     shocks = use("leaning_shocks")
-    with pytest.raises(ChemError, match="slope.*must be a plain number without a unit"):
+    with pytest.raises(ChemError, match=r"slope.*must be a plain number without a unit"):
         shocks.oblique_jump(shocks.air, 3, bad)
 
 
