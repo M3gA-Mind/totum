@@ -196,6 +196,10 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 - [Exchange flux limits](../networks.md#a-network-with-a-boundary) are exact amounts per time,
   optionally per mass. They constrain individual boundary columns. They give neither reaction
   rates nor the fluxes that can occur together at steady state.
+- [Network conservation checks](../networks.md#check-what-a-network-conserves) use exact
+  rational arithmetic. Chemical balance requires formulas and charges. The ATP check
+  covers one named ATP hydrolysis pool per call, with all exchanges closed and
+  nonnegative flux in each declared direction.
 
 - [Steady-state production proofs](../networks.md#production-at-steady-state) speak about the
   given matrix and limits. Ordinary reactions in `cannot_make` run forward. Use
@@ -218,6 +222,9 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   sequences. Translation needs a whole coding sequence, and the reaction needs an explicit
   organism and citation for each assignment.
 
+- `read_gene_set` reads a local table with one contiguous DNA coding region and one annotated protein
+  sequence per row. It requires a reference build in the file and a whole number of codons in every
+  coding sequence. Use the library to check translation.
 - A sequence is letters, not atoms. `read_genotypes` reads only the raw files of 23andMe and AncestryDNA, and does
   not move positions from one reference genome to another. See [sequences and genomes](../sequences.md).
 

@@ -33,6 +33,7 @@ Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how
 | `same_bonds(x, y)` | whether two drawings have the same bonds, ignoring hands and sides |
 | `read_smiles(text)`, `read_inchi(text)` | a substance from a database |
 | `dna(text)`, `rna(text)`, `protein(text)`, `read_fasta(path, kind)` | a strand or a protein as its letters, and a [FASTA file](../sequences.md) of them |
+| `read_gene_set(path, dna)` | a local [table of annotated coding regions](../sequences.md#annotated-gene-sets), looked up by gene name |
 | `read_genotypes(path)`, `read_genotypes(path, build=...)` | a person's [genotypes](../sequences.md#genomes), looked up by rsid: `genome["rs671"].alleles` |
 | `read_csv_table(path, source)` | a table whose numeric columns carry the units in their headings and the source of measured cells |
 | `write_smiles(x)` | a SMILES for a drawn substance |
@@ -40,6 +41,9 @@ Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how
 | `network(reactions, composition=..., medium=...)` | a [reaction network](../networks.md) with exact stoichiometry and conservation, with optional atom balance and a boundary |
 | `exchange(species, taken_up=..., given_off=...)` | one [boundary column](../networks.md#a-network-with-a-boundary) with unit-bearing limits |
 | `medium(name, exchanges)` | a named set of [exchange bounds](../networks.md#a-network-with-a-boundary) |
+| `consistent(model)` | positive rational weights conserved by every internal reaction, or a refusal |
+| `check_balance(model, composition=...)` | a balance message, or a refusal for an imbalance or missing formula or charge |
+| `no_atp_cycle(model, atp, adp, phosphate, proton, water, composition=...)` | `True` with [certified zero ATP hydrolysis flux](../networks.md#check-for-a-closed-atp-cycle) when every exchange is closed, or a refusal |
 | `cannot_make(model, medium, species, flux_bounds=...)` | whether a [certificate](../networks.md#production-at-steady-state) rules out positive net production in the stated model |
 | `weakly_producible(model, nutrients, species)` | whether reversible internal fluxes and the named nutrients can give positive net production, with a checked flux or conservation witness |
 | `balanced(x)` | whether a reaction conserves every element and the charge |
