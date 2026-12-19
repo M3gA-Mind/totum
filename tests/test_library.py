@@ -71,7 +71,20 @@ def test_one_layer_greenhouse_at_most_doubles_t4() -> None:
     assert book.add(proved), "the one-layer bound must have a proof for every case"
     checked = certificates.check(book.data())
     assert not checked.problems
-    assert [name for name, _ in checked.theorems] == [proved.name]
+    [(name, statements)] = checked.theorems
+    assert name == proved.name
+
+    given_range = "given: emission >= 0 and absorptivity >= 0 and -absorptivity + 1 >= 0"
+    # Replay the two nonnegative gaps, ground minus emission and twice emission minus ground.
+    assert [
+        given_range,
+        "so: (1/2) * emission * absorptivity * (1 / (-(1/2) * absorptivity + 1)) >= 0",
+    ] in statements
+    assert [
+        given_range,
+        "so: -emission * absorptivity * (1 / (-(1/2) * absorptivity + 1))"
+        " + emission * (1 / (-(1/2) * absorptivity + 1)) >= 0",
+    ] in statements
 
 
 def _library_replay_partitions(profile_path: Path, count: int) -> list[list[str]]:

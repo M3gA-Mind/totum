@@ -99,8 +99,9 @@ def one_layer_greenhouse_bound(emission_temperature_fourth_power, absorptivity):
     """One grey absorbing layer raises ground T^4 by no more than a factor of two.
 
     For an emission temperature fourth power `E` and layer absorptivity `a` in [0, 1],
-    ground T^4 is E / (1 - a/2), so E <= ground T^4 <= 2E. This is exact for the grey model
-    and does not assert that Earth's atmosphere is a single grey layer.
+    ground T^4 is E / (1 - a/2), so E <= ground T^4 <= 2E. The blackbody surface absorbs
+    all the sunlight that enters the model. The layer and surface are in radiative balance,
+    and the layer emits equally upward and downward.
     """
     ground = one_layer_ground_temperature_fourth_power(
         emission_temperature_fourth_power, absorptivity
@@ -121,8 +122,8 @@ def _refuses_impossible_absorptivity(emission_temperature_fourth_power, absorpti
 def one_layer_greenhouse_at_most_doubles_t4():
     """Ground T^4 lies between E and 2E for every emission T^4 E >= 0 and absorptivity in [0, 1].
 
-    The denominator 1 - absorptivity / 2 lies between
-    one half and one, so it is positive throughout the range.
+    The denominator 1 - absorptivity / 2 lies between one half and one,
+    so it is positive throughout the range.
     """
     emission = unknown("emission", "K^4")
     absorptivity = unknown("absorptivity")
